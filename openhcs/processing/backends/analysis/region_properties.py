@@ -6,10 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
-from llvmlite import ir
 from metaclass_registry import AutoRegisterMeta
-from numba import njit, types
-from numba.extending import intrinsic
 
 from openhcs.constants.constants import MemoryType
 from openhcs.processing.backends.cellprofiler._backend import (
@@ -20,60 +17,12 @@ from openhcs.processing.backends.cellprofiler._backend import (
 from openhcs.processing.backends.numpy_runtime import (
     numpy_avx512_skx_svml_symbol_available,
 )
+from openhcs.utils.numba_runtime import NUMBA_RUNTIME, njit
 
-_NUMPY_124_SVML_POW_AVAILABLE = numpy_avx512_skx_svml_symbol_available("__svml_pow8")
-
-
-@intrinsic
-def _numpy_124_svml_power_two_intrinsic(typing_context, value):
-    """Emit the NumPy 1.24 AVX-512 power operation used by CP 4.2.8.1."""
-
-    del typing_context, value
-    signature = types.float64(types.float64)
-
-    def codegen(context, builder, resolved_signature, arguments):
-        del context, resolved_signature
-        double_type = ir.DoubleType()
-        vector_type = ir.VectorType(double_type, 8)
-        function_type = ir.FunctionType(
-            vector_type,
-            (vector_type, vector_type),
-        )
-        if "__svml_pow8" in builder.module.globals:
-            power_function = builder.module.globals["__svml_pow8"]
-        else:
-            power_function = ir.Function(
-                builder.module,
-                function_type,
-                name="__svml_pow8",
-            )
-        base_vector = ir.Constant(
-            vector_type,
-            (ir.Constant(double_type, 1.0),) * 8,
-        )
-        exponent_vector = ir.Constant(
-            vector_type,
-            (ir.Constant(double_type, 2.0),) * 8,
-        )
-        lane_zero = ir.Constant(ir.IntType(32), 0)
-        base_vector = builder.insert_element(
-            base_vector,
-            arguments[0],
-            lane_zero,
-        )
-        result = builder.call(
-            power_function,
-            (base_vector, exponent_vector),
-        )
-        return builder.extract_element(result, lane_zero)
-
-    return signature, codegen
-
-
-@njit(cache=True, inline="always")
-def _numpy_124_svml_power_two(value: float) -> float:
-    """Return the NumPy 1.24 AVX-512 power operation."""
-    return _numpy_124_svml_power_two_intrinsic(value)
+_NUMPY_124_SVML_POW_AVAILABLE = (
+    NUMBA_RUNTIME.is_available
+    and numpy_avx512_skx_svml_symbol_available("__svml_pow8")
+)
 
 
 @njit(cache=True, inline="always")
@@ -82,9 +31,62 @@ def _native_power_two(value: float) -> float:
     return value * value
 
 
-_numpy_124_power_two = (
-    _numpy_124_svml_power_two if _NUMPY_124_SVML_POW_AVAILABLE else _native_power_two
-)
+if _NUMPY_124_SVML_POW_AVAILABLE:
+    _intrinsic, _numba_types, _llvmlite_ir = NUMBA_RUNTIME.intrinsic_types_ir()
+
+    @_intrinsic
+    def _numpy_124_svml_power_two_intrinsic(typing_context, value):
+        """Emit the NumPy 1.24 AVX-512 power operation used by CP 4.2.8.1."""
+
+        del typing_context, value
+        signature = _numba_types.float64(_numba_types.float64)
+
+        def codegen(context, builder, resolved_signature, arguments):
+            del context, resolved_signature
+            double_type = _llvmlite_ir.DoubleType()
+            vector_type = _llvmlite_ir.VectorType(double_type, 8)
+            function_type = _llvmlite_ir.FunctionType(
+                vector_type,
+                (vector_type, vector_type),
+            )
+            if "__svml_pow8" in builder.module.globals:
+                power_function = builder.module.globals["__svml_pow8"]
+            else:
+                power_function = _llvmlite_ir.Function(
+                    builder.module,
+                    function_type,
+                    name="__svml_pow8",
+                )
+            base_vector = _llvmlite_ir.Constant(
+                vector_type,
+                (_llvmlite_ir.Constant(double_type, 1.0),) * 8,
+            )
+            exponent_vector = _llvmlite_ir.Constant(
+                vector_type,
+                (_llvmlite_ir.Constant(double_type, 2.0),) * 8,
+            )
+            lane_zero = _llvmlite_ir.Constant(_llvmlite_ir.IntType(32), 0)
+            base_vector = builder.insert_element(
+                base_vector,
+                arguments[0],
+                lane_zero,
+            )
+            result = builder.call(
+                power_function,
+                (base_vector, exponent_vector),
+            )
+            return builder.extract_element(result, lane_zero)
+
+        return signature, codegen
+
+    @njit(cache=True, inline="always")
+    def _numpy_124_svml_power_two(value: float) -> float:
+        """Return the NumPy 1.24 AVX-512 power operation."""
+        return _numpy_124_svml_power_two_intrinsic(value)
+
+    _numpy_124_power_two = _numpy_124_svml_power_two
+else:
+    _numpy_124_power_two = _native_power_two
 
 
 @dataclass(frozen=True, slots=True)

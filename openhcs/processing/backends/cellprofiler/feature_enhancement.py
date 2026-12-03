@@ -10,7 +10,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_contract import processing_prepare

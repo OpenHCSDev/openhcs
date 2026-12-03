@@ -20,7 +20,7 @@ from matplotlib import colormaps, colors, transforms, font_manager
 from matplotlib.backends.backend_agg import FigureCanvasAgg, RendererAgg
 from matplotlib.figure import Figure
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.axes.axis_declarations import TimeAxis
 from openhcs.processing.backends.cellprofiler._font_raster_native import rasterize

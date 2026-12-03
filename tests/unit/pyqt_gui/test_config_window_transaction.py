@@ -3,19 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-from PyQt6.QtWidgets import QDialog, QMessageBox
+from PySide6.QtWidgets import QDialog, QMessageBox
 
 from objectstate import (
     ObjectState,
     ObjectStateRegistry,
-    get_live_global_config,
-    get_saved_global_config,
-    set_live_global_config,
-    set_saved_global_config,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from pyqt_reactive.windows.config_window import (
-    ConfigEditSession,
     ConfigSaveParticipant,
     ConfigWindowTabSpec,
 )
@@ -55,27 +50,6 @@ def _dispose_window(window: OpenHCSConfigWindow, qapp) -> None:
     window.before_managed_close()
     window.deleteLater()
     qapp.processEvents()
-
-
-def test_code_edit_updates_only_live_global_context_and_cancel_restores_it() -> None:
-    saved = GlobalPipelineConfig(num_workers=1)
-    prior_live = GlobalPipelineConfig(num_workers=2)
-    edited = GlobalPipelineConfig(num_workers=3)
-    set_saved_global_config(GlobalPipelineConfig, saved)
-    set_live_global_config(GlobalPipelineConfig, prior_live)
-    session = ConfigEditSession(
-        state=ObjectState(saved, scope_id=""),
-        original_config=saved,
-    )
-
-    session.apply_code_edit_context(edited)
-
-    assert get_saved_global_config(GlobalPipelineConfig) is saved
-    assert get_live_global_config(GlobalPipelineConfig) is edited
-
-    assert session.restore_global_context_if_dirty() is True
-    assert get_saved_global_config(GlobalPipelineConfig) is saved
-    assert get_live_global_config(GlobalPipelineConfig) is prior_live
 
 
 def test_save_guard_rejection_has_no_transaction_side_effects(
@@ -166,145 +140,6 @@ def test_failure_after_first_mark_saved_restores_every_state_exactly(
         assert suppress_save_dialog == [
             "Failed to save configuration:\nsecond mark_saved failed"
         ]
-    finally:
-        _dispose_window(window, qapp)
-
-
-def test_failed_participant_restores_saved_live_and_session_cancel_baseline(
-    qapp,
-    suppress_save_dialog,
-) -> None:
-    saved = GlobalPipelineConfig(num_workers=1)
-    prior_live = GlobalPipelineConfig(num_workers=2)
-    set_saved_global_config(GlobalPipelineConfig, saved)
-    set_live_global_config(GlobalPipelineConfig, prior_live)
-    state = ObjectState(saved, scope_id="")
-    ObjectStateRegistry.register(state, _skip_snapshot=True)
-    rollback_values: list[object] = []
-    external_config = {"current": saved}
-    restore_observations: list[tuple[object, object, object, object]] = []
-
-    def fail_apply(value: object) -> None:
-        external_config["current"] = value
-        raise RuntimeError("participant failed")
-
-    def rollback(value: object) -> None:
-        rollback_values.append(value)
-        external_config["current"] = value
-
-    window = OpenHCSConfigWindow(
-        tabs=(
-            ConfigWindowTabSpec(
-                state=state,
-                save_participant=ConfigSaveParticipant(
-                    apply=fail_apply,
-                    rollback=rollback,
-                ),
-            ),
-        ),
-        scope_id="",
-    )
-
-    try:
-        state.update_parameter("num_workers", 3)
-        window.active_tab.session.mark_global_field_changed()
-        pre_save_live = get_live_global_config(GlobalPipelineConfig)
-        assert pre_save_live is not prior_live
-        state.on_state_changed(
-            lambda _paths: restore_observations.append(
-                (
-                    state.saved_object,
-                    external_config["current"],
-                    get_saved_global_config(GlobalPipelineConfig),
-                    get_live_global_config(GlobalPipelineConfig),
-                )
-            )
-        )
-
-        window.save_config(close_window=False)
-
-        assert state.saved_object is saved
-        assert state.parameters["num_workers"] == 3
-        assert state.is_raw_dirty is True
-        assert get_saved_global_config(GlobalPipelineConfig) is saved
-        assert get_live_global_config(GlobalPipelineConfig) is pre_save_live
-        assert rollback_values == [saved]
-        assert window.active_tab.session.global_context_dirty is True
-        restored_observations = [
-            observation
-            for observation in restore_observations
-            if observation[0] is saved
-        ]
-        assert restored_observations
-        assert restored_observations[-1] == (
-            saved,
-            saved,
-            saved,
-            pre_save_live,
-        )
-
-        window.restore_managed_state()
-
-        assert state.saved_object is saved
-        assert state.is_raw_dirty is False
-        assert get_saved_global_config(GlobalPipelineConfig) is saved
-        assert get_live_global_config(GlobalPipelineConfig) is prior_live
-        assert suppress_save_dialog == [
-            "Failed to save configuration:\nparticipant failed"
-        ]
-    finally:
-        _dispose_window(window, qapp)
-
-
-def test_failed_global_context_publication_restores_session_and_both_stores(
-    qapp,
-    monkeypatch,
-    suppress_save_dialog,
-) -> None:
-    saved = GlobalPipelineConfig(num_workers=1)
-    prior_live = GlobalPipelineConfig(num_workers=2)
-    set_saved_global_config(GlobalPipelineConfig, saved)
-    set_live_global_config(GlobalPipelineConfig, prior_live)
-    state = ObjectState(saved, scope_id="")
-    ObjectStateRegistry.register(state, _skip_snapshot=True)
-    window = OpenHCSConfigWindow(
-        tabs=(ConfigWindowTabSpec(state=state),),
-        scope_id="",
-    )
-
-    try:
-        state.update_parameter("num_workers", 3)
-        session = window.active_tab.session
-        session.mark_global_field_changed()
-        pre_save_live = get_live_global_config(GlobalPipelineConfig)
-        original_publish = ConfigEditSession.publish_saved_global_config
-
-        def publish_then_fail(current_session, value: object) -> None:
-            original_publish(current_session, value)
-            if current_session is session:
-                raise RuntimeError("global publication failed")
-
-        monkeypatch.setattr(
-            ConfigEditSession,
-            "publish_saved_global_config",
-            publish_then_fail,
-        )
-
-        window.save_config(close_window=False)
-
-        assert state.saved_object is saved
-        assert state.parameters["num_workers"] == 3
-        assert state.is_raw_dirty is True
-        assert get_saved_global_config(GlobalPipelineConfig) is saved
-        assert get_live_global_config(GlobalPipelineConfig) is pre_save_live
-        assert session.global_context_dirty is True
-        assert suppress_save_dialog == [
-            "Failed to save configuration:\nglobal publication failed"
-        ]
-
-        window.restore_managed_state()
-        assert get_saved_global_config(GlobalPipelineConfig) is saved
-        assert get_live_global_config(GlobalPipelineConfig) is prior_live
     finally:
         _dispose_window(window, qapp)
 

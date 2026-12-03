@@ -244,7 +244,7 @@ def submission_benchmark_summary() -> None:
             measured = values(key, scope)
             for i, name in enumerate(names):
                 projected_rows.append({'workflow': name, 'scope': scope, 'openhcs_workers': mode['openhcs_worker_count'], 'samples': mode['assignment_count'], 'cp_serial_estimated_seconds': serial[i], 'openhcs_measured_seconds': measured[i], 'speedup_over_serial_cp': groups[-1][j][i]})
-    labels = [f'{modes[key]['openhcs_worker_count']} worker{('s' if modes[key]['openhcs_worker_count'] != 1 else '')}' for key in ordered]
+    labels = [f"{modes[key]['openhcs_worker_count']} worker{('s' if modes[key]['openhcs_worker_count'] != 1 else '')}" for key in ordered]
     axis = sheet.plot_axes((0.16, 0.23, 0.81, 0.23))
     sheet.distributions(axis, groups, labels)
     axis.set_xlabel('OpenHCS workers · twelve samples for both applications', labelpad=7)

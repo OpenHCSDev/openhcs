@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from objectstate import ObjectStateRegistry
 from packaging.version import Version
-from PyQt6.QtNetwork import QNetworkReply, QNetworkRequest
-from PyQt6.QtWidgets import QMessageBox, QWidget
+from PySide6.QtNetwork import QNetworkReply, QNetworkRequest
+from PySide6.QtWidgets import QMessageBox, QWidget
 from zmqruntime.process_launch import (
     BackgroundProcessPlatform,
     WindowsBackgroundProcesses,
@@ -1029,7 +1029,7 @@ def test_capture_uses_canonical_plate_source_and_objectstate_history(
         ),
     )
     monkeypatch.setattr(
-        "openhcs.core.xdg_paths.get_openhcs_cache_dir",
+        "openhcs.core.util.xdg_paths.get_openhcs_cache_dir",
         lambda: tmp_path / "cache",
     )
     monkeypatch.setattr(
@@ -1341,7 +1341,7 @@ def test_decoded_restart_is_consumed_before_runtime_materialization(
 ) -> None:
     cache_root = tmp_path / "cache"
     monkeypatch.setattr(
-        "openhcs.core.xdg_paths.get_openhcs_cache_dir",
+        "openhcs.core.util.xdg_paths.get_openhcs_cache_dir",
         lambda: cache_root,
     )
     session = DesktopRestartSession.pending()
@@ -1380,7 +1380,7 @@ def test_invalid_restart_document_is_consumed_before_decoding(
 ) -> None:
     cache_root = tmp_path / "cache"
     monkeypatch.setattr(
-        "openhcs.core.xdg_paths.get_openhcs_cache_dir",
+        "openhcs.core.util.xdg_paths.get_openhcs_cache_dir",
         lambda: cache_root,
     )
     session = DesktopRestartSession.pending()
@@ -1404,7 +1404,7 @@ def test_incomplete_restart_session_is_consumed_before_validation(
 ) -> None:
     cache_root = tmp_path / "cache"
     monkeypatch.setattr(
-        "openhcs.core.xdg_paths.get_openhcs_cache_dir",
+        "openhcs.core.util.xdg_paths.get_openhcs_cache_dir",
         lambda: cache_root,
     )
     session = DesktopRestartSession.pending()

@@ -66,11 +66,11 @@ from openhcs.core.measurements.measurement_row_materialization import (
     iter_measurement_rows,
     measurement_object_label,
 )
+from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
     MeasurementScope,
-    MeasurementStatistic,
     MeasurementTable,
     ObjectCoreMeasurementFeature,
 )

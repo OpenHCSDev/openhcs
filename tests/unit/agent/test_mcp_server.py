@@ -1578,7 +1578,8 @@ def test_mcp_stale_watchlist_includes_agent_contract_sources():
         for path in watched_paths
     )
     assert any(
-        path.endswith("openhcs/core/plate_image_inventory.py") for path in watched_paths
+        path.endswith("openhcs/core/plate/plate_image_inventory.py")
+        for path in watched_paths
     )
     assert any(path.endswith("openhcs/mcp/stdio.py") for path in watched_paths)
     assert any(
@@ -1631,7 +1632,8 @@ def test_mcp_stale_watchlist_includes_agent_contract_sources():
         for path in watched_paths
     )
     assert any(
-        path.endswith("openhcs/runtime/viewer_protocol.py") for path in watched_paths
+        path.endswith("openhcs/runtime/viewer/viewer_protocol.py")
+        for path in watched_paths
     )
     assert any(
         path.endswith("formbridge/services/window_snapshot.py")
@@ -2371,7 +2373,7 @@ def test_mcp_describe_object_state_field_tool_projects_request(monkeypatch):
                                 field_name="colormap",
                                 container_path="napari_display_config",
                                 object_state_path_type=(
-                                    "openhcs.core.config.NapariDisplayConfig"
+                                    "openhcs.core.config.pipeline_config.NapariDisplayConfig"
                                 ),
                                 raw_value_type="str",
                                 resolved_value_type="str",
@@ -2425,7 +2427,7 @@ def test_mcp_describe_object_state_field_tool_projects_request(monkeypatch):
     assert request.include_field_descriptions is True
     assert request.field_limit == 1
     assert request.field_paths == ("napari_display_config.colormap",)
-    assert payload["help_target_type"] == "openhcs.core.config.NapariDisplayConfig"
+    assert payload["help_target_type"] == "openhcs.core.config.pipeline_config.NapariDisplayConfig"
     assert payload["summary"] == "• colormap (str)"
 
 

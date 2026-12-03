@@ -3,13 +3,7 @@ from __future__ import annotations
 
 
 import numpy as np
-try:
-    from numba import njit
-except ModuleNotFoundError:
-    def njit(**kwargs):  # type: ignore[misc]
-        def _passthrough(func):
-            return func
-        return _passthrough
+from openhcs.utils.numba_runtime import njit
 
 
 @njit(cache=True)

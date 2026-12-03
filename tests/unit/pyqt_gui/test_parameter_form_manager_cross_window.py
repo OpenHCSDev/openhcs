@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from PyQt6.QtCore import QEventLoop, QObject, QTimer
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtCore import QEventLoop, QObject, QTimer
+from PySide6.QtWidgets import QApplication
 
 from objectstate import ObjectStateRegistry
 from objectstate import set_global_config
@@ -77,7 +77,7 @@ def test_cross_window_change_debounces_placeholder_refresh() -> None:
 
 def test_dispatcher_notifies_source_root_without_self_flash(qapp) -> None:
     """Unsaved edits refresh live consumers without obscuring their source input."""
-    from PyQt6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop, QTimer
 
     class SignalRecorder:
         def __init__(self) -> None:
@@ -112,11 +112,17 @@ def test_dispatcher_notifies_source_root_without_self_flash(qapp) -> None:
 
         def __init__(self) -> None:
             self.state = FakeState()
+            self.form_tree = SimpleNamespace(root=lambda: self)
             self.parameter_changed = SignalRecorder()
             self.context_changed = SignalRecorder()
             self.synced = []
             self.flash_requests = []
             self.live_refreshes = 0
+
+        def _object_state_path_for_field(self, field_name: str):
+            from objectstate import DottedFieldPath
+
+            return DottedFieldPath(self.field_id).child(field_name)
 
         def sync_after_model_field_change(
             self,
@@ -310,7 +316,7 @@ def test_chrome_sync_refreshes_widgets_by_exact_objectstate_path() -> None:
 
 def test_resolved_change_refreshes_widget_values_outside_time_travel(qapp) -> None:
     """External ObjectState edits update visible widgets without time travel."""
-    from PyQt6.QtCore import QEventLoop, QTimer
+    from PySide6.QtCore import QEventLoop, QTimer
 
     class FakeChromeSync:
         def __init__(self) -> None:

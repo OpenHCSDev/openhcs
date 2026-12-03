@@ -26,7 +26,7 @@ import inspect
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from python_introspect import public_names_from_objects
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.callable.callable_contract import processing_prepare

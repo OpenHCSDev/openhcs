@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 import numpy as np
 import scipy.sparse
 

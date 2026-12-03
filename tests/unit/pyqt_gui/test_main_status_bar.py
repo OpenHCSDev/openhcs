@@ -5,8 +5,8 @@ from types import SimpleNamespace
 from weakref import ref
 
 from objectstate.object_state import ObjectStateRegistry
-from PyQt6.QtCore import QCoreApplication, QEvent, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtCore import QCoreApplication, QEvent, Signal
+from PySide6.QtWidgets import QApplication, QMainWindow
 from formbridge.services.zmq_server_scan_service import EndpointObservationSnapshot
 from pyqt_reactive.theming import ColorScheme
 from zmqruntime.messages import PongResponse, ServerRole
@@ -16,7 +16,7 @@ from openhcs.pyqt_gui.services.main_window_workflows import MainWindowEmbeddedWi
 
 
 class _MainWindowStatusBarHarness(QMainWindow):
-    status_message = pyqtSignal(str)
+    status_message = Signal(str)
 
     def _on_object_state_unregistered(self, _scope_id, _state) -> None:
         pass
@@ -141,7 +141,7 @@ def test_reopened_main_window_has_one_live_status_subscription(
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    monkeypatch.setattr("PyQt6.QtCore.QTimer.singleShot", lambda *_args: None)
+    monkeypatch.setattr("PySide6.QtCore.QTimer.singleShot", lambda *_args: None)
     app = QApplication.instance() or QApplication([])
 
     def build_window() -> _MainWindowLifecycleHarness:
@@ -153,43 +153,54 @@ def test_reopened_main_window_has_one_live_status_subscription(
         window.lifecycle_workflow = SimpleNamespace(close=lambda: None)
         return window
 
-    first = build_window()
-    first_widget = first.time_travel_widget
-    first_ref = ref(first)
-    first_widget_ref = ref(first_widget)
-    assert len(ObjectStateRegistry._on_history_changed_callbacks) == 1
-    assert len(ObjectStateRegistry._on_time_travel_complete_callbacks) == 1
-    assert len(ObjectStateRegistry._on_unregister_callbacks) == 1
+    saved_history = list(ObjectStateRegistry._on_history_changed_callbacks)
+    saved_time_travel = list(ObjectStateRegistry._on_time_travel_complete_callbacks)
+    saved_unregister = list(ObjectStateRegistry._on_unregister_callbacks)
+    ObjectStateRegistry._on_history_changed_callbacks[:] = []
+    ObjectStateRegistry._on_time_travel_complete_callbacks[:] = []
+    ObjectStateRegistry._on_unregister_callbacks[:] = []
+    try:
+        first = build_window()
+        first_widget = first.time_travel_widget
+        first_ref = ref(first)
+        first_widget_ref = ref(first_widget)
+        assert len(ObjectStateRegistry._on_history_changed_callbacks) == 1
+        assert len(ObjectStateRegistry._on_time_travel_complete_callbacks) == 1
+        assert len(ObjectStateRegistry._on_unregister_callbacks) == 1
 
-    first.show()
-    app.processEvents()
-    first.close()
-    app.processEvents()
-    assert ObjectStateRegistry._on_history_changed_callbacks == []
-    assert ObjectStateRegistry._on_time_travel_complete_callbacks == []
-    assert ObjectStateRegistry._on_unregister_callbacks == []
+        first.show()
+        app.processEvents()
+        first.close()
+        app.processEvents()
+        assert ObjectStateRegistry._on_history_changed_callbacks == []
+        assert ObjectStateRegistry._on_time_travel_complete_callbacks == []
+        assert ObjectStateRegistry._on_unregister_callbacks == []
 
-    second = build_window()
-    assert [
-        callback.__self__
-        for callback in ObjectStateRegistry._on_history_changed_callbacks
-    ] == [second.time_travel_widget]
-    assert [
-        callback.__self__
-        for callback in ObjectStateRegistry._on_time_travel_complete_callbacks
-    ] == [second.time_travel_navigator]
-    assert [
-        callback.__self__ for callback in ObjectStateRegistry._on_unregister_callbacks
-    ] == [second]
+        second = build_window()
+        assert [
+            callback.__self__
+            for callback in ObjectStateRegistry._on_history_changed_callbacks
+        ] == [second.time_travel_widget]
+        assert [
+            callback.__self__
+            for callback in ObjectStateRegistry._on_time_travel_complete_callbacks
+        ] == [second.time_travel_navigator]
+        assert [
+            callback.__self__ for callback in ObjectStateRegistry._on_unregister_callbacks
+        ] == [second]
 
-    second.close()
-    first.deleteLater()
-    second.deleteLater()
-    del first_widget
-    del first
-    del second
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    app.processEvents()
-    gc.collect()
-    assert first_ref() is None
-    assert first_widget_ref() is None
+        second.close()
+        first.deleteLater()
+        second.deleteLater()
+        del first_widget
+        del first
+        del second
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app.processEvents()
+        gc.collect()
+        assert first_ref() is None
+        assert first_widget_ref() is None
+    finally:
+        ObjectStateRegistry._on_history_changed_callbacks[:] = saved_history
+        ObjectStateRegistry._on_time_travel_complete_callbacks[:] = saved_time_travel
+        ObjectStateRegistry._on_unregister_callbacks[:] = saved_unregister

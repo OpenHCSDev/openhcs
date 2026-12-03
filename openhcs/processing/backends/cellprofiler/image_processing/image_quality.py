@@ -16,7 +16,7 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar, TYPE_CHECKING
 
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 import numpy as np
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     running_variance_numba,

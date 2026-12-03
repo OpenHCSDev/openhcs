@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from objectstate.lazy_factory import PREVIEW_LABEL_REGISTRY
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 from pyqt_reactive.theming import ColorScheme
 
 from openhcs.constants.constants import OrchestratorReady
@@ -793,7 +793,7 @@ def test_session_reuses_the_persistent_paused_worker_across_commands(
             compiled.append(debug_request)
             return "debug-compile"
 
-        async def submit(request, *, compile_artifact_id, debug_request):
+        async def submit_debug(request, *, compile_artifact_id, debug_config):
             submitted.append((request.scope_id, compile_artifact_id))
 
         async def send_worker_command(*, debug_session_id, command_type):
@@ -803,7 +803,7 @@ def test_session_reuses_the_persistent_paused_worker_across_commands(
         monkeypatch.setattr(
             session, "debug_compile_artifact_id", compile_artifact_id
         )
-        monkeypatch.setattr(session, "submit", submit)
+        monkeypatch.setattr(session, "submit_debug", submit_debug)
         monkeypatch.setattr(
             session, "send_debug_worker_command", send_worker_command
         )

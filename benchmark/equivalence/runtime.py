@@ -55,13 +55,13 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
 )
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.measurements.measurement_declarations import (
+    MeasurementStatistic,
     ObjectGroupInvariantFeatureMarker,
     ObjectIdentifierFeatureMarker,
     ObjectLocationFeatureMarker,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
-    MeasurementStatistic,
     ObjectCoreMeasurementFeature,
 )
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
