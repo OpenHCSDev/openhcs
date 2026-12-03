@@ -143,10 +143,9 @@ cellprofiler-compat = [
 # TUI has external dependencies that require local development setup
 # For development, use pip install -e ".[dev,gui]" (custom build backend handles it)
 
-# PyQt6 Graphical User Interface (GUI) dependencies
+# PySide6 Graphical User Interface (GUI) dependencies
 gui = [
-    "PyQt6>=6.9.1",
-    "PyQt6-QScintilla>=2.14.1",
+    "PySide6-Essentials>=6.12.0",
     "pyqtgraph>=0.13.7",  # Used for system monitor visualization
     "PyOpenGL>=3.1.7",  # GPU-accelerated flash overlay rendering (optional, auto-fallback to QPainter)
     "GPUtil>=1.4.0",
@@ -263,8 +262,7 @@ gpu = [
 # All non-dev extras combined (TUI excluded - deprecated)
 all = [
     # GUI
-    "PyQt6>=6.9.1",
-    "PyQt6-QScintilla>=2.14.1",
+    "PySide6-Essentials>=6.12.0",
     "pyqtgraph>=0.13.7",
     "GPUtil>=1.4.0",
     # plotext removed - PyQt GUI now uses pyqtgraph instead

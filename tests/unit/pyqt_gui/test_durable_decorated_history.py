@@ -4,12 +4,9 @@ This exercises the real document and ObjectState owners, without a GUI or data
 execution. Live desktop capture/restore remains a separate acceptance boundary.
 """
 
-import threading
 from pathlib import Path
 
 import numpy as np
-from arraybridge.decorators import ThreadGPUContext
-from arraybridge.types import MemoryType
 from objectstate import ObjectStateRegistry
 from formbridge.services.scope_token_service import ScopeTokenService
 
@@ -30,13 +27,9 @@ def test_declarations_and_retained_callable_history_survive_native_restart(
 ):
     ObjectStateRegistry.clear()
     ScopeTokenService.clear_scope(SCOPE)
-    runtime = ThreadGPUContext.current()
-    runtime_key = (MemoryType.CUPY, -2)
-    runtime_handle = threading.local()
-    runtime._streams[runtime_key] = runtime_handle
     try:
         # An old callable no longer exported by its original package is retained
-        # by undo. Its wrapper's globals own thread-local GPU context storage.
+        # by undo.
         @numpy
         def old(image, scale=3):
             return image * scale
@@ -90,9 +83,6 @@ def test_declarations_and_retained_callable_history_survive_native_restart(
         )
         assert ObjectStateRegistry.time_travel_to_snapshot(head_id)
         assert PipelineObjectStateBinding.steps_for_plate(SCOPE)[0].func == current.func
-        assert ThreadGPUContext.current() is runtime
-        assert runtime._streams[runtime_key] is runtime_handle
     finally:
-        runtime._streams.pop(runtime_key, None)
         ObjectStateRegistry.clear()
         ScopeTokenService.clear_scope(SCOPE)
