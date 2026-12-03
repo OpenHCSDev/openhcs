@@ -429,7 +429,7 @@ class InlineDispatcher:
     def post(self, callback) -> None:
         callback()
 
-    def close(self) -> None:
+    def close_dispatch(self) -> None:
         pass
 
 
@@ -2637,7 +2637,7 @@ def test_object_state_exact_field_paths_include_path_type_and_description() -> N
     assert len(global_scope.fields) == 1
     field = global_scope.fields[0]
     assert field.address.field_path == "napari_display_config"
-    assert field.object_state_path_type == "openhcs.core.config.NapariDisplayConfig"
+    assert field.object_state_path_type == "openhcs.core.config.pipeline_config.NapariDisplayConfig"
     assert field.parameter_description is not None
     assert (
         field.parameter_description

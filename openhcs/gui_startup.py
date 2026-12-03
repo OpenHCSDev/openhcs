@@ -616,11 +616,7 @@ def _run_startup_window_child() -> int:
     class _StartingStartupWindowState(_StartupWindowState):
         @staticmethod
         def parent_stream_closed(presentation: _StartupWindowPresentation) -> None:
-            presentation.present_failure(
-                "OpenHCS closed unexpectedly during startup.",
-                "The OpenHCS process exited before reporting ready. "
-                "Review the startup log above.",
-            )
+            presentation._window.close()
 
     class _ReadyStartupWindowState(_StartupWindowState):
         pass

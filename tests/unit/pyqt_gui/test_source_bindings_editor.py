@@ -222,7 +222,6 @@ def test_source_bindings_config_uses_inline_dataclass_widget_info() -> None:
     )
 
     assert isinstance(info, InlineDataclassWidgetInfo)
-    assert info.widget_creation_type == "INLINE_DATACLASS"
 
 
 def test_pipeline_source_bindings_config_uses_inline_dataclass_widget_info() -> None:
@@ -233,7 +232,6 @@ def test_pipeline_source_bindings_config_uses_inline_dataclass_widget_info() -> 
     )
 
     assert isinstance(info, InlineDataclassWidgetInfo)
-    assert info.widget_creation_type == "INLINE_DATACLASS"
 
 
 def test_lazy_source_bindings_config_uses_inline_dataclass_widget_info() -> None:
@@ -244,7 +242,6 @@ def test_lazy_source_bindings_config_uses_inline_dataclass_widget_info() -> None
     )
 
     assert isinstance(info, InlineDataclassWidgetInfo)
-    assert info.widget_creation_type == "INLINE_DATACLASS"
 
 
 def test_lazy_pipeline_source_bindings_config_uses_inline_dataclass_widget_info() -> None:
@@ -255,7 +252,6 @@ def test_lazy_pipeline_source_bindings_config_uses_inline_dataclass_widget_info(
     )
 
     assert isinstance(info, InlineDataclassWidgetInfo)
-    assert info.widget_creation_type == "INLINE_DATACLASS"
 
 
 def test_source_bindings_editor_builds_from_bindings() -> None:

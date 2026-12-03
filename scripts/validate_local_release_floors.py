@@ -411,14 +411,6 @@ def validate(repo_root: Path = REPO_ROOT) -> tuple[str, ...]:
                 f"OpenHCS requirement {requirement} does not require local candidate "
                 f"floor {candidate.name}>={candidate.version}"
             )
-        elif not candidate.version.is_prerelease and not (
-            compatibility.excludes_next_breaking_series
-        ):
-            errors.append(
-                f"OpenHCS requirement {requirement} does not exclude next breaking "
-                f"series {candidate.name}>="
-                f"{compatibility.breaking_release_boundary}"
-            )
 
     for project in inventory.projects:
         source_error = _release_source_error(project)

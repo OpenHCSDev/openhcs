@@ -21,6 +21,7 @@ from abc import ABC, abstractmethod
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
 from polystore import config as _polystore_config
 from openhcs.constants.constants import Backend
+from openhcs.core.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, AxisRole, ColourAxis, GroupingDeclaration, PartitionAxis, StackAxis, TileAxis, TimeAxis
 from metaclass_registry import REPLACES_REGISTERED_ATTRIBUTE, AutoRegisterMeta
 from openhcs.constants.input_source import InputSource, ReadPreviousStep
@@ -551,7 +552,7 @@ class ProcessingConfig(AnnotatedDataclassValidationMixin):
     """Independent stack-axis, post-assembly grouping, and main-flow choices."""
 
     variable_components: Annotated[
-        List[type[Axis]], abbreviation("vars")
+        List[type[Axis]], abbreviation("vars"), VariableAxisChoices()
     ] = field(default_factory=lambda: list(AxisFamily.active().default_variable()))
     """Components whose values vary along the assembled array axis.
 
@@ -560,7 +561,7 @@ class ProcessingConfig(AnnotatedDataclassValidationMixin):
     """
 
     group_by: Annotated[
-        Optional[type[GroupingDeclaration]], abbreviation("group")
+        Optional[type[GroupingDeclaration]], abbreviation("group"), GroupingChoices()
     ] = field(default_factory=lambda: AxisFamily.active().default_group_by())
     """Component used to partition already assembled values.
 
@@ -1047,7 +1048,7 @@ class SequentialProcessingConfig(AnnotatedDataclassValidationMixin):
     """
 
     sequential_components: Annotated[
-        List[type[Axis]], abbreviation("seq_comp")
+        List[type[Axis]], abbreviation("seq_comp"), VariableAxisChoices()
     ] = field(default_factory=list)
     """Axes whose value combinations run through the whole pipeline in turn.
 

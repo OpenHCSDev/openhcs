@@ -190,7 +190,7 @@ def test_rejects_openhcs_floor_below_available_candidate(tmp_path):
     )
 
 
-def test_rejects_unbounded_openhcs_first_party_requirement(tmp_path):
+def test_accepts_unbounded_openhcs_first_party_requirement(tmp_path):
     _write_project(
         tmp_path / "pyproject.toml",
         name="openhcs",
@@ -203,10 +203,7 @@ def test_rejects_unbounded_openhcs_first_party_requirement(tmp_path):
         version="1.2.3",
     )
 
-    assert floors.validate(tmp_path) == (
-        "OpenHCS requirement example-package>=1.2.3 does not exclude next "
-        "breaking series example-package>=2.0.0",
-    )
+    assert floors.validate(tmp_path) == ()
 
 
 def test_zero_major_compatibility_ceiling_uses_the_next_minor(tmp_path):

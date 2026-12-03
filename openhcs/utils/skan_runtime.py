@@ -9,9 +9,27 @@ never duplicate lazy imports or fail during function catalog discovery.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Callable
+from collections.abc import Callable, Sequence
+from typing import NoReturn, Protocol
+
+import numpy as np
+import pandas as pd
 
 from openhcs.utils.numba_runtime import NUMBA_RUNTIME
+
+SkeletonSpacing = float | Sequence[float]
+
+
+class SkeletonGraphLike(Protocol):
+    """Minimal protocol satisfied by ``skan.Skeleton``."""
+
+    n_paths: int
+
+    def path_coordinates(self, index: int) -> np.ndarray:
+        """Return ordered coordinates for branch ``index``."""
+
+    def path_label_image(self) -> np.ndarray:
+        """Return integer label array mapping pixels to branch ids."""
 
 
 class SkanRuntime(ABC):
@@ -28,11 +46,21 @@ class SkanRuntime(ABC):
         """Installed skan version, or 'unavailable' when skan cannot load."""
 
     @abstractmethod
-    def create_skeleton(self, skeleton: Any, *, spacing: Any = 1) -> Any:
+    def create_skeleton(
+        self,
+        skeleton: np.ndarray,
+        *,
+        spacing: SkeletonSpacing = 1,
+    ) -> SkeletonGraphLike:
         """Construct a skan.Skeleton for ``skeleton``."""
 
     @abstractmethod
-    def summarize_skeleton(self, skeleton_graph: Any, *, separator: str = "_") -> Any:
+    def summarize_skeleton(
+        self,
+        skeleton_graph: SkeletonGraphLike,
+        *,
+        separator: str = "_",
+    ) -> pd.DataFrame:
         """Run skan.summarize on ``skeleton_graph``."""
 
 
@@ -42,8 +70,8 @@ class AvailableSkanRuntime(SkanRuntime):
     def __init__(
         self,
         *,
-        skeleton_cls: type[Any],
-        summarize_fn: Callable[..., Any],
+        skeleton_cls: Callable[..., SkeletonGraphLike],
+        summarize_fn: Callable[..., pd.DataFrame],
         version: str,
     ) -> None:
         self._skeleton_cls = skeleton_cls
@@ -58,10 +86,20 @@ class AvailableSkanRuntime(SkanRuntime):
     def version(self) -> str:
         return self._version
 
-    def create_skeleton(self, skeleton: Any, *, spacing: Any = 1) -> Any:
+    def create_skeleton(
+        self,
+        skeleton: np.ndarray,
+        *,
+        spacing: SkeletonSpacing = 1,
+    ) -> SkeletonGraphLike:
         return self._skeleton_cls(skeleton, spacing=spacing)
 
-    def summarize_skeleton(self, skeleton_graph: Any, *, separator: str = "_") -> Any:
+    def summarize_skeleton(
+        self,
+        skeleton_graph: SkeletonGraphLike,
+        *,
+        separator: str = "_",
+    ) -> pd.DataFrame:
         return self._summarize_fn(skeleton_graph, separator=separator)
 
 
@@ -79,15 +117,25 @@ class UnavailableSkanRuntime(SkanRuntime):
     def version(self) -> str:
         return "unavailable"
 
-    def _raise_unavailable(self) -> None:
+    def _raise_unavailable(self) -> NoReturn:
         raise RuntimeError(
             f"skan skeleton analysis is unavailable in this environment: {self.reason}"
         )
 
-    def create_skeleton(self, skeleton: Any, *, spacing: Any = 1) -> Any:
+    def create_skeleton(
+        self,
+        skeleton: np.ndarray,
+        *,
+        spacing: SkeletonSpacing = 1,
+    ) -> SkeletonGraphLike:
         self._raise_unavailable()
 
-    def summarize_skeleton(self, skeleton_graph: Any, *, separator: str = "_") -> Any:
+    def summarize_skeleton(
+        self,
+        skeleton_graph: SkeletonGraphLike,
+        *,
+        separator: str = "_",
+    ) -> pd.DataFrame:
         self._raise_unavailable()
 
 
@@ -114,5 +162,7 @@ __all__ = [
     "AvailableSkanRuntime",
     "SKAN_RUNTIME",
     "SkanRuntime",
+    "SkeletonGraphLike",
+    "SkeletonSpacing",
     "UnavailableSkanRuntime",
 ]
