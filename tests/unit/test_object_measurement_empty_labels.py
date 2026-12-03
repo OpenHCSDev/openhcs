@@ -23,11 +23,11 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.processing.backends.cellprofiler import (
     granularity,
-    intensity,
     neighbors,
     shape,
     texture,
 )
+from openhcs.processing.backends.cellprofiler.intensity_family import intensity
 
 PRESENT_IDS = (2, 7)
 OBJECT_ID_FIELDS = MeasurementRowAxisField.object_id_field_names()

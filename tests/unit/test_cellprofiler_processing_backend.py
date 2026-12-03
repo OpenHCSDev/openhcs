@@ -506,7 +506,7 @@ def test_openhcs_registry_cache_identity_includes_memory_import_policy(
         MemoryType.NUMPY.value
     ]
     assert gpu_enabled_signature["context"]["allowed_memory_types"] == sorted(
-        memory_type.value for memory_type in MemoryType if memory_type.is_installed()
+        memory_type.value for memory_type in MemoryType if memory_type.library.is_installed()
     )
     assert cpu_only_signature != gpu_enabled_signature
     assert cpu_only_path != gpu_enabled_path

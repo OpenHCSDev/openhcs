@@ -1053,11 +1053,11 @@ def _verify_step_editor_placeholder_resolution(
 
     try:
         # Access form manager using unified approach
-        step_param_editor = step_editor_window.step_editor
-        if not step_param_editor or not hasattr(step_param_editor, "form_manager"):
+        form_managers = step_editor_window.form_managers()
+        if not form_managers:
             raise AssertionError("Form manager not found in step parameter editor")
 
-        form_manager = step_param_editor.form_manager
+        form_manager = form_managers[0]
         _wait_for_form_build(form_manager)
 
         nested_manager = form_manager.nested_managers["step_materialization_config"]

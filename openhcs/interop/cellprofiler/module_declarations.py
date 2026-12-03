@@ -161,6 +161,7 @@ class CellProfilerModule(
         skip_if_no_key=True,
         registry_name="CellProfiler module",
         discovery_package=_CELLPROFILER_BACKEND_PACKAGE,
+        discovery_recursive=True,
     ),
 ):
     """Auto-registered base class for absorbed CellProfiler modules."""

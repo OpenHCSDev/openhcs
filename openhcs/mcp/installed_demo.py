@@ -384,7 +384,7 @@ def _execute_pipeline(
             str(runtime_port),
             "--transport-mode",
             "tcp",
-            "--non-persistent",
+            "--persistent",
             "--wait",
             "--stage-timeout-ms",
             str(int(_EXECUTION_MAXIMUM_DURATION_SECONDS * 1000)),
@@ -545,7 +545,7 @@ def run_installed_demo(
     runtime_client = ZMQExecutionClient(
         port=runtime_port,
         host="127.0.0.1",
-        persistent=False,
+        persistent=True,
         transport_mode=TransportMode.TCP,
         config=OPENHCS_ZMQ_CONFIG,
     )
@@ -597,7 +597,19 @@ def run_installed_demo(
                 _report_phase("owned viewer stopped")
         finally:
             _report_phase("stopping owned execution runtime")
-            runtime_client.disconnect()
+            from zmqruntime import EndpointShutdownMode
+
+            try:
+                ZMQExecutionClient.shutdown_endpoint_on_port(
+                    port=runtime_port,
+                    mode=EndpointShutdownMode.GRACEFUL,
+                    timeout=10.0,
+                    transport_mode=TransportMode.TCP,
+                    host="127.0.0.1",
+                    config=OPENHCS_ZMQ_CONFIG,
+                )
+            finally:
+                runtime_client.disconnect()
             _report_phase("owned execution runtime stopped")
 
     if not output_root.is_dir() or not any(

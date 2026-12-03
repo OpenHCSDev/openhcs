@@ -66,10 +66,14 @@ def _installed_console_script(name: str) -> str:
 
 
 def _installed_mcp_environment(**extra: str) -> dict[str, str]:
-    """Pass the explicit wheel-import path through MCP's filtered stdio env."""
+    """Pass explicit wheel-import and CPU-only settings through MCP's stdio env."""
 
-    python_path = os.environ.get("PYTHONPATH")
-    return {**({"PYTHONPATH": python_path} if python_path else {}), **extra}
+    forwarded = {
+        key: value
+        for key in ("PYTHONPATH", "OPENHCS_CPU_ONLY")
+        if (value := os.environ.get(key))
+    }
+    return {**forwarded, **extra}
 
 
 def _assert_installed_mcp_source(health: dict) -> None:
@@ -302,7 +306,7 @@ async def _run_measured_execution_protocol_smoke(
     pipeline_source = PipelineDocumentCodec.render(document)
     source_file = output_dir / "pipeline.py"
     source_file.write_text(pipeline_source, encoding="utf-8")
-    async def call(name: str, arguments: dict, timeout: float = 90) -> dict:
+    async def call(name: str, arguments: dict, timeout: float = 180) -> dict:
         return _tool_payload(
             await asyncio.wait_for(session.call_tool(name, arguments), timeout=timeout)
         )

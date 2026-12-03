@@ -8,7 +8,7 @@ from openhcs.interop.cellprofiler.object_label_variants import (
 )
 from openhcs.core.config.pipeline_config import DtypeConfig
 from openhcs.processing.backends.cellprofiler.morphology_family import morphology as morphology_backend
-from openhcs.processing.backends.cellprofiler import (
+from openhcs.processing.backends.cellprofiler.thresholding_family import (
     thresholding as thresholding_backend,
 )
 from openhcs.processing.backends.cellprofiler.primary_objects import (
