@@ -163,11 +163,13 @@ def test_tag_workflow_publishes_registry_last_after_exact_pypi_signal():
         "build-windows-installer",
         "build-macos-installer",
         "build-native-wheels",
+        "sign-windows-wheels",
     ]
     build_condition = build_job["if"]
     assert "always()" in build_condition
     assert "needs.verify-release-commit.result == 'success'" in build_condition
     assert "needs.build-native-wheels.result == 'success'" in build_condition
+    assert "needs.sign-windows-wheels.result == 'success'" in build_condition
     assert "github.event_name == 'push'" in build_condition
     assert "needs.build-windows-installer.result == 'success'" in build_condition
     assert "needs.build-macos-installer.result == 'success'" in build_condition

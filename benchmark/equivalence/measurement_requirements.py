@@ -19,11 +19,11 @@ from openhcs.core.equivalence.measurement_features import (
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_declarations import (
     MeasurementScope,
+    MeasurementStatistic,
     ObjectIdentifierFeatureMarker,
     ObjectLocationFeatureMarker,
 )
 from openhcs.core.measurements.runtime_measurements import (
-    MeasurementStatistic,
     ObjectCoreMeasurementFeature,
 )
 

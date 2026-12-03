@@ -28,9 +28,9 @@ from benchmark.equivalence.measurement_requirements import (
     RequiredRuntimeMeasurementProjection,
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
+from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
-    MeasurementStatistic,
     ObjectCoreMeasurementFeature,
     ObjectLocationCoordinateValues,
     object_location_coordinate_arrays,

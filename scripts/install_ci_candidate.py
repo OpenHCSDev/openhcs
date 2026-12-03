@@ -11,6 +11,7 @@ from enum import Enum
 from importlib.metadata import version as installed_version
 from pathlib import Path
 
+from packaging.requirements import Requirement
 from packaging.utils import (
     InvalidWheelFilename,
     canonicalize_name,
@@ -24,6 +25,11 @@ from scripts.validate_local_release_floors import (
     validate_local_candidate_compatibility,
 )
 from scripts.validate_wheel_deployment import validate_wheel_deployment
+
+UI_THEME_GIT_REQUIREMENT = (
+    "ui-theme @ git+https://github.com/OpenHCSDev/ui-theme"
+    "@a041f11cb1c39a2792220c2a42b5b4a4b7986001"
+)
 
 
 class CandidateDependencySource(str, Enum):
@@ -172,6 +178,20 @@ def build_and_install_candidate(
         dependency_requirements = wheelhouse.dependency_requirements(
             wheel_directory, local_project_extras
         )
+        local_ui_theme_needed = any(
+            canonicalize_name(requirement.name) == "ui-theme"
+            for project in local_projects
+            for requirement in project.dependencies
+        )
+        ui_theme_already_supplied = any(
+            canonicalize_name(Requirement(req).name) == "ui-theme"
+            for req in additional_requirements
+        )
+        if local_ui_theme_needed and not ui_theme_already_supplied:
+            dependency_requirements = (
+                *dependency_requirements,
+                UI_THEME_GIT_REQUIREMENT,
+            )
     elif not published_wheel_requirements:
         raise RuntimeError(
             "PyPI candidate installation requires the readiness job's "

@@ -267,6 +267,7 @@ class SelectedPlateFileFilterOptions(SelectedPlateTargetOptions):
             "kind": PlateFileInventoryQuery.kind_value(self.kind),
             "path_contains": self.path_contains,
             "component_filters": self.component_filters.as_mapping(),
+            "limit": self.limit,
         }
 
 
@@ -674,7 +675,6 @@ class SelectedPlateFileQueryRequest(SelectedPlateFileFilterOptions):
         return {
             **self._filter_tool_arguments(),
             "offset": self.offset,
-            "limit": self.limit,
             "include_previews": self.include_previews,
             "max_preview_lines": self.max_preview_lines,
             "max_preview_bytes": self.max_preview_bytes,
