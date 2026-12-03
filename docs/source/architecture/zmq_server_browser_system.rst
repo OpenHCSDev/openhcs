@@ -108,7 +108,7 @@ Primary Modules
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/progress_tree_builder.py``
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/presentation_models.py``
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/live_tree_sync.py``
-- ``external/pyqt-reactive/src/pyqt_reactive/services/zmq_server_scan_service.py``
+- ``external/formbridge/src/formbridge/services/zmq_server_scan_service.py``
 - ``external/pyqt-reactive/src/pyqt_reactive/widgets/shared/zmq_server_browser_widget.py``
 - ``external/zmqruntime/src/zmqruntime/shutdown.py``
 
