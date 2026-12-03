@@ -119,6 +119,11 @@ def test_dispatcher_notifies_source_root_without_self_flash(qapp) -> None:
             self.flash_requests = []
             self.live_refreshes = 0
 
+        def _object_state_path_for_field(self, field_name: str):
+            from objectstate import DottedFieldPath
+
+            return DottedFieldPath(self.field_id).child(field_name)
+
         def sync_after_model_field_change(
             self,
             field_name,
