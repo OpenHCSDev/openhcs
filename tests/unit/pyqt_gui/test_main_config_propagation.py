@@ -251,6 +251,7 @@ def test_configure_openhcs_roots_reach_live_application_owners() -> None:
     plate_manager = SimpleNamespace(
         session=SimpleNamespace(
             set_transport_config=plate_zmq.record,
+            set_progress_interval=intervals.append,
             progress=SimpleNamespace(set_interval=intervals.append),
         ),
     )

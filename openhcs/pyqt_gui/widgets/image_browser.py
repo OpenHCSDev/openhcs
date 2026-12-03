@@ -610,7 +610,8 @@ class ImageBrowserWidget(QWidget):
 
         previous_panel = self.main_splitter.widget(1)
         previous_manager = self.zmq_manager
-        self.main_splitter.replaceWidget(1, self._build_viewer_panel())
+        self._viewer_panel = self._build_viewer_panel()
+        self.main_splitter.replaceWidget(1, self._viewer_panel)
         previous_manager.cleanup()
         previous_panel.deleteLater()
         self.load_files()

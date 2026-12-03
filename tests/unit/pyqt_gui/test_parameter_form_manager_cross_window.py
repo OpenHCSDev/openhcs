@@ -112,6 +112,7 @@ def test_dispatcher_notifies_source_root_without_self_flash(qapp) -> None:
 
         def __init__(self) -> None:
             self.state = FakeState()
+            self.form_tree = SimpleNamespace(root=lambda: self)
             self.parameter_changed = SignalRecorder()
             self.context_changed = SignalRecorder()
             self.synced = []

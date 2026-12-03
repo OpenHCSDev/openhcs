@@ -84,7 +84,7 @@ def test_version_restart_capture_omits_update_only_assets(
         ),
     )
     monkeypatch.setattr(
-        "openhcs.core.xdg_paths.get_openhcs_cache_dir",
+        "openhcs.core.util.xdg_paths.get_openhcs_cache_dir",
         lambda: tmp_path,
     )
     monkeypatch.setattr(

@@ -11,7 +11,7 @@ contributions:
       python_name: openhcs.napari_roi_manager:QRoiManager
       title: Open the OpenHCS ROI Manager
     - id: openhcs.make_orthogonal_widget
-      python_name: openhcs.runtime.napari_orthogonal_widget:make_orthogonal_widget
+      python_name: openhcs.runtime.napari.napari_orthogonal_widget:make_orthogonal_widget
       title: Review OpenHCS spatial planes
   readers:
     - command: openhcs.get_swc_reader

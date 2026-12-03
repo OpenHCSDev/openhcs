@@ -217,8 +217,8 @@ class ArtifactPlanViewModel:
                     if row.plan is not None
                     and row.axis_id == snapshot.axis_id
                     and ref.identity is not None
-                    and ref.identity.matches(
-                        DebugArtifactIdentity.from_artifact_plan(row.plan)
+                    and ref.identity == DebugArtifactIdentity.from_artifact_plan(
+                        row.plan
                     )
                     else row
                 )

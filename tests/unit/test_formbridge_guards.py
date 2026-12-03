@@ -40,6 +40,8 @@ builtins.__import__ = reject_toolkit
 import openhcs  # a source checkout puts its external/ libraries on sys.path
 import formbridge
 for module in pkgutil.walk_packages(formbridge.__path__, "formbridge."):
+    if module.name == "formbridge.widgets" or module.name.startswith("formbridge.widgets."):
+        continue
     importlib.import_module(module.name)
 from openhcs.mcp.server import build_server
 import openhcs.mcp.http

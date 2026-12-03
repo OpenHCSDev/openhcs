@@ -196,7 +196,7 @@ def test_installed_manager_binds_and_selects_native_shapes_without_copying(
 def test_result_surface_native_destruction_releases_and_remounts(qtbot, destroy):
     napari = pytest.importorskip("napari")
     module = pytest.importorskip("openhcs.runtime.napari.napari_viewer_server")
-    from qtpy import sip
+    import shiboken6
     from qtpy.QtCore import QCoreApplication, QEvent
     from qtpy.QtWidgets import QToolBar
     from napari.settings import get_settings
