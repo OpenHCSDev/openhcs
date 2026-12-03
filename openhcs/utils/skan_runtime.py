@@ -139,11 +139,7 @@ class UnavailableSkanRuntime(SkanRuntime):
         self._raise_unavailable()
 
 
-def _probe_skan_runtime() -> SkanRuntime:
-    if not NUMBA_RUNTIME.is_available:
-        return UnavailableSkanRuntime(
-            reason=f"skan requires Numba ({NUMBA_RUNTIME.unavailable_reason})"
-        )
+def _load_skan_runtime() -> SkanRuntime:
     try:
         import skan
         from skan import Skeleton, summarize
@@ -153,6 +149,15 @@ def _probe_skan_runtime() -> SkanRuntime:
         skeleton_cls=Skeleton,
         summarize_fn=summarize,
         version=skan.__version__,
+    )
+
+
+def _probe_skan_runtime() -> SkanRuntime:
+    return NUMBA_RUNTIME.when_available(
+        _load_skan_runtime,
+        on_unavailable=lambda reason: UnavailableSkanRuntime(
+            reason=f"skan requires Numba ({reason})"
+        ),
     )
 
 

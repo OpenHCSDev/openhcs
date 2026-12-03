@@ -174,6 +174,7 @@ def session_gui(**session_kwargs) -> Iterator[SessionGui]:
 def release_widgets(app, *widgets) -> None:
     """Delete widgets and process their deferred deletion before returning."""
 
+    import shiboken6
     from PySide6.QtCore import QCoreApplication, QEvent
 
     # Run zero-delay timers the widgets queued first: pyqt-reactive's manager
@@ -181,6 +182,12 @@ def release_widgets(app, *widgets) -> None:
     # context object, so it would otherwise fire on the deleted label.
     app.processEvents()
     for widget in widgets:
-        widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+        if shiboken6.isValid(widget):
+            widget.setParent(None)
+            widget.deleteLater()
+    for widget in widgets:
+        if shiboken6.isValid(widget):
+            QCoreApplication.sendPostedEvents(
+                widget, QEvent.Type.DeferredDelete.value
+            )
     app.processEvents()

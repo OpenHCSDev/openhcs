@@ -18,6 +18,7 @@ from typing import ClassVar, TypeVar, overload
 logger = logging.getLogger(__name__)
 
 _CallableT = TypeVar("_CallableT", bound=Callable[..., object])
+_ResultT = TypeVar("_ResultT")
 
 
 class NumbaRuntime(ABC):
@@ -41,6 +42,15 @@ class NumbaRuntime(ABC):
     @abstractmethod
     def intrinsic_types_ir(self) -> tuple[Callable[..., object], ModuleType, ModuleType]:
         """Return ``(numba.extending.intrinsic, numba.types, llvmlite.ir)``."""
+
+    @abstractmethod
+    def when_available(
+        self,
+        on_available: Callable[[], _ResultT],
+        *,
+        on_unavailable: Callable[[str], _ResultT],
+    ) -> _ResultT:
+        """Dispatch dependent runtime setup without callers polling flags."""
 
 
 class AvailableNumbaRuntime(NumbaRuntime):
@@ -71,6 +81,15 @@ class AvailableNumbaRuntime(NumbaRuntime):
     def intrinsic_types_ir(self) -> tuple[Callable[..., object], ModuleType, ModuleType]:
         return (self._intrinsic, self._types, self._ir)
 
+    def when_available(
+        self,
+        on_available: Callable[[], _ResultT],
+        *,
+        on_unavailable: Callable[[str], _ResultT],
+    ) -> _ResultT:
+        del on_unavailable
+        return on_available()
+
 
 class UnavailableNumbaRuntime(NumbaRuntime):
     """Passthrough runtime used when Numba or llvmlite cannot load."""
@@ -95,6 +114,15 @@ class UnavailableNumbaRuntime(NumbaRuntime):
             "Numba/llvmlite intrinsics are unavailable in this runtime: "
             f"{self.unavailable_reason}"
         )
+
+    def when_available(
+        self,
+        on_available: Callable[[], _ResultT],
+        *,
+        on_unavailable: Callable[[str], _ResultT],
+    ) -> _ResultT:
+        del on_available
+        return on_unavailable(self.unavailable_reason or "unavailable")
 
 
 def _probe_numba_runtime() -> NumbaRuntime:
