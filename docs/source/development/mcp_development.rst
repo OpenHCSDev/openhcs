@@ -42,14 +42,15 @@ installed OpenHCS environment as the desktop application. Do not reuse a
 descriptor from another checkout or weaken the compatibility check.
 
 For ``selected-workflow --wait``, the development client captures the current
-Plate Manager revision before dispatch, waits once for the returned UI
-operation receipt, and then polls the Plate Manager state surface. The receipt
-establishes that the Qt mutation completed. Compile and run require a later
-state revision with the requested workflow's terminal row, which prevents a
-row from an earlier operation from satisfying the new wait. Initialization is
-idempotent: after the receipt, an already-initialized terminal row is sufficient
-even when the revision does not change. Each workflow criterion owns that
-terminal-state policy.
+``datasets.state`` revision before dispatch, waits once for the returned UI
+operation receipt, and then re-reads ``datasets.state`` as the running UI
+publishes session events (waiting on ``ui_session_events`` between reads rather
+than sleeping). The receipt establishes that the Qt mutation completed. Compile
+and run require a later state revision with the requested workflow's terminal
+row, which prevents a row from an earlier operation from satisfying the new
+wait. Initialization is idempotent: after the receipt, an already-initialized
+terminal row is sufficient even when the revision does not change. Each
+``DatasetWorkflowOperation`` subclass owns that terminal-state policy.
 
 Codex Config Shape
 ------------------
@@ -91,7 +92,7 @@ Source the active checkout environment, then call the dev client directly:
    python -m openhcs.mcp.dev_client knowledge-search "viewer"
    python -m openhcs.mcp.dev_client ui-smoke --allow-error-payloads
    python -m openhcs.mcp.dev_client selected-workflow initialize_datasets
-   python -m openhcs.mcp.dev_client widget-tree plate_manager
+   python -m openhcs.mcp.dev_client widget-tree datasets
    python -m openhcs.mcp.dev_client window-snapshot main_window --output-dir-path /tmp/openhcs-ui-evidence
    python -m openhcs.mcp.dev_client viewer-payloads 5565 --include-shape-payloads
    python -m openhcs.mcp.dev_client viewer-rois 5565 ROI_ROUTE --max-rois 100 --max-examples 10

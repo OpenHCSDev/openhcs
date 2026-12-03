@@ -1,7 +1,10 @@
 UI service registration
 =======================
 
-This page moved when its generic implementation was extracted. `pyqt-reactive <https://github.com/OpenHCSDev/PyQT-reactive>`_ owns the reusable mechanism.
+This page moved when its generic implementation was extracted.
+`formbridge <https://github.com/OpenHCSDev/formbridge>`_ owns the toolkit-neutral
+``ServiceRegistry`` mechanism (consumed by
+`pyqt-reactive <https://github.com/OpenHCSDev/PyQT-reactive>`_).
 OpenHCS documents only the domain declarations, adapters, and cross-package
 invariants that compose it.
 

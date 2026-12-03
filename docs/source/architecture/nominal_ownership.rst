@@ -31,10 +31,11 @@ Registry roots
 
 An ``AutoRegisterMeta`` family has a nominal root and an authoritative
 ``__registry__``. Consumers normally iterate ``Root.__registry__.values()`` or
-use a shared selection mixin. ``RegistryConfig`` and ``RegistryFamily`` describe
-generic registration mechanics and are owned by metaclass-registry.
+use a shared selection mixin. ``RegistryConfig``, ``RegistryFamily``, and the
+shared selection mixins describe generic registration and selection mechanics
+and are owned by metaclass-registry.
 
-OpenHCS uses three shared selection models:
+OpenHCS uses three shared selection mixins from metaclass-registry:
 
 ``EnumKeyedStrategyMixin``
   A concrete strategy declares the enum member it owns. The mixin derives the
@@ -72,7 +73,8 @@ Examples in the current architecture
 ------------------------------------
 
 - ``ArtifactType`` and module artifact partitions own artifact roles.
-- ``RuntimeSliceProjectionStrategy`` selects behavior by nominal runtime type.
+- ``ObjectLabelDomainMetadataStrategy`` selects object-label domain extraction
+  by nominal runtime type.
 - runtime equivalence feature profiles select the most-derived semantic owner
   for a feature context.
 - ``ProcessingContract`` subclasses own how a callable executes over its
@@ -85,7 +87,7 @@ Examples in the current architecture
 Extracted ownership
 -------------------
 
-Generic metaclass and cache details belong in metaclass-registry documentation;
-generic lazy-configuration behavior belongs in ObjectState documentation.
-OpenHCS documents which domain declarations use those mechanisms and the
-invariants consumers must preserve.
+Generic metaclass, cache, and strategy-selection mixin details belong in
+metaclass-registry documentation; generic lazy-configuration behavior belongs in
+ObjectState documentation. OpenHCS documents which domain declarations use those
+mechanisms and the invariants consumers must preserve.

@@ -43,7 +43,7 @@ Local process lane
 ------------------
 
 The local MCP server runs over stdio and is owned by the client process. It
-does not import or host the PyQt UI. GUI, viewer, and local runtime capabilities
+does not import or host the PySide6 UI. GUI, viewer, and local runtime capabilities
 remain local-only and attach through their authenticated process bridges.
 UI-bridge and viewer control budgets remain facts of their respective
 connection declarations. MCP timeout policies bound caller overrides from
@@ -190,7 +190,7 @@ The shared registered JSON projection owns Cursor, Gemini CLI, and Windsurf
 user configuration; Visual Studio Code is registered through its documented
 command-line interface rather than a guessed profile path.
 
-``DesktopDeploymentAuthority`` owns the native launcher, shortcut, and
+``DesktopDeployment`` owns the native launcher, shortcut, and
 application-icon projection. Its registered Windows and macOS leaves read the
 installed distribution entry points and packaged brand assets. Both initial
 setup and the in-application updater call this authority; the PowerShell and

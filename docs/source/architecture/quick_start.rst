@@ -205,15 +205,16 @@ Keep these independent concepts separate:
   function patterns. It does not define the stack axis.
 
 ``ProcessingContract``
-  Declares callable locality. ``PURE_2D`` retains per-plane semantics even when
-  planes travel in a batch; ``PURE_3D`` means the result depends on the stack.
+  Declares callable locality. ``Pure2DContract`` retains per-plane semantics
+  even when planes travel in a batch; ``Pure3DContract`` means the result
+  depends on the stack.
 
 Unsupported microscope folders
 -------------------------------
 
 ``SourceBindingsConfig`` is the supported generic input boundary when a folder
-does not match a registered microscope handler. A non-empty source-binding
-declaration makes auto-detection select ``SourceBindingsHandler``. The agent or
+does not match a registered dataset source. A non-empty source-binding
+declaration makes auto-detection select ``SourceBindingsSource``. The agent or
 user describes the files; processing callables remain independent of physical
 filenames.
 

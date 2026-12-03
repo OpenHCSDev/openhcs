@@ -16,13 +16,14 @@ OpenHCS Implementation Path
 
 OpenHCS-specific modules:
 
-- ``openhcs.core.progress.types`` owns the registered channel, phase, and status
-  semantics carried by ``ProgressEvent``.
+- ``openhcs.core.progress.types`` owns the registered stream (``ProgressStream``),
+  phase (``ProgressPhase``), and status (``ProgressStatus``) semantics carried by
+  ``ProgressEvent``.
 - ``openhcs.core.progress.registry`` owns OpenHCS semantic keying over the generic
   registry.
-- ``openhcs.core.progress.projection`` and
-  ``openhcs.core.progress.runtime_tree`` own the OpenHCS execution and tree
-  projections.
+- ``openhcs.core.progress.projection``, ``openhcs.core.progress.debug_projection``,
+  and ``openhcs.core.progress.runtime_tree`` own the OpenHCS execution, debugger,
+  and tree projections.
 - ``openhcs.core.progress`` emits worker events through the configured progress
   queue. ``openhcs.runtime.zmq.zmq_progress`` constructs execution-server events and
   owns the compiler queue adapter.
@@ -31,30 +32,33 @@ Consumption path:
 
 1. Emit typed ``ProgressEvent`` values from compile/execute flows.
 2. Route events through explicit queue wiring via ``set_progress_queue(...)``.
-3. Register events in ``ProgressRegistry`` with semantic channel keying.
+3. Register events in ``ProgressRegistry`` with semantic stream keying.
 4. Reconcile typed server-heartbeat running/queued entries by execution and
-   plate identity in ``ExecutionRuntimeProjection``.
+   subject identity in ``ExecutionRuntimeProjection``.
 5. Build runtime and execution-tree projections for status derivation.
-6. Coalesce Plate Manager registry mutations through its explicitly
-   GUI-thread-owned timer.
+6. Coalesce registry mutations in ``ExecutionProgress`` and rebuild the
+   projection on the session's main thread (the GUI application thread in
+   desktop mode).
 7. Render the same projection in Plate Manager and ZMQ server browser services.
 
 OpenHCS Invariants
 ------------------
 
-- Canonical execution tree path is ``plate -> worker -> well -> step``.
-- ``PATTERN_GROUP`` is step-detail only and does not set well pipeline percent.
+- Canonical execution tree path is ``subject -> worker -> partition -> step``
+  (``plate -> worker -> well -> step`` for microscopy plates).
+- ``PatternGroupProgressPhase`` is step-detail only and does not set partition
+  or well pipeline percent.
 - Plate/server status is derived from projection snapshots, not mutable cache.
 - Event retention is monotonic per semantic key. Stale or duplicate timestamps
   are rejected before listeners and typed side-effect consumers run.
 - Topology is reconstructed from the retained event snapshot. A late subscriber
   may render a shallow lifecycle node when the initialization event is absent.
-- ``PlateRuntimeStateDeclarationBase`` owns state labels, count labels,
-  terminal policy, and live-server transition policy. ``state_counts`` is the
-  only retained count projection; per-state count fields are forbidden.
-- Runtime identity is ``(execution_id, plate_id)``. A new queued execution may
-  replace an older visible execution for the same plate without conflating their
-  retained histories.
+- ``SubjectRuntimeState`` owns state labels, count labels, terminal policy, and
+  live-server transition policy. ``state_counts`` is the only retained count
+  projection; per-state count fields are forbidden.
+- Runtime identity is ``SubjectRuntimeIdentity(execution_id, subject_id)``. A
+  new queued execution may replace an older visible execution for the same
+  subject without conflating their retained histories.
 - A background progress callback may only dirty the retained projection. Qt
   timers and row rendering are application-thread lifecycle responsibilities.
 
@@ -64,10 +68,10 @@ Debugger ownership
 Debugger execution uses the normal progress transport but does not reduce its
 retained state to status text:
 
-- ``DebugCommandDeclarationBase`` owns command semantics, while the registered
-  execution and stop strategies implement command-specific runtime behavior.
-- ``DebugBoundaryEventDeclarationBase`` owns the progress status, boundary
-  outcome, timeline state, and artifact-reporting policy for each boundary event.
+- ``DebugCommandType`` owns command semantics, while the registered execution
+  and stop strategies implement command-specific runtime behavior.
+- ``DebugBoundary`` owns the progress status, boundary outcome, timeline state,
+  and artifact-reporting policy for each boundary event.
 - ``DebugCursor`` and ``DebugSession`` retain the exact invocation and controller
   identity. ``DebugSnapshot`` retains boundary evidence, and ``DebugArtifactRef``
   plus ``DebugArtifactIdentity`` retain typed artifact provenance.
@@ -90,8 +94,8 @@ normal execution projection beside them.
 
 The runtime projection is not the session-state machine. Given the selected
 target, active session, manager execution state, terminal summary, pause state,
-and snapshots, ``DebugSessionPhaseDeclarationBase`` selects the current debugger
-phase. Toolbar, inspector, UI-bridge, agent, and MCP-facing adapters consume that
+and snapshots, ``DebugSessionPhase`` selects the current debugger phase.
+Toolbar, inspector, UI-bridge, agent, and MCP-facing adapters consume that
 typed session context and projection instead of re-deriving phase semantics.
 
 Snapshots, replay, and inspection
@@ -129,18 +133,19 @@ command declarations, debugger snapshots, or debugger session phase state.
 Axis completion is not plate completion
 ---------------------------------------
 
-Workers execute only axis-scoped steps. ``AXIS_COMPLETED`` reports the number
-of completed axis positions and deliberately stops at the first terminal
-plate-scoped step. It is a successful terminal event for that worker/axis
-channel, but it does not assert that the plate execution has finished.
+Workers execute only axis-scoped steps. ``AxisCompletedProgressPhase`` reports
+the number of completed axis positions and deliberately stops at the first
+terminal plate-scoped step. It is a successful terminal event for that
+worker/axis stream, but it does not assert that the plate execution has
+finished.
 
 After every worker result succeeds, the parent merges runtime records and calls
-``execute_plate_scoped_steps()`` once for each terminal plate step. The parent
-then materializes those outputs, runs analysis consolidation, settles viewer
-state, and projects the orchestrator result. Only after those stages succeed
-does it emit the pipeline ``SUCCESS`` event at 100 percent. Failure,
-cancellation, viewer settlement, or terminal-step errors therefore cannot be
-hidden behind an earlier worker ``AXIS_COMPLETED`` event.
+``execute_dataset_scoped_steps()`` once for the terminal plate-scoped steps.
+The parent then materializes those outputs, runs analysis consolidation, settles
+viewer state, and projects the orchestrator result. Only after those stages
+succeed does it emit the pipeline ``SuccessProgressPhase`` event at 100 percent.
+Failure, cancellation, viewer settlement, or terminal-step errors therefore
+cannot be hidden behind an earlier worker ``AxisCompletedProgressPhase`` event.
 
 Canonical Abstraction Docs
 --------------------------

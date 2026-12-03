@@ -210,7 +210,7 @@ still determine their return positions and materialisation. An output image
 reference is not an input-qualified group-scope source.
 ``MaterializationSourceIdentityRelation`` is supported for image targets, not
 labels or measurements, and is therefore not attached to those outputs here.
-``PURE_2D`` asks the runtime to dispatch planes independently;
+``Pure2DContract`` asks the runtime to dispatch planes independently;
 the runtime projects the local ``slice_index=0`` rows onto the assembled stack's
 plane axis. It does not create volumetric object identities.
 
@@ -340,7 +340,7 @@ On the existing centre-producing callable, declare
 ``@artifact_outputs(CENTRE_IMAGE, CENTRE_LABELS, CENTRE_ROWS)`` and return
 ``image, labels, DataclassMeasurementColumnarRows(rows, row_type=CentreRow)``.
 Use the existing memory/processing decorators, as in the executable reference;
-``PURE_3D`` is appropriate only for an actual volumetric calculation. Retain
+``Pure3DContract`` is appropriate only for an actual volumetric calculation. Retain
 the complete source bindings and compiled ZYX grouping: the decorator alone
 does not establish axis order. The row's representative rule (peak, body centre
 or another task-defined location) remains the analysis contract, not the writer.
@@ -462,7 +462,7 @@ the compatible producer, retaining the complete pipeline configuration/source
 bindings. ``np.asarray(objects)`` is a local pixel view for this calculation,
 not a replacement for the nominal input or its provenance. If the task needs
 object/plane identity, use the value's domain and plane APIs rather than
-reconstructing them from dense pixels. ``PURE_2D`` here describes locality;
+reconstructing them from dense pixels. ``Pure2DContract`` here describes locality;
 it does not select the pipeline's variable axis.
 
 Repair the earliest failed declaration before trying execution. If compilation

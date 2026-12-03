@@ -27,14 +27,17 @@ that needs the behavior.
    * - Memory conversion
      - ArrayBridge
    * - Array framework, child import environment, or device discovery
-     - ArrayBridge ``MemoryType`` declaration; OpenHCS projects its process
-       environment and compiles callable roles into per-step device bindings
+     - ArrayBridge ``ArrayLibrary`` declaration family (exposed as the
+       ``MemoryType`` enum view); OpenHCS projects its process environment and
+       compiles callable roles into per-step device bindings
    * - Storage, format, or ROI
      - PolyStore
    * - Image pixel/container semantics
      - OpenHCS ``ImageFileFormat`` family
    * - Generic registration
      - metaclass-registry
+   * - Toolkit-neutral reactive forms or UI bridge contract
+     - formbridge
    * - Generic Qt reaction
      - pyqt-reactive
    * - Signature analysis or generic callable-declaration projection
@@ -70,9 +73,9 @@ Compiler/runtime split
 ----------------------
 
 Mutable ObjectState is resolved once. Compiler phases consume the resolved
-step through ``StepSnapshot`` and ``CompilationSession``. Workers consume
-``CompiledExecutionBundle`` and must not reinterpret UI state or callable
-attributes.
+pipeline through ``ResolvedPipelineDefinition`` and ``CompilationSession``.
+Workers consume ``CompiledExecutionBundle`` and must not reinterpret UI state
+or callable attributes.
 
 Framework devices follow the same split. Callable decorators declare input,
 output, and execution memory roles. Compilation derives one framework-local
@@ -92,9 +95,10 @@ Serialization boundaries
 
 Python source generation and JSON transport are different contracts.
 pycodify owns executable Python source, imports, and formatter composition.
-OpenHCS ``to_jsonable`` owns the JSON-native projection used by agent
-capabilities and UI-bridge transport. It uses ``singledispatch`` for mappings,
-sequences, callables, registered nominal types, enums, paths, and scalars.
+``python-introspect`` ``to_jsonable`` owns the JSON-native projection used by
+agent capabilities and UI-bridge transport. It uses ``singledispatch`` for
+mappings, sequences, callables, registered nominal types, dataclasses, enums,
+paths, and scalars.
 
 Add a ``to_jsonable.register`` implementation at the OpenHCS value type only
 when that type has a stable public transport representation. Do not make

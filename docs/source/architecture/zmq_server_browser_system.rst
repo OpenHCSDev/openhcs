@@ -28,8 +28,10 @@ This page documents OpenHCS-owned browser behavior:
 - OpenHCS tree construction and presentation
 
 Generic widget infrastructure (tree rebuild/state sync/poll scheduling and
-endpoint actions) remains owned by ``pyqt-reactive``. ZMQRuntime owns the
-typed shutdown modes, execution, and outcomes used by those actions.
+endpoint actions) remains owned by ``pyqt-reactive``, while toolkit-neutral
+endpoint observation snapshots and scan coalescing live in ``formbridge``.
+ZMQRuntime owns the typed shutdown modes, execution, and outcomes used by those
+actions.
 
 OpenHCS Browser Components
 --------------------------
@@ -83,12 +85,13 @@ Policies are enforced per registered node type in
 Refresh/State Preservation
 --------------------------
 
-The Plate Manager's execution client is the sole subscriber that registers
-progress events. The browser observes accepted registry mutations, marshals the
-notification through a queued Qt signal, and coalesces redraws at the interval
-declared by ``ProgressUIConfig``. Server scans independently supply the current
-typed running/queued heartbeat entries. Expansion/selection preservation is
-delegated to the generic browser base.
+The session's execution client (``ZMQClientService``, shared with Plate
+Manager) is the sole subscriber that registers progress events. The browser
+observes accepted registry mutations, marshals the notification through a queued
+Qt signal, and coalesces redraws at the interval declared by
+``ProgressUIConfig``. Server scans independently supply the current typed
+running/queued heartbeat entries. Expansion/selection preservation is delegated
+to the generic browser base.
 
 Server scans and startup events both produce a new
 ``EndpointObservationSnapshot`` through the generic browser's single commit
@@ -108,7 +111,9 @@ Primary Modules
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/progress_tree_builder.py``
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/presentation_models.py``
 - ``openhcs/pyqt_gui/widgets/shared/server_browser/live_tree_sync.py``
+- ``openhcs/authoring/session/execution_client.py``
 - ``external/formbridge/src/formbridge/services/zmq_server_scan_service.py``
+- ``external/formbridge/src/formbridge/services/coalesced_scan_requests.py``
 - ``external/pyqt-reactive/src/pyqt_reactive/widgets/shared/zmq_server_browser_widget.py``
 - ``external/zmqruntime/src/zmqruntime/shutdown.py``
 

@@ -7,17 +7,22 @@ Do not encode the family as a dictionary tag or infer it from ndarray shape.
 Required decisions
 ------------------
 
-1. Define the payload and its artifact type/spec boundary.
-2. Decide how it is validated and wrapped in ``RuntimeValue``.
-3. Register ``RuntimeSliceProjectionStrategy`` behavior if it can be projected
-   or aggregated across runtime slices.
+1. Define the payload and its ``ArtifactType`` / spec boundary.
+2. Decide how it is validated, wrapped in ``RuntimeValue``, and composed across
+   slices or producer groups on its ``ArtifactType``.
+3. Inherit ``RuntimeSliceProjectableValue`` (or ``RuntimeSliceIndexedValue``,
+   ``RuntimeSliceInvariantValue``, or ``RuntimeSliceIdentityProjectableValue``)
+   so owned payloads declare their runtime-slice projection behavior directly.
 4. Add serialization, worker transport, materialization, equivalence, or viewer
    strategies only where the value participates in those systems.
 5. Keep persistence location separate from its ``ArtifactKey``.
 
-Projection strategies are selected by nominal type and MRO specificity. A value
-that preserves a runtime slice must carry explicit plane-axis and source
-identity declarations; raw shape is insufficient.
+``RuntimeSliceProjection`` delegates directly to
+``RuntimeSliceProjectableValue`` for owned payloads and handles foreign values
+(arrays, sequences, mappings, primitives, enums) at the boundary; unrecognized
+non-foreign values raise ``RuntimeSliceProjectionDeclarationError``. A value
+that preserves a runtime slice must carry explicit ``RuntimePlaneAxis`` and
+source-identity declarations; raw shape is insufficient.
 
 ``RuntimeValueStore`` records validated values under an artifact key and
 explicit backend location. Consumers resolve typed queries derived from

@@ -1,7 +1,7 @@
 Extracted-package ownership
 ===========================
 
-OpenHCS depends on eight first-party packages extracted from formerly generic
+OpenHCS depends on nine first-party packages extracted from formerly generic
 subsystems. Each package owns its reusable mechanism; OpenHCS owns the domain
 declarations and adapters that compose those mechanisms into a microscopy
 pipeline.
@@ -33,21 +33,35 @@ metaclass-registry
 
 PolyStore
   Owns ``FileManager``, backend registration and lifecycle, generic storage
-  formats, ROI, virtual-workspace references, storage/streaming primitives, and
+  formats, ROI, virtual-workspace references, storage/streaming primitives,
   canonical OMERO well/plane addressing, the generic ImageJ runtime
-  declaration, Zarr compressor, chunk strategy, and backend configuration
-  declarations. OpenHCS owns source-binding semantics, domain
-  ``ImageFileFormat`` pixel/intensity metadata, artifact materialization plans,
-  and a fieldless application registration subtype of PolyStore's ``ZarrConfig``.
-  See
+  declaration, Zarr compressor and chunk strategy, TIFF codec/axis
+  configuration, and backend configuration declarations. OpenHCS owns
+  source-binding semantics, domain ``ImageFileFormat`` pixel/intensity
+  metadata, artifact materialization plans, and fieldless application
+  registration subtypes of PolyStore's ``ZarrConfig`` and ``TiffConfig``. See
   :external+polystore:doc:`PolyStore documentation <index>`.
 
+formbridge
+  Owns toolkit-neutral reactive form models (``DeclaredField``, parameter info,
+  value contracts, and form service), toolkit-neutral services (help documents,
+  function-pattern code documents, scope tokens, pattern data manager, path
+  cache, log discovery and streaming, system metrics, ZMQ server scanning,
+  window snapshot requests and observation receipts, and
+  ``main_thread_dispatch``), application protocol registries, and the
+  running-UI bridge contracts, DTOs, and ZMQ transport/server
+  (``UiBridgeApplication``). Importing ``formbridge`` loads no GUI toolkit, so
+  headless servers share the same declarations as the desktop UI. OpenHCS owns
+  its domain declarations, protocol providers, and bridge identities. See the
+  `formbridge repository <https://github.com/OpenHCSDev/formbridge>`_.
+
 pyqt-reactive
-  Owns generic reactive forms, widget protocols and strategies, managers,
-  previews, reusable services, live Qt-window discovery and infrastructure, and
-  Qt-rendered window snapshots. OpenHCS owns concrete workflows, Plate Manager,
-  pipeline editors, application window identity and authorisation, and domain
-  transport adapters. See
+  Owns PySide6 reactive form widgets, widget protocols and strategies, Qt
+  managers, previews, animations, Qt-backed services and event-loop dispatch,
+  live Qt-window discovery and infrastructure, Qt window/widget bridge
+  introspection, and Qt-rendered window snapshots layered over ``formbridge``.
+  OpenHCS owns concrete workflows, Plate Manager, pipeline editors, application
+  window identity and authorisation, and domain transport adapters. See
   :external+pyqt-reactive:doc:`pyqt-reactive documentation <index>`.
 
 python-introspect

@@ -58,21 +58,22 @@ Related execution declarations
 Processing contracts
 --------------------
 
-``PURE_2D``
+``Pure2DContract``
   The result for one plane is semantically independent of every other plane.
   OpenHCS may still transport or batch a 3D array, but the contract executes and
-  aggregates through nominal per-slice strategies.
+  aggregates through nominal per-slice helpers.
 
-``PURE_3D``
+``Pure3DContract``
   The callable depends on the full variable-component stack and executes once
   with whole-stack semantics.
 
-``FLEXIBLE``
+``FlexibleContract``
   The callable supports both modes through an explicit semantic-control
-  parameter. The contract consumes that control and delegates to ``PURE_2D`` or
-  ``PURE_3D``; callers do not infer the mode from shape.
+  parameter. The contract consumes that control and delegates to
+  ``Pure2DContract`` or ``Pure3DContract``; callers do not infer the mode from
+  shape.
 
-``VOLUMETRIC_TO_SLICE``
+``VolumetricToSliceContract``
   The callable consumes a real stack and produces a collapsed plane domain. The
   contract updates payload provenance to reflect the consumed leading axis.
 
@@ -100,23 +101,26 @@ the resolved facts, including selected framework-local device bindings, on
 Runtime projection
 ------------------
 
-When a contract requires per-slice execution, ``RuntimeSliceProjection`` selects
-a registered strategy for each nominal value family. Image payloads, object
-labels, measurements, relationships, tables, and aligned collections retain
-their semantic identity during projection and aggregation. A missing projection
-declaration is an error; OpenHCS does not guess from an object's shape or fields.
+When a contract requires per-slice execution, ``RuntimeSliceProjection``
+dispatches through each nominal value's ``RuntimeSliceProjectableValue``
+methods. Image payloads, object labels, measurements, relationships, tables,
+and aligned collections retain their semantic identity during projection and
+aggregation. Explicit foreign/primitive types pass through without a slice
+axis; an undeclared owned runtime object raises
+``RuntimeSliceProjectionDeclarationError`` rather than guessing from shape or
+fields.
 
 Common mistakes
 ---------------
 
 - Treating ``group_by`` as the definition of the stack axis.
-- Treating a named source binding as a third ``InputSource`` enum value.
+- Treating a named source binding as a third ``InputSource`` subclass.
 - Treating a value's presence in the runtime store as a persistence request.
-- Treating ``PURE_2D`` as “the callable only accepts rank-2 arrays.”
+- Treating ``Pure2DContract`` as “the callable only accepts rank-2 arrays.”
 - Passing ``variable_components`` or ``group_by`` directly to
   ``FunctionStep`` instead of its processing configuration.
 - Adding backend-specific dispatch to core rather than extending the callable or
-  registered projection owner.
+  nominal projection owner.
 
 See :doc:`artifact_contract_system` for artifact satisfaction and persistence,
 and :doc:`../guide_for_biologists/configuration_reference` for the configuration

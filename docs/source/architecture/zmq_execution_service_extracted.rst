@@ -46,24 +46,29 @@ separately whether preparation expired before the execute request or the
 request was sent without a reply, so callers do not invent an execution
 identifier or retry an unknown outcome blindly.
 
-An accepted headless job retains the exact client that submitted it. Status
-polling reuses that client, projects its ZMQRuntime-owned latest progress
-observation, and disconnects it after caching a terminal response. It does not
-recreate clients for polling or mirror transport progress in an OpenHCS-owned
-registry. The job also retains the exact typed submission and accepting endpoint
-handshake. A successful completion projects those facts with the server's typed
-execution record, including its results and timing boundaries, so evidence
-writers need not reconstruct the pipeline or parse a separate status source.
+Headless MCP and desktop workflows share one ``Session``
+(``openhcs.authoring.session``) rather than maintaining a separate headless job
+store. ``Session`` owns one ``ZMQClientService`` for the active connection and
+records each accepted ordinary run as a ``SubmittedExecution`` carrying the
+dataset scope, prepared ``ZMQExecutionRequestBuilder``, and accepting endpoint
+``PongResponse``. ``ExecutionSubmission.follow()`` polls that client through
+ZMQRuntime's ``ExecutionStatusPoller`` until a terminal status arrives and
+records a ``FinishedExecution`` pairing the submitted request, accepting
+endpoint handshake, and server ``ExecutionRecord`` (including results and timing
+boundaries), without recreating clients or mirroring transport progress in a
+separate OpenHCS job registry.
 
 The ordinary ZMQ client checks the endpoint's OpenHCS application compatibility
 before sending any compile or execution request. Benchmark callers use that same
 admission method; they do not maintain a separate version rule.
 
-The headless cancellation capability addresses that retained client's exact
-job identifier. Its service delegates the bounded request to the ordinary
-execution client and returns the server's applied flag with the observed job
-status; a client timeout alone is not treated as successful cancellation.
-Optional runtime-observation export follows the same submission path: the
+Targeted single-execution cancellation remains on
+``ZMQExecutionClient.cancel_execution()``, which returns the server's applied
+flag with the observed status without treating a client timeout alone as
+successful cancellation. Session-level batch stopping uses the ``StopExecution``
+operation through ``ExecutionControl.shut_down_execution_server()`` and
+ZMQRuntime's ``EndpointShutdownService`` (escalating to a force kill on a second
+stop). Optional runtime-observation export follows the same submission path: the
 agent path policy validates the destination, and the client/server shared
 auxiliary declaration carries it and its typed value-or-outcome scope to the
 existing execution server. Outcome-only export does not require runtime array
@@ -85,12 +90,12 @@ The ordinary compiled-run result also projects the server's completion summary
 and typed output-plate metadata; benchmark adapters consume those projections
 instead of decoding transport response keys themselves.
 
-A source-backed execution session may retain an original ``plate_path`` while
-declaring a different prepared ``execution_plate_path``. The shared ZMQ
-execution identity selects the prepared path when present, independently of a
-selected external pipeline file. The pycodified ``pipeline_source`` remains
-the pipeline authority; a second selected-pipeline path is rejected for that
-session. Both paths pass the ordinary agent read-path policy before submission.
+A source-backed dataset may retain an original ``subject_id`` while declaring a
+different prepared ``execution_subject_id`` (the prepared execution dataset
+root). The shared ``ZMQExecutionIdentity`` selects ``execution_subject_id`` when
+present, independently of an optional ``selected_pipeline_path``. The pycodified
+pipeline source remains the pipeline authority, and ``AgentPathDatasetAccess``
+enforces the agent path policy on dataset roots and outputs before submission.
 
 The execution server owns one ``FunctionCatalogPreparation``. On a cold cache,
 ``RegistryService`` launches the launcher's dedicated
@@ -100,10 +105,11 @@ execution server. The server projects preparation snapshots while clients
 poll, and its shutdown cancels the shared ``OperationCancellation``, stops the
 exact child if it is still alive, and joins the preparation thread before
 backend cleanup. Both the preparation child and a newly spawned execution
-server receive the environment projected by ArrayBridge's ``MemoryType``
-declarations. The same declaration-owned framework requirements therefore
-govern parent admission, catalogue preparation, and server startup; OpenHCS
-does not rebuild NVIDIA wheel paths in either launcher.
+server receive the environment projected by ArrayBridge's ``ArrayLibrary``
+declarations (``ArrayLibrary.child_environment()``). The same declaration-owned
+framework requirements therefore govern parent admission, catalogue preparation,
+and server startup; OpenHCS does not rebuild NVIDIA wheel paths in either
+launcher.
 
 The execution client starts its server from the OpenHCS data directory rather
 than inheriting an arbitrary caller working directory. The shared OpenHCS log

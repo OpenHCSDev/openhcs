@@ -17,7 +17,8 @@ End-to-end flow
              | ObjectState resolves once
              v
    ResolvedPipelineDefinition
-     + StepSnapshot tuple
+     + step_scope_ids / step_provenance
+     + admitted artifact graphs
              |
              | one CompilationSession per execution axis
              v
@@ -54,17 +55,19 @@ Resolution boundary
 -------------------
 
 ObjectState owns generic lazy configuration and live editing. Before compilation
-continues, OpenHCS materializes one resolved step object for every declaration.
-``StepSnapshot`` binds compiler identity and ObjectState scope identity to that
-already-resolved step. Downstream compiler stages read semantics from the
-resolved step and its callable/module declarations; they do not repeatedly ask
-ObjectState to reinterpret fields.
+continues, OpenHCS materializes one resolved step object for every enabled
+declaration into ``ResolvedPipelineDefinition``, alongside each step's
+ObjectState scope identity (``step_scope_ids``), provenance
+(``step_provenance``), and admitted artifact graphs. Downstream compiler stages
+read semantics from those resolved steps and their callable/module declarations;
+they do not repeatedly ask ObjectState to reinterpret fields.
 
 Compilation boundary
 --------------------
 
-``CompilationSession`` ties together one ``ProcessingContext``, the resolved
-steps, snapshots, ObjectState map, source-workspace projection, and mutable typed
+``CompilationSession`` ties together one ``CompilingContext``, the
+``ResolvedPipelineDefinition``, orchestrator, resolved global configuration,
+source-workspace projection, optional path resolver, and mutable typed
 plans for one execution axis. Its invariants prevent phases from silently
 mixing steps, scopes, or contexts.
 
@@ -81,9 +84,9 @@ Execution boundary
 transport-safe projection, worker assignments, and the compiled runtime
 environment. The environment includes multiprocessing start method, threading
 choice, and configured worker count. These execution-wide facts belong to the
-bundle. ArrayBridge memory declarations separately project framework import
-requirements into fresh child environments; OpenHCS launchers consume that
-projection without maintaining framework-specific path rules. Framework-local
+bundle. ArrayBridge ``ArrayLibrary`` declarations separately project framework
+import requirements into fresh child environments; OpenHCS launchers consume
+that projection without maintaining framework-specific path rules. Framework-local
 device bindings belong to each ``CompiledStepPlan`` because they are derived
 from that step's callable contracts. Workers execute the bundle without
 resolving declaration configuration again.
@@ -106,7 +109,10 @@ extracted packages own their generic mechanisms:
   import environments, and framework-local device/execution mechanics
 - PolyStore: storage, formats, ROI, and virtual-workspace primitives
 - metaclass-registry: generic nominal registration and logging-safe discovery
-- pyqt-reactive: generic reactive forms and widgets
+- formbridge: toolkit-neutral reactive forms, preview formatting, services, and
+  UI bridge contracts
+- pyqt-reactive: PySide6 reactive forms, widgets, managers, and window
+  infrastructure over formbridge
 - python-introspect: callable/signature analysis and declaration projection
 - ZMQRuntime: generic process and transport protocols
 - pycodify: Python-source serialization

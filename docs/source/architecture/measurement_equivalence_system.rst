@@ -25,7 +25,7 @@ Measurement identity
 --------------------
 
 ``RuntimeMeasurementFeatureKey`` separates subject, feature, source
-qualification, and aggregate identity. ``RuntimeMeasurementDialect`` declares
+qualification, and aggregate identity. ``MeasurementDialect`` declares
 how a producer encodes source names, qualifiers, aliases, and row layout. This
 lets two outputs be normalised without erasing meaningful distinctions.
 
@@ -110,9 +110,8 @@ exported files; the outcome receipt alone does not establish it.
 Current exports also retain the compiler's exact axis membership: a missing
 compiled axis or an outcome for an uncompiled axis invalidates the run even if
 every retained outcome reports success. The measured-run finaliser refuses an
-empty execution. Archived outcome-only exports that predate this membership
-field remain readable, but their observed axes alone cannot prove complete
-compiled coverage and cannot be finalised as a new success receipt.
+empty execution. ``ZMQRuntimeExecutionOutcomeExport.read`` enforces the current
+outcome-export schema version and rejects unsupported older exports.
 Repeated measurements can share one connected ordinary execution server while
 each run compiles its own artifact and retains a distinct observation and
 receipt. The benchmark does not create a second execution path to keep that
@@ -120,8 +119,9 @@ server warm.
 
 Full-value observation expectations retain the compiled axis that owns each
 artifact kind. A plate-scoped export is checked on its one owning axis rather
-than required independently on every image axis. Archived observation exports
-keep their earlier all-axis expectation when read.
+than required independently on every image axis.
+``ZMQRuntimeExecutionObservationExport.read`` likewise enforces the current
+observation-export schema version.
 
 A typed completed-run receipt derives execution identity, source/configuration
 digests, runtime-observation and execution-summary digests, and output references

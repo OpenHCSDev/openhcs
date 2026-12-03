@@ -44,7 +44,7 @@ Ownership map
   Pipeline declaration reconciliation and saved-baseline commits for the
   pipeline, step and nested-function ObjectState graph.
 
-Dataset scope kinds (``core/dataset_sources/dataset_scopes.py``) say what a row
+Dataset scope kinds (``openhcs/core/dataset_sources/dataset_scopes.py``) say what a row
 stands for; CellProfiler registers one row per ``.cppipe`` from interop.
 Pipeline file formats are ``PipelineImporter`` subclasses keyed by suffix.
 
@@ -58,7 +58,8 @@ Invariants
 - A selected code document preserves every unselected dataset and rejects a
   payload whose scope ids differ from the ones it was read with.
 - Session work that touches ObjectState runs on the client's main thread
-  (``DispatcherThread`` over the Qt dispatcher in the GUI and in MCP).
+  (``DispatcherThread`` over the Qt UI dispatcher in the GUI and
+  ``McpMainThreadDispatcher`` in headless MCP).
 - Widgets hold no session state; they render views and invoke operations.
 
 See :doc:`batch_workflow_service`, :doc:`progress_runtime_projection_system`,

@@ -55,8 +55,9 @@ This path has two independent identities:
 
 producer identity
   Identifies the compiled step and exact output surface that emitted the value.
-  ``FunctionStepOutputProducerIdentityAuthority`` derives it from the compiled
-  plan and the returned-output or artifact context.
+  ``CompiledStepPlan`` derives ``StreamProducerIdentity`` directly from the
+  compiled plan and the returned-output or artifact context
+  (``producer_identity_for_main_flow()`` and ``producer_identity_for_artifact()``).
 
 source identity
   Identifies the source image plane or source domain represented by the value.
@@ -85,9 +86,9 @@ branch on a CellProfiler module name or infer labels from an ndarray dtype.
 
 When a callable deliberately renders an image from labels, the compiled
 ``source_context_source`` relation selects the label artifact as the output's
-context source. Runtime contextualization then uses the registered
-``ObjectLabelImageOutputSourceContextStrategy``. For an unselected volumetric
-invocation, including a depth-one volume, that strategy requires the declared
+context source. Runtime contextualization then uses
+``ObjectLabelValue.contextualize_image_output()``. For an unselected volumetric
+invocation, including a depth-one volume, that method requires the declared
 plane axis, requires source-plane provenance cardinality to match it, and
 validates the rendered output shape. A true scalar 2D label image remains
 scalar. Array rank alone never creates source identity.
