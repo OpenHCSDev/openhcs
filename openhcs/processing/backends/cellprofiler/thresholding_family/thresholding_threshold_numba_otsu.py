@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
     weighted_otsu_threshold_numba_compatible as _weighted_otsu_threshold_numba_compatible,

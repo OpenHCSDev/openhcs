@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Annotated, Callable, ClassVar, Tuple, TypeAlia
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from python_introspect import public_names_from_objects, set_signature_analysis_target
 
 from openhcs.interop.cellprofiler.object_label_variants import (

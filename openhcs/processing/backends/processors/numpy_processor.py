@@ -14,7 +14,7 @@ from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from skimage import exposure, filters
 from skimage import morphology as morph
 from skimage import transform as trans

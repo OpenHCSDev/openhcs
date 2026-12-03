@@ -61,7 +61,7 @@ from enum import Enum
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.callable.runtime_batch_contracts import (

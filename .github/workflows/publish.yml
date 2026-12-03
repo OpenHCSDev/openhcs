@@ -113,7 +113,7 @@ jobs:
       - name: Validate installer contract and sources
         shell: pwsh
         run: |
-          python -m pip install packaging pytest
+          python -m pip install annotated-types packaging pytest
           python -m pytest -q -c tests/installer/pytest.ini tests/installer
           $source = Get-Content packaging/installers/windows/Install-OpenHCS.ps1 -Raw
           [void][scriptblock]::Create($source)
@@ -193,7 +193,7 @@ jobs:
 
       - name: Validate installer contract and sources
         run: |
-          python -m pip install packaging pytest
+          python -m pip install annotated-types packaging pytest
           python -m pytest -q -c tests/installer/pytest.ini tests/installer
           bash -n packaging/installers/macos/install-openhcs.sh
           bash -n packaging/installers/macos/build-installer.sh
@@ -316,16 +316,73 @@ jobs:
       - name: Upload native wheels
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: openhcs-wheels-${{ runner.os }}
+          name: ${{ runner.os == 'Windows' && 'openhcs-unsigned-windows-wheels' || format('openhcs-wheels-{0}', runner.os) }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  sign-windows-wheels:
+    needs: [verify-release-commit, build-native-wheels]
+    if: github.event_name == 'push' || inputs.publish_python_package
+    runs-on: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT != '' && fromJSON('["self-hosted","windows","x64","openhcs-signing"]') || 'windows-latest' }}
+    timeout-minutes: 15
+    steps:
+      - name: Enable Windows long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-release-commit.outputs.release_sha }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Download unsigned Windows wheels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: openhcs-unsigned-windows-wheels
+          path: wheelhouse
+
+      - name: Sign and verify native binaries inside Windows wheels
+        if: vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT != ''
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT: ${{ vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT }}
+        run: |
+          $wheels = @(Get-ChildItem -Path wheelhouse -Filter *.whl | ForEach-Object { $_.FullName })
+          if ($wheels.Count -eq 0) {
+            throw "No Windows wheels were downloaded for signing."
+          }
+          python -m scripts.sign_windows_wheel --signer-script packaging/installers/windows/Sign-Installer.ps1 @wheels
+          if ($LASTEXITCODE -ne 0) {
+            throw "Windows wheel native binary signing failed."
+          }
+
+      - name: Disclose unsigned Windows wheels
+        if: vars.OPENHCS_WINDOWS_SIGNING_CERTIFICATE_THUMBPRINT == ''
+        shell: pwsh
+        run: |
+          Write-Warning "Publishing unsigned Windows wheel native extensions (.pyd) because no signing certificate thumbprint is configured."
+          "### Windows wheel trust`n`nUnsigned: no Authenticode certificate is configured." |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Upload Windows wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openhcs-wheels-Windows
           path: wheelhouse/*.whl
           if-no-files-found: error
 
   build-and-publish:
-    needs: [verify-release-commit, build-windows-installer, build-macos-installer, build-native-wheels]
+    needs: [verify-release-commit, build-windows-installer, build-macos-installer, build-native-wheels, sign-windows-wheels]
     if: >-
       always() &&
       needs.verify-release-commit.result == 'success' &&
       needs.build-native-wheels.result == 'success' &&
+      needs.sign-windows-wheels.result == 'success' &&
       ((github.event_name == 'push' &&
       needs.build-windows-installer.result == 'success' &&
       needs.build-macos-installer.result == 'success') ||

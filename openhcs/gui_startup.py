@@ -606,10 +606,32 @@ def _run_startup_window_child() -> int:
             scrollbar = self.details.verticalScrollBar()
             scrollbar.setValue(scrollbar.maximum())
 
+    class _StartupWindowState:
+        """Nominal lifecycle state of the startup progress window."""
+
+        @staticmethod
+        def parent_stream_closed(presentation: _StartupWindowPresentation) -> None:
+            return None
+
+    class _StartingStartupWindowState(_StartupWindowState):
+        @staticmethod
+        def parent_stream_closed(presentation: _StartupWindowPresentation) -> None:
+            presentation.present_failure(
+                "OpenHCS closed unexpectedly during startup.",
+                "The OpenHCS process exited before reporting ready. "
+                "Review the startup log above.",
+            )
+
+    class _ReadyStartupWindowState(_StartupWindowState):
+        pass
+
+    class _FailedStartupWindowState(_StartupWindowState):
+        pass
+
     class _StartupWindowPresentation(_StartupEventPresentationABC):
         def __init__(self, window: _StartupWindow) -> None:
             self._window = window
-            self._failed = False
+            self._state: type[_StartupWindowState] = _StartingStartupWindowState
 
         def present_output(self, message: str) -> None:
             status = message if len(message) <= 180 else f"{message[:179]}…"
@@ -617,7 +639,7 @@ def _run_startup_window_child() -> int:
             self._window._append_detail(message)
 
         def present_failure(self, message: str, detail: str) -> None:
-            self._failed = True
+            self._state = _FailedStartupWindowState
             self._window.setWindowTitle("OpenHCS startup failed")
             self._window.phase_label.setText(message or "OpenHCS could not start.")
             color_scheme = self._window._color_scheme
@@ -635,11 +657,11 @@ def _run_startup_window_child() -> int:
             self._window.activateWindow()
 
         def present_ready(self) -> None:
+            self._state = _ReadyStartupWindowState
             self._window.close()
 
         def present_parent_stream_closed(self) -> None:
-            if not self._failed:
-                self._window.close()
+            self._state.parent_stream_closed(self)
 
     app = QApplication([sys.argv[0]])
     app.setApplicationName("OpenHCS Startup")
@@ -711,7 +733,12 @@ def main() -> int | None:
             "OpenHCS could not import its desktop interface.", traceback.format_exc()
         )
         raise
-    except SystemExit:
+    except SystemExit as error:
+        if error.code not in (None, 0):
+            progress.fail(
+                "OpenHCS exited during startup.",
+                f"Exit status: {error.code}",
+            )
         raise
     except BaseException:
         progress.fail("OpenHCS could not start.", traceback.format_exc())

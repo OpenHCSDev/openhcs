@@ -25,6 +25,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.callable.callable_contract import DeclaredCallable, CallableProjection
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.utils.numba_runtime import NUMBA_RUNTIME
 
 AUTO_REGISTER_REGISTRY_ATTRIBUTE = "__registry__"
 
@@ -155,7 +156,8 @@ class PersistentNumbaKernelPreparation(CompilerPreparedAutoRegisterFamily):
         refuses to define the kernel otherwise.
         """
         return (
-            OpenHCSProcessEnvironment.cpu_only_mode()
+            NUMBA_RUNTIME.is_available
+            and OpenHCSProcessEnvironment.cpu_only_mode()
             and cls.requires_persistent_kernel_cache()
         )
 

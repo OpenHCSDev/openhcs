@@ -733,7 +733,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_feature_queries import (

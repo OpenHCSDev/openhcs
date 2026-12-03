@@ -385,7 +385,7 @@ import logging
 import time
 from abc import ABC, abstractmethod
 import numpy as np
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.memory.decorators import numpy

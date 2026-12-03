@@ -651,7 +651,7 @@ import logging
 import time
 from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.axes.axis_declarations import StackAxis
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode

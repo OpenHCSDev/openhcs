@@ -20,11 +20,12 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
-from skan import Skeleton, summarize
 from skimage.draw import line as draw_line
 from skimage.graph import MCP_Geometric
 from skimage.measure import regionprops
 from skimage.segmentation import expand_labels
+
+from openhcs.utils.skan_runtime import SKAN_RUNTIME
 
 from openhcs.core.artifacts.relations import (
     ArtifactMeasurementSubjectRelation,
@@ -3381,8 +3382,10 @@ def _analyze_topology(
     if not skeleton.any():
         return _empty_topology()
 
-    skeleton_graph = Skeleton(skeleton, spacing=coordinate_scale)
-    branch_table = summarize(skeleton_graph, separator="_").reset_index(drop=True)
+    skeleton_graph = SKAN_RUNTIME.create_skeleton(skeleton, spacing=coordinate_scale)
+    branch_table = SKAN_RUNTIME.summarize_skeleton(
+        skeleton_graph, separator="_"
+    ).reset_index(drop=True)
     path_count = skeleton_graph.n_paths
     if path_count == 0:
         return _empty_topology()

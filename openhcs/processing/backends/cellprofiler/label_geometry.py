@@ -5,55 +5,57 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from llvmlite import ir
 import numpy as np
-from numba import njit, types
-from numba.extending import intrinsic
 
 from openhcs.processing.backends.numpy_runtime import (
     numpy_avx512_skx_svml_symbol_available,
 )
+from openhcs.utils.numba_runtime import NUMBA_RUNTIME, njit
 
-_NUMPY_124_SVML_ACOS_AVAILABLE = numpy_avx512_skx_svml_symbol_available("__svml_acos8")
-
-
-@intrinsic
-def _numpy_124_scalar_arccos(typing_context, value):
-    """Emit the standard SVML arccos operation used by NumPy 1.24."""
-
-    del typing_context, value
-    signature = types.float64(types.float64)
-
-    def codegen(context, builder, resolved_signature, arguments):
-        del context, resolved_signature
-        double_type = ir.DoubleType()
-        vector_type = ir.VectorType(double_type, 8)
-        function_type = ir.FunctionType(vector_type, (vector_type,))
-        if "__svml_acos8" in builder.module.globals:
-            arccos_function = builder.module.globals["__svml_acos8"]
-        else:
-            arccos_function = ir.Function(
-                builder.module,
-                function_type,
-                name="__svml_acos8",
-            )
-        input_vector = ir.Constant(
-            vector_type,
-            (ir.Constant(double_type, 0.0),) * 8,
-        )
-        lane_zero = ir.Constant(ir.IntType(32), 0)
-        input_vector = builder.insert_element(
-            input_vector,
-            arguments[0],
-            lane_zero,
-        )
-        result = builder.call(arccos_function, (input_vector,))
-        return builder.extract_element(result, lane_zero)
-
-    return signature, codegen
+_NUMPY_124_SVML_ACOS_AVAILABLE = (
+    NUMBA_RUNTIME.is_available
+    and numpy_avx512_skx_svml_symbol_available("__svml_acos8")
+)
 
 
 if _NUMPY_124_SVML_ACOS_AVAILABLE:
+    _intrinsic, _numba_types, _llvmlite_ir = NUMBA_RUNTIME.intrinsic_types_ir()
+
+    @_intrinsic
+    def _numpy_124_scalar_arccos(typing_context, value):
+        """Emit the standard SVML arccos operation used by NumPy 1.24."""
+
+        del typing_context, value
+        signature = _numba_types.float64(_numba_types.float64)
+
+        def codegen(context, builder, resolved_signature, arguments):
+            del context, resolved_signature
+            double_type = _llvmlite_ir.DoubleType()
+            vector_type = _llvmlite_ir.VectorType(double_type, 8)
+            function_type = _llvmlite_ir.FunctionType(vector_type, (vector_type,))
+            if "__svml_acos8" in builder.module.globals:
+                arccos_function = builder.module.globals["__svml_acos8"]
+            else:
+                arccos_function = _llvmlite_ir.Function(
+                    builder.module,
+                    function_type,
+                    name="__svml_acos8",
+                )
+            input_vector = _llvmlite_ir.Constant(
+                vector_type,
+                (_llvmlite_ir.Constant(double_type, 0.0),) * 8,
+            )
+            lane_zero = _llvmlite_ir.Constant(_llvmlite_ir.IntType(32), 0)
+            input_vector = builder.insert_element(
+                input_vector,
+                arguments[0],
+                lane_zero,
+            )
+            result = builder.call(arccos_function, (input_vector,))
+            return builder.extract_element(result, lane_zero)
+
+        return signature, codegen
+
     # Defined only where it can run: a kernel that exists is one preparation compiles.
     @njit(cache=True)
     def _numpy_124_svml_arccos(values: np.ndarray) -> np.ndarray:

@@ -34,6 +34,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions, TiffStackOptions
 from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.utils.skan_runtime import SKAN_RUNTIME
 
 logger = logging.getLogger(__name__)
 
@@ -454,8 +455,6 @@ def _prune_skeleton(
     Returns:
         Pruned skeleton mask
     """
-    from skan import Skeleton
-
     if not skeleton_stack.any() or len(branch_data) == 0:
         return skeleton_stack
 
@@ -470,7 +469,7 @@ def _prune_skeleton(
 
     # Create skeleton object to get pixel indices for each branch
     if analysis_dimension == AnalysisDimension.THREE_D:
-        skeleton_obj = Skeleton(skeleton_stack, spacing=voxel_spacing)
+        skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton_stack, spacing=voxel_spacing)
 
         # Get coordinates of pixels to remove
         pruned_skeleton = skeleton_stack.copy()
@@ -516,7 +515,9 @@ def _prune_skeleton(
                 continue
 
             # Create 2D skeleton object for this slice
-            skeleton_obj_2d = Skeleton(slice_skeleton, spacing=voxel_spacing[1:])
+            skeleton_obj_2d = SKAN_RUNTIME.create_skeleton(
+                slice_skeleton, spacing=voxel_spacing[1:]
+            )
 
             for idx, row in slice_branches.iterrows():
                 # Get path coordinates for this branch
@@ -619,21 +620,13 @@ def _create_empty_branch_dataframe(include_2d_columns: bool = False):
 
 def _analyze_3d_skeleton(skeleton_stack, voxel_spacing):
     """Analyze skeleton as single 3D network."""
-    try:
-        from skan import Skeleton, summarize
-    except ImportError:
-        raise ImportError(
-            "skan library is required for skeleton analysis. "
-            "Install with: pip install skan"
-        )
-
     if not skeleton_stack.any():
         logger.warning("Empty skeleton - returning empty analysis")
         return _create_empty_branch_dataframe()
 
     # Single 3D analysis - preserves Z-connections
-    skeleton_obj = Skeleton(skeleton_stack, spacing=voxel_spacing)
-    branch_data = summarize(skeleton_obj, separator="_")
+    skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton_stack, spacing=voxel_spacing)
+    branch_data = SKAN_RUNTIME.summarize_skeleton(skeleton_obj, separator="_")
 
     logger.debug(f"3D analysis: {len(branch_data)} branches found")
     return branch_data
@@ -641,22 +634,16 @@ def _analyze_3d_skeleton(skeleton_stack, voxel_spacing):
 
 def _analyze_2d_slices(skeleton_stack, voxel_spacing):
     """Analyze each Z-slice as separate 2D skeleton."""
-    try:
-        from skan import Skeleton, summarize
-    except ImportError:
-        raise ImportError(
-            "skan library is required for skeleton analysis. "
-            "Install with: pip install skan"
-        )
-
     all_branch_data = []
     z_spacing, y_spacing, x_spacing = voxel_spacing
 
     for z_idx, slice_skeleton in enumerate(skeleton_stack):
         if slice_skeleton.any():  # Skip empty slices
             # 2D analysis with XY spacing only
-            skeleton_obj = Skeleton(slice_skeleton, spacing=(y_spacing, x_spacing))
-            slice_data = summarize(skeleton_obj, separator="_")
+            skeleton_obj = SKAN_RUNTIME.create_skeleton(
+                slice_skeleton, spacing=(y_spacing, x_spacing)
+            )
+            slice_data = SKAN_RUNTIME.summarize_skeleton(skeleton_obj, separator="_")
 
             if len(slice_data) > 0:
                 # Add Z-coordinate information
@@ -892,12 +879,7 @@ def _compute_summary_metrics(branch_data, skeleton_shape, voxel_spacing):
 
 def _get_skan_version():
     """Get skan library version."""
-    try:
-        import skan
-
-        return skan.__version__
-    except (ImportError, AttributeError):
-        return "unknown"
+    return SKAN_RUNTIME.version
 
 
 def _skeleton_mask_to_labels(skeleton_stack: np.ndarray) -> np.ndarray:
@@ -913,8 +895,6 @@ def _skeleton_mask_to_labels(skeleton_stack: np.ndarray) -> np.ndarray:
     Returns:
         Label mask (Z, Y, X) where each branch has a unique integer label matching skan's analysis
     """
-    from skan import Skeleton
-
     if skeleton_stack.ndim == 2:
         skeleton_stack = skeleton_stack[np.newaxis, :, :]
         was_2d = True
@@ -944,7 +924,7 @@ def _skeleton_mask_to_labels(skeleton_stack: np.ndarray) -> np.ndarray:
 
         try:
             # Create skan Skeleton object for this slice
-            skeleton_obj = Skeleton(skeleton_slice)
+            skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton_slice)
 
             # Get path label image - this labels ALL skeleton pixels according to branch
             # This matches exactly what skan analyzes

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 
 
 def weighted_otsu_threshold_numba_compatible(

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 
 
 def eight_connectivity() -> np.ndarray:

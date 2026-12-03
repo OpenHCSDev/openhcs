@@ -21,7 +21,7 @@ from typing import TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.runtime_tabular_values import (
     FieldSpec,

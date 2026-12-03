@@ -1273,7 +1273,7 @@ class ClassifyObjectsSingleMeasurementModule(
 from enum import Enum
 import json
 from metaclass_registry import AutoRegisterMeta
-from numba import njit
+from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import enum_member_with_payload
