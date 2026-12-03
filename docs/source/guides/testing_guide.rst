@@ -83,12 +83,15 @@ a comparative speed or scientific-equivalence claim. The installed MCP smoke
 also verifies the read-only benchmark expert tools in a fresh full-surface
 client.
 
-Integration and Documentation runs use event-and-ref concurrency. Pushing a
-new commit to the same branch or updating the same pull request cancels its
-superseded run so hosted capacity is spent on the only commit that can become
-current evidence. A manual dispatch remains independent. Diagnose the newest
-exact-commit run; a cancelled predecessor does not prove either success or a
-product defect.
+The full Integration Tests and Documentation matrices gate releases on tags,
+nightly schedules, and manual dispatches, while pull requests run the targeted
+``.github/workflows/pr-checks.yml`` and
+``.github/workflows/refactor-guardrails.yml`` workflows. Integration,
+Documentation, and PR Checks runs use event-and-ref concurrency so a newer run
+for the same event and ref (such as updating a pull request) cancels its
+superseded predecessor and spends hosted capacity on the current commit. A
+manual dispatch remains independent. Diagnose the newest exact-commit run; a
+cancelled predecessor does not prove either success or a product defect.
 
 The source, GUI, OMERO, parity, viewer, and wheel-candidate jobs build the
 recursively recorded first-party submodule snapshots and run independently of
@@ -100,8 +103,9 @@ installation can run. An unpublished first-party change therefore keeps
 release readiness red without hiding current-source or native-installer test
 results.
 
-The foundational unit/core job and maintained PyQt GUI job emit fail-closed
-coverage artifacts. The dependent Combined Coverage Artifact workflow combines
+The foundational unit/core job and maintained Qt GUI job (``tests/pyqt_gui``)
+emit fail-closed coverage artifacts. The dependent Combined Coverage Artifact
+workflow combines
 them with the instrumented Python-boundary, backend/microscope, OMERO, and
 installed-wheel jobs after the complete matrix succeeds. Its report therefore
 describes the union of those instrumented suites; installer and live-viewer
@@ -133,8 +137,8 @@ the main window to reach its painted-ready boundary, and waits for the GUI's
 background execution endpoint to return a complete, revisioned function
 catalogue. The probe resolves one returned function reference and requires the
 ready endpoint's advertised log to be readable and non-empty, then drives the
-live UI through a packaged desktop MCP session. It discovers the main and Plate
-Manager windows, invokes the declared code action, verifies its new window, and
+live UI through a packaged desktop MCP session. It discovers the main and
+Datasets windows, invokes the declared code action, verifies its new window, and
 captures the main window and newly opened editor through the production MCP
 snapshot capability before closing the GUI. It verifies each PNG's path,
 dimensions, byte size, and SHA-256 against the typed capability response. Both
@@ -183,7 +187,7 @@ path rather than a test-only resolver configuration.
 
 On ``main``, the Python quality job checks the cumulative change set since the
 most recent ancestor whose Python quality job succeeded. A failed Python change
-remains in scope on later pushes until that job succeeds, independently of
+remains in scope on later runs until that job succeeds, independently of
 publication, installer, or platform outcomes. Pull requests use their base
 commit as the corresponding boundary.
 

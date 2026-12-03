@@ -1,7 +1,7 @@
 [
   {
     "path": "README.md",
-    "source_sha256": "1a600010deb7ddc3fe141b5efe3528bbe4a4e119846157e935e56784628445ed",
+    "source_sha256": "bf70a475e91507e8336ab1b9b45c176686e1ade6e446fdbf19f197883519cb62",
     "audience": [
       "imaging scientists evaluating OpenHCS",
       "pipeline authors",
@@ -12,137 +12,121 @@
     "authority": [
       {
         "path": "pyproject.toml",
-        "sha256": "6217b5f029796edcd83aa47fb8632d37aa7552344755c578fa4f181a6b23282d",
-        "role": "Declares the published README, Python range, package dependencies, optional surfaces, console commands, and project links."
+        "role": "Declares the published README, Python range (>=3.11,<3.15), package dependencies including the nine first-party libraries, optional surfaces, console commands, and project links.",
+        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
       },
       {
         "path": ".gitmodules",
-        "sha256": "b70034bf0b9661f2528f002e08c03042d6cece29de79bd96c11d2d5a943684bd",
-        "role": "Declares the eight extracted package checkouts composed by the source repository."
+        "role": "Declares the nine extracted first-party package checkouts composed by the source repository.",
+        "sha256": "96b5eaa569a1c55edd9feefee33991635f3daa30bdd4e83feed0bfc155661bfe"
       },
       {
-        "path": "openhcs/desktop_installation.py",
-        "sha256": "244ade0711356f68df9f376e2517dfe1c9fb77cc960c517f7c4e8ee418b5711f",
-        "role": "Nominally declares the CPU-safe desktop extras and native installation policy without copying project or brand declarations."
+        "path": "openhcs/desktop/installation.py",
+        "role": "Nominally declares the CPU-safe desktop extras and native installation policy without copying project or brand declarations.",
+        "sha256": "b2124aaa3e4ef4a310f91a51c1879de41de1818b25fc619cc7cdad888c4202b6"
       },
       {
-        "path": "openhcs/core/pipeline_document.py",
-        "sha256": "0849800b3e6474b8176fe35bc4aaebc63cfa85bd77251000c50da5f4c928b1b2",
-        "role": "Owns the validated Python pipeline document shared by visual, code, and agent authoring."
+        "path": "openhcs/core/io/pipeline_document.py",
+        "role": "Owns the validated Python pipeline document shared by visual, code, and agent authoring.",
+        "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
       },
       {
         "path": "openhcs/core/pipeline/compiler.py",
-        "sha256": "ace8ae0c3e54bbe604b97cec7c3973a1abcf90e1dc517c2adda947dc2c35e882",
-        "role": "Owns compile-time resolution across selected axes and construction of the execution bundle."
+        "role": "Owns compile-time resolution across selected axes and construction of the execution bundle.",
+        "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
       },
       {
-        "path": "openhcs/core/artifacts.py",
-        "sha256": "bb958c74c98cb96c97c5ac1ea68ac997673aac6afcad57bdf0c9496065e895fa",
-        "role": "Declares image, object, measurement, relationship, table, and file artifact semantics used by materialization."
+        "path": "openhcs/core/pipeline/compilation_session.py",
+        "role": "Owns ResolvedPipelineDefinition and CompilationSession used during compile-time validation and plan construction.",
+        "sha256": "827950ef0ba65cf35267d10b62f43d8c62733c728c25c0df7a74014f33bc88ed"
+      },
+      {
+        "path": "openhcs/core/artifacts/kinds.py",
+        "role": "Declares image, object-label, measurement, relationship, table, spatial, and metadata artifact kind semantics used by materialization.",
+        "sha256": "5a51587d600c16542e2d1888e6a409e11cac4544075c1303d3ca40b7eb09b142"
+      },
+      {
+        "path": "openhcs/core/artifacts/plans.py",
+        "role": "Owns compiled ArtifactPlan, ArtifactSpecRef, and OutputTarget materialization routing contracts.",
+        "sha256": "8216331df051b7574163362c90148038e21c62a9708cc65bc19de06a731dbeb8"
+      },
+      {
+        "path": "openhcs/core/dataset_sources/source.py",
+        "role": "Owns the registered DatasetSource family for microscope and storage sources.",
+        "sha256": "839f72b044b20491faccfd790723983d11aef65f48d937d220cf90dadf3dbb29"
+      },
+      {
+        "path": "openhcs/core/axes/axis_declarations.py",
+        "role": "Declares the active AxisFamily and processing axes.",
+        "sha256": "9926c9d4f72e14e79a552bc3003a7598805527674fb3076051e7d797625554c0"
       },
       {
         "path": "openhcs/constants/constants.py",
-        "sha256": "4cd6c29abd8b8e3ecc396b424d2b8b61e819a215fc1d770d3f6852b260a0691d",
-        "role": "Declares supported microscope source identities, processing axes, memory types, and file formats."
+        "role": "Declares orchestrator lifecycle states, memory types, backend defaults, and supported image file extensions.",
+        "sha256": "41312ddf472faeb8e34b4aff95ac0a1a57c4172ec8f3d03a1c134c3ef1b2272f"
       },
       {
         "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
-        "sha256": "70462cddcad1bfee447ce0786a9e4a85abbd297726d59a1208156af0ef3a3743",
-        "role": "Owns declaration-based callable discovery, execution memory contracts, dimensional execution, and registry caching."
+        "role": "Owns declaration-based callable discovery, execution memory contracts, dimensional execution, and registry caching.",
+        "sha256": "ce393a1532044414cdbfb8e3b745ed230391e9677ca87f262027ceb718ffaf41"
       },
       {
-        "path": "openhcs/core/viewer_streaming_service.py",
-        "sha256": "46982fd46f47b962033e02d82afb6c3ce2abbafdabfbce99e591d9c6dff2fbab",
-        "role": "Owns manual and orchestrated image and ROI streaming through registered viewer declarations."
+        "path": "openhcs/core/io/viewer_streaming_service.py",
+        "role": "Owns manual and orchestrated image and ROI streaming through registered viewer declarations.",
+        "sha256": "5fac236accbeda595f5edfc7e787bb2ea15c9f066c8131923e82d2f1d59c2864"
       },
       {
         "path": "openhcs/agent/capabilities.py",
-        "sha256": "7fe9ab91490dedd6f750a57386e91835cf1067a27d10079966510aa9821adaf0",
-        "role": "Declares the MCP discovery, authoring, execution, UI, and viewer-review capabilities and their surface policies."
+        "role": "Declares the MCP discovery, authoring, execution, UI, and viewer-review capabilities and their surface policies.",
+        "sha256": "e0e685406c04c0d7d4572f8b9d3a69cd32a39d38d77709df92db5a1ffed4a4f0"
       },
       {
         "path": "openhcs/mcp/client_registration.py",
-        "sha256": "28459b95d3b155778ce178f36302cb830958b74f2603980641ec492d81c41a9a",
-        "role": "Declares supported local MCP client targets and stable-launcher registration behaviour."
+        "role": "Declares supported local MCP client targets and stable-launcher registration behaviour.",
+        "sha256": "92d5db0c930de3b5bfbcf58604ad794ae1be062129ab5173883d513f3c45001e"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
-        "sha256": "b547c838b2c86fe7cc5fe12d6cbf6a6715e83055c2d8c1a109ac22566d22c51e",
-        "role": "Owns lowering CellProfiler cppipe modules into ordinary OpenHCS pipeline declarations."
+        "role": "Owns lowering CellProfiler cppipe modules into ordinary OpenHCS pipeline declarations.",
+        "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
       },
       {
         "path": "tests/integration/test_cellprofiler_official30_zmq.py",
-        "sha256": "bc5abfddf076996a050b0601c46b6039d2d812ab57cd303847b241e477176f53",
-        "role": "Exercises all 30 declared CellProfiler comparison cases over ZMQ and validates live Napari and Fiji projections."
+        "role": "Exercises all 30 declared CellProfiler comparison cases over ZMQ and validates live Napari and Fiji projections.",
+        "sha256": "565d0f565e27002e31c6bf6bbc318e49fe45d3124549a2f22cede575eb03f657"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
-        "sha256": "2b92755c556c1d66d28ffa0af6e2ac61cac5af4631514382290a2af0f907c26b",
-        "role": "Owns the installed registry-derived benchmark execution and report command surface."
+        "role": "Owns the installed registry-derived benchmark execution and report command surface.",
+        "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
       },
       {
         "path": "benchmark/contracts/run_receipt.py",
-        "sha256": "1704e1ab47411d25d382b95871c96c1e60c94db14b8ffd55f4dc6c8a917758b9",
-        "role": "Owns typed run provenance, lifecycle status, exact rerun arguments, and receipt validation."
+        "role": "Owns typed run provenance, lifecycle status, exact rerun arguments, and receipt validation.",
+        "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
       },
       {
         "path": "benchmark/contracts/control.py",
-        "sha256": "0bce24c29ea9dfb7b50c88937b616118078505db6f497312fff87766397e5ce9",
-        "role": "Declares the typed benchmark inspection request and result exposed through MCP."
+        "role": "Declares the typed benchmark inspection request and result exposed through MCP.",
+        "sha256": "ce9c4a1146723e445abc7c9b54eff9e8808e115413cd2842efc742fd1a6b300e"
       },
       {
         "path": "benchmark/control.py",
-        "sha256": "4706078a8fbeb516a52bc51600751ae86c39c3ef7e397a2f8cf13d49204db941",
-        "role": "Owns read-only inspection of receipts, observation progress, and structured artifacts."
+        "role": "Owns read-only inspection of receipts, observation progress, and structured artifacts.",
+        "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
       },
       {
         "path": "tests/unit/test_benchmark_control.py",
-        "sha256": "ee75209799216c90cfa3a585dd9b7af99c99405f93e9fb5e4f900ea26d9d3ea0",
-        "role": "Proves the installed command derivation, typed receipts, MCP projection, path policy, and inspect-only import boundary."
+        "role": "Proves the installed command derivation, typed receipts, MCP projection, path policy, and inspect-only import boundary.",
+        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
       }
     ],
     "findings": [
-      "The agent-workflow capability still claimed that the removed embedded UI assistant could use Ollama or remote LLM endpoints.",
-      "The root README is the package-index long description but was outside the editorial drift gate that covered active RTD pages.",
-      "The package overview mentioned Official30 evidence but did not identify the installed benchmark command, typed run receipt, or the expert MCP inspect-only boundary."
+      "Python badge listed 3.11-3.13 instead of 3.11-3.14, library count said 8 instead of 9, compilation prose used legacy StepSnapshot/StepConfig names, quick-start snippet imported ensure_global_config_context instead of set_global_config, and two Read the Docs links were broken."
     ],
     "disposition": "revise",
     "validation": [
-      "Re-read README.md in full and challenged its explanation role, audience, capability claims, installation routes, package boundaries, flow, and links against the hash-pinned declaration owners.",
-      "Removed the obsolete embedded-assistant claim while preserving the MCP-first agent workflow.",
-      "Passed 12 focused documentation-audit tests, including missing, changed, and Python-block-validated project README regressions.",
-      "On 2026-08-24, re-read the complete page against the changed declaration, dependency, UI state, knowledge, and test authorities named by this record; the documented behavior and ownership boundaries remain accurate.",
-      "On 2026-08-25, re-read the complete page against metaclass-registry 0.2.1, ArrayBridge 0.3.3, the public native-catalogue projection, declaration-derived child environments, and the updated package floors; revised the page where those semantics are user-relevant and confirmed its remaining claims against current source and tests.",
-      "On 2026-08-25, re-read the complete project overview after capability surfaces gained declaration-derived development-client preflight; the public product, installation, and agent-workflow claims remain accurate.",
-      "On 2026-08-25, re-read the complete page against the package manifest after removing stale OMERO shell and Dockerfile package-data globs; all remaining installation, package-floor, entry-point, and optional-dependency claims remain accurate.",
-      "On 2026-08-26, re-read the complete project overview against the changed capability and client-registration owners; transport instruction and platform-path extraction are internal ownership changes, so the public feature, client, installation, and safety claims remain accurate.",
-      "On 2026-08-27, re-read the complete project overview against the uv-owned installer and updater lifecycle; its public installation and capability claims remain accurate.",
-      "On 2026-08-27, rechecked the complete project overview after package-source policy became a serialized detached-worker input; its public installation and capability claims remain accurate.",
-      "On 2026-08-27, re-read the complete page after the Intel macOS desktop dependency boundary retained the final cryptography release line with universal2 wheels; the existing product claims and ownership boundaries remain accurate.",
-      "On 2026-08-27, re-read the complete project page after library registries gained declaration-owned runtime-parameter exclusions; the public function-discovery and UI-integration claims remain accurate.",
-      "On 2026-08-27, re-read the complete project page against the final callable-authoring, package-floor, and CellProfiler import declarations; non-authorable runtime controls remain hidden, supported cppipe files still lower into ordinary pipeline declarations, and interactive-only CellProfiler modules now fail clearly without changing the page's public claims.",
-      "On 2026-09-07, re-read the complete explanation page against the Zarr 3 and ome-zarr dependency floors, PolyStore 0.2.10 requirement, and unchanged Python support, optional extras, entry points and package ownership in pyproject.toml. Its existing user need, product claims and navigation remain accurate; no implementation-specific version table or duplicate procedure was added.",
-      "On 2026-09-07, re-read this complete page against the final root dependency declaration after PolyStore advanced from 0.2.10 to 0.2.11 for declaration/runtime import separation. The reviewed patch changes no capability, installation command, ownership boundary, or storage format described here. PolyStore preserves address/backend declarations without importing Zarr until a read-only store operation; minimum and latest runtime suites passed 487 and 488 tests respectively. Refreshed only this reviewed pyproject.toml authority hash.",
-      "On 2026-09-07, re-read the complete page and checked its affected claims against the single synthetic-generation capability opting into its existing worker-safe MCP heartbeat; tool identity, contracts, effects and profile membership remain unchanged. Retained its existing Diataxis audience and scope; revised only the owning MCP explanation and exact diagnostic artifact reference where needed.",
-      "2026-09-08: targeted 0.8.3 authority-delta review, retaining the earlier full-page review. Checked affected catalogue ownership, code round-trip, runtime-setting and endpoint lifecycle claims against the changed declarations. Updated the code-editing, dtype, callable-authoring and connection explanations where behaviour changed. Dependency and version changes do not alter the retained installation or package-ownership descriptions. Focused source/ObjectState round-trip and callable-contract checks passed 53 tests; this is not a new whole-document audit.",
-      "2026-09-08: Re-read this page against the changed declaration, initial-source planning, and image-context boundaries. Stack outputs now derive source lineage from their declaration; selected-plane outputs retain ordered source identity. Unaffected framework and extension claims remain valid.",
-      "On 2026-09-08, re-read this page against the compiler saved-scope resolution fix: worker assignment and runtime environment consume one concrete resolved configuration; public pipeline declarations remain unchanged.",
-      "2026-09-09: Re-read this page against the changed source authorities for release 0.8.3; retained its Diataxis purpose and updated affected workflow claims.",
-      "2026-09-09: Re-read the complete page against the operating-guide lifecycle and isolated MCP child-environment changes. Task routes and tool/action identities remain declaration-derived; guidance checks active profile availability, distinguishes receipt from execution completion, and preserves the restart/history boundary. UIConfigCacheEnvironment forwards the existing cache authority without copying endpoint settings. Only these reviewed changes were re-fingerprinted; the unrelated scientific threshold patch was excluded. Guide/capability/service gates passed 131 tests and the child-environment suite passed 15 tests, including a fresh subprocess.",
-      "2026-09-09: Reviewed the page sections affected by exact manager-item navigation, selection recovery guidance, and the pyqt-reactive dependency floor change from 0.3.20 to 0.3.21. Generic selection and deferred dispatch remain in pyqt-reactive; domain window identities stay in OpenHCS. Navigation acceptance does not replace action revision guards. Installation extras, Python support, code-document apply, and experimental/runtime semantics are unchanged by this batch. Updated the MCP architecture and basic-interface navigation explanations; retained existing setup/ownership links rather than duplicating a version catalogue. Only the reviewed navigation/dependency authorities were refreshed, excluding the scientific threshold patch. Final parent gates: 176 OpenHCS and 463 pyqt-reactive tests passed, including deferred target removal; full fresh-agent trial remains separate acceptance evidence.",
-      "2026-09-09: Reviewed affected source and page claims after clarifying SourceWorkspaceSummary. Its source-bound virtual counts are not total native-handler input counts. The existing DTO docstring now owns this explanation; capability discovery and the CLI renderer project it. No DTO fields, counts, execution/progress semantics, or output-schema shape changed. Actual MCP tool-list JSON description and renderer regressions pass; nested typed output schemas are not claimed. Existing installation, ownership, and operation guidance remains accurate, so no parallel prose explanation was added to these pages.",
-      "2026-09-10 UTC: Re-read the complete page against the authoring/preview release changes; compared its affected claims and owner boundaries before refreshing hashes. Review scope, substantive changes and 54 OpenHCS / 77 pyqt-reactive passing regressions are recorded in docs/audits/authoring_preview_review_20260910.md. Unchanged installation, processing and generic-owner redirect claims were retained.",
-      "Final combined 0.8.5 review: complete page reread against addd08493, pyqt-reactive 4954bdb and the reviewed dependency-floor delta. Only the pyqt-reactive floor rises to 0.3.23; installation, Python support, extras and ownership claims remain valid.",
-      "2026-09-14: Re-read the complete project overview against the changed CellProfiler importer. Supported cppipe lowering, ordinary declaration output, and Official30 scope remain accurate; the new terminal-artifact projection is benchmark evidence machinery and does not change the installation or product workflow claims.",
-      "2026-09-16: Re-read the complete project README against package metadata, benchmark contracts/control, capability declarations, context composition, and focused tests. Added a bounded operator note identifying the installed CLI and expert read-only inspection tool, explicitly excluding launch, resume, cancellation, rerun, and scientific parity claims. Focused benchmark/control tests and README documentation validation passed.",
-      "2026-09-22 PR #126 targeted authority-delta review: re-read the complete page against `openhcs/core/artifacts.py`, `openhcs/core/viewer_streaming_service.py`, `openhcs/agent/capabilities.py`; retained the supported claims, findings, and disposition, then refreshed only these compared evidence hashes. Review scope and the separate blocking runtime evidence are recorded in `docs/audits/pr126_authority_delta_review_20260922.md`.",
-      "2026-09-22 PR #126 released-dependency follow-up: re-read the complete page against the exact `pyproject.toml` ObjectState floor change from 1.1.7 to released 1.1.8 and the matching tagged submodule advance. The page contains no conflicting version claim, and its package-ownership, supported-environment, installation, or compatibility boundary remains accurate for its Diataxis purpose. Refreshed only this compared evidence hash; details are retained in `docs/audits/pr126_authority_delta_review_20260922.md`.",
-      "2026-09-22 PR #126 PolyStore-release follow-up: re-read the complete page against the exact `pyproject.toml` PolyStore floor change from 0.2.17 to released 0.2.18 and the matching tagged submodule advance. The page contains no conflicting PolyStore version claim, and its package-ownership, supported-environment, installation, or compatibility boundary remains accurate for its Diataxis purpose. Refreshed only this compared evidence hash; details are retained in `docs/audits/pr126_authority_delta_review_20260922.md`.",
-      "2026-09-22: Targeted authority review for ordinary measured runs and headless cancellation; see docs/audits/benchmark_wrapper_review_20260922.md. This does not claim a full editorial re-audit or live cancellation proof.",
-      "2026-09-22: Targeted headless observation-export authority review; see docs/audits/headless_observation_export_review_20260922.md. Live-server and fresh installed-client evidence remain separate.",
-      "2026-09-22: Re-read the complete page against the ordinary value-or-outcome export change, benchmark wrapper and affected tests; reviewed the page's Diátaxis need, ownership, accuracy, and claim boundary. Findings and local proof are recorded in docs/audits/benchmark_outcome_scope_review_20260922.md. Fresh installed-wheel CI is a separate gate.",
-      "2026-09-22: Targeted review of the public benchmark paragraph after inspect-run joined the registered CLI and artifact paging became a shared request contract. The README retains the inspect-only and scientific-evidence boundaries; 28 focused control tests passed, while fresh installed-wheel CI remains separate.",
-      "2026-09-23: Re-read the public overview after adding the read-only expert comparison report and occupied-destination guard. No MCP suite submission or scientific speedup is claimed; see benchmark_report_and_run_claim_review_20260923.md."
+      "2026-12-03 editorial audit: resolved moved/split authority paths (desktop/installation.py, core/io/pipeline_document.py, core/io/viewer_streaming_service.py, core/artifacts/{kinds,plans}.py, core/pipeline/compilation_session.py, core/dataset_sources/source.py, core/axes/axis_declarations.py) and verified packaging metadata, extras, CLI/MCP benchmark surfaces, Quick Start Python API, and documentation links; fixed Python badge (3.11-3.14), library count (9), ResolvedPipelineDefinition/FunctionStep names, set_global_config import, and two broken RTD URLs."
     ]
   }
 ]

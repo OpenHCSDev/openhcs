@@ -19,7 +19,7 @@ The model in one diagram
                      |
                      | resolve configuration once
                      v
-         snapshots + compilation sessions
+         resolved pipeline + compilation sessions
                      |
                      | validate sources, artifacts,
                      | memory, scope, and workers
@@ -43,10 +43,11 @@ produce the same declarations.
 Sources
 -------
 
-Microscope handlers interpret plate layouts and metadata. Source bindings give
-semantic aliases to selected images and metadata. The compiler resolves those
-bindings against an explicit source universe and virtual-workspace projection;
-runtime adapters do not rescan directories or reinterpret filenames.
+Dataset sources (including registered microscope sources) interpret plate
+layouts and metadata. Source bindings give semantic aliases to selected images
+and metadata. The compiler resolves those bindings against an explicit source
+universe and virtual-workspace projection; runtime adapters do not rescan
+directories or reinterpret filenames.
 
 Axes and processing
 -------------------
@@ -84,11 +85,13 @@ addresses and materialization targets.
 Compilation
 -----------
 
-Each execution axis receives a ``CompilationSession`` with resolved steps,
-``StepSnapshot`` objects, source projection, and typed ``CompiledStepPlan``
-objects. Plans contain source, artifact, function, memory, materialization,
-streaming, GPU, and worker facts. Compilation emits a
-``CompiledExecutionBundle`` only after these facts satisfy runtime invariants.
+Each execution axis receives a ``CompilationSession`` carrying a
+``ResolvedPipelineDefinition`` (resolved steps, scope identities, and saved
+provenance), source projection, and typed ``CompiledStepPlan`` objects. Step
+plans contain source, artifact, function, memory, framework-device,
+materialization, and streaming facts. Compilation emits a
+``CompiledExecutionBundle`` (with worker assignments and runtime environment
+facts) only after these plans satisfy runtime invariants.
 
 Runtime values
 --------------

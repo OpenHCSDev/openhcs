@@ -1,7 +1,7 @@
 User guide
 ==========
 
-The supported interactive interface is the PyQt desktop application launched by
+The supported interactive interface is the PySide6 desktop application launched by
 ``openhcs``. The former Textual terminal interface has been removed.
 
 Start here

@@ -14,7 +14,8 @@ declare:
 - input, output, and execution memory types;
 - artifact inputs and outputs;
 - runtime-bound parameters;
-- required variable components and allowed grouping;
+- required axis roles, variable-component stack requirements, and allowed
+  grouping roles;
 - ``ProcessingContract``;
 - runtime adapter and image execution mode;
 - axis- or plate-level execution scope;

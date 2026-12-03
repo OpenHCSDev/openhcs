@@ -35,7 +35,7 @@ The equivalent persistent ``uv`` installation is:
 
 The installed MCP commands are ``openhcs mcp`` and ``openhcs-mcp``. Launch the
 desktop application separately with ``openhcs``. Starting an MCP client must not
-open PyQt windows automatically.
+open PySide6 windows automatically.
 
 The installed stdio server defaults to the ``desktop`` capability surface. It
 includes normal UI, selected-plate, viewer, plate-data, knowledge,

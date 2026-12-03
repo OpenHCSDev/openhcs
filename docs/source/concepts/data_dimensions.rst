@@ -8,9 +8,10 @@ from raw ndarray dimensions.
 Plate and execution axis
 ------------------------
 
-The orchestrator discovers component keys through the microscope/source model.
-One configured component—normally well—is the multiprocessing execution axis.
-Compilation creates one context and typed plan set for each selected axis value.
+The orchestrator discovers axis keys through the dataset-source model. Each
+active ``AxisFamily`` declares one ``PartitionAxis``—``Microscopy.Well`` for
+microscopy—as the multiprocessing execution axis. Compilation creates one
+context and typed plan set for each selected axis value.
 
 Image stack axis
 ----------------
@@ -34,17 +35,18 @@ An array that contains several Z planes is not automatically treated as one
 volumetric object domain. Component axes describe what the data contains;
 callable declarations describe how a function consumes it.
 
-``ProcessingContract`` controls how a callable handles the assembled runtime
-stack independently of the component identities:
+``ProcessingContract`` subclasses control how a callable handles the assembled
+runtime stack independently of the component identities:
 
-- ``PURE_2D``: each plane is semantically independent;
-- ``PURE_3D``: the callable depends on the full stack;
-- ``FLEXIBLE``: an explicit control selects either semantic mode;
-- ``VOLUMETRIC_TO_SLICE``: a stack is consumed into a collapsed plane domain.
+- ``Pure2DContract``: each plane is semantically independent;
+- ``Pure3DContract``: the callable depends on the full stack;
+- ``FlexibleContract``: an explicit control selects either semantic mode;
+- ``VolumetricToSliceContract``: a stack is consumed into a collapsed plane
+  domain.
 
 Other callable declarations can preserve a complete image payload or a
 full-stack object-label input. The effective behaviour therefore comes from
-the callable's complete contract, not from array shape or one enum in
+the callable's complete contract, not from array shape or one contract class in
 isolation. For example, the CellProfiler-compatible Watershed route consumes a
 complete 3D payload, whereas ``IdentifyPrimaryObjects``,
 ``IdentifySecondaryObjects``, and ``IdentifyTertiaryObjects`` currently operate
@@ -53,14 +55,15 @@ plane by plane.
 Object identity across Z
 ------------------------
 
-Object labels make the distinction explicit:
+Object labels make the distinction explicit through ``ObjectLabelDomainScope``
+subclasses:
 
-``PAYLOAD`` domain
+``PayloadLabelScope`` (payload domain)
   One object-ID domain applies across the complete label payload. A label may
   span several Z planes and volumetric measurements produce one row for that
   object.
 
-``PLANE`` domain
+``PlaneLabelScope`` (plane domain)
   Each outer plane has an independent object-ID domain. The same integer label
   on two planes does not imply the same biological object, and OpenHCS does not
   silently stitch those labels into a volume.
@@ -84,10 +87,11 @@ Example
 .. code-block:: python
 
    from openhcs.core.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
+   from openhcs.core.steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    processing = ProcessingConfig(
-       variable_components=(Microscopy.Site,),
+       variable_components=[Microscopy.Site],
        group_by=Microscopy.Channel,
    )
    step = FunctionStep(

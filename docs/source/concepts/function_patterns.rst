@@ -38,10 +38,11 @@ A dictionary selects a function pattern for each compiled group key. The
 .. code-block:: python
 
    from openhcs.core.config.pipeline_config import LazyProcessingConfig, ProcessingConfig
+   from openhcs.core.steps.function_step import FunctionStep
    from openhcs.domains.microscopy.axes import Microscopy
 
    by_channel = ProcessingConfig(
-       variable_components=(Microscopy.Site,),
+       variable_components=[Microscopy.Site],
        group_by=Microscopy.Channel,
    )
    step = FunctionStep(

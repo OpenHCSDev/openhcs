@@ -11,7 +11,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/openhcs.svg)](https://pypi.org/project/openhcs/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.11-3.13](https://img.shields.io/badge/python-3.11--3.13-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11-3.14](https://img.shields.io/badge/python-3.11--3.14-blue.svg)](https://www.python.org/downloads/)
 [![GPU Accelerated](https://img.shields.io/badge/GPU-Accelerated-green.svg)](https://github.com/OpenHCSDev/OpenHCS)
 [![Documentation](https://readthedocs.org/projects/openhcs/badge/?version=latest)](https://openhcs.readthedocs.io)
 
@@ -98,7 +98,7 @@ graph LR
 <td width="50%" valign="top">
 
 ### 🛡️ Compile-Time Validation
-Configuration is resolved once into step snapshots and a compilation session. Typed plans then validate sources, artifacts, materialization, memory contracts, and worker requirements before execution begins. Errors surface immediately, not after hours of processing.
+Configuration is resolved once into a resolved pipeline definition and a compilation session. Typed plans then validate sources, artifacts, materialization, memory contracts, and worker requirements before execution begins. Errors surface immediately, not after hours of processing.
 
 </td>
 <td width="50%" valign="top">
@@ -149,7 +149,7 @@ Stream images to **Napari** and **Fiji/ImageJ** in real time during pipeline exe
 <td width="50%" valign="top">
 
 ### 🪟 Live Cross-Window Updates
-Edit a value in `GlobalPipelineConfig` — watch it propagate in real-time to `PipelineConfig` and `StepConfig` windows. Dual-axis resolution (context hierarchy × class MRO) with scope isolation per orchestrator.
+Edit a value in `GlobalPipelineConfig` — watch it propagate in real-time to `PipelineConfig` and `FunctionStep` windows. Dual-axis resolution (context hierarchy × class MRO) with scope isolation per orchestrator.
 
 </td>
 </tr>
@@ -173,7 +173,7 @@ Use the local stdio MCP server with ChatGPT desktop, Codex, Claude Desktop, and 
 
 ## 🧩 The OpenHCS Ecosystem
 
-OpenHCS is built on **8 purpose-extracted, separately published libraries** — each solving a general problem and all composed into one platform:
+OpenHCS is built on **9 purpose-extracted, separately published libraries** — each solving a general problem and all composed into one platform:
 
 ```mermaid
 graph TD
@@ -314,13 +314,13 @@ python -m pip install "openhcs[gui,mcp,viz]"
 # Or lower a CellProfiler pipeline into public OpenHCS declarations
 from pathlib import Path
 
-from objectstate import ensure_global_config_context
+from objectstate import set_global_config
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 
 plate_path = Path("/data/plate").resolve()
-ensure_global_config_context(GlobalPipelineConfig, GlobalPipelineConfig())
+set_global_config(GlobalPipelineConfig, GlobalPipelineConfig())
 steps, pipeline_config = import_cellprofiler_pipeline(
     "analysis.cppipe",
     source_root=plate_path,
@@ -423,7 +423,7 @@ Supported on Python 3.11 and 3.12. See [Glencoe Software](https://www.glencoesof
 |:---|:---|
 | 📘 **[Read the Docs](https://openhcs.readthedocs.io/)** | Full API docs, tutorials, guides |
 | 🏗️ **[Architecture](https://openhcs.readthedocs.io/en/latest/architecture/)** | Typed compiler · sources · artifacts · runtime values · package boundaries |
-| 🎓 **[Getting Started](https://openhcs.readthedocs.io/en/latest/getting_started/)** | Installation · First pipeline |
+| 🎓 **[Getting Started](https://openhcs.readthedocs.io/en/latest/getting_started/getting_started.html)** | Installation · First pipeline |
 
 ---
 
@@ -435,7 +435,7 @@ Supported on Python 3.11 and 3.12. See [Glencoe Software](https://www.glencoesof
 ```
 PipelineConfig + list[FunctionStep]
         ↓ resolve once
-StepSnapshot + CompilationSession
+ResolvedPipelineDefinition + CompilationSession
         ↓ derive and validate
 typed CompiledStepPlan objects
         ↓ package
@@ -449,7 +449,7 @@ inheritance keeps defaulted configuration sparse, while compilation derives and
 exposes the exact source and artifact dependencies required for execution; the
 derived dependency graph is not a second workflow the user must author.
 
-Pipelines are compiled for every selected execution axis before processing begins. Runtime workers consume the compiled bundle rather than reinterpreting mutable declaration objects. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/pipeline-compilation-system.html)
+Pipelines are compiled for every selected execution axis before processing begins. Runtime workers consume the compiled bundle rather than reinterpreting mutable declaration objects. [Read more →](https://openhcs.readthedocs.io/en/latest/architecture/pipeline_compilation_system.html)
 
 </details>
 
@@ -501,7 +501,7 @@ A class-level registry tracks all active form managers. When a value changes in 
 ```bash
 git clone --recurse-submodules https://github.com/OpenHCSDev/OpenHCS.git
 cd OpenHCS
-# Install the eight local packages using docs/source/development/repository_setup.rst,
+# Install the nine local packages using docs/source/development/repository_setup.rst,
 # then install OpenHCS itself:
 python -m pip install -e ".[dev,gui]"
 OPENHCS_CPU_ONLY=1 python -m pytest tests/unit

@@ -58,9 +58,10 @@ the desktop installer:
 
 .. note::
 
-   The complete CellProfiler compatibility extra currently requires Python 3.13
-   or earlier because its optional parity dependency does not publish Python
-   3.14 wheels. Python 3.14 supports the base package and core-service extras.
+   Python 3.11 through 3.14 are supported for the base package and runtime
+   extras, including ``cellprofiler-compat``. Only the development-only
+   ``centrosome`` parity oracle in the ``dev`` extra is skipped on Python 3.14
+   because it does not publish Python 3.14 wheels.
 
 .. code-block:: bash
 
