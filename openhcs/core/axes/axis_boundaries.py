@@ -8,6 +8,8 @@ decodes it through the active family here.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import AnnotationChoices, registered_class_from_key
 
@@ -18,20 +20,13 @@ from openhcs.core.axes.axis_declarations import (
 )
 
 
+@dataclass(frozen=True)
 class _AxisDeclarationChoices(AnnotationChoices):
     def label(self, choice: object) -> str:
         return choice.name  # type: ignore[attr-defined]
 
-    def __eq__(self, other: object) -> bool:
-        return type(self) is type(other)
 
-    def __hash__(self) -> int:
-        return hash(type(self))
-
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}()"
-
-
+@dataclass(frozen=True)
 class AxisChoices(_AxisDeclarationChoices):
     """A field holding any axis of the active family."""
 
@@ -39,6 +34,7 @@ class AxisChoices(_AxisDeclarationChoices):
         return AxisFamily.active().axes
 
 
+@dataclass(frozen=True)
 class VariableAxisChoices(_AxisDeclarationChoices):
     """A field holding variable axes of the active family."""
 
@@ -46,6 +42,7 @@ class VariableAxisChoices(_AxisDeclarationChoices):
         return AxisFamily.active().variable_axes()
 
 
+@dataclass(frozen=True)
 class GroupingChoices(_AxisDeclarationChoices):
     """A field holding a grouping declaration of the active family."""
 

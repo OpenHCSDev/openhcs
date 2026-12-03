@@ -152,7 +152,7 @@ def _probe_skan_runtime() -> SkanRuntime:
     return AvailableSkanRuntime(
         skeleton_cls=Skeleton,
         summarize_fn=summarize,
-        version=getattr(skan, "__version__", "unknown"),
+        version=skan.__version__,
     )
 
 

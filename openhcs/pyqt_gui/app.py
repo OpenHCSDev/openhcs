@@ -132,7 +132,7 @@ class MainWindowStartupReadiness(QtCore.QObject):
     def _finish(self) -> None:
         self._state = StartupReadinessFinished
         self._main_window.removeEventFilter(self)
-        self.deleteLater()
+        self.setParent(None)
 
 
 class OpenHCSPyQtApp(QApplication):
