@@ -470,8 +470,8 @@ def _run_installed_measured_cli_smoke(
     if cli_receipt.execution_subject_id != str(evidence.cli_execution_plate):
         raise AssertionError("Installed CLI ignored its prepared execution plate.")
     if (
-        mcp_receipt.observation_export_scope.value != "outcomes"
-        or cli_receipt.observation_export_scope.value != "outcomes"
+        mcp_receipt.observation_export_scope.name != "outcomes"
+        or cli_receipt.observation_export_scope.name != "outcomes"
     ):
         raise AssertionError("Installed MCP and CLI ignored outcome-only export scope.")
     if mcp_receipt.server_environment is None or cli_receipt.server_environment is None:

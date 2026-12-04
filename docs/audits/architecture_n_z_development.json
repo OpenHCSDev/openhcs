@@ -2915,7 +2915,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "fdc801d06bfb3b4e765adaff2d3752d9b9f060e903473dcfa5aad2a800c5226c"
+        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -2960,7 +2960,7 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Validates installed OpenHCS package provenance, console scripts, PySide6 UI dependency, stdio MCP health, packaged knowledge, and benchmark extension protocol bindings outside the checkout.",
-        "sha256": "6776f01d2642a36fdd24458ccb82835c1c48a4dc181153212002a27eb4007ca8"
+        "sha256": "bd328c450528f5676a74b4bb0eeb346bb97db13ee28c961dae2590dd4e8b47a0"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
@@ -3074,7 +3074,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "fdc801d06bfb3b4e765adaff2d3752d9b9f060e903473dcfa5aad2a800c5226c"
+        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
       }
     ],
     "findings": [],
