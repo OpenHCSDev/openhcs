@@ -156,7 +156,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -528,7 +528,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "94ce1371c18419d79bf8a19487d776eda8a776bfa599e0530adffe6606801c0d"
+        "sha256": "fc8203537d27ac5a4d42e469318eaac4e39980e8b8d2220093babda26dec682e"
       },
       {
         "path": "tests/unit/test_library_registry_discovery.py",
@@ -632,7 +632,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
@@ -687,7 +687,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Owns exact spawned viewer processes, terminal observation, automatic child reaping, and explicit application and test teardown.",
-        "sha256": "2db1e5cdb215636c0e7a8372b15eedd64d3ac85417e8d600c392872f6af720cd"
+        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
         "path": "external/arraybridge/README.md",
@@ -854,7 +854,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "openhcs/cli.py",
@@ -864,7 +864,7 @@
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed-package MCP demonstration used by the getting-started verification flow.",
-        "sha256": "43f63e521c9de919238c60ce7f56c5cefedaca23108b93250b53e6760c4780ce"
+        "sha256": "137121acec0af35625ea21a68925fc4e7ad68a7c37ca39a9efa5c04e538f352a"
       },
       {
         "path": "openhcs/desktop/installation.py",
@@ -894,7 +894,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Exercises the installed distribution, launchers, MCP/runtime path, viewers, and packaged restart worker outside the source checkout while deriving the GUI subprocess ceiling from the installed-GUI smoke timing authority.",
-        "sha256": "d5ce5e2a2b3590be2101b487b2957b270f386dcf47b4c197f1ce4c2ab6aa9d65"
+        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
         "path": "tests/installer/test_installed_desktop_smoke.py",
@@ -939,7 +939,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
+        "sha256": "fdc801d06bfb3b4e765adaff2d3752d9b9f060e903473dcfa5aad2a800c5226c"
       },
       {
         "path": "tests/unit/test_installed_mcp_demo.py",
@@ -1456,7 +1456,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "openhcs/cli.py",
@@ -1636,7 +1636,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
-        "sha256": "d5ce5e2a2b3590be2101b487b2957b270f386dcf47b4c197f1ce4c2ab6aa9d65"
+        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
         "path": "tests/installer/test_installed_desktop_smoke.py",
@@ -2036,7 +2036,7 @@
       {
         "path": "pyproject.toml",
         "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "scripts/validate_wheel_deployment.py",
@@ -2140,7 +2140,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
+        "sha256": "fdc801d06bfb3b4e765adaff2d3752d9b9f060e903473dcfa5aad2a800c5226c"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
@@ -2225,7 +2225,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Runs installed GUI readiness and screenshot evidence, launch, MCP/runtime, viewer, and packaged restart-worker acceptance outside the source checkout while deriving the outer GUI process ceiling from the probe's timing authority.",
-        "sha256": "d5ce5e2a2b3590be2101b487b2957b270f386dcf47b4c197f1ce4c2ab6aa9d65"
+        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
         "path": "tests/installer/test_installed_desktop_smoke.py",
@@ -2410,7 +2410,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "openhcs/cli.py",
@@ -2968,7 +2968,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       }
     ],
     "findings": [],

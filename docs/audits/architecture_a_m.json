@@ -171,7 +171,7 @@
       {
         "path": "openhcs/core/materialization/core.py",
         "role": "Owns persistent Output.require_text_content() retention and writer materialisation contracts.",
-        "sha256": "a3146a9d6f3b754a95ae2528830bec17099b8325b975e08b5f408e2189ce8059"
+        "sha256": "83172151f8c9dca3df386602cd906e038094a7d8fd3bfb8b420946d25891b855"
       }
     ],
     "findings": [
@@ -312,7 +312,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Declares EndpointClientSession as the authoritative transport-client and application-admission proof.",
-        "sha256": "2db1e5cdb215636c0e7a8372b15eedd64d3ac85417e8d600c392872f6af720cd"
+        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
         "path": "external/formbridge/src/formbridge/services/zmq_server_scan_service.py",
@@ -1116,7 +1116,7 @@
       {
         "path": "pyproject.toml",
         "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": "openhcs/omero/README.md",
@@ -1201,7 +1201,7 @@
       {
         "path": "external/zmqruntime/src/zmqruntime/client.py",
         "role": "Owns exact spawned endpoint-process adapters, retained exit observation, automatic child reaping, and owner groups without process rediscovery.",
-        "sha256": "2db1e5cdb215636c0e7a8372b15eedd64d3ac85417e8d600c392872f6af720cd"
+        "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
         "path": "external/pycodify/README.md",

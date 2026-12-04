@@ -2818,20 +2818,26 @@ class FieldValueAuthority:
         return SourceSegmentAuthority.resolve(item, field_name)
 
 
-def csv_render(data: Any, options: CsvOptions) -> str:
+def csv_render(data: MaterializationValue, options: CsvOptions) -> str:
     """Render data through the CSV format owner (public API replacing CsvOptions.render)."""
+    rendered = options.render(data)
+    if rendered is not None:
+        return rendered
     return _render_csv(data, options)
 
 
 def csv_render_parts(
     options: CsvOptions,
-    rows: Any,
+    rows: ColumnarRows,
     *,
     schema: tuple[tuple[str, ...], tuple[tuple[str, ...], ...]] | None = None,
 ) -> tuple[str, str]:
     """Derive header and complete CSV (public API replacing CsvOptions.render_parts)."""
+    rendered = options.render_parts(rows, schema=schema)
+    if rendered is not None:
+        return rendered
     columns, _headers = options.csv_schema(rows) if schema is None else schema
-    return _render_csv_rows((), columns), _render_csv(rows, options)
+    return _render_csv_rows((), columns), csv_render(rows, options)
 
 
 def _render_csv(data: MaterializationValue, options: CsvOptions) -> str:
@@ -3047,7 +3053,7 @@ def register_single_file_writer(
     )
 
 
-register_single_file_writer(CsvOptions, render=_render_csv)
+register_single_file_writer(CsvOptions, render=csv_render)
 register_single_file_writer(JsonOptions, render=_render_json)
 
 

@@ -56,14 +56,26 @@ def cold_run_events(tmp_path_factory: pytest.TempPathFactory) -> list[dict]:
         "DISPLAY": "",
         "WAYLAND_DISPLAY": "",
     }
+    pytest_args = [
+        *(("--import-mode=importlib",) if openhcs_root != REPOSITORY else ()),
+        *PIPELINES,
+        "--it-backends", "disk", "--it-microscopes", "ImageXpress",
+        "--it-dims", "3d", "--it-exec-mode", "multiprocessing",
+        "--it-zmq-mode", "zmq", "--it-visualizers", "none",
+        "-q", "--tb=short", "-p", "no:cacheprovider", "-p", "no:randomly",
+        f"--basetemp={root / 'pipelines'}",
+    ]
     completed = subprocess.run(
         [
-            sys.executable, "-m", "pytest", *PIPELINES,
-            "--it-backends", "disk", "--it-microscopes", "ImageXpress",
-            "--it-dims", "3d", "--it-exec-mode", "multiprocessing",
-            "--it-zmq-mode", "zmq", "--it-visualizers", "none",
-            "-q", "--tb=short", "-p", "no:cacheprovider", "-p", "no:randomly",
-            f"--basetemp={root / 'pipelines'}",
+            sys.executable,
+            "-c",
+            (
+                "import sys, pytest; "
+                "sys.argv[1] in sys.path or sys.path.append(sys.argv[1]); "
+                "raise SystemExit(pytest.main(sys.argv[2:]))"
+            ),
+            str(REPOSITORY),
+            *pytest_args,
         ],
         cwd=REPOSITORY,
         env=environment,

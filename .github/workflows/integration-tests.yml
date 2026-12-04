@@ -1571,17 +1571,19 @@ jobs:
           $installRoot = Join-Path `
             ([Environment]::GetFolderPath("LocalApplicationData")) `
             "OpenHCS Installer Smoke"
-          $runtimeLogRoot = Join-Path $installRoot "gui-data\openhcs\logs"
-          if (Test-Path -LiteralPath $runtimeLogRoot -PathType Container) {
-            Get-ChildItem -LiteralPath $runtimeLogRoot -File |
-              Sort-Object FullName |
-              ForEach-Object {
-                Write-Host "=== OpenHCS runtime evidence: $($_.FullName) ==="
-                Get-Content -LiteralPath $_.FullName
-              }
-          }
-          else {
-            Write-Host "OpenHCS runtime log directory was not created at '$runtimeLogRoot'."
+          foreach ($logSubdir in @("gui-data\openhcs\logs", "demo-data\openhcs\logs")) {
+            $runtimeLogRoot = Join-Path $installRoot $logSubdir
+            if (Test-Path -LiteralPath $runtimeLogRoot -PathType Container) {
+              Get-ChildItem -LiteralPath $runtimeLogRoot -File |
+                Sort-Object FullName |
+                ForEach-Object {
+                  Write-Host "=== OpenHCS runtime evidence: $($_.FullName) ==="
+                  Get-Content -LiteralPath $_.FullName
+                }
+            }
+            else {
+              Write-Host "OpenHCS runtime log directory was not created at '$runtimeLogRoot'."
+            }
           }
 
           $guiEvidenceRoot = Join-Path `

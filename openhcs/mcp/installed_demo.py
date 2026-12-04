@@ -602,7 +602,7 @@ def run_installed_demo(
             try:
                 ZMQExecutionClient.shutdown_endpoint_on_port(
                     port=runtime_port,
-                    mode=EndpointShutdownMode.GRACEFUL,
+                    mode=EndpointShutdownMode.FORCE,
                     timeout=10.0,
                     transport_mode=TransportMode.TCP,
                     host="127.0.0.1",

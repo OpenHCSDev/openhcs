@@ -7,8 +7,11 @@ from openhcs.core.equivalence.measurement_features import (
     RuntimeMeasurementRowIdentity,
 )
 
+import base64
+import binascii
 import hashlib
 import inspect
+import io
 import math
 import sys
 from abc import ABC, abstractmethod
@@ -18,6 +21,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType, ModuleType
 from typing import cast, ClassVar
+
+import numpy as np
+from PIL import Image, UnidentifiedImageError
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
@@ -101,6 +107,8 @@ from openhcs.core.equivalence.cells import (
     runtime_cell_signature_counters_equivalent,
     sparse_numeric_counters_equivalent as _sparse_numeric_counters_equivalent,
 )
+from benchmark.equivalence.comparison import _image_pixels_equivalent
+from benchmark.equivalence.images import RuntimeImageSnapshot
 from benchmark.equivalence.table_snapshots import (
     measurement_table_padding_group,
 )
@@ -2120,6 +2128,13 @@ def _measurement_feature_values_equivalent(
         reference_values, candidate_values, policy
     ):
         return True
+    if _embedded_png_thumbnail_values_equivalent(
+        feature,
+        reference,
+        candidate,
+        policy,
+    ):
+        return True
     if _duplicate_object_location_values_equivalent(
         feature,
         reference,
@@ -2165,6 +2180,79 @@ def _measurement_feature_values_equivalent(
     if _aggregate_mean_values_equivalent(feature, reference, candidate, policy):
         return True
     return False
+
+
+def _decode_embedded_png_thumbnail(
+    signature: RuntimeCellSignature,
+    feature_name: str,
+) -> tuple[str, RuntimeImageSnapshot] | None:
+    if signature.kind is not RuntimeCellValueKind.TEXT or not isinstance(
+        signature.value, str
+    ):
+        return None
+    try:
+        raw_bytes = base64.b64decode(signature.value, validate=True)
+    except (ValueError, binascii.Error):
+        return None
+    if not raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as image:
+            if image.format != "PNG":
+                return None
+            return (
+                image.mode,
+                RuntimeImageSnapshot.from_array(
+                    Path(f"{feature_name}.png"),
+                    np.asarray(image),
+                ),
+            )
+    except (OSError, UnidentifiedImageError):
+        return None
+
+
+def _embedded_png_thumbnail_values_equivalent(
+    feature: RuntimeMeasurementFeatureKey,
+    reference: RuntimeMeasurementSnapshot,
+    candidate: RuntimeMeasurementSnapshot,
+    policy: RuntimeEquivalencePolicy,
+) -> bool:
+    """Compare embedded database PNG thumbnails by decoded pixels, not deflate bytes."""
+    if feature.subject.scope is not MeasurementScope.SAMPLE or not feature.feature_name.startswith(
+        "thumbnail_"
+    ):
+        return False
+    reference_values = reference.measurement_fact_counts[feature]
+    candidate_values = candidate.measurement_fact_counts[feature]
+    if sum(reference_values.values()) != sum(candidate_values.values()):
+        return False
+    decoded_reference: list[tuple[str, RuntimeImageSnapshot]] = []
+    for signature, count in reference_values.items():
+        decoded = _decode_embedded_png_thumbnail(signature, feature.feature_name)
+        if decoded is None:
+            return False
+        decoded_reference.extend([decoded] * count)
+    decoded_candidate: list[tuple[str, RuntimeImageSnapshot]] = []
+    for signature, count in candidate_values.items():
+        decoded = _decode_embedded_png_thumbnail(signature, feature.feature_name)
+        if decoded is None:
+            return False
+        decoded_candidate.extend([decoded] * count)
+    unmatched = list(decoded_candidate)
+    for ref_mode, ref_snapshot in decoded_reference:
+        match_index = next(
+            (
+                index
+                for index, (cand_mode, cand_snapshot) in enumerate(unmatched)
+                if cand_mode == ref_mode
+                and _image_pixels_equivalent(ref_snapshot, cand_snapshot, policy)
+            ),
+            None,
+        )
+        if match_index is None:
+            return False
+        unmatched.pop(match_index)
+    return not unmatched
 
 
 def _duplicate_object_location_values_equivalent(
