@@ -37,11 +37,17 @@ def cold_run_events(tmp_path_factory: pytest.TempPathFactory) -> list[dict]:
     root = tmp_path_factory.mktemp("cold_run")
     trace = root / "trace"
     trace.mkdir()
+    import openhcs
+
+    openhcs_root = Path(openhcs.__file__).resolve().parents[1]
+    pythonpath_entries = [str(TRACER)]
+    if openhcs_root == REPOSITORY:
+        pythonpath_entries.append(str(REPOSITORY))
+    if existing_pythonpath := os.environ.get("PYTHONPATH"):
+        pythonpath_entries.append(existing_pythonpath)
     environment = {
         **os.environ,
-        "PYTHONPATH": os.pathsep.join(
-            (str(TRACER), str(REPOSITORY), os.environ.get("PYTHONPATH", ""))
-        ),
+        "PYTHONPATH": os.pathsep.join(pythonpath_entries),
         "OPENHCS_NUMBA_TRACE_DIR": str(trace),
         "NUMBA_CACHE_DIR": str(root / "numba"),
         "XDG_DATA_HOME": str(root / "data"),

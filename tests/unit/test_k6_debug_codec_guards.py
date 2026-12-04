@@ -10,16 +10,17 @@ from pathlib import Path
 import pytest
 from python_introspect import dataclass_from_mapping, to_jsonable
 
-from openhcs.core.config import pipeline_config, debug, debug_view_models
+from openhcs.core.config import pipeline_config as config
+from openhcs.core.debug import debug_runtime as debug, debug_view_models
 from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.progress import types as progress_types
 
 REPO = Path(__file__).resolve().parents[2]
 OPENHCS = REPO / "openhcs"
 DEBUG_AND_PROGRESS = (
-    OPENHCS / "core" / "debug.py",
-    OPENHCS / "core" / "debug_views.py",
-    OPENHCS / "core" / "debug_view_models.py",
+    OPENHCS / "core" / "debug" / "debug_runtime.py",
+    OPENHCS / "core" / "debug" / "debug_views.py",
+    OPENHCS / "core" / "debug" / "debug_view_models.py",
     *sorted((OPENHCS / "core" / "progress").glob("*.py")),
 )
 HAND_CODEC_METHODS = {

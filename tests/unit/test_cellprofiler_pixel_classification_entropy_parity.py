@@ -8,7 +8,7 @@ import pytest
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
-from openhcs.processing.backends.cellprofiler import thresholding
+from openhcs.processing.backends.cellprofiler.thresholding_family import thresholding
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     NumbaNumpyThresholdDiagnosticsBackendStrategy,
     NumbaNumpyThresholdPrimitiveBackendStrategy,

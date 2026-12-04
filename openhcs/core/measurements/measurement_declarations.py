@@ -314,6 +314,20 @@ class RuntimeMeasurementRowIdentityContract:
             return primary_fields
         return normalized_present_fields & self.fallback_sample_fields
 
+    def selected_object_identity_field(
+        self,
+        normalized_present_fields: frozenset[str],
+    ) -> str | None:
+        """Return the first declared object-identity field present in a row."""
+        return next(
+            (
+                field_name
+                for field_name in self.object_identity_fields
+                if field_name in normalized_present_fields
+            ),
+            None,
+        )
+
     @lru_cache(maxsize=32768)
     def is_sample_number_reference(self, field_name: str) -> bool:
         """Return whether ``field_name`` names the sample number of another row."""
