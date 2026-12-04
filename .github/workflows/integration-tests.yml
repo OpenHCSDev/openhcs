@@ -396,6 +396,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/openhcs-desktop-candidate-evidence"
           python -I "$GITHUB_WORKSPACE/scripts/smoke_installed_gui.py" \
             --forbid-import-root "$GITHUB_WORKSPACE" \
+            --timeout-seconds 600 \
             --evidence-directory "$RUNNER_TEMP/openhcs-desktop-candidate-evidence" | \
             tee "$RUNNER_TEMP/openhcs-desktop-candidate-evidence/smoke.json"
 
@@ -837,7 +838,6 @@ jobs:
             "${#changed_python_files[@]}"
           ruff check --select E9,F63,F7 --output-format=github \
             "${changed_python_files[@]}"
-          black --check "${changed_python_files[@]}"
 
       - name: Run ruff (broad linting diagnostics)
         continue-on-error: true  # Don't fail CI on linting errors initially

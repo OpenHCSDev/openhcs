@@ -74,7 +74,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Defines CellProfiler module leaves as owners of module identity, lowering, headless-import validation, artifact semantics, and their declaration-derived function catalogue.",
-        "sha256": "4df14829f1e17bdad4c850543dd03a16ab466493605466a7bcedc41cf96b4320"
+        "sha256": "8549aae15f2ac22c143f3f184eeb777fb2bb03c85a3cd97a3cdd0e5e78ad8ecd"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
@@ -117,14 +117,10 @@
         "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
       }
     ],
-    "findings": [
-      "Referenced deleted MicroscopeHandler and SourceBindingsHandler symbols instead of the current DatasetSource and SourceBindingsSource owners in openhcs/core/dataset_sources/.",
-      "Referenced deleted RuntimePlaneAxisStrategy leaves; RuntimePlaneAxis subclasses now directly own plane-index resolution, axis cardinality, post-projection axis semantics, and provenance composition.",
-      "Authority paths pointed to moved modules (openhcs/core/registry_strategies.py, openhcs/core/callable_contract.py, openhcs/microscopes/microscope_base.py)."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Resolved moved authority paths to metaclass-registry, openhcs/core/callable/callable_contract.py, openhcs/core/dataset_sources/, and openhcs/core/payload/runtime_plane_projection.py; updated stale MicroscopeHandler/SourceBindingsHandler and RuntimePlaneAxisStrategy references to match current declarations."
+      "2026-12-03 editorial audit: Verified all ownership boundaries, symbols (CellProfilerModule, CallableContract, ArtifactSpecRelation, DatasetSource, SourceBindingsSource, RuntimePlaneAxis, AgentCapabilityDeclaration, metaclass-registry strategy mixins), :doc: links, and authority files including updated module_declarations.py (discovery_recursive=True); no edits required."
     ]
   },
   {
@@ -378,7 +374,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Owns module-specific callable, setting, headless-import, scope, artifact, and function-catalogue declarations.",
-        "sha256": "4df14829f1e17bdad4c850543dd03a16ab466493605466a7bcedc41cf96b4320"
+        "sha256": "8549aae15f2ac22c143f3f184eeb777fb2bb03c85a3cd97a3cdd0e5e78ad8ecd"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
@@ -421,13 +417,10 @@
         "sha256": "8b84a9706af7c9226ef93a96a3fdb9c1c16a8f220fbee4a65a53f6e15bc7cb61"
       }
     ],
-    "findings": [
-      "Described InputSource as an enum rather than the nominal AutoRegisterMeta family with ReadPreviousStep and ReadPipelineStart classes.",
-      "Referenced deleted StepSnapshot type in the CellProfilerInvocationContractProviderFactory compile-time reconstruction section instead of ResolvedPipelineDefinition."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Checked all CellProfiler interop symbols, portable arccos implementation, CPA export classes, and compile-time contract reconstruction against the current tree; fixed stale InputSource enum and StepSnapshot references and added compile_time_contracts.py and input_source.py authorities."
+      "2026-12-03 editorial audit: Verified CellProfiler import flow, module declarations (including discovery_recursive=True), InputSource nominal classes, compile-time contract reconstruction, portable arccos/SVML gating, CPA SQLite export, reference exports, and :doc: links against current owners; no edits required."
     ]
   },
   {
@@ -679,7 +672,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
         "role": "Implements generic nominal registration and family discovery.",
-        "sha256": "9fb5ad8599c06ed2489f4a43bce3f332ebc9214da3c4096d313245ef43b9aea3"
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "openhcs/core/axes/axis_declarations.py",
@@ -688,12 +681,11 @@
       }
     ],
     "findings": [
-      "Generic callable introspection and nominal registration moved to python-introspect and metaclass-registry; this URL intentionally redirects to their owners and OpenHCS integration docs.",
-      "Replaced stale component-enum authority openhcs/constants/constants.py (which no longer declares component enums) with openhcs/core/axes/axis_declarations.py."
+      "Legacy URL intentionally retained as a redirect stub pointing to python-introspect, metaclass-registry, and OpenHCS integration documentation."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified external package owners and OpenHCS axis declarations across python-introspect, metaclass-registry, and openhcs/core/axes/axis_declarations.py; updated stale constants.py authority."
+      "2026-12-03 editorial audit: Verified redirect stub, intersphinx target, local :doc: links, and current python-introspect, metaclass-registry (v0.5.2 core.py), and openhcs/core/axes/axis_declarations.py authority files; no edits required."
     ]
   },
   {
@@ -1113,7 +1105,7 @@
   },
   {
     "path": "docs/source/architecture/external_foundations.rst",
-    "source_sha256": "a992b8ead2f7dc6799570f38c54f0c261329fa8bc26561a242a2305a21d9118d",
+    "source_sha256": "77beeb6e131c38ef42febcb9cef421633a22e2c3f2b01adb0c93f15ababfecff",
     "audience": [
       "OpenHCS maintainers",
       "first-party package integrators"
@@ -1124,7 +1116,7 @@
       {
         "path": "pyproject.toml",
         "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/omero/README.md",
@@ -1158,8 +1150,13 @@
       },
       {
         "path": "external/metaclass-registry/README.md",
-        "role": "States metaclass-registry ownership of reusable nominal registration and host-logging-safe discovery imports.",
+        "role": "States metaclass-registry ownership of reusable nominal registration, strategy-selection mixins, and host-logging-safe discovery imports.",
         "sha256": "fae46024c70e9452a716faa4bf89ea2ba85f5d689284130c77c006a99dd8ec6a"
+      },
+      {
+        "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
+        "role": "Owns the shared enum-, nominal-type-, and context-keyed strategy-selection mixins extracted from OpenHCS.",
+        "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
       },
       {
         "path": "external/PolyStore/README.md",
@@ -1213,12 +1210,11 @@
       }
     ],
     "findings": [
-      "pyproject.toml now pins nine first-party packages including formbridge, which was missing from the ownership catalog while pyqt-reactive still claimed toolkit-neutral form and service ownership.",
-      "PolyStore now owns TiffConfig alongside ZarrConfig with matching fieldless OpenHCS registration subtypes, and ArrayBridge child-process environment ownership moved from types.py to libraries.py."
+      "metaclass-registry catalog entry still attributed shared selection mixins to OpenHCS even though shared strategy-selection mixins (metaclass_registry.strategies) moved into metaclass-registry and openhcs/core/registry_strategies.py was deleted."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified all nine first-party dependencies in `pyproject.toml`, every package README, `PolyStore/src/polystore/config.py`, `arraybridge/libraries.py`, and OMERO READMEs; added `formbridge`, updated `pyqt-reactive` (PySide6 over `formbridge`) and `PolyStore` (`ZarrConfig` and `TiffConfig`), and updated authority pins accordingly."
+      "2026-12-03 editorial audit: Verified all nine first-party packages in pyproject.toml (including metaclass-registry>=0.5.2), package READMEs, PolyStore config, ArrayBridge libraries, pyqt-reactive PySide6/formbridge split, and OMERO READMEs; updated the metaclass-registry entry so shared strategy-selection mixins and recursive/selected discovery are attributed to metaclass-registry rather than OpenHCS, and added metaclass_registry/strategies.py to authority."
     ]
   },
   {
@@ -1239,7 +1235,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "Defines the nominal module validation hook queried by the importer.",
-        "sha256": "4df14829f1e17bdad4c850543dd03a16ab466493605466a7bcedc41cf96b4320"
+        "sha256": "8549aae15f2ac22c143f3f184eeb777fb2bb03c85a3cd97a3cdd0e5e78ad8ecd"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_declarations.py",
@@ -1287,13 +1283,10 @@
         "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
       }
     ],
-    "findings": [
-      "Replaced the removed MicroscopeHandler symbol with DatasetSource in the microscope and storage sources section to match openhcs/core/dataset_sources/source.py.",
-      "Updated replaced/moved authority paths: openhcs/microscopes/microscope_base.py -> openhcs/core/dataset_sources/source.py (and openhcs/core/dataset_sources/discovery.py), and openhcs/runtime/zmq_server_hooks.py -> openhcs/runtime/zmq/zmq_server_hooks.py."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Read the full page against CellProfiler importer/module declarations, DatasetSource/discovery, PolyStore, OMERO compose/plugin, and ZMQRuntime/ZMQWorkerCleanup owners; updated MicroscopeHandler to DatasetSource and resolved moved authority paths."
+      "2026-12-03 editorial audit: Verified CellProfiler lowering/module declarations (including discovery_recursive=True), DatasetSource/discovery, PolyStore, OMERO compose/plugin boundaries, ZMQRuntime/ZMQWorkerCleanup cancellation hooks, and all :doc: links against current owners; no edits required."
     ]
   },
   {
@@ -1468,7 +1461,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
         "role": "Implements AutoRegisterMeta, RegistryConfig, families, and generic registry ownership.",
-        "sha256": "9fb5ad8599c06ed2489f4a43bce3f332ebc9214da3c4096d313245ef43b9aea3"
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
@@ -1477,11 +1470,11 @@
       }
     ],
     "findings": [
-      "Redirect stub for the extracted registration URL remains accurate; replaced deleted openhcs/core/registry_strategies.py authority with external/metaclass-registry/src/metaclass_registry/strategies.py after strategy mixins moved into metaclass-registry."
+      "Legacy URL intentionally retained as a redirect stub pointing to metaclass-registry owner documentation and OpenHCS nominal-ownership/external-foundations pages."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Read the complete redirect stub, verified metaclass-registry core/strategies owners and intersphinx/local doc links, and replaced the deleted openhcs/core/registry_strategies.py authority path."
+      "2026-12-03 editorial audit: Verified redirect stub, metaclass-registry intersphinx link, local :doc: links, and updated metaclass-registry v0.5.2 core.py and strategies.py authority files; no edits required."
     ]
   },
   {

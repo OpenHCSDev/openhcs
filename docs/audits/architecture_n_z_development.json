@@ -82,7 +82,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
         "role": "Generic AutoRegisterMeta registry ownership and configuration mechanics.",
-        "sha256": "9fb5ad8599c06ed2489f4a43bce3f332ebc9214da3c4096d313245ef43b9aea3"
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "tests/unit/test_registry_owner_iteration.py",
@@ -97,7 +97,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "CellProfiler module declarations that own callable names, catalogue placement, and headless-import eligibility.",
-        "sha256": "4df14829f1e17bdad4c850543dd03a16ab466493605466a7bcedc41cf96b4320"
+        "sha256": "8549aae15f2ac22c143f3f184eeb777fb2bb03c85a3cd97a3cdd0e5e78ad8ecd"
       },
       {
         "path": "openhcs/core/object_labels/runtime_object_label_domains.py",
@@ -105,13 +105,10 @@
         "sha256": "d41398000320e4b5982e348a3226c85adf7d0c4fc6876069ffcfab9a5ff38538"
       }
     ],
-    "findings": [
-      "EnumKeyedStrategyMixin, NominalTypeKeyedStrategyMixin, and MostDerivedContextStrategyMixin moved from openhcs/core/registry_strategies.py to external/metaclass-registry/src/metaclass_registry/strategies.py, so the explanation needed to attribute shared selection-mixin ownership to metaclass-registry.",
-      "The examples section cited removed symbol RuntimeSliceProjectionStrategy instead of a current NominalTypeKeyedStrategyMixin family such as ObjectLabelDomainMetadataStrategy."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: re-read the full explanation against metaclass-registry strategies/core, OpenHCS native/CellProfiler catalog authorities, object-label strategy declarations, and owner-iteration unit tests; updated strategy-mixin ownership attribution and replaced removed RuntimeSliceProjectionStrategy with ObjectLabelDomainMetadataStrategy."
+      "2026-12-03 editorial audit: verified AutoRegisterMeta, RegistryConfig, RegistryFamily, EnumKeyedStrategyMixin, NominalTypeKeyedStrategyMixin, MostDerivedContextStrategyMixin, OpenHCSFunctionCatalogDeclaration, ObjectLabelDomainMetadataStrategy, ArtifactType, ProcessingContract, CellProfilerModule, and :doc:`abstraction_lattices` against current metaclass-registry and OpenHCS authorities; all claims remain accurate."
     ]
   },
   {
@@ -698,7 +695,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
         "role": "Generic AutoRegisterMeta registry ownership and configuration mechanics.",
-        "sha256": "9fb5ad8599c06ed2489f4a43bce3f332ebc9214da3c4096d313245ef43b9aea3"
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
@@ -712,12 +709,11 @@
       }
     ],
     "findings": [
-      "Generic registration and strategy-selection mechanics were extracted to metaclass-registry and this page remains a compatibility route.",
-      "openhcs/core/registry_strategies.py was deleted and replaced by external/metaclass-registry/src/metaclass_registry/strategies.py."
+      "Generic registration and strategy-selection mechanics were extracted to metaclass-registry and this page remains a compatibility redirect stub."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub to nominal_ownership and external_foundations against metaclass-registry core.py, strategies.py, and patterns.rst; replaced deleted openhcs/core/registry_strategies.py authority."
+      "2026-12-03 editorial audit: verified the redirect stub to metaclass-registry, :doc:`nominal_ownership`, and :doc:`external_foundations` against current metaclass-registry core.py, strategies.py, and patterns.rst; no page edits needed."
     ]
   },
   {
@@ -732,7 +728,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/core.py",
         "role": "Generic AutoRegisterMeta registry ownership and configuration mechanics.",
-        "sha256": "9fb5ad8599c06ed2489f4a43bce3f332ebc9214da3c4096d313245ef43b9aea3"
+        "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/strategies.py",
@@ -746,12 +742,11 @@
       }
     ],
     "findings": [
-      "Generic registration and strategy-selection mechanics were extracted to metaclass-registry and this page remains a compatibility route.",
-      "openhcs/core/registry_strategies.py was deleted and replaced by external/metaclass-registry/src/metaclass_registry/strategies.py."
+      "Generic registration and strategy-selection mechanics were extracted to metaclass-registry and this page remains a compatibility redirect stub."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified the redirect stub to nominal_ownership and external_foundations against metaclass-registry core.py, strategies.py, and index.rst; replaced deleted openhcs/core/registry_strategies.py authority."
+      "2026-12-03 editorial audit: verified the redirect stub to metaclass-registry, :doc:`nominal_ownership`, and :doc:`external_foundations` against current metaclass-registry core.py, strategies.py, and index.rst; no page edits needed."
     ]
   },
   {
@@ -1369,15 +1364,15 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       }
     ],
     "findings": [
-      "Retained transition/redirect stub pointing to PolyStore, ArrayBridge, and external_foundations; updated disposition from revise to redirect."
+      "Generic storage and memory-conversion mechanics were extracted to PolyStore and ArrayBridge and this page remains a compatibility redirect stub."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified PolyStore, ArrayBridge, pyproject.toml authorities and intersphinx/local links; confirmed redirect stub accuracy."
+      "2026-12-03 editorial audit: verified PolyStore and ArrayBridge intersphinx mappings in conf.py, :doc:`external_foundations`, and current PolyStore, ArrayBridge, and pyproject.toml authorities; no page edits needed."
     ]
   },
   {
@@ -1566,7 +1561,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -1591,7 +1586,7 @@
       {
         "path": "external/metaclass-registry/src/metaclass_registry/discovery.py",
         "role": "Owns registry discovery imports that preserve host-owned root logging.",
-        "sha256": "0e0430eaf029449217a58556dacf88e840f95574e1b05f38b8b13e783913b632"
+        "sha256": "465a24bae64f9462e8bcbfc3634069759ef5488c1343a59eef8409f6aaaeb1af"
       },
       {
         "path": "external/formbridge/pyproject.toml",
@@ -1599,15 +1594,10 @@
         "sha256": "6a8a03ad4ae03d2b8a126157b3c536f7f0e4a5a809ed3cee3b47b6cf66f5c6b9"
       }
     ],
-    "findings": [
-      "Removed stale StepSnapshot references in favor of ResolvedPipelineDefinition (step_scope_ids, step_provenance, and admitted artifact graphs) and updated CompilationSession fields to match openhcs/core/pipeline/compilation_session.py.",
-      "Updated ArrayBridge child-process environment ownership from MemoryType to ArrayLibrary (external/arraybridge/src/arraybridge/libraries.py).",
-      "Added formbridge and clarified pyqt-reactive as PySide6-backed over formbridge in the Owners and adapters list.",
-      "Repointed moved core authorities (pipeline_document.py, compiled_execution.py, runtime_stores.py, compiled_step_plan.py) to their current subpackages."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified declaration, resolution, compilation, execution, and extracted-package ownership claims against moved core modules, CompilationSession, ArrayLibrary, and pyproject.toml; replaced stale StepSnapshot/MemoryType claims and added formbridge."
+      "2026-12-03 editorial audit: verified PipelineDocument, ResolvedPipelineDefinition, CompilationSession, CompiledStepPlan, CompiledExecutionBundle, RuntimeValueStore, ArrayLibrary, metaclass-registry discovery, formbridge, python-introspect, and pyproject.toml dependency boundaries plus related doc links; all claims remain accurate."
     ]
   },
   {
@@ -1622,7 +1612,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -1636,11 +1626,11 @@
       }
     ],
     "findings": [
-      "Redirect stub still referred to the desktop application as the PyQt desktop interface instead of the supported PySide6 desktop interface declared in pyproject.toml."
+      "The deprecated Textual TUI was removed from OpenHCS and this page remains a compatibility redirect stub pointing to the supported PySide6 desktop interface."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: confirmed Textual removal and PySide6-Essentials desktop authority in pyproject.toml and openhcs/pyqt_gui/main.py; updated toolkit wording from PyQt to PySide6."
+      "2026-12-03 editorial audit: verified Textual removal, PySide6-Essentials dependency in pyproject.toml, PySide6 main window in openhcs/pyqt_gui/main.py, docs/archive existence, and :doc:`../user_guide/index`; no page edits needed."
     ]
   },
   {
@@ -1953,7 +1943,7 @@
       {
         "path": "tests/unit/test_cellprofiler_processing_backend.py",
         "role": "Proves distinct persistent cache identities for CPU-only and GPU-capable function-catalogue admission contexts.",
-        "sha256": "12a984cfe21932f67c9e6df27b663a8e29a327c90f9ad5b6eb2af568bbb66ccc"
+        "sha256": "02b29cef098de7b70aad9560f7eb70a0c4876cce26237a7567db88bbe705fee6"
       },
       {
         "path": "openhcs/desktop/restart.py",
@@ -2031,15 +2021,10 @@
         "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
       }
     ],
-    "findings": [
-      "Replaced stale headless job-store and ExecutionSessionService cancellation descriptions with the unified Session, SubmittedExecution, FinishedExecution, ExecutionSubmission.follow(), ExecutionControl, and ZMQExecutionClient.cancel_execution() owners.",
-      "Updated stale plate_path/execution_plate_path terminology to ZMQExecutionIdentity's subject_id, execution_subject_id, and selected_pipeline_path alongside AgentPathDatasetAccess.",
-      "Updated ArrayBridge child-environment owner reference from MemoryType to ArrayLibrary.child_environment().",
-      "Repointed moved runtime/zmq, runtime_util, core/execution, desktop restart, and desktop test authorities to their current paths and replaced deleted execution_session_service.py with session owners."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified transport, submission, cancellation, observation export, catalogue preparation, desktop restart, and ArrayBridge child-environment claims against current openhcs/runtime/zmq, openhcs/authoring/session, openhcs/desktop, and arraybridge/libraries.py authorities; updated stale job-store, field-name, and ArrayLibrary claims."
+      "2026-12-03 editorial audit: verified all cited symbols and behaviors across zmqruntime, openhcs/runtime/zmq, openhcs/authoring/session, openhcs/processing/backends/lib_registry, arraybridge/libraries.py, and updated test_cellprofiler_processing_backend.py cache-identity tests; all claims remain accurate."
     ]
   },
   {
@@ -2153,7 +2138,7 @@
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed workflow rehearsal with the documented deterministic fixture parameters.",
-        "sha256": "6deeb904ae183033cd41e2882a348cf89fcf9ae0f5153ff0aa07cfb10a1f2d32"
+        "sha256": "43f63e521c9de919238c60ce7f56c5cefedaca23108b93250b53e6760c4780ce"
       },
       {
         "path": "tests/unit/test_synthetic_generator_randomness.py",
@@ -2164,7 +2149,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified McpClientRegistrationTarget.__registry__, SyntheticPlateGenerationService delegation to openhcs.demo, installed_demo.py fixture parameters, and website/assets/agent/cold-start-workflow-record.json schema groups; all claims remain accurate."
+      "2026-12-03 editorial audit: verified McpClientRegistrationTarget.__registry__, SyntheticPlateGenerationService delegation to openhcs.demo.synthetic_data, exact deterministic fixture parameters in updated openhcs/mcp/installed_demo.py, and website/assets/agent/cold-start-workflow-record.json schema groups and retained artifacts; all claims remain accurate."
     ]
   },
   {
@@ -2284,7 +2269,7 @@
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
         "role": "CellProfiler module registry, catalogue placement, and headless-import eligibility.",
-        "sha256": "4df14829f1e17bdad4c850543dd03a16ab466493605466a7bcedc41cf96b4320"
+        "sha256": "8549aae15f2ac22c143f3f184eeb777fb2bb03c85a3cd97a3cdd0e5e78ad8ecd"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_artifact_contracts.py",
@@ -2320,7 +2305,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified CellProfilerModule registry/hooks (for_callable_contract, declared_function_names, validate_pipeline_import, module_blocks_for_invocation), SettingToKeywordBinding, CellProfilerModuleArtifactContracts, lazy backend projection, pipeline_import lowering, cross-reference target, and 0 findings in scripts.validate_docs.validate."
+      "2026-12-03 editorial audit: verified openhcs/interop/cellprofiler/module_declarations.py (including _CELLPROFILER_MODULE_REGISTRY_CONFIG with discovery_recursive=True), module_artifact_contracts.py, pipeline_import.py, lazy backend projection, hooks/symbols, cross-reference target, and 0 findings in scripts.validate_docs.validate."
     ]
   },
   {
@@ -2460,7 +2445,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2518,15 +2503,10 @@
         "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
       }
     ],
-    "findings": [
-      "Compiler/runtime split section referenced removed StepSnapshot instead of ResolvedPipelineDefinition.",
-      "Serialization boundaries section still attributed to_jsonable ownership to OpenHCS instead of python-introspect, contradicting the boundary table and extracted jsonable.py owner.",
-      "Boundary table omitted formbridge and attributed ArrayBridge framework/environment/device ownership to MemoryType rather than ArrayLibrary (exposed via the MemoryType enum view).",
-      "Authority entries referenced removed or moved paths openhcs/core/registry_strategies.py, openhcs/serialization/json.py, openhcs/core/callable_contract.py, and openhcs/core/compiled_step_plan.py."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified metaclass_registry/strategies.py, python_introspect/jsonable.py, arraybridge/{types,libraries}.py, formbridge in pyproject.toml, compilation_session.py, benchmark contracts, and cross-references; fixed StepSnapshot, to_jsonable, ArrayLibrary, and formbridge entries; resolved moved/extracted authority paths; verified 0 findings in scripts.validate_docs.validate."
+      "2026-12-03 editorial audit: verified pyproject.toml (metaclass-registry>=0.5.2, pyqt-reactive>=0.10.3), metaclass_registry/strategies.py, python_introspect jsonable.py and dataclass_projection.py, arraybridge ArrayLibrary/MemoryType, formbridge, compilation_session.py, benchmark contracts, ImageFileFormat, ArtifactKey, cross-references, and 0 findings in scripts.validate_docs.validate."
     ]
   },
   {
@@ -2546,7 +2526,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "tests/pytest_integration_options.py",
@@ -2564,13 +2544,10 @@
         "sha256": "ccd704ed0d98f5892aff115e9a3cd499b06b5bf151f37e716583cf43e5be6423"
       }
     ],
-    "findings": [
-      "Editable submodule install commands omitted external/formbridge (present in .gitmodules and required by pyqt-reactive/openhcs) and installed pyqt-reactive before zmqruntime.",
-      "Test commands used OPENHCS_CPU_ONLY=1, whereas tests/integration/test_main.py explicitly checks OPENHCS_CPU_ONLY == 'true' (which OpenHCSProcessEnvironment also accepts)."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified all nine .gitmodules submodules and their pyproject.toml dependency order, verified tests/pytest_integration_options.py CLI flags/values and tests/integration/test_main.py OPENHCS_CPU_ONLY handling; added external/formbridge in dependency order and switched OPENHCS_CPU_ONLY=1 to OPENHCS_CPU_ONLY=true; verified 0 findings in scripts.validate_docs.validate."
+      "2026-12-03 editorial audit: verified .gitmodules, pyproject.toml, topological dependency order of all nine submodule pyproject.toml files, tests/pytest_integration_options.py flags/values, openhcs/utils/environment.py, tests/integration/test_main.py, cross-references, and 0 findings in scripts.validate_docs.validate."
     ]
   },
   {
@@ -2585,7 +2562,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/core/execution/compiled_execution.py",
@@ -2601,7 +2578,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified all toctree and cross-reference targets exist under docs/source, verified pyproject.toml and moved openhcs/core/execution/compiled_execution.py authority, and verified 0 findings in scripts.validate_docs.validate."
+      "2026-12-03 editorial audit: verified all toctree and cross-reference targets exist under docs/source with no unlisted non-orphan development pages, verified pyproject.toml and openhcs/core/execution/compiled_execution.py, and 0 findings in scripts.validate_docs.validate."
     ]
   },
   {
@@ -2863,7 +2840,7 @@
   },
   {
     "path": "docs/source/development/mcp_release.rst",
-    "source_sha256": "05c851015754aa3ba52d66ac047f12065338f974c01c15339254231b8175cbbd",
+    "source_sha256": "b779169fe56dadd279fc15f6d40e383a7118113df78267b0b9f94cd979908f71",
     "audience": [
       "OpenHCS release maintainers"
     ],
@@ -2938,7 +2915,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "f58f7c519c100cf9457fb72caa34a96d295d8f2a2ac9cd85d3b5fa6018f0ec27"
+        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -2983,7 +2960,7 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Validates installed OpenHCS package provenance, console scripts, PySide6 UI dependency, stdio MCP health, packaged knowledge, and benchmark extension protocol bindings outside the checkout.",
-        "sha256": "1c1aae42530bed72686dfeea638e95e7ecfc1737e9ca63c2e1c3510c07bac90f"
+        "sha256": "6776f01d2642a36fdd24458ccb82835c1c48a4dc181153212002a27eb4007ca8"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
@@ -3028,17 +3005,16 @@
       {
         "path": "tests/unit/test_ci_package_boundaries.py",
         "role": "Proves publication consumes central release requirements and that candidate and published GUI matrices retain their typed screenshot evidence.",
-        "sha256": "7c2c8b42279240faed1367b12c396faac3647cefc5488a335668bc7691cc8380"
+        "sha256": "f20690c5547750033fdccb4ecbcccb98e8ecb35e05b68d618d7522b4e2eb077c"
       }
     ],
     "findings": [
-      "Local validation section stated scripts/smoke_installed_mcp.py checks for the PyQt UI dependency, whereas it checks importlib.util.find_spec(\"PySide6\") matching PySide6-Essentials in pyproject.toml.",
-      "Installed GUI smoke prose referenced Plate Manager window/action names instead of the current Datasets (datasets) window identity and show_dataset_code action invoked by scripts/smoke_installed_gui.py.",
-      "CI gate prose referred to the maintained PyQt workflow suite despite the GUI runtime moving to PySide6."
+      "CI and publication gates section still claimed the blocking code-quality gate enforces a formatter check on changed Python files, whereas .github/workflows/integration-tests.yml removed black --check from 'Enforce quality on changed Python files' (keeping black --check only as a continue-on-error diagnostic)."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified scripts/sync_mcp_release_metadata.py, scripts/smoke_installed_mcp.py, scripts/smoke_installed_gui.py, .github/workflows/publish.yml, and .github/workflows/integration-tests.yml; fixed stale PyQt references to PySide6/Qt GUI and updated datasets/show_dataset_code smoke descriptions."
+      "2026-12-03 editorial audit: verified updated .github/workflows/integration-tests.yml and scripts/smoke_installed_mcp.py along with publish.yml, docs.yml, and referenced file paths; updated code-quality gate prose to drop the removed blocking formatter check claim and verified 0 findings in scripts.validate_docs.validate.",
+      "2026-12-03 editorial audit: re-verified against tests/unit/test_ci_package_boundaries.py after updating code-quality assertion from black formatting to ruff correctness; prose claims remain accurate."
     ]
   },
   {
@@ -3098,13 +3074,14 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "f58f7c519c100cf9457fb72caa34a96d295d8f2a2ac9cd85d3b5fa6018f0ec27"
+        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified OMEROWellAddress, OMEROPlaneAddress, OMEROPlaneFilenameTemplate, OMEROLocalBackend, FilenameParseResult, Tables-0 recovery in openhcs/runtime/runtime_util/omero_instance_manager.py, and CI OMERO lane claims; all prose matches current code and moved authority path was updated."
+      "2026-12-03 editorial audit: verified OMEROWellAddress, OMEROPlaneAddress, OMEROPlaneFilenameTemplate, OMEROLocalBackend, FilenameParseResult, Tables-0 recovery in openhcs/runtime/runtime_util/omero_instance_manager.py, and CI OMERO lane claims; all prose matches current code and moved authority path was updated.",
+      "2026-12-03 editorial audit: re-verified against .github/workflows/integration-tests.yml after dropping blocking black formatting check from code-quality and extending desktop-candidate-canary smoke timeout to 600s; all prose claims remain accurate."
     ]
   },
   {
@@ -3119,7 +3096,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
@@ -3143,11 +3120,11 @@
       }
     ],
     "findings": [
-      "Orphaned redirect stub for archived Textual-era parameter analysis audit omitted formbridge, which now owns the toolkit-neutral form and UI-bridge contracts underneath pyqt-reactive."
+      "Historical Textual-era parameter analysis audit is retained as an orphaned compatibility redirect to ../architecture/external_foundations, extension_workflows, and docs/archive/development/parameter_analysis_audit.rst."
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified archive file docs/archive/development/parameter_analysis_audit.rst and :doc: targets exist; added formbridge ownership mention and authority entry while keeping the page as an orphaned compatibility redirect stub."
+      "2026-12-03 editorial audit: verified archive target docs/archive/development/parameter_analysis_audit.rst, :doc: links, pyproject.toml, python-introspect, formbridge, and pyqt-reactive authorities, and 0 findings in scripts.validate_docs.validate."
     ]
   },
   {
@@ -3259,7 +3236,7 @@
   },
   {
     "path": "docs/source/development/repository_setup.rst",
-    "source_sha256": "ba246576b7bd61efaa55ac31dae724e0da7f06c0d57bdb8c793d2f38388db980",
+    "source_sha256": "9b26254df19a68dbbb0f92150c692aa6106fd964df8d497c1c9f15e99e9004f5",
     "audience": [
       "OpenHCS contributors setting up a source checkout"
     ],
@@ -3274,7 +3251,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "setup.py",
@@ -3283,12 +3260,11 @@
       }
     ],
     "findings": [
-      "Page stated OpenHCS uses eight first-party packages/submodules and omitted external/formbridge from the editable install commands, whereas .gitmodules and pyproject.toml now declare nine first-party submodules including formbridge.",
-      "Editable install order placed external/pyqt-reactive before external/zmqruntime and omitted external/formbridge, even though formbridge depends on zmqruntime and pyqt-reactive depends on both."
+      "Clone and install commands installed external/ObjectState before its dependencies external/pycodify and external/python-introspect, external/python-introspect before external/metaclass-registry, and external/PolyStore before external/zmqruntime, risking PyPI resolution ahead of local editable checkouts."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: verified .gitmodules, pyproject.toml (Python 3.11-3.14, extras, nine first-party packages), setup.py, and submodule dependency ordering; updated package count to nine and added external/formbridge in dependency order."
+      "2026-12-03 editorial audit: verified .gitmodules, pyproject.toml (Python 3.11-3.14, extras, nine first-party packages), setup.py, and all nine submodule pyproject.toml dependency graphs; reordered editable pip installs into valid topological dependency order and verified 0 findings in scripts.validate_docs.validate."
     ]
   },
   {

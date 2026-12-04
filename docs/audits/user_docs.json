@@ -156,7 +156,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -182,7 +182,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified openhcs-benchmark script in pyproject.toml, typed run receipts, read-only benchmark inspection/reporting surface, and archived page at docs/archive/user/research_impact.rst; no doc edits needed."
+      "2026-12-03 editorial audit: re-verified openhcs-benchmark script in updated pyproject.toml, typed run receipts in benchmark/contracts/run_receipt.py, read-only benchmark inspection/reporting in benchmark/control.py, and docs/archive/user/research_impact.rst; no doc edits needed."
     ]
   },
   {
@@ -632,7 +632,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
@@ -696,13 +696,18 @@
       },
       {
         "path": "external/arraybridge/src/arraybridge/types.py",
-        "role": "Declares framework capabilities, callable memory metadata, and the child-process import environment owned by each MemoryType member.",
+        "role": "Declares the MemoryType enum view over registered ArrayLibrary names and MemoryContractAttribute metadata keys.",
         "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
+      },
+      {
+        "path": "external/arraybridge/src/arraybridge/libraries.py",
+        "role": "Declares ArrayLibrary framework capabilities, device semantics, and child-process import environment preparation.",
+        "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
       },
       {
         "path": "external/metaclass-registry/src/metaclass_registry/discovery.py",
         "role": "Owns registry discovery imports that preserve host-owned root logging.",
-        "sha256": "0e0430eaf029449217a58556dacf88e840f95574e1b05f38b8b13e783913b632"
+        "sha256": "465a24bae64f9462e8bcbfc3634069759ef5488c1343a59eef8409f6aaaeb1af"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -720,12 +725,10 @@
         "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
       }
     ],
-    "findings": [
-      "Page listed eight extracted foundation libraries without formbridge, needed PySide6 ownership clarification, and referenced moved config/viewer_protocol authority paths."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Checked .gitmodules, pyproject.toml, external/formbridge/README.md, external/pyqt-reactive/pyproject.toml, PolyStore OMERO addresses, and moved config/viewer_protocol owners; updated foundation count to nine, added formbridge, clarified PySide6 ownership, and updated authority paths."
+      "2026-12-03 editorial audit: verified nine first-party submodules in .gitmodules and pyproject.toml, PySide6/formbridge/pyqt-reactive ownership, PolyStore OMERO address and OMEROFilenameParser boundaries, benchmark MCP extension boundaries, metaclass-registry discovery imports, and ArrayBridge types.py/libraries.py ownership; page claims match current owners."
     ]
   },
   {
@@ -851,7 +854,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/cli.py",
@@ -861,7 +864,7 @@
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed-package MCP demonstration used by the getting-started verification flow.",
-        "sha256": "6deeb904ae183033cd41e2882a348cf89fcf9ae0f5153ff0aa07cfb10a1f2d32"
+        "sha256": "43f63e521c9de919238c60ce7f56c5cefedaca23108b93250b53e6760c4780ce"
       },
       {
         "path": "openhcs/desktop/installation.py",
@@ -936,7 +939,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "f58f7c519c100cf9457fb72caa34a96d295d8f2a2ac9cd85d3b5fa6018f0ec27"
+        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
       },
       {
         "path": "tests/unit/test_installed_mcp_demo.py",
@@ -944,12 +947,10 @@
         "sha256": "1b389f431a5f39c8a7769ca09c131bd02fdcb3ed54ee1132af59de474e3bef9f"
       }
     ],
-    "findings": [
-      "Getting-started guide contained a stale Python 3.14 cellprofiler-compat note and moved desktop authority paths."
-    ],
-    "disposition": "revise",
+    "findings": [],
+    "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified pyproject.toml extras/Python range, openhcs/cli.py, openhcs/desktop/*, packaging/installers/macos/README.md, openhcs-mcp-demo --json, and --log-level DEBUG; corrected the stale Python 3.14 cellprofiler-compat note and updated moved desktop authority paths."
+      "2026-12-03 editorial audit: re-verified updated pyproject.toml Python range/extras/scripts, openhcs/cli.py, openhcs/pyqt_gui/launch.py (--log-level DEBUG), openhcs/desktop/installation.py, packaging/installers/macos/README.md, openhcs/mcp/installed_demo.py (openhcs-mcp-demo --json), and .github/workflows/integration-tests.yml; no doc edits needed."
     ]
   },
   {
@@ -1455,7 +1456,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/cli.py",
@@ -1478,7 +1479,7 @@
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: verified redirect target ../getting_started/getting_started and all four existing packaging/CLI authority paths."
+      "2026-12-03 editorial audit: verified redirect target ../getting_started/getting_started and confirmed updated pyproject.toml, openhcs/cli.py, and Windows/macOS installer authority files exist and match."
     ]
   },
   {
@@ -1544,7 +1545,7 @@
       {
         "path": "tests/pyqt_gui/integration/test_end_to_end_workflow_foundation.py",
         "role": "Proves synthetic plate import and the desktop configuration lifecycle, including form readiness, inheritance, persistence, reset, and teardown.",
-        "sha256": "0ad3bc4eb118d4d5f88955d2e8b768c3de9967ec4f705b2a1fe283fc69927131"
+        "sha256": "821fc009c7b151e1b97c0d7220023da69a9783f910a95b76c2e0394da3bf1e9b"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -1555,7 +1556,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified pip extras (gui,napari), CLI entrypoint, View > Generate Synthetic Plate menu action, dialog labels, 8-step synthetic pipeline names, Plate Manager buttons (Init/Compile/Run/Results), gallery IDs, and doc links against current code; all accurate."
+      "2026-12-03 editorial audit: verified openhcs[gui,napari], View > Generate Synthetic Plate action, Output Directory / <temp directory> / Generate Plate labels in synthetic_plate_generator_window.py, 8-step names in synthetic_plate_pipeline.py, all four gallery IDs in scripts/gallery_catalog.py, and updated test_end_to_end_workflow_foundation.py; no doc edits needed."
     ]
   },
   {
@@ -2035,7 +2036,7 @@
       {
         "path": "pyproject.toml",
         "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "scripts/validate_wheel_deployment.py",
@@ -2066,7 +2067,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: Verified OMERO ownership boundaries, PolyStore plane/well address and table readiness declarations, docker-compose topology, OMEROInstanceManager recovery behavior, and absence of OMERO desktop UI windows; updated moved authority paths."
+      "2026-12-03 editorial audit: re-verified updated pyproject.toml package-data for openhcs/omero, omero/plugin/README.md, omero/docker-compose.yml, OMEROInstanceManager, openhcs/microscopes/omero.py, PolyStore omero_address.py, and ui_bridge_identities.py; no doc edits needed."
     ]
   },
   {
@@ -2139,7 +2140,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "f58f7c519c100cf9457fb72caa34a96d295d8f2a2ac9cd85d3b5fa6018f0ec27"
+        "sha256": "4662db38d6f51c66f60d82fad251ad3362a262bf181359a957c93a87bcf76162"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
@@ -2219,7 +2220,7 @@
       {
         "path": "tests/unit/test_ci_package_boundaries.py",
         "role": "Proves source-gate coverage fails closed, website validation uses local candidate owners, and cross-platform candidate and published GUI canaries retain their typed screenshot evidence.",
-        "sha256": "7c2c8b42279240faed1367b12c396faac3647cefc5488a335668bc7691cc8380"
+        "sha256": "f20690c5547750033fdccb4ecbcccb98e8ecb35e05b68d618d7522b4e2eb077c"
       },
       {
         "path": "scripts/smoke_installed_desktop.py",
@@ -2277,7 +2278,9 @@
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: Checked pytest.ini, pytest_integration_options.py, .vscode/settings.json, all CI workflows, smoke_installed_gui.py, LoggingConfig, and xdg_paths.py; corrected workflow trigger/concurrency claims, Plate Manager -> Datasets window name, and moved authority paths."
+      "2026-12-03 editorial audit: Checked pytest.ini, pytest_integration_options.py, .vscode/settings.json, all CI workflows, smoke_installed_gui.py, LoggingConfig, and xdg_paths.py; corrected workflow trigger/concurrency claims, Plate Manager -> Datasets window name, and moved authority paths.",
+      "2026-12-03 editorial audit: re-verified against .github/workflows/integration-tests.yml after dropping blocking black formatting check from code-quality and extending desktop-candidate-canary smoke timeout to 600s; all prose claims remain accurate.",
+      "2026-12-03 editorial audit: re-verified against tests/unit/test_ci_package_boundaries.py after updating code-quality assertion from black formatting to ruff correctness; prose claims remain accurate."
     ]
   },
   {
@@ -2407,7 +2410,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": "openhcs/cli.py",
@@ -2430,7 +2433,7 @@
     ],
     "disposition": "redirect",
     "validation": [
-      "2026-12-03 editorial audit: Verified redirect target docs/source/getting_started/getting_started.rst covers desktop installers, manual Python installation, optional capabilities, launch verification, and updates, and confirmed all four authority files exist and match."
+      "2026-12-03 editorial audit: verified redirect target getting_started/getting_started covers installers, manual Python install, optional capabilities, verification, and updates, and confirmed updated pyproject.toml and all four authority files exist and match."
     ]
   },
   {
@@ -2965,13 +2968,13 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       }
     ],
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified --no-gpu, OPENHCS_CPU_ONLY, gpu extra, and CPU-only registry filtering against openhcs/cli.py, openhcs/pyqt_gui/launch.py, openhcs/utils/environment.py, registry_service.py, and pyproject.toml."
+      "2026-12-03 editorial audit: re-verified --no-gpu in openhcs/pyqt_gui/launch.py, OpenHCSProcessEnvironment.cpu_only_key (OPENHCS_CPU_ONLY) in openhcs/utils/environment.py, registry_service.py, and gpu extra/openhcs script in updated pyproject.toml; no doc edits needed."
     ]
   },
   {

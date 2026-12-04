@@ -262,7 +262,7 @@ For most desktop users, download the
 or [macOS installer](https://github.com/OpenHCSDev/OpenHCS/releases/latest/download/OpenHCS-macOS-Installer.dmg).
 Neither download requires ZIP extraction or an existing Python installation.
 When upgrading OpenHCS 0.7.23 or earlier, follow the
-[one-time installer migration](https://openhcs.readthedocs.io/en/latest/getting_started/getting_started.html#installation).
+[one-time installer migration](https://openhcs.readthedocs.io/en/latest/getting_started/getting_started.html#desktop-installers).
 
 If macOS blocks the official bootstrap because it is unsigned and not notarised,
 try to open **OpenHCS Installer.app**, then go to **System Settings > Privacy &

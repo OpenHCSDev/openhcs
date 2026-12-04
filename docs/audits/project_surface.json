@@ -1,7 +1,7 @@
 [
   {
     "path": "README.md",
-    "source_sha256": "bf70a475e91507e8336ab1b9b45c176686e1ade6e446fdbf19f197883519cb62",
+    "source_sha256": "fbb7df5adf00697b067f9ffcbc208573e9a61b55bacf7453fc44f5dc81f2b592",
     "audience": [
       "imaging scientists evaluating OpenHCS",
       "pipeline authors",
@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range (>=3.11,<3.15), package dependencies including the nine first-party libraries, optional surfaces, console commands, and project links.",
-        "sha256": "047bf875293c920d109f49d6bf6c93f5882bf9d20a686ac04a552ead4a8ea339"
+        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
       },
       {
         "path": ".gitmodules",
@@ -122,11 +122,11 @@
       }
     ],
     "findings": [
-      "Python badge listed 3.11-3.13 instead of 3.11-3.14, library count said 8 instead of 9, compilation prose used legacy StepSnapshot/StepConfig names, quick-start snippet imported ensure_global_config_context instead of set_global_config, and two Read the Docs links were broken."
+      "The Quick Start one-time installer migration link pointed to getting_started.html#installation, which does not exist in docs/source/getting_started/getting_started.rst; updated the fragment to #desktop-installers where the 0.7.23 upgrade instructions live."
     ],
     "disposition": "revise",
     "validation": [
-      "2026-12-03 editorial audit: resolved moved/split authority paths (desktop/installation.py, core/io/pipeline_document.py, core/io/viewer_streaming_service.py, core/artifacts/{kinds,plans}.py, core/pipeline/compilation_session.py, core/dataset_sources/source.py, core/axes/axis_declarations.py) and verified packaging metadata, extras, CLI/MCP benchmark surfaces, Quick Start Python API, and documentation links; fixed Python badge (3.11-3.14), library count (9), ResolvedPipelineDefinition/FunctionStep names, set_global_config import, and two broken RTD URLs."
+      "2026-12-03 editorial audit: verified all 22 authority files (including updated pyproject.toml PySide6/dependency declarations), desktop installer extras and release URLs, Quick Start Python imports and signatures, CellProfiler import, MCP clients/surfaces, benchmark CLI/MCP tools and flags, OMERO setup, and documentation links; fixed the broken getting_started.html#installation anchor to #desktop-installers."
     ]
   }
 ]

@@ -24,13 +24,13 @@ Clone and install
    source .venv/bin/activate
    python -m pip install --upgrade pip
 
-   python -m pip install -e external/ObjectState
-   python -m pip install -e external/python-introspect
    python -m pip install -e external/metaclass-registry
-   python -m pip install -e external/arraybridge
    python -m pip install -e external/pycodify
-   python -m pip install -e external/PolyStore
+   python -m pip install -e external/python-introspect
+   python -m pip install -e external/ObjectState
+   python -m pip install -e external/arraybridge
    python -m pip install -e external/zmqruntime
+   python -m pip install -e external/PolyStore
    python -m pip install -e external/formbridge
    python -m pip install -e external/pyqt-reactive
    python -m pip install -e ".[dev,gui]"

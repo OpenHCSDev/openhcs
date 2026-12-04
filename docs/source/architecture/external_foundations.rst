@@ -26,9 +26,11 @@ ArrayBridge
   :external+arraybridge:doc:`ArrayBridge documentation <index>`.
 
 metaclass-registry
-  Owns ``AutoRegisterMeta``, ``RegistryConfig``, ``RegistryFamily``, discovery,
-  generic caching, and discovery imports that preserve host-owned root logging.
-  OpenHCS owns its nominal roots, declarations, and shared selection mixins. See
+  Owns ``AutoRegisterMeta``, ``RegistryConfig``, ``RegistryFamily``, discovery
+  (including recursive and selected discovery), generic caching, shared
+  strategy-selection mixins (``metaclass_registry.strategies``), and discovery
+  imports that preserve host-owned root logging. OpenHCS owns its nominal roots,
+  declarations, and domain-specific strategy families. See
   :external+metaclass-registry:doc:`metaclass-registry documentation <index>`.
 
 PolyStore
