@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
+import os
 from pathlib import Path
 
 from polystore.streaming.identity import StreamProducerIdentity
@@ -43,7 +44,11 @@ from openhcs.interop.cellprofiler.plate_workspace import (
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from openhcs.domains.microscopy.axes import Microscopy
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = (
+    Path(os.environ["OPENHCS_REPOSITORY_ROOT"]).resolve()
+    if os.environ.get("OPENHCS_REPOSITORY_ROOT")
+    else Path(__file__).resolve().parents[2]
+)
 OFFICIAL30_MANIFEST_PATH = (
     REPOSITORY_ROOT / "benchmark/manifests/official30_portable_axis1.json"
 )

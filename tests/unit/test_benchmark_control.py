@@ -1326,7 +1326,7 @@ def test_measured_cli_builds_its_run_request_for_every_observation_scope(
         raise RequestWasBuilt
 
     monkeypatch.setattr(
-        "openhcs.core.input_workspace.mirror_input_workspace", stop_after_request
+        "openhcs.core.execution.input_workspace.mirror_input_workspace", stop_after_request
     )
     plate = tmp_path / "plate"
     plate.mkdir()

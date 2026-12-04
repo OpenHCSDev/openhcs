@@ -13,6 +13,7 @@ from typing import Any, Generic, TypeVar
 import numpy as np
 
 from openhcs.core.payload.runtime_plane_projection import (
+    DebugValueFactProvider,
     RuntimePlaneAxisValueProjection,
     RuntimeSliceProjectableValue,
 )
@@ -24,7 +25,7 @@ SliceValueT = TypeVar("SliceValueT")
 MappedValueT = TypeVar("MappedValueT")
 
 
-class RuntimeSliceAlignedValueSet(RuntimeSliceProjectableValue, Generic[SliceValueT]):
+class RuntimeSliceAlignedValueSet(RuntimeSliceProjectableValue, DebugValueFactProvider, Generic[SliceValueT]):
     """Values carried one per runtime slice."""
 
     @property

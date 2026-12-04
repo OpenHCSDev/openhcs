@@ -106,4 +106,8 @@ def test_result_file_kinds_are_a_family():
         assert member.name == name
         for suffix in member.suffixes:
             assert ResultFileFormat.for_suffix_of(Path(f"result{suffix}")) is member
-    assert [name for name, member in members.items() if member.streams_rois] == ["ROI"]
+    assert [
+        name
+        for name, member in members.items()
+        if member.roi_stream_path("/tmp/file.roi.zip", "file.roi.zip") is not None
+    ] == ["ROI"]

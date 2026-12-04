@@ -29,8 +29,8 @@ from openhcs.core.source.source_path_identity import (
 ROOT = Path(__file__).resolve().parents[2]
 OPENHCS = ROOT / "openhcs"
 SOURCE_MODULES = (
-    *sorted((OPENHCS / "core").glob("source_*.py")),
-    OPENHCS / "core" / "runtime_source_binding_cache.py",
+    *sorted((OPENHCS / "core" / "source").glob("source_*.py")),
+    OPENHCS / "core" / "payload" / "runtime_source_binding_cache.py",
 )
 
 
@@ -41,7 +41,7 @@ def _tree(path: Path) -> ast.Module:
 def test_config_never_rebinds_another_modules_class():
     """Configs are decorated where they are defined: no rebinding, no monkeypatch."""
 
-    tree = _tree(OPENHCS / "core" / "config.py")
+    tree = _tree(OPENHCS / "core" / "config" / "pipeline_config.py")
     rebinds = [
         node.lineno
         for node in ast.walk(tree)
@@ -61,7 +61,7 @@ def test_config_never_rebinds_another_modules_class():
 
 
 def test_source_bindings_module_declares_no_config_class():
-    tree = _tree(OPENHCS / "core" / "source_bindings.py")
+    tree = _tree(OPENHCS / "core" / "source" / "source_bindings.py")
     defined = {
         node.name for node in tree.body if isinstance(node, ast.ClassDef)
     } | {

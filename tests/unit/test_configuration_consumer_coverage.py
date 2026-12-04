@@ -136,22 +136,27 @@ def _config_graph() -> tuple[
 
 
 def _production_syntax_units() -> tuple[_SyntaxUnit, ...]:
-    repository_root = Path(__file__).resolve().parents[2]
-    roots = (
-        repository_root / "openhcs",
-        repository_root / "external" / "formbridge" / "src",
-        repository_root / "external" / "pyqt-reactive" / "src",
-        repository_root / "external" / "zmqruntime" / "src",
-        repository_root / "external" / "arraybridge" / "src",
-        repository_root / "external" / "PolyStore" / "src",
+    import arraybridge
+    import formbridge
+    import openhcs
+    import polystore
+    import pyqt_reactive
+    import zmqruntime
+
+    packages = (
+        openhcs,
+        formbridge,
+        pyqt_reactive,
+        zmqruntime,
+        arraybridge,
+        polystore,
     )
     units: list[_SyntaxUnit] = []
-    for root in roots:
+    for package in packages:
+        root = Path(package.__file__).resolve().parent
         for source_path in root.rglob("*.py"):
             relative_module_path = source_path.relative_to(root).with_suffix("")
-            module_parts = list(relative_module_path.parts)
-            if root.name == "openhcs":
-                module_parts.insert(0, "openhcs")
+            module_parts = [root.name, *relative_module_path.parts]
             if module_parts[-1] == "__init__":
                 module_parts.pop()
             units.append(

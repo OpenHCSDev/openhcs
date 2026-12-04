@@ -61,9 +61,7 @@ class DiagnosticSourceIdentity:
         )
 
     def require_authority(self, authority: OpenHCSRuntimeImportAuthority) -> None:
-        expected_diagnostic = authority.import_root.joinpath(
-            *DIAGNOSTIC_MODULE.split(".")
-        ).with_suffix(".py")
+        expected_diagnostic = Path(__file__).resolve()
         expected_package = (
             authority.import_root / authority.package_name / "__init__.py"
         )
@@ -206,9 +204,9 @@ class ProcessMemoryReceipt:
             imported_modules=len(modules),
             native_library_paths=libraries,
             imported_frameworks=tuple(
-                memory_type.import_name
+                memory_type.library.import_name
                 for memory_type in MemoryType
-                if memory_type.loaded_module() is not None
+                if memory_type.library.loaded_module() is not None
             ),
             catalog_entries=catalog_entries,
             custom_declarations=len(

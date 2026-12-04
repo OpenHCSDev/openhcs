@@ -45,6 +45,7 @@ def test_installed_mcp_child_receives_explicit_wheel_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("PYTHONPATH", "/candidate/site-packages")
+    monkeypatch.delenv("OPENHCS_CPU_ONLY", raising=False)
 
     assert _installed_mcp_environment(OPENHCS_TEST_ROOT="/data") == {
         "PYTHONPATH": "/candidate/site-packages",

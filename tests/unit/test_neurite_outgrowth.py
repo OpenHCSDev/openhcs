@@ -496,7 +496,7 @@ def test_signature_exposes_metaxpress_controls_and_declared_openhcs_extensions()
         "nuclear_stain",
     ]
     assert runtime_artifact_parameter_names == ("pixel_size",)
-    assert parameters["pixel_size"].annotation._ui_hidden is True
+    assert signature(_implementation(), eval_str=True).parameters["pixel_size"].annotation._ui_hidden is True
     assert [field.name for field in fields(MetaXpressCellBodySettings)] == [
         "approximate_max_width",
         "minimum_area",

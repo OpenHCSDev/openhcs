@@ -102,7 +102,7 @@ def test_docker_command_prefers_the_callers_direct_access(monkeypatch) -> None:
         commands.append(command)
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr("openhcs.runtime.omero_instance_manager.subprocess.run", run)
+    monkeypatch.setattr("openhcs.runtime.runtime_util.omero_instance_manager.subprocess.run", run)
 
     assert OMEROInstanceManager()._docker_command() == ("docker",)
     assert commands == [["docker", "info"]]
@@ -115,7 +115,7 @@ def test_docker_command_uses_noninteractive_sudo_when_required(monkeypatch) -> N
         commands.append(command)
         return SimpleNamespace(returncode=len(commands) - 2)
 
-    monkeypatch.setattr("openhcs.runtime.omero_instance_manager.subprocess.run", run)
+    monkeypatch.setattr("openhcs.runtime.runtime_util.omero_instance_manager.subprocess.run", run)
 
     assert OMEROInstanceManager()._docker_command() == ("sudo", "-n", "docker")
     assert commands == [["docker", "info"], ["sudo", "-n", "docker", "info"]]
@@ -127,7 +127,7 @@ def test_docker_command_waits_for_a_cold_daemon(monkeypatch) -> None:
     waits: list[float] = []
     monkeypatch.setattr(manager, "_docker_command", lambda: next(responses))
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.time.sleep",
+        "openhcs.runtime.runtime_util.omero_instance_manager.time.sleep",
         waits.append,
     )
 
@@ -146,11 +146,11 @@ def test_docker_command_wait_stops_at_its_deadline(monkeypatch) -> None:
         lambda: probes.append(True) or None,
     )
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.time.monotonic",
+        "openhcs.runtime.runtime_util.omero_instance_manager.time.monotonic",
         lambda: next(clock),
     )
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.time.sleep",
+        "openhcs.runtime.runtime_util.omero_instance_manager.time.sleep",
         waits.append,
     )
 
@@ -171,7 +171,7 @@ def test_failed_compose_up_reports_startup_failure(
         commands.append(command)
         return SimpleNamespace(returncode=1)
 
-    monkeypatch.setattr("openhcs.runtime.omero_instance_manager.subprocess.run", run)
+    monkeypatch.setattr("openhcs.runtime.runtime_util.omero_instance_manager.subprocess.run", run)
     manager = OMEROInstanceManager(docker_compose_path=compose_path)
 
     assert manager._start_omero_docker(("docker",)) is False
@@ -242,7 +242,7 @@ def test_stop_targets_the_same_compose_declaration(monkeypatch, tmp_path: Path) 
         commands.append(command)
         return SimpleNamespace(returncode=0, stderr="")
 
-    monkeypatch.setattr("openhcs.runtime.omero_instance_manager.subprocess.run", run)
+    monkeypatch.setattr("openhcs.runtime.runtime_util.omero_instance_manager.subprocess.run", run)
     manager = OMEROInstanceManager(docker_compose_path=compose_path)
     monkeypatch.setattr(manager, "_docker_command", lambda: ("docker",))
 
@@ -273,7 +273,7 @@ def test_connection_requires_declared_table_service(monkeypatch) -> None:
     )
     _install_gateway_module(monkeypatch, gateway)
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.OMERO_TABLE_SERVICE",
+        "openhcs.runtime.runtime_util.omero_instance_manager.OMERO_TABLE_SERVICE",
         table_service,
     )
     manager = OMEROInstanceManager()
@@ -299,7 +299,7 @@ def test_new_local_stack_restarts_tables_after_repository_readiness(
     )
     _install_gateway_module(monkeypatch, gateway)
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.OMERO_TABLE_SERVICE",
+        "openhcs.runtime.runtime_util.omero_instance_manager.OMERO_TABLE_SERVICE",
         table_service,
     )
     manager = OMEROInstanceManager()
@@ -332,7 +332,7 @@ def test_existing_stack_remains_under_external_lifecycle_control(monkeypatch) ->
     )
     _install_gateway_module(monkeypatch, gateway)
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.OMERO_TABLE_SERVICE",
+        "openhcs.runtime.runtime_util.omero_instance_manager.OMERO_TABLE_SERVICE",
         table_service,
     )
     manager = OMEROInstanceManager()
@@ -358,7 +358,7 @@ def test_local_table_restart_targets_the_packaged_grid_component(
         commands.append(command)
         return SimpleNamespace(returncode=0, stderr="", stdout="")
 
-    monkeypatch.setattr("openhcs.runtime.omero_instance_manager.subprocess.run", run)
+    monkeypatch.setattr("openhcs.runtime.runtime_util.omero_instance_manager.subprocess.run", run)
     manager = OMEROInstanceManager(docker_compose_path=compose_path)
     monkeypatch.setattr(manager, "_docker_command", lambda: ("docker",))
 
@@ -402,7 +402,7 @@ def test_connection_rejects_unavailable_table_service(monkeypatch) -> None:
 
     _install_gateway_module(monkeypatch, gateway)
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.OMERO_TABLE_SERVICE",
+        "openhcs.runtime.runtime_util.omero_instance_manager.OMERO_TABLE_SERVICE",
         SimpleNamespace(wait_until_available=reject_table_service),
     )
     manager = OMEROInstanceManager()
@@ -416,7 +416,7 @@ def test_existing_connection_revalidates_declared_table_service(monkeypatch) -> 
     gateway = _ConnectedGateway()
     observed_connections = []
     monkeypatch.setattr(
-        "openhcs.runtime.omero_instance_manager.OMERO_TABLE_SERVICE",
+        "openhcs.runtime.runtime_util.omero_instance_manager.OMERO_TABLE_SERVICE",
         SimpleNamespace(wait_until_available=observed_connections.append),
     )
     manager = OMEROInstanceManager()

@@ -1,11 +1,13 @@
 """Persisted semantic image metadata across source-projection replay."""
 
-import concurrent.futures
 import json
-import multiprocessing
+import os
+import subprocess
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+import openhcs
 import numpy as np
 import pytest
 from polystore.virtual_workspace import SourcePixelRef
@@ -257,7 +259,9 @@ def test_site_collapsed_serialize_read_project_roundtrip_keeps_semantics() -> No
     )
 
 
-def test_persisted_nested_source_metadata_matches_in_spawned_runtime() -> None:
+def test_persisted_nested_source_metadata_matches_in_spawned_runtime(
+    tmp_path: Path,
+) -> None:
     tile_geometry = {
         "x_pixels": -921.5,
         "y_pixels": 17.25,
@@ -271,14 +275,44 @@ def test_persisted_nested_source_metadata_matches_in_spawned_runtime() -> None:
         source_metadata={"source_tile_geometry": tile_geometry},
     )
 
-    context = multiprocessing.get_context("spawn")
-    with concurrent.futures.ProcessPoolExecutor(
-        max_workers=1,
-        mp_context=context,
-    ) as executor:
-        resolved = executor.submit(
-            _resolve_persisted_nested_metadata_in_spawned_runtime,
-            document,
-        ).result(timeout=30)
+    script = "\n".join(
+        (
+            "import json, sys",
+            "from collections.abc import Mapping",
+            "from pathlib import Path",
+            "from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser",
+            "from openhcs.core.source.source_binding_selection import SourcePatternResolutionContext",
+            "from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection",
+            "document = json.loads(sys.argv[1])",
+            "virtual_path = sys.argv[2]",
+            "projection = VirtualWorkspaceSourceProjection.from_openhcs_metadata(Path('/plate'), document)",
+            "ctx = SourcePatternResolutionContext.from_sources(",
+            "    parser=SourceSchemaFilenameParser(),",
+            "    source_paths_by_virtual_path={virtual_path: virtual_path},",
+            "    source_metadata_by_path=projection.source_metadata_by_path,",
+            ")",
+            "metadata = ctx.metadata_for_path(virtual_path)",
+            "assert metadata is not None",
+            "nested = metadata['source_tile_geometry']",
+            "assert isinstance(nested, Mapping)",
+            "print(json.dumps(dict(nested)))",
+        )
+    )
+    import_root = str(Path(openhcs.__file__).resolve().parents[1])
+    completed = subprocess.run(
+        [sys.executable, "-c", script, json.dumps(document), VIRTUAL_PATH],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(
+                filter(None, (import_root, os.environ.get("PYTHONPATH")))
+            ),
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    resolved = json.loads(completed.stdout.strip().splitlines()[-1])
 
     assert resolved == tile_geometry

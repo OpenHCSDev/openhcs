@@ -60,8 +60,8 @@ def test_relationship_hook_caller_uses_callable_artifact_authorities() -> None:
         "callable_contract",
         "relationship_spec",
     ]
-    assert isinstance(hook.args.args[1].annotation, ast.Constant)
-    assert hook.args.args[1].annotation.value == "CallableContract"
+    assert hook.args.args[1].annotation is not None
+    assert ast.unparse(hook.args.args[1].annotation).strip("'\"") == "CallableContract"
     assert isinstance(hook.args.args[2].annotation, ast.Name)
     assert hook.args.args[2].annotation.id == "ArtifactSpec"
     assert "artifact_outputs" in {

@@ -38,7 +38,11 @@ class CPPipeCorpusCase:
 def in_tree_cppipe_corpus() -> tuple[CPPipeCorpusCase, ...]:
     """Return the tracked in-tree .cppipe corpus with explicit expectations."""
 
-    pipelines_dir = Path(__file__).resolve().parents[1] / "cellprofiler_pipelines"
+    declared_root = os.environ.get("OPENHCS_REPOSITORY_ROOT")
+    if declared_root:
+        pipelines_dir = Path(declared_root).resolve() / "benchmark" / "cellprofiler_pipelines"
+    else:
+        pipelines_dir = Path(__file__).resolve().parents[1] / "cellprofiler_pipelines"
     return (
         CPPipeCorpusCase(
             name="BBBC021Analysis",

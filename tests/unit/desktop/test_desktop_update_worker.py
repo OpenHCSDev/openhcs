@@ -909,6 +909,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from objectstate.object_state import ObjectStateRegistry
+import openhcs.desktop.update as desktop_update
 from openhcs.desktop.update import (
     DesktopRestartSession,
     DesktopRestartSucceeded,
@@ -924,15 +925,12 @@ ObjectStateRegistry.load_history_from_file = classmethod(
         ["history", Path(path).read_text(encoding="utf-8")]
     )
 )
-plate_manager = SimpleNamespace(
-    code_execution_workflow=SimpleNamespace(
-        apply_payload=lambda payload: calls.append(["payload", list(payload.plate_paths)])
-    ),
-    update_item_list=lambda: calls.append(["refresh", None]),
+desktop_update.apply_dataset_document = (
+    lambda session, payload, scope: calls.append(["payload", list(payload.plate_paths)])
 )
 main_window = SimpleNamespace(
-    embedded_widgets=SimpleNamespace(
-        require_plate_manager=lambda: plate_manager,
+    session=SimpleNamespace(
+        refresh=lambda: calls.append(["refresh", None]),
     ),
     time_travel_widget=SimpleNamespace(
         refresh=lambda: calls.append(["history-ui", None]),
@@ -1057,8 +1055,8 @@ args.marker.write_text(
             ["payload", []],
             ["history", "canonical history"],
             ["payload", []],
-            ["history-ui", None],
             ["refresh", None],
+            ["history-ui", None],
         ],
         "purpose": "update",
     }

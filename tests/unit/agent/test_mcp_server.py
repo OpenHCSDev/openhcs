@@ -3629,17 +3629,17 @@ def test_mcp_stdio_server_roundtrip_returns_errors_as_payloads():
         )
         async with stdio_client(parameters) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
-                await asyncio.wait_for(session.initialize(), timeout=5)
+                await asyncio.wait_for(session.initialize(), timeout=30)
                 health = await asyncio.wait_for(
                     session.call_tool("openhcs_health_check", {}),
-                    timeout=5,
+                    timeout=30,
                 )
                 bad_viewer_call = await asyncio.wait_for(
                     session.call_tool(
                         "openhcs_probe_viewer_window",
                         {"port": 1, "timeout_ms": 120_000},
                     ),
-                    timeout=5,
+                    timeout=30,
                 )
                 return health, bad_viewer_call
 

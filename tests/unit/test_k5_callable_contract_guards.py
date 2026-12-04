@@ -34,7 +34,7 @@ def test_contract_inherits_its_declaration_instead_of_forwarding_it() -> None:
     assert not hasattr(callable_contract, "CallableMetadata")
     assert not hasattr(callable_contract, "CallableMetadataReader")
 
-    contract = _class(_tree(CORE / "callable_contract.py"), "CallableContract")
+    contract = _class(_tree(CORE / "callable" / "callable_contract.py"), "CallableContract")
     forwarders = [
         node.name
         for node in contract.body
@@ -52,7 +52,7 @@ def test_contract_inherits_its_declaration_instead_of_forwarding_it() -> None:
 
 
 def test_declaration_namespace_codec_is_derived_from_its_fields() -> None:
-    declaration = _class(_tree(CORE / "callable_contract.py"), "CallableDeclaration")
+    declaration = _class(_tree(CORE / "callable" / "callable_contract.py"), "CallableDeclaration")
     for method in ("from_namespace", "as_namespace"):
         body = next(
             node for node in declaration.body
@@ -65,7 +65,7 @@ def test_declaration_namespace_codec_is_derived_from_its_fields() -> None:
     ]
     assert len(attributes) == len(set(attributes))
     assert not hasattr(FunctionContractAttribute, "special_inputs")
-    assert "legacy" not in (CORE / "callable_contract.py").read_text().lower()
+    assert "legacy" not in (CORE / "callable" / "callable_contract.py").read_text().lower()
 
 
 def test_raw_pattern_walkers_are_gone() -> None:
@@ -92,7 +92,7 @@ def test_raw_pattern_walkers_are_gone() -> None:
 
 def test_only_the_authored_pattern_walker_branches_on_pattern_containers() -> None:
     offenders = []
-    for module in ("function_patterns.py", "function_reference.py", "function_step_transport.py"):
+    for module in ("callable/function_patterns.py", "callable/function_reference.py", "callable/function_step_transport.py"):
         tree = _tree(CORE / module)
         walker = {
             id(node)

@@ -38,10 +38,10 @@ def test_relationship_feature_hook_uses_callable_artifact_authorities() -> None:
         "callable_contract",
         "relationship_spec",
     ]
-    assert isinstance(hook.args.args[1].annotation, ast.Constant)
-    assert hook.args.args[1].annotation.value == "CallableContract"
-    assert isinstance(hook.args.args[2].annotation, ast.Constant)
-    assert hook.args.args[2].annotation.value == "ArtifactSpec"
+    assert hook.args.args[1].annotation is not None
+    assert ast.unparse(hook.args.args[1].annotation).strip("'\"") == "CallableContract"
+    assert hook.args.args[2].annotation is not None
+    assert ast.unparse(hook.args.args[2].annotation).strip("'\"") == "ArtifactSpec"
     assert not any(
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)

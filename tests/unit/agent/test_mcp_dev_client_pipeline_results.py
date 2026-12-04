@@ -359,6 +359,7 @@ def test_execute_journey_follows_session_stages_and_renders_each_result(waited):
     receipts = [
         result("connect_server", "accepted"),
         result("add_datasets", "completed", target_scope_ids=("/plate",)),
+        _datasets(_dataset_row()),
         result("set_dataset_pipeline", "completed", target_scope_ids=("/plate",)),
         result("initialize_datasets", "accepted", event_sequence=4),
         _datasets(initialized),
@@ -381,14 +382,15 @@ def test_execute_journey_follows_session_stages_and_renders_each_result(waited):
     command = dev_client.McpDevCommandSpec.for_name(args.command)
     response = asyncio.run(command.run_session(peer, args))
     called = [name for name, _arguments, _timeout in peer.calls]
-    assert called[:4] == [
+    assert called[:5] == [
         agent_capabilities.connect_server.name,
         agent_capabilities.add_datasets.name,
+        agent_capabilities.session_datasets.name,
         agent_capabilities.set_dataset_pipeline.name,
         agent_capabilities.initialize_datasets.name,
     ]
     assert peer.calls[0][1]["port"] == 15993
-    assert peer.calls[2][1] == {"scope_id": "/plate", "pipeline_source": "pipeline_steps = []"}
+    assert peer.calls[3][1] == {"scope_id": "/plate", "pipeline_source": "pipeline_steps = []"}
     assert all(
         arguments == {"scope_ids": ["/plate"]}
         for name, arguments, _timeout in peer.calls

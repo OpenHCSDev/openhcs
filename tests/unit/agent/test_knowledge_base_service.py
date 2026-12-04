@@ -314,11 +314,11 @@ def test_knowledge_base_retrieves_canonical_image_source_guide():
     assert "CZI" in document.content
     assert "OME-TIFF" in document.content
     assert "OME-Zarr" in document.content
-    assert "WELL" in document.content
-    assert "SITE" in document.content
-    assert "CHANNEL" in document.content
-    assert "Z_INDEX" in document.content
-    assert "TIMEPOINT" in document.content
+    assert "Microscopy.Well" in document.content
+    assert "Microscopy.Site" in document.content
+    assert "Microscopy.Channel" in document.content
+    assert "Microscopy.ZIndex" in document.content
+    assert "Microscopy.Timepoint" in document.content
     assert "Binding positions are not microscope channel values" in document.content
     assert "full named physical" in document.content
     assert "inputs consumed by the nominal handler projection" in document.content
@@ -691,7 +691,7 @@ def test_knowledge_base_search_covers_technical_operator_terms():
         ),
         "ObjectState semantics": "openhcs_code_ui_interconversion",
         "MaterializationSpec writer": "openhcs_artifact_contract_system",
-        "InputSource PIPELINE_START": "openhcs_architecture_quick_start",
+        "ReadPipelineStart input_source": "openhcs_architecture_quick_start",
         "how to add custom functions": "openhcs_custom_functions",
         "inspect in Napari": "openhcs_viewer_management",
     }

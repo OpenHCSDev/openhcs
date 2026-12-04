@@ -17,9 +17,9 @@ REMOVED_ENUMS = frozenset(
     }
 )
 FAMILY_MODULES = (
-    "openhcs/core/measurement_dialect.py",
-    "openhcs/core/measurement_row_qualifiers.py",
-    "openhcs/core/runtime_measurements.py",
+    "openhcs/core/measurements/measurement_dialect.py",
+    "openhcs/core/measurements/measurement_row_qualifiers.py",
+    "openhcs/core/measurements/runtime_measurements.py",
 )
 COMPARISON_MODULES = (
     "openhcs.core.equivalence.measurement_rows",

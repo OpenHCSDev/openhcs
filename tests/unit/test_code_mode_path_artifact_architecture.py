@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).parents[2]
 OWNED_BOUNDARIES = (
     ROOT / "openhcs/core/pipeline/compilation_session.py",
-    ROOT / "openhcs/core/artifact_inspection.py",
+    ROOT / "openhcs/core/util/artifact_inspection.py",
     ROOT / "openhcs/core/progress/runtime_artifacts.py",
-    ROOT / "openhcs/runtime/zmq_control.py",
+    ROOT / "openhcs/runtime/zmq/zmq_control.py",
     ROOT / "openhcs/pyqt_gui/widgets/artifact_plan_view.py",
     ROOT / "openhcs/authoring/session/progress_notifications.py",
 )
@@ -88,7 +88,7 @@ def test_deleted_preview_and_debug_router_cannot_return() -> None:
 
 def test_runtime_has_one_registered_control_router() -> None:
     routers = []
-    for path in (ROOT / "openhcs/runtime").glob("*.py"):
+    for path in (ROOT / "openhcs/runtime").rglob("*.py"):
         for node in _tree(path).body:
             if isinstance(node, ast.ClassDef) and node.name.endswith(
                 "ControlMessageRouter"
@@ -147,7 +147,7 @@ def test_server_and_worker_are_the_only_artifact_projection_producers() -> None:
             if call_name == "RuntimeArtifactProgressPayload.from_records":
                 runtime_projection_owners.add(relative_path)
 
-    assert compiled_projection_owners == {"openhcs/runtime/zmq_control.py"}
+    assert compiled_projection_owners == {"openhcs/runtime/zmq/zmq_control.py"}
     assert runtime_projection_owners == {
         "openhcs/core/orchestrator/worker_execution.py"
     }

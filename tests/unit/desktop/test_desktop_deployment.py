@@ -208,7 +208,7 @@ def test_desktop_deployment_import_does_not_load_agent_dto_graph() -> None:
                 f"import sys; sys.path.insert(0, {str(checkout)!r}); "
                 "import openhcs.desktop.deployment; "
                 "assert 'openhcs.agent.dto.common' not in sys.modules; "
-                "assert 'python_introspect' not in sys.modules"
+                "assert 'openhcs.agent.capabilities' not in sys.modules"
             ),
         ],
         check=False,

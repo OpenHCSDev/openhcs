@@ -98,7 +98,7 @@ def test_failed_atomic_replace_preserves_previous_cache(
     assert save_config_sync(original, spec) is True
 
     monkeypatch.setattr(
-        "openhcs.core.config_cache.os.replace",
+        "openhcs.core.config.config_cache.os.replace",
         lambda source, target: (_ for _ in ()).throw(OSError("replace failed")),
     )
 

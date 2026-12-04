@@ -134,7 +134,7 @@ def test_scope_ids_are_built_through_scope_key(root: Path) -> None:
 def test_xdg_paths_carry_no_legacy_migration() -> None:
     names = {
         node.name
-        for node in ast.walk(_tree(PRODUCT / "core" / "xdg_paths.py"))
+        for node in ast.walk(_tree(PRODUCT / "core" / "util" / "xdg_paths.py"))
         if isinstance(node, (ast.FunctionDef, ast.ClassDef))
     }
     assert {name for name in names if "legacy" in name or name.startswith("migrate")} == set()

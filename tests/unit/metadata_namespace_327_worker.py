@@ -15,7 +15,7 @@ def main():
 
     assert (
         Path(openhcs.__file__).resolve().parents[1]
-        == Path(__file__).resolve().parents[2]
+        == Path(sys.argv[3]).resolve()
     )
     assert (
         Path(polystore.metadata_writer.__file__).resolve()

@@ -144,9 +144,14 @@ def test_runtime_slice_projection_accepts_arraybridge_payloads(monkeypatch) -> N
         pass
 
     value = ExternalArray()
+    def fake_detect(candidate):
+        if candidate is value:
+            return "tensor"
+        raise ValueError("not an array")
+
     monkeypatch.setattr(
-        "openhcs.core.memory.detect_memory_type",
-        lambda candidate: "tensor" if candidate is value else None,
+        "openhcs.core.payload.runtime_array_values.detect_memory_type",
+        fake_detect,
     )
 
     assert (

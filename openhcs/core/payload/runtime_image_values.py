@@ -29,6 +29,7 @@ from collections.abc import Mapping
 from openhcs.core.payload.payload_axes import PayloadAxes, RuntimePlaneAxisSpec, SpatialAxisSpec, UndeclaredAxisSpec
 from openhcs.core.payload.runtime_array_values import DataBackedRuntimeArrayPayload, RuntimeArrayPayload, array_geometry, is_array_payload, mask_array, runtime_array_operand
 from openhcs.core.payload.runtime_plane_projection import (
+    DebugValueFactProvider,
     RuntimePlaneAxis,
     RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,
@@ -1319,7 +1320,7 @@ class ImagePayloadMetadata(
         )
 
 
-class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyPlacedValue):
+class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyPlacedValue, DebugValueFactProvider):
     """A tensor payload: pixels with their metadata, mask and declared axes.
 
     Every image value inside the runtime is an ``ImagePayload``. A bare array

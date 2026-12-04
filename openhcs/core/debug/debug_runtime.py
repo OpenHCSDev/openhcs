@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, ClassVar, Mapping, Protocol, Self, runtime_checkable
+from typing import Any, Callable, ClassVar, Mapping, Self
 from uuid import uuid4
 
 from metaclass_registry import AutoRegisterMeta
@@ -30,7 +30,11 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector, RuntimePlaneAxisValueProjection
+from openhcs.core.payload.runtime_plane_projection import (
+    DebugValueFactProvider,
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+)
 from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.progress.types import ProgressContextPayload, emit_event
 from openhcs.core.progress.types import (
@@ -42,14 +46,6 @@ from openhcs.core.progress.types import (
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.progress.types import ProgressExecutionContext
-
-
-@runtime_checkable
-class DebugValueFactProvider(Protocol):
-    def debug_value_facts(
-        self,
-        plane_projector: RuntimePlaneAxisProjector | None,
-    ) -> tuple[list[str], RuntimePlaneAxisValueProjection | None]: ...
 
 
 class DebugCommandType(ABC, metaclass=AutoRegisterMeta):

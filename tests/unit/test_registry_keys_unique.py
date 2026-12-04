@@ -17,7 +17,7 @@ from openhcs.processing.backends.cellprofiler.maxima import (
     MaximaInputStrategy,
 )
 
-REPO_ROOT = Path(openhcs.__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Modules that cannot be imported without optional dependencies fail for that
 # reason on every branch; this guard reads only registration failures.

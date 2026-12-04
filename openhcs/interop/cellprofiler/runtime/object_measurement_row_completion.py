@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from types import MappingProxyType
-from typing import ClassVar, Protocol, runtime_checkable
+from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
@@ -38,8 +38,7 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 
-@runtime_checkable
-class ObjectMeasurementRowPolicyContract(Protocol):
+class ObjectMeasurementRowPolicyContract(ABC):
     """The contract completion.py needs from the row policy — 5 methods + 1 ClassVar."""
 
     missing_value_policy: ClassVar[MissingObjectMeasurementValuePolicy]

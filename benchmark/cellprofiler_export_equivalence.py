@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import sqlite3
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -683,7 +684,7 @@ def _sqlite_tables(
         )
         for prefix in policy.measurement_dialect.non_measurement_field_prefixes
     )
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection:
         objects = connection.execute(
             "SELECT name, type FROM sqlite_master "
             "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' "

@@ -130,19 +130,29 @@ def test_imported_function_step_values_remain_signature_diffs_in_object_state():
     )
 
     assert state.parameters["name"] == "Loaded CP Step"
-    assert state.signature_default("name") is None
+    assert state.parameter_structure.declarations["name"].default_value is None
     assert state.parameters["enabled"] is False
-    assert state.signature_default("enabled") is True
+    assert state.parameter_structure.declarations["enabled"].default_value is True
     assert state.parameters["debug_pause"] is True
-    assert state.signature_default("debug_pause") is False
+    assert state.parameter_structure.declarations["debug_pause"].default_value is False
     assert state.parameters["processing_config.variable_components"] == [
         Microscopy.Site
     ]
-    assert state.signature_default("processing_config.variable_components") is None
+    assert (
+        state.parameter_structure.declarations[
+            "processing_config.variable_components"
+        ].default_value
+        is None
+    )
     assert (
         state.parameters["processing_config.input_source"].reads_pipeline_start
     )
-    assert state.signature_default("processing_config.input_source") is None
+    assert (
+        state.parameter_structure.declarations[
+            "processing_config.input_source"
+        ].default_value
+        is None
+    )
     assert {
         "name",
         "enabled",

@@ -64,6 +64,7 @@ def test_application_namespace_persist_reopen_and_native_handoff(
             str(Path(__file__).with_name("metadata_namespace_327_worker.py")),
             str(handoff),
             polystore.metadata_writer.__file__,
+            str(Path(openhcs.__file__).resolve().parents[1]),
         ],
         text=True,
         capture_output=True,
