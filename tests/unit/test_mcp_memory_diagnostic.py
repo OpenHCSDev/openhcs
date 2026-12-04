@@ -196,11 +196,13 @@ def test_diagnostic_child_retains_selected_source_from_competing_cwd(
     identity = dataclass_from_mapping(
         DiagnosticSourceIdentity, json.loads(completed.stdout)
     )
+    import scripts.mcp_memory_diagnostic as diagnostic_module
+
     authority = OpenHCSRuntimeImportAuthority.current()
     identity.require_authority(authority)
     assert (
         Path(identity.diagnostic_source_path)
-        == authority.import_root / "scripts/mcp_memory_diagnostic.py"
+        == Path(diagnostic_module.__file__).resolve()
     )
     assert Path(identity.openhcs_source_path) == Path(openhcs.__file__).resolve()
 

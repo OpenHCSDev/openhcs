@@ -22,7 +22,7 @@ from arraybridge.libraries import ArrayLibrary
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
+from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.processing.backends.processors.method_axes import (
     SpatialBinMethod,
     StackProjectionMethod,

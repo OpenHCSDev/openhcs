@@ -17,9 +17,9 @@ RUNTIME = OPENHCS / "runtime"
 VIEWER_MODULES = tuple(
     sorted(
         {
-            *RUNTIME.glob("*viewer*.py"),
-            *RUNTIME.glob("napari_*.py"),
-            *RUNTIME.glob("fiji_*.py"),
+            *RUNTIME.rglob("*viewer*.py"),
+            *RUNTIME.rglob("napari_*.py"),
+            *RUNTIME.rglob("fiji_*.py"),
             *(OPENHCS / "napari_roi_manager").rglob("*.py"),
         }
     )
@@ -131,7 +131,7 @@ def test_one_control_action_family_for_every_viewer() -> None:
         for path in VIEWER_MODULES
     }
     assert {path: names for path, names in offenders.items() if names} == {}
-    fiji_literals = _strings(RUNTIME / "fiji_viewer_server.py")
+    fiji_literals = _strings(RUNTIME / "fiji" / "fiji_viewer_server.py")
     assert fiji_literals.isdisjoint({"shutdown", "force_shutdown", "clear_state"})
 
 

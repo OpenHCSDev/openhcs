@@ -21,7 +21,7 @@ from openhcs.core.callable.function_reference import (
 from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 
 PROJECT_ROOT = Path(__file__).parents[2]
-CALLABLE_CONTRACT_PATH = PROJECT_ROOT / "openhcs" / "core" / "callable_contract.py"
+CALLABLE_CONTRACT_PATH = PROJECT_ROOT / "openhcs" / "core" / "callable" / "callable_contract.py"
 
 
 def _adapter_spec(

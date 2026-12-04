@@ -70,7 +70,11 @@ class OpenHCSNativeExtension(Extension, ABC):
             language="c++",
             define_macros=[("Py_LIMITED_API", "0x030B0000")],
             py_limited_api=True,
-            extra_compile_args=["/O2"] if os.name == "nt" else ["-O3"],
+            extra_compile_args=(
+                ["/O2", "/fp:precise"]
+                if os.name == "nt"
+                else ["-O3", "-ffp-contract=off"]
+            ),
         )
 
     def prepare_build_sources(self, build_root: Path) -> None:

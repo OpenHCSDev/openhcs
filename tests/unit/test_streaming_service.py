@@ -284,7 +284,7 @@ def test_stream_images_uses_resolved_config_backend_not_viewer_name(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        "openhcs.core.viewer_streaming_service.spawn_thread_with_context",
+        "openhcs.core.io.viewer_streaming_service.spawn_thread_with_context",
         lambda worker, name: worker(),
     )
     filemanager = FakeFileManager()
@@ -785,7 +785,7 @@ def test_stream_rois_supplies_per_path_component_metadata_from_artifact_name(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        "openhcs.core.viewer_streaming_service.spawn_thread_with_context",
+        "openhcs.core.io.viewer_streaming_service.spawn_thread_with_context",
         lambda worker, name: worker(),
     )
     monkeypatch.setattr(

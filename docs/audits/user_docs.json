@@ -27,7 +27,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/progress/types.py",
@@ -96,7 +96,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Declares the compiler-visible callable metadata and contract terms defined by the glossary.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/callable/processing_contracts.py",
@@ -156,7 +156,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -176,7 +176,7 @@
       {
         "path": "tests/unit/test_benchmark_control.py",
         "role": "Proves receipt validation and the inspect-only MCP projection.",
-        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
+        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -260,7 +260,7 @@
       {
         "path": "tests/unit/test_configuration_mirror_deletion.py",
         "role": "Proves configuration consumers use declaration-owned metadata without parallel field registries.",
-        "sha256": "72f8e898fba52f626f7e05b7d2bcefc38f0dfb8b558672884bde15c73d4a3668"
+        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
       }
     ],
     "findings": [
@@ -300,7 +300,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/artifact_store/runtime_stores.py",
@@ -503,7 +503,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/agent/services/function_catalog_service.py",
@@ -632,7 +632,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
@@ -854,7 +854,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/cli.py",
@@ -864,7 +864,7 @@
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed-package MCP demonstration used by the getting-started verification flow.",
-        "sha256": "137121acec0af35625ea21a68925fc4e7ad68a7c37ca39a9efa5c04e538f352a"
+        "sha256": "47571b702d20da08dda63c22d704a402d5686212195f1914c2efc71f7646d7fc"
       },
       {
         "path": "openhcs/desktop/installation.py",
@@ -924,7 +924,7 @@
       {
         "path": "tests/unit/desktop/test_desktop_deployment.py",
         "role": "Proves Windows launcher deferral is limited to a sharing violation against a valid live GUI launcher.",
-        "sha256": "90245dfb2f86c176420a012d85764f2e5708ad3e4c81e34b91d152d1990db3c2"
+        "sha256": "18e065efd081b0b4af537dd1792a075e6dfeff4b53289a8013c93e5ea8308fbd"
       },
       {
         "path": "tests/unit/desktop/test_desktop_update.py",
@@ -934,12 +934,12 @@
       {
         "path": "tests/unit/desktop/test_desktop_update_worker.py",
         "role": "Proves staged installation, verification, publication, rollback, and restart behaviour.",
-        "sha256": "32c330d198c8f56fde4a2c863db7573b226dd9a566d4a1fb46266041a033ed64"
+        "sha256": "00428b2ba3e229fa0c159367c646181de3fa7f138c5a02944dd2fd3bb27dd3a9"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
+        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
       },
       {
         "path": "tests/unit/test_installed_mcp_demo.py",
@@ -1140,7 +1140,7 @@
       {
         "path": "tests/unit/test_configuration_mirror_deletion.py",
         "role": "Proves configuration consumers use declaration-owned metadata without parallel field registries.",
-        "sha256": "72f8e898fba52f626f7e05b7d2bcefc38f0dfb8b558672884bde15c73d4a3668"
+        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
       },
       {
         "path": "openhcs/core/io/pipeline_document.py",
@@ -1224,7 +1224,7 @@
       {
         "path": "tests/unit/test_benchmark_control.py",
         "role": "Proves exact receipt, progress, artifact, path-policy, and MCP projection behavior.",
-        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
+        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -1327,7 +1327,7 @@
       {
         "path": "tests/unit/test_source_binding_workspace.py",
         "role": "Proves raw selector coordinates are retained as original metadata while the projected address uses semantic component identity.",
-        "sha256": "d5cb89fa277254ed2bfd881e9a199b3de0a70600441276592b193f07dbdc72a0"
+        "sha256": "bb508360fd970965da277e8a3f2f9689de8062d85f4ca35b0f1501354ac5f886"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -1456,7 +1456,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/cli.py",
@@ -1752,7 +1752,7 @@
       {
         "path": "tests/unit/agent/test_knowledge_base_service.py",
         "role": "Proves discovery and retrieval of maintained knowledge-base and example resources.",
-        "sha256": "3277d3086e030914efc64072456e92526dbbada2e6483cf4b8b46add63769927"
+        "sha256": "79d26a24e2819f41e1fce6411512c9c7b54b6cf021ca081b1205217de5f7540c"
       }
     ],
     "findings": [
@@ -1892,7 +1892,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Derives callable input, output, execution-framework, dimensional, artifact, and runtime requirements from declarations.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/execution/compiled_step_plan.py",
@@ -1927,7 +1927,7 @@
       {
         "path": "openhcs/core/steps/function_runtime.py",
         "role": "Scopes a callable body through its declared execution framework during worker invocation.",
-        "sha256": "aeee6ced8cec30efda26ce47a97fa85ae47cd1665efca1b7fd705563e0d45456"
+        "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
       },
       {
         "path": "openhcs/core/orchestrator/worker_execution.py",
@@ -2036,7 +2036,7 @@
       {
         "path": "pyproject.toml",
         "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "scripts/validate_wheel_deployment.py",
@@ -2046,7 +2046,7 @@
       {
         "path": "tests/unit/test_omero_instance_manager.py",
         "role": "Proves canonical compose resolution, pinned images, packaged table recovery, external lifecycle preservation, and fail-closed context entry.",
-        "sha256": "f8348e8e949c2b158cb781b6f5e1f7c51ac0b35071b3a2ce128ff3775285954b"
+        "sha256": "4adc29131d2c68c4105c736307f90a5f74b3f81ff28c18b4ea3bc6963f7b3f09"
       },
       {
         "path": "tests/unit/test_validate_wheel_deployment.py",
@@ -2098,7 +2098,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Declares the frozen compiled execution bundle consumed by workers after compilation.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "tests/unit/test_compiled_execution.py",
@@ -2140,7 +2140,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
+        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
@@ -2220,7 +2220,7 @@
       {
         "path": "tests/unit/test_ci_package_boundaries.py",
         "role": "Proves source-gate coverage fails closed, website validation uses local candidate owners, and cross-platform candidate and published GUI canaries retain their typed screenshot evidence.",
-        "sha256": "f20690c5547750033fdccb4ecbcccb98e8ecb35e05b68d618d7522b4e2eb077c"
+        "sha256": "82f3424803957e38a9b90c71d8d135ae83e13d09829cff42005de2953223dd7a"
       },
       {
         "path": "scripts/smoke_installed_desktop.py",
@@ -2326,7 +2326,7 @@
       {
         "path": "openhcs/napari.yaml",
         "role": "Declares the Napari plugin contribution and dock-widget entry point installed with OpenHCS.",
-        "sha256": "dc2923f9c8923acf5626d71f0102ac29cd949d2697e2475b093cc465f0b867c5"
+        "sha256": "8214da51382bc405b45931b147681d8a028ac7ec826c966c722f8947688cad88"
       },
       {
         "path": "tests/unit/test_napari_roi_manager_integration.py",
@@ -2384,7 +2384,7 @@
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "dd52073f1ba0161109272b928d0606a6c341ab309a2bb35c9f7b719ec1c2c4f6"
+        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -2410,7 +2410,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/cli.py",
@@ -2968,7 +2968,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       }
     ],
     "findings": [],
@@ -3332,7 +3332,7 @@
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Builds the installed MCP server, registers its tools and resources, and starts the selected transport.",
-        "sha256": "dd52073f1ba0161109272b928d0606a6c341ab309a2bb35c9f7b719ec1c2c4f6"
+        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
       },
       {
         "path": "openhcs/mcp/client_registration.py",
@@ -3362,7 +3362,7 @@
       {
         "path": "tests/unit/agent/test_mcp_server.py",
         "role": "Proves MCP server tool registration, request handling, and lifecycle behaviour.",
-        "sha256": "7a8e7a391507450be5c9e8b429679e1e9580337052f6caf7feaba6b4486bd7d4"
+        "sha256": "70ec2010a6268a4f268a26696a59d1f3ce6e65fcb556692a50d17441b8c62dce"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -3402,7 +3402,7 @@
       {
         "path": "tests/unit/test_benchmark_control.py",
         "role": "Proves full-surface capability binding, enum projection, path policy, progress, artifacts, and lightweight imports.",
-        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
+        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [

@@ -61,14 +61,14 @@ def test_openhcs_config_handoff_controls_polystore_chunking() -> None:
     well_config = ZarrConfig(chunk_strategy=ZarrChunkStrategy.WELL)
     file_config = ZarrConfig(chunk_strategy=ZarrChunkStrategy.FILE)
 
-    assert ZarrStorageBackend(well_config)._calculate_chunks((2, 3, 4, 10, 20)) == (
+    assert ZarrStorageBackend(well_config).config.chunk_strategy.layout.chunks((2, 3, 4, 10, 20)) == (
         2,
         3,
         4,
         10,
         20,
     )
-    assert ZarrStorageBackend(file_config)._calculate_chunks((2, 3, 4, 10, 20)) == (
+    assert ZarrStorageBackend(file_config).config.chunk_strategy.layout.chunks((2, 3, 4, 10, 20)) == (
         1,
         1,
         1,

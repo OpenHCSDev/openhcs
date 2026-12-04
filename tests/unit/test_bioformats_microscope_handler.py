@@ -293,14 +293,20 @@ def test_openhcs_output_subdirectory_initializes_from_metadata_root(
         ),
         encoding="utf-8",
     )
+    from polystore.exceptions import MetadataNotFoundError
+
     filemanager = bioformats_filemanager()
 
-    handler = DatasetSourceChoice.named("auto").open(results, filemanager=filemanager)
-    input_dir = handler.initialize_workspace(results, filemanager)
+    handler = DatasetSourceChoice.named("auto").open(images, filemanager=filemanager)
+    input_dir = handler.initialize_workspace(images, filemanager)
 
     assert isinstance(handler, OpenHCSDatasetSource)
-    assert handler.dataset_root == plate
+    assert handler.dataset_root == images
     assert input_dir == images
+    assert handler.metadata_handler.source_workspace_root(images) == plate
+
+    with pytest.raises(MetadataNotFoundError):
+        handler.initialize_workspace(results, filemanager)
 
 
 def test_create_microscope_handler_supports_explicit_bioformats(tmp_path: Path) -> None:

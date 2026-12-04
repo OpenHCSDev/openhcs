@@ -155,7 +155,7 @@ def test_cache_batch_deduplicates_modules_before_discovery(
         staticmethod(discover),
     )
     monkeypatch.setattr(
-        "openhcs.core.processing_preparation.multiprocessing.get_all_start_methods",
+        "openhcs.core.callable.processing_preparation.multiprocessing.get_all_start_methods",
         lambda: ["fork"],
     )
     PreparationCacheBatch.from_callables((process, process)).populate_child_caches(

@@ -5,7 +5,7 @@ categories: ["IO"]
 contributions:
   commands:
     - id: openhcs.get_swc_reader
-      python_name: openhcs.runtime.napari_swc_reader:napari_get_swc_reader
+      python_name: openhcs.runtime.napari.napari_swc_reader:napari_get_swc_reader
       title: Open SWC morphology with OpenHCS
     - id: openhcs.make_roi_manager_widget
       python_name: openhcs.napari_roi_manager:QRoiManager

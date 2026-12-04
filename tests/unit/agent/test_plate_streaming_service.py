@@ -496,6 +496,7 @@ def test_plate_streaming_service_preserves_inventory_source_refs_for_each_plane(
 
 
 def test_inventory_source_projection_loads_exact_ome_stack_planes(tmp_path):
+    pytest.importorskip("scyjava", reason="requires bioformats extra for OME-TIFF decoding")
     plate = tmp_path / "plate"
     plate.mkdir()
     pixels = np.stack(

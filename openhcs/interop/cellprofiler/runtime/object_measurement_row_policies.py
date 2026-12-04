@@ -45,6 +45,7 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
     ObjectMeasurementRowCompletionSchema,
     ObjectMeasurementRowIdentityProjectionResult,
     ObjectMeasurementRowOrdinalProjectionState,
+    ObjectMeasurementRowPolicyContract,
 )
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerModuleAuthority,
@@ -100,6 +101,7 @@ class SourcePairObjectMeasurementInvocation(ObjectMeasurementInvocation):
 
 class CellProfilerObjectMeasurementRowPolicy(
     CellProfilerModuleAuthority,
+    ObjectMeasurementRowPolicyContract,
     ABC,
 ):
     """Nominal export-row policy for object-scoped measurement modules."""

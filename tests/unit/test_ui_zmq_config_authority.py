@@ -61,7 +61,7 @@ def test_runtime_gateway_passes_the_exact_zmq_config(monkeypatch) -> None:
             captured.append(kwargs)
 
     monkeypatch.setattr(
-        "openhcs.runtime.zmq_execution_client.ZMQExecutionClient",
+        "openhcs.runtime.zmq.zmq_execution_client.ZMQExecutionClient",
         FakeClient,
     )
     config = OpenHCSZMQConfig(default_port=8123)

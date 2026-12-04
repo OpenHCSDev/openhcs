@@ -18,6 +18,7 @@ from typing import Annotated, Any, ClassVar, TypeAlias, TypeVar, cast
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.processing_preparation import PersistentNumbaKernelPreparation
@@ -461,18 +462,6 @@ class CentrosomeNumpyBackend:
 
     memory_type: ClassVar[MemoryType] = MemoryType.NUMPY
     backend_provider: ClassVar[type[BackendProvider]] = CentrosomeBackendProvider
-
-
-class MethodKeyedStrategy:
-    """Strategy families keyed by a ``method`` enum member.
-
-    Restates ``__enum_member_attr__`` once; each strategy base inherits
-    it instead of redeclaring it (P39 Missing Mixin, Proposition 4.2).
-    """
-
-    __enum_member_attr__: ClassVar[str] = "method"
-    method: ClassVar[Any] = None
-    method_label: ClassVar[str | None] = None
 
 
 __all__ = [

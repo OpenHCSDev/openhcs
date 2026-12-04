@@ -62,7 +62,6 @@ from openhcs.core.payload.aligned_image_payload import (
 from openhcs.core.payload.runtime_image_values import owned_runtime_value, RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_output_matching import split_runtime_output
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.config.pipeline_config import runtime_config_parameter
 from openhcs.core.pipeline.annotation_checks import special_input_parameter_accepts_sequence
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 
@@ -1019,6 +1018,8 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
     @property
     def config_bound_parameters(self) -> tuple[inspect.Parameter, ...]:
         """PipelineConfig-owned parameters declared by the callable signature."""
+
+        from openhcs.core.config.pipeline_config import runtime_config_parameter
 
         signature = self.canonical_signature
         return tuple(

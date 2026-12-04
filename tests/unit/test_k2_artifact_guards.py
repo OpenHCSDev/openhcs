@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "openhcs" / "core" / "artifacts"
 PACKAGE_MODULES = sorted(path for path in PACKAGE.glob("*.py") if path.name != "__init__.py")
 SEARCHED_TREES = ("openhcs", "tests", "benchmark", "scripts", "docs", "paper")
-SKIPPED_PARTS = {"results", "validation", "refactor", "archive", "__pycache__"}
+SKIPPED_PARTS = {"results", "validation", "refactor", "archive", "supplementary", "__pycache__"}
 
 # Owned payload types a kind must never switch on: the payload answers instead.
 OWNED_PAYLOAD_TYPES = frozenset(

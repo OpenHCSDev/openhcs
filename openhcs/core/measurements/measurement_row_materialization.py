@@ -2327,6 +2327,13 @@ class DataclassMeasurementColumnarRows(ColumnarRows):
                 field_name: values[row_index] for field_name, values in columns.items()
             }
 
+    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
+        if context.axis.one_plane_per_runtime_slice:
+            return MeasurementRowsAxisProjection.from_rows(
+                self
+            ).project_runtime_slice_index(context.require_plane_index())
+        return self
+
 
 @dataclass(slots=True)
 class QualifiedMeasurementColumnarRows(MeasurementColumnarRowsView):
@@ -2365,6 +2372,13 @@ class QualifiedMeasurementColumnarRows(MeasurementColumnarRowsView):
             yield {
                 field_name: values[row_index] for field_name, values in columns.items()
             }
+
+    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
+        if context.axis.one_plane_per_runtime_slice:
+            return MeasurementRowsAxisProjection.from_rows(
+                self
+            ).project_runtime_slice_index(context.require_plane_index())
+        return self
 
 
 def measurement_rows_with_source_provenance(

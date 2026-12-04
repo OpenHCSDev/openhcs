@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
-from typing import NoReturn, Protocol
+from typing import NoReturn
 
 import numpy as np
 import pandas as pd
@@ -20,8 +20,8 @@ from openhcs.utils.numba_runtime import NUMBA_RUNTIME
 SkeletonSpacing = float | Sequence[float]
 
 
-class SkeletonGraphLike(Protocol):
-    """Minimal protocol satisfied by ``skan.Skeleton``."""
+class SkeletonGraphLike(ABC):
+    """Minimal nominal contract satisfied by ``skan.Skeleton``."""
 
     n_paths: int
 

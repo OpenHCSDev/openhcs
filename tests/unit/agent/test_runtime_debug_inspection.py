@@ -149,7 +149,7 @@ def test_zmq_runtime_gateway_reuses_typed_client_inspection(monkeypatch):
             return view_model
 
     monkeypatch.setattr(
-        "openhcs.runtime.zmq_execution_client.ZMQExecutionClient",
+        "openhcs.runtime.zmq.zmq_execution_client.ZMQExecutionClient",
         _Client,
     )
     gateway = ZMQRuntimeServerGateway()

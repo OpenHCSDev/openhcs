@@ -627,7 +627,7 @@ def test_split_owner_modules_have_unique_nominal_definitions() -> None:
         for node in _parse_source(declaration_path).body
         if isinstance(node, ast.ClassDef)
     )
-    assert declaration_classes == ("CellProfilerModule",)
+    assert declaration_classes == ("CellProfilerModule", "ValidatedHighConfidenceModule")
     assert not violations, "\n" + "\n".join(violations)
 
 
@@ -776,11 +776,11 @@ def test_artifact_spec_refs_are_derived_only_by_nominal_owners() -> None:
 def test_runtime_adapter_state_has_one_nominal_owner() -> None:
     """Prevent runtime request, source context, and adapter fields from being cloned."""
 
-    runtime_adapters = _parse_source(PROJECT_ROOT / "openhcs/core/runtime_adapters.py")
+    runtime_adapters = _parse_source(PROJECT_ROOT / "openhcs/core/callable/runtime_adapters.py")
     adapter_module = _parse_source(
         PROJECT_ROOT / "openhcs/interop/cellprofiler/runtime/adapter.py"
     )
-    source_bindings = _parse_source(PROJECT_ROOT / "openhcs/core/source_bindings.py")
+    source_bindings = _parse_source(PROJECT_ROOT / "openhcs/core/source/source_bindings.py")
     function_runtime = _parse_source(
         PROJECT_ROOT / "openhcs/core/steps/function_runtime.py"
     )
@@ -1015,7 +1015,7 @@ def test_step_context_callers_do_not_pass_parallel_artifact_state() -> None:
 
 
 def test_source_component_tuple_state_is_not_mirrored() -> None:
-    source_bindings_path = PROJECT_ROOT / "openhcs/core/source_bindings.py"
+    source_bindings_path = PROJECT_ROOT / "openhcs/core/source/source_bindings.py"
     source_tree = _parse_source(source_bindings_path)
     source_component_fields = frozenset(
         statement.target.id
@@ -1030,7 +1030,7 @@ def test_source_component_tuple_state_is_not_mirrored() -> None:
 
     allowed_paths = {
         source_bindings_path,
-        PROJECT_ROOT / "openhcs/core/config.py",
+        PROJECT_ROOT / "openhcs/core/config/pipeline_config.py",
     }
     violations = tuple(
         _format_violation(

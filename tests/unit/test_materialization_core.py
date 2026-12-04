@@ -521,8 +521,8 @@ def test_materialization_spec_candidate_paths_follow_registered_writers() -> Non
 @pytest.mark.unit
 def test_materialization_spec_declares_filename_identity() -> None:
     assert MaterializationSpec(TiffStackOptions()).uses_source_identity_filename()
-    assert not MaterializationSpec(TiffStackOptions(
-        TiffStackOptions(filename_identity=NameByArtifactName))
+    assert not MaterializationSpec(
+        TiffStackOptions(filename_identity=NameByArtifactName)
     ).uses_source_identity_filename()
 
 

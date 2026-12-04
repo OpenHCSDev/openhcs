@@ -504,7 +504,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and CompiledRuntimeEnvironmentPlan authority with context-derived axis identities.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/context/processing_context.py",
@@ -534,7 +534,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Callable-declared input, output, and execution framework roles consumed by compilation.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/callable/function_patterns.py",
@@ -771,7 +771,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Callable ABI including input/output/execution memory roles, runtime-owned parameter projection, and artifact contracts.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/callable/processing_contracts.py",
@@ -842,7 +842,7 @@
       {
         "path": "openhcs/core/debug/debug_runtime.py",
         "role": "Nominal DebugCommandType, DebugBoundary, DebugCursor, DebugSession, DebugSnapshot, warm-replay reuse, and paused-worker controller declarations.",
-        "sha256": "8e78afb87325cb488238283225403ee7695c4843c1769e27073682a0e9c57e2f"
+        "sha256": "02cc2f485d882c411b8359b9a935edbe54fcc19613fcc584898fa49b06096477"
       },
       {
         "path": "openhcs/core/debug/debug_session_projection.py",
@@ -1028,7 +1028,7 @@
       {
         "path": "openhcs/core/payload/runtime_image_values.py",
         "role": "Owns semantic image payload metadata, serialized projection, geometry use, masks, source provenance, and context projection.",
-        "sha256": "2386b9d8170c711ec65c38b3905dfc3204aa48200fc81e5453d151ac7fe71441"
+        "sha256": "da307baea554d3fd96b6cdf3a3fbee6d4abaa07fe25218c8071e24efc1828f9c"
       },
       {
         "path": "openhcs/core/artifacts/kinds.py",
@@ -1038,7 +1038,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "CallableContract.resolve_returned_plan_values() matching returned outputs to compiled plans.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "external/arraybridge/src/arraybridge/array_geometry.py",
@@ -1048,7 +1048,7 @@
       {
         "path": "openhcs/core/steps/function_runtime.py",
         "role": "Runtime callable invocation and output-saving integration.",
-        "sha256": "aeee6ced8cec30efda26ce47a97fa85ae47cd1665efca1b7fd705563e0d45456"
+        "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
       },
       {
         "path": "tests/unit/test_function_artifact_outputs.py",
@@ -1058,7 +1058,7 @@
       {
         "path": "tests/unit/test_runtime_slice_projection.py",
         "role": "Proves declared image slices are projected without implicit device-to-host conversion.",
-        "sha256": "cbc05076c6c40bc507082075aa89621e074ad8db9ed4f58ede8b83b38abef045"
+        "sha256": "920e31fd60f25e37b2727a440caeb26c82facfb9f88d2827b66439609adcc9c2"
       }
     ],
     "findings": [
@@ -1284,7 +1284,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Callable ABI including input/output/execution memory roles, runtime-owned parameter projection, and artifact contracts.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/pipeline/artifact_planning.py",
@@ -1364,7 +1364,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       }
     ],
     "findings": [
@@ -1517,7 +1517,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and runtime-environment authority; execution-wide worker facts remain separate from per-step framework devices.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       }
     ],
     "findings": [
@@ -1551,7 +1551,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and runtime-environment authority; execution-wide worker facts remain separate from per-step framework devices.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/artifact_store/runtime_stores.py",
@@ -1561,7 +1561,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -1612,7 +1612,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -1828,7 +1828,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and runtime-environment authority; execution-wide worker facts remain separate from per-step framework devices.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "external/zmqruntime/src/zmqruntime/messages.py",
@@ -2138,7 +2138,7 @@
       {
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed workflow rehearsal with the documented deterministic fixture parameters.",
-        "sha256": "137121acec0af35625ea21a68925fc4e7ad68a7c37ca39a9efa5c04e538f352a"
+        "sha256": "47571b702d20da08dda63c22d704a402d5686212195f1914c2efc71f7646d7fc"
       },
       {
         "path": "tests/unit/test_synthetic_generator_randomness.py",
@@ -2190,7 +2190,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Callable ABI including input/output/execution memory roles, runtime-owned parameter projection, canonical/trailing return partitioning, and artifact contracts.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/callable/processing_contracts.py",
@@ -2330,7 +2330,7 @@
       {
         "path": "openhcs/core/pipeline/path_planner.py",
         "role": "Compiled source satisfaction, artifact edge, path, grouping, and plan decisions.",
-        "sha256": "1bf72609be71d105f82392ba618c2d9750b1cfcb109020e16e47cebf079a5e09"
+        "sha256": "b206ecea713caa4f61ba81b315c00d6a641b4ec1bbf7d118e7bade80c5566330"
       },
       {
         "path": "tests/unit/test_compilation_session.py",
@@ -2445,7 +2445,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2475,7 +2475,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "OpenHCS callable declaration projection for input, output, and execution frameworks.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/execution/compiled_step_plan.py",
@@ -2500,7 +2500,7 @@
       {
         "path": "tests/unit/test_benchmark_control.py",
         "role": "Proves registered CLI derivation and declaration-derived receipt construction.",
-        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
+        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -2526,7 +2526,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "tests/pytest_integration_options.py",
@@ -2562,12 +2562,12 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and runtime-environment authority; execution-wide worker facts remain separate from per-step framework devices.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "docs/source/development/index.rst",
@@ -2699,12 +2699,12 @@
       {
         "path": "tests/unit/agent/test_mcp_server.py",
         "role": "Regression proof for selected-surface preflight, stale-row rejection, idempotent initialization, and every declared or malformed bridge-receipt continuation outcome.",
-        "sha256": "7a8e7a391507450be5c9e8b429679e1e9580337052f6caf7feaba6b4486bd7d4"
+        "sha256": "70ec2010a6268a4f268a26696a59d1f3ce6e65fcb556692a50d17441b8c62dce"
       },
       {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Installed stdio bootstrap, surface selection, and stale-process boundary.",
-        "sha256": "dd52073f1ba0161109272b928d0606a6c341ab309a2bb35c9f7b719ec1c2c4f6"
+        "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
       },
       {
         "path": "openhcs/mcp/stdio.py",
@@ -2824,7 +2824,7 @@
       {
         "path": "tests/unit/agent/test_knowledge_base_service.py",
         "role": "Regression proof for canonical document IDs, search, bounded reads, and section selection.",
-        "sha256": "3277d3086e030914efc64072456e92526dbbada2e6483cf4b8b46add63769927"
+        "sha256": "79d26a24e2819f41e1fce6411512c9c7b54b6cf021ca081b1205217de5f7540c"
       },
       {
         "path": "tests/unit/agent/test_official30_knowledge_examples.py",
@@ -2915,7 +2915,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
+        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -3005,7 +3005,7 @@
       {
         "path": "tests/unit/test_ci_package_boundaries.py",
         "role": "Proves publication consumes central release requirements and that candidate and published GUI matrices retain their typed screenshot evidence.",
-        "sha256": "f20690c5547750033fdccb4ecbcccb98e8ecb35e05b68d618d7522b4e2eb077c"
+        "sha256": "82f3424803957e38a9b90c71d8d135ae83e13d09829cff42005de2953223dd7a"
       }
     ],
     "findings": [
@@ -3074,7 +3074,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "67cd20c5b286f177d4ccb8e9189f4d7fc585f8e5654a6ac1abce79921c67c81c"
+        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
       }
     ],
     "findings": [],
@@ -3096,7 +3096,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
@@ -3139,7 +3139,7 @@
       {
         "path": "openhcs/core/debug/debug_runtime.py",
         "role": "Nominal debug command, boundary, snapshot, replay, and paused-worker declarations.",
-        "sha256": "8e78afb87325cb488238283225403ee7695c4843c1769e27073682a0e9c57e2f"
+        "sha256": "02cc2f485d882c411b8359b9a935edbe54fcc19613fcc584898fa49b06096477"
       },
       {
         "path": "openhcs/core/debug/debug_session_projection.py",
@@ -3205,7 +3205,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Compiler-visible projection of all declared callable memory roles.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/util/framework_device_resolver.py",
@@ -3215,7 +3215,7 @@
       {
         "path": "openhcs/core/steps/function_runtime.py",
         "role": "Runtime conversion and invocation inside the compiled execution-framework device scope.",
-        "sha256": "aeee6ced8cec30efda26ce47a97fa85ae47cd1665efca1b7fd705563e0d45456"
+        "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
       },
       {
         "path": "tests/unit/test_framework_device_resolver.py",
@@ -3251,12 +3251,12 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "setup.py",
         "role": "Build hooks projecting MCP knowledge assets and native extensions while keeping dependency metadata in pyproject.toml.",
-        "sha256": "3968cd5177b4fac3e008390d2f7de4a95824d65f18da273b185207c444bc2e89"
+        "sha256": "7e5ce9cd6e62444ec5ae2eb19d71dd1734dec6eaf5c56c8553419405a2f42316"
       }
     ],
     "findings": [
@@ -3304,7 +3304,7 @@
       {
         "path": "tests/unit/test_configuration_mirror_deletion.py",
         "role": "Deletion gate proving obsolete parallel configuration and browser modules remain absent.",
-        "sha256": "72f8e898fba52f626f7e05b7d2bcefc38f0dfb8b558672884bde15c73d4a3668"
+        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
       }
     ],
     "findings": [
@@ -3333,7 +3333,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "CompiledExecutionBundle and runtime-environment authority; execution-wide worker facts remain separate from per-step framework devices.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/artifact_store/runtime_stores.py",
@@ -3348,12 +3348,12 @@
       {
         "path": "openhcs/core/payload/runtime_plane_projection.py",
         "role": "RuntimeSliceProjectableValue hierarchy and RuntimePlaneAxis declarations.",
-        "sha256": "6fd0fb5a2c902e6724078293715df506006159267334200ed32344be49e24bf5"
+        "sha256": "1ea0854af9a14376d5bbfa6370afac0e1cc0efa78c350bd06f5a4e82cf650e7b"
       },
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Callable ABI and input/output/execution framework declaration authority.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/execution/compiled_step_plan.py",
@@ -3397,7 +3397,7 @@
       {
         "path": "openhcs/core/payload/runtime_plane_projection.py",
         "role": "RuntimeSliceProjectableValue hierarchy and RuntimePlaneAxis declarations.",
-        "sha256": "6fd0fb5a2c902e6724078293715df506006159267334200ed32344be49e24bf5"
+        "sha256": "1ea0854af9a14376d5bbfa6370afac0e1cc0efa78c350bd06f5a4e82cf650e7b"
       },
       {
         "path": "openhcs/core/payload/runtime_slice_projection.py",
@@ -3450,7 +3450,7 @@
       {
         "path": "openhcs/core/pipeline/path_planner.py",
         "role": "Compiled source satisfaction, artifact edge, path, grouping, and plan decisions.",
-        "sha256": "1bf72609be71d105f82392ba618c2d9750b1cfcb109020e16e47cebf079a5e09"
+        "sha256": "b206ecea713caa4f61ba81b315c00d6a641b4ec1bbf7d118e7bade80c5566330"
       },
       {
         "path": "external/PolyStore/src/polystore/filemanager.py",

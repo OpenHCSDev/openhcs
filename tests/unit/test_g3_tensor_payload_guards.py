@@ -48,15 +48,15 @@ DELETED_METADATA_MEMBERS = {
     "non_channel_axes",
 }
 OWNED_MODULES = (
-    "core/runtime_image_values.py",
-    "core/aligned_image_payload.py",
-    "core/projected_image_output.py",
-    "core/image_shapes.py",
-    "core/runtime_plane_projection.py",
-    "core/runtime_slice_projection.py",
-    "core/runtime_array_values.py",
-    "core/source_spatial_domain.py",
-    "core/payload_axes.py",
+    "core/payload/runtime_image_values.py",
+    "core/payload/aligned_image_payload.py",
+    "core/payload/projected_image_output.py",
+    "core/payload/image_shapes.py",
+    "core/payload/runtime_plane_projection.py",
+    "core/payload/runtime_slice_projection.py",
+    "core/payload/runtime_array_values.py",
+    "core/source/source_spatial_domain.py",
+    "core/payload/payload_axes.py",
     "core/artifacts/kinds.py",
     "core/artifacts/plans.py",
     "core/steps/function_runtime.py",
@@ -159,7 +159,7 @@ def test_location_and_sparse_label_names_derive_from_the_spatial_domain() -> Non
     assert tuple(
         field.name for field in SparseIJVLabelRows.YX_LABEL_FIELDS[:-1]
     ) == SourceSpatialDomain.axis_names
-    for relative in ("core/runtime_measurements.py", "core/runtime_sparse_labels.py"):
+    for relative in ("core/measurements/runtime_measurements.py", "core/object_labels/runtime_sparse_labels.py"):
         tree = ast.parse((PRODUCT / relative).read_text(encoding="utf-8"))
         spelled = {
             node.value

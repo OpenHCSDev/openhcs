@@ -95,6 +95,7 @@ def main() -> int:
     # Child Python processes must retain the same package boundary even when
     # their working directory is the source checkout.
     os.environ["PYTHONSAFEPATH"] = "1"
+    os.environ.setdefault("OPENHCS_REPOSITORY_ROOT", str(repo_root))
     pytest_arguments = args.pytest_arguments
     if pytest_arguments[:1] == ["--"]:
         pytest_arguments = pytest_arguments[1:]

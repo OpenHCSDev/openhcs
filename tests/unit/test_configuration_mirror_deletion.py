@@ -63,7 +63,7 @@ def test_configuration_mirror_modules_remain_deleted() -> None:
 
 
 def test_false_viewer_options_remain_absent_from_config_declarations() -> None:
-    config_path = PROJECT_ROOT / "openhcs/core/config.py"
+    config_path = PROJECT_ROOT / "openhcs/core/config/pipeline_config.py"
     tree = ast.parse(config_path.read_text(), filename=str(config_path))
     forbidden_fields = {
         "batch_size",
@@ -416,5 +416,5 @@ def test_viewer_identity_is_owned_by_the_streaming_declaration_type() -> None:
             ):
                 stale_imports.append(f"{path.relative_to(PROJECT_ROOT)}:{node.lineno}")
 
-    assert definitions == ["openhcs/core/streaming_config_declarations.py"]
+    assert definitions == ["openhcs/core/config/streaming_config_declarations.py"]
     assert stale_imports == []

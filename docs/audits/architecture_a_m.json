@@ -84,7 +84,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Projects declaration-owned callable metadata, including memory contracts and artifact relations, at the nominal boundary.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/dataset_sources/source.py",
@@ -99,7 +99,7 @@
       {
         "path": "openhcs/core/payload/runtime_plane_projection.py",
         "role": "Defines the auto-registering RuntimePlaneAxis family owning plane-index resolution, axis cardinality, post-projection axis semantics, and provenance composition.",
-        "sha256": "6fd0fb5a2c902e6724078293715df506006159267334200ed32344be49e24bf5"
+        "sha256": "1ea0854af9a14376d5bbfa6370afac0e1cc0efa78c350bd06f5a4e82cf650e7b"
       },
       {
         "path": "openhcs/agent/capabilities.py",
@@ -109,7 +109,7 @@
       {
         "path": "tests/unit/test_cellprofiler_static_deletion_gates.py",
         "role": "Guards deletion of superseded CellProfiler mirrors and compatibility surfaces.",
-        "sha256": "74b5555372868a6db85eb71790796b8899a04f363f250ff54efb6d748cc967f7"
+        "sha256": "0ea1092aef8ac5977ec19b3e49cea78f016d2c30d57c803f0d80c4fa021c32ed"
       },
       {
         "path": "tests/unit/test_cellprofiler_pipeline_import.py",
@@ -217,7 +217,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Defines callable artifact input and output ABI ownership and relation validation.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/callable/function_patterns.py",
@@ -227,7 +227,7 @@
       {
         "path": "openhcs/core/pipeline/path_planner.py",
         "role": "Implements artifact satisfaction and exact compiled path planning.",
-        "sha256": "1bf72609be71d105f82392ba618c2d9750b1cfcb109020e16e47cebf079a5e09"
+        "sha256": "b206ecea713caa4f61ba81b315c00d6a641b4ec1bbf7d118e7bade80c5566330"
       },
       {
         "path": "openhcs/constants/input_source.py",
@@ -575,7 +575,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Assembles and validates worker-safe CompiledExecutionBundle instances without a process-global GPU registry.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       }
     ],
     "findings": [
@@ -783,7 +783,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Defines the worker-safe CompiledExecutionBundle and its context-derived axis projection.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/context/processing_context.py",
@@ -1116,7 +1116,7 @@
       {
         "path": "pyproject.toml",
         "role": "Pins the nine first-party package constraints and documents their installed integration surface.",
-        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
+        "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
       },
       {
         "path": "openhcs/omero/README.md",
@@ -1433,7 +1433,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Adds OpenHCS processing, runtime, artifact, scope, and ArrayBridge memory semantics to analysed callables.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "tests/unit/test_callable_contract.py",
@@ -1505,7 +1505,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Projects declaration-owned input, output, and execution memory into immutable callable contracts.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/util/framework_device_resolver.py",
@@ -1628,7 +1628,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Defines the worker-safe runtime bundle boundary without a process-global GPU registry.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       }
     ],
     "findings": [],
@@ -1845,7 +1845,7 @@
       {
         "path": "tests/unit/desktop/test_desktop_deployment.py",
         "role": "Proves live-launcher sharing violations defer only the cache projection and all unsafe failures remain fatal.",
-        "sha256": "90245dfb2f86c176420a012d85764f2e5708ad3e4c81e34b91d152d1990db3c2"
+        "sha256": "18e065efd081b0b4af537dd1792a075e6dfeff4b53289a8013c93e5ea8308fbd"
       },
       {
         "path": "openhcs/desktop/installation.py",
@@ -1870,7 +1870,7 @@
       {
         "path": "tests/unit/agent/test_mcp_server.py",
         "role": "Proves MCP registration, declaration-derived development-client surface preflight, and rejection of undeclared native capture.",
-        "sha256": "7a8e7a391507450be5c9e8b429679e1e9580337052f6caf7feaba6b4486bd7d4"
+        "sha256": "70ec2010a6268a4f268a26696a59d1f3ce6e65fcb556692a50d17441b8c62dce"
       },
       {
         "path": "openhcs/demo/synthetic_data.py",
@@ -1945,7 +1945,7 @@
       {
         "path": "tests/unit/test_benchmark_control.py",
         "role": "Proves receipt lifecycle, path policy, typed MCP projection, artifact discovery, and lightweight capability imports.",
-        "sha256": "32d93cf9888c3eea431119fdba5337329be939e74721e1b1206cd7cd6803458a"
+        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [
@@ -2096,7 +2096,7 @@
       {
         "path": "openhcs/core/callable/callable_contract.py",
         "role": "Projects ArrayBridge metadata into immutable callable input, output, and execution memory contracts.",
-        "sha256": "eba1c8034b8941f082893a006fe9c703d7773a5c04003ed38b0257488875c4cf"
+        "sha256": "a6502741eaf3dc742dc32b5a25e64828c4b0f0da6100245a67afd6344fccd1a5"
       },
       {
         "path": "openhcs/core/execution/compiled_step_plan.py",
@@ -2160,12 +2160,12 @@
       {
         "path": "tests/unit/test_dataset_source_guards.py",
         "role": "Guards kernel isolation from domain/microscope packages and enforces absence of deleted legacy MicroscopeHandler/Microscope names.",
-        "sha256": "adfeac23f6196a0c5393dc15b71df04fda0ec34e5ae23bfdaa22e0a165f68170"
+        "sha256": "233ebe9a525738de623717863d28b2a5d8fa6b6dda4f555cb0b090e3cad2b166"
       },
       {
         "path": "tests/unit/test_bioformats_microscope_handler.py",
         "role": "Verifies BioFormats handler metadata behaviour and virtual-workspace metadata persistence.",
-        "sha256": "9f25af8a374d5be014b9f39939e87e27ce20e8b03b4922d68a77073a34744cea"
+        "sha256": "0508c1afef1eab12ceb64d3b63d4cce0a915e7601e8e6c6042c1573f1be67c86"
       },
       {
         "path": "tests/unit/agent/test_plate_inspection_service.py",
@@ -2204,7 +2204,7 @@
       {
         "path": "openhcs/core/execution/compiled_execution.py",
         "role": "Assembles and validates the one worker-safe CompiledExecutionBundle without a process-global GPU registry.",
-        "sha256": "050d2c166df3884de297f36bc0471c8ae11bc07599c210cdb6bff92a47fda843"
+        "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
         "path": "openhcs/core/orchestrator/worker_execution.py",

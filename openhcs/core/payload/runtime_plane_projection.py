@@ -537,8 +537,19 @@ class StackPlaneSelection(RuntimePlaneProjection):
         return self.plane_index
 
 
+class DebugValueFactProvider(ABC):
+    """Nominal contract for runtime values that project debug inspection facts."""
+
+    @abstractmethod
+    def debug_value_facts(
+        self,
+        plane_projector: RuntimePlaneAxisProjector | None,
+    ) -> tuple[list[str], RuntimePlaneAxisValueProjection | None]:
+        """Return summary facts and optional plane projection for debug inspection."""
+
+
 @dataclass(frozen=True, slots=True)
-class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, ABC):
+class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider, ABC):
     """Projection of values that explicitly carry a declared runtime plane axis.
 
     ``WholeAxisProjection`` keeps every plane of the axis;

@@ -12,7 +12,7 @@ from openhcs.core.dataset_sources.plane_stores import (
     SourcePlaneStoreAdapter,
 )
 
-REPO_ROOT = Path(openhcs.__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Domain modules: microscopy handlers, presets and demos, and the MetaXpress
 # result consolidation and experimental-analysis modules. P moves them under
@@ -146,15 +146,15 @@ SOURCE_KERNEL_MODULES = (
     *(
         REPO_ROOT / f"openhcs/core/{name}.py"
         for name in (
-            "source_metadata",
-            "source_projection",
-            "source_image_provenance",
-            "source_workspace_projection",
-            "virtual_workspace_metadata",
-            "plate_image_inventory",
-            "plate_file_inventory",
-            "post_execute",
-            "config_sections",
+            "source/source_metadata",
+            "source/source_projection",
+            "source/source_image_provenance",
+            "source/source_workspace_projection",
+            "io/virtual_workspace_metadata",
+            "plate/plate_image_inventory",
+            "plate/plate_file_inventory",
+            "util/post_execute",
+            "config/config_sections",
         )
     ),
     REPO_ROOT / "openhcs/core/pipeline/path_planner.py",

@@ -27,9 +27,9 @@ from openhcs.core.axes.axis_declarations import Axis
 from openhcs.domains.microscopy.axes import Microscopy
 
 _OWNED_PROJECTION_MODULES = (
-    Path("openhcs/core/source_projection.py"),
-    Path("openhcs/core/source_binding_workspace.py"),
-    Path("openhcs/core/source_workspace_projection.py"),
+    Path("openhcs/core/source/source_projection.py"),
+    Path("openhcs/core/source/source_binding_workspace.py"),
+    Path("openhcs/core/source/source_workspace_projection.py"),
 )
 
 

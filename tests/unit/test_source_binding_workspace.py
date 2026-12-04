@@ -157,12 +157,14 @@ def test_prepared_workspace_admits_declared_source_universe_without_rewriting_pr
         dataset_root=workspace, metadata_handler=handler.metadata_handler,
         filemanager=filemanager, cache=cache,
     ).projection_or_empty()
+    from openhcs.core.source import source_workspace_projection
+
     admissions = []
-    original_admit = SourceBindingWorkspaceProjector.accept_prepared_projection
-    def observe_admission(projector, projection):
+    original_admit = source_workspace_projection._accept_source_binding_projection
+    def observe_admission(projection, *args, **kwargs):
         admissions.append(projection)
-        return original_admit(projector, projection)
-    monkeypatch.setattr(SourceBindingWorkspaceProjector, "accept_prepared_projection", observe_admission)
+        return original_admit(projection, *args, **kwargs)
+    monkeypatch.setattr(source_workspace_projection, "_accept_source_binding_projection", observe_admission)
     selected = WorkspaceSourceProjections.from_dataset_metadata(
         dataset_root=workspace, metadata_handler=handler.metadata_handler,
         filemanager=filemanager, cache=cache, source_bindings=config,

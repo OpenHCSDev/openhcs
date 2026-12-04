@@ -41,6 +41,7 @@ from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
 )
+from openhcs.core.config.pipeline_config import PathPlanningConfig
 from openhcs.core.pipeline.artifact_planning import ArtifactOutputMaterializationPlanner
 
 
