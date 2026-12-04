@@ -334,6 +334,7 @@ def _smoke_installed_mcp(
     environment = os.environ.copy()
     environment["OPENHCS_CPU_ONLY"] = "true"
     environment["XDG_CACHE_HOME"] = str((install_root / "mcp-cache").resolve())
+    environment["XDG_DATA_HOME"] = str((install_root / "demo-data").resolve())
     environment[OpenHCSProcessEnvironment.numba_cache_key] = str(
         OpenHCSProcessEnvironment.current_numba_cache_path()
     )
@@ -418,6 +419,7 @@ def _smoke_installed_demo(
     environment["OPENHCS_AGENT_READ_ROOTS"] = str(demo_root)
     environment["OPENHCS_AGENT_WRITE_ROOTS"] = str(demo_root)
     environment["XDG_CACHE_HOME"] = str((install_root / "mcp-cache").resolve())
+    environment["XDG_DATA_HOME"] = str((install_root / "demo-data").resolve())
     environment[OpenHCSProcessEnvironment.numba_cache_key] = str(
         OpenHCSProcessEnvironment.current_numba_cache_path()
     )

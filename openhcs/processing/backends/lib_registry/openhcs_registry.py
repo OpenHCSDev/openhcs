@@ -15,7 +15,7 @@ import importlib.metadata
 import inspect
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
@@ -545,7 +545,59 @@ def _memory_type_from_decorator(
         return None
 
 
-class OpenHCSRegistry(CustomFunctionCanonicalLookup, LibraryRegistryBase):
+class DeclaredOpenHCSCanonicalLookup:
+    """Resolve explicit ``openhcs:`` declarations locally without cold catalog builds."""
+
+    @classmethod
+    def _canonical_metadata_claims(
+        cls,
+        function_id: str,
+        *,
+        prepare_catalog: bool = True,
+    ) -> Iterator[FunctionMetadata]:
+        registry_name, separator, name = function_id.partition(":")
+        local_matches: list[FunctionMetadata] = []
+        if separator and registry_name == cls._registry_name and name:
+            registry = cls()
+            registry._ensure_module_inventory()
+            allowed_memory_types = _allowed_openhcs_memory_types()
+            for module_name in registry.MODULES_TO_SCAN or ():
+                if not _module_in_this_catalog(module_name, allowed_memory_types):
+                    continue
+                module_parts = module_name.split(".")
+                try:
+                    backends_idx = module_parts.index("backends")
+                except ValueError:
+                    continue
+                meaningful_parts = module_parts[backends_idx + 1 :]
+                if not meaningful_parts:
+                    continue
+                prefix = f"{'_'.join(meaningful_parts)}_"
+                if not name.startswith(prefix):
+                    continue
+                attr_name = name[len(prefix) :]
+                if not attr_name.isidentifier() or attr_name.startswith("_"):
+                    continue
+                module = import_module_preserving_root_logging(module_name)
+                candidate = vars(module).get(attr_name)
+                if candidate is None:
+                    continue
+                metadata = cls.metadata_for_declared_callable(candidate)
+                if metadata is not None and metadata.composite_key == function_id:
+                    local_matches.append(metadata)
+        for metadata in local_matches:
+            yield metadata
+        yield from super()._canonical_metadata_claims(
+            function_id,
+            prepare_catalog=prepare_catalog and not local_matches,
+        )
+
+
+class OpenHCSRegistry(
+    CustomFunctionCanonicalLookup,
+    DeclaredOpenHCSCanonicalLookup,
+    LibraryRegistryBase,
+):
     """
     Registry for OpenHCS native functions with explicit contract support.
 

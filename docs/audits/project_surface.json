@@ -13,7 +13,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the published README, Python range (>=3.11,<3.15), package dependencies including the nine first-party libraries, optional surfaces, console commands, and project links.",
-        "sha256": "23ddac1858df4cdc3ea769726afb5d62e2450e65468275a495585fdf02f9decd"
+        "sha256": "3bb11d532fc79c6011920b25a7e0d0be67d430d66fb6ef5524ac58d5eb91909b"
       },
       {
         "path": ".gitmodules",

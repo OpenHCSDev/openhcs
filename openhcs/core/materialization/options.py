@@ -116,6 +116,21 @@ class CsvOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
         """Read formatting-ready lexemes with this writer's dialect."""
         return csv.reader(io.StringIO(text, newline=""))
 
+    def render_parts(
+        self,
+        data: ColumnarRows,
+        *,
+        schema: tuple[tuple[str, ...], tuple[tuple[str, ...], ...]] | None = None,
+    ) -> tuple[str, str] | None:
+        """Optional dialect-owned CSV renderer returning ``(header, full_text)``."""
+        del data, schema
+        return None
+
+    def render(self, data: object) -> str | None:
+        """Optional dialect-owned CSV renderer returning complete CSV text."""
+        del data
+        return None
+
 
 @dataclass(frozen=True)
 class JsonOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):

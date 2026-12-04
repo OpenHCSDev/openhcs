@@ -49,7 +49,10 @@ class AxisSpec(ABC, metaclass=AutoRegisterMeta):
         return any(issubclass(declared, role) for declared in self.roles)
 
     def to_mapping(self) -> dict[str, Any]:
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
+        return {
+            "kind": self.spec_kind,
+            **{f.name: getattr(self, f.name) for f in dataclasses.fields(self)},
+        }
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, Any]) -> AxisSpec:
@@ -59,9 +62,15 @@ class AxisSpec(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     def decode(cls, values: Mapping[str, Any]) -> AxisSpec:
-        if values:
-            raise ValueError(f"{cls.__name__} takes no fields; got {sorted(values)!r}.")
-        return cls()
+        field_names = {f.name for f in dataclasses.fields(cls)}
+        unexpected = sorted(set(values) - field_names)
+        missing = sorted(field_names - set(values))
+        if unexpected or missing:
+            raise ValueError(
+                f"{cls.__name__} expects fields {sorted(field_names)!r}; "
+                f"got {sorted(values)!r}."
+            )
+        return cls(**{name: values[name] for name in field_names})
 
 
 @dataclass(frozen=True)
