@@ -516,17 +516,19 @@ def test_openhcs_registry_cache_identity_includes_memory_import_policy(
 def test_openhcs_registry_cache_identity_includes_framework_packages(
     monkeypatch,
 ) -> None:
+    from arraybridge import ArrayLibrary
+
     registry = OpenHCSRegistry()
     registry.MODULES_TO_SCAN = []
     monkeypatch.delenv(OpenHCSProcessEnvironment.cpu_only_key, raising=False)
     monkeypatch.setattr(
-        MemoryType,
+        ArrayLibrary,
         "is_installed",
-        lambda memory_type: memory_type is MemoryType.NUMPY,
+        lambda library: library is MemoryType.NUMPY.library,
     )
     numpy_only_signature = json.loads(registry.get_discovery_signature())
 
-    monkeypatch.setattr(MemoryType, "is_installed", lambda _memory_type: True)
+    monkeypatch.setattr(ArrayLibrary, "is_installed", lambda _library: True)
     full_signature = json.loads(registry.get_discovery_signature())
 
     assert numpy_only_signature["context"]["allowed_memory_types"] == [

@@ -146,6 +146,16 @@ def _validate_unique_module_names(module_type: type["CellProfilerModule"]) -> No
             )
 
 
+_CELLPROFILER_MODULE_REGISTRY_CONFIG = RegistryConfig(
+    registry_dict=_CELLPROFILER_MODULE_REGISTRY,
+    key_attribute="module_name",
+    skip_if_no_key=True,
+    registry_name="CellProfiler module",
+    discovery_package=_CELLPROFILER_BACKEND_PACKAGE,
+    discovery_recursive=True,
+)
+
+
 class CellProfilerModule(
     OpenHCSFunctionCatalogDeclaration,
     CellProfilerModuleCallableABI,
@@ -155,14 +165,7 @@ class CellProfilerModule(
     CellProfilerMeasurementFeatureOwner,
     ABC,
     metaclass=AutoRegisterMeta,
-    registry_config=RegistryConfig(
-        registry_dict=_CELLPROFILER_MODULE_REGISTRY,
-        key_attribute="module_name",
-        skip_if_no_key=True,
-        registry_name="CellProfiler module",
-        discovery_package=_CELLPROFILER_BACKEND_PACKAGE,
-        discovery_recursive=True,
-    ),
+    registry_config=_CELLPROFILER_MODULE_REGISTRY_CONFIG,
 ):
     """Auto-registered base class for absorbed CellProfiler modules."""
 

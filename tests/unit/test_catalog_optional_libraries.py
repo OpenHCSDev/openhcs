@@ -63,12 +63,17 @@ else:
 def _discover(tmp_path: Path, *blocked_import_roots: str) -> dict:
     """Run catalogue discovery in a fresh interpreter with libraries made absent."""
 
+    import openhcs
+
     environment = {
         key: value
         for key, value in os.environ.items()
         if key not in {"OPENHCS_CPU_ONLY", "DISPLAY", "WAYLAND_DISPLAY"}
     }
-    environment["PYTHONPATH"] = str(REPOSITORY_ROOT)
+    if Path(openhcs.__file__).resolve().parents[1] == REPOSITORY_ROOT:
+        environment["PYTHONPATH"] = str(REPOSITORY_ROOT)
+    else:
+        environment.pop("PYTHONPATH", None)
     environment["XDG_DATA_HOME"] = str(tmp_path / "xdg")
     environment["QT_QPA_PLATFORM"] = "offscreen"
     completed = subprocess.run(
