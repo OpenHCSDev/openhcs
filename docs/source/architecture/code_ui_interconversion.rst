@@ -164,7 +164,7 @@ signature for both clean and full code views. The OpenHCS formatter supplies
 its semantic equality rule and whether signature defaults should be omitted;
 extra keywords retain their supplied order after the declared parameters.
 
-When a nested function ObjectState exists, pyqt-reactive projects its current
+When a nested function ObjectState exists, formbridge projects its current
 values into the function pattern, including groups whose panes are not visible.
 Step-code application uses that same pattern-reconciliation path before
 refreshing the panes. A child state is retained when both its function authority
@@ -173,9 +173,9 @@ keyword can change that surface; in that case the generic owner rebuilds the
 child at the same scope instead of applying values against a stale ObjectState
 schema. A step editor retains its existing saved baseline until its Save action;
 a complete pipeline apply keeps the pipeline's commit semantics. Generic
-numeric controls likewise own locale-aware decimal presentation without
-changing the stored numeric value or creating an OpenHCS-specific display
-formatter.
+numeric controls in pyqt-reactive likewise own locale-aware decimal presentation
+without changing the stored numeric value or creating an OpenHCS-specific
+display formatter.
 
 If a field's meaning is unclear, use ObjectState field-help tools or config
 schema reflection before editing. Do not infer behaviour from widget labels or

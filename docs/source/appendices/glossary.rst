@@ -79,8 +79,9 @@ Glossary
       ``FunctionStep`` objects.
 
    Processing contract
-      The semantic locality of a callable, such as plane-local ``PURE_2D`` or
-      whole-stack ``PURE_3D``. It is independent of array memory type.
+      The semantic locality of a callable, such as plane-local
+      ``Pure2DContract`` or whole-stack ``Pure3DContract``. It is independent
+      of array memory type.
 
    Runtime adapter
       A declared boundary that converts typed compiler/runtime values into the

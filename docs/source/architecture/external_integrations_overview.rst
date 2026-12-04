@@ -16,7 +16,7 @@ modules fail explicitly. See :doc:`cellprofiler_interop`.
 Microscope and storage sources
 ------------------------------
 
-Registered ``MicroscopeHandler`` implementations connect filename/metadata
+Registered ``DatasetSource`` implementations connect filename/metadata
 semantics to PolyStore source references and virtual workspaces. OpenHCS owns
 source selection and compiler bindings; PolyStore owns generic storage. See
 :doc:`microscope_handler_integration` and :doc:`source_model`.

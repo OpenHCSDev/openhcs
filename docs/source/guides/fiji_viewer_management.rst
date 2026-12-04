@@ -38,12 +38,15 @@ the bound process is compatible.
 Settlement and inspection boundary
 ----------------------------------
 
-Fiji participates in the same typed settlement control contract as Napari, but
-its current display path is synchronous. A ``SETTLE`` request therefore returns
-terminal ``ViewerSettleProgress`` immediately; Fiji does not expose Napari's
-queue of deferred Qt layer-route updates. This still provides one common
-execution/lifecycle protocol without pretending the two viewer implementations
-have the same internal update model.
+Fiji participates in the same typed settlement control contract as Napari.
+Incoming payloads are copied from shared memory and queued through a debounced
+batch dispatcher, and ``SETTLE`` reports ``ViewerSettleProgress`` across
+pending, active, completed, and failed native display batches rather than
+Napari's queue of deferred Qt layer-route updates. ``CLEAR_STATE`` resets
+terminal settlement state before a new persistent-viewer run once no display
+work is pending or active. This provides one common execution/lifecycle
+protocol without pretending the two viewer implementations have the same
+internal update model.
 
 Fiji does **not** currently provide Napari-style live viewer-state or payload
 projection. ``STATE`` and ``PAYLOADS`` control requests return explicit errors

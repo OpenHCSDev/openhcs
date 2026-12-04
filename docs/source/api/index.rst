@@ -25,7 +25,7 @@ configuration objects.
        return image * scale
 
    processing = ProcessingConfig(
-       variable_components=(Microscopy.Site,),
+       variable_components=[Microscopy.Site],
    )
    step = FunctionStep(
        func=(normalize, {"scale": 0.5}),
@@ -68,12 +68,13 @@ Compilation and execution
 
    from pathlib import Path
 
-   from objectstate import ensure_global_config_context
+   from objectstate import set_global_config
    from openhcs.core.config.pipeline_config import GlobalPipelineConfig
    from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
+   from openhcs.core.progress.types import ProgressExecutionContext
 
    plate_path = Path("/data/plate").resolve()
-   ensure_global_config_context(GlobalPipelineConfig, GlobalPipelineConfig())
+   set_global_config(GlobalPipelineConfig, GlobalPipelineConfig())
    orchestrator = PipelineOrchestrator(
        plate_path,
        pipeline_config=pipeline_config,
@@ -81,18 +82,17 @@ Compilation and execution
 
    execution_bundle = orchestrator.compile_pipelines(pipeline_steps)
 
-   progress_context = {
-       "execution_id": f"local::{plate_path}",
-       "plate_id": str(plate_path),
-       "axis_id": "",
-   }
+   progress_context = ProgressExecutionContext(
+       execution_id=f"local::{plate_path}",
+       subject_id=str(plate_path),
+   )
    progress_queue = (
        execution_bundle.runtime_environment.worker_start
        .multiprocessing_context()
        .Queue()
    )
 
-   results = orchestrator.execute_compiled_plate(
+   results = orchestrator.execute_compiled_bundle(
        execution_bundle=execution_bundle,
        progress_queue=progress_queue,
        progress_context=progress_context,
@@ -113,19 +113,19 @@ main integration surface:
 ``openhcs.core.steps.function_step.FunctionStep``
    A declarative processing step.
 
-``openhcs.core.config.PipelineConfig``
+``openhcs.core.config.pipeline_config.PipelineConfig``
    Pipeline-wide source, execution, and materialization configuration.
 
-``openhcs.core.config.GlobalPipelineConfig``
+``openhcs.core.config.pipeline_config.GlobalPipelineConfig``
    Process-wide defaults installed in the ObjectState context.
 
-``openhcs.core.config.ProcessingConfig``
+``openhcs.core.config.pipeline_config.ProcessingConfig``
    Per-step axis and grouping semantics.
 
 ``openhcs.core.orchestrator.orchestrator.PipelineOrchestrator``
    The application-facing compile and execute coordinator.
 
-``openhcs.core.compiled_execution.CompiledExecutionBundle``
+``openhcs.core.execution.compiled_execution.CompiledExecutionBundle``
    The typed product passed from compilation to execution.
 
 ``openhcs.interop.cellprofiler.pipeline_import.import_cellprofiler_pipeline``

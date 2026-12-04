@@ -9,9 +9,11 @@ declared footprint and records framework-local device bindings on
 Declaration-owned discovery
 ---------------------------
 
-ArrayBridge's ``MemoryType`` members own optional-framework import policy,
+ArrayBridge's registered ``ArrayLibrary`` declarations (reached through
+``MemoryType.<NAME>.library``) own optional-framework import policy,
 child-process import environments, device discovery, device scopes, and
-allocator cleanup. OpenHCS requests those capabilities from the declarations
+allocator cleanup; ``MemoryType`` itself is an enum view over those registered
+library names. OpenHCS requests those capabilities from the declarations
 rather than maintaining a second framework registry or a framework-specific
 library-path builder. Device resolution imports only frameworks present in the
 compiled pipeline. Catalogue preparation may import backend modules to discover
@@ -19,8 +21,8 @@ their callables; worker execution resolves transported callables directly
 instead of preparing the complete catalogue.
 
 Fresh catalogue-preparation and execution-server processes receive
-``MemoryType.subprocess_environment()``. That projection combines each member's
-declared import defaults and member-owned native-library paths before the child
+``ArrayLibrary.child_environment()``. That projection combines each library's
+declared import defaults and library-owned native-library paths before the child
 imports any framework, so parent and child admission do not depend on which GPU
 library happened to be imported first in the parent.
 

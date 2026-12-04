@@ -30,7 +30,7 @@ Registry discipline
 
 For a nominal family, the root registry is the catalog. Generic consumers
 normally iterate ``Root.__registry__.values()`` or use the helpers in
-``openhcs.core.registry_strategies``.
+``metaclass_registry.strategies``.
 
 Do not add a second dictionary, set, ordered list, priority table, copied field
 list, compatibility alias, or fallback chain for the same fact. Such mirrors
@@ -48,7 +48,8 @@ Use the existing strategy mixin that matches the semantic key:
    A runtime value's nominal type selects strategies by MRO specificity.
 
 ``MostDerivedContextStrategyMixin``
-   A tuple of context types selects the most-derived compatible strategy.
+   A typed context matched via ``matches(context)`` selects the single
+   most-derived matching strategy subclass by Python inheritance.
 
 Inheritance and MRO selection are preferable when behavior composes by type.
 Do not replace them with name checks or manual priority numbers.

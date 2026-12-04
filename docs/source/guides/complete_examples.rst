@@ -58,8 +58,8 @@ desktop application, which uses the same declarations and compiler.
 Typed native presets
 --------------------
 
-The current native MFD variants are declared once by ``MfdPresetKey`` and
-materialized by ``build_mfd_preset`` in
+The current native MFD variants are declared as ``MfdPresetDefinition``
+instances and materialized by ``build_mfd_preset`` in
 ``openhcs.processing.presets.mfd_specs``. The four corresponding
 ``10x_mfd_*.py`` modules are thin wrappers over that owner. Consult
 :doc:`example_corpus_map` for their source index. Crop presets resolve
@@ -91,7 +91,7 @@ It composes the registered CellProfiler-compatible leaves behind one
 MetaXpress-style step while retaining typed measurements and unified neuron
 labels.
 
-Use the native ``Microscope.OPERAPHENIX`` handler when the complete plate and
+Use the native ``OperaPhenixHandler`` when the complete plate and
 ``Index.xml`` are available. Source bindings are appropriate here because the
 loose files no longer carry the plate-level metadata needed by that handler.
 

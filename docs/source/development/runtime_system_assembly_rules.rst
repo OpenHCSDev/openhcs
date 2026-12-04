@@ -11,7 +11,7 @@ Assembly order
 
    PipelineConfig + FunctionStep declarations
        -> one ObjectState resolution
-       -> StepSnapshot + CompilationSession
+       -> ResolvedPipelineDefinition + CompilationSession
        -> typed CompiledStepPlan objects
        -> CompiledExecutionBundle
        -> workers + RuntimeValueStore
@@ -50,7 +50,9 @@ Owner map
    observation history.
 
 ``RuntimeSliceProjection``
-   Nominal, provenance-aware slice projection and aggregation.
+   Provenance-aware slice projection across owned
+   ``RuntimeSliceProjectableValue`` payloads and foreign values (with
+   slice/group composition owned by ``ArtifactType``).
 
 Source and artifacts
 --------------------

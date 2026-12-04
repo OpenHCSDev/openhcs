@@ -38,9 +38,9 @@ semantic identity. Persistence location is represented separately by
 ``RuntimeArtifactLocation``.
 
 Invocation-selected output plans remain keyed by ``ArtifactSpecRef`` when they
-enter ``RuntimeAdapterRequest``. ``RuntimeReturnedOutputMatcher`` binds returned
-positions to the exact plan/spec refs, and adapter lookup accepts the
-declaration-derived ref whose key agrees with its plan. Two outputs may
+enter ``RuntimeAdapterRequest``. ``CallableContract.resolve_returned_plan_values()``
+binds returned positions to the exact plan/spec refs, and adapter lookup accepts
+the declaration-derived ref whose key agrees with its plan. Two outputs may
 therefore share a name when their artifact types differ: selection, matching,
 and request lookup preserve both identities rather than collapsing to the name.
 
@@ -71,31 +71,38 @@ part of artifact identity rather than encoded into ad hoc path strings.
 Runtime slice projection
 ------------------------
 
-``RuntimeSliceProjectionStrategy`` is a nominal-type registry family. A strategy
-declares the runtime value type it owns. Selection follows the value's MRO, and
-projection uses explicit plane-axis and source-identity declarations.
+``RuntimeSliceProjection`` is the boundary between owned runtime values and
+foreign values. Owned nominal value types implement
+``RuntimeSliceProjectableValue`` directly, using explicit plane-axis and
+source-identity declarations.
 
-Registered strategies cover image payloads, aligned image collections, object
+Owned value families cover image payloads, aligned image collections, object
 labels, measurement tables, columnar rows, sparse labels, relationships, and
-identity-projectable semantic values. Primitive/pass-through types are declared
-explicitly. If a new value family can carry a runtime slice, its projection and
-aggregation behavior must be registered with the value type.
+identity-projectable semantic values. Foreign pass-through types (ndarrays,
+mappings, primitives, enums, ``DtypeConversionConfig``, and ``None``) are
+declared explicitly in ``RuntimeSliceProjection.FOREIGN_VALUE_TYPES``; an
+undeclared owned object fails with ``RuntimeSliceProjectionDeclarationError``.
+If a new value family can carry a runtime slice, it must implement
+``RuntimeSliceProjectableValue`` directly on the value type.
 
 Function-output contextualization
 ---------------------------------
 
 A callable return does not inherit context from whichever runtime value happens
-to be nearby. ``FunctionOutputContextStrategy`` first selects behavior from the
-exact compiled output artifact type. For an image output,
-``ImageOutputSourceContextStrategy`` then selects behavior from the nominal type
-of the source chosen by the output's compiled ``source_context_source``
-relation. This is a two-stage owner dispatch, not a table of callable names or
-payload shapes.
+to be nearby. ``ArtifactType.contextualize_output()`` dispatches first through
+the exact compiled output ``ArtifactType`` subclass and the returned payload's
+``contextualized_output`` hook (``contextualize_value``, ``contextualize_image``,
+``contextualize_projected_image``, or ``contextualize_aligned``). For an image
+output, ``ImageArtifactType.contextualize_image()`` then delegates source-side
+context attachment directly to the nominal source payload chosen by the output's
+compiled ``source_context_source`` relation (via ``contextualize_image_output()``
+or ``fill_output_source_context()``). This is a two-stage owner dispatch, not a
+table of callable names or payload shapes.
 
 An image result that already carries context may bypass derivation only when its
 source identity is complete and, for a declared artifact output, its represented
 source identities exactly align with the source surfaces. Otherwise the selected
-source strategy attaches context and validates the plane projection. Aligned
+source payload attaches context and validates the plane projection. Aligned
 value sets preserve per-slice context and require their count to match the
 declared runtime-slice axis.
 
@@ -105,11 +112,12 @@ selection and projects source metadata before generic image contextualization.
 ``SelectedPlaneImageOutput`` carries a cropped array and its ordered source
 indices, preserving channel identity even when only one channel remains.
 
-Object-label sources have a specialized image-output rule. A rendered label
-volume with no selected plane must acquire the invocation's declared plane axis,
-including when the volume depth is one. Its source-plane provenance count and
-rendered leading dimension must match that axis. A genuine 2D label value does
-not acquire a synthetic plane axis. These decisions use the nominal
+Object-label sources have a specialized image-output rule on
+``ObjectLabelValue.contextualize_image_output()``. A rendered label volume with
+no selected plane must acquire the invocation's declared plane axis, including
+when the volume depth is one. Its source-plane provenance count and rendered
+leading dimension must match that axis. A genuine 2D label value does not
+acquire a synthetic plane axis. These decisions use the nominal
 ``ObjectLabelValue`` source plus declared provenance; rank alone is not an
 identity authority.
 
@@ -118,13 +126,13 @@ the artifact name and type, and the runtime store owns the resulting artifact
 key. A contextualizer must not rename a value, select a same-named plan, or
 coerce one artifact family into another.
 
-Artifact families without contextual image semantics use the root
-``UnchangedFunctionOutputContextStrategy``. It returns their values unchanged
+Artifact families without contextual image semantics inherit
+``ArtifactType.contextualize_value()``, which returns their values unchanged
 and does not invoke the image plane projector. Image, measurements, spatial
-graph, and object-label declarations select more-derived strategies through the
-artifact-type hierarchy. The artifact declaration therefore determines
-projection behaviour; individual backend result classes do not need a copied
-exemption registry.
+grid, spatial graph, and object-label declarations override the relevant
+contextualization hooks on their ``ArtifactType`` subclasses. The artifact
+declaration therefore determines projection behaviour; individual backend
+result classes do not need a copied exemption registry.
 
 Provenance invariant
 --------------------

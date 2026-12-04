@@ -8,10 +8,12 @@ parallel dictionary plan.
 Invariants
 ----------
 
-``StepSnapshot`` binds one resolved step, compiler index, and ObjectState scope
-identity. ``CompilationSession`` validates that steps, snapshots, states,
-context, plans, source projection, and plate scope describe the same execution
-axis.
+``ResolvedPipelineDefinition`` captures the enabled saved step declarations,
+their compiler step-index ObjectState scope identities (``step_scope_ids``),
+provenance, and admitted artifact graphs before axis fanout.
+``CompilationSession`` binds that ``pipeline``, the axis ``context``, the
+mutable ``plans`` map, ``source_workspace_projection``, and ``dataset_scope``
+(``CompilationDatasetScope``) for one execution axis.
 
 Adding a decision
 -----------------

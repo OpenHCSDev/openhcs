@@ -27,8 +27,9 @@ Image and object-label input modes
   exists.
 
 Object-label domain
-  ``PAYLOAD`` means one object-ID domain across the complete label payload.
-  ``PLANE`` means independent object-ID domains for the outer planes.
+  ``PayloadLabelScope`` (profile name ``payload``) means one object-ID domain
+  across the complete label payload. ``PlaneLabelScope`` (profile name
+  ``plane``) means independent object-ID domains for the outer planes.
 
 Array dimensionality alone is not an execution contract.
 

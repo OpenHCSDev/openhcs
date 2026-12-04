@@ -1,12 +1,12 @@
 Managing custom functions
 =========================
 
-Choose **Tools > Custom Functions > Manage Functions** to inspect, edit, reload,
-or remove persisted custom functions. Changes refresh the function catalog used
-by the Pipeline Editor and local MCP authoring tools. Refresh invalidates the
-shared endpoint projection and requests the updated catalogue asynchronously,
-so the Function Selector remains responsive while the execution server exposes
-the new declaration.
+Choose **Tools > Custom Functions > Manage Functions** to inspect, create,
+edit, or remove persisted custom functions. Changes refresh the function
+catalog used by the Pipeline Editor and local MCP authoring tools. Refresh
+invalidates the shared endpoint projection and requests the updated catalogue
+asynchronously, so the Function Selector remains responsive while the execution
+server exposes the new declaration.
 
 After an MCP agent registers a function on the same execution endpoint, reopen
 the Function Selector to read its current catalogue. This also works when the

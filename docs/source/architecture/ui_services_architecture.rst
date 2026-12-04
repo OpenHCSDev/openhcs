@@ -1,31 +1,37 @@
 UI services
 ===========
 
-`pyqt-reactive <https://github.com/OpenHCSDev/PyQT-reactive>`_ owns reusable
-forms, widget descriptors, responsive layouts, parameter-help projection, and
-window-management mechanics. OpenHCS owns the domain state topology and the
-adapters that attach those mechanisms to pipeline, execution, knowledge, and
-viewer services.
+`formbridge <https://github.com/OpenHCSDev/formbridge>`_ owns toolkit-neutral
+reactive form models, preview formatting, help/code document models, async
+execution services, and UI bridge contracts. `pyqt-reactive
+<https://github.com/OpenHCSDev/PyQT-reactive>`_ builds on formbridge to own
+reusable PySide6 forms, widget descriptors, responsive layouts, rich
+parameter-help rendering, and window-management mechanics. OpenHCS owns the
+domain state topology and the adapters that attach those mechanisms to pipeline,
+execution, knowledge, and viewer services.
 
 Composition boundary
 --------------------
 
-The desktop is a domain composition over two reusable owners:
+The desktop is a domain composition over reusable owners:
 
 .. code-block:: text
 
    OpenHCS declaration or workflow
        -> scoped ObjectState
           (working values, saved/live resolution, provenance, history)
-       -> pyqt-reactive form, manager, table, or managed window
+       -> formbridge contract / preview / bridge projection
+       -> pyqt-reactive PySide6 form, manager, table, or managed window
        -> OpenHCS action adapter
           (compile, execute, inspect, stream, or open domain documentation)
 
-ObjectState owns editable state independently of a window. pyqt-reactive owns
-how that state is projected into generic Qt controls and how those controls are
-laid out, refreshed, scrolled, and closed. OpenHCS decides which pipeline or
-microscopy object is editable, assigns its scope and parent, supplies domain
-validation and code documents, and connects semantic actions to orchestrators.
+ObjectState owns editable state independently of a window. formbridge owns the
+toolkit-neutral form, preview, document, and bridge contracts. pyqt-reactive
+owns how that state is projected into generic PySide6 controls and how those
+controls are laid out, refreshed, scrolled, and closed. OpenHCS decides which
+pipeline or microscopy object is editable, assigns its scope and parent,
+supplies domain validation and code documents, and connects semantic actions to
+orchestrators.
 
 This boundary is deliberately one-way. OpenHCS must not copy generic form
 metadata, column-presentation preferences, responsive breakpoints, or window
@@ -45,11 +51,15 @@ generic registration, focus/reuse, parentage, navigation, and close cleanup.
 Reopening a scoped editor therefore focuses the existing window; it does not
 create a second domain state or a second window registry.
 
-``MainWindowAction`` members own their enablement, invocation, side effects and
-recovery warnings. The UI bridge projects those members directly. Session restart
-uses the same ``DesktopRestartSession`` capture and history restoration boundary
-as updates and version-mismatch recovery; its accepted receipt precedes old-UI
-shutdown and requires discovery of the new bridge afterwards.
+Application ``RendererOperation`` declarations (``CheckForUpdates``,
+``RestartApplication``, and ``ExitApplication``) own their availability,
+invocation, side effects, and recovery warnings.
+``SessionOperationActionProvider`` projects those operation classes directly
+onto the UI bridge without a separate action enum. Session restart uses
+``DesktopSessionRestart`` over the same ``DesktopRestartSession`` capture and
+history restoration boundary as updates and version-mismatch recovery; its
+accepted receipt precedes old-UI shutdown and requires discovery of the new
+bridge afterwards.
 
 The process configuration ObjectState scopes share one stable configuration
 window. OpenHCS registers those declared scopes as routes to that window, while
@@ -157,11 +167,11 @@ overrides rather than persisted mirrors. Log discovery derives its directory
 from that same live declaration, so changing the location does not require a
 second registry or copied path setting.
 
-The ``list_previews`` field embeds pyqt-reactive's generic formatting policy.
-The main window gives that policy to both manager panels on startup and after
-a save. The generic manager refreshes its formatting and wrapping default together;
-OpenHCS does not maintain a second collection of preview rules or copy the
-configuration's fields into panel-specific settings. Explicit row overrides
+The ``list_previews`` field embeds formbridge's generic ``FormattingConfig``
+policy. The main window gives that policy to both manager panels on startup and
+after a save. The generic manager refreshes its formatting and wrapping default
+together; OpenHCS does not maintain a second collection of preview rules or copy
+the configuration's fields into panel-specific settings. Explicit row overrides
 remain owned by the item model; see :doc:`list_item_preview_system`.
 
 ``MainWindowUiBridgeLifecycle`` owns bridge enable/disable and exact
@@ -205,10 +215,10 @@ Agent and background services never mutate Qt widgets directly.
 pyqt-reactive's ``UiThreadDispatcher`` owns one Qt-affine proxy. ``call()``
 provides bounded request/response dispatch when a result is required, while
 ``post()`` queues fire-and-forget rendering or selection work through the same
-proxy. Its ``AsyncOperationExecutor`` similarly owns the coroutine worker pool
-and shutdown boundary used by the OpenHCS service adapter. Both reject
-work after shutdown. Domain workflows choose whether a response is required;
-they do not grow their own signal/thread fallback chains.
+proxy. formbridge's ``AsyncOperationExecutor`` similarly owns the coroutine
+worker pool and shutdown boundary used by the OpenHCS service adapter. Both
+reject work after shutdown. Domain workflows choose whether a response is
+required; they do not grow their own signal/thread fallback chains.
 
 Once work reaches the GUI thread, pyqt-reactive also owns target-bound deferred
 delivery. Form callbacks and projected widget actions share its QObject-owned
@@ -218,13 +228,13 @@ see :doc:`mcp_distribution` for acceptance, completion and target identity.
 Contextual Help routes
 ----------------------
 
-pyqt-reactive owns the generic ``HelpDocument`` model, rich
-``HelpDocumentBrowser``, and declaration-to-docstring/parameter-help
-projection. The model carries an explicit plain-text, Markdown, or
-reStructuredText format; the browser owns safe rendering, theme hierarchy,
-wrapping, links, code blocks, scrolling, and layout-derived sizing. Config,
-nested-config, parameter, and field popups all use this one renderer. The old
-hand-built label/text-edit and plain-text browser paths no longer exist.
+formbridge owns the generic ``HelpDocument`` model and
+declaration-to-docstring/parameter-help projection, while pyqt-reactive owns
+the rich ``HelpDocumentBrowser``. The model carries an explicit plain-text,
+Markdown, or reStructuredText format; the browser owns safe rendering, theme
+hierarchy, wrapping, links, code blocks, scrolling, and layout-derived sizing.
+Config, nested-config, parameter, and field popups all use this one renderer.
+The old hand-built label/text-edit and plain-text browser paths no longer exist.
 
 OpenHCS manager classes declare a ``KnowledgeBaseDocumentTarget`` and install a
 Help action beside the responsive title. The action opens the one managed help
@@ -232,7 +242,7 @@ window through ``WindowManager`` and navigates that existing window to the
 declared source-backed document/section. Its Guides tab resolves content only
 through ``KnowledgeBaseService``. Its Functions tab enumerates and searches the
 authoritative function registry through ``FunctionCatalogService``, resolves
-the exact callable, then passes pyqt-reactive's structured docstring projection
+the exact callable, then passes formbridge's structured docstring projection
 to the same rich renderer. Thus help now has one content/presentation
 abstraction without merging its semantic authorities: authored knowledge stays
 in the knowledge manifest and callable/config help stays on the declarations

@@ -447,7 +447,7 @@ def test_code_quality_gate_uses_job_owned_baseline() -> None:
     assert "git merge-base --is-ancestor" in gate_script
     assert "git diff --name-only --diff-filter=ACMR -z" in gate_script
     assert '"$quality_base_sha" "$GITHUB_SHA"' in gate_script
-    assert 'black --check "${changed_python_files[@]}"' in gate_script
+    assert 'ruff check --select E9,F63,F7' in gate_script
 
 
 def test_code_quality_toolchain_is_reproducibly_pinned() -> None:

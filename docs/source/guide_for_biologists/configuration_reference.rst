@@ -156,8 +156,8 @@ Viewers
 ~~~~~~~
 
 ``StreamingDefaults``
-  Shared viewer enablement, well filtering, batching, persistence, host, and
-  transport behavior.
+  Shared viewer enablement, well filtering, persistence, host and listen host,
+  and transport behavior.
 
 ``NapariStreamingConfig`` and ``FijiStreamingConfig``
   Per-step streaming plus viewer-specific display configuration and ports.
@@ -181,8 +181,8 @@ Post-run analysis and metadata
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``AnalysisConsolidationConfig``
-  Optional post-plate consolidation, including well pattern, included
-  extensions, exclusions, and output filenames.
+  Optional post-plate consolidation, including MetaXpress-style formatting,
+  included extensions, exclude patterns, and output filenames.
 
 ``PlateMetadataConfig``
   Plate identity and acquisition metadata used by compatible consolidated
@@ -190,7 +190,7 @@ Post-run analysis and metadata
 
 The standalone ``ExperimentalAnalysisEngine`` accepts an
 ``ExperimentalAnalysisConfig`` directly. That engine is not part of pipeline
-execution, so these options are intentionally absent from Configure OpenHCS.
+execution, so these options are intentionally absent from Global Configuration.
 
 How scopes interact
 -------------------

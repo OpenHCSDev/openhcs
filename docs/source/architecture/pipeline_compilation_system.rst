@@ -19,19 +19,17 @@ Output
 Resolve once
 ------------
 
-The normal compiler path materializes the pipeline and each step from ObjectState
-once. ``ResolvedPipelineDefinition`` groups the resolved steps, their ObjectState
-map, and a ``StepSnapshot`` tuple shared by every axis compilation.
+The normal compiler path resolves the submitted pipeline and each step from
+saved ObjectState declarations once via ``ObjectState.resolve_saved_object()``
+without registering editor states. ``ResolvedPipelineDefinition`` groups the
+enabled resolved steps, their ``step_scope_ids`` map (stable step index to
+ObjectState scope identity), and their ``step_provenance`` map (saved-field
+provenance), and admits fixed invocation contracts and artifact graphs once
+before axis fanout.
 
-A ``StepSnapshot`` contains:
-
-- stable step index
-- ObjectState scope identity
-- the already-resolved step object
-
-All step semantics remain on that resolved step and its authoritative callable
-or module declarations. Later stages must not call ObjectState again to recover
-``group_by``, source bindings, or other semantic fields.
+All step semantics remain on those resolved steps and their authoritative
+callable or module declarations. Later stages must not call ObjectState again to
+recover ``group_by``, source bindings, or other semantic fields.
 
 Callable catalog and preparation boundary
 -----------------------------------------
@@ -49,16 +47,18 @@ catalogue module that exposes them. Catalogue discovery projects those nominal
 claims, rejects duplicate canonical names, and does not maintain a parallel
 module-to-function list.
 
-Compilation owns the deferred warmup. Callable leaves become typed
-``FunctionReference`` and ``CallableContract`` values. Resolving those
-references initializes the function catalog, and
-``prepare_compiled_context_callables()`` resolves and caches every compiled
-invocation and runs its declaration-owned module or callable preparation hook
-before the execution bundle is emitted. A first compilation may therefore pay
-catalog and backend preparation costs; function-step orchestration does not own
-another preparation phase in its hot path. A spawn worker may still resolve a
-reference and rebuild a process-local callable cache because parent-process
-caches cannot cross that process boundary.
+Compilation owns the deferred warmup. Authoring and validation lower patterns
+through ``normalize_function_pattern()``, which prepares nothing. When
+``ResolvedPipelineDefinition`` initializes for compilation,
+``normalize_prepared_function_pattern()`` runs
+``CallablePreparation.from_callable(...).prepared_callable()`` for every enabled
+callable (executing declaration-owned module or callable preparation hooks)
+before contracts are read and lowered into typed ``FunctionReference`` and
+``CallableContract`` values. A first compilation may therefore pay catalog and
+backend preparation costs; function-step orchestration does not own another
+preparation phase in its hot path. A spawn worker may still resolve a reference
+and rebuild a process-local callable cache because parent-process caches cannot
+cross that process boundary.
 
 This ordering is an ownership boundary, not merely a startup optimization.
 Source inspection must stay safe and bounded, while compilation must fail if a
@@ -75,23 +75,27 @@ environment and ``AxisCompilationRequest`` consume that same snapshot; none
 reconstructs a separate lazy configuration to read effective values.
 
 ``AxisCompilationRequest`` carries this resolved configuration into axis
-fanout. It projects the pipeline's source-image-set identity policy onto each
-new ``ProcessingContext`` before constructing the narrower session boundary.
+fanout. For each axis, ``AxisCompilationRequest.context_for()`` constructs a
+mutable ``CompilingContext`` (the compilation phase of ``ProcessingContext``)
+and projects the pipeline's source-image-set identity policy, resolved step axis
+filters, and bound ``PostExecuteHook`` instances onto it before constructing the
+narrower session boundary. Once axis compilation finishes,
+``CompilingContext.freeze()`` produces an immutable ``CompiledContext`` for
+bundle transport, which execution transitions into an ``ExecutingContext``.
 ``CompilationSession`` does not retain a second pipeline-configuration owner.
 
 Each axis receives a ``CompilationSession`` joining:
 
-- the axis ``ProcessingContext``
-- resolved steps and snapshots
-- the step ObjectState map
+- the axis ``CompilingContext``
+- the shared ``ResolvedPipelineDefinition`` (resolved steps, scope IDs,
+  provenance, and admitted artifact graphs)
 - global and orchestrator configuration
 - the virtual source-workspace projection
 - the mutable ``CompiledStepPlan`` map
-- plate and transport execution facts
+- path-resolution, dataset-scope, metadata-writer, and transport execution facts
 
-The session validates one-to-one step, state, snapshot, and plan identity. A
-compiler stage accepts the session or a narrower typed request derived from it;
-it does not pass loosely related dictionaries between phases.
+A compiler stage accepts the session or a narrower typed request derived from
+it; it does not pass loosely related dictionaries between phases.
 
 Typed step plans
 ----------------

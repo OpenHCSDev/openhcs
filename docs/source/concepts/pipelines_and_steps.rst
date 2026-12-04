@@ -21,7 +21,7 @@ FunctionStep
        return image
 
    processing = ProcessingConfig(
-       variable_components=(Microscopy.Site,),
+       variable_components=[Microscopy.Site],
    )
    normalize_step = FunctionStep(
        func=(normalize, {"low": 1.0, "high": 99.0}),

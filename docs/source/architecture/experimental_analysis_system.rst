@@ -10,22 +10,25 @@ compilation or execution.
 Current ownership
 -----------------
 
-``ExperimentalAnalysisConfig`` owns the standalone engine options and all five
-filenames used by the directory workflow. It is deliberately not a global or
-pipeline configuration. ``ExperimentalAnalysisEngine`` owns format selection
-and orchestration; its ``run_directory`` projection derives every input and
-output path from that configuration. The desktop action constructs the default
-configuration and calls the same engine boundary rather than restating those
-filenames or using the deprecated compatibility wrapper.
+``ExperimentalAnalysisConfig`` (in ``openhcs.domains.microscopy.config``) owns
+the standalone engine options and all five filenames used by the directory
+workflow. It is deliberately not a global or pipeline configuration.
+``ExperimentalAnalysisEngine`` owns format selection and orchestration; its
+``run_directory`` projection derives every input and output path from that
+configuration. The desktop action constructs the engine with its default
+configuration and calls the same ``run_directory`` boundary rather than
+restating those filenames or calling the lower-level analysis helpers directly.
 
 ``NormalizationMethod`` owns the fold-change, control z-score, and
 percentage-of-control leaf calculations. The shared analysis module traverses
 the experiment once and applies that declaration against each biological
 replicate's own control distribution; it does not infer control semantics from
-condition-name strings. ``ExperimentalResultFormatStrategy`` leaves own the
-CX5 and MetaXpress result readers selected by the workbook's
-``ExperimentalAnalysisScope`` declaration. The shared analysis module owns
-layout parsing, exclusion projection, and table/plate-grid export.
+condition-name strings. ``ExperimentalResultFormatStrategy`` subclasses own the
+CX5 (``EDDU_CX5``) and MetaXpress (``EDDU_metaxpress``) result readers,
+registered by ``scope_name`` and selected from the workbook's ``Scope``
+declaration via ``ExperimentalResultFormatStrategy.for_scope``. The shared
+analysis module owns layout parsing, exclusion projection, and table/plate-grid
+export.
 
 Pipeline boundary
 -----------------

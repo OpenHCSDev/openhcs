@@ -56,7 +56,7 @@ from outside the checkout. The MCP smoke test asserts that:
 * ``openhcs.__file__`` belongs to the installed environment;
 * every console script declared by the installed distribution exists and loads
   its callable entry point;
-* the combined client environment contains the PyQt UI dependency;
+* the combined client environment contains the PySide6 UI dependency;
 * health succeeds over a real stdio session and reports the wheel's version;
 * the health resource projection reports no missing package resource;
 * every document in the packaged knowledge catalogue can be read;
@@ -77,8 +77,9 @@ painted-ready boundary. It requires the background execution endpoint to return
 a complete, revisioned function catalogue, resolves one returned function
 reference, and verifies that the ready endpoint's advertised log is readable
 and contains output. A packaged desktop MCP session then verifies health and
-version identity, discovers the live main and Plate Manager windows, and invokes
-the declared Plate Manager code action. The probe requires the resulting window
+version identity, discovers the live main and Datasets (``datasets``) windows,
+and invokes the declared dataset code action (``show_dataset_code``). The probe
+requires the resulting window
 to appear, then captures the main window and opened editor through the
 production MCP snapshot capability. It verifies each PNG's path, dimensions,
 byte size, and SHA-256 before closing the GUI, removing the bridge descriptor,
@@ -193,13 +194,13 @@ therefore remains red while a required dependency is unpublished, but all
 source, GUI, OMERO, parity, viewer, wheel-candidate, and native-installer
 evidence still runs.
 
-The maintained PyQt workflow suite consequently runs against the exact recorded
+The maintained Qt GUI workflow suite consequently runs against the exact recorded
 pyqt-reactive source snapshot. Published-dependency and installed-wheel jobs
 remain the proof for the public package boundary. The Python quality gate
 retains every change since the most recent ancestor whose ``code-quality`` job
 succeeded. Its baseline is therefore independent of unrelated publication and
 platform jobs, while an unrelated follow-up commit still cannot bypass a failed
-formatter or correctness check.
+correctness check.
 
 The independent Documentation workflow runs the context-aware ``actionlint``
 checker across every GitHub Actions definition. Its release binary and checksum

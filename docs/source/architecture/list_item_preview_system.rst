@@ -12,12 +12,12 @@ OpenHCS integration
 
 OpenHCS registers one formatter for the ``PartitionFilterConfig`` declaration
 family. Config classes own their preview labels and whether an enabled member
-remains visible without an explicit well selection. ``PartitionFilterMode`` subclasses
-own the compact include or exclude operator. The formatter resolves those
-declarations through pyqt-reactive's preview API; it does not scan unrelated
+remains visible without an explicit partition selection. ``PartitionFilterMode``
+subclasses own the compact include or exclude operator. The formatter resolves
+those declarations through formbridge's preview API; it does not scan unrelated
 registries or reproduce subtype tables.
 
-``UIConfig.list_previews`` embeds pyqt-reactive's ``FormattingConfig`` rather
+``UIConfig.list_previews`` embeds formbridge's ``FormattingConfig`` rather
 than redeclaring its fields. The main window applies that same policy to Plate
 Manager and Pipeline Editor at startup and after a UI configuration save. Each
 manager uses the policy for both text formatting and row layout. Preview field

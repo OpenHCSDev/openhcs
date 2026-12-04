@@ -79,10 +79,11 @@ exports into exact callable artifact contracts. These are executable conversion
 rules, not prose conventions.
 
 That does not make the importer a universal native-pipeline intent oracle. The
-``InputSource`` enum has only previous-step and pipeline-start main flow; an
-additional named image is represented by an artifact input plus source binding
-or prior producer. A ``.cppipe`` also does not choose arbitrary OpenHCS viewer
-streaming, native checkpoint, VFS, or user review policy that it never declared.
+``InputSource`` family has only ``ReadPreviousStep`` and ``ReadPipelineStart``
+main flow; an additional named image is represented by an artifact input plus
+source binding or prior producer. A ``.cppipe`` also does not choose arbitrary
+OpenHCS viewer streaming, native checkpoint, VFS, or user review policy that it
+never declared.
 Artifact presence in the runtime graph is not by itself persistent
 materialisation. Native authors still review those independent choices on the
 ordinary ``PipelineConfig``, ``FunctionStep``, callable contract, and compiled
@@ -160,8 +161,9 @@ fixed references record the choice glibc made.
 Exact compile-time reconstruction
 ---------------------------------
 
-``CellProfilerInvocationContractProviderFactory`` walks the resolved
-``StepSnapshot`` sequence and one forward ``ArtifactDeclarationStepContext``:
+``CellProfilerInvocationContractProviderFactory`` walks the
+``ResolvedPipelineDefinition`` steps and one forward
+``ArtifactDeclarationStepContext``:
 
 .. code-block:: text
 

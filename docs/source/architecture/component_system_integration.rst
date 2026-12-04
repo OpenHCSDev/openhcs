@@ -16,8 +16,9 @@ The same component declarations have distinct jobs:
 ``sequential_components``
   Chooses dimensions processed in bounded sequential slices.
 
-``multiprocessing_axis``
-  Partitions independent compiled contexts, normally by well.
+``PartitionAxis`` (``AxisFamily.partition_axis()``)
+  Declares the parallel execution axis that partitions independent compiled
+  contexts—``Microscopy.Well`` in microscopy.
 
 Metadata caches and source projections are the authority for values available
 on a particular plate. UI selectors, compiler stages, and runtime filters query

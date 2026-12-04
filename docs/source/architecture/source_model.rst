@@ -10,18 +10,19 @@ Generic folders and unsupported microscopes
 -------------------------------------------
 
 Source bindings are the nominal microscope-independent ingestion path for
-arbitrary folders. When microscope auto-detection fails and a non-empty
-``SourceBindingsConfig`` is present, the handler factory selects
-``SourceBindingsHandler``. That handler recursively inventories the folder and
+arbitrary folders. When ``DatasetSource`` auto-detection finds no native or
+broad-store source and a non-empty ``SourceBindingsConfig`` is present,
+auto-detection selects the registered ``DeclaredFileSource``
+(``SourceBindingsSource``). That source recursively inventories the folder and
 projects only the ordinary files selected by the declarations into a virtual
 workspace.
 
 This fallback is distinct from semantic source selection on a recognized store.
-Native HCS handlers retain ownership of recognized layouts; CZI, OME-TIFF, and
-other rich containers retain Bio-Formats/store ownership. A handler that declares
-``projects_declared_source_bindings()`` may apply ``SourceBindingsConfig`` to the
-planes it emits, but the config does not become the container decoder or replace
-the detected handler.
+Native HCS sources retain ownership of recognized layouts; CZI, OME-TIFF, and
+other rich containers retain Bio-Formats/store ownership. A ``DatasetSource``
+that declares ``projects_declared_source_bindings()`` may apply
+``SourceBindingsConfig`` to the planes it emits, but the config does not become
+the container decoder or replace the detected source.
 
 The correct workflow is:
 
@@ -68,7 +69,7 @@ Declaration vocabulary
   A regex over file or folder names with named capture groups. The captured
   values become typed source metadata used for matching and grouping.
 
-``SourceBindingMatchPlan``
+``SourceSetPairing`` (``PairByOrder``, ``PairByMetadata``)
   The explicit order- or metadata-based rule for pairing multiple aliases into
   one logical source set.
 

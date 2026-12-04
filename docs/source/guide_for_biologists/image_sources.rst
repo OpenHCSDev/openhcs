@@ -17,7 +17,7 @@ store handler using their embedded metadata. Add the containing directory to
 the Plate Manager and initialize with auto-detection; a source binding is not
 required merely to open or browse the store.
 
-``SourceBindingsHandler`` has a different role: it is the ingestion fallback for
+``SourceBindingsSource`` has a different role: it is the ingestion fallback for
 an arbitrary image folder whose layout is not recognized. A non-empty
 ``PipelineConfig.source_bindings_config`` tells that handler which ordinary
 TIFF, PNG, JPEG, or other registered files form the source universe and how
@@ -53,9 +53,9 @@ Native layout versus complete metadata
 ----------------------------------------
 
 Filename/layout recognition and automatic detection are related but distinct.
-Run ``openhcs_inspect_plate_path`` with ``microscope_type="auto"`` first. Its
+Run ``openhcs_inspect_plate_path`` with ``source_format="auto"`` first. Its
 ``format_specific_handler_candidates`` are derived live from the registered
-``MicroscopeHandler`` parsers and detection contracts. If a broad store handler
+``DatasetSource`` parsers and detection contracts. If a broad store handler
 was selected but a format-specific candidate recognizes every tested physical
 filename under its declared ``root_dir``, do not assume the broad handler is the
 better semantic owner merely because native metadata is missing.
@@ -70,7 +70,7 @@ owner requires its ``Index.xml`` detection contract; matching filenames alone do
 not make the subset a valid native plate. If those TIFFs are intentionally being
 treated as loose ordinary images, select them with ``SourceBindingsConfig`` and
 declare their Well/Site/Channel/Z/Time identities instead of explicitly selecting
-``microscope_type="opera_phenix"`` or accepting a broad decoder's inferred sample
+``source_format="opera_phenix"`` or accepting a broad decoder's inferred sample
 layout.
 
 The folder-onboarding authoring context lists every currently registered handler
@@ -80,18 +80,19 @@ without a stronger native match, and the declared-file fallback for arbitrary
 ordinary files whose schema you provide.
 
 ``source_stack_components`` describes axes physically present inside one selected
-file or store payload. Do not declare ``SITE`` or another source-stack axis when
-each site is a separate ordinary 2-D file. Give each file its component identity,
-then use ``processing_config.variable_components`` to assemble those selected files
-along the callable's stack axis.
+file or store payload. Do not declare ``Microscopy.Site`` or another source-stack
+axis when each site is a separate ordinary 2-D file. Give each file its component
+identity, then use ``processing_config.variable_components`` to assemble those
+selected files along the callable's stack axis.
 
 Coordinates and source identity
 -------------------------------
 
-Every resolved plane has one sample identity represented by ``WELL``. This is the
-embedded plate well when the image metadata declares one; otherwise it is the
-exact source-container identity. ``SITE``, ``CHANNEL``, ``Z_INDEX``, and
-``TIMEPOINT`` identify the plane within that sample. If a store declares an axis
+Every resolved plane has one sample identity represented by ``Microscopy.Well``.
+This is the embedded plate well when the image metadata declares one; otherwise it
+is the exact source-container identity. ``Microscopy.Site``,
+``Microscopy.Channel``, ``Microscopy.ZIndex``, and ``Microscopy.Timepoint``
+identify the plane within that sample. If a store declares an axis
 absent or singleton, its coordinate is ``"1"``. Embedded coordinates are never
 replaced by filename guesses, and conflicting plane identities stop
 initialization with an explicit error.
@@ -145,7 +146,8 @@ per-step binding plan
 callable stack positions
   ``processing_config.variable_components`` owns the meaning of the assembled
   array axis. A callable ``channel_index`` is a zero-based position on that
-  invocation's assembled axis, not a physical microscope ``CHANNEL`` value.
+  invocation's assembled axis, not a physical microscope ``Microscopy.Channel``
+  value.
 
 When viewer routes carry physical component identities from the first layer,
 they retain the declared values; they do not renumber them to the third layer's
@@ -156,8 +158,9 @@ MAP2[channel=2], SMI312[channel=4])``. A MetaXpress neurite step has two useful
 declaration choices:
 
 simplest inherited full stack
-  Set ``input_source=PIPELINE_START`` and
-  ``variable_components=[CHANNEL]``, but omit ``FunctionStep.source_bindings``.
+  Set ``input_source=ReadPipelineStart`` and
+  ``variable_components=[Microscopy.Channel]``, but omit
+  ``FunctionStep.source_bindings``.
   The step inherits the complete pipeline order, so use
   ``nuclear_stain.channel_index=0``, ``cell_body.channel_index=1``, and
   ``neurite_channel_index=2``. Source provenance retains physical channels 1,
@@ -172,11 +175,13 @@ legacy shared-signal subset
   not equivalent to MAP2-seeded analysis: retain MAP2 and use the inherited
   three-channel form whenever MAP2 owns the neuronal bodies.
 
-In either option, ``variable_components=[CHANNEL]`` assembles the channel stack.
-Do not use ``group_by=CHANNEL`` for assembly. ``group_by`` partitions an already
+In either option, ``variable_components=[Microscopy.Channel]`` assembles the
+channel stack.
+Do not use ``group_by=Microscopy.Channel`` for assembly. ``group_by`` partitions
+an already
 assembled value and selects branches only for a dictionary function pattern.
 For this non-dictionary MetaXpress callable, an overlapping
-``group_by=CHANNEL`` is redundant and the compiler normalizes it to
+``group_by=Microscopy.Channel`` is redundant and the compiler normalizes it to
 ``Ungrouped``.
 
 The explicit-subset regression is intentionally generic rather than a
@@ -210,8 +215,8 @@ step that selects MAP2 is valid evidence for that route. None of these cases
 changes the zero-based positions of the selected callable stack.
 
 Step source subsets and reordering select or re-enter original declared sources,
-especially at ``PIPELINE_START`` or on a branch that deliberately returns to the
-source universe. They do not reinterpret a previous step's output. Stitching,
+especially at ``ReadPipelineStart`` or on a branch that deliberately returns to
+the source universe. They do not reinterpret a previous step's output. Stitching,
 Z projection, channel projection, or filtering may change that output's slice
 count and axes; downstream code must use the current artifact provenance plus
 its own ``variable_components`` declaration. ``group_by`` then partitions that
@@ -222,12 +227,13 @@ Plan image stacks and source-bound labels before authoring
 
 Naming two sources does not make both available in every invocation. Before
 authoring a multi-image measurement, separate its current image input from its
-typed artifact inputs. ``input_source=PIPELINE_START`` returns to acquisition
+typed artifact inputs. ``input_source=ReadPipelineStart`` returns to acquisition
 images; it does not remove the step's inherited variable-component scope.
 When the invocation needs an assembled channel stack, declare
-``variable_components=[CHANNEL]`` with the intended step bindings/order. A
-``SITE`` stack or ``group_by=NONE`` alone does not assemble channels. Inspect the
-resolved step configuration and artifact plan, not just the pipeline universe.
+``variable_components=[Microscopy.Channel]`` with the intended step
+bindings/order. A ``Microscopy.Site`` stack or ``group_by=Ungrouped`` alone does
+not assemble channels. Inspect the resolved step configuration and artifact
+plan, not just the pipeline universe.
 
 Object-label inputs also retain their producer's source context. Equal shape,
 the same well, or an exact artifact name alone does not establish that labels
@@ -281,7 +287,7 @@ The following block constructs a complete Pipeline Editor code document for a
 directory that mixes stores. The intermediate config values deliberately show
 both source-binding roles:
 
-- ``tiff_png_config`` can drive ``SourceBindingsHandler`` when the directory is
+- ``tiff_png_config`` can drive ``SourceBindingsSource`` when the directory is
   an otherwise unrecognized collection of ordinary files;
 - the CZI, OME-TIFF, and OME-Zarr configs name/select planes after their store
   handlers decode them.
@@ -389,7 +395,7 @@ detection. OpenHCS first chooses the native, Bio-Formats/store, or arbitrary-
 folder ingestion owner, then resolves every binding over the planes that owner
 published. CZI and OME-TIFF inputs use the Bio-Formats runtime included by an
 OpenHCS installation that enables those formats; OME-Zarr uses PolyStore
-directly. Do not force a rich image container through ``SourceBindingsHandler``
+directly. Do not force a rich image container through ``SourceBindingsSource``
 when its structured decoder is
 missing or unhealthy; repair that decoder instead.
 

@@ -4,8 +4,9 @@ Multiprocessing coordination
 Multiprocessing is coordinated from compiled execution facts rather than from
 a second task-planning model.
 
-1. The microscope/source model discovers execution-axis values.
-2. ``PipelineCompiler`` produces a frozen ``ProcessingContext`` for each value.
+1. The dataset-source model discovers execution-axis values.
+2. ``PipelineCompiler`` produces a frozen ``CompiledContext`` (immutable
+   ``ProcessingContext``) for each value.
 3. Bundle assembly validates the contexts and worker-safe steps.
 4. The worker-start policy chooses one multiprocessing context for the entire
    execution.

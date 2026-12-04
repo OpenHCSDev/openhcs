@@ -2,7 +2,7 @@ Repository and module ownership
 ===============================
 
 OpenHCS is an integration repository, not a monolith. Module boundaries follow
-semantic ownership and eight generic foundations have been extracted into
+semantic ownership and nine generic foundations have been extracted into
 first-party packages.
 
 OpenHCS-owned areas
@@ -24,8 +24,8 @@ OpenHCS-owned areas
   Microscope-specific plate layout and metadata integration.
 
 ``openhcs/pyqt_gui``
-  OpenHCS screens, workflow services, editors, Plate Manager, and adapters over
-  pyqt-reactive.
+  OpenHCS PySide6 screens, workflow services, editors, Plate Manager, and
+  adapters over formbridge and pyqt-reactive.
 
 ``openhcs/runtime`` and ``openhcs/agent``
   Application-specific local/remote execution wiring and agent/UI services over
@@ -49,7 +49,10 @@ The submodules under ``external/`` own reusable behavior:
 - PolyStore — storage, formats, ROI, and virtual workspace
 - metaclass-registry — generic nominal registry mechanics and logging-safe
   discovery imports
-- pyqt-reactive — generic forms/widgets/services
+- formbridge — toolkit-neutral reactive forms, preview formatting, services,
+  protocols, and running-UI bridge contracts
+- pyqt-reactive — PySide6 reactive forms, widgets, managers, and window
+  infrastructure over formbridge
 - python-introspect — callable/signature analysis and declaration projection
 - ZMQRuntime — generic execution and transport protocols
 - pycodify — Python-source serialization

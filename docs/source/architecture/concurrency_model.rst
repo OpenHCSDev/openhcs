@@ -2,28 +2,32 @@ Concurrency model
 =================
 
 OpenHCS compiles the selected execution axes before starting workers. A
-``CompiledExecutionBundle`` carries the worker-safe steps, frozen
-``ProcessingContext`` instances, and environment decisions for one plate.
+``CompiledExecutionBundle`` carries the worker-safe steps, immutable
+``CompiledContext`` (frozen ``ProcessingContext``) instances, and environment
+decisions for one plate.
 
 Execution units
 ---------------
 
-The configured multiprocessing axis normally yields one context per well.
-Source discovery determines the available axis values; compiler stages create
-the corresponding typed step plans. Workers receive one compiled context at a
-time and never share mutable compiler state.
+The active ``AxisFamily``'s declared ``PartitionAxis`` (``Microscopy.Well`` for
+microscopy) normally yields one context per well. Source discovery determines
+the available axis values; compiler stages create the corresponding typed step
+plans. Workers receive one compiled context at a time and never share mutable
+compiler state.
 
-Each frozen ``ProcessingContext`` owns its multiprocessing ``axis_id``. Mapping
+Each immutable ``CompiledContext`` owns its multiprocessing ``axis_id``. Mapping
 keys distinguish runtime contexts, including sequential combinations, but do
 not encode an axis contract. Bundle projections and worker-lane grouping read
 the context-owned identity instead of parsing those keys.
 
-``compiled_plate_execution`` owns the plate-level execution lifecycle.
+``bundle_execution`` owns the plate-level execution lifecycle.
 ``worker_execution`` owns executor construction, bundle installation, task
 submission, result collection, cancellation, and cleanup. ``worker_lanes``
-provides the process-local bundle authority used by worker code.
+provides the lane-planning and fork-inherited process-local bundle authority
+used by worker code.
 
-At execution, each context binds its ``WorkerLaneExecutionContext`` directly.
+At execution, ``CompiledContext.executing()`` produces an ``ExecutingContext``
+that binds its ``WorkerLaneExecutionContext`` directly.
 The lane identity references the execution's worker-assignment mapping, without
 carrying other workers' processing contexts. Progress projects the current
 lane's owned axes; streaming projects the complete assigned axis domain so that
@@ -51,10 +55,11 @@ owned worker processes. A callable already in progress reaches its next safe
 boundary before stopping. Cancellation never becomes success or failure when
 late worker completion or an exception reaches the server, and every path still
 runs cleanup.
-Worker ``AXIS_COMPLETED`` events close only the axis-scoped portion. Terminal
-plate steps, output consolidation, viewer settlement, and final state projection
+Worker ``AxisCompletedProgressPhase`` (``axis_completed``) events close only
+the axis-scoped portion. Terminal dataset/plate steps, post-execute hooks
+(including output consolidation), viewer settlement, and final state projection
 remain parent-owned; :doc:`progress_runtime_projection_system` defines the
-separate final ``SUCCESS`` boundary.
+separate final ``SuccessProgressPhase`` (``success``) boundary.
 
 Invariants
 ----------
