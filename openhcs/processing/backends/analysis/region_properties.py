@@ -86,6 +86,7 @@ if _NUMPY_124_SVML_POW_AVAILABLE:
 
     _numpy_124_power_two = _numpy_124_svml_power_two
 else:
+    _numpy_124_svml_power_two = None
     _numpy_124_power_two = _native_power_two
 
 
