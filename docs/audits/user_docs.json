@@ -498,7 +498,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "836165b607db941f47dbd5633b3cc13396028d19bd2e00aa8d00891d75ef2aaa"
+        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       },
       {
         "path": "openhcs/core/callable/callable_contract.py",
@@ -528,7 +528,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "fc8203537d27ac5a4d42e469318eaac4e39980e8b8d2220093babda26dec682e"
+        "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
       },
       {
         "path": "tests/unit/test_library_registry_discovery.py",
@@ -1504,7 +1504,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "836165b607db941f47dbd5633b3cc13396028d19bd2e00aa8d00891d75ef2aaa"
+        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       },
       {
         "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
@@ -2958,7 +2958,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
         "role": "Owns backend discovery, availability filtering, and the canonical process catalogue projection.",
-        "sha256": "836165b607db941f47dbd5633b3cc13396028d19bd2e00aa8d00891d75ef2aaa"
+        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       },
       {
         "path": "tests/unit/test_library_registry_discovery.py",
@@ -3165,7 +3165,7 @@
       {
         "path": "openhcs/processing/backends/processors/numpy_processor.py",
         "role": "Declares the decorated projection function used in the 8-bit materialisation example.",
-        "sha256": "9a70bf828c0343085823defd5e669fc897d381628e695a2969349f2d9f6cc1f4"
+        "sha256": "7ec11d6d20da7201c57d74765782fd68a0d6a462196070dbb4ed6d966d41e906"
       },
       {
         "path": "external/PolyStore/src/polystore/disk.py",

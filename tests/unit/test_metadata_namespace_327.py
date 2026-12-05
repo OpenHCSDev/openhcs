@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import openhcs
 import polystore.metadata_writer
 import pytest
 from polystore.disk import DiskBackend

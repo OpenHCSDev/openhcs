@@ -10,9 +10,11 @@ import pytest
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.processing.backends.cellprofiler.color import combine_color_to_gray
 from openhcs.processing.backends.processors.numpy_processor import (
+    create_composite,
+)
+from openhcs.processing.backends.processors.weighted_projection import (
     NumpyWeightedProjectionKernelPreparation,
     _weighted_projection_numba,
-    create_composite,
 )
 from openhcs.core.payload.payload_axes import PayloadAxes
 

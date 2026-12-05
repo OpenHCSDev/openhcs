@@ -105,11 +105,52 @@ class RegistryService:
                 cls._startup_heap_frozen = False
 
     @classmethod
+    def _registry_type_for_name(cls, registry_name: str):
+        """Resolve one library registry without importing unrelated backend registries."""
+
+        registry_type = dict.get(LIBRARY_REGISTRIES, registry_name)
+        if registry_type is not None:
+            return registry_type
+
+        import importlib.abc
+        import importlib.util
+
+        from openhcs.processing.backends.lib_registry.openhcs_registry import (
+            _CatalogDeclarationSourceSelection,
+            _parsed_source,
+        )
+
+        def eligible(module_name: str) -> bool:
+            spec = importlib.util.find_spec(module_name)
+            if spec is None or not isinstance(spec.loader, importlib.abc.InspectLoader):
+                return True
+            source = spec.loader.get_source(module_name)
+            if source is None:
+                return True
+            selection = _CatalogDeclarationSourceSelection(
+                frozenset((registry_name,)),
+                ("_registry_name",),
+                str,
+            )
+            selection.visit(_parsed_source(source, spec.origin or module_name))
+            return selection.selected
+
+        LIBRARY_REGISTRIES.discover_matching(eligible)
+        registry_type = dict.get(LIBRARY_REGISTRIES, registry_name)
+        if registry_type is not None:
+            return registry_type
+        return LIBRARY_REGISTRIES.get(registry_name)
+
+    @classmethod
     def metadata_for_canonical_key(cls, function_id: str) -> FunctionMetadata:
         """Ask the original registry declaration to resolve one public identity."""
 
         registry_name, separator, name = function_id.partition(":")
-        registry_type = LIBRARY_REGISTRIES.get(registry_name) if separator and name else None
+        registry_type = (
+            cls._registry_type_for_name(registry_name)
+            if separator and name
+            else None
+        )
         claims = () if registry_type is None else tuple(
             registry_type._canonical_metadata_claims(function_id)
         )
