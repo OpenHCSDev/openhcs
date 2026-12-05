@@ -135,6 +135,13 @@ class CompileBatch:
             session.publish(DatasetsChanged())
 
         def on_failure(request, error, _index, _total) -> None:
+            if session.execution_state.stop_pending:
+                logger.info(
+                    "Compile-before-execution cancelled for %s during stop: %s",
+                    request.scope_id,
+                    error,
+                )
+                return
             logger.error(
                 "Compile-before-execution failed for %s: %s",
                 request.scope_id,

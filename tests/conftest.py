@@ -113,6 +113,19 @@ def cleanup_test_runtime_resources():
         resolve_viewer_manager().stop_all_viewers()
     finally:
         cleanup_backend_connections(include_process_resources=True)
+        import sys
+
+        if "PySide6.QtWidgets" in sys.modules:
+            from PySide6.QtCore import QCoreApplication, QEvent
+            from PySide6.QtWidgets import QApplication
+
+            app = QApplication.instance()
+            if app is not None:
+                app.processEvents()
+                QCoreApplication.sendPostedEvents(
+                    None, QEvent.Type.DeferredDelete.value
+                )
+                app.processEvents()
 
 
 @pytest.fixture

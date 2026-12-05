@@ -939,7 +939,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
+        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
       },
       {
         "path": "tests/unit/test_installed_mcp_demo.py",
@@ -1752,7 +1752,7 @@
       {
         "path": "tests/unit/agent/test_knowledge_base_service.py",
         "role": "Proves discovery and retrieval of maintained knowledge-base and example resources.",
-        "sha256": "79d26a24e2819f41e1fce6411512c9c7b54b6cf021ca081b1205217de5f7540c"
+        "sha256": "41a189fcf38819e3f995b89a67ef48ad285bd48f7702b55962397e1af1e1e120"
       }
     ],
     "findings": [
@@ -2140,7 +2140,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
+        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
       },
       {
         "path": ".github/workflows/pr-checks.yml",

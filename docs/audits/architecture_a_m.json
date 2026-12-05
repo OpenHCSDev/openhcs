@@ -282,7 +282,7 @@
       {
         "path": "openhcs/authoring/session/compile_batch.py",
         "role": "Implements compile-only and compile-before-execution batches over ZMQRuntime's BatchSubmitWaitEngine.",
-        "sha256": "7bedc70ee023c71f2b2d5fa2ea3915b1c84a1b3138372f3667bad7cf737d31ef"
+        "sha256": "84d74af30c90462de285ddbf245ba9b0639f540d846be31e4c1aa2f11ed8d05d"
       },
       {
         "path": "openhcs/authoring/session/submission.py",
