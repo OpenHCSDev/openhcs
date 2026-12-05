@@ -141,15 +141,17 @@ def test_zmq_runtime_gateway_reuses_typed_client_inspection(monkeypatch):
     client_configs = []
 
     class _Client:
-        def __init__(self, **kwargs):
-            client_configs.append(kwargs)
+        @classmethod
+        def for_connection(cls, connection, config):
+            client_configs.append({"connection": connection, "config": config})
+            return cls()
 
         def get_debug_runtime_inspection(self, *, debug_session_id):
             client_requests.append(debug_session_id)
             return view_model
 
     monkeypatch.setattr(
-        "openhcs.runtime.zmq.zmq_execution_client.ZMQExecutionClient",
+        "openhcs.agent.services.runtime_server_service.ZMQExecutionClient",
         _Client,
     )
     gateway = ZMQRuntimeServerGateway()
@@ -162,7 +164,7 @@ def test_zmq_runtime_gateway_reuses_typed_client_inspection(monkeypatch):
 
     assert result is view_model
     assert client_requests == [DEBUG_SESSION_ID]
-    assert client_configs[0]["port"] == 7787
+    assert client_configs[0]["connection"].port == 7787
     assert client_configs[0]["config"].control_timeout_ms == 4321
 
 

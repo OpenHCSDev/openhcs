@@ -57,11 +57,13 @@ def test_runtime_gateway_passes_the_exact_zmq_config(monkeypatch) -> None:
     captured = []
 
     class FakeClient:
-        def __init__(self, **kwargs) -> None:
-            captured.append(kwargs)
+        @classmethod
+        def for_connection(cls, connection, config) -> "FakeClient":
+            captured.append({"connection": connection, "config": config})
+            return cls()
 
     monkeypatch.setattr(
-        "openhcs.runtime.zmq.zmq_execution_client.ZMQExecutionClient",
+        "openhcs.agent.services.runtime_server_service.ZMQExecutionClient",
         FakeClient,
     )
     config = OpenHCSZMQConfig(default_port=8123)
@@ -72,7 +74,7 @@ def test_runtime_gateway_passes_the_exact_zmq_config(monkeypatch) -> None:
     assert gateway_client is not None
     assert len(captured) == 1
     assert all(request["config"] is config for request in captured)
-    assert all(request["port"] == 8124 for request in captured)
+    assert all(request["connection"].port == 8124 for request in captured)
 
 
 def test_runtime_server_defaults_are_resolved_from_injected_config() -> None:

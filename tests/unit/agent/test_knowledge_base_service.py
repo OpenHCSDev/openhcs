@@ -340,7 +340,8 @@ def test_knowledge_base_retrieves_canonical_image_source_guide():
     assert "step that selects MAP2" in document.content
     assert "payload_route_key" in document.content
     assert "simplest inherited full stack" in document.content
-    assert "omit ``FunctionStep.source_bindings``" in document.content
+    normalized_content = " ".join(document.content.split())
+    assert "omit ``FunctionStep.source_bindings``" in normalized_content
     assert "``nuclear_stain.channel_index=0``" in document.content
     assert "``cell_body.channel_index=1``" in document.content
     assert "``neurite_channel_index=2``" in document.content
@@ -348,8 +349,9 @@ def test_knowledge_base_retrieves_canonical_image_source_guide():
     assert "``neurite_channel_index=0``" in document.content
     assert "``nuclear_stain.channel_index=1``" in document.content
     assert "not equivalent to MAP2-seeded analysis" in document.content
-    assert "``variable_components=[CHANNEL]`` assembles the channel stack" in (
-        document.content
+    assert (
+        "``variable_components=[Microscopy.Channel]`` assembles the channel stack"
+        in normalized_content
     )
     assert "compiler normalizes it to" in document.content
     assert "``Ungrouped``" in document.content
