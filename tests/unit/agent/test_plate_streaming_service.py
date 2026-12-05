@@ -2,6 +2,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import tifffile
 from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef
@@ -500,10 +501,13 @@ def test_inventory_source_projection_loads_exact_ome_stack_planes(tmp_path):
         BioFormatsJavaContext,
         BioFormatsJavaUnavailableError,
     )
+    from polystore.imagej_distribution import ImageJDistributionUnavailableError
+    from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 
     try:
+        FIJI_IMAGEJ_RUNTIME.distribution.materialize()
         BioFormatsJavaContext.instance().ensure_initialized()
-    except BioFormatsJavaUnavailableError as exc:
+    except (ImageJDistributionUnavailableError, BioFormatsJavaUnavailableError) as exc:
         pytest.skip(str(exc))
     plate = tmp_path / "plate"
     plate.mkdir()

@@ -610,7 +610,7 @@
       {
         "path": "openhcs/authoring/session/compile_batch.py",
         "role": "Batch compilation submission and wait coordination for selected datasets.",
-        "sha256": "7bedc70ee023c71f2b2d5fa2ea3915b1c84a1b3138372f3667bad7cf737d31ef"
+        "sha256": "84d74af30c90462de285ddbf245ba9b0639f540d846be31e4c1aa2f11ed8d05d"
       },
       {
         "path": "openhcs/authoring/session/submission.py",
@@ -2824,7 +2824,7 @@
       {
         "path": "tests/unit/agent/test_knowledge_base_service.py",
         "role": "Regression proof for canonical document IDs, search, bounded reads, and section selection.",
-        "sha256": "79d26a24e2819f41e1fce6411512c9c7b54b6cf021ca081b1205217de5f7540c"
+        "sha256": "41a189fcf38819e3f995b89a67ef48ad285bd48f7702b55962397e1af1e1e120"
       },
       {
         "path": "tests/unit/agent/test_official30_knowledge_examples.py",
@@ -2915,7 +2915,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
+        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -2960,7 +2960,7 @@
       {
         "path": "scripts/smoke_installed_mcp.py",
         "role": "Validates installed OpenHCS package provenance, console scripts, PySide6 UI dependency, stdio MCP health, packaged knowledge, and benchmark extension protocol bindings outside the checkout.",
-        "sha256": "bd328c450528f5676a74b4bb0eeb346bb97db13ee28c961dae2590dd4e8b47a0"
+        "sha256": "5c6d1690a3b43500b7cb4b3bd8849d2274a532396f9e48553fa15ae6d0d2174f"
       },
       {
         "path": "scripts/smoke_installed_gui.py",
@@ -3074,7 +3074,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "52090cfc0096c082f85e8f941cc838489cf300f7df99dfcce6c52f2290ce1c38"
+        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
       }
     ],
     "findings": [],

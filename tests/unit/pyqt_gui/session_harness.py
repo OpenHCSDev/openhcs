@@ -190,4 +190,5 @@ def release_widgets(app, *widgets) -> None:
             QCoreApplication.sendPostedEvents(
                 widget, QEvent.Type.DeferredDelete.value
             )
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     app.processEvents()
