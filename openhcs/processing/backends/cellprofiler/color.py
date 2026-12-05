@@ -33,7 +33,7 @@ from openhcs.core.callable.callable_contract import (
     requires_payload_axis,
 )
 from openhcs.core.memory.decorators import numpy
-from openhcs.processing.backends.processors.numpy_processor import (
+from openhcs.processing.backends.processors.weighted_projection import (
     NumpyWeightedProjectionKernelPreparation,
     _indexed_weighted_projection,
 )

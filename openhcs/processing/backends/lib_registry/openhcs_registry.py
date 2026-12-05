@@ -91,6 +91,8 @@ class _CatalogDeclarationSourceSelection(ast.NodeVisitor):
                 for target in targets
             ):
                 continue
+            if statement.value is None:
+                continue
             try:
                 value = ast.literal_eval(statement.value)
             except (ValueError, TypeError):
@@ -174,7 +176,7 @@ class OpenHCSFunctionCatalogDeclaration(ABC):
             )
         matches = cls.discover_source_declarations(
             frozenset((function_name,)),
-            ("function_name", "function_variants"),
+            ("function_name", "function_variants", "callable_name"),
             str,
             lambda declaration: frozenset(declaration.declared_function_names()),
         )
@@ -579,7 +581,7 @@ class DeclaredOpenHCSCanonicalLookup:
                 if not attr_name.isidentifier() or attr_name.startswith("_"):
                     continue
                 module = import_module_preserving_root_logging(module_name)
-                candidate = vars(module).get(attr_name)
+                candidate = getattr(module, attr_name, None)
                 if candidate is None:
                     continue
                 metadata = cls.metadata_for_declared_callable(candidate)

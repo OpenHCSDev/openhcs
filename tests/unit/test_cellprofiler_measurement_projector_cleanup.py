@@ -234,11 +234,11 @@ def test_deleted_projector_hierarchy_and_field_mixins_have_no_owned_definitions(
         "openhcs/processing/backends/cellprofiler/area_occupied.py",
         "openhcs/processing/backends/cellprofiler/classification.py",
         "openhcs/processing/backends/cellprofiler/image_processing/image_quality.py",
-        "openhcs/processing/backends/cellprofiler/intensity.py",
+        "openhcs/processing/backends/cellprofiler/intensity_family/intensity.py",
         "openhcs/processing/backends/cellprofiler/neighbors.py",
         "openhcs/processing/backends/cellprofiler/relationships.py",
         "openhcs/processing/backends/cellprofiler/secondary.py",
-        "openhcs/processing/backends/cellprofiler/thresholding.py",
+        "openhcs/processing/backends/cellprofiler/thresholding_family/thresholding.py",
     )
     forbidden_classes = {
         "CellProfilerMeasurementRowProjection",

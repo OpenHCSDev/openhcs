@@ -92,7 +92,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "fc8203537d27ac5a4d42e469318eaac4e39980e8b8d2220093babda26dec682e"
+        "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
       },
       {
         "path": "openhcs/interop/cellprofiler/module_declarations.py",
@@ -393,7 +393,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
         "role": "Canonical callable catalogue preparation, declaration-local projection, lookup caching, and complete derived-view clearing.",
-        "sha256": "836165b607db941f47dbd5633b3cc13396028d19bd2e00aa8d00891d75ef2aaa"
+        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       }
     ],
     "findings": [
@@ -1923,7 +1923,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
         "role": "Prepares the canonical catalogue in a child environment projected by ArrayLibrary.child_environment().",
-        "sha256": "836165b607db941f47dbd5633b3cc13396028d19bd2e00aa8d00891d75ef2aaa"
+        "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       },
       {
         "path": "openhcs/processing/backends/lib_registry/unified_registry.py",
@@ -1933,7 +1933,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "fc8203537d27ac5a4d42e469318eaac4e39980e8b8d2220093babda26dec682e"
+        "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
       },
       {
         "path": "tests/unit/test_library_registry_discovery.py",
@@ -2294,7 +2294,7 @@
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
-        "sha256": "fc8203537d27ac5a4d42e469318eaac4e39980e8b8d2220093babda26dec682e"
+        "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
       },
       {
         "path": "openhcs/processing/backends/cellprofiler/__init__.py",
@@ -2905,7 +2905,7 @@
       {
         "path": "tests/unit/test_mcp_release_workflow.py",
         "role": "Proves immutable tag resolution, exact-SHA checkout, publication ordering, recovery, Registry policy, and publication-independent native candidate ownership.",
-        "sha256": "e0dc2029e6f2d8a90a1286aeb4d37cd5061a54b208ccaa8205cbe0d2314d33e0"
+        "sha256": "8ef3f7a1d9c9bd36487336ee804905da6b50e0e3f87c9a117b2e013cfb9bac5a"
       },
       {
         "path": "tests/unit/test_release_readiness.py",

@@ -250,11 +250,20 @@ class UntangleWormsModule(
 ):
     module_name = "UntangleWorms"
     function_name = "untangle_worms"
-    function_variants = tuple(
-        strategy.callable_name
-        for strategy in WormLabelOutputStrategy.__registry__.values()
-        if strategy.overlap_style is not OverlapStyle.WITHOUT_OVERLAP
-    )
+
+    @classmethod
+    def declared_function_names(cls) -> tuple[str, ...]:
+        return tuple(
+            dict.fromkeys(
+                (
+                    cls.function_name,
+                    *(
+                        strategy.callable_name
+                        for strategy in WormLabelOutputStrategy.__registry__.values()
+                    ),
+                )
+            )
+        )
 
     calculated_measurement_feature_prefixes = (
         ("worm",),
