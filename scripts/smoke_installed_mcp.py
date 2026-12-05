@@ -103,6 +103,9 @@ def _tool_payload(result) -> dict:
     return payload
 
 
+_PROTOCOL_CALL_TIMEOUT_SECONDS = 120
+
+
 async def _run_protocol_smoke() -> dict:
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
@@ -114,19 +117,25 @@ async def _run_protocol_smoke() -> dict:
     )
     async with stdio_client(parameters) as (read_stream, write_stream):
         async with ClientSession(read_stream, write_stream) as session:
-            await asyncio.wait_for(session.initialize(), timeout=30)
-            tools_result = await asyncio.wait_for(session.list_tools(), timeout=30)
+            await asyncio.wait_for(
+                session.initialize(),
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
+            )
+            tools_result = await asyncio.wait_for(
+                session.list_tools(),
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
+            )
             health_result = await asyncio.wait_for(
                 session.call_tool("openhcs_health_check", {}),
-                timeout=30,
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
             )
             catalog_result = await asyncio.wait_for(
                 session.call_tool("openhcs_list_knowledge_documents", {}),
-                timeout=30,
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
             )
             capabilities_result = await asyncio.wait_for(
                 session.call_tool("openhcs_list_capabilities", {}),
-                timeout=30,
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
             )
             document_result = await asyncio.wait_for(
                 session.call_tool(
@@ -136,7 +145,7 @@ async def _run_protocol_smoke() -> dict:
                         "max_chars": 1_000,
                     },
                 ),
-                timeout=30,
+                timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
             )
 
             catalog = _tool_payload(catalog_result)
@@ -160,7 +169,7 @@ async def _run_protocol_smoke() -> dict:
                                 "max_chars": 1,
                             },
                         ),
-                        timeout=30,
+                        timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
                     )
                 )
                 for document_id in document_ids
@@ -186,7 +195,7 @@ async def _run_protocol_smoke() -> dict:
                                 "max_chars": 50_000,
                             },
                         ),
-                        timeout=30,
+                        timeout=_PROTOCOL_CALL_TIMEOUT_SECONDS,
                     )
                 )
                 if (

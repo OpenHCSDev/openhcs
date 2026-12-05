@@ -2486,7 +2486,7 @@ jobs:
             coverage_flag="--cov-report="
             if [ "$group" != "1" ]; then coverage_flag="--cov-append --cov-report="; fi
             python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
-              -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:qt \
+              -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
               tests/integration/test_cellprofiler_generated_pipeline.py \
               --splits 6 --group "$group" $coverage_flag \
               --it-backends disk --it-microscopes ImageXpress --it-dims 3d \
@@ -2494,7 +2494,7 @@ jobs:
               --it-visualizers none -v --tb=short
           done
           python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
-            -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:qt \
+            -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
             tests/integration/ \
             --ignore=tests/integration/test_cellprofiler_generated_pipeline.py \
             --ignore=tests/integration/test_agent_observation_export_zmq.py \
@@ -2503,7 +2503,7 @@ jobs:
             --it-exec-mode multiprocessing --it-zmq-mode zmq \
             --it-visualizers none -v --tb=short
           python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" -- \
-            -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:qt \
+            -p no:napari -p no:napari-plugin-engine -p no:npe2 -p no:pytest-qt \
             tests/integration/test_agent_observation_export_zmq.py \
             --cov-append --cov-report=term --it-backends disk \
             --it-microscopes ImageXpress --it-dims 3d \
