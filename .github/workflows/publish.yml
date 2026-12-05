@@ -288,6 +288,11 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Enable Windows long paths
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: git config --global core.longpaths true
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify-release-commit.outputs.release_sha }}
@@ -308,6 +313,8 @@ jobs:
           CIBW_SKIP: "*-musllinux*"
           CIBW_ARCHS_LINUX: x86_64 aarch64
           CIBW_ARCHS_MACOS: x86_64 arm64
+          CIBW_ARCHS_WINDOWS: AMD64
+          CIBW_TEST_ENVIRONMENT: PIP_NO_DEPS=1
           CIBW_TEST_COMMAND: python {project}/scripts/smoke_native_granularity_wheel.py
         run: |
           python -m pip install cibuildwheel==4.2.1
