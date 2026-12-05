@@ -2900,7 +2900,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, and MCP Registry workflow consuming the central release requirements.",
-        "sha256": "7a91dc78aadfa8f167e2b33371b5da5a7918230ea5fed98903e9966b55d0b7e8"
+        "sha256": "3fb1522c63680b2f57c4b69f6fbaf0b66876d79d1ac3b98a56dcbeadbc57b1af"
       },
       {
         "path": "tests/unit/test_mcp_release_workflow.py",
