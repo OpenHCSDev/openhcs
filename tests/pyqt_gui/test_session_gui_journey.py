@@ -32,7 +32,7 @@ from tests.integration.test_session_journey import (
     _port,
     _synthetic_dataset,
 )
-from tests.unit.pyqt_gui.session_harness import GuiServiceStub, release_widgets
+from tests.pyqt_gui.session_harness import HeadlessGuiServices, release_widgets
 
 
 @pytest.fixture(autouse=True)
@@ -55,7 +55,7 @@ def test_gui_journey_runs_the_same_operations_through_the_widgets(
         global_config=GlobalPipelineConfig(),
         main_thread=DispatcherThread(dispatcher),
     )
-    services = GuiServiceStub()
+    services = HeadlessGuiServices()
     manager = PlateManagerWidget(services, session, gui_config=get_default_ui_config())
     try:
         assert AddDatasets.invoke(session, AddDatasets.request(roots=(str(root),))

@@ -46,7 +46,7 @@ from openhcs.processing.custom_functions.runtime_registry import (
 from polystore.roi import load_rois_from_zip
 
 # Reuse the public reference's authoritative code block, not a copied callable.
-from tests.unit.agent.test_callable_artifact_reference import reference_namespace  # noqa: F401
+from tests.fixtures.callable_artifact_reference import reference_namespace  # noqa: F401
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
