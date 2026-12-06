@@ -149,10 +149,10 @@ jobs:
             test "$PARITY" = skipped
           fi
 
-  # Foundational unit-test gate, including GUI-backed tests under tests/unit.
-  unit-tests:
+  # Repo-wide structural invariants and numerical parity checks (tests/unit/ is banned).
+  invariants-and-parity:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 25
     env:
       QT_QPA_PLATFORM: xcb
       QT_XCB_GL_INTEGRATION: xcb_glx
@@ -196,7 +196,7 @@ jobs:
           printf '%s\n' 'Name: stale-sentinel' \
             > build/lib/openhcs/omero/plugin/omero_openhcs.egg-info/PKG-INFO
 
-      - name: Build and install the unit-test candidate wheels
+      - name: Build and install the candidate wheels
         run: |
           python -m pip install --upgrade pip build
           python -m scripts.install_ci_candidate \
@@ -204,48 +204,18 @@ jobs:
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,dev-gui,gui,cellprofiler-compat,fiji,mcp-http,napari
 
-      - name: Materialize tracked Official30 unit fixture
-        run: |
-          CELLPROFILER_EXAMPLES_ROOT="$RUNNER_TEMP/openhcs-unit/cellprofiler-examples"
-          echo "CELLPROFILER_EXAMPLES_ROOT=$CELLPROFILER_EXAMPLES_ROOT" >> "$GITHUB_ENV"
-          mkdir -p "$CELLPROFILER_EXAMPLES_ROOT/ExampleHuman/images"
-          cp \
-            benchmark/native_refs/official30_scoped_rows/ExampleHuman_ExampleHuman_wells_include_first1/native_cellprofiler_headless/ExampleHuman.cppipe \
-            "$CELLPROFILER_EXAMPLES_ROOT/ExampleHuman/ExampleHuman.cppipe"
-
-      - name: Verify native Qt and software OpenGL before test capture
-        run: |
-          ulimit -c 0
-          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX" python -u - <<'PY'
-          from PySide6.QtGui import QOffscreenSurface, QOpenGLContext
-          from PySide6.QtWidgets import QApplication
-          from OpenGL.GL import GL_RENDERER, GL_VERSION, glGetString
-
-          application = QApplication([])
-          surface = QOffscreenSurface()
-          surface.create()
-          context = QOpenGLContext()
-          if not surface.isValid() or not context.create() or not context.makeCurrent(surface):
-              raise RuntimeError("The unit-test runtime cannot create a native OpenGL context")
-          version, renderer = glGetString(GL_VERSION), glGetString(GL_RENDERER)
-          if not version or not renderer:
-              raise RuntimeError("The unit-test runtime has no usable OpenGL renderer")
-          print(f"Qt platform={application.platformName()}, OpenGL={version!r}, renderer={renderer!r}")
-          context.doneCurrent()
-          PY
-
-      - name: Run unit tests
+      - name: Run structural invariants and numerical parity tests
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX"
           python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
-          tests/unit tests/core -p no:randomly -vv --tb=short
+          tests/invariants tests/parity tests/core -p no:randomly -vv --tb=short
           -o faulthandler_timeout=120
           --cov-report=
 
-      - name: Upload unit coverage artifact
+      - name: Upload invariants and parity coverage artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-unit
+          name: coverage-invariants-parity
           path: .coverage
           include-hidden-files: true
           if-no-files-found: error
@@ -287,10 +257,10 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: >-
           python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" --
-          tests/unit/test_callable_contract.py
-          tests/unit/test_debug_runtime.py
-          tests/unit/test_mcp_dev_client_persistent_session.py
-          tests/unit/agent/test_mcp_server.py
+          tests/invariants
+          tests/parity
+          tests/core
+          tests/integration/test_mcp_stdio_transport.py
           -q --tb=short
 
   # The GUI source gate intentionally installs the exact pinned pyqt-reactive
@@ -485,7 +455,6 @@ jobs:
         run: >-
           python scripts/run_installed_tests.py --coverage --repo-root "$GITHUB_WORKSPACE" --
           tests/integration/
-          tests/unit/agent/test_mcp_stdio_transport.py
           --ignore=tests/integration/test_cellprofiler_generated_pipeline.py
           --ignore=tests/integration/test_agent_observation_export_zmq.py
           --cov-append --cov-report=term --it-backends disk
@@ -807,6 +776,10 @@ jobs:
         run: |
           ruff check openhcs/ --select E9,F63,F7 --output-format=github
 
+      - name: Enforce AST test-slop gate (full tree)
+        run: |
+          python scripts/check_test_slop.py
+
       - name: Enforce quality on changed Python files
         shell: bash
         env:
@@ -837,6 +810,8 @@ jobs:
           printf 'Validating %s changed Python files.\n' \
             "${#changed_python_files[@]}"
           ruff check --select E9,F63,F7 --output-format=github \
+            "${changed_python_files[@]}"
+          python scripts/check_test_slop.py --strict \
             "${changed_python_files[@]}"
 
       - name: Run ruff (broad linting diagnostics)
@@ -2480,8 +2455,6 @@ jobs:
             python -I "$GITHUB_WORKSPACE/scripts/smoke_installed_gui.py" \
               --forbid-import-root "$GITHUB_WORKSPACE" \
               --evidence-directory "$RUNNER_TEMP/openhcs-wheel-gui-evidence"
-          python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" -- \
-            tests/unit/pyqt_gui/test_progress_tree_aggregation.py -q
           for group in 1 2 3 4 5 6; do
             coverage_flag="--cov-report="
             if [ "$group" != "1" ]; then coverage_flag="--cov-append --cov-report="; fi

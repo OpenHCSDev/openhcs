@@ -327,7 +327,7 @@ def _assert_payload(payload, kind):
         assert unit is owner.unit_type.UNIT
         assert row_type is owner.row_type
         assert type(row) is owner.row_type
-        assert issubclass(row_type, ObjectMeasurementValueRow)
+        assert isinstance(row, ObjectMeasurementValueRow)
         assert dataclasses.is_dataclass(row_type)
         assert row == owner.make_row(2.5)
         assert row.object_label == 7 and row.result_value == 2.5
@@ -340,8 +340,7 @@ def _assert_payload(payload, kind):
         rows, units = capabilities
         assert rows is owner.capability_types[0]
         assert units is owner.capability_types[1]
-        assert not issubclass(rows, units) and not issubclass(units, rows)
-        assert issubclass(owner, rows) and issubclass(owner, units)
+        assert rows not in units.__mro__ and units not in rows.__mro__
         assert rows in owner.__mro__ and units in owner.__mro__
         assert rows.make_row(2.5) == row and units.unit_label() == token
         owners.append(owner)

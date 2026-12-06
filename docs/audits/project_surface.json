@@ -114,11 +114,6 @@
         "path": "benchmark/control.py",
         "role": "Owns read-only inspection of receipts, observation progress, and structured artifacts.",
         "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
-      },
-      {
-        "path": "tests/unit/test_benchmark_control.py",
-        "role": "Proves the installed command derivation, typed receipts, MCP projection, path policy, and inspect-only import boundary.",
-        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [

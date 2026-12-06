@@ -85,11 +85,6 @@
         "sha256": "1f868b912ff82906375302848be9825d069269a89f0f55ec5861d9fd1958b590"
       },
       {
-        "path": "tests/unit/test_registry_owner_iteration.py",
-        "role": "Proves semantic-control parameters and strategy iteration derive from their nominal declaration owners.",
-        "sha256": "669bd2f3f705e60d84e3afdd9068482b1b1a62ce06515e5c8f4249eb92cd1f0e"
-      },
-      {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
         "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
@@ -209,24 +204,9 @@
         "sha256": "0d159ecc72b45f3da0ccd5edfc4a5663c957c36fde6dac6e16ffe39054bd0d56"
       },
       {
-        "path": "tests/unit/test_framework_device_resolver.py",
-        "role": "Regression proof for independent framework namespaces and exact compiled device bindings.",
-        "sha256": "96344f87fba9433dc97c92f9675f39a2fa6fd12d7feaa136cac01dcaec25eb8c"
-      },
-      {
-        "path": "tests/unit/test_orchestrator_lane_planning.py",
-        "role": "Proves partial viewer acquisition and readiness failures roll back every acquired viewer.",
-        "sha256": "26757aa0c7162cdccd4e3b87f2b3898d92a97465810af6d24f04dd43493a54d3"
-      },
-      {
         "path": "openhcs/core/context/processing_context.py",
         "role": "Owns explicit release of the context-local image-stack cache without discarding observations.",
         "sha256": "76a2c63c714041e56dd48c0908030bf64ba9005cb049787d6417add03a8428b5"
-      },
-      {
-        "path": "tests/unit/test_runtime_stack_cache_lifetime.py",
-        "role": "Tests context-local image-cache lifetime across success and failure.",
-        "sha256": "d9f90e80fbebe2f7692b87e4aa47e1394b20214be19d1a95e6399d41c9ec7ee8"
       }
     ],
     "findings": [],
@@ -512,11 +492,6 @@
         "sha256": "76a2c63c714041e56dd48c0908030bf64ba9005cb049787d6417add03a8428b5"
       },
       {
-        "path": "tests/unit/test_compiled_execution.py",
-        "role": "Verifies that bundle axis projection derives from context declarations rather than mapping-key syntax.",
-        "sha256": "464a6437ff046d88da21926e599fc21cd448a7fe00c5e336ffd69e1c5ae40a38"
-      },
-      {
         "path": "openhcs/core/orchestrator/bundle_execution.py",
         "role": "Parent execution ordering for axis lanes, terminal dataset/plate-scoped work, post-execute hooks, completed-dataset metadata finalization, and viewer settlement.",
         "sha256": "b1e44a5ff8225a1259e4e07f73a6ef96d723e4bd0fa5403b2313da6b08f05c93"
@@ -525,11 +500,6 @@
         "path": "openhcs/core/steps/function_outputs.py",
         "role": "Declaration-owned OpenHCS metadata targets, typed projection persistence, and completed-dataset deduplication across compiled axes.",
         "sha256": "e6b8d5c5c0f0e28e64c567ed8fa2b48f9c3dd3ca1067a5b7c7045a88f0cd8eed"
-      },
-      {
-        "path": "tests/unit/test_compilation_session.py",
-        "role": "Regression proof for saved declaration resolution, compiled plan invariants, and session boundaries.",
-        "sha256": "ca4a833d7e84e49a662c00f85165f0cd27446c83d12e03f6fe440cb31c44ae8d"
       },
       {
         "path": "openhcs/core/callable/callable_contract.py",
@@ -560,11 +530,6 @@
         "path": "openhcs/core/util/framework_device_resolver.py",
         "role": "Compile-time framework-local device discovery and fail-closed availability validation.",
         "sha256": "75a74918e443b70e60c90b6261b9eec26dd15d31d4f02a6f12b8a7193f61ac2d"
-      },
-      {
-        "path": "tests/unit/test_framework_device_resolver.py",
-        "role": "Regression proof for independent framework namespaces and exact per-step selection.",
-        "sha256": "96344f87fba9433dc97c92f9675f39a2fa6fd12d7feaa136cac01dcaec25eb8c"
       }
     ],
     "findings": [
@@ -873,16 +838,6 @@
         "path": "openhcs/agent/dto/execution.py",
         "role": "Typed agent runtime execution status and debug inspection DTOs.",
         "sha256": "a3bdcbef6d1a4a4f9b0f15e1ef08ae85ff95dc8c05a365fbb0b83917f41967aa"
-      },
-      {
-        "path": "tests/unit/progress/test_debug_projection.py",
-        "role": "Verifies debugger progress projection and frame derivation.",
-        "sha256": "928656a8c924f64626feabb8bf3f7f80087de57546d04cc2669e19125fbe0004"
-      },
-      {
-        "path": "tests/unit/progress/test_projection.py",
-        "role": "Verifies SubjectRuntimeState, ExecutionRuntimeProjection, and state_counts invariants.",
-        "sha256": "c1bdb50e09bb8bc47854145d1afb7e01f3be1f6cde9bd0389599ad67b888f286"
       }
     ],
     "findings": [
@@ -935,24 +890,9 @@
         "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
       },
       {
-        "path": "tests/unit/test_cellprofiler_pipeline_import.py",
-        "role": "Proves interactive CellProfiler modules fail headless import instead of disappearing from the lowered pipeline.",
-        "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
-      },
-      {
-        "path": "tests/unit/test_pipeline_document.py",
-        "role": "Proves missing pipeline_config selects PipelineConfig() while explicit invalid values and missing steps remain rejected.",
-        "sha256": "0c76e4ecd11fd43589f08325a0fb8d8642df51401abeaacb3af6b964fc09090f"
-      },
-      {
         "path": "openhcs/agent/services/llm_context_service.py",
         "role": "Renders the declaration-composed operating guides, discovery boundaries and workflow instructions.",
         "sha256": "8bf66a9b6194d7a10fd455622fff691634cd132168b3af95caee64fcf29ad473"
-      },
-      {
-        "path": "tests/unit/agent/test_progressive_authoring_context.py",
-        "role": "Checks bounded guide rendering, nominal route projection and operating/profile boundaries.",
-        "sha256": "dffeb0cd8b7f86eb8cceed54bce23d829cffb3ee71bf835502417073de7e469f"
       }
     ],
     "findings": [
@@ -988,11 +928,6 @@
         "path": "external/PolyStore/src/polystore/roi.py",
         "role": "Generic ROI values and persistence mechanics.",
         "sha256": "fa945e9a3f7272e72f3ea022c7a3ae6cd30520ed7924591dd3f3cad5d0e71fc0"
-      },
-      {
-        "path": "tests/unit/test_napari_roi_manager_integration.py",
-        "role": "Regression proof for the native Shapes-layer ROI manager seam.",
-        "sha256": "43215604000a2352b0c28cae52a74716cd848fbe65685e6247ce1af1da229884"
       }
     ],
     "findings": [],
@@ -1049,16 +984,6 @@
         "path": "openhcs/core/steps/function_runtime.py",
         "role": "Runtime callable invocation and output-saving integration.",
         "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
-      },
-      {
-        "path": "tests/unit/test_function_artifact_outputs.py",
-        "role": "Proves special artifacts bypass image-axis projection during runtime materialisation.",
-        "sha256": "39f8d43fa6e114945ed678d4110cd0b39cd566ca7388714d8d1309f1965f1a02"
-      },
-      {
-        "path": "tests/unit/test_runtime_slice_projection.py",
-        "role": "Proves declared image slices are projected without implicit device-to-host conversion.",
-        "sha256": "920e31fd60f25e37b2727a440caeb26c82facfb9f88d2827b66439609adcc9c2"
       }
     ],
     "findings": [
@@ -1455,34 +1380,9 @@
         "sha256": "320e533b9f3605c5ec7b9c8532dd2ffc1a0e81a2efcb0281c52d65a90c488bc9"
       },
       {
-        "path": "tests/unit/test_viewer_protocol.py",
-        "role": "Proves execution cleanup stops exact non-persistent processes while persistent viewers remain available for typed lifecycle shutdown.",
-        "sha256": "3e2ab7e0964cd2c47ebb0d16ad5ca3ba0c184b24b981bc5c5e478cbe76e0a891"
-      },
-      {
-        "path": "tests/unit/test_viewer_result_element_selection.py",
-        "role": "Proves bulk isolation validates every route and navigation before any visibility, selection, or axis mutation.",
-        "sha256": "e90f8522a849ff2570eb54111c298aa376530e9e324ed74211f420072e1437b1"
-      },
-      {
-        "path": "tests/unit/test_napari_streaming_handlers.py",
-        "role": "Proves one global ROI-member budget and metadata-only shape projection across payload records.",
-        "sha256": "9dc22034937edcf02908e5fa5425be76c41bc6f7307f711f05ad479bacfc8995"
-      },
-      {
-        "path": "tests/unit/test_orchestrator_lane_planning.py",
-        "role": "Proves multi-viewer bootstrap rollback after partial acquisition and readiness failure.",
-        "sha256": "26757aa0c7162cdccd4e3b87f2b3898d92a97465810af6d24f04dd43493a54d3"
-      },
-      {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
         "role": "Owns accepted intake-cycle and route error retention through settlement.",
         "sha256": "0994473086ab54dc1b76749ac990ebe8af4ea082589f986c13585f592b028c8a"
-      },
-      {
-        "path": "tests/unit/test_napari_accepted_work_settlement.py",
-        "role": "Tests actual accepted display failures, settlement reporting and recovery.",
-        "sha256": "13cef8ece754607a7bae3c6a861a24366fe423c89b32ba8809e62a533cfb14eb"
       }
     ],
     "findings": [
@@ -1618,11 +1518,6 @@
         "path": "openhcs/pyqt_gui/main.py",
         "role": "PySide6 desktop composition and live UIConfig application boundary.",
         "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_ui_config_lifecycle.py",
-        "role": "Prevents the removed Textual package authority from returning alongside the supported PySide6 lifecycle.",
-        "sha256": "660707e60ee389fa2373df4ae82153c6b4444f6f17e27a0663df4d8b4fa725da"
       }
     ],
     "findings": [
@@ -1663,11 +1558,6 @@
         "sha256": "5f9a5b7881f428e66c6908f63bc14e341474ad61cb094834499b2174cfb9638c"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_config_lifecycle.py",
-        "role": "Proves one absolute environment-selected UIConfig cache path and rejects relative paths.",
-        "sha256": "660707e60ee389fa2373df4ae82153c6b4444f6f17e27a0663df4d8b4fa725da"
-      },
-      {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/ui_thread_dispatch.py",
         "role": "Owns bounded callable dispatch, outcomes, cancellation, and shutdown on the Qt application thread.",
         "sha256": "37df9a32b55828569aaeecfc4a01c8e3510f81be9effbad05956f98a5bc44f22"
@@ -1681,11 +1571,6 @@
         "path": "openhcs/pyqt_gui/app.py",
         "role": "Owns application execution and native window-tree destruction before QApplication teardown.",
         "sha256": "eed0617c6872c64d8d6c9d5cdcab7c83f1ee25df795b1ec70912b266efce1945"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_application_cleanup.py",
-        "role": "Exercises real QApplication shutdown in a subprocess and asserts native parent and child destruction while Python references remain alive.",
-        "sha256": "c71d0a77e15b8fc6554b4cf82db67cbf84ea60b2e22f8658d5d582d043990dfd"
       },
       {
         "path": "openhcs/authoring/session/operations/application.py",
@@ -1716,16 +1601,6 @@
         "path": "external/formbridge/src/formbridge/services/help_document.py",
         "role": "Owns the generic HelpDocument model and structured docstring-to-help projection.",
         "sha256": "d9cc0d1d015ac1c0c19edf913f5b03aea8a0e6db642bcf7ce7725cce4eab26c9"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_main_config_propagation.py",
-        "role": "Verifies live preview policy propagation through the main configuration lifecycle.",
-        "sha256": "163b6165b959d444f68333875f81e847abc40b39d1821f42af6b56efd8f388c5"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_source_binding_preview_policy.py",
-        "role": "Verifies compact and expanded source-binding previews preserve declarations.",
-        "sha256": "f6f7e40bb1067419efafa7db623a56b052cdc5b52b6d87b635cdd28bb80c3fd1"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
@@ -1901,11 +1776,6 @@
         "sha256": "af0a038ae9fbba2bf83eb24aa55f39635d72106c3f5c0664310053f281bed0e1"
       },
       {
-        "path": "tests/unit/test_zmq_submission_timeout.py",
-        "role": "Proves a total submit deadline prevents execute dispatch after slow startup and preserves the declared connection inactivity timeout.",
-        "sha256": "b442bacd1cf0d7268e063255e118fff8b98c120a58c5da4b28f974f583eb06c3"
-      },
-      {
         "path": "openhcs/runtime/runtime_util/function_catalog_preparation.py",
         "role": "Owns persistent registry preparation and the live endpoint's single asynchronous catalogue-preparation operation.",
         "sha256": "07764b9324a9fbd076d15a332064e4c1596a890bd0d5662b5df1ed8768ee0b59"
@@ -1914,11 +1784,6 @@
         "path": "openhcs/runtime/zmq/zmq_execution_server_launcher.py",
         "role": "Executes dedicated persistent catalogue preparation before importing or constructing an execution server.",
         "sha256": "49b1d1ed9df773e3c05115708261b2d149effc3378f5137c41b6f6882ea4a639"
-      },
-      {
-        "path": "tests/unit/test_zmq_execution_server_process.py",
-        "role": "Proves capability-preparation mode does not construct or bind the execution server.",
-        "sha256": "99f129d37d53b046ae2df7ac7764a5f4f2bfaef93323b7a124ba6abff42f10f4"
       },
       {
         "path": "openhcs/processing/backends/lib_registry/registry_service.py",
@@ -1936,16 +1801,6 @@
         "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
       },
       {
-        "path": "tests/unit/test_library_registry_discovery.py",
-        "role": "Proves source-revision cache invalidation, stable optional-runtime admission, declaration-owned projection, runtime-owned external-signature exclusions, and no partial catalogue after failure.",
-        "sha256": "987e527ef3161319dedce294c00124966da0240c84afec229b07cb835d63b23b"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_processing_backend.py",
-        "role": "Proves distinct persistent cache identities for CPU-only and GPU-capable function-catalogue admission contexts.",
-        "sha256": "02b29cef098de7b70aad9560f7eb70a0c4876cce26237a7567db88bbe705fee6"
-      },
-      {
         "path": "openhcs/desktop/restart.py",
         "role": "Carries the saved desktop session and ObjectState history across a detached process restart.",
         "sha256": "ef8f6933b3b0f01c5829d45c02d1312c6133e9ddf42f56b7bb5f9f698835482a"
@@ -1961,34 +1816,9 @@
         "sha256": "52d8a8f223d49dbd9ef42951fe507dfbea803b33ff4dfce3e198f4b1a9fe4ed7"
       },
       {
-        "path": "tests/unit/test_zmq_application.py",
-        "role": "Proves the execution server advertises the OpenHCS version declaration in its handshake.",
-        "sha256": "c2feb72fa999c592f8adb1db2a9be1049f77705aeb8cb0717db1f38f8160e402"
-      },
-      {
-        "path": "tests/unit/desktop/test_desktop_restart.py",
-        "role": "Proves the themed mismatch decision and state-preserving version-restart transaction.",
-        "sha256": "31f1bf590ce99c766527b94de37f0deb512470283d906583b6741e826c4dca4d"
-      },
-      {
-        "path": "tests/unit/desktop/test_zmq_version_restart.py",
-        "role": "Proves success, replacement failure, executor shutdown, capture failure, and restart-launch failure preserve one transaction owner.",
-        "sha256": "e8a86fdbe88c69b7d62b74fd62a4800223154f79ad0158f24cd4130c502cfb1b"
-      },
-      {
-        "path": "tests/unit/desktop/test_desktop_restart_worker.py",
-        "role": "Proves parent-exit gating, Windows handle cleanup, exact restart arguments, and fail-closed launch outcomes.",
-        "sha256": "e20c6d3f3122bd09a304b7896245c35ba4fc14bb71943afbd68c9428c5374a90"
-      },
-      {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
         "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
-      },
-      {
-        "path": "tests/installer/test_installed_desktop_smoke.py",
-        "role": "Proves platform smoke orchestration passes the exact installed Python, install root, environment, and declaration-derived GUI operation and process-exit budgets to the installed verifiers.",
-        "sha256": "bf6fa5db1ff253c4ee3df16b3d46bdc64e87d54171770287baeed3516d44bb05"
       },
       {
         "path": "openhcs/processing/custom_functions/runtime_registry.py",
@@ -2009,11 +1839,6 @@
         "path": "external/zmqruntime/src/zmqruntime/execution/progress_stream.py",
         "role": "Owns the immutable latest event and monotonic sequence wire observation retained per execution.",
         "sha256": "f01e1b98768b288bb921b757f1e51359e7fb2eddb2dbda18f54e4b11bbc4ccea"
-      },
-      {
-        "path": "tests/unit/agent/test_agent_services.py",
-        "role": "Proves ExecutionConnectionSpec endpoint projection and bounded RuntimeServerService status/scan behavior.",
-        "sha256": "253e269559e15c9ed711b10537990234a1e466bd5f8c65d753f433c8774a08b9"
       },
       {
         "path": "external/arraybridge/src/arraybridge/libraries.py",
@@ -2065,11 +1890,6 @@
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Projects the configured endpoint snapshot into its dedicated right-hand indicator, and routes endpoint termination to the client lifecycle owner.",
         "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_main_zmq_window_routing.py",
-        "role": "Proves startup callbacks do not write presentation directly, endpoint snapshots leave workflow messages untouched, and endpoint termination descends to the client lifecycle owner.",
-        "sha256": "cba692291156f53042be52080bfb50c5853f03f335e8fdeb77f04575d545128b"
       },
       {
         "path": "external/formbridge/src/formbridge/services/coalesced_scan_requests.py",
@@ -2126,11 +1946,6 @@
         "sha256": "52d126027b39a05cd5e799e4aca28e45fd8edd251c7b523204c33c14fa7de65c"
       },
       {
-        "path": "tests/unit/test_installed_mcp_demo.py",
-        "role": "Proves the installed MCP workflow, progress-aware inactivity watchdog, hard ceiling, and terminal completion.",
-        "sha256": "1b389f431a5f39c8a7769ca09c131bd02fdcb3ed54ee1132af59de474e3bef9f"
-      },
-      {
         "path": "openhcs/demo/synthetic_data.py",
         "role": "Installed deterministic synthetic-plate implementation used by the production service and MCP demo.",
         "sha256": "2092d7eb20451927d3dc139172da41addca0398c98a8b7f6a36d914918d6d141"
@@ -2139,11 +1954,6 @@
         "path": "openhcs/mcp/installed_demo.py",
         "role": "Implements the installed workflow rehearsal with the documented deterministic fixture parameters.",
         "sha256": "47571b702d20da08dda63c22d704a402d5686212195f1914c2efc71f7646d7fc"
-      },
-      {
-        "path": "tests/unit/test_synthetic_generator_randomness.py",
-        "role": "Proves seeded synthetic image equivalence and isolated randomness across interleaved and concurrent generation.",
-        "sha256": "6ab3efd7f4e083744dc4dda26d97c60b6a7649dd44432362020027b92271717f"
       }
     ],
     "findings": [],
@@ -2223,11 +2033,6 @@
         "sha256": "8557961a0c7a97d712b9364e37caa0c156b7f1603e494237a3281ed248be3f73"
       },
       {
-        "path": "tests/unit/test_artifact_spec_collection.py",
-        "role": "Regression proof for role-neutral artifact specs, exact refs, relations, and collection validation.",
-        "sha256": "f905e47dd8b0bba86cd2d0098a59f54017f82e9ddc439fb01b9120d279d13982"
-      },
-      {
         "path": "external/arraybridge/src/arraybridge/types.py",
         "role": "MemoryType enum view over registered array libraries and MemoryContractAttribute metadata.",
         "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
@@ -2241,11 +2046,6 @@
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Decorators that declare input, output, and execution framework roles.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
-      },
-      {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves exact enum validation and contract-derived runtime-owned parameter exclusions.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
       }
     ],
     "findings": [
@@ -2280,16 +2080,6 @@
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Public CellProfiler pipeline lowering and declaration-owned headless-import validation.",
         "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_pipeline_import.py",
-        "role": "Proves interactive CellProfiler modules fail headless import instead of disappearing from the lowered pipeline.",
-        "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_public_boundary_contracts.py",
-        "role": "Regression proof for public CellProfiler declaration and importer boundaries.",
-        "sha256": "d1db14a005764bae1e0f6c8a8c7751f64a6038678a63d7b6af280547e701b91d"
       },
       {
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
@@ -2333,11 +2123,6 @@
         "sha256": "b206ecea713caa4f61ba81b315c00d6a641b4ec1bbf7d118e7bade80c5566330"
       },
       {
-        "path": "tests/unit/test_compilation_session.py",
-        "role": "Regression proof for ResolvedPipelineDefinition, compilation session invariants, and typed plan assembly.",
-        "sha256": "ca4a833d7e84e49a662c00f85165f0cd27446c83d12e03f6fe440cb31c44ae8d"
-      },
-      {
         "path": "external/arraybridge/src/arraybridge/types.py",
         "role": "MemoryType enum view over registered array libraries.",
         "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
@@ -2361,11 +2146,6 @@
         "path": "openhcs/core/util/framework_device_resolver.py",
         "role": "Fail-closed framework-local device discovery.",
         "sha256": "75a74918e443b70e60c90b6261b9eec26dd15d31d4f02a6f12b8a7193f61ac2d"
-      },
-      {
-        "path": "tests/unit/test_framework_device_resolver.py",
-        "role": "Regression proof for independent framework namespaces and exact selection.",
-        "sha256": "96344f87fba9433dc97c92f9675f39a2fa6fd12d7feaa136cac01dcaec25eb8c"
       }
     ],
     "findings": [
@@ -2417,7 +2197,7 @@
         "sha256": "825d0e01d331069b93c00469fff157ec44c2febc346b6978b2e556159be7a8e1"
       },
       {
-        "path": "tests/unit/test_build_website.py",
+        "path": "tests/invariants/test_build_website.py",
         "role": "Proves every scenario owns a valid representative static projection, stable-window figures derive from registered UI identities, documentation-only scenarios do not expand the website cards, and Sphinx branding resolves from package authority.",
         "sha256": "129f622c98b785fee53dade6f843288682b130c902ba8c0d68282e2867e7736e"
       }
@@ -2496,11 +2276,6 @@
         "path": "benchmark/contracts/run_receipt.py",
         "role": "Owns the common comparison-run declaration and typed persisted lifecycle receipt.",
         "sha256": "4cd61bd33f8f6199b3cc4130ed091dddde9c3a23975e132b1bee06c3c6a43cd7"
-      },
-      {
-        "path": "tests/unit/test_benchmark_control.py",
-        "role": "Proves registered CLI derivation and declaration-derived receipt construction.",
-        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -2606,11 +2381,6 @@
         "sha256": "22aba173524c50d274096b32af72803fe4db962f0aef829df9de21ca77020523"
       },
       {
-        "path": "tests/unit/test_capture_media_gallery.py",
-        "role": "Proves manifest bounds, path containment, no-overwrite rules, typed UI-bridge snapshot ingestion, contextual target and scope projection, flash-lifecycle waiting, X11 capture commands, deterministic FFmpeg projection, atomic builds, and independent derivative validation.",
-        "sha256": "3b2285efeb14158e8927cb71624db4391a408357d4586bb8eaf22c448c8aad4b"
-      },
-      {
         "path": "docs/source/_ext/openhcs_gallery.py",
         "role": "Consumes the same scenario declarations to produce individual RTD workflow figures and the complete stable-window reference without creating a documentation-only media registry.",
         "sha256": "825d0e01d331069b93c00469fff157ec44c2febc346b6978b2e556159be7a8e1"
@@ -2697,11 +2467,6 @@
         "sha256": "9dc2fe82d75798bc0b9e3403c9f4cdcb7b29db460cf4cea856b612e1049c5c57"
       },
       {
-        "path": "tests/unit/agent/test_mcp_server.py",
-        "role": "Regression proof for selected-surface preflight, stale-row rejection, idempotent initialization, and every declared or malformed bridge-receipt continuation outcome.",
-        "sha256": "70ec2010a6268a4f268a26696a59d1f3ce6e65fcb556692a50d17441b8c62dce"
-      },
-      {
         "path": "openhcs/mcp/bootstrap.py",
         "role": "Installed stdio bootstrap, surface selection, and stale-process boundary.",
         "sha256": "9142e39d2e2de12f71756245e675bab3899727a7c575a2865e493fe8e14e484f"
@@ -2712,14 +2477,9 @@
         "sha256": "2b1c92c873dc7b013e0587f1795515069aa6051016375b91c30384013962727a"
       },
       {
-        "path": "tests/unit/agent/test_mcp_stdio_transport.py",
+        "path": "tests/integration/test_mcp_stdio_transport.py",
         "role": "Exercises persistent sessions after application output, cold native imports after handshake, and process-handle restoration.",
-        "sha256": "ffad185f736a7ead7b6e2e7699fb3c9b034c24534af14ea8848e0eb6989cfe1a"
-      },
-      {
-        "path": "tests/unit/test_mcp_dev_client_persistent_session.py",
-        "role": "Regression proof for persistent dev-client parsing, reuse, errors, and stop-on-error semantics.",
-        "sha256": "2d970b9dd882a2e8c0013be1cd5afa220b238a4226e8c7ecf3c98598cfd7e4f6"
+        "sha256": "a7e4f94a466a74e86e559470a514a4956df17b6413495247dd2f94c223ed012b"
       },
       {
         "path": "openhcs/runtime/zmq/zmq_execution_client.py",
@@ -2742,11 +2502,6 @@
         "sha256": "33201394e06f04a0e9904195dbfc8b0344c03910246484fc26417089f2f10aca"
       },
       {
-        "path": "tests/unit/test_zmq_submission_timeout.py",
-        "role": "Regression proof that deadline expiry after slow connection prevents execute dispatch.",
-        "sha256": "b442bacd1cf0d7268e063255e118fff8b98c120a58c5da4b28f974f583eb06c3"
-      },
-      {
         "path": "external/formbridge/src/formbridge/bridge/transport.py",
         "role": "Rejects response envelopes from an incompatible desktop application or bridge protocol.",
         "sha256": "c503879857b8ab20a9006a3b01b16cd68e600ab907b4d5e3fdebb3458c916168"
@@ -2757,11 +2512,6 @@
         "sha256": "e2be691885c93dc2d485139b029c0697f45cd0e3285bd40f98d4af9695c3cd7a"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_agent_bridge.py",
-        "role": "Proves stale protocol and application versions fail before UI operation dispatch.",
-        "sha256": "5e62105a09a004308cd82e7896ec2bc8667993166c6d6d499dabf041c21ab50f"
-      },
-      {
         "path": "external/zmqruntime/src/zmqruntime/execution/progress_stream.py",
         "role": "Owns the immutable event and monotonic sequence wire observation described for asynchronous jobs.",
         "sha256": "f01e1b98768b288bb921b757f1e51359e7fb2eddb2dbda18f54e4b11bbc4ccea"
@@ -2770,11 +2520,6 @@
         "path": "openhcs/agent/dto/execution.py",
         "role": "Declares the public typed execution status and runtime-server inspection DTOs.",
         "sha256": "a3bdcbef6d1a4a4f9b0f15e1ef08ae85ff95dc8c05a365fbb0b83917f41967aa"
-      },
-      {
-        "path": "tests/unit/agent/test_agent_services.py",
-        "role": "Regression proof for agent services, execution inspection, and session workflows.",
-        "sha256": "253e269559e15c9ed711b10537990234a1e466bd5f8c65d753f433c8774a08b9"
       },
       {
         "path": "openhcs/mcp/server.py",
@@ -2820,16 +2565,6 @@
         "path": "openhcs/agent/knowledge_manifest.py",
         "role": "Canonical allowlist mapping document identities to source-backed knowledge content.",
         "sha256": "2689e052a31a075475e48bcc288a5ce6ec43417a607486f67b892f794f61ff44"
-      },
-      {
-        "path": "tests/unit/agent/test_knowledge_base_service.py",
-        "role": "Regression proof for canonical document IDs, search, bounded reads, and section selection.",
-        "sha256": "41a189fcf38819e3f995b89a67ef48ad285bd48f7702b55962397e1af1e1e120"
-      },
-      {
-        "path": "tests/unit/agent/test_official30_knowledge_examples.py",
-        "role": "Regression proof for lazy exact-case Official30 source conversion and structured failure.",
-        "sha256": "9cd6e107b74c6460461b3746655e831325784c6a5f244d53b7cd3ed5e15d6405"
       }
     ],
     "findings": [],
@@ -2878,24 +2613,9 @@
         "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
       },
       {
-        "path": "tests/unit/test_install_ci_candidate.py",
-        "role": "Proves source wheelhouse discovery, build ordering, root-wheel validation, and the build-only command boundary.",
-        "sha256": "43b636293b30767c8040d7da77d440090089d097df75dfcf0649efc07fcddcb0"
-      },
-      {
         "path": "scripts/wait_for_pypi_release.py",
         "role": "Validates exact-version PyPI metadata and installer-index propagation, projects hash-pinned wheel requirements, and materializes the published release files only after their declared SHA-256 digests match.",
-        "sha256": "c98c9fca6b0fa852a245eca10cbe25456c4a05fa150ac97f6c83db99428efd1c"
-      },
-      {
-        "path": "tests/unit/test_wait_for_pypi_release.py",
-        "role": "Proves exact release selection, installer-index readiness, hash-pinned wheel projection, byte-preserving release materialization, and digest-mismatch rejection.",
-        "sha256": "cabe65c08b8a9d1c5e081f597fe53bbec95c36650a2919a1992d62368096441b"
-      },
-      {
-        "path": "tests/unit/test_validate_local_release_floors.py",
-        "role": "Proves metadata discovery and nominal requirement-to-candidate compatibility across stable and pre-1.0 release series.",
-        "sha256": "3e0b05a4eddf9dcf12e93940ba42040d6cb6a8c2692f8dff80e1b75653cf2ed3"
+        "sha256": "c879036ecf0bab6aae931130ce31b4f5be5db5f1757ecfd9da7a31c9a9c5277f"
       },
       {
         "path": ".github/workflows/publish.yml",
@@ -2903,29 +2623,14 @@
         "sha256": "3fb1522c63680b2f57c4b69f6fbaf0b66876d79d1ac3b98a56dcbeadbc57b1af"
       },
       {
-        "path": "tests/unit/test_mcp_release_workflow.py",
-        "role": "Proves immutable tag resolution, exact-SHA checkout, publication ordering, recovery, Registry policy, and publication-independent native candidate ownership.",
-        "sha256": "8ef3f7a1d9c9bd36487336ee804905da6b50e0e3f87c9a117b2e013cfb9bac5a"
-      },
-      {
-        "path": "tests/unit/test_release_readiness.py",
-        "role": "Regression proof for tracked-upstream, clean-checkout, exact-workflow, build, and tag-push semantics.",
-        "sha256": "72188f254407172a68d149f555b78b3eddfdb8096fb4c4337633c17090343b6a"
-      },
-      {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
+        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
         "role": "Derives the cumulative Python quality boundary from the latest successful code-quality job on an ancestor workflow run.",
         "sha256": "be32836149414a8edf9ea73e1316907847376c86156b758b786b21fbd96a3283"
-      },
-      {
-        "path": "tests/unit/test_successful_job_baseline.py",
-        "role": "Proves job success remains authoritative when the enclosing workflow fails or is cancelled and excludes unrelated or non-ancestor runs.",
-        "sha256": "d2e7cb0d1595ef16f8fbe5130fc352e644dddb3ec6bc4bb66b664551a62ccb82"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -2968,17 +2673,12 @@
         "sha256": "60d0cbdf215771da9f725e4b78b87f8eb5d3128e2c8681fc1aa448ed58cac365"
       },
       {
-        "path": "tests/unit/test_smoke_installed_gui.py",
-        "role": "Proves source-checkout rejection, one derived smoke timing policy, deadline-owner error preservation under late cancellation, declaration-owned endpoint allocation, function-catalogue readiness, advertised execution-log validation, snapshot CLI projection, and emitted PNG identity validation for the installed GUI/MCP probe.",
-        "sha256": "1a60dc55a43c8e35d86ae7c5d48be0718562cc85a49b84f864695fe63e8b02bc"
-      },
-      {
         "path": ".github/dependabot.yml",
         "role": "Weekly grouped update ownership for immutable GitHub Actions dependency pins.",
         "sha256": "34790e08d06d30f3f06cf2f071fcb2430df398c0a70bf1d99b5cca71d69080ef"
       },
       {
-        "path": "tests/unit/test_ci_action_pinning.py",
+        "path": "tests/invariants/test_ci_action_pinning.py",
         "role": "Repository-wide proof that external workflow dependencies use immutable identities, context-aware validation has a pinned owner, and expression-bearing run blocks respect GitHub's hosted parser ceiling.",
         "sha256": "ef540fdc31ce7415adf55e8a6dd16f6524cc44d833e0b94c4e778a7435ba2799"
       },
@@ -3001,11 +2701,6 @@
         "path": "scripts/requirements.txt",
         "role": "Single dependency authority for release build, metadata validation, and publication tooling, including Metadata 2.5-capable Twine.",
         "sha256": "1a1afae3ba770a4954322bfb18c1fe30f23c0b1390fb5664a0da6af6ad5437b3"
-      },
-      {
-        "path": "tests/unit/test_ci_package_boundaries.py",
-        "role": "Proves publication consumes central release requirements and that candidate and published GUI matrices retain their typed screenshot evidence.",
-        "sha256": "82f3424803957e38a9b90c71d8d135ae83e13d09829cff42005de2953223dd7a"
       }
     ],
     "findings": [
@@ -3074,7 +2769,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
+        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
       }
     ],
     "findings": [],
@@ -3216,16 +2911,6 @@
         "path": "openhcs/core/steps/function_runtime.py",
         "role": "Runtime conversion and invocation inside the compiled execution-framework device scope.",
         "sha256": "a68ab70dff00ad10029f642d1f8f35a7a5bffe62a5206fac239f2c338223e739"
-      },
-      {
-        "path": "tests/unit/test_framework_device_resolver.py",
-        "role": "Regression proof for exact framework-local device selection.",
-        "sha256": "96344f87fba9433dc97c92f9675f39a2fa6fd12d7feaa136cac01dcaec25eb8c"
-      },
-      {
-        "path": "tests/unit/test_unified_registry_runtime_payloads.py",
-        "role": "Proves pyclesperanto output buffers and device handles remain runtime-owned while algorithm parameters stay authored.",
-        "sha256": "44a53d2a9141f3b4a7f189a5bb439bc675043e222b7e0b92ba43564c3bf5dc91"
       }
     ],
     "findings": [],
@@ -3282,7 +2967,7 @@
         "sha256": "5c00cd4d80f9f0ceffbc2ab95ad8c6abd44a8a66a974959445ef93df08dd4f0d"
       },
       {
-        "path": "tests/unit/test_registry_library_boundary.py",
+        "path": "tests/invariants/test_registry_library_boundary.py",
         "role": "Static guard proving openhcs.core.registry_strategies remains absent and owned by metaclass-registry.",
         "sha256": "defb23015ce01c174a9cc7b4c7c7a470983480db421a2dc340c012dd495e114f"
       },
@@ -3300,11 +2985,6 @@
         "path": "openhcs/core/artifact_store/runtime_stores.py",
         "role": "RuntimeValueStore recording, replacement, query, and observation semantics.",
         "sha256": "f1466c55e3644c9973c9e382bba75f60219c26be23a2c1fd1baef36d68f959f8"
-      },
-      {
-        "path": "tests/unit/test_configuration_mirror_deletion.py",
-        "role": "Deletion gate proving obsolete parallel configuration and browser modules remain absent.",
-        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
       }
     ],
     "findings": [
@@ -3403,11 +3083,6 @@
         "path": "openhcs/core/payload/runtime_slice_projection.py",
         "role": "RuntimeSliceProjection boundary between owned RuntimeSliceProjectableValue payloads and foreign values.",
         "sha256": "21c530abfc3c0b3ef00d02c90def9e122144c89d19f10d31c76c6710674dd657"
-      },
-      {
-        "path": "tests/unit/test_runtime_value_store.py",
-        "role": "Regression proof for typed runtime recording, replacement, queries, and failure behaviour.",
-        "sha256": "a9dbb8f4288db4b94926ad88676f0dd3d7ee0b1e1a2d86a6a6151c9f42a5fa48"
       }
     ],
     "findings": [

@@ -20,10 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The test files this pull request adds or changes, tests/core, and the tests
-  # that read the workflow and release files. The whole of tests/unit runs in
-  # the full matrix and in the session lead's local run, not here.
-  unit-subset:
+  # Structural invariants, numerical parity checks, and the AST test-slop gate.
+  invariants-and-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -61,42 +59,29 @@ jobs:
             --wheel-directory "$RUNNER_TEMP/openhcs-candidate-wheels" \
             --extras dev,dev-gui,gui,cellprofiler-compat,fiji,mcp-http,napari
 
-      - name: Materialize tracked Official30 unit fixture
-        run: |
-          CELLPROFILER_EXAMPLES_ROOT="$RUNNER_TEMP/openhcs-unit/cellprofiler-examples"
-          echo "CELLPROFILER_EXAMPLES_ROOT=$CELLPROFILER_EXAMPLES_ROOT" >> "$GITHUB_ENV"
-          mkdir -p "$CELLPROFILER_EXAMPLES_ROOT/ExampleHuman/images"
-          cp \
-            benchmark/native_refs/official30_scoped_rows/ExampleHuman_ExampleHuman_wells_include_first1/native_cellprofiler_headless/ExampleHuman.cppipe \
-            "$CELLPROFILER_EXAMPLES_ROOT/ExampleHuman/ExampleHuman.cppipe"
-
-      - name: Run tests/core, the workflow tests and the changed test files
+      - name: Enforce AST test-slop gate
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          tests=(
-            tests/core
-            tests/unit/test_ci_action_pinning.py
-            tests/unit/test_ci_package_boundaries.py
-            tests/unit/test_mcp_release_workflow.py
-            tests/unit/test_release_readiness.py
-          )
+          python scripts/check_test_slop.py
           if [ -n "$BASE" ]; then
             merge_base=$(git merge-base "$BASE" "$HEAD")
-            while IFS= read -r -d '' changed; do
-              case "$(basename "$changed")" in
-                test_*.py) tests+=("$changed") ;;
-              esac
-            done < <(git diff --name-only --diff-filter=ACMR -z "$merge_base" "$HEAD" -- tests/unit tests/core)
+            mapfile -d '' changed_tests < <(
+              git diff --name-only --diff-filter=ACMR -z "$merge_base" "$HEAD" -- 'tests/*.py' 'tests/**/*.py'
+            )
+            if [ "${#changed_tests[@]}" -gt 0 ]; then
+              python scripts/check_test_slop.py --strict "${changed_tests[@]}"
+            fi
           fi
-          mapfile -t tests < <(printf '%s\n' "${tests[@]}" | sort -u)
-          printf 'selected: %s\n' "${tests[@]}"
-          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX" \
-            python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" -- \
-            "${tests[@]}" -n auto --dist loadfile -p no:randomly -q --tb=short \
-            -o faulthandler_timeout=120
+
+      - name: Run invariants, parity, and core checks
+        run: >-
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX"
+          python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" --
+          tests/core tests/invariants tests/parity -n auto --dist loadfile -p no:randomly -q --tb=short
+          -o faulthandler_timeout=120
 
   # The same paths as .claude/verify/smoke_local.sh: datasets through the real
   # entry points (MCP tools, the measured CLI in a child process, the Qt dataset

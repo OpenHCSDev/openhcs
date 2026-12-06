@@ -17,6 +17,9 @@ from urllib.error import HTTPError
 from urllib.parse import quote, unquote, urlparse
 from urllib.request import urlopen
 
+from packaging.tags import sys_tags
+from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+
 PYPI_JSON_BASE_URL = "https://pypi.org/pypi"
 PYPI_SIMPLE_BASE_URL = "https://pypi.org/simple"
 
@@ -147,6 +150,28 @@ def simple_project_url(project: str) -> str:
     return f"{PYPI_SIMPLE_BASE_URL}/{quote(normalized_project, safe='')}/"
 
 
+def _select_compatible_wheel(
+    published_wheels: Sequence[PyPIReleaseFile],
+) -> PyPIReleaseFile | None:
+    """Return the highest-priority published wheel compatible with this host."""
+    tag_priority = {tag: index for index, tag in enumerate(sys_tags())}
+    best_match: tuple[int, str, PyPIReleaseFile] | None = None
+    for release_file in published_wheels:
+        try:
+            _, _, _, wheel_tags = parse_wheel_filename(release_file.filename)
+        except InvalidWheelFilename:
+            continue
+        priorities = [
+            tag_priority[tag] for tag in wheel_tags if tag in tag_priority
+        ]
+        if not priorities:
+            continue
+        candidate = (min(priorities), release_file.filename, release_file)
+        if best_match is None or candidate < best_match:
+            best_match = candidate
+    return best_match[2] if best_match is not None else None
+
+
 def probe_release_wheel(
     project: str,
     version: str,
@@ -181,10 +206,12 @@ def probe_release_wheel(
             False,
             "exact release is visible but has no published wheel",
         )
-    selected_wheel = min(
-        published_wheels,
-        key=lambda release_file: release_file.filename,
-    )
+    selected_wheel = _select_compatible_wheel(published_wheels)
+    if selected_wheel is None:
+        return PyPIReleaseProbe(
+            False,
+            "exact release is visible but has no wheel compatible with this platform",
+        )
     return PyPIReleaseProbe(
         True,
         f"PyPI metadata serves {project}=={version} with a verified wheel",

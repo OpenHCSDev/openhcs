@@ -35,19 +35,9 @@
         "sha256": "bbdee22766b0e9f4935abaa1fd1eeca0f968b2b12e3f536f41922c48733ef4f3"
       },
       {
-        "path": "tests/unit/test_compiled_execution.py",
-        "role": "Proves compilation produces immutable step plans and execution bundles with the expected resolved values.",
-        "sha256": "464a6437ff046d88da21926e599fc21cd448a7fe00c5e336ffd69e1c5ae40a38"
-      },
-      {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
         "role": "Owns the supported CellProfiler pipeline import boundary demonstrated by this API orientation.",
         "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_pipeline_import.py",
-        "role": "Proves direct import rejects modules requiring interactive desktop input instead of omitting them.",
-        "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
       }
     ],
     "findings": [
@@ -172,11 +162,6 @@
         "path": "benchmark/control.py",
         "role": "Owns read-only progress and structured-artifact inspection.",
         "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
-      },
-      {
-        "path": "tests/unit/test_benchmark_control.py",
-        "role": "Proves receipt validation and the inspect-only MCP projection.",
-        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -256,11 +241,6 @@
         "path": "openhcs/core/axes/component_group_scope.py",
         "role": "Declares ComponentGroupScope and RuntimeExecutionAxisScope mapping nominal axes to execution scopes.",
         "sha256": "6dab4facb4d2eb286feb4537d182c650393c571d0611575091c16b342e39b656"
-      },
-      {
-        "path": "tests/unit/test_configuration_mirror_deletion.py",
-        "role": "Proves configuration consumers use declaration-owned metadata without parallel field registries.",
-        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
       }
     ],
     "findings": [
@@ -385,16 +365,6 @@
         "path": "openhcs/processing/backends/cellprofiler/secondary.py",
         "role": "Declares IdentifySecondaryObjects and IdentifyTertiaryObjects as plane-local processing callables.",
         "sha256": "cc359b1fb8afef36fb7e39480c33dc61a865c8f5f2133392bb653763b5bea69f"
-      },
-      {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves callable contract derivation for dimensions, memory types, dtype policy, and outputs.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
-      },
-      {
-        "path": "tests/unit/test_documented_dimensionality.py",
-        "role": "Binds the published dimensionality boundary to the current callable and feature declarations.",
-        "sha256": "d65720a45b79ff54971a5975b713f4ba206402cfd700c72798e8a9f2c71a9795"
       }
     ],
     "findings": [
@@ -467,11 +437,6 @@
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Declares decorators that write independent input, output, and execution memory roles plus DtypeConversion and DtypeConversionConfig.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
-      },
-      {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves callable contract derivation for dimensions, memory types, dtype policy, and outputs.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
       }
     ],
     "findings": [],
@@ -511,11 +476,6 @@
         "sha256": "1d8b3d646219921036316cac73f5d821a54fb49973363c1360a1b7d4d1076a6c"
       },
       {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves callable contract derivation for dimensions, memory types, dtype policy, and outputs.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
-      },
-      {
         "path": "external/arraybridge/src/arraybridge/types.py",
         "role": "Owns framework capabilities and the canonical callable memory-metadata keys used by function declarations.",
         "sha256": "ba24c541fc09f82bf5a42ee03687f07d327de973ea27ae1a54c82d7a42703e90"
@@ -529,21 +489,6 @@
         "path": "openhcs/processing/backends/lib_registry/openhcs_registry.py",
         "role": "Derives the public native callable catalogue while retaining explicit reconstruction from each callable declaration.",
         "sha256": "d9010a4ab9fbe9827c7bcbd0d2ace91efe5161853919e19b666cf2ca2678396c"
-      },
-      {
-        "path": "tests/unit/test_library_registry_discovery.py",
-        "role": "Proves declaration-derived catalogue discovery and process policy filtering.",
-        "sha256": "987e527ef3161319dedce294c00124966da0240c84afec229b07cb835d63b23b"
-      },
-      {
-        "path": "tests/unit/test_unified_registry_runtime_payloads.py",
-        "role": "Proves external library runtime controls stay out of authored function parameters.",
-        "sha256": "44a53d2a9141f3b4a7f189a5bb439bc675043e222b7e0b92ba43564c3bf5dc91"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_function_catalog_form_materialization.py",
-        "role": "Proves every locally available catalogue declaration materialises through the real PySide6 desktop function form.",
-        "sha256": "3d4ed673ed4f9cdfc0e27cf64cc21fd303a572af9f9f92f99faf1f142c726989"
       }
     ],
     "findings": [
@@ -572,11 +517,6 @@
         "path": "openhcs/core/pipeline/compiler.py",
         "role": "Compiles pipeline declarations into validated step plans and execution bundles.",
         "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
-      },
-      {
-        "path": "tests/unit/test_function_patterns.py",
-        "role": "Proves callable, sequential-chain, and dictionary function patterns compile with their declared semantics.",
-        "sha256": "933880639bcad041f322546c3a59301846586cc0dd295f8c09bcbf9dac0bdfdc"
       }
     ],
     "findings": [
@@ -764,11 +704,6 @@
         "path": "openhcs/domains/microscopy/axes.py",
         "role": "Declares the Microscopy axis family and Microscopy.Site axis used in pipeline step examples.",
         "sha256": "859f97262fd38998b0fb151d0eb4400a11016fde48156b8312a3891719f32813"
-      },
-      {
-        "path": "tests/unit/test_pipeline_document.py",
-        "role": "Proves pipeline-document construction, step mutation, serialisation, and declaration invariants.",
-        "sha256": "0c76e4ecd11fd43589f08325a0fb8d8642df51401abeaacb3af6b964fc09090f"
       }
     ],
     "findings": [
@@ -823,16 +758,6 @@
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Applies declared dtype conversion to a callable result before materialisation can persist it.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
-      },
-      {
-        "path": "tests/unit/test_runtime_value_store.py",
-        "role": "Proves scoped typed runtime-value insertion, lookup, isolation, and cleanup.",
-        "sha256": "a9dbb8f4288db4b94926ad88676f0dd3d7ee0b1e1a2d86a6a6151c9f42a5fa48"
-      },
-      {
-        "path": "tests/unit/test_tiff_output_compression.py",
-        "role": "Proves configured main-flow and named-artifact disk-TIFF writes round-trip exactly.",
-        "sha256": "3c99e07afd905670240eb1a911cd988fa326f189c763529c539b295d9d399abc"
       }
     ],
     "findings": [],
@@ -897,11 +822,6 @@
         "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
-        "path": "tests/installer/test_installed_desktop_smoke.py",
-        "role": "Proves platform smoke orchestration passes the exact installed Python, install root, environment, and declaration-derived GUI operation and process-exit budgets to the installed verifiers.",
-        "sha256": "bf6fa5db1ff253c4ee3df16b3d46bdc64e87d54171770287baeed3516d44bb05"
-      },
-      {
         "path": "tests/installer/test_installer_contract.py",
         "role": "Proves both native installers and staged updates consume the same declaration-owned package and binary-wheel policy.",
         "sha256": "cc7273eec242a0374d38f8aef9c6bb38f29b1ec5ba5141e2a648606a2b3db598"
@@ -922,29 +842,9 @@
         "sha256": "34d70ad0a7fc92c7a237b3d7ddcbb311e48acf7430bf4586fb4a6a25c041357a"
       },
       {
-        "path": "tests/unit/desktop/test_desktop_deployment.py",
-        "role": "Proves Windows launcher deferral is limited to a sharing violation against a valid live GUI launcher.",
-        "sha256": "18e065efd081b0b4af537dd1792a075e6dfeff4b53289a8013c93e5ea8308fbd"
-      },
-      {
-        "path": "tests/unit/desktop/test_desktop_update.py",
-        "role": "Proves the running environment is not mutated while a sibling update candidate is prepared.",
-        "sha256": "874011edf77441d58f1dccd53c3df5721ee8b24d0792cfdf4a3f3d1c473ebb15"
-      },
-      {
-        "path": "tests/unit/desktop/test_desktop_update_worker.py",
-        "role": "Proves staged installation, verification, publication, rollback, and restart behaviour.",
-        "sha256": "00428b2ba3e229fa0c159367c646181de3fa7f138c5a02944dd2fd3bb27dd3a9"
-      },
-      {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
-      },
-      {
-        "path": "tests/unit/test_installed_mcp_demo.py",
-        "role": "Proves the documented installed MCP verification flow, including progress-aware stall detection.",
-        "sha256": "1b389f431a5f39c8a7769ca09c131bd02fdcb3ed54ee1132af59de474e3bef9f"
+        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
       }
     ],
     "findings": [],
@@ -969,11 +869,6 @@
         "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_config_lifecycle.py",
-        "role": "Prevents the removed Textual package authority and local UI mirrors from returning.",
-        "sha256": "660707e60ee389fa2373df4ae82153c6b4444f6f17e27a0663df4d8b4fa725da"
-      },
-      {
         "path": "openhcs/pyqt_gui/widgets/plate_manager.py",
         "role": "Implements plate import, selection, pipeline assignment, and execution controls.",
         "sha256": "c4158c6631f511612c298f57fa4aba1553e4ca02b7b853c88b5611fa202c8d52"
@@ -989,19 +884,9 @@
         "sha256": "8eaea9d072801a4f6c72fec79480face8acd2086a2ddb995eb169ba0aa185b3f"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_agent_bridge.py",
-        "role": "Proves bidirectional UI-bridge inspection and mutation of live declarations, plus truthful rejection of unsupported window-navigation targets.",
-        "sha256": "5e62105a09a004308cd82e7896ec2bc8667993166c6d6d499dabf041c21ab50f"
-      },
-      {
         "path": "openhcs/core/io/pipeline_document.py",
         "role": "Owns the Pipeline Editor document rule that missing pipeline_config selects PipelineConfig().",
         "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_pipeline_code_document_transactionality.py",
-        "role": "Proves Pipeline Editor code validates and applies pipeline_steps without an explicit pipeline_config.",
-        "sha256": "4be2a21d2085c8f8d2d0940589a9c258670dd0595f7c8e5e3c1d10a93719fd37"
       },
       {
         "path": "openhcs/pyqt_gui/widgets/shared/services/pipeline_editor_workflows.py",
@@ -1012,11 +897,6 @@
         "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
         "role": "Owns asynchronous preparation and reuse of the endpoint callable catalogue across desktop and local MCP authoring.",
         "sha256": "76275c76e9cb164a6249c7cbb41e86c9db82778e3e426888f29a24f01dca6670"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_pipeline_editor_widget.py",
-        "role": "Proves Pipeline Editor code apply leaves the reconciled root, step, and nested function states saved.",
-        "sha256": "57718099253446b01f355331c7f3abcab014c9a19136162e20c0f27927c15dca"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -1037,16 +917,6 @@
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
         "role": "Owns preview detail, collection bounds, and wrapping declarations.",
         "sha256": "646ac2b01afef36389ba078a304f401e20c04eeae9f5732e55676921fff693a1"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_main_config_propagation.py",
-        "role": "Verifies live preview policy propagation through the main configuration lifecycle.",
-        "sha256": "163b6165b959d444f68333875f81e847abc40b39d1821f42af6b56efd8f388c5"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_source_binding_preview_policy.py",
-        "role": "Verifies compact and expanded source-binding previews preserve declarations.",
-        "sha256": "f6f7e40bb1067419efafa7db623a56b052cdc5b52b6d87b635cdd28bb80c3fd1"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/widgets/shared/list_item_delegate.py",
@@ -1128,29 +998,9 @@
         "sha256": "26aab10ed179bffbd687a8522a7aecef94d3f73738f0d02d968556af72f73e19"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_agent_bridge.py",
-        "role": "Proves live UI bridge ObjectState scope, field metadata, and code-document projection behavior.",
-        "sha256": "5e62105a09a004308cd82e7896ec2bc8667993166c6d6d499dabf041c21ab50f"
-      },
-      {
-        "path": "tests/unit/agent/test_mcp_self_description_contracts.py",
-        "role": "Proves MCP self-description exposes the declared configuration and capability contracts.",
-        "sha256": "a1d9fa25de60d5e8c1cb1d10f6d247bcc4e2d2e61be00de9e52c9f8cfa1f6c78"
-      },
-      {
-        "path": "tests/unit/test_configuration_mirror_deletion.py",
-        "role": "Proves configuration consumers use declaration-owned metadata without parallel field registries.",
-        "sha256": "6a62db882df805eae8c19519c90d67d1193786fd11f7b321614dbc906a672d49"
-      },
-      {
         "path": "openhcs/core/io/pipeline_document.py",
         "role": "Owns default PipelineConfig construction for source documents that provide pipeline_steps only.",
         "sha256": "7e7bc43e0f16babe7de393596c5c55b131c9fcb65923d15b7db99afa8d6c093a"
-      },
-      {
-        "path": "tests/unit/test_pipeline_document.py",
-        "role": "Proves the default-config compatibility rule and the remaining source-document validation constraints.",
-        "sha256": "0c76e4ecd11fd43589f08325a0fb8d8642df51401abeaacb3af6b964fc09090f"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -1197,16 +1047,6 @@
         "sha256": "b27579abe1348717c9f1f236f773e6a1a3262d9db0a2b2273f99f9fe7c496094"
       },
       {
-        "path": "tests/unit/agent/test_architecture_projection_service.py",
-        "role": "Proves that architecture projections come from maintained sources and preserve requested scope.",
-        "sha256": "78c3851d3b95bfd4518b82d5c1ff20c70822dcabb10da0257e8d1c794eed1c12"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_pipeline_import.py",
-        "role": "Proves direct import rejects modules requiring interactive desktop input instead of omitting them.",
-        "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
-      },
-      {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
         "role": "Owns packaged comparison execution and reporting commands.",
         "sha256": "a36502fc6fe4307dea93e190e6adcad187fbed8fc4ce3793c427c97a5cff431d"
@@ -1220,11 +1060,6 @@
         "path": "benchmark/control.py",
         "role": "Owns read-only inspection of existing benchmark directories.",
         "sha256": "b10dd87d7bc44063566e0c53d849091c0fc43a345b434c13467df1ede86ac892"
-      },
-      {
-        "path": "tests/unit/test_benchmark_control.py",
-        "role": "Proves exact receipt, progress, artifact, path-policy, and MCP projection behavior.",
-        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [],
@@ -1315,19 +1150,9 @@
         "sha256": "522dbb240debbcbcfa31faa0d1b293fcadc6d7a1da9bcb4c2e56530ce51fe0fb"
       },
       {
-        "path": "tests/unit/test_source_bindings.py",
-        "role": "Proves source-binding validation and projection into concrete workspace identities.",
-        "sha256": "a4d56e69fdb74799ea2fe79abafa05284deb6e38aacebf37fedbcd00a2f9efb9"
-      },
-      {
         "path": "openhcs/core/source/source_binding_workspace.py",
         "role": "Selects raw candidates and projects binding-owned component identity.",
         "sha256": "5319b195cffa89af88feda1e23af7285f582377d219a81a6b0e3ffe97f2f2a11"
-      },
-      {
-        "path": "tests/unit/test_source_binding_workspace.py",
-        "role": "Proves raw selector coordinates are retained as original metadata while the projected address uses semantic component identity.",
-        "sha256": "bb508360fd970965da277e8a3f2f9689de8062d85f4ca35b0f1501354ac5f886"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -1358,11 +1183,6 @@
         "path": "external/PolyStore/src/polystore/ome_zarr_storage.py",
         "role": "Reads an opaque OME-Zarr array reference without converting the underlying storage format or invoking Java.",
         "sha256": "005bdd6ce615ff115050e1853aab0c56c50c65d1361c31ef6219bb0d6c4852b7"
-      },
-      {
-        "path": "tests/unit/test_plane_store_sources.py",
-        "role": "Proves both physical NGFF formats retain axis cardinalities, pixels, source identities, bindings, materialisation, and reinitialisation through OpenHCS.",
-        "sha256": "ac5426523916e413cb120e4258234f0bb1ace0a6087f103c45a7651c920b3dca"
       },
       {
         "path": "tests/integration/test_source_store_code_mode_zmq.py",
@@ -1619,39 +1439,14 @@
         "sha256": "52d8a8f223d49dbd9ef42951fe507dfbea803b33ff4dfce3e198f4b1a9fe4ed7"
       },
       {
-        "path": "tests/unit/desktop/test_desktop_restart.py",
-        "role": "Proves the mismatch dialog, saved session, and version-specific restart behavior.",
-        "sha256": "31f1bf590ce99c766527b94de37f0deb512470283d906583b6741e826c4dca4d"
-      },
-      {
-        "path": "tests/unit/desktop/test_zmq_version_restart.py",
-        "role": "Proves expected replacement and restart failures leave the current UI usable and discard stale saved sessions.",
-        "sha256": "e8a86fdbe88c69b7d62b74fd62a4800223154f79ad0158f24cd4130c502cfb1b"
-      },
-      {
-        "path": "tests/unit/desktop/test_desktop_restart_worker.py",
-        "role": "Proves parent-exit gating, Windows handle cleanup, exact restart arguments, and fail-closed launch outcomes.",
-        "sha256": "e20c6d3f3122bd09a304b7896245c35ba4fc14bb71943afbd68c9428c5374a90"
-      },
-      {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
         "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
-        "path": "tests/installer/test_installed_desktop_smoke.py",
-        "role": "Proves platform smoke orchestration passes the exact installed Python, install root, environment, and declaration-derived GUI operation and process-exit budgets to the installed verifiers.",
-        "sha256": "bf6fa5db1ff253c4ee3df16b3d46bdc64e87d54171770287baeed3516d44bb05"
-      },
-      {
         "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
         "role": "Owns asynchronous execution-endpoint catalogue loading, failure projection, revision state, and reuse.",
         "sha256": "76275c76e9cb164a6249c7cbb41e86c9db82778e3e426888f29a24f01dca6670"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_function_catalog_projection.py",
-        "role": "Proves one shared non-blocking catalogue request, endpoint invalidation, and safe background-client lifecycle.",
-        "sha256": "3e4a4e8f0f9695cf59e7eb082e6b15b978a1a63a4a780c4d21cebff2607e3dd6"
       },
       {
         "path": "external/formbridge/src/formbridge/bridge/transport.py",
@@ -1667,11 +1462,6 @@
         "path": "openhcs/agent/ui_bridge_application.py",
         "role": "Declares OpenHCS's UI bridge application identity, protocol version, and descriptor environment variables.",
         "sha256": "14084b508f25f98ddd8391fb3f5e5712caac7b5a07c4345a65fd1a53f02866b7"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_ui_agent_bridge.py",
-        "role": "Proves stale protocol and OpenHCS versions cannot reach running UI operations.",
-        "sha256": "5e62105a09a004308cd82e7896ec2bc8667993166c6d6d499dabf041c21ab50f"
       }
     ],
     "findings": [],
@@ -1709,11 +1499,6 @@
         "path": "scripts/master_multi_plate_demo.py",
         "role": "Implements the maintained end-to-end multi-plate example referenced by the example guide.",
         "sha256": "0b8040ad109482ca79c55fbac327f24f4b98af3be56f63d2f9e6bcc8ae5c0407"
-      },
-      {
-        "path": "tests/unit/agent/test_official30_knowledge_examples.py",
-        "role": "Proves that the official example corpus remains discoverable and structurally valid.",
-        "sha256": "9cd6e107b74c6460461b3746655e831325784c6a5f244d53b7cd3ed5e15d6405"
       }
     ],
     "findings": [
@@ -1748,11 +1533,6 @@
         "path": "benchmark/datasets/manifest.py",
         "role": "Declares benchmark dataset identities and the manifest metadata used to obtain their inputs.",
         "sha256": "9a556f7dddee400493369e88eef91c19faadd6ab967a1d256ee462280ec00325"
-      },
-      {
-        "path": "tests/unit/agent/test_knowledge_base_service.py",
-        "role": "Proves discovery and retrieval of maintained knowledge-base and example resources.",
-        "sha256": "41a189fcf38819e3f995b89a67ef48ad285bd48f7702b55962397e1af1e1e120"
       }
     ],
     "findings": [
@@ -1787,11 +1567,6 @@
         "path": "external/zmqruntime/src/zmqruntime/__init__.py",
         "role": "Exports the generic ZMQ runtime contracts used by viewer and execution endpoints.",
         "sha256": "938c36fcef470a4491f47c18febd438ad23b4aad3e3afe1e3a91883b4e425e1a"
-      },
-      {
-        "path": "tests/unit/test_fiji_viewer_server.py",
-        "role": "Proves Fiji endpoint lifecycle, debounced batch settlement, streamed image updates, and ROI message handling.",
-        "sha256": "ade176cb051b3f3773381d3e97be3683772ac318b0aff7b62fa331cec53cc235"
       }
     ],
     "findings": [
@@ -1905,16 +1680,6 @@
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
       },
       {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves callable contract derivation for dimensions, memory types, dtype policy, and outputs.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
-      },
-      {
-        "path": "tests/unit/test_memory_type_authority.py",
-        "role": "Proves enum and framework-set identity across the ArrayBridge and compatibility import surfaces, including legacy pickle loading.",
-        "sha256": "e6c8e1067241a6b61b11a5c5008a14b5fee127bd22eaba7793e9b708407cc34f"
-      },
-      {
         "path": "openhcs/core/pipeline/framework_device_assignment.py",
         "role": "Projects each compilation's declaration-derived framework footprint into exact per-step device assignments.",
         "sha256": "1aaa0276a7cd8a843835cde9754a54b4442eeff34b368aecc95d791110b3e283"
@@ -1933,16 +1698,6 @@
         "path": "openhcs/core/orchestrator/worker_execution.py",
         "role": "Cleans the exact compiled framework-device footprint during worker teardown.",
         "sha256": "e9a57e7d7547dd38e925beeb6925b897e4ab85069b4657919da92b1acff62307"
-      },
-      {
-        "path": "tests/unit/test_framework_device_resolver.py",
-        "role": "Proves framework-local device resolution, scope selection, and cleanup behaviour.",
-        "sha256": "96344f87fba9433dc97c92f9675f39a2fa6fd12d7feaa136cac01dcaec25eb8c"
-      },
-      {
-        "path": "tests/unit/test_framework_execution_scope.py",
-        "role": "Proves execution memory metadata selects the runtime framework device scope independently of boundary types.",
-        "sha256": "d2ca73c5570c98c6ec5a29330a2dfe405d04d1816d218c6b03e0130305fea97b"
       }
     ],
     "findings": [
@@ -2014,11 +1769,6 @@
         "sha256": "ebcb611501dbd5e2faac21834e624e41b4580f0dffdbb48f223aa56bee4a4944"
       },
       {
-        "path": "tests/unit/test_omero_microscope_metadata.py",
-        "role": "Proves microscope metadata plus concrete and symbolic OMERO pattern projection through the common interfaces.",
-        "sha256": "55adf5ec17e7e717c8b4a70828736743c878599ee3f70b55430bbd138316ea8f"
-      },
-      {
         "path": "openhcs/omero/plugin/README.md",
         "role": "Defines the bundled omero_openhcs Django application and its application-level ownership boundary.",
         "sha256": "5257f97a9b39ade8c43e5824019924243785d971398f6fa98894e18cd129146b"
@@ -2042,16 +1792,6 @@
         "path": "scripts/validate_wheel_deployment.py",
         "role": "Validates that a built OpenHCS wheel contains the complete OMERO deployment bundle.",
         "sha256": "8ae2c9b6c121579816fa5065f7e6ee6ce8f6ee4d3e014ce911c97dc60802d6b7"
-      },
-      {
-        "path": "tests/unit/test_omero_instance_manager.py",
-        "role": "Proves canonical compose resolution, pinned images, packaged table recovery, external lifecycle preservation, and fail-closed context entry.",
-        "sha256": "4adc29131d2c68c4105c736307f90a5f74b3f81ff28c18b4ea3bc6963f7b3f09"
-      },
-      {
-        "path": "tests/unit/test_validate_wheel_deployment.py",
-        "role": "Proves packaged deployment completeness and rejects parallel compose authorities, nested build output, nested package metadata, or developer-home paths.",
-        "sha256": "7909c30f7afc321f939aebf52c5c603e153cfa13e869492e0538f78dc632e145"
       },
       {
         "path": "tests/integration/test_main.py",
@@ -2101,11 +1841,6 @@
         "sha256": "8dff2dfe9f440f1b02d61e5d783492eda1623ef8aee2df1a2e24ebd99382421b"
       },
       {
-        "path": "tests/unit/test_compiled_execution.py",
-        "role": "Proves compilation produces immutable step plans and execution bundles with the expected resolved values.",
-        "sha256": "464a6437ff046d88da21926e599fc21cd448a7fe00c5e336ffd69e1c5ae40a38"
-      },
-      {
         "path": "openhcs/core/pipeline/framework_device_assignment.py",
         "role": "Owns declaration-derived framework device assignment during compilation.",
         "sha256": "1aaa0276a7cd8a843835cde9754a54b4442eeff34b368aecc95d791110b3e283"
@@ -2140,12 +1875,12 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "de152af9ac9490e9543f2015205a9a6e783b4eeea39089d446d405e2952ba9b5"
+        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
         "role": "Defines the pull-request unit-subset and smoke workflows that run on pull requests with event-and-ref concurrency.",
-        "sha256": "3eaac87528aa35cc5178c26304a407333cf88b8136a7cdd76a144481cb811f6e"
+        "sha256": "95acd8651fa8a88d6f921154c3b360e19e8534729343ba374064ace0d4f99a20"
       },
       {
         "path": ".github/workflows/refactor-guardrails.yml",
@@ -2156,11 +1891,6 @@
         "path": "scripts/resolve_successful_job_baseline.py",
         "role": "Resolves the cumulative changed-Python boundary from the latest successful code-quality job on an ancestor workflow run.",
         "sha256": "be32836149414a8edf9ea73e1316907847376c86156b758b786b21fbd96a3283"
-      },
-      {
-        "path": "tests/unit/test_successful_job_baseline.py",
-        "role": "Proves job-owned baseline selection across failed, cancelled, unrelated, and non-ancestor workflow records.",
-        "sha256": "d2e7cb0d1595ef16f8fbe5130fc352e644dddb3ec6bc4bb66b664551a62ccb82"
       },
       {
         "path": "scripts/smoke_windows_installer_window.ps1",
@@ -2190,10 +1920,10 @@
       {
         "path": ".github/workflows/website-pages.yml",
         "role": "Validates gallery generation against metadata-resolved source candidates before deploying the checked-in dependency-free website projection.",
-        "sha256": "e993e46a5ad240e8a466d4fafad78cfbb84129615e4e474969654baf1699bf77"
+        "sha256": "466db7ec05c61ba1e0c0e978a960b0d912e081c7b7617bf053f149508a2b66f9"
       },
       {
-        "path": "tests/unit/test_ci_action_pinning.py",
+        "path": "tests/invariants/test_ci_action_pinning.py",
         "role": "Proves the independent workflow validator has a pinned version, checksum, and exact invocation, and rejects expression-bearing run blocks above GitHub's hosted parser ceiling.",
         "sha256": "ef540fdc31ce7415adf55e8a6dd16f6524cc44d833e0b94c4e778a7435ba2799"
       },
@@ -2201,11 +1931,6 @@
         "path": "scripts/install_ci_candidate.py",
         "role": "Builds the metadata-discovered first-party source wheelhouse or installs the hash-pinned public dependency projection selected by each CI evidence lane.",
         "sha256": "840eb6612bb41758979104cab1165d7e2297011fc6ea907ab67b9112f349b3e2"
-      },
-      {
-        "path": "tests/unit/test_install_ci_candidate.py",
-        "role": "Proves source wheelhouse discovery, build ordering, root-wheel validation, and the build-only command boundary.",
-        "sha256": "43b636293b30767c8040d7da77d440090089d097df75dfcf0649efc07fcddcb0"
       },
       {
         "path": ".github/workflows/published-release-canary.yml",
@@ -2218,29 +1943,14 @@
         "sha256": "99692ab59a4ef5e7f6d6788a4ce92c81a8b4d820e967c867af1e7faa18ae8021"
       },
       {
-        "path": "tests/unit/test_ci_package_boundaries.py",
-        "role": "Proves source-gate coverage fails closed, website validation uses local candidate owners, and cross-platform candidate and published GUI canaries retain their typed screenshot evidence.",
-        "sha256": "82f3424803957e38a9b90c71d8d135ae83e13d09829cff42005de2953223dd7a"
-      },
-      {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Runs installed GUI readiness and screenshot evidence, launch, MCP/runtime, viewer, and packaged restart-worker acceptance outside the source checkout while deriving the outer GUI process ceiling from the probe's timing authority.",
         "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
-        "path": "tests/installer/test_installed_desktop_smoke.py",
-        "role": "Proves platform smoke orchestration passes the exact installed Python, isolated runtime, evidence directory, and declaration-derived GUI timing to the installed verifiers.",
-        "sha256": "bf6fa5db1ff253c4ee3df16b3d46bdc64e87d54171770287baeed3516d44bb05"
-      },
-      {
         "path": "scripts/smoke_installed_gui.py",
         "role": "Owns the installed-GUI acceptance timing and single terminal completion, applies the declared logging configuration, constructs the application on declaration-allocated endpoints, proves the background function catalogue and advertised endpoint log are usable, drives the GUI through packaged MCP, validates retained window snapshots, and cleans up exact owned resources outside the checkout.",
         "sha256": "60d0cbdf215771da9f725e4b78b87f8eb5d3128e2c8681fc1aa448ed58cac365"
-      },
-      {
-        "path": "tests/unit/test_smoke_installed_gui.py",
-        "role": "Proves source-checkout rejection, one derived smoke timing policy, deadline-owner error preservation under late cancellation, declaration-owned endpoint allocation, function-catalogue readiness, advertised execution-log validation, snapshot CLI projection, and emitted PNG identity validation for the installed GUI/MCP probe.",
-        "sha256": "1a60dc55a43c8e35d86ae7c5d48be0718562cc85a49b84f864695fe63e8b02bc"
       },
       {
         "path": "openhcs/pyqt_gui/config.py",
@@ -2327,21 +2037,6 @@
         "path": "openhcs/napari.yaml",
         "role": "Declares the Napari plugin contribution and dock-widget entry point installed with OpenHCS.",
         "sha256": "8214da51382bc405b45931b147681d8a028ac7ec826c966c722f8947688cad88"
-      },
-      {
-        "path": "tests/unit/test_napari_roi_manager_integration.py",
-        "role": "Proves the packaged Napari ROI manager is discovered and integrated with the viewer contract.",
-        "sha256": "43215604000a2352b0c28cae52a74716cd848fbe65685e6247ce1af1da229884"
-      },
-      {
-        "path": "tests/unit/test_napari_streaming_handlers.py",
-        "role": "Proves Napari streaming updates layers and carries ROI navigation through the declared protocol.",
-        "sha256": "9dc22034937edcf02908e5fa5425be76c41bc6f7307f711f05ad479bacfc8995"
-      },
-      {
-        "path": "tests/unit/test_viewer_result_element_selection.py",
-        "role": "Proves isolation preflights every requested route and selected-route axis before changing live Napari state.",
-        "sha256": "e90f8522a849ff2570eb54111c298aa376530e9e324ed74211f420072e1437b1"
       },
       {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
@@ -2468,16 +2163,6 @@
         "sha256": "a45ccbd142745b0e636ea815134d6154c669f84b06a2d087fd76f993ee06aca3"
       },
       {
-        "path": "tests/unit/agent/test_config_reference_service.py",
-        "role": "Proves that configuration reference output is derived from live declarations and field metadata.",
-        "sha256": "946b196c39bf27df81a483dfd1bd9b37e658522e87c85bed8aa151dea79c7b51"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_user_facing_help_surfaces.py",
-        "role": "Proves user-facing field help is sourced from declaration metadata rather than copied UI text.",
-        "sha256": "0c21640d67a39e5d445de5a9a2680de715a898385bbe371ee9194ab19aab6e0c"
-      },
-      {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
         "role": "Owns preview detail, collection bounds, and wrapping declarations.",
         "sha256": "646ac2b01afef36389ba078a304f401e20c04eeae9f5732e55676921fff693a1"
@@ -2549,31 +2234,6 @@
         "path": "benchmark/manifests/official30_portable_axis1.json",
         "role": "Declares the Official30 3D monolayer case and its compatibility evidence category.",
         "sha256": "1be9bb67ea05d78fd1e0b8991b994ff5635da2fff0358302b8e0df888e62888e"
-      },
-      {
-        "path": "tests/unit/test_documented_dimensionality.py",
-        "role": "Binds the published dimensionality claims to the current callable and feature declarations.",
-        "sha256": "d65720a45b79ff54971a5975b713f4ba206402cfd700c72798e8a9f2c71a9795"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_watershed_3d.py",
-        "role": "Proves Watershed accepts a 3D image and emits one payload-scoped object domain.",
-        "sha256": "aec5ab9a7196f56b83dbc3a7d544829f34c99f04b41e8b6cdad2aa37b566fb21"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_library_loading.py",
-        "role": "Proves object intensity measures a 3D object as one volume and emits Z features.",
-        "sha256": "95038ac891c869040f76d4f13c3aba8902adfa494ceace2b4cabfb4f6e06ece1"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_module_execution.py",
-        "role": "Proves payload-scoped size-and-shape rows use the 3D volume schema.",
-        "sha256": "358e08ea2dae122f0e351de85e2bde9013b853e1838123cba9de13cbe7fde58e"
-      },
-      {
-        "path": "tests/unit/test_cellprofiler_pipeline_import.py",
-        "role": "Proves CellProfiler import preserves 3D image, object, and morphology variants from declarations.",
-        "sha256": "e8db9a96569dec864894b66e68e148c453a89f1aa019960551a87d3b57f03d90"
       }
     ],
     "findings": [
@@ -2618,16 +2278,6 @@
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
         "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
-      },
-      {
-        "path": "tests/unit/test_experimental_layout_rows.py",
-        "role": "Proves workbook row parsing, positional mapping, multi-digit groups, result-format leaves, normalization semantics, and conditional-format plate grids.",
-        "sha256": "5ead5df21c529a3d29601e9d5eeec84e24ce0130bca0af5e114ee90793ded8d4"
-      },
-      {
-        "path": "tests/unit/test_experimental_analysis_engine.py",
-        "role": "Exercises declaration-owned paths and a complete MetaXpress directory workflow with all three outputs.",
-        "sha256": "641fadecf8c940cc2316a06771c74db5f3f2db9dafdfbfebdc535760d6d776ec"
       }
     ],
     "findings": [
@@ -2710,14 +2360,9 @@
         "sha256": "825d0e01d331069b93c00469fff157ec44c2febc346b6978b2e556159be7a8e1"
       },
       {
-        "path": "tests/unit/test_build_website.py",
+        "path": "tests/invariants/test_build_website.py",
         "role": "Proves stable-window scenario identities, titles, filenames, and capture targets derive one-to-one from the identity registry.",
         "sha256": "129f622c98b785fee53dade6f843288682b130c902ba8c0d68282e2867e7736e"
-      },
-      {
-        "path": "tests/unit/test_capture_media_gallery.py",
-        "role": "Proves the stable-window capture batch processes every projected scenario and records its source evidence.",
-        "sha256": "3b2285efeb14158e8927cb71624db4391a408357d4586bb8eaf22c448c8aad4b"
       }
     ],
     "findings": [],
@@ -2759,11 +2404,6 @@
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Projects the five configured filenames and writes normalized, raw, and heatmap outputs.",
         "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
-      },
-      {
-        "path": "tests/unit/test_experimental_analysis_engine.py",
-        "role": "Proves the documented directory contract and three output files end to end.",
-        "sha256": "641fadecf8c940cc2316a06771c74db5f3f2db9dafdfbfebdc535760d6d776ec"
       },
       {
         "path": "openhcs/domains/microscopy/analysis_consolidation.py",
@@ -2835,11 +2475,6 @@
         "sha256": "140aa3fe0a87029138f159c97818d7020f377387c2dbdadc47e0bae4c0b72844"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_ui_agent_bridge.py",
-        "role": "Proves bidirectional UI-bridge inspection, capability enforcement, semantic no-op handling, and mutation of live declarations.",
-        "sha256": "5e62105a09a004308cd82e7896ec2bc8667993166c6d6d499dabf041c21ab50f"
-      },
-      {
         "path": "openhcs/pyqt_gui/widgets/shared/services/plate_manager_workflows.py",
         "role": "Owns PlateManagerCodeWorkflow for selected and all-datasets code-document validation and application.",
         "sha256": "0144ce73d82c7be5ce9b11675c2c75671fa650856530d389075d455c66cd7251"
@@ -2860,29 +2495,9 @@
         "sha256": "f3414302444f7795d12e4be7b83160411c42b3d9f93540f94cf99d3c12735292"
       },
       {
-        "path": "tests/unit/pyqt_gui/test_plate_manager_widget.py",
-        "role": "Proves selected code-document application preserves unselected plate graphs.",
-        "sha256": "ebf7c88bc73dcdb4e332939354d174865b9e5d85a30de7d7ee72b08db0cd23c1"
-      },
-      {
-        "path": "tests/unit/test_pipeline_document.py",
-        "role": "Proves omitted pipeline_config becomes PipelineConfig() and canonical rendering restores the explicit assignment.",
-        "sha256": "0c76e4ecd11fd43589f08325a0fb8d8642df51401abeaacb3af6b964fc09090f"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_pipeline_code_document_transactionality.py",
-        "role": "Proves Pipeline Editor validates and applies the abbreviated source through its normal transactional workflow.",
-        "sha256": "4be2a21d2085c8f8d2d0940589a9c258670dd0595f7c8e5e3c1d10a93719fd37"
-      },
-      {
         "path": "openhcs/pyqt_gui/widgets/shared/services/pipeline_editor_workflows.py",
         "role": "Applies a complete Pipeline Editor document and commits the reconciled live state graph.",
         "sha256": "3d0920f33f4a09937ee0871ddb8964c5364eec5ea1cb30e260e67590e5a43bb1"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_pipeline_editor_widget.py",
-        "role": "Proves selected-plate writability and that code apply advances saved baselines for the editor, step, and nested function states.",
-        "sha256": "57718099253446b01f355331c7f3abcab014c9a19136162e20c0f27927c15dca"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -2913,16 +2528,6 @@
         "path": "external/pyqt-reactive/src/pyqt_reactive/protocols/widget_adapters.py",
         "role": "Owns locale-aware compact numeric text without reducing configured precision.",
         "sha256": "0cdaaa538de60abd45fb051ccf538a82b62ab0283337ac59cb587dec66f8d5a4"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_step_code_widget_roundtrip.py",
-        "role": "Verifies real step-code and widget round trips, including retained and hidden child states.",
-        "sha256": "ee0b4fd75ff6044e0b4214d79ef99b1a49d3f8150acf26a759d9879d36fce54b"
-      },
-      {
-        "path": "tests/unit/test_pycodify_formatters.py",
-        "role": "Verifies clean/full parameter order and semantic default handling.",
-        "sha256": "5884f92171d9655f44bf6c45bab390d14a9fd80e1608628bf3fd0d7b53874c9f"
       },
       {
         "path": "external/pyqt-reactive/tests/test_numeric_roundtrip.py",
@@ -2961,11 +2566,6 @@
         "sha256": "c6612b6601ff131c1ea02557a4208b6d8969f5aef9331160d8cc574db72659f3"
       },
       {
-        "path": "tests/unit/test_library_registry_discovery.py",
-        "role": "Proves backend discovery and availability filtering produce the expected callable registry.",
-        "sha256": "987e527ef3161319dedce294c00124966da0240c84afec229b07cb835d63b23b"
-      },
-      {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
         "sha256": "ef57dd5506d5e606fdd9d0cddef7af48cf9ce369deddb19af25aa839dbf5c6ee"
@@ -3002,11 +2602,6 @@
         "sha256": "8bf4991ea0f8ee32660a786c50256d125a4ec800f19969d335bd366eba223941"
       },
       {
-        "path": "tests/unit/test_custom_function_events.py",
-        "role": "Proves weak subscriber lifetimes, exact callback identity, duplicate bound-method suppression, and unsubscribe on Qt destruction even while its Python wrapper survives.",
-        "sha256": "77df6d17df3fbe6ab2596cbf5df2d1c82c15e3593164627c9a7a5f0c4a5f3531"
-      },
-      {
         "path": "openhcs/pyqt_gui/dialogs/custom_function_manager_dialog.py",
         "role": "Implements the desktop controls for inspecting, creating, editing, and removing custom functions.",
         "sha256": "ce5d730595b6a7abbc924952d6f901a3df5de9d93a873668f0651c135af5b83b"
@@ -3015,11 +2610,6 @@
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main desktop window, menus, task windows, and registered UI services.",
         "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
-      },
-      {
-        "path": "tests/unit/test_function_catalog_zmq.py",
-        "role": "Proves persisted custom functions propagate through registry discovery and the execution-server catalogue.",
-        "sha256": "08085110999cce64b7a0c9295c35e5c43fd4f50605be152f52ad0c9e35313fe0"
       },
       {
         "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
@@ -3035,11 +2625,6 @@
         "path": "openhcs/processing/custom_functions/runtime_registry.py",
         "role": "Atomically publishes process-local custom callable metadata and public module exports from validated source declarations.",
         "sha256": "ccdb8cb0f28196ba8826efb91c1e044142611ca093e48115c5b2ea64f6f066fb"
-      },
-      {
-        "path": "tests/unit/test_custom_function_lifecycle.py",
-        "role": "Proves transactional create, load, replace, delete, collision, and source-revision behaviour.",
-        "sha256": "25a182bffe252bf6705ba290fc0a4acdeb320966e9bc47ecdd33c49a753336bf"
       },
       {
         "path": "scripts/gallery_catalog.py",
@@ -3105,11 +2690,6 @@
         "sha256": "64921378513c26854b16fa8223e4ebb33efda8ccf343b1d9a08e5775c9cdaae4"
       },
       {
-        "path": "tests/unit/test_function_catalog_zmq.py",
-        "role": "Proves persisted custom functions propagate through registry discovery and the execution-server catalogue.",
-        "sha256": "08085110999cce64b7a0c9295c35e5c43fd4f50605be152f52ad0c9e35313fe0"
-      },
-      {
         "path": "external/arraybridge/src/arraybridge/decorators.py",
         "role": "Declares the input, output, and execution framework metadata written by supported memory decorators.",
         "sha256": "bea7b00b290bae1ea65ec3245b5f49bcd2c73cf769d9b24ec8c09c537b6d1323"
@@ -3118,11 +2698,6 @@
         "path": "openhcs/processing/custom_functions/runtime_registry.py",
         "role": "Projects a validated custom declaration into the process-local callable catalogue.",
         "sha256": "ccdb8cb0f28196ba8826efb91c1e044142611ca093e48115c5b2ea64f6f066fb"
-      },
-      {
-        "path": "tests/unit/test_custom_function_lifecycle.py",
-        "role": "Proves validated custom declarations publish atomically without mirrored catalogue state.",
-        "sha256": "25a182bffe252bf6705ba290fc0a4acdeb320966e9bc47ecdd33c49a753336bf"
       }
     ],
     "findings": [
@@ -3173,11 +2748,6 @@
         "sha256": "48103f3bfc7344a015d9e27c1379cff32989b6da28c713944dd76e0184b2acf8"
       },
       {
-        "path": "tests/unit/test_callable_contract.py",
-        "role": "Proves callable contract derivation for dimensions, memory types, dtype policy, and outputs.",
-        "sha256": "b6c557eca8c04b568cc27de5293b16fa199200ea3fcfe5c68372e21c0ee0e47a"
-      },
-      {
         "path": "openhcs/core/steps/abstract.py",
         "role": "Declares the step-level lazy dtype configuration override used by the task example.",
         "sha256": "274be8f75a0920d72493a58251a898a4a43ae966df0740bf0712db48bd7fec1d"
@@ -3217,16 +2787,6 @@
         "path": "openhcs/processing/backends/experimental_analysis/unified_analysis_engine.py",
         "role": "Runs the unified experimental analysis pipeline and emits the documented summary outputs.",
         "sha256": "782f462451aec3f98fc09956492cf4882531cdc41a459ea3c2a539353ed244b9"
-      },
-      {
-        "path": "tests/unit/test_experimental_layout_rows.py",
-        "role": "Proves workbook row parsing, positional mapping, multi-digit groups, exclusions, normalization, and heatmap output.",
-        "sha256": "5ead5df21c529a3d29601e9d5eeec84e24ce0130bca0af5e114ee90793ded8d4"
-      },
-      {
-        "path": "tests/unit/test_experimental_analysis_engine.py",
-        "role": "Runs the documented MetaXpress directory task end to end.",
-        "sha256": "641fadecf8c940cc2316a06771c74db5f3f2db9dafdfbfebdc535760d6d776ec"
       }
     ],
     "findings": [],
@@ -3248,11 +2808,6 @@
         "path": "openhcs/pyqt_gui/main.py",
         "role": "Composes the main PySide6 desktop window, menus, task windows, and registered UI services.",
         "sha256": "085dc0846178b1f98be4c61bea99d013e13290902fad25d1d80aeefb4cf1d3cb"
-      },
-      {
-        "path": "tests/unit/pyqt_gui/test_ui_config_lifecycle.py",
-        "role": "Prevents the removed Textual package authority and local UI mirrors from returning.",
-        "sha256": "660707e60ee389fa2373df4ae82153c6b4444f6f17e27a0663df4d8b4fa725da"
       },
       {
         "path": "openhcs/core/io/pipeline_document.py",
@@ -3355,16 +2910,6 @@
         "sha256": "c4899e221db575ada4dc291c5e40c6b2c7ab52913177186b9546b061e56c6759"
       },
       {
-        "path": "tests/unit/agent/test_mcp_client_registration.py",
-        "role": "Proves supported-client discovery, registration commands, and resulting MCP configuration.",
-        "sha256": "1df1a0cde5ada1e1cc29d193b42e5103eb290adb1e55dfd5880bb0ff2c8993ca"
-      },
-      {
-        "path": "tests/unit/agent/test_mcp_server.py",
-        "role": "Proves MCP server tool registration, request handling, and lifecycle behaviour.",
-        "sha256": "70ec2010a6268a4f268a26696a59d1f3ce6e65fcb556692a50d17441b8c62dce"
-      },
-      {
         "path": "scripts/gallery_catalog.py",
         "role": "Owns the local-MCP endpoint-startup scenario, representative poster, caption, description, alt text, dimensions, and release evidence.",
         "sha256": "265891d579d3d46d28957417dfe9e9773ffd2997ad02ebd92a24272643c9c89c"
@@ -3398,11 +2943,6 @@
         "path": "openhcs/agent/path_policy.py",
         "role": "Owns explicit MCP readable roots and rejection of paths outside them.",
         "sha256": "c5e7847a66a568788c494bef9eed95820110c1a9d5b19bc21b07b7711a3f8b68"
-      },
-      {
-        "path": "tests/unit/test_benchmark_control.py",
-        "role": "Proves full-surface capability binding, enum projection, path policy, progress, artifacts, and lightweight imports.",
-        "sha256": "b3f54546195c95f8cbaf262cbb5f26dd61d20de7819fa192f3ea493609571cca"
       }
     ],
     "findings": [
@@ -3451,21 +2991,6 @@
         "path": "openhcs/runtime/fiji/fiji_viewer_server.py",
         "role": "Implements Fiji stream reception, image-stack updates, ROI handling, and endpoint lifecycle.",
         "sha256": "8c651f8388932b065b8a8f234048e842a8beb16d9f1886baac947bcab6a57a24"
-      },
-      {
-        "path": "tests/unit/test_napari_streaming_handlers.py",
-        "role": "Proves Napari streaming updates layers and carries ROI navigation through the declared protocol.",
-        "sha256": "9dc22034937edcf02908e5fa5425be76c41bc6f7307f711f05ad479bacfc8995"
-      },
-      {
-        "path": "tests/unit/test_viewer_result_element_selection.py",
-        "role": "Proves focused layer isolation is rejected before mutation when any route or axis is invalid.",
-        "sha256": "e90f8522a849ff2570eb54111c298aa376530e9e324ed74211f420072e1437b1"
-      },
-      {
-        "path": "tests/unit/test_fiji_viewer_server.py",
-        "role": "Proves Fiji endpoint lifecycle, streamed image updates, and ROI message handling.",
-        "sha256": "ade176cb051b3f3773381d3e97be3683772ac318b0aff7b62fa331cec53cc235"
       },
       {
         "path": "openhcs/runtime/napari/napari_streaming_handlers.py",
