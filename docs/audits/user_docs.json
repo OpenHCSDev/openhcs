@@ -822,11 +822,6 @@
         "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
       },
       {
-        "path": "tests/installer/test_installer_contract.py",
-        "role": "Proves both native installers and staged updates consume the same declaration-owned package and binary-wheel policy.",
-        "sha256": "cc7273eec242a0374d38f8aef9c6bb38f29b1ec5ba5141e2a648606a2b3db598"
-      },
-      {
         "path": "openhcs/desktop/update.py",
         "role": "Builds a staged desktop-update plan from the active managed environment.",
         "sha256": "f78d88aa3416b3818f6068828dcce5f0bc4edac55e2a0674b859721028f52fcf"
@@ -844,7 +839,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Exercises Windows and macOS native installers, staged updates, and Python 3.14 compatibility in installed environments.",
-        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
+        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
       }
     ],
     "findings": [],
@@ -1875,12 +1870,12 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Defines the release-gating operating-system integration matrix, dependency setup, installed-wheel live GUI/MCP operation, retained application and three-stage installer screenshot artifacts, pytest commands, and source-gate coverage artifacts used by CI.",
-        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
+        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
       },
       {
         "path": ".github/workflows/pr-checks.yml",
         "role": "Defines the pull-request unit-subset and smoke workflows that run on pull requests with event-and-ref concurrency.",
-        "sha256": "95acd8651fa8a88d6f921154c3b360e19e8534729343ba374064ace0d4f99a20"
+        "sha256": "d4c5859eb918a4e11a737f1e3e2bc1ce96555eb8b8a16f2556ca77b1038ed2fe"
       },
       {
         "path": ".github/workflows/refactor-guardrails.yml",
@@ -1896,11 +1891,6 @@
         "path": "scripts/smoke_windows_installer_window.ps1",
         "role": "Drives the shipping Windows installer through its real native controls, synchronizes rendered child controls before capture, and retains exact welcome, progress, completion, failure, and durable-log evidence.",
         "sha256": "c41cb5b5b0ae935e43843fe0589911b41dbbf616917866bf6d02b98d14dd8044"
-      },
-      {
-        "path": "tests/installer/test_windows_simple_installer.py",
-        "role": "Proves the Windows native wizard waits for rendered controls, synchronizes window composition, and retains each declared installer evidence state.",
-        "sha256": "c83a5de13f423f7fd83624cabe38dec2901cb4ccfdc367cbca8e7c0460cbe6e7"
       },
       {
         "path": "scripts/smoke_macos_installer_window.sh",
@@ -1920,7 +1910,7 @@
       {
         "path": ".github/workflows/website-pages.yml",
         "role": "Validates gallery generation against metadata-resolved source candidates before deploying the checked-in dependency-free website projection.",
-        "sha256": "466db7ec05c61ba1e0c0e978a960b0d912e081c7b7617bf053f149508a2b66f9"
+        "sha256": "344d5958f07ff7937c513fd3764705bf2e7fe39f1c31371ba9571db3d82b977c"
       },
       {
         "path": "tests/invariants/test_ci_action_pinning.py",
@@ -2358,11 +2348,6 @@
         "path": "docs/source/_ext/openhcs_gallery.py",
         "role": "Renders the complete registry-derived stable-window scenario set through the documentation directive.",
         "sha256": "825d0e01d331069b93c00469fff157ec44c2febc346b6978b2e556159be7a8e1"
-      },
-      {
-        "path": "tests/invariants/test_build_website.py",
-        "role": "Proves stable-window scenario identities, titles, filenames, and capture targets derive one-to-one from the identity registry.",
-        "sha256": "129f622c98b785fee53dade6f843288682b130c902ba8c0d68282e2867e7736e"
       }
     ],
     "findings": [],

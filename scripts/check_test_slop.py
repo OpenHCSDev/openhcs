@@ -20,11 +20,12 @@ MOCK_SYMBOLS = frozenset(
 )
 FAKE_AFFIXES = ("Fake", "Dummy", "Stub", "Mock")
 MONKEYPATCH_MUTATIONS = frozenset({"setattr", "delattr", "setitem", "delitem"})
-PINNED_PREFIXES = ("docs/", ".github/workflows/")
-PINNED_SUFFIXES = (".md", ".rst", ".yml", ".yaml")
-ALLOWED_PINNING_ROOTS = frozenset(
-    {"invariants", "installer", "source_contracts", "fixtures"}
+PROHIBITED_TEST_SUBDIRS = frozenset(
+    {"unit", "core", "installer", "shell", "source_contracts"}
 )
+PINNED_PREFIXES = ("docs/", ".github/workflows/", "packaging/", "website/")
+PINNED_SUFFIXES = (".md", ".rst", ".yml", ".yaml", ".ps1", ".sh", ".html", ".css")
+ALLOWED_PINNING_ROOTS = frozenset({"invariants", "fixtures"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +70,7 @@ def _tests_subdir(relative_path: Path) -> str:
 
 
 class NoUnitTestDirectoryRule(TestSlopRule):
-    """Forbid tests/unit/; real scenarios belong in integration/, parity/, or invariants/."""
+    """Forbid unit/pinning subdirs; tests live only in integration/, parity/, invariants/, or pyqt_gui/."""
 
     rule_id = "TEST-SLOP-1"
 
@@ -79,7 +80,8 @@ class NoUnitTestDirectoryRule(TestSlopRule):
         tree: ast.Module,
     ) -> tuple[TestSlopViolation, ...]:
         del tree
-        if _tests_subdir(relative_path) != "unit":
+        subdir = _tests_subdir(relative_path)
+        if subdir not in PROHIBITED_TEST_SUBDIRS:
             return ()
         return (
             TestSlopViolation(
@@ -87,8 +89,8 @@ class NoUnitTestDirectoryRule(TestSlopRule):
                 line=1,
                 rule_id=self.rule_id,
                 message=(
-                    "tests/unit/ is forbidden; write real scenarios in "
-                    "tests/integration/, tests/parity/, or tests/invariants/."
+                    f"tests/{subdir}/ is forbidden; write real scenarios in "
+                    "tests/integration/, tests/parity/, tests/invariants/, or tests/pyqt_gui/."
                 ),
             ),
         )

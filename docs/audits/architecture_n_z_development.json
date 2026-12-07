@@ -2195,11 +2195,6 @@
         "path": "docs/source/_ext/openhcs_gallery.py",
         "role": "Projects one scenario ID or the complete stable-window identity family into standard Sphinx figures without repeating scenario metadata in documentation source.",
         "sha256": "825d0e01d331069b93c00469fff157ec44c2febc346b6978b2e556159be7a8e1"
-      },
-      {
-        "path": "tests/invariants/test_build_website.py",
-        "role": "Proves every scenario owns a valid representative static projection, stable-window figures derive from registered UI identities, documentation-only scenarios do not expand the website cards, and Sphinx branding resolves from package authority.",
-        "sha256": "129f622c98b785fee53dade6f843288682b130c902ba8c0d68282e2867e7736e"
       }
     ],
     "findings": [],
@@ -2620,12 +2615,12 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, and MCP Registry workflow consuming the central release requirements.",
-        "sha256": "3fb1522c63680b2f57c4b69f6fbaf0b66876d79d1ac3b98a56dcbeadbc57b1af"
+        "sha256": "d348c4180d7ebe63cd2305f8e1680dcd3aa7148cd2140b2abf5eb15d5311c1d6"
       },
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Cross-platform source-candidate and published-dependency readiness, installed-wheel live GUI/MCP operation with retained native screenshots, three-stage native-installer workflow proof, signing-helper parse, and staged-update validation matrix.",
-        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
+        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
       },
       {
         "path": "scripts/resolve_successful_job_baseline.py",
@@ -2636,11 +2631,6 @@
         "path": "scripts/smoke_windows_installer_window.ps1",
         "role": "Drives the shipping Windows installer through its real native controls, synchronizes rendered child controls before capture, and retains exact welcome, progress, completion, failure, and durable-log evidence.",
         "sha256": "c41cb5b5b0ae935e43843fe0589911b41dbbf616917866bf6d02b98d14dd8044"
-      },
-      {
-        "path": "tests/installer/test_windows_simple_installer.py",
-        "role": "Proves the Windows native wizard waits for rendered controls, synchronizes window composition, and retains each declared installer evidence state.",
-        "sha256": "c83a5de13f423f7fd83624cabe38dec2901cb4ccfdc367cbca8e7c0460cbe6e7"
       },
       {
         "path": "scripts/smoke_macos_installer_window.sh",
@@ -2691,11 +2681,6 @@
         "path": "packaging/installers/macos/Sign-Installer.sh",
         "role": "Fail-closed macOS signing, notarization-log, stapling, and Gatekeeper verification.",
         "sha256": "7aeb2c8bd4163adf529d5990ce10578de00e47325858ccc468fc736e47c56891"
-      },
-      {
-        "path": "tests/installer/test_installer_signing.py",
-        "role": "Regression proof for workflow signing policy and both native signing-helper contracts.",
-        "sha256": "32622638bced1f620e21b3f251df8a70da27f5fc3cbafd98291c092d617fdb42"
       },
       {
         "path": "scripts/requirements.txt",
@@ -2769,7 +2754,7 @@
       {
         "path": ".github/workflows/integration-tests.yml",
         "role": "Runs explicitly selected live OMERO variants and preserves component and table-service diagnostics on failure.",
-        "sha256": "e27c8bee62714c24ec6d33ac30d6ae14bb9808f22fc75b80e866901990732948"
+        "sha256": "6038594381bc6209da9f4c08076f59cabef1249dfbc7f4069271befab87627cd"
       }
     ],
     "findings": [],

@@ -76,11 +76,11 @@ jobs:
             fi
           fi
 
-      - name: Run invariants, parity, and core checks
+      - name: Run invariants and parity checks
         run: >-
           xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX"
           python scripts/run_installed_tests.py --repo-root "$GITHUB_WORKSPACE" --
-          tests/core tests/invariants tests/parity -n auto --dist loadfile -p no:randomly -q --tb=short
+          tests/invariants tests/parity -n auto --dist loadfile -p no:randomly -q --tb=short
           -o faulthandler_timeout=120
 
   # The same paths as .claude/verify/smoke_local.sh: datasets through the real
