@@ -191,11 +191,11 @@ class LiveMeasurementsWindow(QDialog):
             item.setToolTip(entry.label)
             item.setData(Qt.ItemDataRole.UserRole, entry.sequence_id)
             self.entry_list.addItem(item)
-        selected_row = _row_for_sequence_id(self.entry_list, selected_sequence_id)
+        selected_row = _row_for_sequence_id(self.entry_list, SequenceIdPresence2.from_optional(selected_sequence_id))
         if selected_row is None and entries:
             selected_row = _row_for_sequence_id(
                 self.entry_list,
-                self._model.latest_sequence_id(),
+                SequenceIdPresence2.from_optional(self._model.latest_sequence_id()),
             )
         if selected_row is not None:
             self.entry_list.setCurrentRow(selected_row)
@@ -410,6 +410,10 @@ class SequenceIdPresence2(ABC):
     def for_sequence_id_row_for_sequence_id(self, list_widget: QListWidget) -> int | None:
         """Apply sequence_id presence in _row_for_sequence_id."""
         pass
+
+    @classmethod
+    def from_optional(cls, value: object) -> SequenceIdPresence2:
+        return AbsentSequenceIdPresence2() if value is None else HeldSequenceIdPresence2(value)
 
 
 @dataclass(frozen=True)

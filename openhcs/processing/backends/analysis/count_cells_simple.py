@@ -628,7 +628,7 @@ def round_object_segmentation_stages(
         binary,
         watershed_large_objects=True,
         watershed_split_size=minimum_pair_area,
-        watershed_max_size=None,
+        watershed_max_size=AbsentWatershedMaxSizePresence(),
         watershed_min_distance=seed_spacing,
         watershed_footprint_size=seed_footprint,
         watershed_peak_prominence=seed_prominence,

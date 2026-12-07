@@ -289,10 +289,8 @@ class DesktopRuntimeEnvironment:
 
         return cls(
             python_executable=python_executable,
-            worker_python_executable=restart.worker_python_executable,
+            desktop_restart_environment=restart,
             environment_root=environment_root,
-            restart_executable=restart.restart_executable,
-            restart_arguments=restart.restart_arguments,
             installation_pointer=installation_pointer,
         )
 

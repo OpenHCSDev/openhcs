@@ -310,7 +310,7 @@ class CellProfilerNeuriteEngineProfile:
                 cell_body,
                 coordinate_scale,
                 bright_objects=bright_objects,
-                nuclei_labels=nuclei_labels if use_nuclear_stain else None,
+                nuclei_labels=NucleiLabelsPresence.from_optional(nuclei_labels if use_nuclear_stain else None),
             )
             cell_body_labels = object_label_dense_array(
                 cell_body_payload,
@@ -1330,6 +1330,10 @@ class NucleiLabelsPresence(ABC):
     def for_nuclei_labels_identify_cell_bodies_cellprofiler(self, detected_labels: np.ndarray, response: np.ndarray, intensity_threshold: float, maximum_width_px: float) -> np.ndarray | None:
         """Apply nuclei_labels presence in _identify_cell_bodies_cellprofiler."""
         pass
+
+    @classmethod
+    def from_optional(cls, value: object) -> NucleiLabelsPresence:
+        return AbsentNucleiLabelsPresence() if value is None else HeldNucleiLabelsPresence(value)
 
 
 @dataclass(frozen=True)

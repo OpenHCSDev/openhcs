@@ -32,7 +32,11 @@ class PipelineStepsDocument(SourceDocument):
 class PatternPresence(ABC):
     """Presence family for pattern in FunctionStepTransportAuthority.normalize_compiled_pattern."""
 
-    def for_pattern_normalize_compiled_pattern(self, owner: type[FunctionStepTransportAuthority]):
+    def for_pattern_normalize_compiled_pattern(
+        self,
+        owner: type[FunctionStepTransportAuthority],
+        contracts: dict[int, CallableContract] | None = None,
+    ):
         """Apply pattern presence in FunctionStepTransportAuthority.normalize_compiled_pattern."""
         pass
 
@@ -52,7 +56,11 @@ class HeldPatternPresence(PatternPresence):
 
     value: CompiledFunctionPattern
 
-    def for_pattern_normalize_compiled_pattern(self, owner: type[FunctionStepTransportAuthority]):
+    def for_pattern_normalize_compiled_pattern(
+        self,
+        owner: type[FunctionStepTransportAuthority],
+        contracts: dict[int, CallableContract] | None = None,
+    ):
         if contracts is None:
             contracts = {}
         groups = tuple((owner.normalize_compiled_group(group, contracts=contracts) for group in self.value.groups))
@@ -213,7 +221,7 @@ class FunctionStepTransportAuthority:
         *,
         contracts: dict[int, CallableContract] | None = None,
     ) -> CompiledFunctionPattern | None:
-        return pattern.for_pattern_normalize_compiled_pattern(cls)
+        return pattern.for_pattern_normalize_compiled_pattern(cls, contracts)
 
     @classmethod
     def normalize_compiled_group(

@@ -1791,7 +1791,7 @@ class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
         del filter_size
         return _native_exact_level_set_convex_hull_smoothing(
             np.asarray(pixel_data, dtype=np.float32),
-            mask.for_mask_smooth_background_plane_3(),
+            MaskPresence7.from_optional(mask.for_mask_smooth_background_plane_3()),
             morphology,
         )
 
@@ -1815,7 +1815,7 @@ class NativeExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
         del filter_size
         return _native_exact_level_set_convex_hull_smoothing(
             np.asarray(pixel_data, dtype=np.float32),
-            mask.for_mask_smooth_background_plane_3_for_native_exact_level_set_numpy_convex_hull_smoothing_backend_strategy(),
+            MaskPresence7.from_optional(mask.for_mask_smooth_background_plane_3_for_native_exact_level_set_numpy_convex_hull_smoothing_backend_strategy()),
             morphology,
         )
 
@@ -1826,6 +1826,10 @@ class MaskPresence7(ABC):
     def for_mask_native_exact_level_set_convex_hull_smoothing(self, image: np.ndarray):
         """Apply mask presence in _native_exact_level_set_convex_hull_smoothing."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> MaskPresence7:
+        return AbsentMaskPresence7() if value is None else HeldMaskPresence7(value)
 
 
 @dataclass(frozen=True)

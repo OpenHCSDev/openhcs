@@ -138,5 +138,14 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
         for step_index, step in enumerate(pipeline.steps):
             if not step.enabled:
                 continue
-            step.handle_provider_for_pipeline(step_index, plans, CellProfilerModule, CellProfilerRuntimeAdapter, CellProfilerInvocationContractProvider, extract_artifact_declarations)
+            forward_context, next_module_num = step.handle_provider_for_pipeline(
+                step_index,
+                plans,
+                forward_context,
+                next_module_num,
+                CellProfilerModule,
+                CellProfilerRuntimeAdapter,
+                CellProfilerInvocationContractProvider,
+                extract_artifact_declarations,
+            )
         return CellProfilerInvocationContractProvider(plans) if plans else None

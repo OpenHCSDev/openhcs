@@ -434,7 +434,7 @@ class WormClusterPathSelectionPolicy:
             overlap_weight=self.overlap_weight,
             leftover_weight=self.leftover_weight,
             max_worms=_cluster_max_worms(
-                self.component_area, median_worm_area=self.median_worm_area
+                self.component_area, median_worm_area=MedianWormAreaPresence.from_optional(self.median_worm_area)
             ),
         ).select()
         return [
@@ -450,6 +450,10 @@ class MedianWormAreaPresence(ABC):
     def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
         """Apply median_worm_area presence in _cluster_max_worms."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> MedianWormAreaPresence:
+        return AbsentMedianWormAreaPresence() if value is None else HeldMedianWormAreaPresence(value)
 
 
 @dataclass(frozen=True)

@@ -409,7 +409,7 @@ def _bounded_step_summaries(compiled_contexts, axes: tuple[str, ...]):
                 step_index=int(step_plan.step_index),
                 step_name=str(step_plan.step_name),
                 axis_id=str(step_plan.axis_id),
-                output_dir=_optional_path_text(step_plan.output_dir),
+                output_dir=_optional_path_text(PathPresence.from_optional(step_plan.output_dir)),
                 main_flow_axis_persistence_enabled=(
                     step_plan.main_flow_axis_persistence_enabled
                 ),
@@ -622,6 +622,10 @@ class PathPresence(ABC):
     def for_path_optional_path_text(self) -> str | None:
         """Apply path presence in _optional_path_text."""
         pass
+
+    @classmethod
+    def from_optional(cls, value: object) -> PathPresence:
+        return AbsentPathPresence() if value is None else HeldPathPresence(value)
 
 
 @dataclass(frozen=True)

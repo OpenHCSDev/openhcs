@@ -103,9 +103,19 @@ class FunctionStep(AbstractStep):
     def handle_post_init_13(self):
         return self.with_function_spec(normalize_prepared_function_pattern(self.func or []))
 
-    def handle_provider_for_pipeline(self, step_index, plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan], CellProfilerModule, CellProfilerRuntimeAdapter, CellProfilerInvocationContractProvider, extract_artifact_declarations) -> None:
+    def handle_provider_for_pipeline(
+        self,
+        step_index,
+        plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan],
+        forward_context: ArtifactDeclarationStepContext,
+        next_module_num: int,
+        CellProfilerModule,
+        CellProfilerRuntimeAdapter,
+        CellProfilerInvocationContractProvider,
+        extract_artifact_declarations,
+    ) -> tuple[ArtifactDeclarationStepContext, int]:
         if self.func is None:
-            return
+            return forward_context, next_module_num
         source_bindings = self.source_bindings
         effective_source_bindings = source_bindings.for_input_source(self.processing_config.input_source)
         forward_context = replace(forward_context, step_name=self.name, step_index=step_index).with_source_binding_scope(source_bindings=effective_source_bindings, group_by=self.processing_config.group_by, input_source=self.processing_config.input_source)
@@ -150,6 +160,7 @@ class FunctionStep(AbstractStep):
         next_main_flow = ArtifactSpecCollection(ArtifactSpecCollection((spec for group_context in group_contexts for spec in group_context.main_flow_artifacts.specs)).unique(conflict_context='function-pattern group main flow'))
         compiled_step_graph = extract_artifact_declarations(normalized_pattern, invocation_contract_provider=CellProfilerInvocationContractProvider(plans) if plans else CompositeInvocationContractProvider(()), step_context=step_context)
         forward_context = step_context.advance_artifact_graph(compiled_step_graph, main_flow_artifacts=next_main_flow)
+        return forward_context, next_module_num
 
     def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         return extract_artifact_declarations(self.func, declaration_provider=owner.declaration_provider, invocation_contract_provider=provider, step_context=context)

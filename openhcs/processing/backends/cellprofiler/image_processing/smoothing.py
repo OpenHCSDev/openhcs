@@ -453,7 +453,7 @@ class NumbaGaussianSmoothingStrategy(SmoothingStrategyLeaf):
     method = SmoothingMethod.GAUSSIAN_FILTER
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
-        return _gaussian_filter_numba(request.pixel_data, request.mask, request.sigma)
+        return _gaussian_filter_numba(request.pixel_data, MaskPresence13.from_optional(request.mask), request.sigma)
 
 
 class NumpyGaussianSmoothingStrategy(SmoothingStrategyLeaf):
@@ -532,7 +532,7 @@ class MedianSmoothingStrategy(SmoothingStrategyLeaf):
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         return _native_median_filter(
-            request.pixel_data, request.mask, request.object_size / 2 + 1
+            request.pixel_data, MaskPresence11.from_optional(request.mask), request.object_size / 2 + 1
         )
 
 
@@ -567,7 +567,7 @@ class CircularAverageSmoothingStrategy(SmoothingStrategyLeaf):
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         return _native_circular_average_filter(
-            request.pixel_data, request.object_size / 2 + 1, request.mask
+            request.pixel_data, request.object_size / 2 + 1, MaskPresence12.from_optional(request.mask)
         )
 
 
@@ -638,6 +638,10 @@ class MaskPresence11(ABC):
     def for_mask_native_median_filter(self, image: np.ndarray):
         """Apply mask presence in _native_median_filter."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> MaskPresence11:
+        return AbsentMaskPresence11() if value is None else HeldMaskPresence11(value)
 
 
 @dataclass(frozen=True)
@@ -756,6 +760,10 @@ class MaskPresence12(ABC):
         """Apply mask presence in _native_circular_average_filter."""
         ...
 
+    @classmethod
+    def from_optional(cls, value: object) -> MaskPresence12:
+        return AbsentMaskPresence12() if value is None else HeldMaskPresence12(value)
+
 
 @dataclass(frozen=True)
 class AbsentMaskPresence12(MaskPresence12):
@@ -804,6 +812,10 @@ class MaskPresence13(ABC):
     def for_mask_gaussian_filter_numba(self, contiguous_image, kernel, image_array) -> np.ndarray:
         """Apply mask presence in _gaussian_filter_numba."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> MaskPresence13:
+        return AbsentMaskPresence13() if value is None else HeldMaskPresence13(value)
 
 
 @dataclass(frozen=True)

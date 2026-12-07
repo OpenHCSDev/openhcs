@@ -745,7 +745,12 @@ class DebugValueFactProvider(ABC):
 class ProjectorPresence(ABC):
     """Presence family for projector in RuntimePlaneAxisValueProjection.from_projector."""
 
-    def for_projector_from_projector(self, axis: type[RuntimePlaneAxis], owner: type[RuntimePlaneAxisValueProjection]) -> RuntimePlaneAxisValueProjection | None:
+    def for_projector_from_projector(
+        self,
+        axis: type[RuntimePlaneAxis],
+        source_aliases: tuple[str, ...],
+        owner: type[RuntimePlaneAxisValueProjection],
+    ) -> RuntimePlaneAxisValueProjection | None:
         """Apply projector presence in RuntimePlaneAxisValueProjection.from_projector."""
         pass
 
@@ -765,7 +770,12 @@ class HeldProjectorPresence(ProjectorPresence):
 
     value: RuntimePlaneAxisProjector
 
-    def for_projector_from_projector(self, axis: type[RuntimePlaneAxis], owner: type[RuntimePlaneAxisValueProjection]) -> RuntimePlaneAxisValueProjection | None:
+    def for_projector_from_projector(
+        self,
+        axis: type[RuntimePlaneAxis],
+        source_aliases: tuple[str, ...],
+        owner: type[RuntimePlaneAxisValueProjection],
+    ) -> RuntimePlaneAxisValueProjection | None:
         if not isinstance(self.value, RuntimePlaneAxisProjector):
             raise TypeError(f'Runtime plane-axis projection requires RuntimePlaneAxisProjector, got {type(self.value).__name__}.')
         source_aliases = tuple(source_aliases)
@@ -876,7 +886,7 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         source_aliases: tuple[str, ...],
     ) -> RuntimePlaneAxisValueProjection | None:
         """Return the runtime-axis projection declared by a runtime projector."""
-        return projector.for_projector_from_projector(axis, cls)
+        return projector.for_projector_from_projector(axis, source_aliases, cls)
 
     def validate_source_declaration(
         self, axis: type[RuntimePlaneAxis], source: PlaneProvenance,

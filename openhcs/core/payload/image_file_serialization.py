@@ -194,7 +194,7 @@ class ImageFileSourceMetadata:
             ),
         )
 
-    def for_header_persisted_metadata(self, path: Path, owner: ImageFileFormat):
+    def for_header_persisted_metadata(self, path: Path, payload: Any, owner: ImageFileFormat):
         """Handle header presence for ImageFileFormat.persisted_metadata."""
         if self.source_dtype is None:
             raise ValueError(f'Cannot establish saved image metadata for {path}.')
@@ -446,7 +446,7 @@ class ImageFileFormat(
     def persisted_metadata(self, path: Path, payload: Any) -> ImagePayloadMetadata:
         """Describe saved native pixels while retaining their semantic lineage."""
         header = self.source_metadata(path)
-        return header.for_header_persisted_metadata(path, self)
+        return header.for_header_persisted_metadata(path, payload, self)
 
     def requires_plane_store_decoder(self, path: Path) -> bool:
         """Return whether embedded metadata requires a richer plane decoder."""

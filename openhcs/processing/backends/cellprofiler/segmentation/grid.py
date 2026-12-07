@@ -1051,7 +1051,8 @@ class GridDefinition:
 
     rows: int
     columns: int
-    grid_runtime_definition_request: GridRuntimeDefinitionRequest
+    x_spacing: float
+    y_spacing: float
     x_location_of_lowest_x_spot: float
     y_location_of_lowest_y_spot: float
     x_locations: np.ndarray
@@ -1059,6 +1060,7 @@ class GridDefinition:
     spot_table: np.ndarray
     image_height: int
     image_width: int
+    ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS
 
     @classmethod
     def from_runtime(
@@ -1115,13 +1117,13 @@ class GridDefinition:
 
     def filled_labels(self) -> np.ndarray:
         """Fill a labels matrix by labeling each rectangle in the grid."""
-        i_min = int(self.y_location_of_lowest_y_spot - self.grid_runtime_definition_request.y_spacing / 2)
-        j_min = int(self.x_location_of_lowest_x_spot - self.grid_runtime_definition_request.x_spacing / 2)
+        i_min = int(self.y_location_of_lowest_y_spot - self.y_spacing / 2)
+        j_min = int(self.x_location_of_lowest_x_spot - self.x_spacing / 2)
         return _fill_grid_numba(
             int(self.image_height),
             int(self.image_width),
-            float(self.grid_runtime_definition_request.y_spacing),
-            float(self.grid_runtime_definition_request.x_spacing),
+            float(self.y_spacing),
+            float(self.x_spacing),
             i_min,
             j_min,
             np.asarray(self.spot_table, dtype=np.int32),
@@ -1194,8 +1196,8 @@ class GridDefinition:
     def boundary_masked_grid_labels(self, labels: np.ndarray) -> np.ndarray:
         """Return grid labels masked at CP guide-acceptance cell boundaries."""
         masked_labels = labels.copy()
-        y_border = int(np.ceil(self.grid_runtime_definition_request.y_spacing / 10))
-        x_border = int(np.ceil(self.grid_runtime_definition_request.x_spacing / 10))
+        y_border = int(np.ceil(self.y_spacing / 10))
+        x_border = int(np.ceil(self.x_spacing / 10))
         if y_border > 0:
             ymask = labels[y_border:, :] != labels[:-y_border, :]
             masked_labels[y_border:, :][ymask] = 0
