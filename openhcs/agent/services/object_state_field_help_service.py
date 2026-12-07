@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import ModuleType
@@ -187,7 +188,7 @@ class ObjectStateFieldHelpService:
                 description_truncated=description_truncated,
                 warnings=catalog.warnings,
             )
-        except (ImportError, LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
+        except (AttributeError, ImportError, LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             return self._error_result(
                 request,
                 AgentError.from_exception(
@@ -310,7 +311,7 @@ class ObjectStateFieldHelpService:
     def _resolve_qualname(module: ModuleType, qualname: str) -> object:
         symbol: object = module
         for name in qualname.split("."):
-            symbol = vars(symbol)[name]
+            symbol = inspect.getattr_static(symbol, name)
         return symbol
 
     def _description_with_value_context(

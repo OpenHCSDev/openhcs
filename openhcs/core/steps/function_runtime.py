@@ -1660,14 +1660,12 @@ class FunctionCoreExecutor:
                 f"resolved {len(main_flow_edges)}."
             )
         main_flow_projection = main_flow_edges[0].main_flow_projection
-        if main_flow_projection is MainFlowInputProjection.COMPLETE_PAYLOAD:
-            return primary_source_payload
-        if main_flow_projection is not MainFlowInputProjection.DECLARED_SOURCE_IMAGE:
+        if main_flow_projection is None:
             raise ValueError(
                 f"Invocation {self.invocation.key!r} source artifact {source_ref!r} "
                 "consumes main flow without a compiled projection."
             )
-        return primary_source_payload.project_declared_source(source_ref.name)
+        return main_flow_projection.project_payload(primary_source_payload, source_ref.name)
 
     def load_artifact_inputs(
         self,

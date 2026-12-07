@@ -56,6 +56,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
 from openhcs.processing.backends.analysis.cell_counting_cupy import (
     _MISSING_KEY,
     _MISSING_KEY_2,
+    MinCellAreaRemoveBorderCellsMixin,
+    WatershedThresholdMethodWatershedMinDistanceMixin,
     _DetectCellsBlobDogParamsRecord,
     _DetectCellsBlobLogParamsRecord,
     _DetectCellsThresholdParamsRecord,
@@ -698,15 +700,12 @@ class _DetectCellsWatershedParamsRecord:
         return self.max_cell_area
 
 
-@dataclass(frozen=True)
-class _DetectCellsWatershedParamsRecord2:
-    watershed_threshold_method: object
-    min_cell_area: object
-    remove_border_cells: object
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsWatershedParamsRecord2(
+    WatershedThresholdMethodWatershedMinDistanceMixin,
+    MinCellAreaRemoveBorderCellsMixin,
+):
     watershed_max_eccentricity: object
-    watershed_min_distance: object
-    watershed_footprint_size: object
-    max_cell_area: object
 
 
 def _detect_cells_watershed(

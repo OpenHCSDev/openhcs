@@ -74,7 +74,7 @@ class ZMQServerManagerWidget(UiLiveOverviewWidget, ZMQServerBrowserWidgetABC):
         def _sweep() -> None:
             try:
                 records = discover_viewer_endpoints()
-            except Exception as exc:
+            except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as exc:
                 logger.warning("Viewer endpoint sweep failed: %s", exc)
                 return
             for record in records:

@@ -52,6 +52,8 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
     CellProfilerSourceImageProjectionField,
+    MetadataPresence9,
+    SourcePathPresence3,
 )
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
@@ -147,9 +149,14 @@ def _thumbnail_png_base64(pixels: np.ndarray, *, auto_scale: bool) -> str:
 class SourcePathPresence2(ABC):
     """Presence family for source_path in CPATableRowProjection._resolved_source_path."""
 
-    def for_source_path_resolved_source_path(self, owner: CPATableRowProjection) -> Path | None:
-        """Apply source_path presence in CPATableRowProjection._resolved_source_path."""
-        pass
+    def for_source_path_without_context(self) -> Path | None:
+        return None
+
+    def for_source_path_with_context(
+        self, context: ExecutingContext
+    ) -> Path | None:
+        del context
+        return None
 
     @classmethod
     def from_optional(cls, value: str | None) -> SourcePathPresence2:
@@ -167,8 +174,13 @@ class HeldSourcePathPresence2(SourcePathPresence2):
 
     value: str
 
-    def for_source_path_resolved_source_path(self, owner: CPATableRowProjection) -> Path | None:
-        return owner.for_owner_for_source_path_resolved_source_path(self)
+    def for_source_path_without_context(self) -> Path | None:
+        return Path(self.value).resolve(strict=False)
+
+    def for_source_path_with_context(
+        self, context: ExecutingContext
+    ) -> Path | None:
+        return context.for_context_for_source_path_resolved_source_path(self)
 
 
 @dataclass(slots=True)
@@ -598,7 +610,7 @@ class CPATableRowProjection:
                 for field_name, value in self.dialect.source_metadata_defaults().items()
             }
             metadata_items.update(
-                self.dialect.source_metadata_values(component_metadata, source_path)
+                self.dialect.source_metadata_values(MetadataPresence9.from_optional(component_metadata), SourcePathPresence3.from_optional(source_path))
             )
             _merge_projected_row_values(
                 target,
@@ -807,7 +819,9 @@ class CPATableRowProjection:
         )
 
     def _resolved_source_path(self, source_path: SourcePathPresence2) -> Path | None:
-        return source_path.for_source_path_resolved_source_path(self)
+        if self.context is None:
+            return source_path.for_source_path_without_context()
+        return source_path.for_source_path_with_context(self.context)
 
     def required_int(
         self,
@@ -828,9 +842,3 @@ class CPATableRowProjection:
                 f"CPA export requires integer field {field_spec.name!r} in "
                 f"table '{table_name}', got {value!r}."
             ) from exc
-
-    def for_owner_for_source_path_resolved_source_path(self, caller: HeldSourcePathPresence2) -> Path | None:
-        """Handle owner presence for HeldSourcePathPresence2.for_source_path_resolved_source_path."""
-        if self.context is None:
-            return Path(caller.value).resolve(strict=False)
-        return self.context.for_context_for_source_path_resolved_source_path(caller)

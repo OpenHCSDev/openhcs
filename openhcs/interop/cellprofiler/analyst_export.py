@@ -135,7 +135,7 @@ class CellProfilerAnalystProjection:
             for table in (self.image_table, self.experiment_table, *self.object_tables)
             for field_spec in table.columns
         ]
-        if settings.object_table_mode is not CellProfilerObjectTableMode.PER_OBJECT:
+        if settings.object_table_mode.uses_combined_objects:
             raw_dialect = CellProfilerDatabaseColumnDialect(settings.table_prefix)
             selected_object_tables = tuple(
                 table
@@ -1343,7 +1343,7 @@ class CPAPropertiesRenderer:
         if not settings.wants_properties_file:
             return ()
         object_tables: tuple[CellProfilerProjectedTable | None, ...]
-        if settings.object_table_mode is CellProfilerObjectTableMode.PER_OBJECT:
+        if settings.object_table_mode.is_per_object:
             object_tables = tuple(
                 table
                 for table in projection.object_tables
@@ -1409,9 +1409,7 @@ class CPAPropertiesRenderer:
         dialect: CellProfilerDatabaseColumnDialect,
         object_table: CellProfilerProjectedTable | None,
     ) -> Mapping[str, str]:
-        combined_objects = (
-            settings.object_table_mode is not CellProfilerObjectTableMode.PER_OBJECT
-        )
+        combined_objects = settings.object_table_mode.uses_combined_objects
         object_table_name = (
             dialect.combined_object_table_name()
             if combined_objects
@@ -1520,7 +1518,7 @@ class CPAPropertiesRenderer:
         """Return actual projected fields referenced by generated properties."""
 
         object_tables: tuple[CellProfilerProjectedTable | None, ...]
-        if settings.object_table_mode is CellProfilerObjectTableMode.PER_OBJECT:
+        if settings.object_table_mode.is_per_object:
             object_tables = tuple(
                 table
                 for table in projection.object_tables
@@ -1558,9 +1556,7 @@ class CPAPropertiesRenderer:
         object_table: CellProfilerProjectedTable | None,
         dialect: CellProfilerDatabaseColumnDialect,
     ) -> Mapping[CPAPropertyName, tuple[FieldSpec, ...]]:
-        combined_objects = (
-            settings.object_table_mode is not CellProfilerObjectTableMode.PER_OBJECT
-        )
+        combined_objects = settings.object_table_mode.uses_combined_objects
         selected_object_tables = tuple(
             table
             for table in projection.object_tables
@@ -1807,7 +1803,7 @@ class CPASQLiteRenderer:
         settings: CellProfilerDatabaseExportSettings,
         dialect: CellProfilerDatabaseColumnDialect,
     ) -> None:
-        if settings.object_table_mode is CellProfilerObjectTableMode.PER_OBJECT:
+        if settings.object_table_mode.is_per_object:
             return
         properties_files = CPAPropertiesRenderer(dialect).render(
             settings,
@@ -1849,7 +1845,7 @@ class CPASQLiteRenderer:
                 )
             )
         )
-        if settings.object_table_mode is CellProfilerObjectTableMode.PER_OBJECT:
+        if settings.object_table_mode.is_per_object:
             for object_table in object_tables:
                 subject = _required_table_subject(
                     object_table,
@@ -1878,7 +1874,7 @@ class CPASQLiteRenderer:
             return
 
         combined_table_name = dialect.combined_object_table_name()
-        if settings.object_table_mode is CellProfilerObjectTableMode.COMBINED:
+        if settings.object_table_mode.writes_combined_table:
             combined_table = self._combined_object_table(
                 object_tables,
                 combined_table_name,

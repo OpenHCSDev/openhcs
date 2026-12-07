@@ -40,6 +40,18 @@ class CellProfilerObjectTableMode(str, Enum):
     def cellprofiler_literal(self) -> str:
         return self._cellprofiler_literal
 
+    @property
+    def is_per_object(self) -> bool:
+        return self is CellProfilerObjectTableMode.PER_OBJECT
+
+    @property
+    def uses_combined_objects(self) -> bool:
+        return not self.is_per_object
+
+    @property
+    def writes_combined_table(self) -> bool:
+        return self is CellProfilerObjectTableMode.COMBINED
+
     @classmethod
     def from_cellprofiler(cls, value: str) -> CellProfilerObjectTableMode:
         """Parse a public enum value or CellProfiler UI literal."""

@@ -467,7 +467,7 @@ class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
                 results=exc.results,
                 error=str(exc),
             )
-        except Exception as exc:  # noqa: BLE001 - optional post-publication failure report
+        except (OSError, ValueError, TypeError, RuntimeError, KeyError, LookupError) as exc:
             # This optional post-publication step cannot invalidate a desktop update.
             return ClientSkillSyncResult(
                 target_id=cls.require_target_id(), required=required, error=str(exc)
@@ -1001,7 +1001,7 @@ def register_mcp_clients(
                     detected=detected,
                 )
             )
-        except Exception as exc:
+        except (OSError, ValueError, TypeError, RuntimeError, KeyError, LookupError) as exc:
             results.append(
                 ClientRegistrationResult.failure(
                     target_id=target.require_target_id(),
@@ -1020,7 +1020,7 @@ def register_mcp_clients(
                 continue
             try:
                 detected = target.detected(host)
-            except Exception as exc:
+            except (OSError, ValueError, TypeError, RuntimeError, KeyError, LookupError) as exc:
                 results.append(
                     ClientRegistrationResult.failure(
                         target_id=target_id,
@@ -1044,7 +1044,7 @@ def register_mcp_clients(
                         detected=True,
                     )
                 )
-            except Exception as exc:
+            except (OSError, ValueError, TypeError, RuntimeError, KeyError, LookupError) as exc:
                 results.append(
                     ClientRegistrationResult.failure(
                         target_id=target_id,

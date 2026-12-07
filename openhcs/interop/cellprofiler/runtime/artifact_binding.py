@@ -223,7 +223,7 @@ class RuntimeInputBindingRequest:
         """Project one exact callable input from the current OpenHCS image flow."""
 
         current_image = self.current_image
-        if projection is MainFlowInputProjection.COMPLETE_PAYLOAD:
+        if projection.passes_complete_payload:
             return current_image
         if (
             isinstance(current_image, AlignedImageStack)

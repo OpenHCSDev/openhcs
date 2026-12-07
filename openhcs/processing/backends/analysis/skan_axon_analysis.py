@@ -62,6 +62,76 @@ class AnalysisDimension(Enum):
     TWO_D = "2d"
     THREE_D = "3d"
 
+    @property
+    def analysis_label(self) -> str:
+        return "3D volumetric" if self is AnalysisDimension.THREE_D else "2D slice-by-slice"
+
+    def analyze_skeleton(
+        self,
+        skeleton_stack: np.ndarray,
+        voxel_spacing: tuple[float, float, float],
+    ) -> pd.DataFrame:
+        if self is AnalysisDimension.THREE_D:
+            return _analyze_3d_skeleton(skeleton_stack, voxel_spacing)
+        return _analyze_2d_slices(skeleton_stack, voxel_spacing)
+
+    def prune_short_branches(
+        self,
+        skeleton_stack: np.ndarray,
+        short_branches: pd.DataFrame,
+        voxel_spacing: tuple[float, float, float],
+    ) -> np.ndarray:
+        pruned_skeleton = skeleton_stack.copy()
+        if self is AnalysisDimension.THREE_D:
+            skeleton_obj = SKAN_RUNTIME.create_skeleton(
+                skeleton_stack, spacing=voxel_spacing
+            )
+            for idx, _row in short_branches.iterrows():
+                path = skeleton_obj.path_coordinates(idx)
+                if len(path) > 0:
+                    coords = np.round(path).astype(int)
+                    valid_mask = (
+                        (coords[:, 0] >= 0)
+                        & (coords[:, 0] < skeleton_stack.shape[0])
+                        & (coords[:, 1] >= 0)
+                        & (coords[:, 1] < skeleton_stack.shape[1])
+                        & (coords[:, 2] >= 0)
+                        & (coords[:, 2] < skeleton_stack.shape[2])
+                    )
+                    coords = coords[valid_mask]
+                    if len(coords) > 0:
+                        pruned_skeleton[coords[:, 0], coords[:, 1], coords[:, 2]] = 0
+            return pruned_skeleton
+
+        for z in range(skeleton_stack.shape[0]):
+            slice_skeleton = skeleton_stack[z]
+            if not slice_skeleton.any():
+                continue
+            slice_branches = (
+                short_branches[short_branches["z_slice"] == z]
+                if "z_slice" in short_branches.columns
+                else pd.DataFrame()
+            )
+            if len(slice_branches) == 0:
+                continue
+            skeleton_obj_2d = SKAN_RUNTIME.create_skeleton(
+                slice_skeleton, spacing=voxel_spacing[1:]
+            )
+            for idx, _row in slice_branches.iterrows():
+                path = skeleton_obj_2d.path_coordinates(idx)
+                if len(path) > 0:
+                    coords = np.round(path).astype(int)
+                    valid_mask = (
+                        (coords[:, 0] >= 0)
+                        & (coords[:, 0] < slice_skeleton.shape[0])
+                        & (coords[:, 1] >= 0)
+                        & (coords[:, 1] < slice_skeleton.shape[1])
+                    )
+                    coords = coords[valid_mask]
+                    if len(coords) > 0:
+                        pruned_skeleton[z, coords[:, 0], coords[:, 1]] = 0
+        return pruned_skeleton
+
 
 class ImageEdge(Enum):
     """Image boundary selection for edge-touching object filtering."""
@@ -274,14 +344,8 @@ def skan_axon_skeletonize_and_analyze(
     skeleton_stack = _skeletonize_3d(binary_stack)
 
     # Step 4: Skeleton analysis (initial pass to identify branches)
-    if analysis_dimension == AnalysisDimension.THREE_D:
-        branch_data = _analyze_3d_skeleton(skeleton_stack, voxel_spacing)
-        analysis_type = "3D volumetric"
-    elif analysis_dimension == AnalysisDimension.TWO_D:
-        branch_data = _analyze_2d_slices(skeleton_stack, voxel_spacing)
-        analysis_type = "2D slice-by-slice"
-    else:
-        raise ValueError(f"Invalid analysis_dimension: {analysis_dimension}")
+    branch_data = analysis_dimension.analyze_skeleton(skeleton_stack, voxel_spacing)
+    analysis_type = analysis_dimension.analysis_label
 
     # Step 5: Prune small branches from skeleton (modifies skeleton geometry)
     if min_branch_length > 0 and len(branch_data) > 0:
@@ -294,10 +358,7 @@ def skan_axon_skeletonize_and_analyze(
         )
 
         # Re-analyze after pruning to get updated branch data
-        if analysis_dimension == AnalysisDimension.THREE_D:
-            branch_data = _analyze_3d_skeleton(skeleton_stack, voxel_spacing)
-        else:
-            branch_data = _analyze_2d_slices(skeleton_stack, voxel_spacing)
+        branch_data = analysis_dimension.analyze_skeleton(skeleton_stack, voxel_spacing)
 
     # Step 6: Generate skeleton visualizations if requested
     skeleton_visualizations: list[np.ndarray] = []
@@ -467,75 +528,9 @@ def _prune_skeleton(
         )
         return skeleton_stack
 
-    # Create skeleton object to get pixel indices for each branch
-    if analysis_dimension == AnalysisDimension.THREE_D:
-        skeleton_obj = SKAN_RUNTIME.create_skeleton(skeleton_stack, spacing=voxel_spacing)
-
-        # Get coordinates of pixels to remove
-        pruned_skeleton = skeleton_stack.copy()
-
-        for idx, row in short_branches.iterrows():
-            # Get path coordinates for this branch
-            path = skeleton_obj.path_coordinates(idx)
-
-            # Remove these pixels from skeleton
-            if len(path) > 0:
-                coords = np.round(path).astype(int)
-                # Ensure coordinates are within bounds
-                valid_mask = (
-                    (coords[:, 0] >= 0)
-                    & (coords[:, 0] < skeleton_stack.shape[0])
-                    & (coords[:, 1] >= 0)
-                    & (coords[:, 1] < skeleton_stack.shape[1])
-                    & (coords[:, 2] >= 0)
-                    & (coords[:, 2] < skeleton_stack.shape[2])
-                )
-                coords = coords[valid_mask]
-
-                if len(coords) > 0:
-                    pruned_skeleton[coords[:, 0], coords[:, 1], coords[:, 2]] = 0
-
-    else:  # 2D analysis - prune each slice independently
-        pruned_skeleton = skeleton_stack.copy()
-
-        for z in range(skeleton_stack.shape[0]):
-            slice_skeleton = skeleton_stack[z]
-
-            if not slice_skeleton.any():
-                continue
-
-            # Get branches for this slice
-            slice_branches = (
-                short_branches[short_branches["z_slice"] == z]
-                if "z_slice" in short_branches.columns
-                else pd.DataFrame()
-            )
-
-            if len(slice_branches) == 0:
-                continue
-
-            # Create 2D skeleton object for this slice
-            skeleton_obj_2d = SKAN_RUNTIME.create_skeleton(
-                slice_skeleton, spacing=voxel_spacing[1:]
-            )
-
-            for idx, row in slice_branches.iterrows():
-                # Get path coordinates for this branch
-                path = skeleton_obj_2d.path_coordinates(idx)
-
-                if len(path) > 0:
-                    coords = np.round(path).astype(int)
-                    # Ensure coordinates are within bounds
-                    valid_mask = (
-                        (coords[:, 0] >= 0)
-                        & (coords[:, 0] < slice_skeleton.shape[0])
-                        & (coords[:, 1] >= 0)
-                        & (coords[:, 1] < slice_skeleton.shape[1])
-                    )
-                    coords = coords[valid_mask]
-
-                    if len(coords) > 0:
-                        pruned_skeleton[z, coords[:, 0], coords[:, 1]] = 0
+    pruned_skeleton = analysis_dimension.prune_short_branches(
+        skeleton_stack, short_branches, voxel_spacing
+    )
 
     branches_before = len(branch_data)
     branches_after = branches_before - len(short_branches)
@@ -905,7 +900,7 @@ def _skeleton_mask_to_labels(skeleton_stack: np.ndarray) -> np.ndarray:
                     f"🔍 SKELETON_TO_LABELS: Labeled {num_branches} branches in Z-slice {z_idx} ({labeled_pixels} pixels)"
                 )
 
-        except Exception as e:
+        except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
             logger.warning(
                 f"🔍 SKELETON_TO_LABELS: Failed to label Z-slice {z_idx}: {e}"
             )

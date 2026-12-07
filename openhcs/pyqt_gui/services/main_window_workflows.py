@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Callable
 
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
     QFileDialog,
     QMessageBox,
     QProgressBar,
@@ -36,6 +35,7 @@ from openhcs.core.progress.projection import ExecutionRuntimeProjection
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_config import (
     StartupWindowPresentation,
+    WindowClassInitializeOnStartupMixin,
     WindowSpec,
 )
 
@@ -56,16 +56,11 @@ from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class MainWindowSpecDefinition:
+@dataclass(frozen=True, kw_only=True)
+class MainWindowSpecDefinition(WindowClassInitializeOnStartupMixin):
     """Declarative record for one WindowManager-managed window."""
 
     identity: type[UiStableWindowIdentityDeclaration]
-    window_class: type[QDialog]
-    initialize_on_startup: bool = False
-    startup_presentation: StartupWindowPresentation = (
-        StartupWindowPresentation.KEEP_VISIBLE
-    )
 
     def build(self) -> WindowSpec:
         return WindowSpec(

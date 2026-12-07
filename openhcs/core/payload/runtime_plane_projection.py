@@ -849,6 +849,38 @@ class HeldProjectionPresence4(ProjectionPresence4):
         return self.value.require_complete_axis(value_name=value_name)
 
 
+class ProjectionPresence3(ABC):
+    """Presence family for projection in RuntimePlaneAxisValueProjection.require_runtime_slice_projection."""
+
+    @abstractmethod
+    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
+        """Apply projection presence in RuntimePlaneAxisValueProjection.require_runtime_slice_projection."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence3:
+        return AbsentProjectionPresence3() if value is None else HeldProjectionPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentProjectionPresence3(ProjectionPresence3):
+    """Absent `ProjectionPresence3` carrying no value."""
+
+    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
+        raise ValueError(message)
+
+
+@dataclass(frozen=True)
+class HeldProjectionPresence3(ProjectionPresence3):
+    """Held `ProjectionPresence3` carrying its present value."""
+
+    value: RuntimePlaneAxisValueProjection
+
+    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
+        self.value.axis.require_runtime_slices(message)
+        return self.value
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider, ABC):
     """Projection of values that explicitly carry a declared runtime plane axis.
@@ -1037,13 +1069,10 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
 
     @staticmethod
     def require_runtime_slice_projection(
-        projection: RuntimePlaneAxisValueProjection | None, message: str
+        projection: ProjectionPresence3, message: str
     ) -> RuntimePlaneAxisValueProjection:
         """Return ``projection`` when it is declared on the runtime-slice axis."""
-        if projection is None:
-            raise ValueError(message)
-        projection.axis.require_runtime_slices(message)
-        return projection
+        return projection.for_projection_require_runtime_slice_projection(message)
 
     @staticmethod
     def require_runtime_slice_axis(
@@ -1054,7 +1083,7 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     ) -> RuntimePlaneAxisValueProjection:
         """Require the runtime-slice axis, declared with ``slice_count`` planes."""
         projection = RuntimePlaneAxisValueProjection.require_runtime_slice_projection(
-            projection, f"{value_name} requires an exact runtime slice projection."
+            ProjectionPresence3.from_optional(projection), f"{value_name} requires an exact runtime slice projection."
         )
         if projection.axis_size != slice_count:
             raise ValueError(

@@ -563,7 +563,7 @@ class DebugArtifactRef:
         if self.storage_backend is not None and owner.filemanager is not None:
             try:
                 return owner.filemanager.exists(self.storage_ref, self.storage_backend)
-            except Exception:
+            except (OSError, LookupError, RuntimeError, TypeError, ValueError):
                 return False
         return Path(self.storage_ref).exists()
 

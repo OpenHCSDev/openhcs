@@ -137,7 +137,7 @@ def ashlar_register_no_preprocessing(img1, img2, upsample=10):
         shift = skimage.registration.phase_cross_correlation(
             img1w, img2w, upsample_factor=upsample, normalization=None
         )[0]
-    except Exception as e:
+    except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
         # If phase correlation fails, return large error
         logger.error(f"Ashlar CPU: PHASE CORRELATION FAILED - Exception: {e}")
         logger.error("  Returning infinite error")

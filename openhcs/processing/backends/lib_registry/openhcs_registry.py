@@ -712,7 +712,7 @@ class OpenHCSRegistry(
             import openhcs
 
             return openhcs.__dict__.get("__version__", "unknown")
-        except Exception:
+        except ImportError:
             return "unknown"
 
     def cache_source_mtimes(self) -> Dict[str, float]:

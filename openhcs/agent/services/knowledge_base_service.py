@@ -835,7 +835,7 @@ class KnowledgeBaseService:
                 str(cppipe_path),
                 str(dataset_path),
             )
-        except Exception as exc:
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError) as exc:
             return (), AgentError(
                 code=KnowledgeBaseIssueCode.OFFICIAL30_CONVERSION_FAILED.value,
                 message=(

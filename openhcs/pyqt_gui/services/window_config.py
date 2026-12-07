@@ -40,8 +40,19 @@ class StartupWindowPresentation(Enum):
         self._presenter(window)
 
 
-@dataclass(frozen=True)
-class WindowSpec:
+@dataclass(frozen=True, kw_only=True)
+class WindowClassInitializeOnStartupMixin:
+    """Shared window_class, initialize_on_startup, startup_presentation declarations."""
+
+    window_class: type[QDialog]
+    initialize_on_startup: bool = False
+    startup_presentation: StartupWindowPresentation = (
+        StartupWindowPresentation.KEEP_VISIBLE
+    )
+
+
+@dataclass(frozen=True, kw_only=True)
+class WindowSpec(WindowClassInitializeOnStartupMixin):
     """
     Declarative specification for an application window.
 
@@ -50,11 +61,6 @@ class WindowSpec:
 
     window_id: str
     title: str
-    window_class: type[QDialog]
-    initialize_on_startup: bool = False
-    startup_presentation: StartupWindowPresentation = (
-        StartupWindowPresentation.KEEP_VISIBLE
-    )
 
     def apply_startup_presentation(
         self,

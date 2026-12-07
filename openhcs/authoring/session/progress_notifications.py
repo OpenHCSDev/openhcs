@@ -63,7 +63,7 @@ def _read_debug_snapshot(
             snapshot_store_ref=debug_context.snapshot_store_ref,
             snapshot_store_backend=debug_context.snapshot_store_backend,
         )
-    except Exception as error:
+    except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
         logger.debug("Server debug snapshot readback failed: %s", error)
         return None
 

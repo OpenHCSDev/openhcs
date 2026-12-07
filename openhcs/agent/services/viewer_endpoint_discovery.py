@@ -177,7 +177,7 @@ def discover_viewer_endpoints() -> tuple[ViewerEndpointRecord, ...]:
             continue
         try:
             response = _probe_control_endpoint(port)
-        except Exception:
+        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError):
             # An endpoint that pairs but does not answer a viewer-state read
             # with a viewer identity is another server kind (execution, UI
             # bridge); the existing server panels own those.

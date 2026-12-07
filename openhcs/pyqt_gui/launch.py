@@ -40,10 +40,7 @@ from openhcs import __version__ as OPENHCS_VERSION
 
 def is_wsl() -> bool:
     """Check if running in Windows Subsystem for Linux."""
-    try:
-        return "microsoft" in platform.uname().release.lower()
-    except Exception:
-        return False
+    return "microsoft" in platform.uname().release.lower()
 
 
 def _setup_macos_qt_platform() -> None:
@@ -190,7 +187,7 @@ def load_configuration(config_path: Optional[Path] = None):
 
         return config
 
-    except Exception as e:
+    except (OSError, SyntaxError, LookupError, RuntimeError, TypeError, ValueError) as e:
         logging.error(f"Failed to load configuration: {e}")
         logging.info("Falling back to default configuration")
         return GlobalPipelineConfig()

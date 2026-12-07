@@ -649,6 +649,39 @@ class GrayToColorModule(
         STACK = "Stack"
         COMPOSITE = "Composite"
 
+        @property
+        def is_indexed(self) -> bool:
+            return self in (GrayToColorModule.Scheme.RGB, GrayToColorModule.Scheme.CMYK)
+
+        @property
+        def includes_channel_colors(self) -> bool:
+            return self is GrayToColorModule.Scheme.COMPOSITE
+
+        def indexed_channels_for(
+            self,
+            module_cls: type[GrayToColorModule],
+        ) -> tuple[GrayToColorModule.IndexedChannel, ...]:
+            if self is GrayToColorModule.Scheme.RGB:
+                return module_cls.rgb_channels
+            if self is GrayToColorModule.Scheme.CMYK:
+                return module_cls.cmyk_channels
+            raise ValueError(f"{self.value!r} is not an indexed color scheme.")
+
+        def build_kwargs(
+            self,
+            module_cls: type[GrayToColorModule],
+            module: ModuleBlock,
+            binder: SettingsBinder,
+        ) -> RuntimeCallableKwargs:
+            if self.is_indexed:
+                return module_cls.indexed_scheme_kwargs(
+                    module,
+                    binder,
+                    scheme=self,
+                    channels=self.indexed_channels_for(module_cls),
+                )
+            return module_cls.stack_scheme_kwargs(module, binder, scheme=self)
+
     @dataclass(frozen=True, slots=True)
     class IndexedChannel:
         image_binding: SettingToKeywordBinding
@@ -916,23 +949,7 @@ class GrayToColorModule(
     def _gray_to_color_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> RuntimeCallableKwargs:
-        scheme = cls.scheme(module)
-        if scheme in (
-            GrayToColorModule.Scheme.RGB,
-            GrayToColorModule.Scheme.CMYK,
-        ):
-            return cls.indexed_scheme_kwargs(
-                module,
-                binder,
-                scheme=scheme,
-                channels=cls.indexed_channels(scheme),
-            )
-        if scheme in {
-            GrayToColorModule.Scheme.STACK,
-            GrayToColorModule.Scheme.COMPOSITE,
-        }:
-            return cls.stack_scheme_kwargs(module, binder, scheme=scheme)
-        raise ValueError(f"Unsupported GrayToColor scheme: {scheme.value!r}")
+        return cls.scheme(module).build_kwargs(cls, module, binder)
 
     @classmethod
     def scheme(cls, module: ModuleBlock) -> GrayToColorModule.Scheme:
@@ -985,11 +1002,7 @@ class GrayToColorModule(
         cls,
         scheme: GrayToColorModule.Scheme,
     ) -> tuple[GrayToColorModule.IndexedChannel, ...]:
-        if scheme is cls.Scheme.RGB:
-            return cls.rgb_channels
-        if scheme is cls.Scheme.CMYK:
-            return cls.cmyk_channels
-        raise ValueError(f"{scheme.value!r} is not an indexed color scheme.")
+        return scheme.indexed_channels_for(cls)
 
     @classmethod
     def stack_scheme_kwargs(
@@ -1005,7 +1018,7 @@ class GrayToColorModule(
             float(binder.parse_value(cls.stack_rows.weight_setting, channel.weight))
             for channel in channels
         )
-        if scheme is GrayToColorModule.Scheme.COMPOSITE:
+        if scheme.includes_channel_colors:
             kwargs["channel_colors"] = tuple((channel.color for channel in channels))
         return kwargs
 

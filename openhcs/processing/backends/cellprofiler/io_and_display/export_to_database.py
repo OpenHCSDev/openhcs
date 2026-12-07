@@ -675,7 +675,7 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
         selected_image_name_set = frozenset(selected_image_names)
         inputs: list[ArtifactSpec] = []
         for spec in available.specs:
-            spec.artifact_type.handle_artifact_contract_inputs_2(inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
+            spec.artifact_type.handle_artifact_contract_inputs(inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
         return tuple(inputs)
 
     @classmethod

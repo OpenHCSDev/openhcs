@@ -10,7 +10,10 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_project_plane,
 )
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    NoPlaneAxis,
+    ProjectionPresence3,
+)
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from _thread import LockType
@@ -194,7 +197,7 @@ class AlignedStackExecution(ImagePayloadExecutionMode):
                 f"{type(request.image).__name__}."
             )
         projection = RuntimePlaneAxisValueProjection.require_runtime_slice_projection(
-            request.plane_projection,
+            ProjectionPresence3.from_optional(request.plane_projection),
             "Aligned runtime batch execution requires a compiled runtime-slice "
             "projection.",
         )

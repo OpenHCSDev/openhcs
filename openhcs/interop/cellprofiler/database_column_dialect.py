@@ -483,6 +483,60 @@ class HeldMetadataPresence10(MetadataPresence10):
         return {component.name: SourceMetadataFields.canonical_component_value(ComponentPresence7.from_optional(component), domain[0]) if len(domain) == 1 else None for component, domain in SourceMetadataFields.component_domains(self.value).items()}
 
 
+class MetadataPresence9(ABC):
+    """Presence family for metadata in CellProfilerDatabaseColumnDialect.source_metadata_values."""
+
+    def for_metadata_source_metadata_values(self, values: dict[str, object]) -> None:
+        """Apply metadata presence in CellProfilerDatabaseColumnDialect.source_metadata_values."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: SourceMetadataMapping | None) -> MetadataPresence9:
+        return AbsentMetadataPresence9() if value is None else HeldMetadataPresence9(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence9(MetadataPresence9):
+    """Absent `MetadataPresence9` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence9(MetadataPresence9):
+    """Held `MetadataPresence9` carrying its present value."""
+
+    value: SourceMetadataMapping
+
+    def for_metadata_source_metadata_values(self, values: dict[str, object]) -> None:
+        values.update(SourceMetadataFields.declared_items(self.value))
+
+
+class SourcePathPresence3(ABC):
+    """Presence family for source_path in CellProfilerDatabaseColumnDialect.source_metadata_values."""
+
+    def for_source_path_source_metadata_values(self, values: dict[str, object]) -> None:
+        """Apply source_path presence in CellProfilerDatabaseColumnDialect.source_metadata_values."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: Path | None) -> SourcePathPresence3:
+        return AbsentSourcePathPresence3() if value is None else HeldSourcePathPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourcePathPresence3(SourcePathPresence3):
+    """Absent `SourcePathPresence3` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldSourcePathPresence3(SourcePathPresence3):
+    """Held `SourcePathPresence3` carrying its present value."""
+
+    value: Path
+
+    def for_source_path_source_metadata_values(self, values: dict[str, object]) -> None:
+        values.setdefault(CellProfilerSourceMetadataField.FILE_LOCATION.field_name, self.value.as_uri() if self.value.is_absolute() else str(self.value))
+
+
 @dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
     """Construct and finally map CellProfiler/CPA database names."""
@@ -572,18 +626,13 @@ class CellProfilerDatabaseColumnDialect:
 
     @staticmethod
     def source_metadata_values(
-        metadata: SourceMetadataMapping | None,
-        source_path: Path | None,
+        metadata: MetadataPresence9,
+        source_path: SourcePathPresence3,
     ) -> dict[str, object]:
         """Project original extraction fields and the declared source path."""
         values: dict[str, object] = {}
-        if metadata is not None:
-            values.update(SourceMetadataFields.declared_items(metadata))
-        if source_path is not None:
-            values.setdefault(
-                CellProfilerSourceMetadataField.FILE_LOCATION.field_name,
-                source_path.as_uri() if source_path.is_absolute() else str(source_path),
-            )
+        metadata.for_metadata_source_metadata_values(values)
+        source_path.for_source_path_source_metadata_values(values)
         return values
 
     @staticmethod

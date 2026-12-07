@@ -335,7 +335,7 @@ class PipelineAuthoringService:
         warnings = (PIPELINE_EMPTY_WARNING,) if not spec.steps else ()
         try:
             self.to_function_steps(ref)
-        except Exception as exc:
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError) as exc:
             return PipelineValidationResult(
                 schema_version=SCHEMA_VERSION,
                 valid=False,

@@ -922,7 +922,7 @@ def filter_feature_tables_by_plot_config(feature_tables, config_file):
         )
         return filtered_tables
 
-    except Exception as e:
+    except (OSError, LookupError, RuntimeError, TypeError, ValueError) as e:
         # If plot_config doesn't exist or error reading it, return all features
         print(f"Could not read plot_config sheet: {e}")
         print("Including all metrics in compiled results")

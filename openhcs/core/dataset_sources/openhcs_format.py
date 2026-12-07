@@ -1501,7 +1501,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
 
             return available_backends
 
-        except Exception as e:
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError) as e:
             logger.warning(
                 f"Failed to get available backends from metadata for {dataset_root}: {e}"
             )

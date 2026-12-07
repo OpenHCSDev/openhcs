@@ -1126,7 +1126,7 @@ def refresh_installer_managed_desktop(
     if refresh_skills:
         try:
             return replace(report, skill_sync=refresh_managed_client_skills())
-        except Exception as exc:  # noqa: BLE001 - desktop publication has already succeeded
+        except (OSError, ValueError, TypeError, RuntimeError, ImportError, KeyError) as exc:
             return replace(report, skill_sync_error=str(exc))
     return report
 

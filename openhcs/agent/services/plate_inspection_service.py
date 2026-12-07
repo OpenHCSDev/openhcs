@@ -1207,13 +1207,8 @@ class PlateInspectionService:
             return self._query_explicit_result_directory(request, plate_path)
 
         query_kind = request.kind
-        if (
-            query_kind is not None
-            and query_kind.is_result
-            and request.detects_source_format
-            and request.pattern_format is None
-            and not request.component_filters
-        ):
+        can_use_result_only = self._can_use_result_only_fallback(request)
+        if can_use_result_only and query_kind is not None and query_kind.is_result:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -1223,13 +1218,7 @@ class PlateInspectionService:
                 return result_only
 
         filemanager = self._filemanager_factory.create()
-        if (
-            query_kind is not None
-            and query_kind.is_image
-            and request.detects_source_format
-            and request.pattern_format is None
-            and not request.component_filters
-        ):
+        if can_use_result_only and query_kind is not None and query_kind.is_image:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
@@ -1293,6 +1282,14 @@ class PlateInspectionService:
             handler_class=type(handler).__name__,
             parser_class=None if parser is None else type(parser).__name__,
             warnings=tuple(warnings),
+        )
+
+    @staticmethod
+    def _can_use_result_only_fallback(request: PlateFileQueryRequest) -> bool:
+        return (
+            request.detects_source_format
+            and request.pattern_format is None
+            and not request.component_filters
         )
 
     def _query_explicit_result_directory(

@@ -23,6 +23,7 @@ from openhcs.core.materialization.outputs import (
     RawBackendKwargs,
     SavedMaterializationOutputs,
 )
+from openhcs.core.materialization.viewer_stream_kwargs import ViewerStreamBackendCallKwargs
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, RuntimeArtifactLocation, RuntimeValueStore
 from openhcs.core.source.source_image_provenance import (
@@ -47,7 +48,6 @@ from openhcs.core.steps.stream_component_semantics import (
 from openhcs.core.materialization.core import (
     BackendKwargsAuthority,
     MaterializationSpec,
-    ViewerStreamBackendCallKwargs,
     materialization_outputs,
     prepare_materialization,
 )

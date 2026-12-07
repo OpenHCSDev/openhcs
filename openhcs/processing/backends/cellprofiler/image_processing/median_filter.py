@@ -80,7 +80,7 @@ class VectorizedMedianFilterMemoryPolicy:
         self, image: np.ndarray, *, window_size: int, mode: ScipyBoundaryMode
     ) -> VectorizedMedianFilterPlan | None:
         """Return an exact vectorized plan when the image fits this policy."""
-        if image.ndim != 3 or mode is not ScipyBoundaryMode.CONSTANT:
+        if image.ndim != 3 or not mode.is_constant:
             return None
         if not np.issubdtype(image.dtype, np.number):
             return None
@@ -282,7 +282,7 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         if (
             image.ndim != 3
             or image.dtype != np.dtype(np.float32)
-            or mode is not ScipyBoundaryMode.CONSTANT
+            or not mode.is_constant
             or window_size not in _median_native.supported_windows()
             or min(image.shape) < 1
             or not np.all(np.isfinite(image))
@@ -317,10 +317,7 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
         self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
     ) -> np.ndarray | None:
         """Return OpenCV's exact 2-D median result when its border mode matches."""
-        if mode not in {
-            ScipyBoundaryMode.CONSTANT,
-            ScipyBoundaryMode.REFLECT,
-        }:
+        if not mode.supports_opencv_median:
             return None
         if image.dtype not in (np.uint8, np.uint16, np.float32, np.float64):
             return None
@@ -330,26 +327,14 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
             return None
         cv2_input_dtype = np.float32 if image.dtype == np.float64 else image.dtype
         cv2_input = np.ascontiguousarray(image, dtype=cv2_input_dtype)
-        if mode is ScipyBoundaryMode.REFLECT:
-            filtered = cv2.medianBlur(cv2_input, int(window_size))
-            return filtered.astype(image.dtype, copy=False)
-        pad_width = int(window_size) // 2
-        padded = np.pad(
-            cv2_input,
-            pad_width,
-            mode=ScipyBoundaryMode.CONSTANT.value,
-            constant_values=0,
-        )
-        filtered = cv2.medianBlur(padded, int(window_size))[
-            pad_width:-pad_width, pad_width:-pad_width
-        ]
+        filtered = mode.opencv_median_2d(cv2, np, cv2_input, int(window_size))
         return filtered.astype(image.dtype, copy=False)
 
     def rank_order_filter(
         self, image: np.ndarray, window_size: int, mode: ScipyBoundaryMode
     ) -> np.ndarray | None:
         """Return an exact rank-median result for finite constant-mode volumes."""
-        if image.ndim != 3 or mode is not ScipyBoundaryMode.CONSTANT:
+        if image.ndim != 3 or not mode.is_constant:
             return None
         if not np.issubdtype(image.dtype, np.integer) and (
             not np.issubdtype(image.dtype, np.floating)

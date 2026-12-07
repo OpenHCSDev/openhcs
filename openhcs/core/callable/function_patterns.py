@@ -166,6 +166,15 @@ class MainFlowInputProjection(str, Enum):
     DECLARED_SOURCE_IMAGE = "declared_source_image"
     COMPLETE_PAYLOAD = "complete_payload"
 
+    @property
+    def passes_complete_payload(self) -> bool:
+        return self is MainFlowInputProjection.COMPLETE_PAYLOAD
+
+    def project_payload(self, payload, source_name: str):
+        if self is MainFlowInputProjection.COMPLETE_PAYLOAD:
+            return payload
+        return payload.project_declared_source(source_name)
+
 
 @dataclass(frozen=True, kw_only=True)
 class FunctionNameGroupKeyMixin:
@@ -424,10 +433,7 @@ class InvocationArtifactInputEdgePlan:
         if self.storage_plan is not None or self.main_flow_projection is None or owner.group_data.main_flow_source_binding_plan.binding_for_artifact_ref(ref) != binding:
             return None
         payload = owner.invocation.convert_input(owner.group_data.main_data_stack, owner.source_memory_type)
-        if self.main_flow_projection is MainFlowInputProjection.DECLARED_SOURCE_IMAGE:
-            payload = payload.project_declared_source(ref.name)
-        elif self.main_flow_projection is not MainFlowInputProjection.COMPLETE_PAYLOAD:
-            return None
+        payload = self.main_flow_projection.project_payload(payload, ref.name)
         metadata = payload.metadata
         if not metadata.persists_whole_image() and metadata.plane_axis.one_plane_per_source_binding:
             return None

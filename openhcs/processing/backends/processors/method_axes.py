@@ -38,6 +38,29 @@ class ScipyBoundaryMode(Enum):
     WRAP = "wrap"
     MIRROR = "mirror"
 
+    @property
+    def is_constant(self) -> bool:
+        return self is ScipyBoundaryMode.CONSTANT
+
+    @property
+    def supports_opencv_median(self) -> bool:
+        return self in {ScipyBoundaryMode.CONSTANT, ScipyBoundaryMode.REFLECT}
+
+    def opencv_median_2d(self, cv2_module, np_module, cv2_input, window_size: int):
+        """Apply OpenCV's 2-D median filter with the padding owned by this mode."""
+        if self is ScipyBoundaryMode.REFLECT:
+            return cv2_module.medianBlur(cv2_input, int(window_size))
+        pad_width = int(window_size) // 2
+        padded = np_module.pad(
+            cv2_input,
+            pad_width,
+            mode=ScipyBoundaryMode.CONSTANT.value,
+            constant_values=0,
+        )
+        return cv2_module.medianBlur(padded, int(window_size))[
+            pad_width:-pad_width, pad_width:-pad_width
+        ]
+
 
 class SobelKernelBoundaryMode(Enum):
     """Boundary extension modes implemented by the custom 2-D Sobel kernel."""

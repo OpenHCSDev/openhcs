@@ -36,6 +36,16 @@ from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.utils.import_utils import optional_import_placeholder
 
+
+@dataclass(frozen=True, kw_only=True)
+class MinCellAreaRemoveBorderCellsMixin:
+    """Shared min_cell_area, remove_border_cells, max_cell_area declarations."""
+
+    min_cell_area: object
+    max_cell_area: object
+    remove_border_cells: object
+
+
 _MISSING_KEY_2 = object()
 
 _MISSING_KEY = object()
@@ -655,13 +665,21 @@ def _detect_cells_blob_doh(
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsWatershedParamsRecord:
+@dataclass(frozen=True, kw_only=True)
+class WatershedThresholdMethodWatershedMinDistanceMixin:
+    """Shared watershed_threshold_method, watershed_min_distance, watershed_footprint_size declarations."""
+
     watershed_threshold_method: object
-    min_cell_area: object
-    remove_border_cells: object
     watershed_min_distance: object
     watershed_footprint_size: object
+
+
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsWatershedParamsRecord(
+    WatershedThresholdMethodWatershedMinDistanceMixin,
+):
+    min_cell_area: object
+    remove_border_cells: object
     max_cell_area: object = _MISSING_KEY
 
     def require_max_cell_area(self) -> object:
