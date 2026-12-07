@@ -1,6 +1,7 @@
 """Colocalization backends for CellProfiler-compatible measurements."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -39,7 +40,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ObjectMeasurementColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
-from python_introspect import public_names_from_objects
 from openhcs.core.callable.runtime_batch_contracts import (
     RuntimeBatchInvocationRequest,
     measurement_image_batch_executor,
@@ -53,9 +53,6 @@ from openhcs.core.object_labels.runtime_object_label_aggregation import DenseObj
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_dense_array,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -3340,27 +3337,3 @@ def _divide_measurements(numerator: object, denominator: object) -> np.ndarray:
         return numerator_array / denominator_array
 
 
-__all__ = public_names_from_objects(
-    ColocalizationCostesBackendStrategy,
-    ColocalizationCostesThresholdBatch,
-    ColocalizationCostesThresholdRequest,
-    ColocalizationCostesThresholds,
-    ColocalizationImagePairContext,
-    ColocalizationMeasurementOptions,
-    ColocalizationMeasurementSchema,
-    ColocalizationMeasurements,
-    ColocalizationObjectLabelContext,
-    CostesMethod,
-    NumbaNumpyColocalizationCostesBackendStrategy,
-    ObjectColocalizationMeasurements,
-    ObjectColocalizationColumnarMeasurements,
-    UnitIntervalDenseRankSemantics,
-    costes_above_threshold_mask,
-    costes_backend,
-    measure_colocalization,
-    measure_colocalization_objects,
-    measure_colocalization_objects_batch,
-    object_colocalization_base_reductions,
-    object_colocalization_threshold_reductions,
-    thresholded_colocalization_metrics,
-)

@@ -53,13 +53,13 @@ from openhcs.agent.capabilities import (
     LocalCapabilitySurfaceProfile,
     agent_capability_declarations,
     get_capability_registry,
-    require_agent_type_contract,
 )
 from formbridge.contracts import (
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,
     AgentError,
 )
+from openhcs.agent.capability_transport import require_agent_type_contract
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution import (
     ExecutionConnectionSpec,

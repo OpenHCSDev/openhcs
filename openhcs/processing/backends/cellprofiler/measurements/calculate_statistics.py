@@ -16,6 +16,7 @@ from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_feature_queries import (
@@ -32,9 +33,6 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from openhcs.core.artifact_store.runtime_artifact_queries import MeasurementTableAxisProjection
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,

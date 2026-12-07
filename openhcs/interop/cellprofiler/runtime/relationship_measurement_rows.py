@@ -14,9 +14,7 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )

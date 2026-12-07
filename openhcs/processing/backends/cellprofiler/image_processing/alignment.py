@@ -24,14 +24,12 @@ from openhcs.core.artifacts.relations import (
     ImageMeasurementSubjectRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.pipeline.function_contracts import (
     required_axis_roles,
 )
 from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,

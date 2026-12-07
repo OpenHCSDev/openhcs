@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler._granularity_native import (
     sample_order_one_grid,
 )
@@ -8,7 +9,6 @@ from openhcs.processing.backends.cellprofiler._granularity_native import (
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
 )
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 from openhcs.core.config.pipeline_config import DtypeConfig
 from openhcs.processing.backends.cellprofiler.measurements.granularity import (
     GRANULARITY_SPECTRUM_LENGTH,

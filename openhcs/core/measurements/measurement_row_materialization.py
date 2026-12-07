@@ -23,6 +23,7 @@ from openhcs.core.axes.alias_property import AliasProperty
 import numpy as np
 
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.runtime_measurements import (
@@ -36,7 +37,6 @@ from openhcs.core.measurements.runtime_measurements import (
     measurement_axis_integer_value,
 )
 from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
     MeasurementObjectRowIdentity,
     measurement_row_mapping,
 )

@@ -1,6 +1,7 @@
 """Tracking backends for CellProfiler-compatible TrackObjects."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.object_labels.runtime_relationships import (
@@ -65,7 +66,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 )
 from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
 from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
     MeasurementObjectRowIdentity,
     measurement_row_mapping,
 )

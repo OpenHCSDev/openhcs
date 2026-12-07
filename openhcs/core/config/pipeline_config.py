@@ -42,6 +42,7 @@ from zmqruntime.viewer_protocol import ViewerWireValue
 from zmqruntime.transport import get_default_transport_mode
 
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.vfs_protocol import PlateOutputDirectory, PlateOutputFile
@@ -65,7 +66,6 @@ from openhcs.runtime.viewer.viewer_display import (
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 from openhcs.core.source.source_bindings import (
     CompiledSourceBindingPlan,
     ImagePlaneSource,

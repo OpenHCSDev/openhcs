@@ -834,10 +834,8 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationshipPayloadKernel,
     object_label_parent_child_payload,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    measurement_row_mapping,
-)
+from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,

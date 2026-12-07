@@ -9,6 +9,7 @@ import time
 from typing import TYPE_CHECKING, Annotated, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -46,10 +47,7 @@ from openhcs.core.pipeline.function_contracts import (
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
@@ -685,9 +683,7 @@ def measure_object_neighbors(
         percent_touching_colormap: Colormap for the retained percent-touching
             image; used only when ``retain_percent_touching_image`` is enabled.
     """
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
     from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
     from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 

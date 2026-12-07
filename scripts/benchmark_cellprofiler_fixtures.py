@@ -60,9 +60,7 @@ def _benchmark_threshold_diagnostics(path: Path, repeats: int) -> tuple[float, f
 
 
 def _benchmark_ipo_fill_after(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     fixture = np.load(path)
     morphology = MorphologyBackendStrategy.for_memory_type()
@@ -74,7 +72,7 @@ def _benchmark_ipo_fill_after(path: Path, repeats: int) -> tuple[float, float]:
 
 
 def _benchmark_ipo_declump_smooth(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
         CellProfilerDeclumpMethod,
         MorphologyBackendStrategy,
     )
@@ -99,9 +97,7 @@ def _benchmark_ipo_declump_smooth(path: Path, repeats: int) -> tuple[float, floa
 
 
 def _benchmark_ipo_declump_seed_points(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     fixture = np.load(path)
     morphology = MorphologyBackendStrategy.for_memory_type()

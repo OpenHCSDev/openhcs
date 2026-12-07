@@ -1,6 +1,7 @@
 """FlagImage backend entrypoints for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable, Mapping, Sequence
@@ -26,7 +27,7 @@ from openhcs.core.pipeline.function_contracts import (
 from python_introspect import public_names_from_objects
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows, FieldSpec
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )

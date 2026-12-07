@@ -21,9 +21,9 @@ from python_introspect import JsonValue, to_jsonable
 
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
-    CapabilityWorkflowGroup,
     get_agent_capability,
 )
+from openhcs.agent.capability_transport import CapabilityWorkflowGroup
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from formbridge.contracts import AgentError, AgentWarning
 

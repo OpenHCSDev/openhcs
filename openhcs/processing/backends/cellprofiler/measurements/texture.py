@@ -1,6 +1,7 @@
 """Texture-measurement backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -37,10 +38,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     object_label_dense_array,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,

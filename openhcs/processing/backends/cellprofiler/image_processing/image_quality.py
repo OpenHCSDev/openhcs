@@ -1,6 +1,7 @@
 """Image-quality backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -27,6 +28,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaBackendProvider,
     NumbaNumpyDefaultBackend,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
+    CellProfilerOtsuMethod,
+    CellProfilerThresholdAssignment,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
@@ -46,9 +51,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
@@ -87,11 +89,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-    CellProfilerOtsuMethod,
-    CellProfilerThresholdAssignment,
-    threshold_primitives,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import threshold_primitives
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )

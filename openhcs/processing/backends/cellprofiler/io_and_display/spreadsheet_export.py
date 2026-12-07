@@ -1,6 +1,11 @@
 """CellProfiler-compatible spreadsheet projection over runtime artifacts."""
 
 from __future__ import annotations
+from openhcs.core.materialization.outputs import (
+    ColumnarCsvOutput,
+    RenderedColumnarCsvOutput,
+)
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
@@ -49,10 +54,7 @@ from openhcs.core.pipeline.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    FieldSpec,
-)
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,
@@ -106,7 +108,6 @@ from openhcs.core.materialization.options import CsvOptions, FileBundleOptions
 from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.materialization.constants import WriteMode
 
-from openhcs.core.materialization.core import ColumnarCsvOutput, RenderedColumnarCsvOutput
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext

@@ -1,5 +1,6 @@
 """Synthetic-plate integration coverage for 2D neurite outgrowth."""
 
+from openhcs.core.materialization.outputs import Output
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.progress.types import ProgressExecutionContext
 import csv
@@ -62,22 +63,19 @@ from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspacePathLookup,
     VirtualWorkspaceSourceProjection,
 )
-from openhcs.core.materialization.core import (
-    Output,
-    ViewerStreamBackendCallKwargs,
-)
-from openhcs.processing.backends.analysis.neurite_outgrowth import (
-    CellProfilerNeuriteEngineProfile,
-    MetaXpressCellBodySettings,
-    MetaXpressNuclearSettings,
-    MetaXpressOutgrowthSettings,
-    neurite_outgrowth_metaxpress,
-)
+from openhcs.core.materialization.core import ViewerStreamBackendCallKwargs
+from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.imagexpress import ImageXpressHandler
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
+    CellProfilerNeuriteEngineProfile,
+    MetaXpressCellBodySettings,
+    MetaXpressNuclearSettings,
+    MetaXpressOutgrowthSettings,
+)
 
 
 def _write_known_neurite_images(plate_dir):

@@ -10,7 +10,6 @@ from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import MorphologyBackendStrategy
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
 )
@@ -55,6 +54,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.utils.environment import parse_bool_string
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 

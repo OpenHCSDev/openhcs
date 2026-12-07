@@ -3,6 +3,7 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
@@ -37,9 +38,6 @@ from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     enum_member_with_payload,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

@@ -31,10 +31,8 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateRequest,
     ViewerWindowValidationRequest,
 )
-from openhcs.agent.services.viewer_window_service import (
-    ViewerWindowService,
-    ViewerWindowValidationAuthority,
-)
+from openhcs.agent.services.viewer_window_service import ViewerWindowService
+from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyNapariStreamingConfig,

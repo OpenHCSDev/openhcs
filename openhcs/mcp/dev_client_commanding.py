@@ -16,14 +16,16 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta, register_once
 
 from openhcs.agent.capabilities import (
-    CapabilityCliProjection,
     AgentCapabilityDeclaration,
     get_agent_capability,
     get_capability_registry,
-    require_agent_type_contract,
 )
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest
 from python_introspect import JsonValue
+from openhcs.agent.capability_transport import (
+    CapabilityCliProjection,
+    require_agent_type_contract,
+)
 from openhcs.agent.dto.execution import (
     RuntimeServerConnectionToolRequest,
 )

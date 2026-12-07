@@ -282,23 +282,23 @@ from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (
     CellProfilerPlaneGeometry,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-    MorphologyBackendStrategy,
-)
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
+    CellProfilerVarianceMethod,
+    normalize_cellprofiler_image,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdRequest,
     CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
-    CellProfilerVarianceMethod,
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ThresholdPrimitiveBackendStrategy,
     ThresholdSettingsModule,
-    normalize_cellprofiler_image,
     threshold_primitives,
     unit_interval_scale_for_threshold_selection,
 )

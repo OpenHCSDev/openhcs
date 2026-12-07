@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.image_processing.smoothing import MaskedLinearFilterRequest
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -85,9 +86,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-    MorphologyBackendStrategy,
-)
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,

@@ -56,10 +56,12 @@ from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadata
 from openhcs.microscopes.bioformats_adapter import BIOFORMATS_MANIFEST_FILENAME
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
     NEURONAL_CELL_BODIES_OUTPUT,
+    count_neuronal_cell_bodies_metaxpress,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     NeuriteIllumination,
-    count_neuronal_cell_bodies_metaxpress,
 )
 from openhcs.processing.backends.analysis.skan_axon_analysis import (
     SKELETON_VISUALIZATIONS_OUTPUT,

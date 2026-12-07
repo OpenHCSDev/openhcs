@@ -47,6 +47,11 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.processing.backends.cellprofiler.measurements.shape import shape_measurement_backend
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
+    CellProfilerDeclumpMethod,
+    filter_labels_by_area_numba,
+    filter_physical_border_objects_numba,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import (
     ExecutedDeclumpingEvidence,
     PrimaryObjectDiagnosticPlanes,
@@ -61,29 +66,28 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
+    CellProfilerVarianceMethod,
+    normalize_cellprofiler_image,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdRequest,
     CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
-    CellProfilerVarianceMethod,
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ThresholdSettingsModule,
     cellprofiler_threshold_diagnostics,
-    normalize_cellprofiler_image,
     unit_interval_scale_for_threshold_selection,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-    CellProfilerDeclumpMethod,
     DeclumpingMaximaGeometry,
     FillHolesOption,
     filter_border_objects,
-    filter_labels_by_area_numba,
     filter_labels_by_diameter_range,
-    filter_physical_border_objects_numba,
     manual_declumping_size,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
@@ -231,9 +235,7 @@ def identify_primary_objects(
         entirely invalid declump response/seed plane means that stage did not
         execute (disabled declumping or no foreground), not a measured zero.
     """
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     profile_total_started_at = time.perf_counter()
     phase_started_at = time.perf_counter()

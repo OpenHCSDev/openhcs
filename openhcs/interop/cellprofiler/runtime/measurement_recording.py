@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 from abc import ABC
 from collections.abc import Mapping
@@ -22,9 +23,6 @@ from typing import (
     get_type_hints,
 )
 
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementRowAxisField,

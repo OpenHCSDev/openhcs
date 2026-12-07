@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 from typing import Annotated, ClassVar, TYPE_CHECKING, TypeAlias
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureSemanticMarker,
@@ -475,9 +473,7 @@ from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
     _numpy124_aquicksort_indices,
     _numpy124_ordered_label_maximum_indices,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-    MorphologyBackendStrategy,
-)
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
 from openhcs.processing.backends.cellprofiler.measurements.zernike import shape_zernike_moments

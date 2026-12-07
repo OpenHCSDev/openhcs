@@ -391,7 +391,7 @@ class ObjectArtifactOutputModule(
             MeasurementRowsAxisProjection,
         )
         from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-        from openhcs.core.payload.runtime_tabular_values import FieldSpec
+        from openhcs.core.payload.field_spec import FieldSpec
         from openhcs.interop.cellprofiler.measurement_lookup import (
             ObjectCountFeatureName,
         )
@@ -891,7 +891,8 @@ class SourceQualifiedWideMeasurementRowsModule(
             wide_measurement_feature_columns,
         )
         from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-        from openhcs.core.payload.runtime_tabular_values import ColumnarRows, FieldSpec
+        from openhcs.core.payload.field_spec import FieldSpec
+        from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
         if not isinstance(rows, ColumnarRows):
             raise TypeError(

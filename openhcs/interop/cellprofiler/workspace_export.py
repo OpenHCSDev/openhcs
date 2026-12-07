@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
 from abc import ABC, abstractmethod
@@ -11,7 +12,6 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.runtime_measurements import MeasurementSubject, MeasurementScope
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,

@@ -1,6 +1,13 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
+from openhcs.interop.cellprofiler.analyst_export_settings import (
+    PLATE_METADATA_TAG,
+    WELL_METADATA_TAG,
+    CellProfilerDatabaseExportSettings,
+    CellProfilerObjectTableMode,
+    CPAImageChannelSpec,
+)
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import inspect
@@ -30,14 +37,9 @@ from openhcs.core.callable.runtime_batch_contracts import (
     runtime_callable_defaults,
 )
 from openhcs.interop.cellprofiler.analyst_export import (
-    CPAImageChannelSpec,
     CPAPropertiesRenderer,
     CPASQLiteRenderer,
     CellProfilerAnalystProjectionBuilder,
-    CellProfilerDatabaseExportSettings,
-    CellProfilerObjectTableMode,
-    PLATE_METADATA_TAG,
-    WELL_METADATA_TAG,
 )
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,

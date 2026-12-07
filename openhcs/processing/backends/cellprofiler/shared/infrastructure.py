@@ -18,6 +18,7 @@ from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
     ImagePlaneSource,
@@ -65,7 +66,6 @@ from openhcs.core.source.source_metadata import (
     SourceVoxelSpacingUnit,
 )
 from openhcs.core.source.source_spatial_domain import VolumeSourceSpatialDomain
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     decode_cellprofiler_setting_literal,
 )

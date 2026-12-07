@@ -5,6 +5,7 @@ Measures the total area in an image that is occupied by objects or foreground.
 from __future__ import annotations
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 from dataclasses import dataclass, replace
@@ -44,9 +45,6 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSliceInvariantValue,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

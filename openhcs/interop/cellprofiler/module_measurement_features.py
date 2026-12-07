@@ -7,6 +7,7 @@ from string import Formatter
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
 from openhcs.core.axes.alias_property import AliasProperty
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from abc import ABC
 from collections.abc import Callable, Mapping, Sequence
@@ -35,7 +36,6 @@ from openhcs.core.measurements.measurement_declarations import (
     ObjectIntensityFeatureMarker,
     ObjectLocationFeatureMarker,
 )
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract

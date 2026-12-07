@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import dataclasses
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
@@ -58,10 +59,7 @@ from metaclass_registry.caches import (
     ProcessLocalBoundedCache,
     SynchronizedBoundedCache,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    FieldSpec,
-)
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,

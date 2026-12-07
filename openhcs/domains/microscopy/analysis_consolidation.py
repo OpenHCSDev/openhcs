@@ -33,7 +33,7 @@ from openhcs.core.steps.function_artifact_materialization import (
 MaterializedRuntimeArtifact,
 RuntimeArtifactMaterialization,
 )
-from openhcs.core.materialization.core import Output
+from openhcs.core.materialization.outputs import Output
 @dataclass(frozen=True, slots=True)
 class RuntimeAnalysisSummaryDestination:
     """Compiled persistent destination shared by runtime analysis outputs."""
