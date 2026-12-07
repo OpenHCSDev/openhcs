@@ -15,6 +15,7 @@ from typing import Dict, List, Tuple, Any, Union
 
 from openhcs.processing.backends.analysis.cell_counting_cupy import (
     _MISSING_KEY_2,
+    MinCellAreaRemoveBorderCellsMixin,
     MinSigmaMaxSigmaMixin,
     _DetectCellsThresholdParamsRecord,
 )
@@ -810,11 +811,9 @@ def _filter_by_area(
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsWatershedParamsRecord:
-    min_cell_area: object
-    max_cell_area: object
-    remove_border_cells: object
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsWatershedParamsRecord(MinCellAreaRemoveBorderCellsMixin):
+    pass
 
 
 def _detect_cells_watershed(

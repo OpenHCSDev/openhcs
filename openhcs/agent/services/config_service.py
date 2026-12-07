@@ -123,7 +123,7 @@ class AgentConfigDeclaration(ABC, metaclass=AutoRegisterMeta):
         return _dataclass_schema_types(cls.declared_config_type())
 
     @classmethod
-    def answer_draftable(cls):
+    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
         """Answer draftable branch on openhcs.agent.services.config_service.AgentConfigDeclaration."""
         return (cls,)
 
@@ -169,7 +169,7 @@ class FunctionStepAgentConfigDeclaration(AgentConfigDeclaration):
         )
 
     @classmethod
-    def answer_draftable(cls):
+    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
         return ()
 
 
@@ -190,7 +190,7 @@ class UiAgentConfigDeclaration(AgentConfigDeclaration):
     draftable = False
 
     @classmethod
-    def answer_draftable(cls):
+    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
         return ()
 
 
@@ -316,7 +316,7 @@ class ConfigService:
     ) -> ConfigValidationResult:
         try:
             config_ref = self.create(config_type, patch)
-        except Exception as exc:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             error = (
                 exc.to_agent_error()
                 if isinstance(exc, AgentFacingErrorMixin)

@@ -106,7 +106,7 @@ class SessionOperation(
             return cls.rejected(session, error)
         try:
             return cls.run(session, request)
-        except Exception as exc:
+        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as exc:
             return cls.rejected(
                 session, AgentError.from_exception(f"{cls.operation_id}_failed", exc)
             )

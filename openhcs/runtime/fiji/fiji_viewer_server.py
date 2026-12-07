@@ -245,7 +245,7 @@ class FijiRunMacroControlAction(FijiControlAction):
                     "Fiji macro control payload must be a FijiMacroExecutionRequest."
                 )
             outputs = payload.execute(server.ij)
-        except Exception as error:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
             logger.exception("Managed Fiji macro execution failed")
             return control_reply(ViewerProtocolStatus.ERROR, message=str(error))
         return control_reply(
@@ -567,7 +567,7 @@ class FijiBatchDispatcher:
                 "message": "Data copied, queued for processing",
             }
 
-        except Exception as e:
+        except (json.JSONDecodeError, UnicodeDecodeError, LookupError, OSError, RuntimeError, TypeError, ValueError) as e:
             logger.error(
                 f"📨 FIJI SERVER: Error processing message: {e}", exc_info=True
             )

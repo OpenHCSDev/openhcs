@@ -340,7 +340,7 @@ def _function_id(function) -> str | None:
         return FunctionReferenceTransportAuthority.function_reference(
             function
         ).composite_key
-    except Exception:
+    except (LookupError, RuntimeError, TypeError, ValueError):
         return None
 
 

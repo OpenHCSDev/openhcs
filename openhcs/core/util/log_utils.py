@@ -74,7 +74,7 @@ def discover_logs(
                 log_info = classify_log_file(main_log, base_log_path, include_main_log)
                 discovered_logs.append(log_info)
                 discovered_paths.add(log_info.path)
-        except Exception:
+        except OSError:
             pass  # Main log not available, continue
 
     # Discover subprocess logs if base_log_path is provided

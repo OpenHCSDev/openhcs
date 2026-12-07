@@ -648,7 +648,7 @@ class AutoDetectedSource(DatasetSourceChoice):
             return ()
         try:
             source_paths = tuple((str(path) for path in selected_handler.metadata_handler.physical_source_paths(plate_path)[:max_files_to_parse]))
-        except Exception:
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError):
             return ()
         if not source_paths:
             return ()

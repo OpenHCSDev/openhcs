@@ -11,7 +11,6 @@ from openhcs.core.materialization.outputs import (
     FallbackPresence,
     MaterializationValue,
     Output,
-    PointROIOutput,
     RawBackendKwargs,
     ROIOutput,
     SavedMaterializationOutputs,
@@ -44,12 +43,6 @@ import numpy as np
 import pandas as pd
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import JsonValue, to_jsonable
-from polystore.streaming.viewer_transport import (
-    PathMappedViewerStreamSourceMetadata,
-    ViewerStreamBackendKwargs,
-    ViewerDisplayConfigABC,
-)
-from zmqruntime.viewer_protocol import ViewerWireValue
 
 import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 from openhcs.core.source.source_path_identity import source_path_identity
@@ -67,8 +60,12 @@ from openhcs.core.payload.runtime_image_values import (
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, OptionalSourceIdentity
-from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
+from openhcs.core.payload.runtime_slice_projection import (
+    OptionalSourceIdentity,
+    RuntimeProjectedPayloadItem,
+    RuntimeProjectionPlaneMetadata,
+    RuntimeProjectionSourceIdentityRequest,
+)
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_provenance import SourceComponentMetadata, SourceImageIdentity, SourceImageProvenance, SourcePlaneIndexedMetadata, VariableComponentAxisProjection
 from openhcs.core.source.source_matching import (
@@ -79,10 +76,6 @@ from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
 )
-from openhcs.core.steps.stream_component_semantics import (
-    StreamImagePayloadMetadataProjector,
-    StreamViewerComponentMetadataProjector,
-)
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.options import (
     CsvOptions,
@@ -91,11 +84,8 @@ from openhcs.core.materialization.options import (
     ImageFileOptions,
     JsonOptions,
     NameBySourceIdentity,
-    PointROIOptions,
     ROIOptions,
     SourceOptions,
-    SpatialGraphROIOptions,
-    SWCOptions,
     TabularExtractionOptions,
     TextOptions,
     TiffStackOptions,
@@ -103,8 +93,6 @@ from openhcs.core.materialization.options import (
 
 from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
@@ -1389,171 +1377,6 @@ class ErrorPathPolicy(WriteModePathPolicy):
         )
 
 
-@dataclass(frozen=True)
-class ViewerStreamBackendCallKwargs(BackendCallKwargs):
-    """Viewer stream kwargs with per-output component metadata applied in-band."""
-
-    backend_kwargs_kind = "viewer_stream"
-    values: ViewerStreamBackendKwargs
-
-    def to_filemanager_kwargs(
-        self,
-        output: Output,
-    ) -> dict:
-        projected_outputs = self.projected_outputs((output,))
-        if len(projected_outputs) != 1 or projected_outputs[0] is not output:
-            raise ValueError("Projected viewer materialization requires batch saving.")
-        output_fields = self._output_fields(projected_outputs[0])
-        if output_fields is None:
-            return self.values.to_kwargs()
-        component_metadata, item_fields, display_config = output_fields
-        return self._stream_kwargs(display_config, item_fields).with_single_item_source(
-            component_metadata,
-            item_fields,
-        ).to_kwargs()
-
-    def _stream_kwargs(
-        self,
-        display_config: ViewerDisplayConfigABC,
-        item_fields: Mapping[str, ViewerWireValue],
-    ) -> ViewerStreamBackendKwargs:
-        """Apply one source-owned display scope to the original typed request."""
-        request = self.values.with_item_fields(item_fields).stream_request
-        return ViewerStreamBackendKwargs(replace(request, display_config=display_config))
-
-    def filemanager_batches(
-        self,
-        outputs: Sequence[Output],
-    ) -> tuple[tuple[tuple[Output, ...], dict], ...]:
-        grouped: list[
-            tuple[
-                dict[str, ViewerWireValue],
-                ViewerDisplayConfigABC,
-                list[Output],
-                list[dict[str, MaterializationValue]],
-            ]
-        ] = []
-        unprojected_outputs: list[Output] = []
-        for output in self.projected_outputs(outputs):
-            output_fields = self._output_fields(output)
-            if output_fields is None:
-                unprojected_outputs.append(output)
-                continue
-            component_metadata, item_fields, display_config = output_fields
-            group = next(
-                (candidate for candidate in grouped
-                 if candidate[0] == item_fields and candidate[1] == display_config),
-                None,
-            )
-            if group is None:
-                group = (item_fields, display_config, [], [])
-                grouped.append(group)
-            group[2].append(output)
-            group[3].append(component_metadata)
-
-        batches: list[tuple[tuple[Output, ...], dict]] = []
-        if unprojected_outputs:
-            batches.append((tuple(unprojected_outputs), self.values.to_kwargs()))
-        for item_fields, display_config, batch_outputs, component_metadata in grouped:
-            metadata_by_path = dict(
-                zip(
-                    (output.path for output in batch_outputs),
-                    component_metadata,
-                    strict=True,
-                )
-            )
-            if len(metadata_by_path) != len(batch_outputs):
-                raise ValueError(
-                    "Viewer materialization batch requires unique output paths."
-                )
-            stream_request = self._stream_kwargs(display_config, item_fields).stream_request
-            stream_request = replace(
-                stream_request,
-                source=replace(
-                    stream_request.source,
-                    metadata=PathMappedViewerStreamSourceMetadata(
-                        metadata_by_path=metadata_by_path
-                    ),
-                ),
-            )
-            batches.append(
-                (
-                    tuple(batch_outputs),
-                    ViewerStreamBackendKwargs(stream_request).to_kwargs(),
-                )
-            )
-        return tuple(batches)
-
-    def projected_outputs(self, outputs: Sequence[Output]) -> tuple[Output, ...]:
-        """Derive stream items without changing persisted aggregate outputs."""
-        result: list[Output] = []
-        display_semantics = self.values.stream_request.display_semantics
-        parser = self.values.stream_request.source.identity.microscope_handler.parser
-        for output in outputs:
-            if not output.describes_image():
-                result.append(output)
-                continue
-            items = StreamImagePayloadMetadataProjector.payload_items_for_display(
-                output.content,
-                metadata=output.metadata,
-                plane_components=output.variable_components,
-                component_modes=display_semantics.component_modes,
-                source_description=output.path,
-            )
-            if len(items) == 1 and items[0].value is output.content:
-                result.append(output)
-                continue
-            output_path = Path(output.path)
-            for item in items:
-                identity = FunctionOutputIdentity.from_metadata(
-                    parser,
-                    item.metadata,
-                    fallback_identity_path=output.path,
-                )
-                if identity is None:
-                    raise ValueError("Projected viewer output requires a filename identity.")
-                identity = replace(identity, extension=output_path.suffix)
-                filename = identity.with_filename_qualifier(output_path.stem).filename(parser)
-                result.append(
-                    replace(
-                        output,
-                        path=str(output_path.parent / filename),
-                        content=item.data,
-                        metadata=item.metadata,
-                    )
-                )
-        return tuple(result)
-
-    def _output_fields(
-        self,
-        output: Output,
-    ) -> tuple[
-        dict[str, MaterializationValue],
-        dict[str, ViewerWireValue],
-        ViewerDisplayConfigABC,
-    ] | None:
-        source_identity = output.viewer_source_identity
-        if source_identity is not None:
-            source_identity = source_identity.with_parsed_path_components(
-                self.values.stream_request.source.identity.microscope_handler.parser
-            )
-        component_metadata = (
-            source_identity.component_metadata if source_identity is not None else None
-        )
-        if component_metadata is None:
-            output.validate_viewer_stream_component_metadata(component_metadata)
-            return None
-        item_fields = output.viewer_item_fields()
-        display_config = output.viewer_display_config(
-            self.values.stream_request.display_config
-        )
-        projected_metadata = StreamViewerComponentMetadataProjector.for_item_fields(
-            display_config.COMPONENT_ORDER,
-            item_fields,
-        ).project_required(index=0, metadata=component_metadata)
-        return projected_metadata, item_fields, display_config
-
-
 EMPTY_BACKEND_CALL_KWARGS = RawBackendKwargs()
 
 
@@ -2780,288 +2603,6 @@ def _write_roi_zip(
         summary += "No ROIs extracted (all regions below min_area threshold)\n"
     outs.append(TextOutput(path=summary_path, content=summary))
     return outs
-
-
-def _swc_xyz(
-    coordinates: Sequence[float],
-    spacing: Sequence[float],
-) -> tuple[float, float, float]:
-    """Project array-order coordinates into physical SWC x/y/z coordinates."""
-
-    physical = tuple(
-        float(coordinate) * float(axis_spacing)
-        for coordinate, axis_spacing in zip(coordinates, spacing, strict=True)
-    )
-    if len(physical) == 2:
-        y, x = physical
-        return x, y, 0.0
-    z, y, x = physical
-    return x, y, z
-
-
-def _swc_sample_type(node: SpatialGraphNode, default: int) -> int:
-    """Return an imported sample type or the projection's declared default."""
-
-    features = node.feature_mapping()
-    if SpatialGraph.SWC_TYPE_FEATURE not in features:
-        return default
-    sample_type = features[SpatialGraph.SWC_TYPE_FEATURE]
-    if isinstance(sample_type, bool) or not isinstance(
-        sample_type,
-        (int, np.integer),
-    ):
-        raise TypeError(
-            f"SpatialGraphNode {node.node_id} "
-            f"{SpatialGraph.SWC_TYPE_FEATURE!r} must be an "
-            "integer."
-        )
-    if sample_type < 0:
-        raise ValueError(
-            f"SpatialGraphNode {node.node_id} "
-            f"{SpatialGraph.SWC_TYPE_FEATURE!r} cannot be negative."
-        )
-    return int(sample_type)
-
-
-@writer_for(
-    SWCOptions,
-)
-def _write_spatial_graph_swc(
-    data: MaterializationValue,
-    options: SWCOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    """Write a directed spatial forest as standard SWC sample rows."""
-
-    materialization_input = MaterializationInput.from_value(data, options)
-    graph = materialization_input.data
-    if not isinstance(graph, SpatialGraph):
-        raise TypeError(
-            "SWCOptions expects a SpatialGraph payload, " f"got {type(graph).__name__}."
-        )
-    graph.require_directed_forest()
-
-    physical_spacing = graph.coordinate_spacing.require_physical_coordinates()
-
-    outgoing = {node.node_id: [] for node in graph.nodes}
-    for edge in graph.edges:
-        outgoing[edge.source.node_id].append(edge)
-    for edges in outgoing.values():
-        edges.sort(key=lambda edge: edge.edge_id)
-
-    rows: list[str] = []
-    next_sample_id = 1
-
-    def append_sample(
-        coordinates: Sequence[float],
-        *,
-        sample_type: int,
-        radius: float,
-        parent_sample_id: int,
-    ) -> int:
-        nonlocal next_sample_id
-        sample_id = next_sample_id
-        next_sample_id += 1
-        x, y, z = _swc_xyz(coordinates, physical_spacing)
-        rows.append(
-            f"{sample_id} {sample_type} {x:.9g} {y:.9g} {z:.9g} "
-            f"{radius:.9g} {parent_sample_id}"
-        )
-        return sample_id
-
-    def append_descendants(node, parent_sample_id: int) -> None:
-        pending = [
-            (edge, parent_sample_id) for edge in reversed(outgoing[node.node_id])
-        ]
-        while pending:
-            edge, source_sample_id = pending.pop()
-            edge_parent_id = source_sample_id
-            for coordinates in edge.coordinates[1:]:
-                edge_parent_id = append_sample(
-                    coordinates,
-                    sample_type=_swc_sample_type(
-                        edge.target,
-                        options.process_type,
-                    ),
-                    radius=edge.target.radius,
-                    parent_sample_id=edge_parent_id,
-                )
-            pending.extend(
-                (child_edge, edge_parent_id)
-                for child_edge in reversed(outgoing[edge.target.node_id])
-            )
-
-    for root in graph.roots():
-        root_sample_id = append_sample(
-            root.coordinates,
-            sample_type=_swc_sample_type(root, options.root_type),
-            radius=root.radius,
-            parent_sample_id=-1,
-        )
-        append_descendants(root, root_sample_id)
-
-    content = (
-        f"# OpenHCS spatial graph: {graph.name}\n"
-        "# id type x y z radius parent\n" + ("\n".join(rows) + "\n" if rows else "")
-    )
-    return [
-        TextOutput(
-            path=ctx.paths(options).primary_output_path(options),
-            content=content,
-        )
-    ]
-
-
-@writer_for(PointROIOptions)
-def _write_point_roi_zip(
-    data: MaterializationValue,
-    options: PointROIOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    """Write 3D measurement centres through the native ROI ZIP backend."""
-    from math import isfinite
-    from polystore.roi import PointShape, ROI
-
-    payload = MaterializationInput.from_value(data, options).data
-    if not isinstance(payload, MeasurementTable):
-        raise TypeError("PointROIOptions requires a MeasurementTable payload.")
-    id_field = payload.subject.object_id_field
-    if id_field is None:
-        raise ValueError("PointROIOptions requires an object-measurement subject.")
-    features = (options.z_feature, options.y_feature, options.x_feature)
-    foreign = payload.unowned_feature_names(feature.value for feature in features)
-    if foreign:
-        raise ValueError(
-            f"Point coordinate features are not owned by the table: {foreign!r}."
-        )
-    coordinate_fields = tuple(
-        feature.measurement_row_field_name for feature in features
-    )
-    missing = {id_field, *coordinate_fields} - {field.name for field in payload.fields}
-    if missing:
-        raise ValueError(f"Point measurement fields are missing: {sorted(missing)!r}.")
-    provenance = payload.source_provenance.with_common_scalar_identity_from_planes()
-    source_planes = provenance.source_image_provenance_planes
-    if not (provenance.source_identity.has_path() or source_planes.names_every_path()):
-        raise ValueError(
-            "Point ROI ZIP requires a source-image path or exact paths for every "
-            "source plane."
-        )
-    rois: list[ROI] = []
-    seen_labels: set[int] = set()
-    for row in payload.iter_row_mappings():
-        label = row[id_field]
-        if (
-            isinstance(label, bool)
-            or not isinstance(label, (int, np.integer))
-            or label <= 0
-        ):
-            raise ValueError("Point ROI object labels must be positive integers.")
-        if int(label) in seen_labels:
-            raise ValueError(f"Duplicate point ROI object label: {label!r}.")
-        seen_labels.add(int(label))
-        coordinates: list[float] = []
-        for field_name in coordinate_fields:
-            value = row[field_name]
-            if isinstance(value, bool) or not isinstance(
-                value, (int, float, np.number)
-            ):
-                raise ValueError(f"Point coordinate {field_name!r} must be numeric.")
-            coordinate = float(value)
-            if not isfinite(coordinate):
-                raise ValueError(f"Point coordinate {field_name!r} must be finite.")
-            coordinates.append(coordinate)
-        z, y, x = coordinates
-        rois.append(
-            ROIFractionalZ(z).bind(
-                ROI(
-                    shapes=[PointShape(y=y, x=x)],
-                    metadata={**row, "label": int(label)},
-                )
-            )
-        )
-    if not rois:
-        raise ValueError("Point ROI ZIP requires at least one measured object.")
-    metadata = ImagePayloadMetadata(source_provenance=provenance)
-    output = PointROIOutput(
-        path=ctx.paths(options).primary_output_path(options),
-        content=ROIArchiveSourceMetadata.bind(rois, metadata),
-        metadata=metadata,
-    )
-    # Admit the domain before any persistence or publication uses this output.
-    output.source_component_domain
-    return [output]
-
-
-@writer_for(
-    SpatialGraphROIOptions,
-)
-def _write_spatial_graph_roi_zip(
-    data: MaterializationValue,
-    options: SpatialGraphROIOptions,
-    ctx: MaterializationContext,
-) -> list[Output]:
-    """Write graph edges as feature-bearing polyline ROIs."""
-
-    from polystore.roi import ROI, PolylineShape
-
-
-    materialization_input = MaterializationInput.from_value(data, options)
-    graph = materialization_input.data
-    if not isinstance(graph, SpatialGraph):
-        raise TypeError(
-            "SpatialGraphROIOptions expects a SpatialGraph payload, "
-            f"got {type(graph).__name__}."
-        )
-
-    source_metadata = ImagePayloadMetadata(
-        source_provenance=graph.source_provenance,
-        source_voxel_spacing=graph.source_voxel_spacing,
-    )
-    rois = []
-    for edge in graph.edges:
-        coordinates = np.asarray(edge.coordinates, dtype=float)
-        if coordinates.shape[1] != 2:
-            raise ValueError(
-                "SpatialGraphROIOptions requires 2D edge coordinates because "
-                "ImageJ polyline ROI archives are 2D. Use SWCOptions for 3D graphs."
-            )
-        segment_lengths = np.linalg.norm(np.diff(coordinates, axis=0), axis=1)
-        edge_features = edge.feature_mapping()
-        object_subject_metadata: Mapping[str, object] = {}
-        object_subject_binding = ctx.output_plan.object_subject_binding()
-        if object_subject_binding is not None:
-            object_subject_metadata = object_subject_binding.feature_metadata(
-                edge_features,
-                producer_step_scope_id=ctx.output_plan.producer_step_scope_id,
-                producer_step_index=ctx.output_plan.producer_step_index,
-            )
-        metadata = {
-            "label": edge.edge_id,
-            "area": 0.0,
-            "perimeter": float(np.sum(segment_lengths)),
-            "centroid": tuple(float(value) for value in coordinates.mean(axis=0)),
-            "graph": graph.name,
-            "edge_id": edge.edge_id,
-            "source_node_id": edge.source_node_id,
-            "target_node_id": edge.target_node_id,
-            **edge_features,
-            **object_subject_metadata,
-        }
-        rois.append(
-            ROI(
-                shapes=[PolylineShape(coordinates=coordinates)],
-                metadata=metadata,
-            )
-        )
-
-    return [
-        Output(
-            path=ctx.paths(options).primary_output_path(options),
-            content=ROIArchiveSourceMetadata.bind(rois, source_metadata),
-            metadata=source_metadata,
-        )
-    ]
 
 
 class TiffStackSlicePayloadAuthority:

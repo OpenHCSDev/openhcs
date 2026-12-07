@@ -579,7 +579,7 @@ class ArrayEdgeAlignerGPU:
                         result = self._register(key[0], key[1], s)
                         if result is not None:
                             results.append(result)
-                    except Exception as e:
+                    except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
                         if self.verbose:
                             print(f"    window size {s} failed: {e}")
                         continue
@@ -639,7 +639,7 @@ class ArrayEdgeAlignerGPU:
             )
             shift = cp.array(shift) + padding
             return shift.get(), error
-        except Exception as e:
+        except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
             if self.verbose:
                 print(f"    _register failed for tiles {t1}, {t2}: {e}")
             return None

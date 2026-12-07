@@ -123,6 +123,29 @@ class SaveImagesFilenameMethod(str, Enum):
     SEQUENTIAL_NUMBERS = "sequential_numbers"
     SINGLE_NAME = "single_name"
 
+    @property
+    def uses_source_filename(self) -> bool:
+        return self is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME
+
+    @property
+    def filename_identity(self) -> type[NameBySourceIdentity] | type[NameByArtifactName]:
+        return NameBySourceIdentity if self.uses_source_filename else NameByArtifactName
+
+    def recorded_filename(
+        self,
+        *,
+        source_stem: str,
+        single_file_name: str,
+        number_of_digits: int,
+        suffix: str,
+        file_format: SaveImagesFileFormat,
+    ) -> str:
+        if self is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME:
+            return f"{source_stem}{suffix}{file_format.value}"
+        if self is SaveImagesFilenameMethod.SEQUENTIAL_NUMBERS:
+            return f"{single_file_name}{1:0{number_of_digits}d}{suffix}{file_format.value}"
+        return f"{single_file_name}{suffix}{file_format.value}"
+
     def relative_path_template(
         self,
         *,
@@ -684,7 +707,7 @@ class SaveImagesModule(
             SaveImagesFilenameMethod,
             SaveImagesFilenameMethod.FROM_IMAGE_FILENAME,
         )
-        if filename_method is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME:
+        if filename_method.uses_source_filename:
             filename_source = optional_setting_value(
                 module,
                 cls.filename_source_image_setting,
@@ -803,15 +826,12 @@ class SaveImagesModule(
                 filename_source_names[0],
                 ImageArtifactType,
             )
-        elif (
-            _enum_setting(
-                module,
-                cls.filename_method_setting,
-                SaveImagesFilenameMethod,
-                SaveImagesFilenameMethod.FROM_IMAGE_FILENAME,
-            )
-            is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME
-        ):
+        elif _enum_setting(
+            module,
+            cls.filename_method_setting,
+            SaveImagesFilenameMethod,
+            SaveImagesFilenameMethod.FROM_IMAGE_FILENAME,
+        ).uses_source_filename:
             filename_source = selected_image
         else:
             filename_source = None
@@ -914,11 +934,7 @@ class SaveImagesModule(
             suffix=suffix,
             file_format=file_format,
         )
-        filename_identity = (
-            NameBySourceIdentity
-            if filename_method is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME
-            else NameByArtifactName
-        )
+        filename_identity = filename_method.filename_identity
         options = ImageFileOptions(
             filename_suffix=f"{suffix}{file_format.value}",
             filename_identity=filename_identity,
@@ -961,20 +977,19 @@ def _recorded_save_images_rows(
     context: ExecutingContext | None,
 ) -> DataclassMeasurementColumnarRows:
     suffix = filename_suffix if append_suffix else ""
-    if filename_method is SaveImagesFilenameMethod.FROM_IMAGE_FILENAME:
-        source_path = filename_source.metadata.source_path
-        source_stem = (
-            PurePosixPath(str(source_path).replace("\\", "/")).stem
-            if source_path is not None
-            else saved_image_name
-        )
-        filename = f"{source_stem}{suffix}{file_format.value}"
-    elif filename_method is SaveImagesFilenameMethod.SEQUENTIAL_NUMBERS:
-        filename = (
-            f"{single_file_name}{1:0{number_of_digits}d}{suffix}{file_format.value}"
-        )
-    else:
-        filename = f"{single_file_name}{suffix}{file_format.value}"
+    source_path = filename_source.metadata.source_path
+    source_stem = (
+        PurePosixPath(str(source_path).replace("\\", "/")).stem
+        if source_path is not None
+        else saved_image_name
+    )
+    filename = filename_method.recorded_filename(
+        source_stem=source_stem,
+        single_file_name=single_file_name,
+        number_of_digits=number_of_digits,
+        suffix=suffix,
+        file_format=file_format,
+    )
     relative_path = str(
         SaveImagesModule.relative_path_scope.scoped_path(
             PurePosixPath(_relative_template(DirectoryPresence.from_optional(output_location), filename)),

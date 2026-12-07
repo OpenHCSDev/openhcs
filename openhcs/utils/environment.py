@@ -185,11 +185,8 @@ def is_headless_mode() -> bool:
     Returns:
         True if running in headless mode (CI or explicitly set), False otherwise
     """
-    try:
-        if os.getenv("CI", "").lower() == "true":
-            return True
-        if OpenHCSProcessEnvironment.headless_mode():
-            return True
-    except Exception:
-        pass
+    if os.getenv("CI", "").lower() == "true":
+        return True
+    if OpenHCSProcessEnvironment.headless_mode():
+        return True
     return False

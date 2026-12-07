@@ -640,7 +640,7 @@ def _compile_hmm_analysis_results(
             buf = io.StringIO()
             nx.write_graphml(combined_graph, buf)
             graphml = buf.getvalue()
-        except Exception:
+        except (OSError, RuntimeError, TypeError, ValueError):
             graphml = ""
 
         for u, v, edge_attrs in combined_graph.edges(data=True):

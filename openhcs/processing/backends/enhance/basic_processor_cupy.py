@@ -693,7 +693,7 @@ def _cpu_fallback_flatfield_correction(
             cp.get_default_memory_pool().free_all_blocks()
             cp.get_default_pinned_memory_pool().free_all_blocks()
             cp.cuda.runtime.deviceSynchronize()
-        except Exception:
+        except (OSError, RuntimeError):
             pass
 
         # Convert CuPy array to NumPy in chunks to avoid large GPU allocation

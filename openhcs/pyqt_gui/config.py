@@ -399,7 +399,7 @@ def load_cached_ui_execution_endpoint_sync() -> OpenHCSZMQConfig:
             expected_config_type=UIConfig,
             expected_field_type=OpenHCSZMQConfig,
         )
-    except Exception as error:  # noqa: BLE001 - corrupt cache uses declared default
+    except (OSError, SyntaxError, LookupError, RuntimeError, TypeError, ValueError) as error:
         logger.warning(
             "Failed to project execution endpoint from %s: %s",
             cache_file,

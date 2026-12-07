@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 import csv
+import zipfile
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime
@@ -12,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from polystore.base import ImageSamplingRequest, ImageSamplingResult
 from polystore.filemanager import FileManager
-from polystore.roi import ROI, ROIShape
+from polystore.roi import ROI, ROIShape, load_rois_from_zip
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
@@ -602,10 +603,8 @@ class PlateResultFilePreviewReader(ResultFilePreviewReader):
                 omitted_reason=f"file exceeds max preview bytes ({max_bytes})"
             )
         try:
-            from polystore.roi import load_rois_from_zip
-
             rois = load_rois_from_zip(path)
-        except Exception as exc:
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, zipfile.BadZipFile) as exc:
             return PlateResultFilePreview(
                 omitted_reason=f"ROI preview failed: {type(exc).__name__}: {exc}"
             )

@@ -346,7 +346,7 @@ def benchmark_phase_correlation_methods(
                     # For now, just measure consistency
                     total_error += abs(dy) + abs(dx)  # Placeholder
                     num_pairs += 1
-                except Exception as e:
+                except (ArithmeticError, RuntimeError, TypeError, ValueError) as e:
                     print(f"Error in {method_name}: {e}")
                     continue
 

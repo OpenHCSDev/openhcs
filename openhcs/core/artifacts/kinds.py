@@ -607,7 +607,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def handle_artifact_contract_inputs(cls, selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+    def handle_artifact_contract_inputs(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
         """Dispatch behavior for artifact_contract_inputs."""
         pass
 
@@ -683,16 +683,6 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
         """Dispatch behavior for handle_runtime_value."""
         return value
-
-    @classmethod
-    def handle_artifact_contract_inputs_2(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
-        """Dispatch behavior for artifact_contract_inputs."""
-        cls.handle_handle_artifact_contract_inputs_2(inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan)
-
-    @classmethod
-    def handle_handle_artifact_contract_inputs_2(cls, inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan) -> None:
-        """Dispatch behavior for handle_artifact_contract_inputs_2."""
-        cls.handle_artifact_contract_inputs(selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
 
 
 ArtifactTypeValue = type[ArtifactType] | str
@@ -1155,7 +1145,15 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         )
 
     @classmethod
-    def handle_artifact_contract_inputs(cls, selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+    def handle_artifact_contract_inputs(
+        cls,
+        inputs,
+        spec,
+        selected_image_name_set,
+        thumbnail_image_name_set,
+        ArtifactInputPlan,
+        ArtifactOutputPlan,
+    ) -> None:
         if spec.name in selected_image_name_set:
             if spec.plan_type not in (ArtifactInputPlan, ArtifactOutputPlan):
                 raise TypeError(f'ExportToDatabase selected image artifacts must use an input or output plan, got {spec.plan_type.__name__}.')
@@ -1360,7 +1358,15 @@ class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
         return parameter_name.for_parameter_name_handle_runtime_value(payload, owner)
 
 
-class MeasurementBearingArtifactType(ArtifactType):
+class DatabaseExportableInputArtifactKind:
+    """Artifact kinds unconditionally exported as ExportToDatabase inputs."""
+
+    @classmethod
+    def handle_artifact_contract_inputs(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+        inputs.append(spec.for_plan_type(ArtifactInputPlan))
+
+
+class MeasurementBearingArtifactType(DatabaseExportableInputArtifactKind, ArtifactType):
     """Artifact whose current payload exposes native measurement tables."""
 
     @classmethod
@@ -1375,10 +1381,6 @@ class MeasurementBearingArtifactType(ArtifactType):
         record_tables = tuple(((record, table) for axis_records in artifact_batch.records(spec.ref()).values() for record in axis_records for table in cls.measurement_tables(record, CELLPROFILER_MEASUREMENT_DIALECT)))
         shared_measurement_row_axis_domain(spec.name, tuple((table for _record, table in record_tables)), MeasurementRowAxisField.SLICE_INDEX)
         yield (spec, record_tables)
-
-    @classmethod
-    def handle_artifact_contract_inputs_2(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
-        inputs.append(spec.for_plan_type(ArtifactInputPlan))
 
 
 class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactType):
@@ -1636,7 +1638,7 @@ class ObjectLineageArtifactType(NominalPayloadKind, ArtifactType):
         return RuntimeSliceAlignedValues(tuple(value.data for value in values))
 
 
-class RelationshipsArtifactType(ObjectLineageArtifactType):
+class RelationshipsArtifactType(DatabaseExportableInputArtifactKind, ObjectLineageArtifactType):
     """Explicitly recorded directed relationship exported to external consumers."""
 
     value = "relationships"
@@ -1648,10 +1650,6 @@ class RelationshipsArtifactType(ObjectLineageArtifactType):
     @classmethod
     def handle_relationship_distance_measurements_apply(cls, declarations):
         return declarations[0].projects_parent_child_measurements()
-
-    @classmethod
-    def handle_handle_artifact_contract_inputs_2(cls, inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan) -> None:
-        inputs.append(spec.for_plan_type(ArtifactInputPlan))
 
 
 class TableArtifactType(ArtifactType):

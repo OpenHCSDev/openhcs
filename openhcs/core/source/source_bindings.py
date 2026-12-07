@@ -1559,8 +1559,6 @@ class HeldComponentPresence5(ComponentPresence5):
     value: type[Axis]
 
     def for_component_bindings_for_component_group(self, owner, caller: GroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
-        if self.value is None:
-            raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
         return caller.for_group_key_bindings_for_component_group_2(self.value, owner)
 
     def for_component_bindings_for_component_group_for_held_group_key_presence4(self, owner, caller: HeldGroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:

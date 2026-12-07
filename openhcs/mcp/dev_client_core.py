@@ -1919,7 +1919,7 @@ def captured_server_stderr_tail(
         server_stderr.flush()
         server_stderr.seek(0)
         stderr_text = server_stderr.read()
-    except Exception:
+    except (OSError, ValueError):
         return None
     if not stderr_text:
         return None

@@ -100,7 +100,7 @@ class ExecutionProgress:
                 continue
             try:
                 self.main_thread.post(self._progress_tick)
-            except Exception as error:  # dispatcher closed during shutdown
+            except (RuntimeError, ValueError) as error:  # dispatcher closed during shutdown
                 logger.debug("Progress tick not dispatched: %s", error)
                 return
 

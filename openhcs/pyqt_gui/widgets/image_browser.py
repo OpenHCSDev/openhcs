@@ -386,7 +386,7 @@ class OrchestratorDataset(BrowsedDataset):
         axis = family.named(column_key)
         try:
             label = self.orchestrator.metadata_cache.get_component_metadata(axis, raw)
-        except Exception:
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError):
             logger.warning("Could not read the label of %s %s", column_key, raw, exc_info=True)
             return LabelledValue(column_key, raw)
         if not label or label == "None":

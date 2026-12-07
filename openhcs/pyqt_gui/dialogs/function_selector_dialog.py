@@ -214,7 +214,7 @@ class FunctionSelectorDialog(QDialog):
             return
         try:
             page = future.result()
-        except Exception as error:
+        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
             logger.exception("Failed to load the endpoint function catalog")
             self.function_table_browser.status_label.setText(
                 f"Function catalog unavailable: {error}"
