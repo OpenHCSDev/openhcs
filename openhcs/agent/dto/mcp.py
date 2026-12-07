@@ -61,8 +61,14 @@ class McpServerHealthResult(AgentTimedStatusEnvelope):
     server_source_changed_since_import: bool
     stale_source_paths: tuple[str, ...]
     recovery_reason: str
-    mcp_process_recovery_status_2: McpProcessRecoveryStatus
+    installation_pointer_path: str | None
+    installation_pointer_changed_since_import: bool
+    installation_pointer_available: bool | None
+    restart_required: bool
+    restart_command: tuple[str, ...]
+    restart_command_is_stable: bool
     reconnect_required: bool
     reconnect_owner: str | None
     retry_after_reconnect: bool
+    automatic_recovery_on_reconnect: bool
     restart_hint: str | None

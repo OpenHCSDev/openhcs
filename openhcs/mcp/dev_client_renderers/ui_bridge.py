@@ -165,7 +165,7 @@ class UiSmokeRenderer:
                 "Health: missing"
                 if health is None
                 else f"Health: status={health.status} "
-                f"restart_required={health.mcp_process_recovery_status_2.restart_required} "
+                f"restart_required={health.restart_required} "
                 f"stale_paths={len(health.stale_source_paths)}",
                 UiBridgeStatusRenderer.unavailable_summary
                 if status is None
