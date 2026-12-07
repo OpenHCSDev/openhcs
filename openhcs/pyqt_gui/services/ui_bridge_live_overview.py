@@ -14,7 +14,6 @@ from formbridge.bridge.contracts import (
     UiLiveOverviewContributorABC,
     UiLiveOverviewContributorIdentity,
 )
-from openhcs.pyqt_gui.main import OpenHCSMainWindow
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from formbridge.bridge.contracts import (
@@ -111,17 +110,10 @@ class LiveOverviewBridgeProviderSet(UiBridgeProviderSetABC):
 
     def __init__(
         self,
-        declaration: UiOwnedStateSurfaceDeclaration | None = None,
+        declaration: UiOwnedStateSurfaceDeclaration,
         *,
-        widget_declaration=None,
+        widget_declaration,
     ) -> None:
-        if declaration is None or widget_declaration is None:
-
-            declaration = state_surface_declaration_for_identity(
-                OpenHCSMainWindow.UI_STATE_SURFACE_DECLARATIONS,
-                UiLiveOverviewStateSurfaceIdentityDeclaration,
-            )
-            widget_declaration = OpenHCSMainWindow.UI_BRIDGE_WIDGET_IDENTITY
         self._declaration = declaration
         self._identity = UiStateSurfaceProviderIdentity.from_owner(
             declaration,
@@ -130,8 +122,13 @@ class LiveOverviewBridgeProviderSet(UiBridgeProviderSetABC):
 
     @classmethod
     def for_main_window(cls, main_window) -> LiveOverviewBridgeProviderSet:
-        del main_window
-        return cls()
+        return cls(
+            state_surface_declaration_for_identity(
+                main_window.UI_STATE_SURFACE_DECLARATIONS,
+                UiLiveOverviewStateSurfaceIdentityDeclaration,
+            ),
+            widget_declaration=main_window.UI_BRIDGE_WIDGET_IDENTITY,
+        )
 
     def register(self, context: UiBridgeRegistrationContext) -> None:
         context.registry.register_live_overview_contributor(
