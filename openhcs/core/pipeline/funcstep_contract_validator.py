@@ -357,7 +357,7 @@ def extract_import_statements(func: Callable) -> Set[str]:
         if module_file is None:
             return set()
         stat = os.stat(module_file)
-    except Exception:
+    except (ImportError, OSError, ValueError):
         # Can't get source code
         return set()
 
@@ -382,7 +382,7 @@ def _extract_import_statements_from_module_file(
     try:
         with open(module_file, "r", encoding="utf-8") as f:
             source = f.read()
-    except Exception:
+    except (OSError, UnicodeDecodeError):
         return frozenset()
 
     try:

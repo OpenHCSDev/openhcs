@@ -249,7 +249,7 @@ class HeldFallbackPresence(FallbackPresence):
 
     def for_fallback_with_source_identity_fallback(self, owner: Output) -> Output:
         fallback_metadata = ImagePayloadMetadata(source_path=self.value.path, source_component_metadata=self.value.component_metadata)
-        metadata = fallback_metadata if owner.metadata is None else owner.metadata.with_source_context_from(fallback_metadata)
+        metadata = owner.for_owner_for_fallback_with_source_identity_fallback(fallback_metadata)
         return replace(owner, metadata=metadata)
 
 
@@ -390,6 +390,10 @@ class Output:
         """Handle output presence for OpenHCSMetadataTarget.project_runtime_artifacts."""
         if self.metadata is None:
             raise ValueError(f'Image artifact {self.path!r} has no typed image metadata.')
+
+    def for_owner_for_fallback_with_source_identity_fallback(self, fallback_metadata):
+        """Handle owner presence for HeldFallbackPresence.for_fallback_with_source_identity_fallback."""
+        return fallback_metadata if self.metadata is None else self.metadata.with_source_context_from(fallback_metadata)
 
 
 @dataclass(frozen=True)

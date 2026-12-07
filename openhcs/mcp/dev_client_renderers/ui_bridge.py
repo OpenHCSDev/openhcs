@@ -63,6 +63,7 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
     UiActionCatalogRenderOptions,
+    ValuesPresence3,
     WidgetTreeRenderOptions,
     diagnostic_lines,
 )
@@ -210,7 +211,7 @@ class UiStateSurfaceCatalogRenderer(McpDevOutputRenderer):
             f"- {surface.surface_id}: widget={surface.widget_id} "
             f"readable={surface.readable} "
             f"selection={surface.current_selection_count}/{surface.total_scope_count} "
-            f"modes={cls.sequence_text(surface.supported_selection_modes)} "
+            f"modes={cls.sequence_text(ValuesPresence3.from_optional(surface.supported_selection_modes))} "
             f"title={cls.quoted(surface.title)}"
         )
 
@@ -383,7 +384,7 @@ class PipelineEditorStateSurfaceRenderer(UiStateSurfaceStateRenderer):
         ]
         if payload.selected_scope_ids:
             lines.append(
-                f"Selected scopes: {cls.sequence_text(payload.selected_scope_ids)}"
+                f"Selected scopes: {cls.sequence_text(ValuesPresence3.from_optional(payload.selected_scope_ids))}"
             )
         if payload.steps:
             lines.append("Steps:")
@@ -395,7 +396,7 @@ class PipelineEditorStateSurfaceRenderer(UiStateSurfaceStateRenderer):
         parts = [
             f"enabled={step.enabled}",
             f"selected={step.selected}",
-            f"funcs={cls.sequence_text(step.function_names)}",
+            f"funcs={cls.sequence_text(ValuesPresence3.from_optional(step.function_names))}",
         ]
         if step.function_ids:
             parts.append(f"ids={','.join(step.function_ids)}")
@@ -663,7 +664,7 @@ class CodeDocumentCatalogRenderer(McpDevOutputRenderer):
             f"- {document.document_id}: widget={document.widget_id} "
             f"readable={document.readable} writable={document.writable} "
             f"selection={document.current_selection_count}/{document.total_scope_count} "
-            f"modes={cls.sequence_text(document.supported_selection_modes)} "
+            f"modes={cls.sequence_text(ValuesPresence3.from_optional(document.supported_selection_modes))} "
             f"title={cls.quoted(document.title)}"
         )
 
@@ -689,7 +690,7 @@ class CodeDocumentRenderer(McpDevOutputRenderer):
             f"Code document: id={summary.document_id} title={cls.quoted(summary.title)} "
             f"widget={summary.widget_id} writable={summary.writable} "
             f"mode={cls.text(payload.selection_mode)} "
-            f"scopes={cls.sequence_text(payload.selected_scope_ids)}",
+            f"scopes={cls.sequence_text(ValuesPresence3.from_optional(payload.selected_scope_ids))}",
             f"Revision: token={cls.text(payload.current_revision_token)} "
             f"sha256={payload.sha256} bytes={payload.size_bytes} "
             f"snapshot={snapshot_text}",
@@ -710,7 +711,7 @@ class CodeDocumentValidationRenderer(McpDevOutputRenderer):
     ) -> str:
         return (
             f"Code document validation: id={payload.document_id} valid={payload.valid} "
-            f"normalized_scopes={cls.sequence_text(payload.normalized_scope_ids)}"
+            f"normalized_scopes={cls.sequence_text(ValuesPresence3.from_optional(payload.normalized_scope_ids))}"
         )
 
 
@@ -852,11 +853,11 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
             f"title={cls.quoted(action.title)} enabled={action.enabled} "
             f"confirm={action.confirmation_required} mode={action.invocation_mode} "
             f"selection={action.current_selection_count} "
-            f"targets={cls.sequence_text(action.target_scope_ids)} "
+            f"targets={cls.sequence_text(ValuesPresence3.from_optional(action.target_scope_ids))} "
             f"selection_rev={cls.text(action.selection_revision_token)} "
-            f"effects={cls.sequence_text(action.side_effects)} "
+            f"effects={cls.sequence_text(ValuesPresence3.from_optional(action.side_effects))} "
             f"selection_mode={cls.text(action.selection_mode)} "
-            f"surfaces={cls.sequence_text(action.related_state_surface_ids)}"
+            f"surfaces={cls.sequence_text(ValuesPresence3.from_optional(action.related_state_surface_ids))}"
             f"{disabled_text}"
         )
 
@@ -885,9 +886,9 @@ class UiActionResultRenderer(UiMutationRenderer, ABC):
                 f"action={action.identity.widget_id}/{action.identity.action_id} "
                 f"status={action.status.name}",
                 cls.acknowledgement_line(action.receipt),
-                f"Selection: targets={cls.sequence_text(action.target_scope_ids)} "
+                f"Selection: targets={cls.sequence_text(ValuesPresence3.from_optional(action.target_scope_ids))} "
                 f"selection_rev={cls.text(action.selection_revision_token)}",
-                f"Follow: surfaces={cls.sequence_text(action.workflow_status_surface_ids)} "
+                f"Follow: surfaces={cls.sequence_text(ValuesPresence3.from_optional(action.workflow_status_surface_ids))} "
                 f"events_after={cls.text(action.event_sequence)}",
             )
         )
@@ -943,7 +944,7 @@ class UiWidgetActionInvokeRenderer(UiMutationRenderer):
                 lambda summary: (
                     f"Widget: label={cls.quoted(summary.label)} "
                     f"enabled={summary.enabled} clickable={summary.clickable} "
-                    f"actions={cls.sequence_text(summary.action_kinds)}",
+                    f"actions={cls.sequence_text(ValuesPresence3.from_optional(summary.action_kinds))}",
                 ),
             )
         )

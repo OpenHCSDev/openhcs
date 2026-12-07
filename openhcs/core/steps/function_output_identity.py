@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 import re
@@ -146,6 +146,37 @@ class HeldPathPresence3(PathPresence3):
         if identity is not None:
             return identity.extension
         return owner._extension_from_raw(Path(self.value).suffix)
+
+
+class MetadataPresence7(ABC):
+    """Presence family for metadata in FunctionOutputIdentity._identity_from_metadata."""
+
+    @abstractmethod
+    def for_metadata_identity_from_metadata(self):
+        """Apply metadata presence in FunctionOutputIdentity._identity_from_metadata."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: SourceComponentMetadata | None) -> MetadataPresence7:
+        return AbsentMetadataPresence7() if value is None else HeldMetadataPresence7(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence7(MetadataPresence7):
+    """Absent `MetadataPresence7` carrying no value."""
+
+    def for_metadata_identity_from_metadata(self):
+        return {}
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence7(MetadataPresence7):
+    """Held `MetadataPresence7` carrying its present value."""
+
+    value: SourceComponentMetadata
+
+    def for_metadata_identity_from_metadata(self):
+        return {component.name: SourceMetadataFields.canonical_component_value(ComponentPresence7.from_optional(component), value) for component, value in source_component_metadata_items(self.value)}
 
 
 @dataclass(frozen=True)
@@ -394,16 +425,9 @@ class FunctionOutputIdentity:
     @classmethod
     def _component_values_from_source_metadata(
         cls,
-        metadata: SourceComponentMetadata | None,
+        metadata: MetadataPresence7,
     ) -> dict[str, FunctionOutputComponentValue]:
-        if metadata is None:
-            return {}
-        return {
-            component.name: SourceMetadataFields.canonical_component_value(
-                ComponentPresence7.from_optional(component), value
-            )
-            for component, value in source_component_metadata_items(metadata)
-        }
+        return metadata.for_metadata_identity_from_metadata()
 
     @classmethod
     def component_values_from_parsed(
@@ -550,7 +574,7 @@ class FunctionOutputIdentity:
             )
 
         identity = cls._identity_from_metadata(
-            metadata.source_component_metadata,
+            MetadataPresence7.from_optional(metadata.source_component_metadata),
             extension=cls._extension_from_source(
                 metadata.source_component_metadata,
                 PathPresence3.from_optional(metadata.source_path),
@@ -607,7 +631,7 @@ class FunctionOutputIdentity:
         if len(represented_source_identities) == 1:
             source_identity = represented_source_identities[0]
             identity = cls._identity_from_metadata(
-                source_identity.component_metadata,
+                MetadataPresence7.from_optional(source_identity.component_metadata),
                 extension=cls._extension_from_source(
                     source_identity.component_metadata,
                     PathPresence3.from_optional(source_identity.path),
@@ -668,7 +692,7 @@ class FunctionOutputIdentity:
             else None
         )
         identity = cls._identity_from_metadata(
-            metadata.source_component_metadata,
+            MetadataPresence7.from_optional(metadata.source_component_metadata),
             extension=cls._extension_from_source(
                 metadata.source_component_metadata,
                 PathPresence3.from_optional(metadata.source_path),
@@ -843,7 +867,7 @@ class FunctionOutputIdentity:
         identity_cache: FunctionOutputIdentityCache,
     ) -> FunctionOutputIdentity:
         identity = cls._identity_from_metadata(
-            source_identity.component_metadata,
+            MetadataPresence7.from_optional(source_identity.component_metadata),
             extension=cls._extension_from_source(
                 source_identity.component_metadata,
                 PathPresence3.from_optional(source_identity.path),
@@ -975,7 +999,7 @@ class FunctionOutputIdentity:
     @classmethod
     def _identity_from_metadata(
         cls,
-        metadata: SourceComponentMetadata | None,
+        metadata: MetadataPresence7,
         *,
         extension: str | None,
         source: str,

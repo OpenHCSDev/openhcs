@@ -187,7 +187,7 @@ class ObjectStateFieldHelpService:
                 description_truncated=description_truncated,
                 warnings=catalog.warnings,
             )
-        except Exception as exc:
+        except (ImportError, LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             return self._error_result(
                 request,
                 AgentError.from_exception(
@@ -440,7 +440,7 @@ class ObjectStateFieldHelpService:
                 max_doc_chars=max(0, min(max_description_chars, 1_200)),
                 compact_signature=True,
             )
-        except Exception:
+        except (ImportError, LookupError, RuntimeError, TypeError, ValueError):
             return None
 
     @classmethod

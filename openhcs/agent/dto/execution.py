@@ -37,6 +37,7 @@ from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from openhcs.core.callable.function_patterns import StepIndexStepNameMixin
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
@@ -176,11 +177,8 @@ class ViewerStreamingPlanSummary:
     effective_config: JsonObject = field(default_factory=dict)
 
 
-@dataclass(frozen=True, slots=True)
-class CompiledStepPlanSummary:
-    step_index: int
-    step_name: str
-    axis_id: str
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CompiledStepPlanSummary(StepIndexStepNameMixin):
     output_dir: str | None
     main_flow_axis_persistence_enabled: bool | None = None
     execution_groups: tuple[str | None, ...] = ()

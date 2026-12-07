@@ -16,6 +16,7 @@ from openhcs.processing.backends.assemblers.assemble_stack_cupy import _CreateDy
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
+    max_tile_overlaps,
 )
 
 # For type checking only
@@ -260,38 +261,26 @@ def assemble_stack_cpu(
     weight_accum = np.zeros((canvas_height, canvas_width), dtype=np.float32)
 
     # --- 3. Create blend masks ---
-    if blend_method is TileBlendMethod.NONE:
-        blend_masks = [np.ones(tile_shape, dtype=np.float32) for _ in range(num_tiles)]
-
-    else:
-        # Find overlaps
-        edge_pairs = _get_all_overlapping_pairs(positions, tile_shape)
-        tile_overlaps = [{} for _ in range(num_tiles)]
-
-        # Build overlap info per tile
-        for tile_i, tile_j, edge_direction, pixel_overlap in edge_pairs:
-            if edge_direction not in tile_overlaps[tile_i]:
-                tile_overlaps[tile_i][edge_direction] = pixel_overlap
-            else:
-                # Keep maximum overlap
-                tile_overlaps[tile_i][edge_direction] = max(
-                    tile_overlaps[tile_i][edge_direction], pixel_overlap
-                )
-
-        # Create masks using WORKING logic from old version
-        blend_masks = []
-        for i in range(num_tiles):
-            if blend_method is TileBlendMethod.FIXED:
-                mask = _create_fixed_blend_mask(
-                    tile_shape, tile_overlaps[i], margin_ratio=fixed_margin_ratio
-                )
-            else:
-                mask = _create_dynamic_blend_mask(
-                    tile_shape,
-                    tile_overlaps[i],
-                    overlap_fraction=overlap_blend_fraction,
-                )
-            blend_masks.append(mask)
+    blend_masks = blend_method.build_masks(
+        build_none=lambda: [np.ones(tile_shape, dtype=np.float32) for _ in range(num_tiles)],
+        build_overlaps=lambda: max_tile_overlaps(
+            num_tiles, _get_all_overlapping_pairs(positions, tile_shape)
+        ),
+        build_fixed=lambda tile_overlaps: [
+            _create_fixed_blend_mask(
+                tile_shape, tile_overlaps[i], margin_ratio=fixed_margin_ratio
+            )
+            for i in range(num_tiles)
+        ],
+        build_dynamic=lambda tile_overlaps: [
+            _create_dynamic_blend_mask(
+                tile_shape,
+                tile_overlaps[i],
+                overlap_fraction=overlap_blend_fraction,
+            )
+            for i in range(num_tiles)
+        ],
+    )
 
     # --- 4. Place tiles ---
     for i in range(num_tiles):

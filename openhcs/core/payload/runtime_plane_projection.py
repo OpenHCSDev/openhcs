@@ -785,6 +785,70 @@ class HeldProjectorPresence(ProjectorPresence):
         return owner.for_plane(axis=axis, source_aliases=source_aliases, plane_index=axis.plane_index(self.value, source_aliases), axis_size=axis_size)
 
 
+class ProjectionPresence2(ABC):
+    """Presence family for projection in RuntimePlaneAxisValueProjection.require_axis_size."""
+
+    @abstractmethod
+    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
+        """Apply projection presence in RuntimePlaneAxisValueProjection.require_axis_size."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence2:
+        return AbsentProjectionPresence2() if value is None else HeldProjectionPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentProjectionPresence2(ProjectionPresence2):
+    """Absent `ProjectionPresence2` carrying no value."""
+
+    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
+        raise ValueError(f'{value_name} require an exact source plane projection of {slice_count} plane(s).')
+
+
+@dataclass(frozen=True)
+class HeldProjectionPresence2(ProjectionPresence2):
+    """Held `ProjectionPresence2` carrying its present value."""
+
+    value: RuntimePlaneAxisValueProjection
+
+    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
+        if self.value.axis_size != slice_count:
+            raise ValueError(f'{value_name} require an exact source plane projection of {slice_count} plane(s).')
+        return self.value
+
+
+class ProjectionPresence4(ABC):
+    """Presence family for projection in RuntimePlaneAxisValueProjection.require_complete_projection."""
+
+    @abstractmethod
+    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
+        """Apply projection presence in RuntimePlaneAxisValueProjection.require_complete_projection."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence4:
+        return AbsentProjectionPresence4() if value is None else HeldProjectionPresence4(value)
+
+
+@dataclass(frozen=True)
+class AbsentProjectionPresence4(ProjectionPresence4):
+    """Absent `ProjectionPresence4` carrying no value."""
+
+    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
+        raise ValueError(f'{value_name} requires a complete input stack projection.')
+
+
+@dataclass(frozen=True)
+class HeldProjectionPresence4(ProjectionPresence4):
+    """Held `ProjectionPresence4` carrying its present value."""
+
+    value: RuntimePlaneAxisValueProjection
+
+    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
+        return self.value.require_complete_axis(value_name=value_name)
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider, ABC):
     """Projection of values that explicitly carry a declared runtime plane axis.
@@ -963,18 +1027,13 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
 
     @staticmethod
     def require_axis_size(
-        projection: RuntimePlaneAxisValueProjection | None,
+        projection: ProjectionPresence2,
         slice_count: int,
         *,
         value_name: str,
     ) -> RuntimePlaneAxisValueProjection:
         """Require a declared projection whose axis carries ``slice_count`` planes."""
-        if projection is None or projection.axis_size != slice_count:
-            raise ValueError(
-                f"{value_name} require an exact source plane projection of "
-                f"{slice_count} plane(s)."
-            )
-        return projection
+        return projection.for_projection_require_axis_size(value_name, slice_count)
 
     @staticmethod
     def require_runtime_slice_projection(
@@ -1015,15 +1074,13 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     @classmethod
     def require_complete_projection(
         cls,
-        projection: RuntimePlaneAxisValueProjection | None,
+        projection: ProjectionPresence4,
         *,
         value_name: str,
     ) -> RuntimePlaneAxisValueProjection:
         """Require an optional invocation projection to be a complete input axis."""
 
-        if projection is None:
-            raise ValueError(f"{value_name} requires a complete input stack projection.")
-        return projection.require_complete_axis(value_name=value_name)
+        return projection.for_projection_require_complete_projection(value_name)
 
     def dense_shape_carries_axis(self, shape: Sequence[int]) -> bool:
         """Return whether a dense shape carries this declared leading axis."""

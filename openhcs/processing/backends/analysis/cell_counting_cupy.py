@@ -36,6 +36,8 @@ from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.utils.import_utils import optional_import_placeholder
 
+_MISSING_KEY_2 = object()
+
 _MISSING_KEY = object()
 
 cp = optional_import_placeholder("cupy")
@@ -759,16 +761,35 @@ def _detect_cells_watershed(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsThresholdParamsRecord:
+    threshold: object
+    min_cell_area: object
+    remove_border_cells: object
+    max_cell_area: object = _MISSING_KEY_2
+
+    def require_max_cell_area(self) -> object:
+        if self.max_cell_area is _MISSING_KEY_2:
+            raise KeyError('max_cell_area')
+        return self.max_cell_area
+
+
 def _detect_cells_threshold(
     image: cp.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
     """Detect cells using simple thresholding and connected components."""
     # Apply threshold
-    binary = image > params["threshold"] * image.max()
+    _decoded_params = _DetectCellsThresholdParamsRecord(
+        threshold=params['threshold'],
+        min_cell_area=params['min_cell_area'],
+        remove_border_cells=params['remove_border_cells'],
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY_2),
+    )
+    binary = image > _decoded_params.threshold * image.max()
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=params["min_cell_area"])
-    if params["remove_border_cells"]:
+    binary = remove_small_objects(binary, min_size=_decoded_params.min_cell_area)
+    if _decoded_params.remove_border_cells:
         binary = clear_border(binary)
 
     # Label connected components
@@ -783,7 +804,7 @@ def _detect_cells_threshold(
 
     for region in regions:
         # Filter by area
-        if params["min_cell_area"] <= region.area <= params["max_cell_area"]:
+        if _decoded_params.min_cell_area <= region.area <= _decoded_params.require_max_cell_area():
             y, x = region.centroid
             positions.append((float(x), float(y)))
 

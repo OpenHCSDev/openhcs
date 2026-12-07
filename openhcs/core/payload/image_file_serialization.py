@@ -394,7 +394,7 @@ class ImageFileFormat(
         """Read format-owned source metadata without loading pixel data."""
         try:
             return self.require_source_metadata(path)
-        except Exception:
+        except (OSError, LookupError, ValueError, TypeError, RuntimeError):
             logger.debug("Could not read image metadata for %s.", path, exc_info=True)
             return ImageFileSourceMetadata()
 
@@ -463,7 +463,7 @@ class ImageFileFormat(
         """Return explicit channel-band semantics exposed by the file container."""
         try:
             return self.require_pixel_semantics(path)
-        except Exception:
+        except (OSError, LookupError, ValueError, TypeError, RuntimeError):
             logger.debug(
                 "Could not read source pixel-band metadata for %s.",
                 path,

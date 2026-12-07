@@ -79,6 +79,43 @@ class HeldAxisIdPresence5(AxisIdPresence5):
         return owner.partition_by_axes((self.value,))[self.value]
 
 
+class AxisIdPresence4(ABC):
+    """Presence family for axis_id in VirtualWorkspaceSourceProjection.validate_runtime_metadata_projection."""
+
+    @abstractmethod
+    def for_axis_id_validate_runtime_metadata_projection(self, owner: VirtualWorkspaceSourceProjection, virtual_path: str) -> bool:
+        """Apply axis_id presence in VirtualWorkspaceSourceProjection.validate_runtime_metadata_projection."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> AxisIdPresence4:
+        return AbsentAxisIdPresence4() if value is None else HeldAxisIdPresence4(value)
+
+
+@dataclass(frozen=True)
+class AbsentAxisIdPresence4(AxisIdPresence4):
+    """Absent `AxisIdPresence4` carrying no value."""
+
+    def for_axis_id_validate_runtime_metadata_projection(self, owner: VirtualWorkspaceSourceProjection, virtual_path: str) -> bool:
+        return True
+
+
+@dataclass(frozen=True)
+class HeldAxisIdPresence4(AxisIdPresence4):
+    """Held `AxisIdPresence4` carrying its present value."""
+
+    value: str
+
+    def for_axis_id_validate_runtime_metadata_projection(self, owner: VirtualWorkspaceSourceProjection, virtual_path: str) -> bool:
+        metadata = owner.source_metadata_for(VirtualWorkspacePathLookup.from_paths(virtual_path, owner._loadable_virtual_path(virtual_path)))
+        if metadata is None:
+            return True
+        values = source_component_metadata_values(metadata, AxisFamily.active().partition_axis())
+        if not values:
+            return True
+        return any((source_metadata_values_equal(value, self.value) for value in values))
+
+
 @dataclass(frozen=True)
 class VirtualWorkspaceSourceProjection:
     """Source-binding projection derived from OpenHCS virtual-workspace metadata."""
@@ -356,7 +393,7 @@ class VirtualWorkspaceSourceProjection:
         selected = tuple(
             virtual_path
             for virtual_path in relative_virtual_paths
-            if self._path_belongs_to_axis(virtual_path, axis_id)
+            if self._path_belongs_to_axis(virtual_path, AxisIdPresence4.from_optional(axis_id))
         )
         result = tuple(
             dict.fromkeys(
@@ -377,7 +414,7 @@ class VirtualWorkspaceSourceProjection:
         return tuple(
             self._loadable_virtual_path(virtual_path)
             for virtual_path in self.relative_virtual_paths()
-            if self._path_belongs_to_axis(virtual_path, axis_id)
+            if self._path_belongs_to_axis(virtual_path, AxisIdPresence4.from_optional(axis_id))
             and self.require_source_projection_for(
                 VirtualWorkspacePathLookup.from_paths(
                     virtual_path,
@@ -448,7 +485,7 @@ class VirtualWorkspaceSourceProjection:
     def validate_runtime_metadata_projection(
         self,
         *,
-        axis_id: str | None = None,
+        axis_id: AxisIdPresence4 = AbsentAxisIdPresence4(),
     ) -> None:
         """Fail if explicit source metadata cannot survive runtime path spelling."""
 
@@ -593,25 +630,9 @@ class VirtualWorkspaceSourceProjection:
     def _path_belongs_to_axis(
         self,
         virtual_path: str,
-        axis_id: str | None,
+        axis_id: AxisIdPresence4,
     ) -> bool:
-        if axis_id is None:
-            return True
-        metadata = self.source_metadata_for(
-            VirtualWorkspacePathLookup.from_paths(
-                virtual_path,
-                self._loadable_virtual_path(virtual_path),
-            )
-        )
-        if metadata is None:
-            return True
-
-        values = source_component_metadata_values(
-            metadata, AxisFamily.active().partition_axis()
-        )
-        if not values:
-            return True
-        return any(source_metadata_values_equal(value, axis_id) for value in values)
+        return axis_id.for_axis_id_validate_runtime_metadata_projection(self, virtual_path)
 
     def _loadable_virtual_path(self, virtual_path: str) -> str:
         if source_path_identity(virtual_path).is_absolute():

@@ -470,7 +470,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         except FunctionCatalogEndpointUnavailableError:
             # Native admission failed before the source-bearing exchange.
             raise
-        except Exception as error:
+        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
             return CustomFunctionRegistrationResult.uncertain(request, error)
         if not request.persist:
             try:
@@ -484,7 +484,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
                     clear_caches=False,
                     emit_signal=False,
                 )
-            except Exception as error:
+            except (OSError, SyntaxError, LookupError, RuntimeError, TypeError, ValueError) as error:
                 from formbridge.contracts import AgentError
                 # Native receipt is already confirmed; do not erase it on local failure.
                 return replace(result, errors=(AgentError.from_exception(

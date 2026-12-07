@@ -38,6 +38,7 @@ from openhcs.core.plate.plate_file_inventory import PlateFileKind
 from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
+    ValuesPresence3,
 )
 
 FileRecord = (
@@ -392,7 +393,7 @@ class SyntheticPlateGenerationRenderer(McpDevOutputRenderer):
             ),
             (
                 "Content: "
-                f"partition_values={cls.sequence_text(payload.partition_values)} "
+                f"partition_values={cls.sequence_text(ValuesPresence3.from_optional(payload.partition_values))} "
                 f"channels={payload.wavelengths} "
                 f"z={payload.z_stack_levels} "
                 f"cells={payload.num_cells} "

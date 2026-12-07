@@ -216,7 +216,7 @@ class ArtifactPlanInspectionService:
                 "Resolving pipeline source document",
             ).publish()
             document = PipelineDocumentCodec.from_source(request.pipeline_source)
-        except Exception as exc:
+        except (OSError, SyntaxError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             return failed((_pipeline_document_error(exc),))
         try:
             compilation = self._compile_inspection_gateway.compile(
@@ -230,7 +230,7 @@ class ArtifactPlanInspectionService:
                     progress_queue=progress_queue,
                 )
             )
-        except Exception as exc:
+        except (OSError, LookupError, ValueError, TypeError, RuntimeError) as exc:
             return failed((_compile_inspection_error(exc),))
         return artifact_plan_inspection_from_compilation(
             plate_path=str(plate),

@@ -4078,6 +4078,73 @@ class HeldLimitPresence(LimitPresence):
         return items[:self.value]
 
 
+class LayerPresence2(ABC):
+    """Presence family for layer in NapariViewerProjectionABC.layer_data_shape."""
+
+    @abstractmethod
+    def for_layer_layer_data_shape(self) -> tuple[int, ...]:
+        """Apply layer presence in NapariViewerProjectionABC.layer_data_shape."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: NapariLayerHandle | None) -> LayerPresence2:
+        return AbsentLayerPresence2() if value is None else HeldLayerPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentLayerPresence2(LayerPresence2):
+    """Absent `LayerPresence2` carrying no value."""
+
+    def for_layer_layer_data_shape(self) -> tuple[int, ...]:
+        return ()
+
+
+@dataclass(frozen=True)
+class HeldLayerPresence2(LayerPresence2):
+    """Held `LayerPresence2` carrying its present value."""
+
+    value: NapariLayerHandle
+
+    def for_layer_layer_data_shape(self) -> tuple[int, ...]:
+        data = self.value.data
+        if isinstance(data, np.ndarray):
+            return tuple((int(axis) for axis in data.shape))
+        if isinstance(data, list):
+            return (len(data),)
+        raise TypeError(f'Napari layer data must be an ndarray or vector-shape list, got {type(data).__name__}.')
+
+
+class LayerPresence3(ABC):
+    """Presence family for layer in NapariViewerProjectionABC.layer_native_transform."""
+
+    @abstractmethod
+    def for_layer_layer_native_transform(self) -> ViewerNativeLayerTransform:
+        """Apply layer presence in NapariViewerProjectionABC.layer_native_transform."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: NapariLayerHandle | None) -> LayerPresence3:
+        return AbsentLayerPresence3() if value is None else HeldLayerPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentLayerPresence3(LayerPresence3):
+    """Absent `LayerPresence3` carrying no value."""
+
+    def for_layer_layer_native_transform(self) -> ViewerNativeLayerTransform:
+        return ViewerNativeLayerTransform()
+
+
+@dataclass(frozen=True)
+class HeldLayerPresence3(LayerPresence3):
+    """Held `LayerPresence3` carrying its present value."""
+
+    value: NapariLayerHandle
+
+    def for_layer_layer_native_transform(self) -> ViewerNativeLayerTransform:
+        return NapariNativeLayerTransformInspection(self.value).snapshot()
+
+
 @dataclass(frozen=True)
 class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     """Shared projection of live Napari route and component stores."""
@@ -4132,7 +4199,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         dimension_state = self.server.layer_route_state.dimension_state_for(route_key)
         items = self.server.component_groups.existing_items_for(route_key)
         layer = self.mounted_layer(route_key)
-        native_transform = self.layer_native_transform(layer)
+        native_transform = self.layer_native_transform(LayerPresence3.from_optional(layer))
         intensity_control = NapariNativeImageIntensityPresentation.for_layer(layer)
         native_intensity = (
             intensity_control.snapshot() if intensity_control is not None else None
@@ -4192,7 +4259,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ViewerLayerField.ROUTED_COMPONENT_COORDINATES.value: (
                 self.routed_component_coordinates(dimension_state)
             ),
-            ViewerLayerField.DATA_SHAPE.value: self.layer_data_shape(layer),
+            ViewerLayerField.DATA_SHAPE.value: self.layer_data_shape(LayerPresence2.from_optional(layer)),
             ViewerLayerField.NATIVE_TRANSFORM.value: native_transform.to_wire_mapping(),
             ViewerLayerField.NATIVE_INTENSITY.value: (
                 native_intensity.to_wire_mapping()
@@ -4287,26 +4354,14 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         return layer
 
     @staticmethod
-    def layer_data_shape(layer: NapariLayerHandle | None) -> tuple[int, ...]:
-        if layer is None:
-            return ()
-        data = layer.data
-        if isinstance(data, np.ndarray):
-            return tuple(int(axis) for axis in data.shape)
-        if isinstance(data, list):
-            return (len(data),)
-        raise TypeError(
-            "Napari layer data must be an ndarray or vector-shape list, "
-            f"got {type(data).__name__}."
-        )
+    def layer_data_shape(layer: LayerPresence2) -> tuple[int, ...]:
+        return layer.for_layer_layer_data_shape()
 
     @staticmethod
     def layer_native_transform(
-        layer: NapariLayerHandle | None,
+        layer: LayerPresence3,
     ) -> ViewerNativeLayerTransform:
-        if layer is None:
-            return ViewerNativeLayerTransform()
-        return NapariNativeLayerTransformInspection(layer).snapshot()
+        return layer.for_layer_layer_native_transform()
 
     @staticmethod
     def axis_component_values(
@@ -5083,7 +5138,7 @@ class NapariFeatureMeasurementControlAction(
                 to_jsonable({"measurement": result, "coordinates": coordinates})
             )
             return response
-        except Exception as error:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
             return ViewerControlReplyHeader(
                 ViewerProtocolStatus.ERROR,
                 response_type=f"{self.message_type}_ack",
@@ -5154,7 +5209,7 @@ class NapariPresentationControlAction(NapariAppliedFrameControlAction):
             ).to_wire_mapping()
             response[self.response_field.value] = snapshot.to_wire_mapping()
             return response
-        except Exception as error:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
             return ViewerControlReplyHeader(
                 ViewerProtocolStatus.ERROR,
                 response_type=f"{self.message_type}_ack",
@@ -5259,7 +5314,7 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
                     message="Native image presentation applied.",
                 ),
             )
-        except Exception as exc:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             header = ViewerControlReplyHeader(
                 ViewerProtocolStatus.ERROR,
                 response_type=acknowledgement,
@@ -5270,7 +5325,7 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
             ):
                 try:
                     return self._state_reply(server, request, header)
-                except Exception as snapshot_error:
+                except (LookupError, OSError, RuntimeError, TypeError, ValueError) as snapshot_error:
                     header = ViewerControlReplyHeader(
                         ViewerProtocolStatus.ERROR,
                         response_type=acknowledgement,
@@ -5301,7 +5356,7 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
                     "ViewerIntensityWindowControlOptions."
                 )
             return self._apply(server, request)
-        except Exception as exc:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             return self._error(str(exc))
 
     @classmethod
@@ -5548,7 +5603,7 @@ class NapariNavigationControlAction(
                     "ViewerNavigationControlOptions."
                 )
             self.apply(server, request)
-        except Exception as exc:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             return ViewerControlReplyPayload(
                 ViewerControlReplyHeader(
                     ViewerProtocolStatus.ERROR,
@@ -5802,7 +5857,7 @@ class NapariNavigationControlAction(
                 f"Route {request.route_key!r} has no semantic axis labels to navigate."
             )
         current_step = [int(step) for step in server.viewer.dims.current_step]
-        local_shape = NapariViewerStateProjection.layer_data_shape(layer)
+        local_shape = NapariViewerStateProjection.layer_data_shape(LayerPresence2.from_optional(layer))
         presentation = dimension_state.presentation
         if presentation is None:
             raise ValueError(
@@ -5889,7 +5944,7 @@ class NapariLayerRetirementControlAction(NapariResidentFrameMutationControlActio
             ).to_wire_mapping()
             response[ViewerControlField.RETIREMENT.value] = record.to_wire_mapping()
             return response
-        except Exception as error:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
             return ViewerControlReplyHeader(
                 ViewerProtocolStatus.ERROR, response_type="layer_retirement_ack",
                 message=str(error),
@@ -5923,7 +5978,7 @@ class NapariLayerIsolationControlAction(NapariResidentFrameMutationControlAction
                     "ViewerLayerIsolationControlOptions."
                 )
             changed_route_count, missing_route_keys = self._apply(server, request)
-        except Exception as exc:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
             return ViewerControlReplyPayload(
                 ViewerControlReplyHeader(
                     ViewerProtocolStatus.ERROR,
@@ -6318,7 +6373,7 @@ class NapariControlTransportPump:
             message = pickle.loads(request_payload)
             if not isinstance(message, Mapping):
                 raise TypeError("Napari control request must decode to a mapping.")
-        except Exception as error:
+        except (pickle.PickleError, EOFError, LookupError, TypeError, ValueError) as error:
             return self.server.serialize_control_response(
                 self.server.control_error_response(error)
             )
@@ -6333,7 +6388,7 @@ class NapariControlTransportPump:
             request = NapariAcceptedControlRequest.from_wire_mapping(message)
             action.validate_request(request)
             transport_response = action.transport_thread_response(self.server, request.message)
-        except Exception as error:
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
             return self.server.serialize_control_response(
                 self.server.control_error_response(error)
             )

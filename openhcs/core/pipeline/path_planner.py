@@ -94,6 +94,49 @@ class HeldGroupByPresence2(GroupByPresence2):
         return grouping_axes[0] if grouping_axes else None
 
 
+class CompiledPatternPresence(ABC):
+    """Presence family for compiled_pattern in PathPlannerComponentScopes.output_after."""
+
+    @abstractmethod
+    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
+        """Apply compiled_pattern presence in PathPlannerComponentScopes.output_after."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: CompiledFunctionPattern | None) -> CompiledPatternPresence:
+        return AbsentCompiledPatternPresence() if value is None else HeldCompiledPatternPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentCompiledPatternPresence(CompiledPatternPresence):
+    """Absent `CompiledPatternPresence` carrying no value."""
+
+    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
+        raise TypeError('FunctionStep component-scope planning requires its compiled function pattern.')
+
+
+@dataclass(frozen=True)
+class HeldCompiledPatternPresence(CompiledPatternPresence):
+    """Held `CompiledPatternPresence` carrying its present value."""
+
+    value: CompiledFunctionPattern
+
+    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
+        if self.value.preserves_input_main_flow():
+            return owner
+        scopes = dict(owner.scopes)
+        variable_components = tuple(step.processing_config.variable_components or ())
+        for component in variable_components:
+            scopes.pop(component, None)
+            if self.value.collapses_input_plane_axis():
+                scopes[component] = UngroupedScope()
+        group_by = PathPlannerExecutionGroups.normalized_group_by(step)
+        group_by_component = owner.component_from_group_by(GroupByPresence2.from_optional(group_by))
+        if group_by_component is not None and group_by_component not in variable_components and execution_scope.as_grouped():
+            scopes[group_by_component] = execution_scope
+        return PathPlannerComponentScopes(scopes)
+
+
 @dataclass(frozen=True)
 class PathPlannerComponentScopes:
     """Component value scopes carried by the main-flow image branch."""
@@ -117,35 +160,11 @@ class PathPlannerComponentScopes:
         self,
         step: AbstractStep,
         execution_scope: ComponentGroupScope,
-        compiled_pattern: CompiledFunctionPattern | None,
+        compiled_pattern: CompiledPatternPresence,
     ) -> PathPlannerComponentScopes:
         if not isinstance(step, FunctionStep):
             return self
-        if compiled_pattern is None:
-            raise TypeError(
-                "FunctionStep component-scope planning requires its compiled "
-                "function pattern."
-            )
-        if compiled_pattern.preserves_input_main_flow():
-            return self
-
-        scopes = dict(self.scopes)
-        variable_components = tuple(step.processing_config.variable_components or ())
-        for component in variable_components:
-            scopes.pop(component, None)
-            if compiled_pattern.collapses_input_plane_axis():
-                scopes[component] = UngroupedScope()
-
-        group_by = PathPlannerExecutionGroups.normalized_group_by(step)
-        group_by_component = self.component_from_group_by(GroupByPresence2.from_optional(group_by))
-        if (
-            group_by_component is not None
-            and group_by_component not in variable_components
-            and execution_scope.as_grouped()
-        ):
-            scopes[group_by_component] = execution_scope
-
-        return PathPlannerComponentScopes(scopes)
+        return compiled_pattern.for_compiled_pattern_output_after(self, step, execution_scope)
 
     @staticmethod
     def component_from_group_by(
@@ -2054,7 +2073,7 @@ class PathPlannerStepAssemblyStage:
             input_component_scopes.output_after(
                 step,
                 artifact_maps.group_scope,
-                compiled_pattern,
+                CompiledPatternPresence.from_optional(compiled_pattern),
             )
         )
 

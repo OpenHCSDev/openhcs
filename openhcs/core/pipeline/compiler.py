@@ -51,7 +51,10 @@ from openhcs.core.pipeline.compilation_session import (
     ResolvedPipelineDefinition,
     resolve_declared_dataclass_paths,
 )
-from openhcs.core.source.source_workspace_projection import DEFAULT_SOURCE_PROJECTION_CACHE
+from openhcs.core.source.source_workspace_projection import (
+    DEFAULT_SOURCE_PROJECTION_CACHE,
+    AxisIdPresence4,
+)
 from openhcs.core.pipeline.materialization_flag_planner import (
     MaterializationFlagPlanner,
 )
@@ -77,6 +80,7 @@ from openhcs.core.payload.image_file_serialization import (
 from openhcs.core.source.source_bindings import (
     CompiledSourceBindingPlan,
     GroupKeyPresence5,
+    MainFlowRefsPresence,
     PrimaryPlaneRole,
 )
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
@@ -1111,7 +1115,7 @@ class PipelineCompiler:
         """Validate the exact admitted source epoch used by this axis's plans."""
 
         projection = session.source_workspace_projection
-        projection.validate_runtime_metadata_projection(axis_id=session.axis_id)
+        projection.validate_runtime_metadata_projection(axis_id=AxisIdPresence4.from_optional(session.axis_id))
 
     @staticmethod
     def validate_payload_axis_requirements(
@@ -1205,7 +1209,7 @@ class PipelineCompiler:
                 source_binding_plan = declared_plan.for_main_flow_scope(
                     component=execution_scope.component,
                     group_key=GroupKeyPresence5.from_optional(component_value),
-                    main_flow_refs=main_flow_refs,
+                    main_flow_refs=MainFlowRefsPresence.from_optional(main_flow_refs),
                 )
         except ValueError as error:
             routed_group = group.group_key if grouped_pattern else component_value

@@ -959,7 +959,7 @@ class FijiWindowState:
         try:
             window = self.image_plus.getWindow()
             return window is not None and window.isVisible()
-        except Exception:
+        except (RuntimeError, OSError, TypeError, ValueError):
             return False
 
     def close_hyperstack(self) -> None:
@@ -967,7 +967,7 @@ class FijiWindowState:
             return
         try:
             self.image_plus.close()
-        except Exception:
+        except (RuntimeError, OSError, TypeError, ValueError):
             pass
         self.image_plus = None
 

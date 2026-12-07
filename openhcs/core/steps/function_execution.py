@@ -14,6 +14,7 @@ from openhcs.constants.constants import (
 )
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (
+    AbsentComponentPresence2,
     ComponentGroupScope,
     RuntimeExecutionAxisScope,
 )
@@ -25,7 +26,7 @@ from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import FunctionGroupKey, RuntimeInvocationDomain
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
 from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy, SourceCandidatePath
-from openhcs.core.source.source_bindings import GroupKeyPresence5
+from openhcs.core.source.source_bindings import GroupKeyPresence5, MainFlowRefsPresence
 from openhcs.core.steps.function_io import (
     generate_materialized_paths,
     get_all_image_paths,
@@ -412,7 +413,7 @@ class FunctionStepExecutor:
         return self.plan.source_binding_plan.for_main_flow_scope(
             component=self.plan.execution_group_scope.component,
             group_key=GroupKeyPresence5.from_optional(component_value),
-            main_flow_refs=main_flow_refs,
+            main_flow_refs=MainFlowRefsPresence.from_optional(main_flow_refs),
         )
 
     def producer_anchor_patterns(
@@ -560,7 +561,7 @@ class FunctionStepExecutor:
                 edge_plan=edge,
                 axis_scope=RuntimeExecutionAxisScope.from_raw(
                     plan.axis_id,
-                    component=None,
+                    component=AbsentComponentPresence2(),
                     value=None,
                 ),
                 backend=Backend.MEMORY.value,

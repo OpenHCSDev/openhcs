@@ -12,7 +12,10 @@ from typing import Optional, Tuple
 
 from openhcs.core.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_func
-from openhcs.processing.backends.enhance.deconvolution import DeconvolutionBlurMode
+from openhcs.processing.backends.enhance.deconvolution import (
+    DeconvolutionBlurMode,
+    DeconvolutionBlurOperator,
+)
 
 # Import torch decorator and optional_import utility
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
@@ -256,29 +259,59 @@ def self_supervised_3d_deconvolution(
 
     f_model = _Simple3DCNN_torch().to(device)
 
-    g_model_blur: Optional[nn.Module] = None
-    fixed_blur_kernel: Optional[torch.Tensor] = None
+    class _LearnedBlur3DOperator(DeconvolutionBlurOperator[torch.Tensor, nn.Parameter]):
+        def __init__(self) -> None:
+            self._module = _LearnedBlur3D_torch(kernel_size=blur_kernel_size).to(device)
 
-    if blur_mode is DeconvolutionBlurMode.LEARNED:
-        g_model_blur = _LearnedBlur3D_torch(kernel_size=blur_kernel_size).to(device)
-        optimizer = torch.optim.Adam(
-            list(f_model.parameters()) + list(g_model_blur.parameters()),
-            lr=learning_rate,
-        )
-    else:  # fft or gaussian (fixed kernel)
-        optimizer = torch.optim.Adam(f_model.parameters(), lr=learning_rate)
-        if blur_mode.uses_fixed_kernel:
-            fixed_blur_kernel = _gaussian_kernel_3d_torch(
+        def trainable_parameters(self) -> tuple[nn.Parameter, ...]:
+            return tuple(self._module.parameters())
+
+        def train_mode(self) -> None:
+            self._module.train()
+
+        def apply(self, tensor: torch.Tensor) -> torch.Tensor:
+            return self._module(tensor)
+
+    class _FftBlur3DOperator(DeconvolutionBlurOperator[torch.Tensor, nn.Parameter]):
+        def __init__(self) -> None:
+            self._kernel = _gaussian_kernel_3d_torch(
                 (blur_kernel_size, blur_kernel_size, blur_kernel_size),
                 (blur_sigma_depth, blur_sigma_spatial, blur_sigma_spatial),
                 device,
             )
 
+        def apply(self, tensor: torch.Tensor) -> torch.Tensor:
+            return _blur_fft_torch(tensor, self._kernel, device)
+
+    class _GaussianBlur3DOperator(
+        DeconvolutionBlurOperator[torch.Tensor, nn.Parameter]
+    ):
+        def __init__(self) -> None:
+            kernel = _gaussian_kernel_3d_torch(
+                (blur_kernel_size, blur_kernel_size, blur_kernel_size),
+                (blur_sigma_depth, blur_sigma_spatial, blur_sigma_spatial),
+                device,
+            )
+            self._conv_kernel = kernel.unsqueeze(0).unsqueeze(0).to(device)
+            self._pad_size = blur_kernel_size // 2
+
+        def apply(self, tensor: torch.Tensor) -> torch.Tensor:
+            return F.conv3d(tensor, self._conv_kernel, padding=self._pad_size)
+
+    blur_operator = blur_mode.create_operator(
+        learned=_LearnedBlur3DOperator,
+        fft=_FftBlur3DOperator,
+        gaussian=_GaussianBlur3DOperator,
+    )
+    optimizer = torch.optim.Adam(
+        [*f_model.parameters(), *blur_operator.trainable_parameters()],
+        lr=learning_rate,
+    )
+
     # Training Loop
     for epoch in range(n_epochs):
         f_model.train()
-        if g_model_blur:
-            g_model_blur.train()
+        blur_operator.train_mode()
 
         # Extract one patch for this step (batch_size=1 for patches)
         # Input to _extract_random_patches_torch is (D,H,W)
@@ -299,21 +332,8 @@ def self_supervised_3d_deconvolution(
         f_x_masked = f_model(current_patch_masked).clamp(min_val, max_val)
 
         # Apply blur g(f(x))
-        if blur_mode is DeconvolutionBlurMode.LEARNED:
-            assert g_model_blur is not None
-            g_f_x_orig = g_model_blur(f_x_orig)
-            g_f_x_masked = g_model_blur(f_x_masked)
-        elif blur_mode is DeconvolutionBlurMode.FFT:
-            assert fixed_blur_kernel is not None
-            g_f_x_orig = _blur_fft_torch(f_x_orig, fixed_blur_kernel, device)
-            g_f_x_masked = _blur_fft_torch(f_x_masked, fixed_blur_kernel, device)
-        elif blur_mode is DeconvolutionBlurMode.GAUSSIAN:
-            assert fixed_blur_kernel is not None  # Re-use kernel logic for conv
-            # For conv3d, kernel needs to be (out_c, in_c/groups, kD, kH, kW)
-            conv_kernel = fixed_blur_kernel.unsqueeze(0).unsqueeze(0).to(device)
-            pad_size = blur_kernel_size // 2
-            g_f_x_orig = F.conv3d(f_x_orig, conv_kernel, padding=pad_size)
-            g_f_x_masked = F.conv3d(f_x_masked, conv_kernel, padding=pad_size)
+        g_f_x_orig = blur_operator.apply(f_x_orig)
+        g_f_x_masked = blur_operator.apply(f_x_masked)
 
         # Losses - Paper's optimal Loss (3) for 3D: reconvolved invariance
         loss_rec = F.mse_loss(g_f_x_masked, current_patch_orig)

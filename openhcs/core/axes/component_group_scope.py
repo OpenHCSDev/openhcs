@@ -560,6 +560,33 @@ class HeldComponentPresence4(ComponentPresence4):
         return AxisFamily.active().require(self.value)
 
 
+class ComponentPresence2(ABC):
+    """Presence family for component in RuntimeExecutionAxisScope.from_raw."""
+
+    def for_component_from_raw(self):
+        """Apply component presence in RuntimeExecutionAxisScope.from_raw."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence2:
+        return AbsentComponentPresence2() if value is None else HeldComponentPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence2(ComponentPresence2):
+    """Absent `ComponentPresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence2(ComponentPresence2):
+    """Held `ComponentPresence2` carrying its present value."""
+
+    value: type[Axis]
+
+    def for_component_from_raw(self):
+        return AxisFamily.active().require(self.value)
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeExecutionAxisScope:
     """Typed runtime axis coordinate for component projection."""
@@ -584,7 +611,7 @@ class RuntimeExecutionAxisScope:
             )
         return cls.from_raw(
             str(axis_id),
-            component=component,
+            component=ComponentPresence2.from_optional(component),
             value=value,
         )
 
@@ -593,7 +620,7 @@ class RuntimeExecutionAxisScope:
         cls,
         axis_id: str,
         *,
-        component: type[Axis] | None,
+        component: ComponentPresence2,
         value: SourceMetadataScalar,
         fixed_component_values: Iterable[
             tuple[type[Axis], SourceMetadataScalar]
@@ -602,7 +629,7 @@ class RuntimeExecutionAxisScope:
         if not axis_id:
             raise ValueError("RuntimeExecutionAxisScope.axis_id cannot be empty.")
         resolved_component = (
-            None if component is None else AxisFamily.active().require(component)
+            component.for_component_from_raw()
         )
         canonical_value = None if value is None else str(value)
         canonical_fixed_values = cls._canonical_fixed_component_values(
@@ -751,7 +778,7 @@ class RuntimeExecutionAxisScope:
             return None
         return type(self).from_raw(
             self.axis_id,
-            component=self.component,
+            component=ComponentPresence2.from_optional(self.component),
             value=self.value_text,
             fixed_component_values=tuple((own_fixed | other_fixed).items()),
         )
@@ -839,7 +866,7 @@ class RuntimeExecutionAxisScope:
                 )
         return type(self).from_raw(
             self.axis_id,
-            component=resolved_component,
+            component=ComponentPresence2.from_optional(resolved_component),
             value=resolved_value,
             fixed_component_values=tuple(fixed_values.items()),
         )

@@ -5,6 +5,8 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 
+import zmq
+
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject, registered_class_from_key, to_jsonable
@@ -35,7 +37,7 @@ from openhcs.agent.dto.execution import (
 )
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.debug.debug_runtime import DebugCommandType, DebugPausedWorkerStatus
-from openhcs.agent.path_policy import AgentPathPolicy
+from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime.config import TransportMode
@@ -52,6 +54,15 @@ RUNTIME_SERVER_KIND_HINT = (
     "Use openhcs_scan_runtime_servers to discover endpoints. Viewer ports should "
     "be queried with viewer tools, and UI bridge ports should be queried with UI "
     "bridge tools."
+)
+_RUNTIME_GATEWAY_ERRORS: tuple[type[Exception], ...] = (
+    zmq.ZMQError,
+    OSError,
+    TimeoutError,
+    RuntimeError,
+    ValueError,
+    KeyError,
+    TypeError,
 )
 
 
@@ -455,7 +466,7 @@ class RuntimeServerService:
                     hint=RUNTIME_SERVER_KIND_HINT,
                 ),
             )
-        except Exception as exc:
+        except _RUNTIME_GATEWAY_ERRORS as exc:
             return unreachable_runtime_server_info(
                 connection=connection,
                 error=AgentError.from_exception(
@@ -552,7 +563,7 @@ class RuntimeServerService:
                 execution_id,
                 timeout_ms=timeout_ms,
             )
-        except Exception as exc:
+        except _RUNTIME_GATEWAY_ERRORS as exc:
             return runtime_execution_status_error(
                 connection=connection,
                 execution_id=execution_id,
@@ -604,7 +615,7 @@ class RuntimeServerService:
                 debug_session_id,
                 timeout_ms=timeout_ms,
             )
-        except Exception as exc:
+        except _RUNTIME_GATEWAY_ERRORS as exc:
             return RuntimeDebugInspectionResult(
                 schema_version=SCHEMA_VERSION,
                 connection=connection,
@@ -663,7 +674,7 @@ class RuntimeServerService:
                 command_type,
                 timeout_ms=timeout_ms,
             )
-        except Exception as exc:
+        except _RUNTIME_GATEWAY_ERRORS as exc:
             return RuntimeDebugCommandResult(
                 schema_version=SCHEMA_VERSION,
                 connection=connection,
@@ -743,7 +754,7 @@ class RuntimeServerService:
 
         try:
             AgentPathPolicy.from_environment().assert_writable(export_root)
-        except Exception as exc:
+        except AgentPathPolicyError as exc:
             return failure(exc)
         timeout_ms = (
             self._config.control_timeout_ms if timeout_ms is None else timeout_ms
@@ -758,7 +769,7 @@ class RuntimeServerService:
                 snapshot_store_backend,
                 timeout_ms=timeout_ms,
             )
-        except Exception as exc:
+        except _RUNTIME_GATEWAY_ERRORS as exc:
             return failure(exc)
         return RuntimeDebugArtifactExportResult(
             schema_version=SCHEMA_VERSION,

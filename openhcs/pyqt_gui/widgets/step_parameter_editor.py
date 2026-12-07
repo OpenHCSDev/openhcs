@@ -325,7 +325,7 @@ class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QW
         # Check if the dataclass has lazy resolution capabilities
         try:
             test_instance = inner_type()
-        except Exception:
+        except (TypeError, ValueError):
             return False
 
         instance_members = set(dir(test_instance))
@@ -360,10 +360,7 @@ class StepParameterEditorWidget(ScrollableFormMixin, DetachableActionBarHost, QW
         """Resolve the concrete dataclass type from the annotated parameter."""
         resolved_type = param_type
 
-        try:
-            origin = get_origin(param_type)
-        except Exception:
-            origin = None
+        origin = get_origin(param_type)
 
         if origin is Union:
             args = [arg for arg in get_args(param_type) if arg is not type(None)]

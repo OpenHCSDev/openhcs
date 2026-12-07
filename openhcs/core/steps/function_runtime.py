@@ -35,7 +35,10 @@ from openhcs.core.artifacts.plans import (
 )
 from openhcs.core.artifacts.payloads import NoMainFlowOutput
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
+from openhcs.core.axes.component_group_scope import (
+    ComponentPresence2,
+    RuntimeExecutionAxisScope,
+)
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.debug.debug_runtime import DebugCursor, DebugEvent, DebugArtifactRefProjection, DebugInvocationParameter, debug_event_sink_from_context
@@ -85,6 +88,7 @@ from openhcs.core.source.source_bindings import (
     SOURCE_BINDING_ALIAS_METADATA_FIELD,
     FromPipelineStart,
     GroupKeyPresence5,
+    MainFlowRefsPresence,
 )
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
@@ -203,11 +207,11 @@ class PatternGroupExecutionScope:
         return declared_plan.for_main_flow_scope(
             component=self.execution_plan.execution_group_scope.component,
             group_key=GroupKeyPresence5.from_optional(self.component_key),
-            main_flow_refs=self.compiled_group.main_flow_input_refs_for_component(
+            main_flow_refs=MainFlowRefsPresence.from_optional(self.compiled_group.main_flow_input_refs_for_component(
                 self.execution_plan.execution_group_scope,
                 self.component_key,
                 source_bindings=declared_plan,
-            ),
+            )),
         )
 
     def active_main_flow_source_binding_plan(
@@ -272,7 +276,7 @@ class PatternGroupExecutionScope:
     def axis_scope(self) -> RuntimeExecutionAxisScope:
         return RuntimeExecutionAxisScope.from_raw(
             self.execution_plan.axis_id,
-            component=self.axis_component,
+            component=ComponentPresence2.from_optional(self.axis_component),
             value=self.axis_component_value,
             fixed_component_values=self.fixed_component_values,
         )

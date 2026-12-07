@@ -128,6 +128,38 @@ class HeldObjectNamePresence4(ObjectNamePresence4):
         return MeasurementRowOwnership(object_name=self.value).annotate_row(row)
 
 
+class ObjectNamePresence3(ABC):
+    """Presence family for object_name in CellProfilerObjectMeasurementRowPolicy.row_ownership."""
+
+    @abstractmethod
+    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
+        """Apply object_name presence in CellProfilerObjectMeasurementRowPolicy.row_ownership."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ObjectNamePresence3:
+        return AbsentObjectNamePresence3() if value is None else HeldObjectNamePresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentObjectNamePresence3(ObjectNamePresence3):
+    """Absent `ObjectNamePresence3` carrying no value."""
+
+    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
+        return row_object_name
+
+
+@dataclass(frozen=True)
+class HeldObjectNamePresence3(ObjectNamePresence3):
+    """Held `ObjectNamePresence3` carrying its present value."""
+
+    value: str
+
+    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
+        row_object_name = owner.row_object_owner(self.value, object_inputs=object_inputs, measurement_images=measurement_images, contains_image_measurement_rows=contains_image_measurement_rows)
+        return row_object_name
+
+
 class CellProfilerObjectMeasurementRowPolicy(
     CellProfilerModuleAuthority,
     ObjectMeasurementRowPolicyContract,
@@ -326,19 +358,13 @@ class CellProfilerObjectMeasurementRowPolicy(
         *,
         measurement_image: CellProfilerMeasurementImage,
         measurement_images: tuple[CellProfilerMeasurementImage, ...],
-        object_name: str | None,
+        object_name: ObjectNamePresence3,
         object_inputs: tuple[ArtifactSpec, ...],
         contains_image_measurement_rows: bool,
     ) -> MeasurementRowOwnership:
         """Return row-level object/source ownership for one measurement table."""
         row_object_name = None
-        if object_name is not None:
-            row_object_name = self.row_object_owner(
-                object_name,
-                object_inputs=object_inputs,
-                measurement_images=measurement_images,
-                contains_image_measurement_rows=contains_image_measurement_rows,
-            )
+        row_object_name = object_name.for_object_name_row_ownership(row_object_name, self, object_inputs, measurement_images, contains_image_measurement_rows)
         return MeasurementRowOwnership(
             object_name=row_object_name,
             source_image_name=self.row_source_owner(

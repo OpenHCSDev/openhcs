@@ -13,7 +13,11 @@ import logging
 import gc
 from typing import Dict, List, Tuple, Any, Union
 
-from openhcs.processing.backends.analysis.cell_counting_cupy import MinSigmaMaxSigmaMixin
+from openhcs.processing.backends.analysis.cell_counting_cupy import (
+    _MISSING_KEY_2,
+    MinSigmaMaxSigmaMixin,
+    _DetectCellsThresholdParamsRecord,
+)
 
 _MISSING_KEY = object()
 
@@ -936,13 +940,19 @@ def _detect_cells_threshold(
 
     # Apply threshold (all operations stay on GPU)
     max_intensity = cle.maximum_of_all_pixels(gpu_image)
-    threshold_val = params["threshold"] * max_intensity
+    _decoded_params = _DetectCellsThresholdParamsRecord(
+        threshold=params['threshold'],
+        min_cell_area=params['min_cell_area'],
+        remove_border_cells=params['remove_border_cells'],
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY_2),
+    )
+    threshold_val = _decoded_params.threshold * max_intensity
     binary = cle.greater_constant(gpu_image, scalar=threshold_val)
 
     # Remove small objects with explicit memory cleanup
     temp_labels = cle.connected_components_labeling(binary)
     temp_labels_filtered = cle.remove_small_labels(
-        temp_labels, minimum_size=params["min_cell_area"]
+        temp_labels, minimum_size=_decoded_params.min_cell_area
     )
     del temp_labels  # Explicit cleanup
 
@@ -952,7 +962,7 @@ def _detect_cells_threshold(
     binary = binary_filtered
 
     # Remove border objects if requested with explicit cleanup
-    if params["remove_border_cells"]:
+    if _decoded_params.remove_border_cells:
         temp_labels = cle.connected_components_labeling(binary)
         temp_labels_no_border = cle.remove_labels_on_edges(temp_labels)
         del temp_labels  # Explicit cleanup
@@ -998,7 +1008,7 @@ def _detect_cells_threshold(
             area = float(areas[i])
 
             # Filter by area
-            if params["min_cell_area"] <= area <= params["max_cell_area"]:
+            if _decoded_params.min_cell_area <= area <= _decoded_params.require_max_cell_area():
                 x = float(centroids_x[i])
                 y = float(centroids_y[i])
                 positions.append((x, y))

@@ -184,6 +184,39 @@ class HeldPartitionValuesPresence(PartitionValuesPresence):
         return self.value
 
 
+class CompileArtifactIdPresence3(ABC):
+    """Presence family for compile_artifact_id in ZMQExecutionServer._emit_compile_failure."""
+
+    @abstractmethod
+    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
+        """Apply compile_artifact_id presence in ZMQExecutionServer._emit_compile_failure."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> CompileArtifactIdPresence3:
+        return AbsentCompileArtifactIdPresence3() if value is None else HeldCompileArtifactIdPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentCompileArtifactIdPresence3(CompileArtifactIdPresence3):
+    """Absent `CompileArtifactIdPresence3` carrying no value."""
+
+    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
+        if compilation_resolved:
+            return
+        progress_emitter.compile_failed(axis_ids=owner._compile_failure_axis_ids(PartitionValuesPresence.from_optional(partition_values)), error=str(error))
+
+
+@dataclass(frozen=True)
+class HeldCompileArtifactIdPresence3(CompileArtifactIdPresence3):
+    """Held `CompileArtifactIdPresence3` carrying its present value."""
+
+    value: str
+
+    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
+        pass
+
+
 class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
     """OpenHCS-specific execution server."""
 
@@ -604,7 +637,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         except Exception as error:
             self._emit_compile_failure(
                 progress_emitter=progress_emitter,
-                compile_artifact_id=request_context.request_payload.compile_artifact_id,
+                compile_artifact_id=CompileArtifactIdPresence3.from_optional(request_context.request_payload.compile_artifact_id),
                 compilation_resolved=compilation_resolved,
                 partition_values=partition_values,
                 error=error,
@@ -870,19 +903,12 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         self,
         *,
         progress_emitter: ZMQProgressEmitter,
-        compile_artifact_id: str | None,
+        compile_artifact_id: CompileArtifactIdPresence3,
         compilation_resolved: bool,
         partition_values: list[str] | None,
         error: Exception,
     ) -> None:
-        if compile_artifact_id is not None:
-            return
-        if compilation_resolved:
-            return
-        progress_emitter.compile_failed(
-            axis_ids=self._compile_failure_axis_ids(PartitionValuesPresence.from_optional(partition_values)),
-            error=str(error),
-        )
+        compile_artifact_id.for_compile_artifact_id_emit_compile_failure(compilation_resolved, progress_emitter, error, self, partition_values)
 
     @staticmethod
     def _ensure_request_global_config_context(

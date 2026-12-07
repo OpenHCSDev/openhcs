@@ -168,14 +168,7 @@ class HeldSourcePathPresence2(SourcePathPresence2):
     value: str
 
     def for_source_path_resolved_source_path(self, owner: CPATableRowProjection) -> Path | None:
-        if owner.context is None:
-            return Path(self.value).resolve(strict=False)
-        if owner.context.filemanager is None:
-            raise RuntimeError('Virtual workspace source resolution requires a runtime FileManager.')
-        projection = owner.context.runtime_source_workspace_projections.projection_if_available()
-        if projection is None:
-            return Path(self.value).resolve(strict=False)
-        return Path(projection.resolved_source_path_for(VirtualWorkspacePathLookup.from_paths(self.value, self.value), owner.context.filemanager)).resolve(strict=False)
+        return owner.for_owner_for_source_path_resolved_source_path(self)
 
 
 @dataclass(slots=True)
@@ -835,3 +828,9 @@ class CPATableRowProjection:
                 f"CPA export requires integer field {field_spec.name!r} in "
                 f"table '{table_name}', got {value!r}."
             ) from exc
+
+    def for_owner_for_source_path_resolved_source_path(self, caller: HeldSourcePathPresence2) -> Path | None:
+        """Handle owner presence for HeldSourcePathPresence2.for_source_path_resolved_source_path."""
+        if self.context is None:
+            return Path(caller.value).resolve(strict=False)
+        return self.context.for_context_for_source_path_resolved_source_path(caller)

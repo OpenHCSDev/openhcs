@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Final, Literal, TypeAlias
+from typing import Final, Literal, TypeAlias, TypeVar
 
 from openhcs.core.axes.component_filters import ComponentFilters
+
+InventoryResultT = TypeVar("InventoryResultT")
 
 
 class PlateFileKind(str, Enum):
@@ -14,6 +17,58 @@ class PlateFileKind(str, Enum):
 
     IMAGE = "image"
     RESULT = "result"
+
+    @property
+    def is_image(self) -> bool:
+        return self is PlateFileKind.IMAGE
+
+    @property
+    def is_result(self) -> bool:
+        return self is PlateFileKind.RESULT
+
+    def streamable_image_path(
+        self,
+        *,
+        key: str,
+        full_path: str | None,
+        is_image_path: Callable[[str], bool],
+        require_image_path: Callable[[str], object],
+    ) -> str | None:
+        """Resolve streamable image address for a record of this kind."""
+        if self is PlateFileKind.IMAGE:
+            return key
+        path = full_path or key
+        if is_image_path(path):
+            require_image_path(path)
+            return path
+        return None
+
+    def streamable_roi_path(
+        self,
+        *,
+        key: str,
+        full_path: str | None,
+        roi_stream_path: Callable[[str | None, str], str | None],
+    ) -> str | None:
+        """Resolve streamable ROI address for a record of this kind."""
+        if self is PlateFileKind.RESULT:
+            return roi_stream_path(full_path, key)
+        return None
+
+    @staticmethod
+    def dispatch_inventory(
+        kind: PlateFileKind | None,
+        *,
+        on_image: Callable[[], InventoryResultT],
+        on_result: Callable[[], InventoryResultT],
+        on_all: Callable[[], InventoryResultT],
+    ) -> InventoryResultT:
+        """Dispatch inventory collection on an optional kind selection."""
+        if kind is PlateFileKind.IMAGE:
+            return on_image()
+        if kind is PlateFileKind.RESULT:
+            return on_result()
+        return on_all()
 
 
 ALL_PLATE_FILE_KINDS: Final[Literal["all"]] = "all"

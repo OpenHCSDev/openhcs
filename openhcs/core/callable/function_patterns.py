@@ -53,6 +53,18 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
+
+@dataclass(frozen=True, kw_only=True)
+class StepIndexStepNameMixin:
+    """Shared step_index, step_name, axis_id declarations."""
+
+    __slots__ = ()
+
+    step_index: int
+    step_name: str
+    axis_id: str
+
+
 FunctionPatternCallable: TypeAlias = Callable | FunctionReference
 FunctionPatternSyntax: TypeAlias = Callable | tuple | list | dict
 FunctionGroupKey: TypeAlias = Hashable

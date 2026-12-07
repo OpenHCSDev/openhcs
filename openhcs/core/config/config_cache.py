@@ -81,7 +81,7 @@ def load_config_sync(spec: ConfigCacheSpec[ConfigT]) -> ConfigT | None:
         spec.for_spec_load_config_sync(cached_config)
         logger.debug("Loaded %s from %s", spec.config_type.__name__, spec.cache_file)
         return cached_config
-    except Exception as error:
+    except (OSError, SyntaxError, ValueError, TypeError, KeyError, RuntimeError) as error:
         logger.warning("Failed to load config cache %s: %s", spec.cache_file, error)
         return None
 
@@ -117,7 +117,7 @@ def save_config_sync(config: ConfigT, spec: ConfigCacheSpec[ConfigT]) -> bool:
             temporary_path.unlink(missing_ok=True)
         logger.debug("Saved %s to %s", spec.config_type.__name__, spec.cache_file)
         return True
-    except Exception as error:
+    except (OSError, ValueError, TypeError, RuntimeError) as error:
         logger.error("Failed to save config cache %s: %s", spec.cache_file, error)
         return False
 

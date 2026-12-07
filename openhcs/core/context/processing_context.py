@@ -36,6 +36,7 @@ from openhcs.core.source.source_workspace_projection import (
 )
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
+from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentityCache
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import StreamingConfig
@@ -319,6 +320,15 @@ class ExecutingContext(CompiledContext):
             numbers.setdefault(axis_id, []).append(number)
         by_axis = MappingProxyType({axis_id: tuple(values) for axis_id, values in numbers.items()})
         self.record_runtime_step_outputs(StepExecutionObservation(MappingProxyType({}), sample_numbers_by_export_path=MappingProxyType({Path(path): by_axis for path in paths})))
+
+    def for_context_for_source_path_resolved_source_path(self, caller) -> Path | None:
+        """Handle owner.context presence for HeldSourcePathPresence2.for_source_path_resolved_source_path."""
+        if self.filemanager is None:
+            raise RuntimeError('Virtual workspace source resolution requires a runtime FileManager.')
+        projection = self.runtime_source_workspace_projections.projection_if_available()
+        if projection is None:
+            return Path(caller.value).resolve(strict=False)
+        return Path(projection.resolved_source_path_for(VirtualWorkspacePathLookup.from_paths(caller.value, caller.value), self.filemanager)).resolve(strict=False)
 
 
 DebugExecutionContext.register(ExecutingContext)

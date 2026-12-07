@@ -4,10 +4,15 @@ Django views for OMERO-OpenHCS plugin.
 These views handle communication between OMERO.web and the OpenHCS execution server.
 """
 
+from functools import wraps
 import json
 import logging
 import os
+from pathlib import Path
 import pickle
+import subprocess
+import sys
+import time
 
 import zmq
 from django.http import JsonResponse
@@ -128,8 +133,39 @@ def panel(request, plate_id, conn=None, **kwargs):
     return render(request, "omero_openhcs/panel.html", {"plate_id": plate_id})
 
 
+_OMERO_ENDPOINT_ERRORS: tuple[type[Exception], ...] = (
+    zmq.ZMQError,
+    pickle.PickleError,
+    json.JSONDecodeError,
+    OSError,
+    TimeoutError,
+    RuntimeError,
+    ValueError,
+    TypeError,
+    KeyError,
+)
+
+
+def _json_endpoint(action_label: str):
+    """Wrap an OMERO JSON endpoint so declared transport/request errors map to 500."""
+
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            try:
+                return fn(*args, **kwargs)
+            except _OMERO_ENDPOINT_ERRORS as exc:
+                logger.error(f"Error {action_label}: {exc}", exc_info=True)
+                return JsonResponse({"status": "error", "message": str(exc)}, status=500)
+
+        return wrapper
+
+    return decorator
+
+
 @login_required()
 @require_http_methods(["POST"])
+@_json_endpoint("submitting pipeline")
 def submit_pipeline(request, plate_id, conn=None, **kwargs):
     """
     Submit OpenHCS pipeline for a plate.
@@ -142,40 +178,36 @@ def submit_pipeline(request, plate_id, conn=None, **kwargs):
     Returns:
         JSON response with execution_id
     """
-    try:
-        # Parse request body
-        data = json.loads(request.body)
-        pipeline_code = data.get("pipeline_code")
-        config_code = data.get("config_code")
+    # Parse request body
+    data = json.loads(request.body)
+    pipeline_code = data.get("pipeline_code")
+    config_code = data.get("config_code")
 
-        if not pipeline_code:
-            return JsonResponse(
-                {"status": "error", "message": "Missing pipeline_code"}, status=400
-            )
-
-        # If no config provided, use default (auto-detection will handle OMERO-specific settings)
-        if not config_code:
-            config_code = "from openhcs.core.config.pipeline_config import GlobalPipelineConfig\nconfig = GlobalPipelineConfig()"
-
-        # Get ZMQ client
-        client = _get_zmq_client()
-
-        # Submit to execution server
-        response = client.execute_pipeline(
-            plate_id=int(plate_id), pipeline_code=pipeline_code, config_code=config_code
+    if not pipeline_code:
+        return JsonResponse(
+            {"status": "error", "message": "Missing pipeline_code"}, status=400
         )
 
-        logger.info(f"Submitted pipeline for plate {plate_id}: {response}")
+    # If no config provided, use default (auto-detection will handle OMERO-specific settings)
+    if not config_code:
+        config_code = "from openhcs.core.config.pipeline_config import GlobalPipelineConfig\nconfig = GlobalPipelineConfig()"
 
-        return JsonResponse(response)
+    # Get ZMQ client
+    client = _get_zmq_client()
 
-    except Exception as e:
-        logger.error(f"Error submitting pipeline: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    # Submit to execution server
+    response = client.execute_pipeline(
+        plate_id=int(plate_id), pipeline_code=pipeline_code, config_code=config_code
+    )
+
+    logger.info(f"Submitted pipeline for plate {plate_id}: {response}")
+
+    return JsonResponse(response)
 
 
 @login_required()
 @require_http_methods(["GET"])
+@_json_endpoint("getting job status")
 def job_status(request, execution_id, conn=None, **kwargs):
     """
     Get status of a specific job.
@@ -188,19 +220,15 @@ def job_status(request, execution_id, conn=None, **kwargs):
     Returns:
         JSON response with job status
     """
-    try:
-        client = _get_zmq_client()
-        status = client.get_status(execution_id)
+    client = _get_zmq_client()
+    status = client.get_status(execution_id)
 
-        return JsonResponse(status)
-
-    except Exception as e:
-        logger.error(f"Error getting job status: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    return JsonResponse(status)
 
 
 @login_required()
 @require_http_methods(["GET"])
+@_json_endpoint("listing jobs")
 def list_jobs(request, conn=None, **kwargs):
     """
     List all jobs on the execution server.
@@ -211,19 +239,15 @@ def list_jobs(request, conn=None, **kwargs):
     Returns:
         JSON response with list of jobs
     """
-    try:
-        client = _get_zmq_client()
-        status = client.get_status()  # No execution_id = server status
+    client = _get_zmq_client()
+    status = client.get_status()  # No execution_id = server status
 
-        return JsonResponse(status)
-
-    except Exception as e:
-        logger.error(f"Error listing jobs: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    return JsonResponse(status)
 
 
 @login_required()
 @require_http_methods(["GET"])
+@_json_endpoint("getting server status")
 def server_status(request, conn=None, **kwargs):
     """
     Get detailed server status including worker processes.
@@ -234,19 +258,15 @@ def server_status(request, conn=None, **kwargs):
     Returns:
         JSON response with server info, workers, active executions
     """
-    try:
-        client = _get_zmq_client()
-        server_info = client.get_server_info()
+    client = _get_zmq_client()
+    server_info = client.get_server_info()
 
-        return JsonResponse(server_info)
-
-    except Exception as e:
-        logger.error(f"Error getting server status: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    return JsonResponse(server_info)
 
 
 @login_required()
 @require_http_methods(["POST"])
+@_json_endpoint("cancelling job")
 def cancel_job(request, execution_id, conn=None, **kwargs):
     """
     Cancel a running job.
@@ -259,19 +279,15 @@ def cancel_job(request, execution_id, conn=None, **kwargs):
     Returns:
         JSON response with cancellation status
     """
-    try:
-        client = _get_zmq_client()
-        response = client.cancel(execution_id)
+    client = _get_zmq_client()
+    response = client.cancel(execution_id)
 
-        return JsonResponse(response)
-
-    except Exception as e:
-        logger.error(f"Error cancelling job: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    return JsonResponse(response)
 
 
 @login_required()
 @require_http_methods(["POST"])
+@_json_endpoint("starting server")
 def start_server(request, conn=None, **kwargs):
     """
     Start the ZMQ execution server.
@@ -283,64 +299,54 @@ def start_server(request, conn=None, **kwargs):
     Returns:
         JSON response with server start status
     """
-    try:
-        import subprocess
-        import sys
-        import time
-        from pathlib import Path
-
-        # Check if server is already running
-        client = _get_zmq_client()
-        if client.ping():
-            return JsonResponse(
-                {"status": "success", "message": "Server is already running"}
-            )
-        endpoint = client.endpoint
-
-        # Start the server as a background process
-        log_dir = Path.home() / ".local" / "share" / "openhcs" / "logs"
-        log_dir.mkdir(parents=True, exist_ok=True)
-        log_file_path = (
-            log_dir
-            / f"openhcs_zmq_server_port_{endpoint.port}_{int(time.time() * 1000000)}.log"
-        )
-
-        cmd = [
-            sys.executable,
-            "-m",
-            "openhcs.runtime.zmq.zmq_execution_server_launcher",
-            "--port",
-            str(endpoint.port),
-            "--transport-mode",
-            endpoint.transport_mode.value,
-            "--persistent",
-            "--log-file-path",
-            str(log_file_path),
-        ]
-
-        # Start the server process detached
-        with log_file_path.open("w") as log_stream:
-            subprocess.Popen(
-                cmd,
-                stdout=log_stream,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
-
-        logger.info(
-            "Started ZMQ execution server on port %s, log: %s",
-            endpoint.port,
-            log_file_path,
-        )
-
+    # Check if server is already running
+    client = _get_zmq_client()
+    if client.ping():
         return JsonResponse(
-            {
-                "status": "success",
-                "message": "Server started successfully",
-                "log_file": str(log_file_path),
-            }
+            {"status": "success", "message": "Server is already running"}
+        )
+    endpoint = client.endpoint
+
+    # Start the server as a background process
+    log_dir = Path.home() / ".local" / "share" / "openhcs" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_file_path = (
+        log_dir
+        / f"openhcs_zmq_server_port_{endpoint.port}_{int(time.time() * 1000000)}.log"
+    )
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "openhcs.runtime.zmq.zmq_execution_server_launcher",
+        "--port",
+        str(endpoint.port),
+        "--transport-mode",
+        endpoint.transport_mode.value,
+        "--persistent",
+        "--log-file-path",
+        str(log_file_path),
+    ]
+
+    # Start the server process detached
+    with log_file_path.open("w") as log_stream:
+        subprocess.Popen(
+            cmd,
+            stdout=log_stream,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
         )
 
-    except Exception as e:
-        logger.error(f"Error starting server: {e}", exc_info=True)
-        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+    logger.info(
+        "Started ZMQ execution server on port %s, log: %s",
+        endpoint.port,
+        log_file_path,
+    )
+
+    return JsonResponse(
+        {
+            "status": "success",
+            "message": "Server started successfully",
+            "log_file": str(log_file_path),
+        }
+    )
