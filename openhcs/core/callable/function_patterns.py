@@ -773,7 +773,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
         assignment: FrameworkDeviceAssignment,
     ) -> CompiledFunctionInvocation:
         """Bind this immutable invocation at the compiler's placement boundary."""
-        if self.contract.execution_scope is FunctionStepExecutionScope.PLATE:
+        if self.contract.execution_scope.is_plate:
             input_device = HOST
         else:
             input_memory_type, _ = self.contract.require_memory_types()

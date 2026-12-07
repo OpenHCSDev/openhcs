@@ -84,11 +84,19 @@ from openhcs.core.materialization.options import (
     ImageFileOptions,
     JsonOptions,
     NameBySourceIdentity,
+    PointROIOptions,
     ROIOptions,
     SourceOptions,
+    SpatialGraphROIOptions,
+    SWCOptions,
     TabularExtractionOptions,
     TextOptions,
     TiffStackOptions,
+)
+from openhcs.core.materialization.spatial_graph_writers import (
+    write_point_roi_zip,
+    write_spatial_graph_roi_zip,
+    write_spatial_graph_swc,
 )
 
 from openhcs.core.payload.runtime_image_values import as_runtime_value
@@ -2603,6 +2611,45 @@ def _write_roi_zip(
         summary += "No ROIs extracted (all regions below min_area threshold)\n"
     outs.append(TextOutput(path=summary_path, content=summary))
     return outs
+
+
+@writer_for(SWCOptions)
+def _write_spatial_graph_swc(
+    data: MaterializationValue,
+    options: SWCOptions,
+    ctx: MaterializationContext,
+) -> list[Output]:
+    return write_spatial_graph_swc(
+        MaterializationInput.from_value(data, options).data,
+        options,
+        ctx,
+    )
+
+
+@writer_for(PointROIOptions)
+def _write_point_roi_zip(
+    data: MaterializationValue,
+    options: PointROIOptions,
+    ctx: MaterializationContext,
+) -> list[Output]:
+    return write_point_roi_zip(
+        MaterializationInput.from_value(data, options).data,
+        options,
+        ctx,
+    )
+
+
+@writer_for(SpatialGraphROIOptions)
+def _write_spatial_graph_roi_zip(
+    data: MaterializationValue,
+    options: SpatialGraphROIOptions,
+    ctx: MaterializationContext,
+) -> list[Output]:
+    return write_spatial_graph_roi_zip(
+        MaterializationInput.from_value(data, options).data,
+        options,
+        ctx,
+    )
 
 
 class TiffStackSlicePayloadAuthority:

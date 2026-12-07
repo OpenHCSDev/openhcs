@@ -231,7 +231,7 @@ class ArtifactGraph:
         """Resolve fixed topology or a standalone planner's explicit producer facts."""
         if (
             isinstance(step, FunctionStep)
-            and execution_scope is FunctionStepExecutionScope.PLATE
+            and execution_scope.is_plate
         ):
             return NoMainFlowInput()
 

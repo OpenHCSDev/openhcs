@@ -139,6 +139,24 @@ class CropModule(
         CROPPING = "Previous cropping"
 
         @property
+        def requires_crop_mask_sidecar(self) -> bool:
+            return self is type(self).CROPPING
+
+        def topology_input_binding_for(
+            self,
+            module_cls: type[CropModule],
+        ) -> SettingToKeywordBinding | None:
+            if self in (type(self).RECTANGLE, type(self).ELLIPSE):
+                return None
+            if self is type(self).IMAGE:
+                return module_cls.mask_image_binding
+            if self is type(self).OBJECTS:
+                return module_cls.objects_binding
+            if self is type(self).CROPPING:
+                return module_cls.previous_image_binding
+            raise AssertionError(f"Unsupported Crop shape {self!r}.")
+
+        @property
         def topology_artifact_type(self) -> type[ArtifactType] | None:
             """Return the exact compiled artifact type required by this shape."""
 
@@ -290,16 +308,7 @@ class CropModule(
     ) -> SettingToKeywordBinding | None:
         """Return the exact setting binding for the selected Crop topology role."""
 
-        shape = cls.shape(module)
-        if shape in (cls.Shape.RECTANGLE, cls.Shape.ELLIPSE):
-            return None
-        if shape is cls.Shape.IMAGE:
-            return cls.mask_image_binding
-        if shape is cls.Shape.OBJECTS:
-            return cls.objects_binding
-        if shape is cls.Shape.CROPPING:
-            return cls.previous_image_binding
-        raise AssertionError(f"Unsupported Crop shape {shape!r}.")
+        return cls.shape(module).topology_input_binding_for(cls)
 
     @classmethod
     def active_artifact_bindings(cls, module=None, *, invocation_key=None):
@@ -361,7 +370,7 @@ class CropModule(
         )
         (topology_input,) = topology_inputs
         if (
-            shape is cls.Shape.CROPPING
+            shape.requires_crop_mask_sidecar
             and topology_input.sidecar_role is not CropMask
         ):
             raise ValueError(

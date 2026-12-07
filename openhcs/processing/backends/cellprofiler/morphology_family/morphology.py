@@ -1486,7 +1486,7 @@ class SplitOrMergeInputTopology(
         merge_method: SplitOrMergeMergeMethod,
         use_guide_image: bool,
     ) -> type[SplitOrMergeInputTopology]:
-        if operation is SplitOrMergeOperation.SPLIT:
+        if operation.is_split:
             return SplitOrMergeLabelsOnly
         if merge_method is SplitOrMergeMergeMethod.PER_PARENT:
             return SplitOrMergePerParent

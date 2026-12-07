@@ -614,7 +614,7 @@ class FuncStepContractValidator:
                     execution_scope = (
                         step_plan.compiled_function_pattern.execution_scope
                     )
-                    if execution_scope is FunctionStepExecutionScope.PLATE:
+                    if execution_scope.is_plate:
                         plate_scope_started = True
                     elif plate_scope_started:
                         raise ValueError(
@@ -646,7 +646,7 @@ class FuncStepContractValidator:
         invocations = tuple(compiled_pattern.iter_invocations())
         contracts = tuple(invocation.contract for invocation in invocations)
         FuncStepContractValidator.validate_artifact_input_scope_availability(step_plan)
-        if compiled_pattern.execution_scope is FunctionStepExecutionScope.PLATE:
+        if compiled_pattern.execution_scope.is_plate:
             if compiled_pattern.is_grouped:
                 raise ValueError(
                     f"Plate-scoped FunctionStep {step_name!r} cannot use a dict pattern."
@@ -721,10 +721,7 @@ class FuncStepContractValidator:
             for edge in invocation.artifact_input_edges:
                 if edge.storage_plan is None or edge.projection is None:
                     continue
-                if (
-                    invocation.contract.execution_scope
-                    is FunctionStepExecutionScope.PLATE
-                ):
+                if invocation.contract.execution_scope.is_plate:
                     edge.projection.validate_complete_producer_projection(
                         edge.storage_plan
                     )
@@ -766,7 +763,7 @@ class FuncStepContractValidator:
                 f"No valid functions found in pattern for step {step_name}"
             )
         execution_scope = FunctionStepExecutionScope.require_uniform(contracts)
-        if execution_scope is FunctionStepExecutionScope.PLATE:
+        if execution_scope.is_plate:
             if normalized.is_grouped:
                 raise ValueError(
                     f"Plate-scoped FunctionStep {step_name!r} cannot use a dict pattern."
@@ -838,7 +835,7 @@ class FuncStepContractValidator:
                 f"No valid functions found in compiled pattern for step {step_name}"
             )
 
-        if compiled_pattern.execution_scope is FunctionStepExecutionScope.PLATE:
+        if compiled_pattern.execution_scope.is_plate:
             FuncStepContractValidator.validate_dataset_callable_contracts(
                 tuple(invocation.contract for invocation in invocations),
                 step_name,

@@ -215,7 +215,7 @@ class MeasurementAxisValueProjection:
         table: MeasurementTable,
     ) -> SourceImageProvenance:
         """Return source provenance after applying this table-axis projection."""
-        if self.axis is MeasurementRowAxisField.SLICE_INDEX:
+        if self.axis.is_slice_index:
             return table.source_provenance.for_source_plane(self.value)
         return table.source_provenance
 

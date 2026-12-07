@@ -398,7 +398,7 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
     @classmethod
     def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:
         """Dispatch behavior for validate_source_group_domains."""
-        if FunctionStepExecutionScope.require_uniform((item.contract for item in pattern.iter_items())) is FunctionStepExecutionScope.PLATE:
+        if FunctionStepExecutionScope.require_uniform((item.contract for item in pattern.iter_items())).is_plate:
             return
         result = validator.validate_dict_pattern_keys(pattern, cls, context.step_name, orchestrator, resolved_config=global_config)
         if not result.is_valid:

@@ -57,7 +57,7 @@ class ArtifactInputProjectionPlan:
         for grouped in producer_scope.as_grouped():
             if (
                 grouped.single_key() is not None
-                or execution_scope is FunctionStepExecutionScope.PLATE
+                or execution_scope.is_plate
                 or grouped.component in consumer_variable_components
             ):
                 return grouped

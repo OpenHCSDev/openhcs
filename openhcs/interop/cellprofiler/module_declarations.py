@@ -964,7 +964,7 @@ class CellProfilerModule(
                 "CellProfilerModule.processing_config requires ProcessingConfig, got "
                 f"{type(inherited).__name__}."
             )
-        if callable_contract.execution_scope is FunctionStepExecutionScope.PLATE:
+        if callable_contract.execution_scope.is_plate:
             variable_components: tuple[type[Axis], ...] = ()
             group_by: type[GroupingDeclaration] | None = Ungrouped
             input_source = ReadPreviousStep

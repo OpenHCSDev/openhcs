@@ -379,7 +379,7 @@ class CellProfilerAnalystProjectionBuilder:
                     (
                         (
                             scoped.table.rows
-                            if scoped.table.subject.scope is MeasurementScope.RUN
+                            if scoped.table.subject.scope.is_run
                             else row_projection.image_set_numbering.project_measurement_rows(
                                 scope=scoped.execution_scope, table=scoped.table
                             )
@@ -792,7 +792,7 @@ class CellProfilerAnalystProjectionBuilder:
             if projections is None
             else projections
         ):
-            if subject.scope is MeasurementScope.SAMPLE:
+            if subject.scope.is_sample:
                 image_table_name = row_projection.dialect.image_table_name()
                 image_columns = FieldSpec.merge_exact(
                     (image_columns, columns),
@@ -805,7 +805,7 @@ class CellProfilerAnalystProjectionBuilder:
                     target=image_rows_by_number,
                 )
                 continue
-            if subject.scope is MeasurementScope.RUN:
+            if subject.scope.is_run:
                 experiment_table_name = row_projection.dialect.object_table_name(
                     "Experiment"
                 )

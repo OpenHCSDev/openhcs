@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from math import isfinite
 
 import numpy as np
+from polystore.roi import PointShape, PolylineShape, ROI
 
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.core.materialization.core import (
-    MaterializationContext,
-    MaterializationInput,
-    writer_for,
-)
 from openhcs.core.materialization.options import (
     PointROIOptions,
     SpatialGraphROIOptions,
@@ -73,18 +70,13 @@ def _swc_sample_type(node: SpatialGraphNode, default: int) -> int:
     return int(sample_type)
 
 
-@writer_for(
-    SWCOptions,
-)
-def _write_spatial_graph_swc(
-    data: MaterializationValue,
+def write_spatial_graph_swc(
+    graph: object,
     options: SWCOptions,
     ctx: MaterializationContext,
 ) -> list[Output]:
     """Write a directed spatial forest as standard SWC sample rows."""
 
-    materialization_input = MaterializationInput.from_value(data, options)
-    graph = materialization_input.data
     if not isinstance(graph, SpatialGraph):
         raise TypeError(
             "SWCOptions expects a SpatialGraph payload, " f"got {type(graph).__name__}."
@@ -162,17 +154,12 @@ def _write_spatial_graph_swc(
     ]
 
 
-@writer_for(PointROIOptions)
-def _write_point_roi_zip(
-    data: MaterializationValue,
+def write_point_roi_zip(
+    payload: object,
     options: PointROIOptions,
     ctx: MaterializationContext,
 ) -> list[Output]:
     """Write 3D measurement centres through the native ROI ZIP backend."""
-    from math import isfinite
-    from polystore.roi import PointShape, ROI
-
-    payload = MaterializationInput.from_value(data, options).data
     if not isinstance(payload, MeasurementTable):
         raise TypeError("PointROIOptions requires a MeasurementTable payload.")
     id_field = payload.subject.object_id_field
@@ -243,21 +230,13 @@ def _write_point_roi_zip(
     return [output]
 
 
-@writer_for(
-    SpatialGraphROIOptions,
-)
-def _write_spatial_graph_roi_zip(
-    data: MaterializationValue,
+def write_spatial_graph_roi_zip(
+    graph: object,
     options: SpatialGraphROIOptions,
     ctx: MaterializationContext,
 ) -> list[Output]:
     """Write graph edges as feature-bearing polyline ROIs."""
 
-    from polystore.roi import ROI, PolylineShape
-
-
-    materialization_input = MaterializationInput.from_value(data, options)
-    graph = materialization_input.data
     if not isinstance(graph, SpatialGraph):
         raise TypeError(
             "SpatialGraphROIOptions expects a SpatialGraph payload, "

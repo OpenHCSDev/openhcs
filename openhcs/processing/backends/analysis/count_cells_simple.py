@@ -58,6 +58,11 @@ class Foreground(str, Enum):
     BRIGHT = "bright"
     DARK = "dark"
 
+    def threshold_mask(self, slice_data: np.ndarray, threshold_value: float) -> np.ndarray:
+        if self is Foreground.BRIGHT:
+            return slice_data > threshold_value
+        return slice_data < threshold_value
+
 
 @dataclass(frozen=True)
 class SimpleCellSegmentationConfig:
@@ -1104,14 +1109,7 @@ def _segment_simple_slice(
         settings,
     )
 
-    if foreground == Foreground.BRIGHT:
-        binary = slice_data > threshold_value
-    elif foreground == Foreground.DARK:
-        binary = slice_data < threshold_value
-    else:
-        raise ValueError(
-            f"Unknown foreground: {foreground!r} (expected 'bright' or 'dark')"
-        )
+    binary = foreground.threshold_mask(slice_data, threshold_value)
 
     labeled = _label_binary_components(
         binary,

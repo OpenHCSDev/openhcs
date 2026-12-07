@@ -104,6 +104,21 @@ class EdgeDirection(CellProfilerEnumAttributeMixin, Enum):
     def includes_vertical_response(self) -> bool:
         return self._includes_vertical_response
 
+    def compute_gradient_response(
+        self,
+        image: np.ndarray,
+        mask: np.ndarray | None,
+        horizontal_filter,
+        vertical_filter,
+    ) -> np.ndarray:
+        if not self.includes_vertical_response:
+            return np.abs(horizontal_filter(image, mask=mask))
+        if not self.includes_horizontal_response:
+            return np.abs(vertical_filter(image, mask=mask))
+        horizontal = np.abs(horizontal_filter(image, mask=mask))
+        vertical = np.abs(vertical_filter(image, mask=mask))
+        return np.sqrt(horizontal**2 + vertical**2)
+
 
 @dataclass(frozen=True, slots=True)
 class EdgeEnhancementStrategyKey:
@@ -412,13 +427,12 @@ def _native_directional_edge(
     else:
         horizontal_filter = filters.prewitt_h
         vertical_filter = filters.prewitt_v
-    horizontal = np.abs(horizontal_filter(request.image, mask=request.mask))
-    if request.direction is EdgeDirection.HORIZONTAL:
-        return horizontal
-    vertical = np.abs(vertical_filter(request.image, mask=request.mask))
-    if request.direction is EdgeDirection.VERTICAL:
-        return vertical
-    return np.sqrt(horizontal**2 + vertical**2)
+    return request.direction.compute_gradient_response(
+        request.image,
+        request.mask,
+        horizontal_filter,
+        vertical_filter,
+    )
 
 
 def _native_laplacian_of_gaussian(

@@ -737,7 +737,7 @@ class PipelineCompiler:
             compiled_pattern = step_plan.compiled_function_pattern
             if (
                 compiled_pattern is not None
-                and compiled_pattern.execution_scope is FunctionStepExecutionScope.PLATE
+                and compiled_pattern.execution_scope.is_plate
             ):
                 continue
             missing_fields = PipelineCompiler._missing_plan_fields(

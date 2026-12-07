@@ -136,7 +136,7 @@ class ImageQualityThresholdMethod(Enum):
             return None
         class_token = (
             "2"
-            if otsu_class_count is CellProfilerOtsuMethod.TWO_CLASS
+            if otsu_class_count.is_two_class
             else (
                 "3F"
                 if assign_middle_to_foreground
@@ -310,7 +310,7 @@ class MeasureImageQualityModule(
             list[float],
         ] = {}
         for table in tables:
-            if table.subject.scope is not MeasurementScope.SAMPLE:
+            if not table.subject.scope.is_sample:
                 continue
             for field in table.rows.fields:
                 identity = cls._threshold_feature_identity(field.name)
@@ -839,7 +839,7 @@ class OtsuImageQualityThresholdStrategy(ImageQualityThresholdStrategy):
         if np.all(values == values[0]):
             return float(values[0] + np.finfo(values.dtype).eps)
         transformed, conversion = threshold_primitives().log_transform(values)
-        if request.otsu_class_count is CellProfilerOtsuMethod.TWO_CLASS:
+        if request.otsu_class_count.is_two_class:
             transformed_threshold = _sorted_otsu_threshold(
                 transformed,
                 entropy=(request.otsu_objective is ImageQualityOtsuObjective.ENTROPY),

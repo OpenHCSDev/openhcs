@@ -164,7 +164,8 @@ class PlateStreamingService:
             )
             result = replace(result, viewer_type=config.viewer_family.viewer_type(), connection=connection)
             if request.result_directory is not None:
-                if request.kind is not PlateFileKind.RESULT or bool(request.component_filters):
+                query_kind = request.kind
+                if (query_kind is None or not query_kind.is_result) or bool(request.component_filters):
                     raise ValueError(
                         "Explicit result-directory streaming requires kind='result' "
                         "and no acquisition-component filter."

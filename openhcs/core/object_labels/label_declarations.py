@@ -14,6 +14,14 @@ class ObjectLabelRepresentation(str, Enum):
     DENSE_LABELS = "dense_labels"
     SPARSE_IJV = "sparse_ijv"
 
+    @property
+    def is_dense(self) -> bool:
+        return self is ObjectLabelRepresentation.DENSE_LABELS
+
+    @property
+    def is_sparse_ijv(self) -> bool:
+        return self is ObjectLabelRepresentation.SPARSE_IJV
+
 
 class ObjectLabelVariant(RegistryKeySkipIfNoKeyMixin6, ABC, metaclass=AutoRegisterMeta):
     """A named label array carried beside an object set's final labels.

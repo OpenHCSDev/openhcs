@@ -198,7 +198,7 @@ class CellProfilerImageSetNumbering:
             )
             if (
                 len(source_image_numbers) != 1
-                and table.subject.scope is not MeasurementScope.ARTIFACT
+                and not table.subject.scope.is_artifact
             ):
                 raise ValueError(
                     f"CellProfiler export cannot bind axisless rows in "

@@ -31,6 +31,13 @@ class DxfMaskingMode(Enum):
     MULTIPLY = "multiply"
     NAN_OUT = "nan_out"
 
+    def apply_mask(self, image_stack: torch.Tensor, mask_to_apply: torch.Tensor) -> torch.Tensor:
+        if self in {DxfMaskingMode.ZERO_OUT, DxfMaskingMode.MULTIPLY}:
+            return (image_stack.float() * mask_to_apply).to(image_stack.dtype)
+        masked_img_float = image_stack.float()
+        nans = torch.full_like(masked_img_float, float("nan"))
+        return torch.where(mask_to_apply.bool(), masked_img_float, nans)
+
 
 @dataclass(frozen=True)
 class ZHeightMixin:
@@ -372,20 +379,11 @@ def dxf_mask_pipeline(
     )  # [Z, H, W] bool
 
     if apply_mask:
-        original_dtype = image_stack.dtype
         # Prepare mask for broadcasting if image_stack is (Z,C,H,W)
         mask_to_apply = aligned_mask_stack_bool.float()
         if image_stack.ndim == 4:  # Z,C,H,W
             mask_to_apply = mask_to_apply.unsqueeze(1)  # -> (Z,1,H,W)
 
-        if masking_mode in {DxfMaskingMode.ZERO_OUT, DxfMaskingMode.MULTIPLY}:
-            masked_img = image_stack.float() * mask_to_apply
-            return masked_img.to(original_dtype)
-        else:
-            masked_img_float = image_stack.float()
-            nans = torch.full_like(masked_img_float, float("nan"))
-            return torch.where(
-                mask_to_apply.bool(), masked_img_float, nans
-            )  # Nan where mask is False
+        return masking_mode.apply_mask(image_stack, mask_to_apply)
     else:
         return aligned_mask_stack_bool

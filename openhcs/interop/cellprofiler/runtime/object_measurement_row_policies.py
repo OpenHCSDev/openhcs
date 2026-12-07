@@ -725,7 +725,7 @@ class CellProfilerObjectMeasurementRowPolicy(
     ) -> ColumnarRows | None:
         """Return rows unchanged when they already exactly cover the dense domain."""
         if (
-            object_identity is not MeasurementObjectRowIdentity.LABEL_ID
+            not object_identity.is_label_id
             or not rows.row_count()
         ):
             return None
@@ -894,7 +894,7 @@ class DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy(
         label_payload: RuntimeCallableArgument,
     ) -> ObjectMeasurementRowIdentityProjectionResult:
         """Project label IDs to ordinals from the declared label domain."""
-        if object_identity is not MeasurementObjectRowIdentity.ROW_ORDINAL:
+        if not object_identity.is_row_ordinal:
             return super().project_completion_rows(
                 source_rows,
                 schema,
@@ -1030,7 +1030,7 @@ class DenseColumnarObjectMeasurementRowsMixin:
     ) -> ColumnarRows:
         if rows.covers_declared_object_measurement_domain and (
             self.object_identity_for_rows(rows, label_payload=label_payload)
-            is MeasurementObjectRowIdentity.LABEL_ID
+           .is_label_id
         ):
             return rows
         return super().complete_rows(rows, label_payload=label_payload)

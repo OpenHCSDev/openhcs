@@ -163,7 +163,7 @@ class ObjectLabelPure2DSliceAggregator:
     def aggregate_values(self) -> ObjectLabelValue:
 
         if (
-            self.representation is ObjectLabelRepresentation.DENSE_LABELS
+            self.representation.is_dense
             and MemoryType(self.memory_type) is MemoryType.NUMPY
         ):
             declared = self.declared_variants()

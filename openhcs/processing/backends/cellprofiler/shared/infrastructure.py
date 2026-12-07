@@ -823,6 +823,14 @@ class MetadataModule(SourceSetupCellProfilerModule):
         TEXT = "Text"
         CHOOSE = "Choose for each"
 
+        @property
+        def chooses_per_field(self) -> bool:
+            return self is MetadataModule.DataTypeMode.CHOOSE
+
+        @property
+        def treats_all_as_text(self) -> bool:
+            return self is MetadataModule.DataTypeMode.TEXT
+
     class FieldDtype(Enum):
         def __new__(
             cls,
@@ -864,7 +872,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
         )
 
         declared_types: Mapping[object, object] = {}
-        if mode is cls.DataTypeMode.CHOOSE:
+        if mode.chooses_per_field:
             raw_types = decode_cellprofiler_setting_literal(
                 module.get_setting("Metadata types", "{}")
             )
@@ -899,7 +907,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
         }
         fields: list[FieldSpec] = []
         for field_name in field_names:
-            if mode is cls.DataTypeMode.TEXT:
+            if mode.treats_all_as_text:
                 fields.append(FieldSpec(field_name, str, required=False))
                 continue
             reserved = reserved_fields.get(field_name)

@@ -417,14 +417,11 @@ def create_orthogonal_projections(
     """
     operations.require_stack(OPERATIONS, stack)
 
-    result = {}
-    if OrthogonalProjectionPlane.XY in projections:
-        result[OrthogonalProjectionPlane.XY.value] = stack.max(axis=0)
-    if OrthogonalProjectionPlane.XZ in projections:
-        result[OrthogonalProjectionPlane.XZ.value] = stack.max(axis=1)
-    if OrthogonalProjectionPlane.YZ in projections:
-        result[OrthogonalProjectionPlane.YZ.value] = stack.max(axis=2)
-    return result
+    return {
+        plane.value: plane.max_project(stack)
+        for plane in OrthogonalProjectionPlane
+        if plane in projections
+    }
 
 
 @numpy_func

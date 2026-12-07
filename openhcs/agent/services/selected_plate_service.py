@@ -474,7 +474,7 @@ class SelectedPlateService:
     ) -> str | None:
         if (
             target is not OutputPlateRoot
-            or kind is not PlateFileKind.RESULT
+            or not kind.is_result
         ):
             return None
         selected_row = selected_plate.selected_plate or {}

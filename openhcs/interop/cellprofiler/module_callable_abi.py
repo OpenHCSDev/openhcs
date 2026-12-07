@@ -170,7 +170,7 @@ class CellProfilerModuleCallableABI:
     ) -> tuple[ArtifactSpec, ...]:
         """Return non-special image inputs that drive invocation slices."""
 
-        if contract.execution_scope is FunctionStepExecutionScope.PLATE:
+        if contract.execution_scope.is_plate:
             return ()
         image_inputs = ArtifactSpecCollection(declared_inputs).of_artifact_type(
             ImageArtifactType

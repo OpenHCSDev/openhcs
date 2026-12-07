@@ -456,7 +456,7 @@ class PlaneStackObjectLabelVariantData(ObjectLabelVariantData):
                 )
 
     def in_representation(self, representation: ObjectLabelRepresentation) -> ObjectLabelVariantData:
-        if representation is ObjectLabelRepresentation.DENSE_LABELS:
+        if representation.is_dense:
             self.validate_representation(representation=representation, value_label=type(self).__name__)
             return self
         return super().in_representation(representation)
@@ -1897,10 +1897,7 @@ class SparseIJVObjectLabelStorageStrategy(ObjectLabelStorageStrategy):
         if variant is None:
             return None
         replacement_authority = ObjectLabelStorageStrategy.for_value(labels)
-        if (
-            replacement_authority.storage_representation(labels)
-            is ObjectLabelRepresentation.SPARSE_IJV
-        ):
+        if replacement_authority.storage_representation(labels).is_sparse_ijv:
             return variant
         return None
 
@@ -2194,10 +2191,7 @@ def dense_label_centers_2d_numba(
 def object_label_storage_is_sparse_ijv(payload: object) -> bool:
     """Return whether the nominal storage authority owns sparse-IJV rows."""
     authority = ObjectLabelStorageStrategy.for_value(payload)
-    return (
-        authority.storage_representation(payload)
-        is ObjectLabelRepresentation.SPARSE_IJV
-    )
+    return authority.storage_representation(payload).is_sparse_ijv
 
 
 def object_label_validate_plane_count(

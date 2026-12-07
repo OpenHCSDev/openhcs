@@ -35,6 +35,7 @@ from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     ColocalizationMethod,
+    colocalization_analyzer_catalog,
     DetectionMethod,
     DistanceColocalizationMetrics,
     IntensityColocalizationMetrics,
@@ -1061,24 +1062,24 @@ def _analyze_colocalization(
 ) -> MultiChannelResult:
     """Analyze colocalization between two channels."""
 
-    if method is ColocalizationMethod.DISTANCE_BASED:
-        return _colocalization_distance_based(
-            chan_1_result, chan_2_result, max_distance
-        )
-    elif method is ColocalizationMethod.OVERLAP_AREA:
-        return _colocalization_overlap_based(
-            chan_1_result, chan_2_result, min_overlap_area
-        )
-    elif method is ColocalizationMethod.INTENSITY_CORRELATION:
-        return _colocalization_intensity_based(
-            chan_1_result, chan_2_result, intensity_threshold
-        )
-    elif method is ColocalizationMethod.MANDERS_COEFFICIENTS:
-        return _colocalization_manders(
-            chan_1_result, chan_2_result, intensity_threshold
-        )
-    else:
+    analyzers = colocalization_analyzer_catalog(
+        distance_based=lambda c1, c2: _colocalization_distance_based(
+            c1, c2, max_distance
+        ),
+        overlap_area=lambda c1, c2: _colocalization_overlap_based(
+            c1, c2, min_overlap_area
+        ),
+        intensity_correlation=lambda c1, c2: _colocalization_intensity_based(
+            c1, c2, intensity_threshold
+        ),
+        manders_coefficients=lambda c1, c2: _colocalization_manders(
+            c1, c2, intensity_threshold
+        ),
+    )
+    analyzer = analyzers.get(method)
+    if analyzer is None:
         raise ValueError(f"Unknown colocalization method: {method}")
+    return analyzer(chan_1_result, chan_2_result)
 
 
 def _colocalization_distance_based(

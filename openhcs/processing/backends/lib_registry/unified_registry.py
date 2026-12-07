@@ -422,7 +422,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
 
 
         callable_contract = CallableContract.from_callable(func)
-        if callable_contract.execution_scope is FunctionStepExecutionScope.PLATE:
+        if callable_contract.execution_scope.is_plate:
             original_sig = inspect.signature(func, eval_str=True)
             enabled_parameter = Enableable.parameter()
             parameters = list(original_sig.parameters.values())

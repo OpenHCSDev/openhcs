@@ -681,7 +681,7 @@ class SparseObjectBoundaryEquivalence(FeatureReferenceMixin):
     def values_equivalent(self) -> bool:
         if not self.policy.allow_sparse_object_boundary_jitter:
             return False
-        if self.feature.subject.scope is not MeasurementScope.OBJECT:
+        if not self.feature.subject.scope.is_object:
             return False
         if self.feature.statistic not in MeasurementStatistic._value2member_map_:
             return False
@@ -904,7 +904,7 @@ class HeldFeaturePresence(FeaturePresence):
     def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
         if not owner.policy.allow_sparse_object_boundary_jitter:
             return False
-        if self.value.subject.scope is not MeasurementScope.OBJECT:
+        if not self.value.subject.scope.is_object:
             return False
         if self.value.statistic not in MeasurementStatistic._value2member_map_:
             return False
