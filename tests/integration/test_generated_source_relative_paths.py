@@ -13,6 +13,7 @@ from openhcs.core.callable.function_step_transport import FunctionStepTransportA
 from openhcs.core.pipeline.compilation_session import (
     CompilationPathResolver,
     CompilationDatasetScope,
+    DatasetRootPresence,
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.payload.vfs_protocol import FileManagerLike
@@ -79,7 +80,9 @@ def _compiled_template_path(
     dataset_root: Path,
 ) -> Path:
     resolver = CompilationPathResolver(
-        dataset_scope=CompilationDatasetScope.from_path(dataset_root),
+        dataset_scope=CompilationDatasetScope.from_path(
+            DatasetRootPresence.from_optional(dataset_root)
+        ),
         filemanager=FilesystemFileManager(),
         backend="disk",
     )
