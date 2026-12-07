@@ -22,7 +22,7 @@ from pyqt_reactive.bridge.windows import (
 )
 from openhcs.agent.ui_bridge_identities import MainWindowWidgetIdentity
 
-from openhcs.pyqt_gui.main import OpenHCSMainWindow
+from pyqt_reactive.bridge.host import UiBridgeHostWindow
 MAIN_WINDOW_ACTION_PROVIDER_IDENTITY = UiActionProviderIdentity.from_widget_declaration(
     MainWindowWidgetIdentity,
     title="Main window actions",
@@ -33,7 +33,7 @@ MAIN_WINDOW_ACTION_PROVIDER_IDENTITY = UiActionProviderIdentity.from_widget_decl
 class MainWindowBridgeProviderSet(UiBridgeProviderSetABC):
     """Provider set for main-window generic UI projections."""
 
-    main_window: OpenHCSMainWindow
+    main_window: UiBridgeHostWindow
     registry_key = MAIN_WINDOW_PROVIDER_ID
 
     @classmethod
