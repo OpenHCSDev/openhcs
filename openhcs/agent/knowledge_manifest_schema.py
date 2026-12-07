@@ -48,12 +48,15 @@ class ComparisonManifestPathResolverRootPathDispatchCase(
     RegistryKeySkipIfNoKeyMixin,
     ABC,
 ):
-    __registry__: ClassVar[dict[object, type[ComparisonManifestPathResolverRootPathDispatchCase]]] = {}
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.case is not None:
-            ComparisonManifestPathResolverRootPathDispatchCase.__registry__[cls.case] = cls
+    @classmethod
+    def for_default_kind(
+        cls,
+        default_kind: object,
+    ) -> type[ComparisonManifestPathResolverRootPathDispatchCase] | None:
+        for subclass in cls.__subclasses__():
+            if subclass.case == default_kind:
+                return subclass
+        return None
 
     @abstractmethod
     def apply(_dispatch_strategy, name, value, source_root):
@@ -124,7 +127,11 @@ class ComparisonManifestPathResolver:
             elif isinstance(_decoded_value.path, str):
                 raw_path = _decoded_value.path
             else:
-                _dispatch_case_type = ComparisonManifestPathResolverRootPathDispatchCase.__registry__.get(_decoded_value.default_kind)
+                _dispatch_case_type = (
+                    ComparisonManifestPathResolverRootPathDispatchCase.for_default_kind(
+                        _decoded_value.default_kind
+                    )
+                )
                 if _dispatch_case_type is None:
                     if isinstance(_decoded_value.default, str):
                         raw_path = _decoded_value.default

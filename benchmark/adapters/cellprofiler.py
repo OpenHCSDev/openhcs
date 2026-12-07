@@ -55,7 +55,7 @@ from openhcs.interop.cellprofiler.pipeline_import import (
     import_cellprofiler_pipeline,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
-from openhcs.processing.backends.cellprofiler.infrastructure import MetadataModule
+from openhcs.processing.backends.cellprofiler.shared.infrastructure import MetadataModule
 from openhcs.domains.microscopy.axes import Microscopy
 
 PYTHONHASHSEED_ENV = "PYTHONHASHSEED"
