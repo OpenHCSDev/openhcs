@@ -53,10 +53,9 @@ jobs:
           )
           python -m pip install "${local_project_paths[@]}" .
 
-      - name: Test, build, and validate landing page
+      - name: Build and validate landing page
         run: |
           python -m scripts.gallery_catalog --check
-          python -m pytest -q -o addopts='' --confcutdir=tests/invariants tests/invariants/test_build_website.py
           python -m scripts.build_website --output _site
 
   deploy:

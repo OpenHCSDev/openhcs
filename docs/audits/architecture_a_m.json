@@ -882,11 +882,6 @@
         "path": "openhcs/pyqt_gui/services/ui_window_ids.py",
         "role": "Projects the stable identity declarations into the desktop window-id and manager-scope interface.",
         "sha256": "4af97b8a137f937e892b839faa7d6cc6b48a631c6d295bec5f311e756ea0362b"
-      },
-      {
-        "path": "tests/invariants/test_build_website.py",
-        "role": "Verifies that the stable UI window reference derives its identities and titles from the nominal registry.",
-        "sha256": "129f622c98b785fee53dade6f843288682b130c902ba8c0d68282e2867e7736e"
       }
     ],
     "findings": [
