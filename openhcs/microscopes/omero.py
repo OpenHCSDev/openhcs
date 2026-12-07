@@ -32,6 +32,7 @@ from openhcs.core.dataset_sources.interfaces import (
 )
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
 
 logger = logging.getLogger(__name__)
 
@@ -454,7 +455,6 @@ class OMEROPlateRoot(DatasetRootRule):
         from polystore.backend_registry import register_cleanup_callback
         from polystore.omero_local import OMEROLocalBackend
 
-        from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
 
         omero_manager = OMEROInstanceManager()
         if not omero_manager.connect(timeout=60):

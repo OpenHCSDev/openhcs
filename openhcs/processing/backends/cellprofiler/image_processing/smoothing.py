@@ -16,6 +16,7 @@ from openhcs.interop.cellprofiler.module_declarations import (
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
+from openhcs.processing.backends.cellprofiler.enhancement.edge import RegistryKeySkipIfNoKeyMixin13
 
 
 class ReducenoiseModule(ValidatedHighConfidenceModule, CellProfilerModule):
@@ -226,12 +227,9 @@ class SmoothToAverageBackendProviderPolicy(NativeSmoothingBackendProviderPolicy)
     method = SmoothingMethod.SMOOTH_TO_AVERAGE
 
 
-class SmoothingStrategy(ABC, metaclass=AutoRegisterMeta):
+class SmoothingStrategy(RegistryKeySkipIfNoKeyMixin13, ABC, metaclass=AutoRegisterMeta):
     """Nominal dispatch for CellProfiler smoothing algorithms."""
 
-    __registry_key__ = "strategy_label"
-    __skip_if_no_key__ = True
-    strategy_label: ClassVar[str | None] = None
     strategy_key: ClassVar[SmoothingStrategyKey | None] = None
 
     @classmethod
@@ -261,6 +259,10 @@ class SmoothingStrategy(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         """Return smoothed pixels for this strategy."""
+
+    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+        """Answer supports_stack_batch branch on openhcs.processing.backends.cellprofiler.image_processing.smoothing.SmoothingStrategy."""
+        return request.execute_each()
 
 
 class SmoothingStrategyLeaf(SmoothingStrategy):
@@ -459,6 +461,14 @@ class NumpyGaussianSmoothingStrategy(SmoothingStrategyLeaf):
             ),
         ).apply()
 
+    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+        masks = tuple((slice_2d.mask for slice_2d in slices_2d))
+        mask_stack = None
+        if any((mask is not None for mask in masks)):
+            mask_stack = np.stack([np.ones(pixel_stack.shape[1:], dtype=bool) if mask is None else np.asarray(mask, dtype=bool) for mask in masks], axis=0)
+        output_stack = self.smooth_stack(pixel_stack, mask_stack, float(selection_request.sigma)).astype(np.float32, copy=False)
+        return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
+
 
 class OpenCVGaussianSmoothingStrategy(SmoothingStrategyLeaf):
     backend_provider = OpencvBackendProvider
@@ -479,6 +489,14 @@ class OpenCVGaussianSmoothingStrategy(SmoothingStrategyLeaf):
         return OpenCVMaskedGaussianFilterRequest.apply_stack(
             pixel_stack, mask_stack, sigma
         )
+
+    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+        masks = tuple((slice_2d.mask for slice_2d in slices_2d))
+        mask_stack = None
+        if any((mask is not None for mask in masks)):
+            mask_stack = np.stack([np.ones(pixel_stack.shape[1:], dtype=bool) if mask is None else np.asarray(mask, dtype=bool) for mask in masks], axis=0)
+        output_stack = self.smooth_stack(pixel_stack, mask_stack, float(selection_request.sigma)).astype(np.float32, copy=False)
+        return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
 
 
 class MedianSmoothingStrategy(SmoothingStrategyLeaf):
@@ -917,10 +935,24 @@ def reducenoise(
     return image.with_pixels(denoised.astype(np.float32))
 
 
+@dataclass(frozen=True)
+class _SmoothBatchKwargsRecord:
+    smoothing_method: object
+    smoothing_backend_provider: object
+    auto_object_size: object = True
+    object_size: object = 16.0
+
+
 def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
     slices_2d = request.slices_2d
     kwargs = request.kwargs
-    smoothing_method = kwargs.get("smoothing_method", SmoothingMethod.GAUSSIAN_FILTER)
+    _decoded_kwargs = _SmoothBatchKwargsRecord(
+        smoothing_method=kwargs.get('smoothing_method', SmoothingMethod.GAUSSIAN_FILTER),
+        smoothing_backend_provider=kwargs.get('smoothing_backend_provider', DEFAULT_CELLPROFILER_BACKEND_SELECTION),
+        auto_object_size=kwargs.get('auto_object_size', True),
+        object_size=kwargs.get('object_size', 16.0),
+    )
+    smoothing_method = _decoded_kwargs.smoothing_method
     pixel_stack = np.ascontiguousarray(
         np.stack(
             [
@@ -932,45 +964,19 @@ def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
     )
     selection_request = SmoothingBackendSelectionRequest(
         method=smoothing_method,
-        auto_object_size=bool(kwargs.get("auto_object_size", True)),
-        object_size=float(kwargs.get("object_size", 16.0)),
+        auto_object_size=bool(_decoded_kwargs.auto_object_size),
+        object_size=float(_decoded_kwargs.object_size),
         image_shape=tuple((int(axis) for axis in pixel_stack.shape[1:])),
     )
     backend_provider = SmoothingBackendProviderPolicy.resolve(
         smoothing_method,
-        kwargs.get(
-            "smoothing_backend_provider", DEFAULT_CELLPROFILER_BACKEND_SELECTION
-        ),
+        _decoded_kwargs.smoothing_backend_provider,
         selection_request,
     )
     strategy = SmoothingStrategy.for_key(
         SmoothingStrategyKey(backend_provider, smoothing_method)
     )
-    if not strategy.supports_stack_batch:
-        return request.execute_each()
-    masks = tuple((slice_2d.mask for slice_2d in slices_2d))
-    mask_stack = None
-    if any((mask is not None for mask in masks)):
-        mask_stack = np.stack(
-            [
-                (
-                    np.ones(pixel_stack.shape[1:], dtype=bool)
-                    if mask is None
-                    else np.asarray(mask, dtype=bool)
-                )
-                for mask in masks
-            ],
-            axis=0,
-        )
-    output_stack = strategy.smooth_stack(
-        pixel_stack, mask_stack, float(selection_request.sigma)
-    ).astype(np.float32, copy=False)
-    return [
-        slice_2d.metadata
-        .without_unit_interval_intensity_scale()
-        .payload_with(output_stack[slice_index], masks[slice_index])
-        for slice_index, slice_2d in enumerate(slices_2d)
-    ]
+    return strategy.answer_supports_stack_batch(request, slices_2d, pixel_stack, selection_request)
 
 
 @processing_prepare(smooth)

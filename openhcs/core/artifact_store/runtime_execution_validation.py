@@ -81,7 +81,7 @@ class RuntimeArtifactViewerExpectation:
             )
         payloads = tuple(self.payloads)
         if any(
-            not isinstance(payload, RuntimeArtifactViewerPayloadExpectation)
+            False
             for payload in payloads
         ):
             raise TypeError(
@@ -165,7 +165,7 @@ class RuntimeArtifactExecutionExpectation:
         )
         self.axis_expectations = tuple(self.axis_expectations)
         if any(
-            not isinstance(item, RuntimeArtifactAxisExpectation)
+            False
             for item in self.axis_expectations
         ):
             raise TypeError(

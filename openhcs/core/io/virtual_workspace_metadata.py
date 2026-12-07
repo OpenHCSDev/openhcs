@@ -433,6 +433,13 @@ class VirtualWorkspaceMapping:
 
 
 @dataclass(frozen=True)
+class _VirtualWorkspaceSourceProjectionEntriesOptionalExecutionScopeValueRecord:
+    fixed_component_values: object = ()
+    component: object = None
+    value: object = None
+
+
+@dataclass(frozen=True)
 class VirtualWorkspaceSourceProjectionEntries:
     """Validated nominal source projections keyed by canonical virtual path."""
 
@@ -721,7 +728,12 @@ class VirtualWorkspaceSourceProjectionEntries:
                 "virtual_workspace source_projection execution_scope must be a "
                 "mapping."
             )
-        fixed_value = value.get("fixed_component_values", ())
+        _decoded_value = _VirtualWorkspaceSourceProjectionEntriesOptionalExecutionScopeValueRecord(
+            fixed_component_values=value.get('fixed_component_values', ()),
+            component=value.get('component'),
+            value=value.get('value'),
+        )
+        fixed_value = _decoded_value.fixed_component_values
         if not isinstance(fixed_value, Sequence) or isinstance(
             fixed_value, (str, bytes)
         ):
@@ -743,8 +755,8 @@ class VirtualWorkspaceSourceProjectionEntries:
             fixed_components.append(
                 (AxisFamily.active().named(str(item[0])), str(item[1]))
             )
-        component = value.get("component")
-        scope_value = value.get("value")
+        component = _decoded_value.component
+        scope_value = _decoded_value.value
         return RuntimeExecutionAxisScope.from_raw(
             cls._required_text(value, "axis_id"),
             component=(

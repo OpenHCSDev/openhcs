@@ -37,7 +37,7 @@ class AliasProperty(Generic[ValueT]):
         self,
         instance: object | None,
         owner: type[object] | None = None,
-    ) -> ValueT | "AliasProperty[ValueT]":
+    ) -> ValueT | AliasProperty[ValueT]:
         del owner
         if instance is None:
             return self

@@ -8,6 +8,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Self, get_args, get_origin, get_type_hints
 
+import openhcs.serialization.pycodify_formatters
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.steps.function_step import FunctionStep
@@ -191,7 +192,6 @@ class PlateManagerCodeDocumentAuthority:
         *,
         clean_mode: bool = True,
     ) -> str:
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
         from pycodify import Assignment, BlankLine, CodeBlock, generate_python_source
 
         normalized = cls.from_values(

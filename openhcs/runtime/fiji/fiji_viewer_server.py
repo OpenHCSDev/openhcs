@@ -659,26 +659,7 @@ class FijiBatchDispatcher:
         )
         coordinates = coordinate_resolution.coordinates
 
-        if coordinate_resolution.has_stored_dimensions:
-            stored = coordinate_resolution.stored
-            if coordinate_resolution.expanded_dimensions():
-                logger.info(
-                    f"🔬 FIJI SERVER: Expanded dimensions for window '{request.window_key}': "
-                    f"{len(stored.c)}→{len(coordinates.c.values)}C, "
-                    f"{len(stored.z)}→{len(coordinates.z.values)}Z, "
-                    f"{len(stored.t)}→{len(coordinates.t.values)}T"
-                )
-            else:
-                logger.info(
-                    f"🔬 FIJI SERVER: Reusing stored dimension values for window '{request.window_key}'"
-                )
-        else:
-            logger.info(
-                f"🔬 FIJI SERVER: First batch for window '{request.window_key}': "
-                f"{len(coordinates.c.values)}C x "
-                f"{len(coordinates.z.values)}Z x "
-                f"{len(coordinates.t.values)}T"
-            )
+        coordinate_resolution.when_has_stored_dimensions(request, coordinates, logger)
 
         self.server.windows.store_fixed_labels(request.window_key, request.fixed_labels)
         self.server.windows.store_dimensions(request.window_key, coordinates)
@@ -1745,21 +1726,8 @@ class FijiImagePayloadHandler(FijiPayloadHandler):
             image_payload = item.image_payload()
             if image_payload is not None:
                 image_data_list.append(image_payload)
-            elif item.shared_memory is not None:
-                loaded = request.server.load_images_from_shared_memory(
-                    [item.payload],
-                    error_callback=request.server.send_ack,
-                )
-                image_data_list.extend(
-                    payload
-                    for loaded_item in loaded
-                    if (
-                        payload := FijiWireItem.from_payload(
-                            loaded_item
-                        ).image_payload()
-                    )
-                    is not None
-                )
+            else:
+                item.for_item_handle(image_data_list, request)
 
         if not image_data_list:
             return

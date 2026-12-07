@@ -38,7 +38,7 @@ class EnhanceEdgesModule(ValidatedHighConfidenceModule, CellProfilerModule):
     )
 
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from openhcs.core.callable.processing_preparation import PersistentNumbaKernelPreparation
 from dataclasses import dataclass, replace
 from enum import Enum
@@ -168,24 +168,31 @@ class EdgeEnhancementRequest:
     @property
     def strategy_key(self) -> EdgeEnhancementStrategyKey:
         return EdgeEnhancementStrategyKey(
-            self.backend_provider, self.method, self.direction
+            backend_provider=self.backend_provider, method=self.method, direction=self.direction
         )
 
     @property
     def fallback_strategy_key(self) -> EdgeEnhancementStrategyKey:
         return EdgeEnhancementStrategyKey(
-            self.backend_provider, self.method, EdgeDirection.ALL
+            backend_provider=self.backend_provider, method=self.method, direction=EdgeDirection.ALL
         )
 
 
-class EdgeEnhancementStrategy(
-    PersistentNumbaKernelPreparation, ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal dispatch point for one backend/method/direction edge algorithm."""
+class RegistryKeySkipIfNoKeyMixin13:
+    """Shared __registry_key__, __skip_if_no_key__, strategy_label declarations."""
 
     __registry_key__ = "strategy_label"
     __skip_if_no_key__ = True
     strategy_label: ClassVar[str | None] = None
+
+
+class EdgeEnhancementStrategy(
+    RegistryKeySkipIfNoKeyMixin13,
+    PersistentNumbaKernelPreparation,
+    metaclass=AutoRegisterMeta,
+):
+    """Nominal dispatch point for one backend/method/direction edge algorithm."""
+
     strategy_key: ClassVar[EdgeEnhancementStrategyKey | None] = None
 
     @classmethod
@@ -225,7 +232,7 @@ class EdgeEnhancementStrategyLeaf(EdgeEnhancementStrategy):
         if cls.backend_provider is None or cls.method is None or cls.direction is None:
             return
         cls.strategy_key = EdgeEnhancementStrategyKey(
-            cls.backend_provider, cls.method, cls.direction
+            backend_provider=cls.backend_provider, method=cls.method, direction=cls.direction
         )
         cls.strategy_label = cls.strategy_key.label
 

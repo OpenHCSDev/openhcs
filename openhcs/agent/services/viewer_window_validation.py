@@ -22,10 +22,12 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowValidationRequest,
     ViewerWindowValidationSummaryResult,
 )
-from openhcs.runtime.viewer.viewer_component_system import (
+from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
-    ComponentValues,
     ViewerComponentValueParser,
+)
+from openhcs.runtime.viewer.viewer_component_system import (
+    ComponentValues,
     ViewerLayerAxisProjection,
 )
 from openhcs.runtime.viewer.viewer_protocol import ViewerPayloadSummary
@@ -358,8 +360,7 @@ class ViewerWindowValidationAuthority:
             layer_summaries=layer_summaries,
         )
         layer_count_matches = (
-            request.expected_layer_count is None
-            or state.layer_count == request.expected_layer_count
+            request.for_request_validation_summary(state)
         )
         return ViewerWindowValidationSummaryResult(
             schema_version=SCHEMA_VERSION,
@@ -559,17 +560,38 @@ class ViewerExpectedLayerCountEvidence:
         cls,
         context: ViewerWindowValidationWarningContext,
     ) -> ViewerExpectedLayerCountEvidence:
-        return cls(
+        return cls.classified(
             expected_layer_count=context.validation_policy.expected_layer_count,
             observed_layer_count=context.observed_layer_count,
         )
 
     @property
     def matches(self) -> bool:
+        return False
+
+    @classmethod
+    def classified(cls, expected_layer_count: int | None, observed_layer_count: int) -> ViewerExpectedLayerCountEvidence:
         return (
-            self.expected_layer_count is None
-            or self.expected_layer_count == self.observed_layer_count
+            MatchesViewerExpectedLayerCountEvidence(expected_layer_count=expected_layer_count, observed_layer_count=observed_layer_count)
+            if expected_layer_count is None or expected_layer_count == observed_layer_count
+            else cls(expected_layer_count=expected_layer_count, observed_layer_count=observed_layer_count)
         )
+
+    def when_matches(self, owner: ViewerLayerCountMismatchWarningRule) -> AgentWarning | None:
+        """Handle matches branch on ViewerExpectedLayerCountEvidence."""
+        return AgentWarning(code=owner.warning_code, message=f'Viewer layer count did not match the expected layer count: expected {self.expected_layer_count}, observed {self.observed_layer_count}.')
+
+
+@dataclass(frozen=True, slots=True)
+class MatchesViewerExpectedLayerCountEvidence(ViewerExpectedLayerCountEvidence):
+    """ViewerExpectedLayerCountEvidence subtype where matches holds."""
+
+    @property
+    def matches(self) -> bool:
+        return True
+
+    def when_matches(self, owner: ViewerLayerCountMismatchWarningRule) -> AgentWarning | None:
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -606,7 +628,7 @@ class ViewerValidationWarningRuleBase(ABC, Generic[ValidationWarningContextT]):
 
     @classmethod
     def warnings(
-        cls: type["ViewerValidationWarningRuleBase[ValidationWarningContextT]"],
+        cls: type[ViewerValidationWarningRuleBase[ValidationWarningContextT]],
         context: ValidationWarningContextT,
     ) -> tuple[AgentWarning, ...]:
         warnings: list[AgentWarning] = []
@@ -660,16 +682,7 @@ class ViewerLayerCountMismatchWarningRule(ViewerWindowValidationWarningRule):
         context: ViewerWindowValidationWarningContext,
     ) -> AgentWarning | None:
         evidence = ViewerExpectedLayerCountEvidence.from_context(context)
-        if evidence.matches:
-            return None
-        return AgentWarning(
-            code=self.warning_code,
-            message=(
-                "Viewer layer count did not match the expected layer count: "
-                f"expected {evidence.expected_layer_count}, "
-                f"observed {evidence.observed_layer_count}."
-            ),
-        )
+        return evidence.when_matches(self)
 
 
 class ViewerActiveDimensionLabelRouteMissingWarningRule(

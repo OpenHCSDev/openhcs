@@ -14,10 +14,6 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import fields, is_dataclass
 
 
-class UnstatedTypeError(TypeError):
-    """A config field or a function parameter is annotated ``Any``."""
-
-
 def says_any(annotation: object, namespace: Mapping[str, object]) -> bool:
     """Whether ``Any`` appears in an annotation, at any depth, evaluated or quoted."""
     if isinstance(annotation, str):
@@ -79,7 +75,7 @@ def require_stated_field_types(config_type: type) -> None:
                 unstated.append(f"{owner.__qualname__}.{declared.name}")
             pending.extend(_dataclasses_in(hints[declared.name]))
     if unstated:
-        raise UnstatedTypeError(
+        raise TypeError(
             f"{config_type.__qualname__} declares {', '.join(sorted(unstated))} as Any. "
             "State each field's type: its form control and its description are built from it."
         )
@@ -94,7 +90,7 @@ def require_stated_parameter_types(function: Callable[..., object]) -> None:
         if says_any(parameter.annotation, namespace)
     ]
     if unstated:
-        raise UnstatedTypeError(
+        raise TypeError(
             f"Function {function.__name__!r} declares {', '.join(map(repr, unstated))} as Any. "
             "State each parameter's type (for example float, int, bool, str, an Enum, "
             "a Literal of the allowed values, or the array type of the function's memory "

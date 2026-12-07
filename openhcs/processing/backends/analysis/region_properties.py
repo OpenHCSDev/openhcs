@@ -135,15 +135,24 @@ class LabelRegionPropertiesBackendStrategy(
     ) -> DenseLabelRegionProperties:
         """Measure reusable 2-D dense-label region properties."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
-class NumbaNumpyLabelRegionPropertiesBackendStrategy(
-    LabelRegionPropertiesBackendStrategy
-):
-    """Numba-accelerated NumPy dense-label region properties."""
+
+class MemoryTypeBackendProviderMixin:
+    """Shared memory_type, backend_provider, is_default_backend declarations."""
 
     memory_type = MemoryType.NUMPY
     backend_provider = NumbaBackendProvider
     is_default_backend = True
+
+
+class NumbaNumpyLabelRegionPropertiesBackendStrategy(
+    MemoryTypeBackendProviderMixin,
+    LabelRegionPropertiesBackendStrategy,
+):
+    """Numba-accelerated NumPy dense-label region properties."""
 
     def prepare_backend(self) -> None:
         labels = np.array([[0, 1, 1], [0, 1, 0], [2, 2, 0]], dtype=np.int32)

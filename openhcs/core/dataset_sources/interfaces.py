@@ -106,13 +106,6 @@ class MetadataComponentValueSet:
         """Return component metadata in the order declared by OpenHCS axes."""
         return self._component_values.declared_values()
 
-    def values_for(
-        self,
-        component: type[Axis],
-    ) -> MetadataComponentValues | None:
-        """Return metadata values for one OpenHCS component declaration."""
-        return self._component_values.value_for(component)
-
 
 @dataclass(frozen=True)
 class AnalysisResultDirectory:
@@ -167,7 +160,7 @@ class MetadataArtifactProvider(ABC, metaclass=AutoRegisterMeta):
         return artifact_name
 
     @classmethod
-    def registered_provider_types(cls) -> tuple[type["MetadataArtifactProvider"], ...]:
+    def registered_provider_types(cls) -> tuple[type[MetadataArtifactProvider], ...]:
         return tuple(cls.__registry__.values())
 
     @classmethod
@@ -175,7 +168,7 @@ class MetadataArtifactProvider(ABC, metaclass=AutoRegisterMeta):
         cls,
         artifact_name: str,
         handler: MetadataHandler,
-    ) -> type["MetadataArtifactProvider"] | None:
+    ) -> type[MetadataArtifactProvider] | None:
         for provider_type in cls.registered_provider_types():
             if (
                 provider_type.require_artifact_name() == artifact_name
@@ -618,9 +611,7 @@ class MetadataHandler(ViewerMetadataHandlerABC, ABC):
     ) -> Optional[Dict[str, Optional[str]]]:
         """Project display values at the viewer's string-keyed boundary."""
 
-        values = self.component_value_set(dataset_root).values_for(
-            AxisFamily.active().named(component_name)
-        )
+        values = self.component_value_set(dataset_root)._component_values.value_for(AxisFamily.active().named(component_name))
         return None if values is None else dict(values)
 
     @abstractmethod

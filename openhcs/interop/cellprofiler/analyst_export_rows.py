@@ -54,7 +54,6 @@ from openhcs.interop.cellprofiler.database_column_dialect import (
 )
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
-from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
 
 def _source_image_projection_values(
@@ -172,9 +171,7 @@ class CPATableRowProjection:
             )
         owner = table.measurement_feature_owner
         project_database_field = (
-            owner.database_measurement_field_projection()
-            if owner is not None and issubclass(owner, CellProfilerModule)
-            else None
+            owner.handle_measurement_projections() if owner is not None else None
         )
         for subject, source_rows in chain((first_subject_rows,), subject_rows):
             rows = self._project_runtime_rows(
@@ -255,10 +252,10 @@ class CPATableRowProjection:
 
         layout = measurement_table_row_layout_from_fields(table.rows.fields)
         structural_fields = (
-            (self.image_id_field(), self.object_id_field(subject))
+            (self.dialect.image_id_field(), self.object_id_field(subject))
             if subject.scope is MeasurementScope.OBJECT
             else (
-                (self.image_id_field(),)
+                (self.dialect.image_id_field(),)
                 if subject.scope is MeasurementScope.SAMPLE
                 else ()
             )
@@ -345,7 +342,7 @@ class CPATableRowProjection:
         if row_identity.selected_sample_identity_fields(
             frozenset((normalized_field_name,))
         ):
-            return self.image_id_field()
+            return self.dialect.image_id_field()
         if subject.scope is MeasurementScope.OBJECT and (
             field_name == table.subject.object_id_field
             or row_identity.selected_object_identity_field(
@@ -442,9 +439,6 @@ class CPATableRowProjection:
         )
         return MeasurementSparseColumnarRows(MappingProxyType(columns), fields=declared)
 
-    def image_id_field(self) -> FieldSpec:
-        return self.dialect.image_id_field()
-
     def object_id_field(self, subject: MeasurementSubject) -> FieldSpec:
         return self.dialect.object_id_field(subject)
 
@@ -513,7 +507,7 @@ class CPATableRowProjection:
                 slice_index=plane_index,
                 owner=source_image_name,
             )
-            image_id = self.image_id_field()
+            image_id = self.dialect.image_id_field()
             target = image_rows_by_number.setdefault(
                 image_number,
                 {image_id.name: image_number},
@@ -734,7 +728,7 @@ class CPATableRowProjection:
         pixels = np.asarray(payload.data)
         planes = self._thumbnail_planes(pixels, len(image_numbers))
         thumbnail_field = self.dialect.thumbnail_field(image_name)
-        image_id_field = self.image_id_field()
+        image_id_field = self.dialect.image_id_field()
         for image_number, plane in zip(image_numbers, planes, strict=True):
             target = image_rows_by_number.setdefault(
                 image_number,

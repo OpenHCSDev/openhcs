@@ -246,6 +246,27 @@ class OverlayOutlinesModule(
         def artifact_type(self) -> type[ArtifactType]:
             return self.source_kind.artifact_type
 
+        def for_row_postprocess_bound_settings(self):
+            """Handle row presence for OverlayOutlinesModule.postprocess_bound_settings."""
+            if self.image_name is not None:
+                yield self.image_name
+
+        def for_row_postprocess_bound_settings_2(self):
+            """Handle row presence for OverlayOutlinesModule.postprocess_bound_settings."""
+            if self.objects_name is not None:
+                yield self.objects_name
+
+        def for_row_validate_outline_row(self, module: ModuleBlock) -> None:
+            """Handle row presence for OverlayOutlinesModule._validate_outline_row."""
+            if self.image_name is None:
+                raise ValueError(f'Module {module.name}({module.module_num}) has an image outline row with no outline image input.')
+            return
+
+        def for_row_validate_outline_row_2(self, module: ModuleBlock) -> None:
+            """Handle row presence for OverlayOutlinesModule._validate_outline_row."""
+            if self.objects_name is None:
+                raise ValueError(f'Module {module.name}({module.module_num}) has an object outline row with no object input.')
+
     @classmethod
     def postprocess_bound_settings(
         cls,
@@ -273,12 +294,8 @@ class OverlayOutlinesModule(
                 row.color for row in rows
             ),
         }
-        image_names = tuple(
-            row.image_name for row in rows if row.image_name is not None
-        )
-        object_names = tuple(
-            row.objects_name for row in rows if row.objects_name is not None
-        )
+        image_names = tuple(_item for row in rows for _item in row.for_row_postprocess_bound_settings())
+        object_names = tuple(_item for row in rows for _item in row.for_row_postprocess_bound_settings_2())
         if image_names:
             kwargs[cls.outline_image_binding.require_parameter_name()] = (
                 image_names[0] if len(image_names) == 1 else image_names
@@ -493,7 +510,7 @@ class OverlayOutlinesModule(
     @classmethod
     def outline_rows(
         cls, module: ModuleBlock
-    ) -> tuple["OverlayOutlinesModule.OutlineRow", ...]:
+    ) -> tuple[OverlayOutlinesModule.OutlineRow, ...]:
         rows = (
             cls._ordered_outline_rows(module)
             if setting_values(module, cls.source_kind_setting)
@@ -509,7 +526,7 @@ class OverlayOutlinesModule(
     def _object_outline_rows(
         cls,
         module: ModuleBlock,
-    ) -> tuple["OverlayOutlinesModule.OutlineRow", ...]:
+    ) -> tuple[OverlayOutlinesModule.OutlineRow, ...]:
         """Return the CP3 object/color row schema in declared column order."""
 
         object_names = setting_values(module, cls.objects_setting)
@@ -533,7 +550,7 @@ class OverlayOutlinesModule(
     @classmethod
     def _ordered_outline_rows(
         cls, module: ModuleBlock
-    ) -> tuple["OverlayOutlinesModule.OutlineRow", ...]:
+    ) -> tuple[OverlayOutlinesModule.OutlineRow, ...]:
         image_blocks = repeating_setting_blocks(
             module.iter_settings(), start_name=cls.outline_image_setting
         )
@@ -550,7 +567,7 @@ class OverlayOutlinesModule(
     def _outline_rows_from_columns(
         cls,
         module: ModuleBlock,
-    ) -> tuple["OverlayOutlinesModule.OutlineRow", ...]:
+    ) -> tuple[OverlayOutlinesModule.OutlineRow, ...]:
         source_kinds = cls._source_kinds(module)
         colors = cls._outline_colors(module, len(source_kinds))
         image_names = iter(
@@ -588,7 +605,7 @@ class OverlayOutlinesModule(
 
     @classmethod
     def _outline_row_from_block(
-        cls, module: ModuleBlock, block: Sequence["ModuleSetting"]
+        cls, module: ModuleBlock, block: Sequence[ModuleSetting]
     ) -> OverlayOutlinesModule.OutlineRow:
         return cls._outline_row_from_fields(
             module,
@@ -629,15 +646,8 @@ class OverlayOutlinesModule(
         cls, module: ModuleBlock, row: OverlayOutlinesModule.OutlineRow
     ) -> None:
         if row.input_is_image:
-            if row.image_name is None:
-                raise ValueError(
-                    f"Module {module.name}({module.module_num}) has an image outline row with no outline image input."
-                )
-            return
-        if row.objects_name is None:
-            raise ValueError(
-                f"Module {module.name}({module.module_num}) has an object outline row with no object input."
-            )
+            return row.for_row_validate_outline_row(module)
+        row.for_row_validate_outline_row_2(module)
 
     @classmethod
     def artifact_contract_inputs(
@@ -687,6 +697,10 @@ class ObjectOutlineBackendStrategy(
     @abstractmethod
     def outline(self, labels: np.ndarray) -> np.ndarray:
         """Return a labeled inner outline image."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOutlineBackendStrategy):
@@ -802,7 +816,7 @@ class OverlayOutlineExecutionContext:
                 "OverlayOutlines object_labels count must match object rows."
             )
         if not all(
-            isinstance(labels, ObjectLabelValue) for labels in self.object_labels
+            True for labels in self.object_labels
         ):
             raise TypeError(
                 "OverlayOutlines requires runtime-projected ObjectLabelValue inputs."

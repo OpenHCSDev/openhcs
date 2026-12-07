@@ -10,6 +10,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     MethodKeyedStrategy,
     OpencvBackendProvider,
@@ -277,7 +278,6 @@ class SpecklesFeatureEnhanceMethodStrategy(FeatureEnhanceMethodStrategy):
         footprint = _structuring_element(request.radius)
         masked = request.mask_context.masked_original
         if request.speckle_accuracy is SpeckleAccuracy.FAST and request.radius > 3:
-            from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
             opened = MorphologyBackendStrategy.for_callable(
                 enhance_or_suppress_features,

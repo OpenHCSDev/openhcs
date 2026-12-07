@@ -52,14 +52,11 @@ def dataset_pipeline_request(
             None if workspace.pipeline_path is None else str(workspace.pipeline_path)
         )
     else:
-        if orchestrator.dataset_root is None:
-            raise RuntimeError(
-                f"PipelineOrchestrator for {scope_id!r} has no execution root."
-            )
+        orchestrator.for_orchestrator_dataset_pipeline_request(scope_id)
         execution_root = str(orchestrator.dataset_root)
         pipeline_path = None
-    if pipeline_path is None and orchestrator.selected_pipeline_path is not None:
-        pipeline_path = str(orchestrator.selected_pipeline_path)
+    if pipeline_path is None:
+        pipeline_path = orchestrator.for_orchestrator_dataset_pipeline_request_2(pipeline_path)
 
     steps = FunctionStepTransportAuthority.normalize_pipeline(
         PipelineObjectStateBinding.steps_for_plate(scope_id)

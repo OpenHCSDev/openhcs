@@ -22,12 +22,12 @@ from typing import TypeAlias
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin3
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProvider,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
-    LegacyFastBackendProvider,
     NativeBackendProvider,
     NativeNumpyBackend,
 )
@@ -335,7 +335,7 @@ class ShapeObjectZernikeDescriptorDeclaration(ObjectZernikeDescriptorDeclaration
         policy: RuntimeEquivalencePolicy,
     ) -> bool:
         del descriptor, key
-        return ShapeDescriptorSparseNumericTolerance.equivalent(left, right, policy)
+        return ShapeDescriptorSparseNumericTolerance.equivalent(left, right, policy, descriptor=descriptor)
 
     @classmethod
     def _descriptor_snapshots_stable(
@@ -805,13 +805,16 @@ class ShapeZernikeBackendStrategy(
     ) -> IntensityZernikeMoments:
         """Return intensity-weighted Zernike magnitudes and phases."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
-class LegacyFastNumpyShapeZernikeBackendStrategy(ShapeZernikeBackendStrategy):
+
+class LegacyFastNumpyShapeZernikeBackendStrategy(
+    MemoryTypeBackendProviderMixin3,
+    ShapeZernikeBackendStrategy,
+):
     """Default shape-Zernike backend using shared label geometry."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = LegacyFastBackendProvider
-    is_default_backend = False
 
     @staticmethod
     def zernike_label_geometry(

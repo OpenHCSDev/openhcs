@@ -19,6 +19,7 @@ from typing import ClassVar, TypeAlias, TypeVar
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import JsonValue, to_jsonable
 
+from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
     get_agent_capability,
@@ -26,6 +27,8 @@ from openhcs.agent.capabilities import (
 from openhcs.agent.capability_transport import CapabilityWorkflowGroup
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from formbridge.contracts import AgentError, AgentWarning
+from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
+from openhcs.mcp.dev_client_renderers import ensure_dev_client_renderers_registered
 
 DEFAULT_CODE_DOCUMENT_MAX_CHARS = 2_000
 PresentationValue = TypeVar("PresentationValue")
@@ -51,12 +54,21 @@ class WidgetTreeOutputFormat(ABC, metaclass=AutoRegisterMeta):
     def named(name: str) -> type[WidgetTreeOutputFormat]:
         return WidgetTreeOutputFormat.__registry__[name]
 
+    @classmethod
+    def answer_shows_whole_tree(cls, args: argparse.Namespace):
+        """Answer shows_whole_tree branch on openhcs.mcp.dev_client_rendering.WidgetTreeOutputFormat."""
+        return False
+
 
 class JsonWidgetTree(WidgetTreeOutputFormat):
     name = "json"
     is_json = True
     default_max_nodes = 40
     shows_whole_tree = False
+
+    @classmethod
+    def answer_shows_whole_tree(cls, args: argparse.Namespace):
+        return not args.include_non_actionable
 
 
 class OutlineWidgetTree(WidgetTreeOutputFormat):
@@ -151,6 +163,22 @@ class UiActionCatalogRenderOptions(McpDevOutputRenderOptions):
     @classmethod
     def from_cli_args(cls, args: argparse.Namespace) -> UiActionCatalogRenderOptions:
         return cls(widget_id=args.widget_id)
+
+    def for_options_presented_warnings(self, warnings, payload: UiActionCatalog, owner) -> tuple[AgentWarning, ...]:
+        """Handle options presence for UiActionCatalogRenderer.presented_warnings."""
+        if self.widget_id is None:
+            return warnings
+        terms = {self.widget_id.lower()}
+        for action in owner._selected_actions(payload, self):
+            terms.update((action.identity.widget_id.lower(), action.identity.action_id.lower()))
+        terms.discard('')
+        return tuple((warning for warning in warnings if any((term in f"{warning.code} {warning.message} {warning.hint or ''}".lower() for term in terms))))
+
+    def for_options_selected_actions(self, payload: UiActionCatalog) -> tuple[UiActionSummary, ...]:
+        """Handle options presence for UiActionCatalogRenderer._selected_actions."""
+        if self.widget_id is None:
+            return payload.actions
+        return tuple((action for action in payload.actions if action.identity.widget_id == self.widget_id))
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,9 +324,6 @@ class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
     ) -> type[McpDevOutputRenderer] | None:
         if output_contract is None:
             return None
-        from openhcs.mcp.dev_client_renderers import (
-            ensure_dev_client_renderers_registered,
-        )
 
         ensure_dev_client_renderers_registered()
         return next(
@@ -312,7 +337,6 @@ class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
 
     @classmethod
     def render(cls, response, options: McpDevOutputRenderOptions | None = None) -> str:
-        from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
 
         decoded = McpDevToolBatchResponse.for_rendering(response)
         payload = next(

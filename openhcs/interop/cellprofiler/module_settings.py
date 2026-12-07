@@ -127,7 +127,7 @@ class BoundModuleSettings:
 
     def with_consumed_settings(
         self,
-        *settings: str | "SettingNameFamily",
+        *settings: str | SettingNameFamily,
     ) -> BoundModuleSettings:
         """Remove rows explicitly consumed by an owning compound parser."""
 
@@ -196,8 +196,8 @@ def _coerce_callable_enum_kwarg(value: Any, enum_type: type[Enum]) -> Any:
 
 
 class CellProfilerModuleSettings:
-    setting_bindings: ClassVar[tuple["SettingToKeywordBinding", ...]] = ()
-    ignored_settings: ClassVar[tuple[str | "SettingNameFamily", ...]] = ()
+    setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = ()
+    ignored_settings: ClassVar[tuple[str | SettingNameFamily, ...]] = ()
 
     @classmethod
     def compile_time_parameter_names(
@@ -428,7 +428,7 @@ class CellProfilerModuleSettings:
     @classmethod
     def ignored_settings_for(
         cls, module: ModuleBlock
-    ) -> tuple[str | "SettingNameFamily", ...]:
+    ) -> tuple[str | SettingNameFamily, ...]:
         """Return settings consumed outside direct runtime kwargs."""
         del module
         return cls.ignored_settings
@@ -437,7 +437,7 @@ class CellProfilerModuleSettings:
     def setting_value(
         cls,
         module: ModuleBlock,
-        setting_name: str | "SettingNameFamily",
+        setting_name: str | SettingNameFamily,
         *,
         include_blank: bool = False,
     ) -> str | None:

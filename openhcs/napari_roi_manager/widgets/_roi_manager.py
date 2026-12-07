@@ -114,6 +114,16 @@ class RoiTableColumn(ABC, metaclass=AutoRegisterMeta):
     def cell(cls, layer: Shapes, row: int) -> str:
         return cls.values(layer)[row]
 
+    @classmethod
+    def handle_flags(cls, flags):
+        """Dispatch behavior for flags."""
+        return flags
+
+    @classmethod
+    def handle_set_data(cls, owner: QRoiTableModel, value, index) -> bool:
+        """Dispatch behavior for setData."""
+        return False
+
 
 class RoiNameColumn(RoiTableColumn):
     index = 0
@@ -132,6 +142,20 @@ class RoiNameColumn(RoiTableColumn):
         if cls.header in features.columns:
             return str(features[cls.header].iat[row])
         return f"ROI-{row:>04}"
+
+    @classmethod
+    def handle_flags(cls, flags):
+        flags |= QtCore.Qt.ItemFlag.ItemIsEditable
+        return flags
+
+    @classmethod
+    def handle_set_data(cls, owner: QRoiTableModel, value, index) -> bool:
+        names = RoiNameColumn.values(owner._layer)
+        names[index.row()] = str(value)
+        features = owner._layer.features.copy()
+        features[RoiNameColumn.header] = names
+        owner._layer.features = features
+        return True
 
 
 class RoiShapeTypeColumn(RoiTableColumn):
@@ -206,24 +230,14 @@ class QRoiTableModel(QtCore.QAbstractTableModel):
 
     def flags(self, index):
         flags = super().flags(index)
-        if index.isValid() and RoiTableColumn.at(index.column()) is RoiNameColumn:
-            flags |= QtCore.Qt.ItemFlag.ItemIsEditable
+        if index.isValid():
+            flags = RoiTableColumn.at(index.column()).handle_flags(flags)
         return flags
 
     def setData(self, index, value, role=QtCore.Qt.ItemDataRole.EditRole) -> bool:
-        if (
-            role != QtCore.Qt.ItemDataRole.EditRole
-            or not index.isValid()
-            or self._layer is None
-            or RoiTableColumn.at(index.column()) is not RoiNameColumn
-        ):
+        if role != QtCore.Qt.ItemDataRole.EditRole or not index.isValid() or self._layer is None:
             return False
-        names = RoiNameColumn.values(self._layer)
-        names[index.row()] = str(value)
-        features = self._layer.features.copy()
-        features[RoiNameColumn.header] = names
-        self._layer.features = features
-        return True
+        return RoiTableColumn.at(index.column()).handle_set_data(self, value, index)
 
     def column_values(self, column: type[RoiTableColumn]) -> list[str]:
         """Project one complete column only for explicit bulk callers."""

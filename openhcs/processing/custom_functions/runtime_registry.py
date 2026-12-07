@@ -87,6 +87,16 @@ class CustomFunctionLifetime(ABC):
     def from_persist(persist: bool) -> type[CustomFunctionLifetime]:
         return PersistedLifetime if persist else EphemeralLifetime
 
+    @classmethod
+    def handle_publish(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
+        """Dispatch behavior for publish."""
+        pass
+
+    @classmethod
+    def handle_remove(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
+        """Dispatch behavior for remove."""
+        pass
+
 
 class PersistedLifetime(CustomFunctionLifetime):
     """Declared by a source file in the custom-function store."""
@@ -98,6 +108,14 @@ class PersistedLifetime(CustomFunctionLifetime):
         )
 
         CustomFunctionManager(create_storage=False).require_source(source)
+
+    @classmethod
+    def handle_publish(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
+        owner._source_revision = None
+
+    @classmethod
+    def handle_remove(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
+        owner._source_revision = None
 
 
 class EphemeralLifetime(CustomFunctionLifetime):
@@ -316,8 +334,7 @@ class CustomFunctionRuntimeRegistry:
         with cls._lock:
             metadata = cls._canonical_metadata_for_publication(metadata)
             cls._publish_locked(metadata, lifetime)
-            if lifetime is PersistedLifetime:
-                cls._source_revision = None
+            lifetime.handle_publish(cls)
 
     @classmethod
     def ensure_can_publish(cls, metadata: FunctionMetadata) -> None:
@@ -455,11 +472,8 @@ class CustomFunctionRuntimeRegistry:
             cls._remove_preparation_outcomes_locked(function_name)
             cls._remove_module_exports_locked((function_name,))
             declaration = cls._declarations_by_name.pop(function_name, None)
-            if (
-                declaration is not None
-                and declaration.lifetime is PersistedLifetime
-            ):
-                cls._source_revision = None
+            if declaration is not None:
+                declaration.lifetime.handle_remove(cls)
 
     @classmethod
     def clear(cls) -> None:

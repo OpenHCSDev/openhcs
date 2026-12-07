@@ -49,7 +49,7 @@ class Microscopy(AxisFamily):
         metadata_aliases = ("channel", "channelnumber")
         metadata_fallback = ImageSetOrdinal()
 
-    class ZIndex(Axis, StackAxis, OrdinalValued):
+    class ZIndex(StackAxis, Axis, OrdinalValued):
         name = "z_index"
         label = "Z"
         filename_prefix = "z"
@@ -64,7 +64,7 @@ class Microscopy(AxisFamily):
         filename_padding = 3
         metadata_aliases = ("timepoint", "time", "framenumber", "frame")
 
-    class Well(Axis, PartitionAxis, GridAddressed, LabelValued):
+    class Well(PartitionAxis, Axis, GridAddressed, LabelValued):
         """A plate well, spelled ``<row letter><two-digit column>`` (``A01``)."""
 
         name = "well"
@@ -129,3 +129,7 @@ class Microscopy(AxisFamily):
             if row is None or column is None:
                 return None
             return f"{row.strip().upper()}{int(column):02d}"
+
+        @classmethod
+        def handle_validate_declaration(cls) -> None:
+            super(Axis, cls).handle_validate_declaration()

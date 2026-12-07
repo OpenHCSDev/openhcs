@@ -353,6 +353,12 @@ class ObjectRelationship(
             for row_index in range(len(self.payload.source_ids))
         )
 
+    def handle_distance_rows(self):
+        return self.payload
+
+    def handle_from_value_2(self, owner, label_plane_count: int, relationship_name: str, RuntimeRelationshipPlaneRecord):
+        return owner(records=(RuntimeRelationshipPlaneRecord(self),))
+
 
 def _directed_relationship_payload_fields(
     source_ids: Iterable[int],
@@ -920,7 +926,7 @@ class ObjectInstanceKey:
     @classmethod
     def domain(
         cls, object_ids: Iterable[int], *, slice_index: int | None = None
-    ) -> tuple["ObjectInstanceKey", ...]:
+    ) -> tuple[ObjectInstanceKey, ...]:
         """Return typed object identities for one optional measurement plane."""
         return tuple(
             (cls(object_id, slice_index=slice_index) for object_id in object_ids)

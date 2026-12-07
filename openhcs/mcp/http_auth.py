@@ -13,10 +13,6 @@ from urllib.parse import urlparse
 from metaclass_registry import AutoRegisterMeta
 
 
-class McpHttpConfigurationError(ValueError):
-    """Raised when hosted MCP security configuration is incomplete or unsafe."""
-
-
 class McpHttpAuthenticationMode(ABC, metaclass=AutoRegisterMeta):
     """Authentication contract for one hosted MCP deployment.
 
@@ -61,6 +57,11 @@ class McpHttpAuthenticationMode(ABC, metaclass=AutoRegisterMeta):
             return PublicReadOnlyAccess
         return OAuthIntrospectionAccess
 
+    @classmethod
+    def answer_requires_oauth(cls, oauth):
+        """Answer requires_oauth branch on openhcs.mcp.http_auth.McpHttpAuthenticationMode."""
+        return McpHttpOAuthSettings(issuer_url=_required_environment('OPENHCS_MCP_HTTP_ISSUER_URL'), introspection_url=_required_environment('OPENHCS_MCP_HTTP_INTROSPECTION_URL'), introspection_client_id=_required_environment('OPENHCS_MCP_HTTP_INTROSPECTION_CLIENT_ID'), introspection_client_secret=_required_environment('OPENHCS_MCP_HTTP_INTROSPECTION_CLIENT_SECRET'), tenant_subject=_required_environment('OPENHCS_MCP_HTTP_TENANT_SUBJECT'), required_scopes=tuple(_required_environment('OPENHCS_MCP_HTTP_REQUIRED_SCOPES').split()))
+
 
 class PublicReadOnlyAccess(McpHttpAuthenticationMode):
     """Anyone may call the read-only tools."""
@@ -75,6 +76,10 @@ class PublicReadOnlyAccess(McpHttpAuthenticationMode):
         required_scopes: tuple[str, ...],
     ) -> tuple[dict[str, object], ...]:
         return ({"type": "noauth"},)
+
+    @classmethod
+    def answer_requires_oauth(cls, oauth):
+        return oauth
 
 
 class OAuthIntrospectionAccess(McpHttpAuthenticationMode):
@@ -100,7 +105,7 @@ class OAuthIntrospectionAccess(McpHttpAuthenticationMode):
 def _required_environment(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
-        raise McpHttpConfigurationError(
+        raise ValueError(
             f"Required environment variable is missing: {name}"
         )
     return value
@@ -120,20 +125,20 @@ def _require_secure_url(value: str, *, name: str, allow_loopback_http: bool) -> 
             character.isspace() or not character.isprintable() for character in value
         )
     ):
-        raise McpHttpConfigurationError(
+        raise ValueError(
             f"{name} must be non-empty URL text without whitespace."
         )
     parsed = urlparse(value)
     if parsed.username is not None or parsed.password is not None:
-        raise McpHttpConfigurationError(f"{name} must not embed credentials: {value}")
+        raise ValueError(f"{name} must not embed credentials: {value}")
     if parsed.fragment:
-        raise McpHttpConfigurationError(f"{name} must not contain a fragment: {value}")
+        raise ValueError(f"{name} must not contain a fragment: {value}")
     loopback = parsed.hostname in {"127.0.0.1", "::1", "localhost"}
     if parsed.scheme == "https" and parsed.netloc:
         return value
     if allow_loopback_http and parsed.scheme == "http" and loopback and parsed.netloc:
         return value
-    raise McpHttpConfigurationError(
+    raise ValueError(
         f"{name} must use HTTPS"
         + (" or explicit loopback HTTP" if allow_loopback_http else "")
         + f": {value}"
@@ -157,20 +162,29 @@ class McpHttpOAuthSettings:
             or self.introspection_client_id != self.introspection_client_id.strip()
             or not self.introspection_client_secret
         ):
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "OAuth introspection client credentials must be non-empty."
             )
         if not self.tenant_subject.strip() or self.tenant_subject != (
             self.tenant_subject.strip()
         ):
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "A non-empty, trimmed tenant subject is required."
             )
         if not self.required_scopes or any(
             not scope or any(character.isspace() for character in scope)
             for scope in self.required_scopes
         ):
-            raise McpHttpConfigurationError("At least one OAuth scope is required.")
+            raise ValueError("At least one OAuth scope is required.")
+
+
+@dataclass(frozen=True)
+class _McpHttpResourceServerSettingsFromEnvironmentOsEnvironRecord:
+    OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK: object = None
+    OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL: object = ''
+    OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN: object = ''
+    OPENHCS_MCP_HTTP_BIND_HOST: object = '127.0.0.1'
+    OPENHCS_MCP_HTTP_BIND_PORT: object = '8000'
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,7 +208,7 @@ class McpHttpResourceServerSettings:
             allow_loopback_http=self.allow_insecure_loopback,
         )
         if urlparse(self.public_url).query:
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "public_url must not contain a query component."
             )
         if self.oauth is not None:
@@ -217,7 +231,7 @@ class McpHttpResourceServerSettings:
             or "/" in host
             for host in self.allowed_hosts
         ):
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "Allowed Host values must be non-empty host[:port] strings."
             )
         if self.resource_documentation_url is not None:
@@ -233,12 +247,12 @@ class McpHttpResourceServerSettings:
                 for character in self.openai_domain_challenge_token
             )
         ):
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "OpenAI domain challenge token must be non-empty printable text "
                 "without whitespace."
             )
         if not 1 <= self.bind_port <= 65535:
-            raise McpHttpConfigurationError("bind_port must be between 1 and 65535.")
+            raise ValueError("bind_port must be between 1 and 65535.")
 
     @property
     def authentication_mode(self) -> type[McpHttpAuthenticationMode]:
@@ -265,8 +279,15 @@ class McpHttpResourceServerSettings:
 
     @classmethod
     def from_environment(cls) -> McpHttpResourceServerSettings:
+        _decoded_os_environ = _McpHttpResourceServerSettingsFromEnvironmentOsEnvironRecord(
+            OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK=os.environ.get('OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK'),
+            OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL=os.environ.get('OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL', ''),
+            OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN=os.environ.get('OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN', ''),
+            OPENHCS_MCP_HTTP_BIND_HOST=os.environ.get('OPENHCS_MCP_HTTP_BIND_HOST', '127.0.0.1'),
+            OPENHCS_MCP_HTTP_BIND_PORT=os.environ.get('OPENHCS_MCP_HTTP_BIND_PORT', '8000'),
+        )
         allow_insecure = (
-            os.environ.get("OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK") == "1"
+            _decoded_os_environ.OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK == "1"
         )
         public_url = _required_environment("OPENHCS_MCP_HTTP_PUBLIC_URL")
         public_host = urlparse(public_url).netloc
@@ -279,34 +300,18 @@ class McpHttpResourceServerSettings:
                 _required_environment("OPENHCS_MCP_HTTP_AUTH_MODE")
             )
         except ValueError as exc:
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "OPENHCS_MCP_HTTP_AUTH_MODE must be one of: "
                 + ", ".join(McpHttpAuthenticationMode.__registry__)
             ) from exc
         oauth = None
-        if authentication_mode.requires_oauth:
-            oauth = McpHttpOAuthSettings(
-                issuer_url=_required_environment("OPENHCS_MCP_HTTP_ISSUER_URL"),
-                introspection_url=_required_environment(
-                    "OPENHCS_MCP_HTTP_INTROSPECTION_URL"
-                ),
-                introspection_client_id=_required_environment(
-                    "OPENHCS_MCP_HTTP_INTROSPECTION_CLIENT_ID"
-                ),
-                introspection_client_secret=_required_environment(
-                    "OPENHCS_MCP_HTTP_INTROSPECTION_CLIENT_SECRET"
-                ),
-                tenant_subject=_required_environment("OPENHCS_MCP_HTTP_TENANT_SUBJECT"),
-                required_scopes=tuple(
-                    _required_environment("OPENHCS_MCP_HTTP_REQUIRED_SCOPES").split()
-                ),
-            )
+        oauth = authentication_mode.answer_requires_oauth(oauth)
         read_roots = _required_environment("OPENHCS_AGENT_READ_ROOTS")
         write_roots = _required_environment("OPENHCS_AGENT_WRITE_ROOTS")
         if (
             not read_roots or not write_roots
         ):  # pragma: no cover - required helper guards
-            raise McpHttpConfigurationError("Hosted path roots must be explicit.")
+            raise ValueError("Hosted path roots must be explicit.")
         return cls(
             public_url=public_url,
             allowed_hosts=allowed_hosts,
@@ -315,22 +320,36 @@ class McpHttpResourceServerSettings:
                 "OPENHCS_MCP_HTTP_ALLOWED_ORIGINS"
             ),
             resource_documentation_url=(
-                os.environ.get(
-                    "OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL", ""
-                ).strip()
+                _decoded_os_environ.OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL.strip()
                 or None
             ),
             openai_domain_challenge_token=(
-                os.environ.get(
-                    "OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN",
-                    "",
-                ).strip()
+                _decoded_os_environ.OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN.strip()
                 or None
             ),
-            bind_host=os.environ.get("OPENHCS_MCP_HTTP_BIND_HOST", "127.0.0.1"),
-            bind_port=int(os.environ.get("OPENHCS_MCP_HTTP_BIND_PORT", "8000")),
+            bind_host=_decoded_os_environ.OPENHCS_MCP_HTTP_BIND_HOST,
+            bind_port=int(_decoded_os_environ.OPENHCS_MCP_HTTP_BIND_PORT),
             allow_insecure_loopback=allow_insecure,
         )
+
+    def for_settings_create_http_fastmcp_factory(self, common_kwargs, token_verifier: Any | None) -> None:
+        """Handle settings presence for create_http_fastmcp_factory."""
+        if self.oauth is not None:
+            from mcp.server.auth.settings import AuthSettings
+            common_kwargs.update(token_verifier=token_verifier or IntrospectionTokenVerifier(self), auth=AuthSettings(issuer_url=self.oauth.issuer_url, resource_server_url=self.public_url, service_documentation_url=self.resource_documentation_url, required_scopes=list(self.oauth.required_scopes)))
+
+    def for_settings_observe(self, event) -> None:
+        """Handle settings presence for create_hosted_invocation_observer.observe."""
+        if self.tenant_subject is not None:
+            event['tenant_subject'] = self.tenant_subject
+
+    def for_settings_register_public_http_routes(self, PlainTextResponse, server) -> None:
+        """Handle settings presence for register_public_http_routes."""
+        if self.openai_domain_challenge_token is None:
+            return
+        @server.custom_route('/.well-known/openai-apps-challenge', methods=['GET'], name='openhcs_openai_domain_challenge', include_in_schema=False)
+        async def openai_domain_challenge(_request):
+            return PlainTextResponse(self.openai_domain_challenge_token)
 
 
 class IntrospectionTokenVerifier:
@@ -343,7 +362,7 @@ class IntrospectionTokenVerifier:
         http_client_factory: Callable[..., Any] | None = None,
     ):
         if settings.oauth is None:
-            raise McpHttpConfigurationError(
+            raise ValueError(
                 "Token introspection requires OAuth resource-server settings."
             )
         self.settings = settings

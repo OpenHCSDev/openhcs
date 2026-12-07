@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 import os
 import re
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import ClassVar
+
+from metaclass_registry import AutoRegisterMeta
 
 DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH = Path(
     "docs/source/development/mcp_knowledge_base_manifest.json"
@@ -32,6 +36,33 @@ class KnowledgeBaseManifestField(str, Enum):
     SOURCE_PATH = "source_path"
     TAGS = "tags"
     SECTION_COUNT = "section_count"
+
+
+class ComparisonManifestPathResolverRootPathDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[ComparisonManifestPathResolverRootPathDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, name, value, source_root):
+        raise NotImplementedError
+
+
+class CellprofilerExamplesComparisonManifestPathResolverRootPathDispatchCase(ComparisonManifestPathResolverRootPathDispatchCase):
+    case = 'cellprofiler_examples'
+
+    def apply(_dispatch_strategy, name, value, source_root):
+        raw_path = str(Path.home() / '.cache/openhcs/cellprofiler_examples')
+        return raw_path
+
+
+class BenchmarkDatasetCacheComparisonManifestPathResolverRootPathDispatchCase(ComparisonManifestPathResolverRootPathDispatchCase):
+    case = 'benchmark_dataset_cache'
+
+    def apply(_dispatch_strategy, name, value, source_root):
+        raw_path = str(Path.home() / '.cache/openhcs/benchmark_datasets')
+        return raw_path
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,14 +98,15 @@ class ComparisonManifestPathResolver:
                 raw_path = env_path
             elif isinstance(value.get("path"), str):
                 raw_path = value["path"]
-            elif value.get("default_kind") == "cellprofiler_examples":
-                raw_path = str(Path.home() / ".cache/openhcs/cellprofiler_examples")
-            elif value.get("default_kind") == "benchmark_dataset_cache":
-                raw_path = str(Path.home() / ".cache/openhcs/benchmark_datasets")
-            elif isinstance(value.get("default"), str):
-                raw_path = value["default"]
             else:
-                raise ValueError(f"Comparison manifest root {name!r} has no path.")
+                _dispatch_case_type = ComparisonManifestPathResolverRootPathDispatchCase.__registry__.get(value.get('default_kind'))
+                if _dispatch_case_type is None:
+                    if isinstance(value.get('default'), str):
+                        raw_path = value['default']
+                    else:
+                        raise ValueError(f'Comparison manifest root {name!r} has no path.')
+                else:
+                    raw_path = _dispatch_case_type().apply(name, value, source_root)
         else:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
         path = Path(os.path.expandvars(raw_path)).expanduser()

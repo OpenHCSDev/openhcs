@@ -146,7 +146,7 @@ class PlateStreamingService:
             requested_source_format=request.source_format,
             detected_source_format=context.source_format,
             handler_class=type(context.handler).__name__,
-            parser_class=None if context.parser is None else type(context.parser).__name__,
+            parser_class=context.for_context_stream_files(),
             viewer_config_key=request.viewer_config_key,
             connection=connection,
             requested_paths=request.file_paths,
@@ -277,14 +277,7 @@ class PlateStreamingService:
                     )
                 )
             if roi_paths:
-                roi_producer = ViewerStreamProducer.from_identities(
-                    StreamProducerIdentity.fixed_output(
-                        FixedStreamProducerIdentityKind.MANUAL,
-                        record.key,
-                    )
-                    for record in resolved_records
-                    if record.streamable_roi_path is not None
-                )
+                roi_producer = ViewerStreamProducer.from_identities(StreamProducerIdentity.fixed_output(FixedStreamProducerIdentityKind.MANUAL, record.key) for record in resolved_records if record.for_record_stream_files())
                 roi_streaming_service = StreamingService(
                     filemanager=context.filemanager,
                     microscope_handler=context.handler,
@@ -345,13 +338,9 @@ class PlateStreamingService:
         projections = {}
         for record in records:
             image_path = record.streamable_image_path
-            if image_path is None or record.source_ref is None:
+            if image_path is None:
                 continue
-            builder.record_workspace_source_path(image_path, record.source_ref)
-            if record.metadata:
-                builder.record_source_metadata(image_path, record.metadata)
-            if record.source_projection is not None:
-                projections[image_path] = record.source_projection
+            record.for_record_inventory_source_projection(image_path, builder, projections)
         builder.ingest_source_projections(
             VirtualWorkspaceSourceProjectionEntries(projections)
         )
@@ -392,9 +381,7 @@ class PlateStreamingService:
         )
         projections = {}
         producers = []
-        image_records = tuple(
-            record for record in records if record.streamable_image_path is not None
-        )
+        image_records = tuple(record for record in records if record.for_record_receipt_source_projection())
         if not image_records:
             raise ValueError(
                 "Image source receipt requires at least one resolved image."

@@ -9,6 +9,10 @@ from typing import Any, ClassVar, Literal
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
+from openhcs.core.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+)
 from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.workspace_export import (
@@ -16,6 +20,8 @@ from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspaceRenderer,
 )
 
+
+_MISSING_KEY = object()
 
 class CellProfilerObjectTableMode(str, Enum):
     """ExportToDatabase object-table layout requested by a CP pipeline."""
@@ -35,7 +41,7 @@ class CellProfilerObjectTableMode(str, Enum):
         return self._cellprofiler_literal
 
     @classmethod
-    def from_cellprofiler(cls, value: str) -> "CellProfilerObjectTableMode":
+    def from_cellprofiler(cls, value: str) -> CellProfilerObjectTableMode:
         """Parse a public enum value or CellProfiler UI literal."""
 
         normalized = value.strip().casefold()
@@ -104,6 +110,38 @@ WELL_METADATA_TAG = "Well"
 """CellProfiler's default metadata tag naming an image's well."""
 
 
+@dataclass(frozen=True)
+class _CellProfilerDatabaseExportSettingsFromExportParametersRecord:
+    add_table_prefix: object
+    access_images_via_url: object
+    wants_group_fields: object
+    write_image_thumbnails: object
+    table_prefix: object = _MISSING_KEY
+    image_url_prepend: object = _MISSING_KEY
+    group_fields: object = _MISSING_KEY
+    thumbnail_image_names: object = _MISSING_KEY
+
+    def require_table_prefix(self) -> object:
+        if self.table_prefix is _MISSING_KEY:
+            raise KeyError('table_prefix')
+        return self.table_prefix
+
+    def require_image_url_prepend(self) -> object:
+        if self.image_url_prepend is _MISSING_KEY:
+            raise KeyError('image_url_prepend')
+        return self.image_url_prepend
+
+    def require_group_fields(self) -> object:
+        if self.group_fields is _MISSING_KEY:
+            raise KeyError('group_fields')
+        return self.group_fields
+
+    def require_thumbnail_image_names(self) -> object:
+        if self.thumbnail_image_names is _MISSING_KEY:
+            raise KeyError('thumbnail_image_names')
+        return self.thumbnail_image_names
+
+
 @dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseExportSettings:
     """Subset of CellProfiler ExportToDatabase settings needed for CPA projection."""
@@ -136,27 +174,37 @@ class CellProfilerDatabaseExportSettings:
     @classmethod
     def from_export_parameters(
         cls, parameters: Mapping[str, Any]
-    ) -> "CellProfilerDatabaseExportSettings":
+    ) -> CellProfilerDatabaseExportSettings:
         """Bind the public export controls to the declared settings schema."""
         values = {
             field.name: parameters[field.name]
             for field in fields(cls)
             if field.name in parameters
         }
+        _decoded_parameters = _CellProfilerDatabaseExportSettingsFromExportParametersRecord(
+            add_table_prefix=parameters['add_table_prefix'],
+            access_images_via_url=parameters['access_images_via_url'],
+            wants_group_fields=parameters['wants_group_fields'],
+            write_image_thumbnails=parameters['write_image_thumbnails'],
+            table_prefix=parameters.get('table_prefix', _MISSING_KEY),
+            image_url_prepend=parameters.get('image_url_prepend', _MISSING_KEY),
+            group_fields=parameters.get('group_fields', _MISSING_KEY),
+            thumbnail_image_names=parameters.get('thumbnail_image_names', _MISSING_KEY),
+        )
         values["table_prefix"] = (
-            parameters["table_prefix"] if parameters["add_table_prefix"] else ""
+            _decoded_parameters.require_table_prefix() if _decoded_parameters.add_table_prefix else ""
         )
         values["image_url_prepend"] = (
-            parameters["image_url_prepend"]
-            if parameters["access_images_via_url"]
+            _decoded_parameters.require_image_url_prepend()
+            if _decoded_parameters.access_images_via_url
             else ""
         )
         values["group_fields"] = (
-            parameters["group_fields"] if parameters["wants_group_fields"] else ()
+            _decoded_parameters.require_group_fields() if _decoded_parameters.wants_group_fields else ()
         )
         values["thumbnail_image_names"] = (
-            parameters["thumbnail_image_names"]
-            if parameters["write_image_thumbnails"]
+            _decoded_parameters.require_thumbnail_image_names()
+            if _decoded_parameters.write_image_thumbnails
             else ()
         )
         return cls(**values)
@@ -188,8 +236,6 @@ class CellProfilerDatabaseExportSettings:
             "object_table_mode",
             (
                 self.object_table_mode
-                if isinstance(self.object_table_mode, CellProfilerObjectTableMode)
-                else CellProfilerObjectTableMode(self.object_table_mode)
             ),
         )
         if self.selected_objects is not None:
@@ -279,6 +325,10 @@ class CellProfilerDatabaseExportSettings:
 
         return self.selected_objects is None or object_name in self.selected_objects
 
+    def for_settings_property_fields_for_table(self):
+        """Handle settings presence for CPAPropertiesRenderer._property_fields_for_table."""
+        return MeasurementSubject(MeasurementScope.OBJECT, self.location_object) if self.location_object is not None else None
+
 
 @dataclass(frozen=True, slots=True)
 class CPAImageChannelSpec:
@@ -316,7 +366,7 @@ class CPAImageChannelSpec:
         image_specs: Sequence[ArtifactSpec],
         *,
         source_binding_plan: CompiledSourceBindingPlan,
-    ) -> tuple["CPAImageChannelSpec", ...]:
+    ) -> tuple[CPAImageChannelSpec, ...]:
         """Derive CellProfiler's default CPA channel declarations in source order."""
 
         if not isinstance(source_binding_plan, CompiledSourceBindingPlan):

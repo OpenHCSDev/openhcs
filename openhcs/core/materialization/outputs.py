@@ -361,6 +361,11 @@ class Output:
             variable_components=ComponentSet.of(variable_components).as_tuple(),
         )
 
+    def for_output_project_runtime_artifacts(self) -> None:
+        """Handle output presence for OpenHCSMetadataTarget.project_runtime_artifacts."""
+        if self.metadata is None:
+            raise ValueError(f'Image artifact {self.path!r} has no typed image metadata.')
+
 
 @dataclass(frozen=True)
 class ROIOutput(Output):

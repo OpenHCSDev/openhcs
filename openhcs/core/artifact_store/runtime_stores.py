@@ -156,30 +156,17 @@ class RuntimeArtifactQuery:
     def records_for_input_edge(
         cls,
         edge: InvocationArtifactInputEdgePlan,
-        records: tuple["StoredRuntimeValue", ...],
+        records: tuple[StoredRuntimeValue, ...],
         *,
         axis_id: str,
         backend: str,
-    ) -> tuple["StoredRuntimeValue", ...]:
+    ) -> tuple[StoredRuntimeValue, ...]:
         """Select observed records in the compiled producer-group order.
 
         Unstored sources have no runtime records. Missing records remain empty;
         the consuming invocation owns required-input admission across axes.
         """
-        if edge.storage_plan is None:
-            return ()
-        queries = (
-            cls.from_input_plan(
-                edge.storage_plan,
-                axis_id=axis_id,
-                backend=backend,
-                group_key=group_key,
-            )
-            for group_key in edge.projection.producer_selection_scope.keys
-        )
-        return tuple(
-            record for query in queries for record in records if query.matches(record)
-        )
+        return edge.for_edge_records_for_input_edge(cls, axis_id, backend, records)
 
     @classmethod
     def from_input_plan(
@@ -889,6 +876,10 @@ class RuntimeArtifactAddress:
             location=record.location,
             value_type=type(record.data).__qualname__,
         )
+
+    def for_address_with_runtime_address(self):
+        """Handle address presence for ArtifactPlanViewRow.with_runtime_address."""
+        return '' if self.value_type is None else self.value_type
 
 
 StoreQueryCacheT = TypeVar("StoreQueryCacheT", bound=BoundedCache[Any, Any])

@@ -173,7 +173,7 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
     declares_row_value: ClassVar[bool] = False
 
     @classmethod
-    def declared_value_types(cls) -> tuple[type["MeasurementRowDeclaredValue"], ...]:
+    def declared_value_types(cls) -> tuple[type[MeasurementRowDeclaredValue], ...]:
         """Return registered concrete row-value declarations."""
         return tuple(
             dict.fromkeys(
@@ -190,7 +190,7 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
         row: Mapping[str, object],
         *,
         normalized_fields: Mapping[str, str] | None = None,
-    ) -> Mapping[type["MeasurementRowDeclaredValue"], object | None]:
+    ) -> Mapping[type[MeasurementRowDeclaredValue], object | None]:
         """Return every declared row value keyed by its declaration type."""
         return MappingProxyType(
             {

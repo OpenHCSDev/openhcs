@@ -158,7 +158,7 @@ class SparseIJVLabelRows(ColumnarRows):
 
     @classmethod
     def from_slices(
-        cls, values: Sequence["SparseIJVLabelRows"]
+        cls, values: Sequence[SparseIJVLabelRows]
     ) -> SparseIJVLabelRows:
         arrays = []
         for slice_index, value in enumerate(values):

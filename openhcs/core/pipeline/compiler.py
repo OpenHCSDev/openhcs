@@ -111,7 +111,7 @@ def _compiler_step_scope_id(
 
 def _compiler_pipeline_scope_id(
     dataset_root: str,
-    pipeline_definition: Sequence["AbstractStep"],
+    pipeline_definition: Sequence[AbstractStep],
 ) -> str:
     """Build the compiler declaration scope for one submitted pipeline."""
     return ScopeKey.of(
@@ -559,9 +559,7 @@ class PipelineCompiler:
         persistent_step_indexes: set[int] = set()
         for step_index, step_plan in session.plans.items():
             has_explicit_output = any(
-                output.materialization is not None
-                and output.materialization.participates_in_persistent_materialization()
-                and output.materialization.participates_in_runtime_export_observation()
+                output.for_output_compile_runtime_artifact_materialization_plans()
                 for output in step_plan.artifact_outputs.values()
             )
             if globally_enabled or has_explicit_output:

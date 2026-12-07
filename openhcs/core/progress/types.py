@@ -16,7 +16,6 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect import dataclass_from_mapping, project_dataclass, to_jsonable
 from zmqruntime.messages import TaskProgress
 
-from openhcs.core.progress.exceptions import ProgressError
 
 # =============================================================================
 # Progress vocabulary: channels, phases and statuses are class families
@@ -31,21 +30,48 @@ class ProgressStream(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ProgressStream"]]] = {}
+    __registry__: ClassVar[dict[str, type[ProgressStream]]] = {}
 
     name: ClassVar[str | None] = None
+
+    @classmethod
+    def handle_build_worker_children(cls) -> bool:
+        """Dispatch behavior for _build_worker_children."""
+        return False
+
+    @classmethod
+    def handle_has_compile_event(cls) -> bool:
+        """Dispatch behavior for has_compile_event."""
+        return False
+
+    @classmethod
+    def handle_is_execution(cls) -> bool:
+        """Dispatch behavior for is_execution."""
+        return False
 
 
 class ExecutionProgressStream(ProgressStream):
     """A stream carrying the execution tree (as opposed to setup and compile)."""
 
+    @classmethod
+    def handle_is_execution(cls) -> bool:
+        return True
+
 
 class InitProgressStream(ProgressStream):
     name = "init"
 
+    @classmethod
+    def handle_build_worker_children(cls) -> bool:
+        return True
+
 
 class CompileProgressStream(ProgressStream):
     name = "compile"
+
+    @classmethod
+    def handle_has_compile_event(cls) -> bool:
+        return True
 
 
 class PipelineProgressStream(ExecutionProgressStream):
@@ -79,7 +105,7 @@ class ProgressStatus(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ProgressStatus"]]] = {}
+    __registry__: ClassVar[dict[str, type[ProgressStatus]]] = {}
 
     name: ClassVar[str | None] = None
     is_terminal: ClassVar[bool] = False
@@ -128,7 +154,7 @@ class ProgressPhase(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ProgressPhase"]]] = {}
+    __registry__: ClassVar[dict[str, type[ProgressPhase]]] = {}
 
     name: ClassVar[str | None] = None
     stream: ClassVar[type[ProgressStream]]
@@ -139,7 +165,7 @@ class ProgressPhase(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def is_execution(cls) -> bool:
         """Whether this phase belongs to the execution tree."""
-        return issubclass(cls.stream, ExecutionProgressStream)
+        return cls.stream.handle_is_execution()
 
     @classmethod
     def ends_successfully_with(cls, status: type[ProgressStatus]) -> bool:
@@ -312,6 +338,30 @@ class ProgressEvent(TaskProgress):
         """Whether the event closes its lifecycle, by failure or success."""
         return self.is_failure() or self.is_success_terminal()
 
+    def for_event_from_events(self, known_partition_values: dict[tuple[str, str], tuple[str, ...]], key, worker_assignments: dict[tuple[str, str], dict[str, tuple[str, ...]]], step_name_sequences: dict[tuple[str, str], tuple[str, ...]]) -> None:
+        """Handle event presence for RuntimeExecutionTopology.from_events."""
+        if self.partition_values is not None:
+            known_partition_values[key] = tuple(self.partition_values)
+        if self.worker_assignments is not None:
+            worker_assignments[key] = {worker_slot: tuple(axis_ids) for worker_slot, axis_ids in self.worker_assignments.items()}
+        if self.step_names is not None:
+            step_name_sequences[key] = tuple(self.step_names)
+
+    def for_event_from_events_2(self, assignments) -> None:
+        """Handle event presence for RuntimeExecutionTopology.from_events."""
+        if self.worker_slot is None:
+            return
+        if self.worker_slot not in assignments:
+            raise ValueError(f"Unknown worker slot '{self.worker_slot}' for subject '{self.subject_id}'")
+        expected = sorted(assignments[self.worker_slot])
+        actual = sorted(self.owned_partition_values or ())
+        if actual != expected:
+            raise ValueError(f"Worker claim mismatch for slot '{self.worker_slot}': expected={expected}, got={actual}")
+
+    def for_event_state_idle_from_events(self) -> bool:
+        """Handle event presence for _OpenHCSProjectionAdapter.state_idle_from_events."""
+        return self.worker_assignments is not None or self.phase is QueuedProgressPhase
+
 
 class ProgressContextPayload(ABC, metaclass=AutoRegisterMeta):
     """One typed entry of ``ProgressEvent.context``, stored under its key.
@@ -322,7 +372,7 @@ class ProgressContextPayload(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "context_key"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ProgressContextPayload"]]] = {}
+    __registry__: ClassVar[dict[str, type[ProgressContextPayload]]] = {}
 
     context_key: ClassVar[str | None] = None
     malformed_error: ClassVar[type[ValueError]] = ValueError
@@ -391,7 +441,7 @@ def emit_event(event: ProgressEvent) -> None:
     """Put one event on the installed progress queue."""
 
     if _progress_queue is None:
-        raise ProgressError(
+        raise Exception(
             "Progress emission requires a queue installed with set_progress_queue()."
         )
     _progress_queue.put(event)

@@ -15,6 +15,8 @@ from typing import Any
 import arraybridge as _arraybridge
 from arraybridge import MemoryType
 
+from openhcs.core.payload.runtime_array_values import is_array_payload
+
 
 def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
     """Wrap an arraybridge decorator with optional OpenHCS prepare metadata."""
@@ -112,7 +114,6 @@ def image_payload_boundary(wrapped: Any) -> Any:
     """
 
     from openhcs.core.payload.runtime_image_values import ImagePayload, PlainImagePayload
-    from openhcs.core.payload.runtime_array_values import is_array_payload
 
     raw_signature = inspect.signature(inspect.unwrap(wrapped), eval_str=True)
     parameters = tuple(raw_signature.parameters.values())

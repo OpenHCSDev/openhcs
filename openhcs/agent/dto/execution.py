@@ -25,6 +25,7 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
 
+from openhcs.agent.dto import _dto_wire_value
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import (
     AgentCliArgumentSpec,
@@ -79,7 +80,6 @@ class RuntimeServerConnectionToolRequest(AgentCliRequest):
         raise NotImplementedError
 
     def as_tool_arguments(self) -> JsonObject:
-        from openhcs.agent.dto import _dto_wire_value
         payload: JsonObject = {**self.connection.tool_arguments(), "timeout_ms": self.timeout_ms}
         if dataclasses.is_dataclass(self):
             base_names = {"connection", "timeout_ms"}
@@ -378,7 +378,6 @@ class RuntimeServerScanRequest(AgentCliRequest):
         return tuple(ports)
 
     def as_tool_arguments(self) -> JsonObject:
-        from openhcs.agent.dto import _dto_wire_value
         return {f.name: _dto_wire_value(getattr(self, f.name)) for f in dataclasses.fields(self)}
 
 

@@ -7,6 +7,7 @@ from string import Formatter
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
 from openhcs.core.axes.alias_property import AliasProperty
+from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from abc import ABC
@@ -147,7 +148,7 @@ class CellProfilerMeasurementFeatureMarker(
     @classmethod
     def feature_members(
         cls,
-        module_type: type["CellProfilerMeasurementFeatureOwner"],
+        module_type: type[CellProfilerMeasurementFeatureOwner],
     ) -> tuple[RuntimeMeasurementFeature, ...]:
         """Return module feature members carrying this marker."""
         return tuple(
@@ -160,7 +161,7 @@ class CellProfilerMeasurementFeatureMarker(
     @classmethod
     def matches_feature_key(
         cls,
-        module_type: type["CellProfilerMeasurementFeatureOwner"],
+        module_type: type[CellProfilerMeasurementFeatureOwner],
         key: Any,
         dialect: Any,
     ) -> bool:
@@ -420,7 +421,6 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
         dialect: Any,
     ) -> tuple[type[RuntimeMeasurementFeatureSemanticMarker], ...]:
         """Return module-owned semantic marker authorities matching ``key``."""
-        from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 
         del dialect
         if not isinstance(key, RuntimeMeasurementFeatureKey):
@@ -439,7 +439,6 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
         key_payload: object,
     ) -> tuple[type[RuntimeMeasurementFeatureSemanticMarker], ...]:
         """Return module-owned marker authorities keyed by semantic feature payload."""
-        from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 
         key = RuntimeMeasurementFeatureKey.from_cache_payload(key_payload)
         return tuple(
@@ -535,8 +534,8 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
     @classmethod
     def experiment_measurement_tables(
         cls,
-        tables: Sequence["MeasurementTable"],
-    ) -> tuple["MeasurementTable", ...]:
+        tables: Sequence[MeasurementTable],
+    ) -> tuple[MeasurementTable, ...]:
         """Derive module-owned experiment measurements from complete plate tables."""
 
         del cls, tables
@@ -545,8 +544,8 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
     @classmethod
     def derive_experiment_measurement_tables(
         cls,
-        tables: Sequence["MeasurementTable"],
-    ) -> tuple["MeasurementTable", ...]:
+        tables: Sequence[MeasurementTable],
+    ) -> tuple[MeasurementTable, ...]:
         """Dispatch plate reductions to the exact recorded measurement owners."""
 
         table_sequence = tuple(tables)

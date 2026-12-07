@@ -807,17 +807,11 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
 
     @classmethod
     def _columns(cls, section: DebugViewSection) -> tuple[str, ...]:
-        if section.table is None:
-            return ()
-        return tuple(cls._bounded_cell(column) for column in section.table.columns)
+        return section.for_section_columns(cls)
 
     @classmethod
     def _rows(cls, section: DebugViewSection) -> tuple[tuple[str, ...], ...]:
-        if section.table is None:
-            return ()
-        return tuple(
-            tuple(cls._bounded_cell(cell) for cell in row) for row in section.table.rows
-        )
+        return section.for_section_rows(cls)
 
     @classmethod
     def _matching_rows(
@@ -859,7 +853,7 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
                 cls.text(section.kind),
                 section.title,
                 " ".join(cls._columns(section)),
-                cls.text(None if section.table is None else section.table.empty_message),
+                cls.text(section.for_section_metadata_matches()),
             )
         )
         return contains.casefold() in metadata.casefold()

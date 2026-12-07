@@ -34,3 +34,9 @@ class CommonRuntimeValue:
         if len(self.values) == 1:
             return self.values[0]
         return None
+
+    def for_from_values_provenances_shared_source_payload(self, sources):
+        """Handle CommonRuntimeValue.from_values(provenances) presence for CellProfilerSourceIdentityMixin.shared_source_payload."""
+        if self.single is None:
+            return None
+        return sources[0].payload

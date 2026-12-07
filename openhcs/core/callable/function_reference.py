@@ -277,20 +277,13 @@ class FunctionReferenceTransportAuthority:
 
     @staticmethod
     def _registry_reference(
-        registry_match: tuple[str, "FunctionMetadata"],
+        registry_match: tuple[str, FunctionMetadata],
         *,
         declaration: CallableDeclaration,
     ) -> FunctionReference:
         """Build one reference to a registry-owned callable."""
         composite_key, function_metadata = registry_match
-        if (
-            declaration.processing_contract is None
-            and declaration.execution_scope is FunctionStepExecutionScope.AXIS
-        ):
-            declaration = dataclasses.replace(
-                declaration,
-                processing_contract=function_metadata.contract,
-            )
+        declaration = declaration.for_declaration_registry_reference(function_metadata)
         identity = function_metadata.import_identity
         exported = FunctionReferenceTransportAuthority.importable_function(
             identity.module_name, identity.function_name,

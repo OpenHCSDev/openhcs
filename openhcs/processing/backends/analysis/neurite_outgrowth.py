@@ -278,7 +278,7 @@ def count_neuronal_cell_bodies_metaxpress(
         raise ValueError("pixel_size must be a finite value > 0")
 
     body_channel_index = (
-        0 if cell_body.channel_index is None else int(cell_body.channel_index)
+        cell_body.for_cell_body_count_neuronal_cell_bodies_metaxpress()
     )
     nuclear_channel_index = int(nuclear_stain.channel_index)
     for name, channel_index in (

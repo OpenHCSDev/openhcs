@@ -15,14 +15,19 @@ from threadpoolctl import threadpool_info
 from zmqruntime import OperationCancellation
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
+from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.functions import (
-FunctionCatalogPreparationHandle,
-FunctionCatalogPreparationState,
+    FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationOutcome as Outcome,
+    FunctionCatalogPreparationState,
 )
 from openhcs.agent.services.function_catalog_service import (
 FunctionCatalogServiceABC,
 )
+from openhcs.processing.backends.lib_registry.registry_service import RegistryService
+
+
 class FunctionCatalogPreparation:
     """Own one lazily started endpoint catalog preparation operation."""
 
@@ -32,9 +37,6 @@ class FunctionCatalogPreparation:
     ) -> None:
         """Prepare registered kernels and metadata under owned-process cancellation."""
 
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
 
         def cancel_preparation(_signal_number, _frame) -> None:
             raise CancelledError
@@ -125,9 +127,6 @@ class FunctionCatalogPreparation:
         )
         if cancellation.requested():
             raise CancelledError
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
 
         RegistryService.freeze_prepared_catalog_once()
 
@@ -139,9 +138,6 @@ class FunctionCatalogPreparation:
             thread = self._thread
         if thread is not None and thread is not threading.current_thread():
             thread.join()
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
 
         RegistryService.release_prepared_catalog()
 
@@ -179,7 +175,6 @@ class FunctionCatalogPreparation:
         """Start/coalesce the existing future and return its responsive handle."""
         from zmqruntime.messages import ProcessIdentity
 
-        from openhcs.agent.dto.functions import FunctionCatalogPreparationHandle
 
         connection.require_port("Function catalog preparation")
         handle = FunctionCatalogPreparationHandle(connection, ProcessIdentity.current())
@@ -190,14 +185,7 @@ class FunctionCatalogPreparation:
         self, handle: FunctionCatalogPreparationHandle
     ) -> FunctionCatalogPreparationState:
         """Project this future, never wait, restart or build another job store."""
-        from openhcs.agent.dto.common import SCHEMA_VERSION
         from formbridge.contracts import AgentError
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationOutcome as Outcome,
-        )
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationState,
-        )
 
         handle.require_current_owner()
         errors = ()

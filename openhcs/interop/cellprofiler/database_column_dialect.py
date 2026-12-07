@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
@@ -345,6 +349,32 @@ class CellProfilerColumnNameMapping:
             digest = digest_state.digest()
             digest_state.update(digest)
             yield digest[0] + 256 * digest[1]
+
+
+class CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, self, subject, axis_name, object_name, normalized_axis):
+        raise NotImplementedError
+
+
+class XCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase):
+    case = 'X'
+
+    def apply(_dispatch_strategy, self, subject, axis_name, object_name, normalized_axis):
+        return FieldSpec(f'{object_name}_Location_Center_{normalized_axis}', float, required=False)
+
+
+class YCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(XCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase):
+    case = 'Y'
+
+
+class ZCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(XCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase):
+    case = 'Z'
 
 
 @dataclass(frozen=True, slots=True)
@@ -761,16 +791,10 @@ class CellProfilerDatabaseColumnDialect:
     ) -> FieldSpec:
         object_name = self._required_object_name(subject)
         normalized_axis = axis_name.strip().upper()
-        if normalized_axis not in {"X", "Y", "Z"}:
-            raise ValueError(
-                "CellProfiler object location axis must be X, Y, or Z; "
-                f"got {axis_name!r}."
-            )
-        return FieldSpec(
-            f"{object_name}_Location_Center_{normalized_axis}",
-            float,
-            required=False,
-        )
+        _dispatch_case_type = CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase.__registry__.get(normalized_axis)
+        if _dispatch_case_type is None:
+            raise ValueError(f'CellProfiler object location axis must be X, Y, or Z; got {axis_name!r}.')
+        return _dispatch_case_type().apply(self, subject, axis_name, object_name, normalized_axis)
 
     @staticmethod
     def thumbnail_field(source_image_name: str) -> FieldSpec:

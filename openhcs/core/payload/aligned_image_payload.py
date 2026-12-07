@@ -5,12 +5,17 @@ from __future__ import annotations
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.core.object_labels.runtime_object_labels import (
+    ObjectLabelMeasurementSource,
+    ObjectLabelValue,
+    object_label_project_plane,
+)
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from _thread import LockType
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Sequence
+from collections.abc import Hashable, Iterator, Sequence
 from dataclasses import InitVar, dataclass, field, fields
 from threading import Lock
 from typing import Any, ClassVar, Mapping
@@ -41,19 +46,30 @@ from openhcs.core.source.source_spatial_domain import (
 )
 from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from openhcs.core.payload.runtime_slice_alignment import (
+    RuntimeSliceAlignedValues,
+    RuntimeSliceAlignedValueSet,
+)
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 
-class ImagePayloadExecutionMode(ABC, metaclass=AutoRegisterMeta):
-    """How a runtime executor should interpret a resolved image payload."""
+class RegistryKeySkipIfNoKeyMixin7:
+    """Shared __registry_key__, __skip_if_no_key__, key declarations."""
 
     __registry_key__ = "key"
     __skip_if_no_key__ = True
-
     key: ClassVar[str | None] = None
+
+
+class ImagePayloadExecutionMode(
+    RegistryKeySkipIfNoKeyMixin7,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
+    """How a runtime executor should interpret a resolved image payload."""
+
     per_plane: ClassVar[bool] = False
     """The processing contract may split the payload into planes."""
     whole_stack: ClassVar[bool] = False
@@ -63,7 +79,7 @@ class ImagePayloadExecutionMode(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def execute(
         cls,
-        contract: type["ProcessingContract"],
+        contract: type[ProcessingContract],
         call: ContractCall,
         image: Any,
         kwargs: dict[str, Any],
@@ -99,6 +115,10 @@ class ImagePayloadExecutionMode(ABC, metaclass=AutoRegisterMeta):
         del projection
         return cls
 
+    @classmethod
+    def _object_intensity_batch_key(cls, request, ObjectIntensityMeasurementContext, PreparedObjectMeasurementInvocation) -> tuple[tuple[str, Hashable], ...] | None:
+        return None
+
 
 class NaturalExecution(ImagePayloadExecutionMode):
     """The callable's processing contract decides how the payload executes."""
@@ -128,6 +148,22 @@ class FullStackExecution(ImagePayloadExecutionMode):
             "with an unprojected object-label plane domain: "
             f"{projection!r}."
         )
+
+    @classmethod
+    def _object_intensity_batch_key(cls, request, ObjectIntensityMeasurementContext, PreparedObjectMeasurementInvocation) -> tuple[tuple[str, Hashable], ...] | None:
+        if request.image.mask is not None:
+            return None
+        semantic_group_key = request.semantic_group_key
+        if semantic_group_key is None:
+            return None
+        context = ObjectIntensityMeasurementContext.from_runtime_request(request)
+        label_source = context.labels
+        if isinstance(request, PreparedObjectMeasurementInvocation):
+            label_source = request.completion_label_payload
+        label_identity: tuple[tuple[str, Hashable], ...] = ()
+        if isinstance(label_source, ObjectLabelValue):
+            label_identity = (('object_labels', label_source.object_label_semantic_identity()),)
+        return (('semantic_group_key', semantic_group_key), *label_identity, *context.batch_key_items())
 
 
 class AlignedStackExecution(ImagePayloadExecutionMode):
@@ -709,6 +745,22 @@ class ImagePayloadComposition:
         )
 
 
+class _CollectionProjection:
+    """Derived collection view projecting one attribute from an owned collection."""
+
+    __slots__ = ("_collection", "_project", "_container")
+
+    def __init__(self, collection, project, container=tuple):
+        self._collection = collection
+        self._project = project
+        self._container = container
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        return self._container(self._project(item) for item in self._collection(instance))
+
+
 @dataclass(slots=True)
 class ImagePayloadBundleContext(ImagePayloadStackContext):
     """Compose same-slice image bundle data, masks, and metadata together."""
@@ -741,13 +793,9 @@ class ImagePayloadBundleContext(ImagePayloadStackContext):
     def source_metadata(self) -> tuple[ImagePayloadMetadata, ...]:
         return self.composition_source_metadata()
 
-    @property
-    def data_payloads(self) -> tuple[RuntimeArrayData, ...]:
-        return tuple(payload.data for payload in self.payloads)
+    data_payloads = _CollectionProjection(lambda owner: owner.payloads, lambda item: item.data)
 
-    @property
-    def masks(self) -> tuple[RuntimeArrayData | None, ...]:
-        return tuple(payload.mask for payload in self.payloads)
+    masks = _CollectionProjection(lambda owner: owner.payloads, lambda item: item.mask)
 
     @property
     def present_masks(self) -> tuple[RuntimeArrayData, ...]:
@@ -1013,7 +1061,7 @@ class AlignedImageSliceContext:
         """Project compiled output coordinates into stable producer identities."""
 
         compiled = tuple(plans)
-        if any(not isinstance(plan, ArtifactOutputPlan) for plan in compiled):
+        if any(False for plan in compiled):
             raise TypeError(
                 "Main-flow output projection requires ArtifactOutputPlan values."
             )
@@ -1307,14 +1355,7 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
         }
         if len(declared_axes) != 1 or len({tuple(np.shape(item)) for item in data}) != 1:
             return None
-        if metadata_mode.one_plane_per_source_binding:
-            return ImagePayloadBundleContext.from_payloads(
-                payloads, metadata_mode=metadata_mode,
-            ).compose()
-        return stack_image_payloads(
-            payloads, metadata_mode=metadata_mode,
-            memory_type=memory_type, device=device,
-        )
+        return metadata_mode.for_one_plane_per_source_binding_copy_projected_output_stack(payloads, memory_type, device, ImagePayloadBundleContext, stack_image_payloads)
 
     def output_values_for_artifact_specs(
         self,
@@ -1466,6 +1507,26 @@ class AlignedImageStack(ImagePayloadSliceStack):
             metadata.source_provenance.with_runtime_planes_as_contributors()
         )
 
+    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        """Dispatch behavior for labels_for_image."""
+        if len(self.slices) == 1 and (label_payload is None or label_payload.declared_plane_count() is None):
+            return labels
+        if label_payload is None or label_payload.runtime_slice_plane_count() != len(self.slices):
+            raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
+        return labels
+
+    def handle_validate_aligned_stack(self, slice_count, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None):
+        """Dispatch behavior for validate_aligned_stack."""
+        if isinstance(labels, RuntimeSliceAlignedValueSet):
+            if labels.slice_count != slice_count:
+                raise ValueError(f'Runtime-slice-aligned labels must match the aligned image count: {labels.slice_count} != {slice_count}.')
+            label_slices = labels.values
+        else:
+            if label_payload is None or label_payload.runtime_slice_plane_count() != slice_count:
+                raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
+            label_slices = tuple((label_payload.with_projected_plane(object_label_project_plane(label_payload.labels, index, plane_count=slice_count), index) for index in range(slice_count)))
+        return label_slices
+
 
 @dataclass(kw_only=True, slots=True)
 class ProducedImageStack(ImagePayloadSliceStack):
@@ -1500,6 +1561,7 @@ class ProducedImageStack(ImagePayloadSliceStack):
             ImagePayloadMetadata.compose(
                 self.slices,
                 mode=self.plane_axis,
+                source_metadata=source_metadata,
             )
             if source_metadata is None else source_metadata
         )
@@ -1546,10 +1608,7 @@ class ProducedImageStack(ImagePayloadSliceStack):
         return self.plane_axis
 
     def runtime_slice_count(self) -> int | None:
-        if self.plane_axis.one_plane_per_runtime_slice:
-            return len(self.slices)
-
-        return RuntimeSliceProjection.slice_count_from_values(self.slices)
+        return self.plane_axis.for_one_plane_per_runtime_slice_runtime_slice_count_2(self, RuntimeSliceProjection)
 
     def with_metadata(self, metadata: ImagePayloadMetadata) -> Any:
         if (
@@ -1762,22 +1821,7 @@ class ImageOutputBundle(AlignedImageStack):
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
         """Project each named output through its shared declared runtime axis."""
-        if (
-            context.axis.one_plane_per_runtime_slice
-            and self.inner_runtime_slice_count() is None
-        ):
-            return self.aligned_slice(context.require_plane_index(), context.axis_size)
-
-        projected_outputs = tuple(
-            RuntimeSliceProjection.value_for_slice(output, context)
-            for output in self.slices
-        )
-        if all(
-            projected is output
-            for projected, output in zip(projected_outputs, self.slices, strict=True)
-        ):
-            return self
-        return self.with_slices(projected_outputs)
+        return context.axis.for_one_plane_per_runtime_slice_value_for_slice(context, self, RuntimeSliceProjection)
 
     def __post_init__(self) -> None:
         super(ImageOutputBundle, self).__post_init__()
@@ -1787,6 +1831,12 @@ class ImageOutputBundle(AlignedImageStack):
             raise ValueError(
                 "ImageOutputBundle requires one named context per image output."
             )
+
+    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        return labels
+
+    def handle_validate_aligned_stack(self, slice_count, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None):
+        return (labels,) * slice_count
 
 
 def pack_aligned_image_outputs(

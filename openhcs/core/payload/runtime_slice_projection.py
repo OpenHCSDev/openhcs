@@ -222,10 +222,6 @@ class RuntimeProjectionPlaneMetadata:
         return bool(self.source_plane_indices)
 
 
-class RuntimeProjectionSourceIdentityError(ValueError):
-    """Raised when runtime-slice projection cannot preserve source identity."""
-
-
 class RuntimeProjectionSourceIdentityRequirement(ABC):
     """How strictly each projected runtime slice must carry source identity."""
 
@@ -244,7 +240,7 @@ class RuntimeProjectionSourceIdentityRequirement(ABC):
     def project_payload_items(
         cls,
         request: RuntimeProjectionSourceIdentityRequest,
-    ) -> tuple["RuntimeProjectedPayloadItem", ...]:
+    ) -> tuple[RuntimeProjectedPayloadItem, ...]:
         """Return the request's value projected onto its runtime slices."""
         value = request.value
         slice_count = request.runtime_slice_count()
@@ -353,14 +349,14 @@ def validate_source_plane_component_metadata(
         .source_image_provenance_planes.component_metadata
     )
     if not plane_metadata or any(item is None for item in plane_metadata):
-        raise RuntimeProjectionSourceIdentityError(
+        raise ValueError(
             "Runtime payload stack projection requires complete per-slice "
             f"component metadata for {source_description}; refusing to drop "
             "unaddressed slices."
         )
     if len(plane_metadata) == slice_count:
         return
-    raise RuntimeProjectionSourceIdentityError(
+    raise ValueError(
         "Runtime payload stack metadata cardinality mismatch: "
         f"{len(plane_metadata)} metadata entries for {slice_count} runtime "
         f"slices in {source_description}."

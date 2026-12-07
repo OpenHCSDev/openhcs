@@ -32,6 +32,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
+from openhcs.processing.backends.cellprofiler.measurements.granularity import MemoryTypeBackendProviderMixin5
 from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
     MorphologyBackendStrategy,
     NumbaNumpyMorphologyBackendStrategy,
@@ -49,7 +50,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CentrosomeNumpyBackend,
     MethodKeyedStrategy,
-    OpencvBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
@@ -461,7 +461,7 @@ class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
     angle: ClassVar[int | None] = None
 
     @classmethod
-    def registered_elements(cls) -> tuple["OpenLineStructuringElement", ...]:
+    def registered_elements(cls) -> tuple[OpenLineStructuringElement, ...]:
         return tuple((strategy_type() for strategy_type in cls.__registry__.values()))
 
     @abstractmethod
@@ -726,12 +726,11 @@ class CentrosomeNumpyMorphologyBackendStrategy(CentrosomeNumpyBackend, NumpyMorp
     """Compatibility provider backed by absorbed NumPy morphology semantics."""
 
 
-class OpenCVNumpyMorphologyBackendStrategy(NumbaNumpyMorphologyBackendStrategy):
+class OpenCVNumpyMorphologyBackendStrategy(
+    MemoryTypeBackendProviderMixin5,
+    NumbaNumpyMorphologyBackendStrategy,
+):
     """OpenCV-accelerated NumPy morphology backend."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = OpencvBackendProvider
-    is_default_backend = False
 
     def grayscale_closing(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
         return self._opencv_morphology(image, footprint, operation="closing")

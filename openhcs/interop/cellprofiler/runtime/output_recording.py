@@ -440,8 +440,7 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
             parent_image_payload=source_context.parent_image_payload,
             source_image_names=request.source.source_aliases,
         )
-        if source_context.source_payload is not None:
-            object_labels.validate_source_alignment(request.spec.name)
+        source_context.for_source_context_record(object_labels, request)
         CellProfilerRuntimeProfileLogger.object_label_artifact(
             "recorder_construct_object_labels",
             time.perf_counter() - construct_started_at,

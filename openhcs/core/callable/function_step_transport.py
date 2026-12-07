@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import openhcs.serialization.pycodify_formatters
 from openhcs.core.callable.function_patterns import AuthoredFunctionPattern, NormalizedFunctionPattern
 from openhcs.core.callable.function_reference import (
     FunctionReference,
@@ -16,6 +17,8 @@ from openhcs.core.callable.function_reference import (
 from openhcs.core.steps.function_step import FunctionStep
 from pycodify import SourceDocument
 from python_introspect import Enableable
+
+from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -36,7 +39,6 @@ class FunctionStepTransportAuthority:
         clean_mode: bool = True,
     ) -> str:
         """Normalize and pycodify one public FunctionStep list."""
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
 
         steps = list(pipeline_steps)
         cls._require_function_steps(steps)
@@ -155,9 +157,6 @@ class FunctionStepTransportAuthority:
         if isinstance(func, FunctionReference):
             return cls.normalize_function_reference(func)
         if callable(func):
-            from openhcs.processing.backends.lib_registry.registry_service import (
-                RegistryService,
-            )
 
             return RegistryService.registered_callable(func)
         return func
@@ -259,15 +258,15 @@ class PipelineFunctionReferences:
     @classmethod
     def reference_pipeline(
         cls,
-        pipeline_definition: Sequence["AbstractStep"],
-    ) -> list["AbstractStep"]:
+        pipeline_definition: Sequence[AbstractStep],
+    ) -> list[AbstractStep]:
         """Return a declaration copy whose function specs are FunctionReferences."""
         return [cls.reference_step(step) for step in pipeline_definition]
 
     @classmethod
     def reference_pipeline_in_place(
         cls,
-        pipeline_definition: list["AbstractStep"],
+        pipeline_definition: list[AbstractStep],
     ) -> None:
         """Mutate FunctionStep callables into FunctionReferences for compilation."""
         logger.debug(

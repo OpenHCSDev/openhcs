@@ -24,7 +24,11 @@ from arraybridge.libraries import AcceleratorDevices
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import Enableable
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from openhcs.core.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactPlan,
+)
 from openhcs.core.artifacts.specs import ArtifactSpecAccumulator
 from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
@@ -108,11 +112,7 @@ class RuntimeInvocationDomain(str, Enum):
         cls,
         invocation: CompiledFunctionInvocation,
     ) -> RuntimeInvocationDomain:
-        stored_input_refs = frozenset(
-            edge.spec.ref()
-            for edge in invocation.artifact_input_edges
-            if edge.storage_plan is not None
-        )
+        stored_input_refs = frozenset(edge.spec.ref() for edge in invocation.artifact_input_edges if edge.uses_runtime_storage())
         owner_refs = invocation.contract.lifecycle_anchor_owner_inputs.ref_set()
         return (
             cls.ARTIFACT_MANAGED
@@ -123,7 +123,7 @@ class RuntimeInvocationDomain(str, Enum):
     @classmethod
     def from_invocations(
         cls,
-        invocations: tuple["CompiledFunctionInvocation", ...],
+        invocations: tuple[CompiledFunctionInvocation, ...],
     ) -> RuntimeInvocationDomain:
         if invocations and all(
             invocation.runtime_domain is cls.ARTIFACT_MANAGED
@@ -149,13 +149,20 @@ class MainFlowInputProjection(str, Enum):
     COMPLETE_PAYLOAD = "complete_payload"
 
 
-@dataclass(frozen=True)
-class FunctionInvocationKey:
-    """Stable identity for one callable position inside a function pattern."""
+@dataclass(frozen=True, kw_only=True)
+class FunctionNameGroupKeyMixin:
+    """Shared function_name, group_key, position declarations."""
+
+    __slots__ = ()
 
     function_name: str
     group_key: str
     position: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class FunctionInvocationKey(FunctionNameGroupKeyMixin):
+    """Stable identity for one callable position inside a function pattern."""
 
     def runtime_group_key(self, component_value: RuntimeComponentValue) -> str | None:
         """Return runtime artifact group identity for this invocation."""
@@ -196,7 +203,7 @@ class InvocationArtifactInputProjectionKey:
         cls,
         invocation_key: FunctionInvocationKey,
         input_count: int,
-    ) -> tuple["InvocationArtifactInputProjectionKey", ...]:
+    ) -> tuple[InvocationArtifactInputProjectionKey, ...]:
         """Return exact edge identities in compiled input order."""
 
         if type(input_count) is not int or input_count < 0:
@@ -330,6 +337,69 @@ class InvocationArtifactInputEdgePlan:
                 f"does not match storage plan {storage_ref!r}."
             )
         self.projection.validate_storage_plan(self.storage_plan)
+
+    @classmethod
+    def for_edge_artifact_execution_requests(cls, group_refs, discovered_keys, candidate_scopes, scope) -> None:
+        """Handle edge presence for FunctionStepExecutor.artifact_execution_requests."""
+        if cls.storage_plan is None or not (cls.main_flow_projection is not None or cls.spec.ref() in group_refs):
+            return
+        discovered_keys.extend((candidate.value_text for candidate in candidate_scopes(cls, scope)))
+
+    def for_edge_artifact_value(self, source_binding):
+        """Handle edge presence for RuntimeInputBindingRequest.artifact_value."""
+        return source_binding if self.storage_plan is None else None
+
+    def for_edge_artifact_value_2(self, primary_projection):
+        """Handle edge presence for RuntimeInputBindingRequest.artifact_value."""
+        return self if self.storage_plan is not None and primary_projection is None else None
+
+    def for_edge_declared_source_payload(self) -> bool:
+        """Handle edge presence for FunctionCoreExecutor.declared_source_payload."""
+        return self.main_flow_projection is not None
+
+    def for_edge_from_group_invocation(self, declared_source_bindings, active_source_bindings):
+        """Handle edge presence for FunctionCoreExecutor.from_group_invocation."""
+        return self.main_flow_projection is not None and declared_source_bindings.declares_artifact_ref(self.spec.ref()) and (not active_source_bindings.declares_artifact_ref(self.spec.ref()))
+
+    def for_edge_from_group_invocation_2(self) -> None:
+        """Handle edge presence for FunctionCoreExecutor.from_group_invocation."""
+        if self.storage_plan is not None:
+            raise ValueError(f'Stored primary input {self.spec.ref()!r} is not represented by this main-flow payload; its producer cannot substitute for the current payload epoch.')
+
+    def for_edge_image_request(self, spec, adapter):
+        """Handle edge presence for CellProfilerModuleExecutor._image_request."""
+        return self.storage_plan is None and adapter.request.source_binding_plan.declares_artifact_ref(spec.ref())
+
+    def for_edge_main_flow_input_refs(self, source_bindings) -> bool:
+        """Handle edge presence for CompiledFunctionGroup._main_flow_input_refs."""
+        return self.main_flow_projection is not None or self.requires_current_image_carrier(source_bindings)
+
+    def for_edge_records_for_input_edge(self, owner, axis_id: str, backend: str, records):
+        """Handle edge presence for RuntimeArtifactQuery.records_for_input_edge."""
+        if self.storage_plan is None:
+            return ()
+        queries = (owner.from_input_plan(self.storage_plan, axis_id=axis_id, backend=backend, group_key=group_key) for group_key in self.projection.producer_selection_scope.keys)
+        return tuple((record for query in queries for record in records if query.matches(record)))
+
+    def for_edge_rows_for_step(self, claimed_plans: list[ArtifactPlan]) -> None:
+        """Handle edge presence for ArtifactPlanViewModel._rows_for_step."""
+        if self.storage_plan is not None:
+            claimed_plans.append(self.storage_plan)
+
+    def for_edge_select_inputs(self, input_plans, owner: CompiledFunctionInvocation) -> None:
+        """Handle edge presence for CompiledFunctionInvocation.select_inputs."""
+        if self.storage_plan is None:
+            return
+        if input_plans.get(self.storage_plan.ref()) != self.storage_plan:
+            raise ValueError(f'Compiled invocation {owner.key!r} input plan {self.storage_plan.ref()!r} is unavailable in this step.')
+
+    def for_edge_stored_primary_input_edges_for_component(self) -> bool:
+        """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
+        return self.main_flow_projection is not None and self.spec.artifact_type.carries_source_image_context
+
+    def for_edge_stored_primary_input_edges_for_component_2(self) -> bool:
+        """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
+        return self.storage_plan is None
 
 
 @dataclass(frozen=True)
@@ -542,7 +612,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
                 f"got {actual_edge_keys!r}."
             )
         if any(
-            not isinstance(plan, ArtifactOutputPlan)
+            False
             for plan in self.artifact_output_plans
         ):
             raise TypeError(
@@ -781,13 +851,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
             boundary=f"Compiled invocation {self.key!r} received input plan",
         )
         for edge in self.artifact_input_edges:
-            if edge.storage_plan is None:
-                continue
-            if input_plans.get(edge.storage_plan.ref()) != edge.storage_plan:
-                raise ValueError(
-                    f"Compiled invocation {self.key!r} input plan "
-                    f"{edge.storage_plan.ref()!r} is unavailable in this step."
-                )
+            edge.for_edge_select_inputs(input_plans, self)
         active_edges = (
             self.artifact_input_edges
             if active_output_plans is None
@@ -819,7 +883,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
             if compiled_output_plans is None
             else compiled_output_plans
         )
-        if any(not isinstance(plan, ArtifactOutputPlan) for plan in active_outputs):
+        if any(False for plan in active_outputs):
             raise TypeError("Compiled artifact outputs must be ArtifactOutputPlan values.")
         selected: dict[ArtifactSpecRef, ArtifactOutputPlan] = {}
         for compiled_plan in active_outputs:
@@ -1012,13 +1076,7 @@ class CompiledFunctionGroup:
         """Return exact main-flow refs for the supplied active invocations."""
 
         main_flow_refs = tuple(
-            dict.fromkeys(
-                edge.spec.ref()
-                for _invocation, edges in invocations_and_edges
-                for edge in edges
-                if edge.main_flow_projection is not None
-                or edge.requires_current_image_carrier(source_bindings)
-            )
+            dict.fromkeys(edge.spec.ref() for _invocation, edges in invocations_and_edges for edge in edges if edge.for_edge_main_flow_input_refs(source_bindings))
         )
         if main_flow_refs:
             return main_flow_refs
@@ -1066,13 +1124,7 @@ class CompiledFunctionGroup:
             for edge in edges
         ):
             return None
-        primary_edges = tuple(
-            edge
-            for invocation, edges in active
-            for edge in edges
-            if edge.main_flow_projection is not None
-            and edge.spec.artifact_type.carries_source_image_context
-        )
+        primary_edges = tuple(edge for invocation, edges in active for edge in edges if edge.for_edge_stored_primary_input_edges_for_component())
         if not primary_edges:
             primary_edges = tuple(
                 edge
@@ -1083,9 +1135,7 @@ class CompiledFunctionGroup:
                 in domain_refs
                 and edge.spec.artifact_type.carries_source_image_context
             )
-        if not primary_edges or any(
-            edge.storage_plan is None for edge in primary_edges
-        ):
+        if not primary_edges or any(edge.for_edge_stored_primary_input_edges_for_component_2() for edge in primary_edges):
             return None
         selected: dict[ArtifactSpecRef, InvocationArtifactInputEdgePlan] = {}
         for edge in primary_edges:

@@ -4,11 +4,29 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Callable, TypeAlias, cast
 
 from objectstate import mark_ui_special_fields, semantic_values_equal
 from python_introspect import callable_declaration_kwargs
 
+from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.artifacts.plans import ArtifactInputPlan
+from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.function_patterns import (
+    FunctionInvocationKey,
+    NormalizedFunctionGroup,
+    NormalizedFunctionPattern,
+    normalize_function_pattern,
+    normalize_prepared_function_pattern,
+)
+from openhcs.core.callable.invocation_artifacts import (
+    ArtifactDeclarationStepContext,
+    CompositeInvocationContractProvider,
+    InvocationContractPlan,
+    unnamed_main_flow_artifact_name,
+)
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_execution import FunctionStepExecutor
 
@@ -78,6 +96,60 @@ class FunctionStep(AbstractStep):
             _function_spec_declaration(current_func),
             _function_spec_declaration(next_func),
         )
+
+    def handle_admit_artifact_graphs(self, FuncStepContractValidator):
+        return FuncStepContractValidator.normalized_group_by(self.processing_config.group_by, self.processing_config.variable_components, self.name, self.func)
+
+    def handle_post_init_13(self):
+        return self.with_function_spec(normalize_prepared_function_pattern(self.func or []))
+
+    def handle_provider_for_pipeline(self, step_index, plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan], CellProfilerModule, CellProfilerRuntimeAdapter, CellProfilerInvocationContractProvider, extract_artifact_declarations) -> None:
+        if self.func is None:
+            return
+        source_bindings = self.source_bindings
+        effective_source_bindings = source_bindings.for_input_source(self.processing_config.input_source)
+        forward_context = replace(forward_context, step_name=self.name, step_index=step_index).with_source_binding_scope(source_bindings=effective_source_bindings, group_by=self.processing_config.group_by, input_source=self.processing_config.input_source)
+        step_context = forward_context
+        normalized_pattern = normalize_function_pattern(self.func)
+        first_step_module_num = next_module_num
+        step_invocations = []
+        group_contexts: list[ArtifactDeclarationStepContext] = []
+        for group in normalized_pattern.groups:
+            group_context = step_context
+            for invocation in group.items:
+                module_type = CellProfilerModule.for_callable_contract(invocation.contract)
+                if module_type is None:
+                    native_graph = extract_artifact_declarations(NormalizedFunctionPattern(groups=(NormalizedFunctionGroup(source_group_key=group.source_group_key, items=(invocation,)),), is_grouped=normalized_pattern.is_grouped), step_context=group_context)
+                    declared_outputs = tuple(native_graph.outputs.values())
+                    native_images = tuple((spec for spec in declared_outputs if spec.artifact_type is ImageArtifactType and spec.participates_in_main_flow))
+                    next_main_flow = group_context.main_flow_artifacts
+                    if native_images:
+                        next_main_flow = ArtifactSpecCollection((spec.for_plan_type(ArtifactInputPlan) for spec in native_images))
+                    elif invocation.contract.processing_contract is not None:
+                        next_main_flow = ArtifactSpecCollection((ArtifactSpec.input(unnamed_main_flow_artifact_name(step_index, invocation.key), ImageArtifactType),))
+                    group_context = group_context.advance_artifact_graph(native_graph, main_flow_artifacts=next_main_flow)
+                    continue
+                scope = invocation.contract.execution_scope
+                try:
+                    invocation_blocks, consumed_kwarg_names = module_type.module_blocks_for_invocation(invocation=invocation, step_context=group_context)
+                    if not invocation_blocks:
+                        raise ValueError(f'CellProfiler module {module_type.require_module_name()!r} cannot reconstruct an exact module block from the public invocation and scoped artifact context.')
+                    step_invocations.append((invocation, invocation_blocks))
+                    numbered_invocations, next_module_num = CellProfilerModule.number_public_step_invocation_blocks(tuple(step_invocations), first_module_num=first_step_module_num)
+                    numbered_module_blocks = numbered_invocations[-1]
+                    compiled_contract, consumed_kwarg_names = module_type.invocation_callable_contract(invocation=invocation, numbered_module_blocks=numbered_module_blocks, consumed_kwarg_names=consumed_kwarg_names, step_context=group_context)
+                except (TypeError, ValueError) as exc:
+                    raise type(exc)(f'CellProfiler contract compilation failed for step {step_index} ({self.name!r}), invocation {invocation.key!r}, module {module_type.__name__}: {exc}') from exc
+                compiled_contract = replace(compiled_contract, runtime_adapter=None if scope is FunctionStepExecutionScope.PLATE or not module_type.uses_cellprofiler_runtime_adapter() else CellProfilerRuntimeAdapter.runtime_adapter_spec())
+                key = (step_index, invocation.key)
+                if key in plans:
+                    raise ValueError(f'Duplicate CellProfiler invocation contract for step {step_index} ({self.name!r}), invocation {invocation.key!r}, module {module_type.__name__}: {key!r}.')
+                plans[key] = InvocationContractPlan(contract=compiled_contract, consumed_kwarg_names=consumed_kwarg_names)
+                group_context = module_type.advance_artifact_context(group_context, contract=compiled_contract, invocation_key=invocation.key)
+            group_contexts.append(group_context)
+        next_main_flow = ArtifactSpecCollection(ArtifactSpecCollection((spec for group_context in group_contexts for spec in group_context.main_flow_artifacts.specs)).unique(conflict_context='function-pattern group main flow'))
+        compiled_step_graph = extract_artifact_declarations(normalized_pattern, invocation_contract_provider=CellProfilerInvocationContractProvider(plans) if plans else CompositeInvocationContractProvider(()), step_context=step_context)
+        forward_context = step_context.advance_artifact_graph(compiled_step_graph, main_flow_artifacts=next_main_flow)
 
 
 def _first_callable(func: FunctionSpec | None) -> Callable | None:

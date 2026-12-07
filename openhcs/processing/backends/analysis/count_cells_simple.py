@@ -129,6 +129,10 @@ class SimpleCellSegmentationConfig:
         if self.watershed_footprint_size < 1:
             raise ValueError("watershed_footprint_size must be >= 1")
 
+    def for_settings_segment_simple_slice(self):
+        """Handle settings presence for _segment_simple_slice."""
+        return self.max_size if self.watershed_min_size is None else self.watershed_min_size
+
 
 class StainedArea(str, Enum):
     """MetaXpress-style cellular compartment used to score W2 staining."""
@@ -299,14 +303,14 @@ DUAL_CHANNEL_CELLS_OUTPUT = ArtifactSpec.output(
 @numpy
 @artifact_outputs(
     ArtifactSpec(
-        "cell_counts",
-        MeasurementsArtifactType,
+        name="cell_counts",
+        artifact_type=MeasurementsArtifactType,
         materialization=MaterializationSpec(CsvOptions()),
         relations=(ArtifactMeasurementSubjectRelation(),),
     ),
     ArtifactSpec(
-        "segmentation_masks",
-        ObjectLabelsArtifactType,
+        name="segmentation_masks",
+        artifact_type=ObjectLabelsArtifactType,
         materialization=MaterializationSpec(ROIOptions()),
     ),
 )
@@ -1111,9 +1115,7 @@ def _segment_simple_slice(
         binary,
         watershed_large_objects=settings.watershed_large_objects,
         watershed_split_size=(
-            settings.max_size
-            if settings.watershed_min_size is None
-            else settings.watershed_min_size
+            settings.for_settings_segment_simple_slice()
         ),
         watershed_max_size=settings.watershed_max_size,
         watershed_min_distance=settings.watershed_min_distance,

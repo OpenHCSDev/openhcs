@@ -38,17 +38,23 @@ FILE_NAME_FIELD = "filename"
 """Metadata field of every file record that holds the name a file table shows."""
 
 
-@dataclass(frozen=True)
-class PlateImageRecord:
+@dataclass(frozen=True, kw_only=True)
+class MetadataSourceRefMixin:
+    """Shared metadata, source_ref, source_projection declarations."""
+
+    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
+    source_ref: SourcePixelRef | None = None
+    source_projection: SourceProjection | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateImageRecord(MetadataSourceRefMixin):
     """One image exposed by a plate, including virtual and physical identity."""
 
     virtual_path: str
     full_virtual_path: str
     backend: str
     source_path: str
-    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
-    source_ref: SourcePixelRef | None = None
-    source_projection: SourceProjection | None = None
 
     @property
     def source_path_obj(self) -> Path:
@@ -364,37 +370,31 @@ class PlateImageInventory:
         raise ValueError(f"Image path {image_path!r} was not found in the plate.")
 
 
-@dataclass(frozen=True)
-class PlateResultFileRecord:
+@dataclass(frozen=True, kw_only=True)
+class PlateResultFileRecord(MetadataSourceRefMixin):
     """One analysis result artifact exposed by a plate metadata handler."""
 
     relative_path: str
     full_path: str
     file_format: type[ResultFileFormat]
-    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
-    source_ref: SourcePixelRef | None = None
-    source_projection: SourceProjection | None = None
 
     @property
     def full_path_obj(self) -> Path:
         return Path(self.full_path)
 
 
-@dataclass(frozen=True)
-class PlateFileRecord:
+@dataclass(frozen=True, kw_only=True)
+class PlateFileRecord(MetadataSourceRefMixin):
     """Unified file record shape shared by browser and agent projections."""
 
     kind: PlateFileKind
     key: str
-    metadata: Mapping[str, JsonValue] = field(default_factory=dict)
     virtual_path: str | None = None
     full_virtual_path: str | None = None
     source_path: str | None = None
     relative_path: str | None = None
     full_path: str | None = None
     file_format: type[ResultFileFormat] | None = None
-    source_ref: SourcePixelRef | None = None
-    source_projection: SourceProjection | None = None
 
     def require_image_source_ref(self) -> SourcePixelRef:
         """Return the inventory-authored source for an admitted native image."""
@@ -471,6 +471,24 @@ class PlateFileRecord:
             if needle not in haystack:
                 return False
         return query.component_filters.matches(self.metadata)
+
+    def for_record_inventory_source_projection(self, image_path, builder, projections) -> None:
+        """Handle record presence for PlateStreamingService._inventory_source_projection."""
+        if self.source_ref is None:
+            return
+        builder.record_workspace_source_path(image_path, self.source_ref)
+        if self.metadata:
+            builder.record_source_metadata(image_path, self.metadata)
+        if self.source_projection is not None:
+            projections[image_path] = self.source_projection
+
+    def for_record_receipt_source_projection(self) -> bool:
+        """Handle record presence for PlateStreamingService._receipt_source_projection."""
+        return self.streamable_image_path is not None
+
+    def for_record_stream_files(self) -> bool:
+        """Handle record presence for PlateStreamingService.stream_files."""
+        return self.streamable_roi_path is not None
 
 
 @dataclass(frozen=True)
@@ -612,7 +630,7 @@ class PlateResultFilePreviewReader(ResultFilePreviewReader):
         )
 
     @classmethod
-    def _semantic_rois(cls, rois: Sequence["ROI"]) -> tuple["ROI", ...]:
+    def _semantic_rois(cls, rois: Sequence[ROI]) -> tuple[ROI, ...]:
         """Collapse ImageJ archive members that represent one semantic ROI."""
         unique = {}
         for roi in rois:
@@ -825,7 +843,7 @@ class PlateResultFileInventory:
         *,
         plate_path: Path,
         path_config,
-    ) -> tuple["AnalysisResultDirectory", ...]:
+    ) -> tuple[AnalysisResultDirectory, ...]:
         """Return result directories for an already-built OpenHCS output root."""
         if not path_config.sub_dir:
             return ()
@@ -846,7 +864,7 @@ class PlateResultFileInventory:
     def _merged(
         *,
         plate_path: Path,
-        inventories: tuple["PlateResultFileInventory", ...],
+        inventories: tuple[PlateResultFileInventory, ...],
     ) -> PlateResultFileInventory:
         records_by_path: dict[str, PlateResultFileRecord] = {}
         scanned_file_count = 0
@@ -871,7 +889,7 @@ class PlateResultFileInventory:
         cls,
         *,
         plate_path: Path,
-        result_directories: tuple["AnalysisResultDirectory", ...],
+        result_directories: tuple[AnalysisResultDirectory, ...],
         parser: FilenameParser | None,
     ) -> PlateResultFileInventory:
         records: list[PlateResultFileRecord] = []

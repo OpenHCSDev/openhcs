@@ -54,6 +54,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.processing.backends.analysis.region_properties import MemoryTypeBackendProviderMixin
 from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 from openhcs.utils.environment import parse_bool_string
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
@@ -316,12 +317,7 @@ class WatershedModule(
             return outputs
         return tuple(
             (
-                replace(
-                    output,
-                    relations=(*output.relations, *relations),
-                )
-                if output.artifact_type is ObjectLabelsArtifactType
-                else output
+                output.artifact_type.handle_artifact_contract_outputs_2(output, relations)
             )
             for output in outputs
         )
@@ -408,7 +404,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CentrosomeBackendProvider,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     NativeBackendProvider,
-    NumbaBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
@@ -612,6 +607,18 @@ class WatershedSpecialInputs:
     markers: object | None
     mask: object | None
 
+    def for_resolved_inputs_execute(self):
+        """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
+        return None if self.intensity_image is None else watershed_image_array(self.intensity_image, parameter_name='intensity_image')
+
+    def for_resolved_inputs_execute_2(self):
+        """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
+        return None if self.mask is None else watershed_image_array(self.mask, parameter_name='mask')
+
+    def for_resolved_inputs_execute_3(self):
+        """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
+        return None if self.markers is None else watershed_image_array(self.markers, parameter_name='markers').astype(np.int32, copy=False)
+
 
 @dataclass
 class WatershedStats:
@@ -663,12 +670,7 @@ class WatershedInvocationRequest:
         resolved_inputs = self.topology.special_inputs(special_inputs)
         image_array = watershed_image_array(self.image, parameter_name="image")
         intensity_image_array = (
-            None
-            if resolved_inputs.intensity_image is None
-            else watershed_image_array(
-                resolved_inputs.intensity_image,
-                parameter_name="intensity_image",
-            )
+            resolved_inputs.for_resolved_inputs_execute()
         )
         if (
             intensity_image_array is not None
@@ -680,17 +682,10 @@ class WatershedInvocationRequest:
                 f"image={image_array.shape!r}."
             )
         mask_array = (
-            None
-            if resolved_inputs.mask is None
-            else watershed_image_array(resolved_inputs.mask, parameter_name="mask")
+            resolved_inputs.for_resolved_inputs_execute_2()
         )
         markers_array = (
-            None
-            if resolved_inputs.markers is None
-            else watershed_image_array(
-                resolved_inputs.markers,
-                parameter_name="markers",
-            ).astype(np.int32, copy=False)
+            resolved_inputs.for_resolved_inputs_execute_3()
         )
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")
@@ -762,6 +757,16 @@ class WatershedInputs:
                 "Watershed intensity mode requires a declared reference image."
             )
         return self.intensity_image
+
+    def for_inputs_markers(self, parameters: WatershedParameters) -> np.ndarray:
+        """Handle inputs presence for MarkerWatershedMethodStrategy.markers."""
+        if self.markers is None:
+            raise ValueError('Watershed marker mode requires marker labels.')
+        markers = object_label_dense_array(self.markers, dtype=np.int32)
+        if markers.shape != self.image.shape:
+            raise ValueError(f'Watershed marker shape must match the input image shape; got markers={markers.shape!r}, image={self.image.shape!r}.')
+        from skimage.morphology import dilation
+        return dilation(markers, footprint=parameters.structuring_element).astype(np.int32, copy=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -848,6 +853,19 @@ class WatershedComputationImages:
     mask: np.ndarray | None
     markers: np.ndarray | None
     distance: np.ndarray | None
+
+    def for_computation_priority_image(self) -> np.ndarray:
+        """Handle computation presence for ShapeWatershedDeclumpStrategy.priority_image."""
+        if self.distance is None:
+            raise ValueError('Shape declumping requires a distance image.')
+        watershed_input = -self.distance
+        return watershed_input - watershed_input.min()
+
+    def for_computation_seed_image(self) -> np.ndarray:
+        """Handle computation presence for DistanceWatershedMethodStrategy.seed_image."""
+        if self.distance is None:
+            raise ValueError('Distance watershed seed method requires a distance image.')
+        return self.distance
 
 
 @dataclass(frozen=True, slots=True)
@@ -1064,10 +1082,7 @@ class ShapeWatershedDeclumpStrategy(WatershedDeclumpStrategy):
         self, inputs: WatershedInputs, computation: WatershedComputationImages
     ) -> np.ndarray:
         del inputs
-        if computation.distance is None:
-            raise ValueError("Shape declumping requires a distance image.")
-        watershed_input = -computation.distance
-        return watershed_input - watershed_input.min()
+        return computation.for_computation_priority_image()
 
 
 class IntensityWatershedDeclumpStrategy(WatershedDeclumpStrategy):
@@ -1122,11 +1137,7 @@ class DistanceWatershedMethodStrategy(WatershedMethodStrategy):
         self, inputs: WatershedInputs, computation: WatershedComputationImages
     ) -> np.ndarray:
         del inputs
-        if computation.distance is None:
-            raise ValueError(
-                "Distance watershed seed method requires a distance image."
-            )
-        return computation.distance
+        return computation.for_computation_seed_image()
 
 
 class IntensityWatershedMethodStrategy(WatershedMethodStrategy):
@@ -1156,18 +1167,7 @@ class MarkerWatershedMethodStrategy(WatershedMethodStrategy):
         parameters: WatershedParameters,
     ) -> np.ndarray:
         del computation, seed_strategy
-        if inputs.markers is None:
-            raise ValueError("Watershed marker mode requires marker labels.")
-        markers = object_label_dense_array(inputs.markers, dtype=np.int32)
-        if markers.shape != inputs.image.shape:
-            raise ValueError(
-                f"Watershed marker shape must match the input image shape; got markers={markers.shape!r}, image={inputs.image.shape!r}."
-            )
-        from skimage.morphology import dilation
-
-        return dilation(markers, footprint=parameters.structuring_element).astype(
-            np.int32, copy=False
-        )
+        return inputs.for_inputs_markers(parameters)
 
 
 class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -1588,6 +1588,10 @@ class LegacyWatershedBackendStrategy(
             prefer_fast=self.prefer_fast,
         )
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumpyLegacyWatershedBackendStrategy(NativeNumpyBackend, LegacyWatershedBackendStrategy):
     """NumPy-memory reference legacy watershed backend."""
@@ -1627,6 +1631,10 @@ class CellProfiler4DistanceMarkerBackendStrategy(
     ) -> tuple[np.ndarray, int, np.ndarray]:
         """Return seed markers, marker count, and the regional-maxima mask."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class MahotasCellProfiler4DistanceMarkerBackendStrategy(
     NativeNumpyBackend, CellProfiler4DistanceMarkerBackendStrategy
@@ -1646,13 +1654,10 @@ class MahotasCellProfiler4DistanceMarkerBackendStrategy(
 
 
 class NumbaCellProfiler4DistanceMarkerBackendStrategy(
-    CellProfiler4DistanceMarkerBackendStrategy
+    MemoryTypeBackendProviderMixin,
+    CellProfiler4DistanceMarkerBackendStrategy,
 ):
     """Exact numba backend for CellProfiler 4 regional-maxima markers."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NumbaBackendProvider
-    is_default_backend = True
 
     def distance_markers(
         self,

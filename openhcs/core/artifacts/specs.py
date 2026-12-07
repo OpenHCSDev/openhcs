@@ -195,7 +195,7 @@ class ArtifactSpec(DeclaredRelations):
             self,
             plan_type=target_plan_type,
             parameter_name=(
-                self.parameter_name if target_plan_type is ArtifactInputPlan else None
+                target_plan_type.handle_for_plan_type(self)
             ),
             relations=tuple(
                 projected
@@ -282,10 +282,51 @@ class ArtifactSpec(DeclaredRelations):
             )
         return (sources[0] if sources else self.ref()).for_plan_type(ArtifactInputPlan)
 
+    def for_spec_artifact_input_parameter_names(self):
+        """Handle spec presence for _artifact_input_parameter_names."""
+        if self.parameter_name is not None:
+            yield self.parameter_name
+
+    def for_spec_artifact_spec(self):
+        """Handle spec presence for _artifact_spec."""
+        return None if self.sidecar_role is None else self.sidecar_role.name
+
+    def for_spec_available_artifact_input_specs_2(self) -> bool:
+        """Handle spec presence for SaveImagesModule._available_artifact_input_specs."""
+        return self.sidecar_role is None
+
+    def for_spec_decorator(self):
+        """Handle spec presence for artifact_inputs.decorator."""
+        if self.parameter_name is not None:
+            yield self.parameter_name
+
+    def for_spec_measurement_record_source_metadata(self) -> bool:
+        """Handle spec presence for DeclaredImageOutputPayloadMeasurementRecordMixin.measurement_record_source_metadata."""
+        return self.sidecar_role is None
+
+    def for_spec_primary_image_inputs(self) -> bool:
+        """Handle spec presence for CellProfilerModuleCallableABI.primary_image_inputs."""
+        return self.parameter_name is None and (not self.stack_broadcast_sources())
+
+    def for_spec_primary_image_inputs_2(self) -> bool:
+        """Handle spec presence for AreaOccupiedRuntimeInputPolicy.primary_image_inputs."""
+        return self.parameter_name is None and (not self.stack_broadcast_sources())
+
+    def for_spec_primary_image_output_spec(self) -> bool:
+        """Handle spec presence for ProducedImageMeasurementRecordMixin.primary_image_output_spec."""
+        return self.sidecar_role is None
+
+    def for_spec_prior_measurement_artifact_inputs(self, feature_name, owner, object_refs, source_refs) -> bool:
+        """Handle producer.spec presence for PriorMeasurementArtifactInputModule.prior_measurement_artifact_inputs."""
+        return self.measurement_feature_owner is not None and self.measurement_feature_owner.owns_measurement_feature_name(feature_name) and owner.prior_measurement_matches_lineage(self, object_refs=object_refs, source_refs=source_refs)
+
+    def handle_ref_of(self) -> ArtifactSpecRef:
+        return self.ref()
+
 
 def _ref_of(source: ArtifactSpecRef | ArtifactSpec) -> ArtifactSpecRef:
     """Return the identity of a declaration, or an identity unchanged."""
-    return source.ref() if isinstance(source, ArtifactSpec) else source
+    return source.handle_ref_of()
 
 
 class MainFlowStackOutputSpec(ArtifactSpec):

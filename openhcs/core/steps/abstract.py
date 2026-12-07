@@ -19,6 +19,9 @@ from typing import Iterable, get_type_hints
 from objectstate import get_base_type_for_lazy, semantic_values_equal
 
 
+from openhcs.core.axes.axis_declarations import Ungrouped
+from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.invocation_artifacts import InvocationContractPlan
 from openhcs.core.config.pipeline_config import (
     LazyDtypeConfig,
     LazyFijiStreamingConfig,
@@ -257,3 +260,15 @@ class AbstractStep(abc.ABC):
         raise NotImplementedError(
             "AbstractStep.process() must be implemented by subclasses"
         )
+
+    def handle_admit_artifact_graphs(self, FuncStepContractValidator):
+        """Dispatch behavior for _admit_artifact_graphs."""
+        return Ungrouped
+
+    def handle_post_init_13(self):
+        """Dispatch behavior for __post_init__."""
+        return self
+
+    def handle_provider_for_pipeline(self, step_index, plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan], CellProfilerModule, CellProfilerRuntimeAdapter, CellProfilerInvocationContractProvider, extract_artifact_declarations) -> None:
+        """Dispatch behavior for provider_for_pipeline."""
+        pass

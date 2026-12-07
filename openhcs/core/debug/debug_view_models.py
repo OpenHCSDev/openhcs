@@ -28,7 +28,7 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugViewSectionDeclarationBase"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugViewSectionDeclarationBase]]] = {}
 
     name: ClassVar[str | None] = None
     title_words: ClassVar[tuple[str, ...]]
@@ -44,8 +44,8 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         if table is None and text is None:
             return None
         section = cls.section(table=table, text=text)
-        if section.is_empty and not cls.show_empty_snapshot_section():
-            return None
+        if section.is_empty:
+            return cls.answer_show_empty_snapshot_section(section)
         return section
 
     @classmethod
@@ -78,6 +78,11 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     def empty_message(cls) -> str:
         """Return section-level empty text."""
 
+    @classmethod
+    def answer_show_empty_snapshot_section(cls, section):
+        """Answer show_empty_snapshot_section branch on openhcs.core.debug.debug_view_models.DebugViewSectionDeclarationBase."""
+        return None
+
 
 class AvailableEmptySection:
     """Section empty-message strategy for absent available values."""
@@ -106,7 +111,7 @@ class DebugViewTableProjectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     __registry_key__ = "name"
     __skip_if_no_key__ = True
     __registry__: ClassVar[
-        dict[str, type["DebugViewTableProjectionDeclarationBase"]]
+        dict[str, type[DebugViewTableProjectionDeclarationBase]]
     ] = {}
 
     name: ClassVar[str | None] = None
@@ -181,6 +186,22 @@ class DebugViewSection:
     @property
     def is_empty(self) -> bool:
         return (self.table is None or not self.table.rows) and not self.text
+
+    def for_section_columns(self, owner) -> tuple[str, ...]:
+        """Handle section presence for RuntimeDebugInspectionRenderer._columns."""
+        if self.table is None:
+            return ()
+        return tuple((owner._bounded_cell(column) for column in self.table.columns))
+
+    def for_section_metadata_matches(self):
+        """Handle section presence for RuntimeDebugInspectionRenderer._metadata_matches."""
+        return None if self.table is None else self.table.empty_message
+
+    def for_section_rows(self, owner) -> tuple[tuple[str, ...], ...]:
+        """Handle section presence for RuntimeDebugInspectionRenderer._rows."""
+        if self.table is None:
+            return ()
+        return tuple((tuple((owner._bounded_cell(cell) for cell in row)) for row in self.table.rows))
 
 
 @dataclass(frozen=True, slots=True)

@@ -114,11 +114,7 @@ class RuntimeSliceAlignedValueSet(RuntimeSliceProjectableValue, DebugValueFactPr
         return self.slice_count
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
-        if context.axis.one_plane_per_runtime_slice:
-            return self.value_for_aligned_slice(
-                context.require_plane_index(), context.axis_size,
-            )
-        return self
+        return context.axis.for_one_plane_per_runtime_slice_value_for_slice_3(self, context)
 
     def aligned_value(self, resolver: AlignedImageStackKwargResolver) -> Any:
         return self.value_for_aligned_slice(
@@ -231,3 +227,12 @@ class RuntimeSliceAlignedValues(RuntimeSliceAlignedValueSet[SliceValueT]):
 
     def value_at(self, slice_index: int) -> SliceValueT:
         return self.slices[slice_index]
+
+    def handle_current_plane_relationship_for(self, owner, plane_index):
+        plane_count = owner.adapter.runtime_slice_axis_size()
+        if plane_count is None:
+            plane_count = self.payload.slice_count
+        return self.value_for_aligned_slice(plane_index, plane_count)
+
+    def handle_relationship_pairs_by_slice(self) -> tuple[dict[int | None, tuple[tuple[int, int], ...]], int | None]:
+        return ({slice_index: tuple(zip(relationship.payload.source_ids, relationship.payload.target_ids, strict=True)) for slice_index, relationship in enumerate(self.slices)}, self.slice_count)

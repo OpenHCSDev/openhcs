@@ -181,6 +181,19 @@ class DesktopUpdateExecution:
     error_message: str | None = None
     restart_executable: str | None = None
 
+    def for_execution_perform_update_transaction(self, arguments: argparse.Namespace, progress: DesktopUpdateProgressReporterABC, detached_launch_spec: ResolvedProcessLaunchSpec) -> int:
+        """Handle execution presence for _perform_update_transaction."""
+        if self.error_message is not None:
+            _recover_from_failure(self.error_message, arguments, progress=progress, launch_spec=detached_launch_spec)
+            return 1
+        progress.phase(DesktopUpdatePhase.RESTARTING)
+        restart_error = _restart_saved_session(arguments, launch_spec=detached_launch_spec, restart_executable=self.restart_executable)
+        if restart_error is not None:
+            _recover_from_failure(restart_error, arguments, progress=progress, launch_spec=detached_launch_spec, restart_executable=self.restart_executable)
+            return 1
+        progress.complete()
+        return 0
+
 
 @dataclass(frozen=True, slots=True)
 class DesktopUpdatePlan:
@@ -977,32 +990,7 @@ def _perform_update_transaction(
         launch_spec=background_launch_spec,
         progress=progress,
     )
-    if execution.error_message is not None:
-        _recover_from_failure(
-            execution.error_message,
-            arguments,
-            progress=progress,
-            launch_spec=detached_launch_spec,
-        )
-        return 1
-
-    progress.phase(DesktopUpdatePhase.RESTARTING)
-    restart_error = _restart_saved_session(
-        arguments,
-        launch_spec=detached_launch_spec,
-        restart_executable=execution.restart_executable,
-    )
-    if restart_error is not None:
-        _recover_from_failure(
-            restart_error,
-            arguments,
-            progress=progress,
-            launch_spec=detached_launch_spec,
-            restart_executable=execution.restart_executable,
-        )
-        return 1
-    progress.complete()
-    return 0
+    return execution.for_execution_perform_update_transaction(arguments, progress, detached_launch_spec)
 
 
 def _perform_update(

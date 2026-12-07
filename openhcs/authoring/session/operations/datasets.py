@@ -37,6 +37,14 @@ from openhcs.core.execution.execution_state import TerminalExecutionStatus
 class PromptedOperation(SessionOperation):
     """A renderer asks its user for this operation's request (a dialog)."""
 
+    @classmethod
+    def handle_dispatch(cls, owner):
+        return owner._session.renderer.prompt(cls)
+
+    @classmethod
+    def handle_request_for(cls, owner) -> object | None:
+        return owner.session.renderer.prompt(cls)
+
 
 class DatasetTargetsOperation(SessionOperation):
     """An operation on the dataset rows a request names."""

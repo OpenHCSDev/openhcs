@@ -35,7 +35,7 @@ class ExecutionVisualizerABC(ABC):
         self,
         timeout: float = 30.0,
         *,
-        progress_callback: Callable[["ViewerSettleProgress"], None] | None = None,
+        progress_callback: Callable[[ViewerSettleProgress], None] | None = None,
     ) -> bool:
         """Drain queued viewer updates before execution completes."""
 

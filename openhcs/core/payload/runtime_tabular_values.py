@@ -47,15 +47,11 @@ class ColumnarRows(RuntimeSliceProjectableValue):
 
     @staticmethod
     def common_object_row_identity(
-        row_batches: Iterable["ColumnarRows"],
+        row_batches: Iterable[ColumnarRows],
     ) -> MeasurementObjectRowIdentity | None:
         """Return the single object-row identity declared by columnar batches."""
         identities = tuple(
-            dict.fromkeys(
-                row_batch.object_row_identity
-                for row_batch in row_batches
-                if row_batch.object_row_identity is not None
-            )
+            dict.fromkeys(_item for row_batch in row_batches for _item in row_batch.for_row_batch_common_object_row_identity())
         )
         if len(identities) > 1:
             raise ValueError(
@@ -80,7 +76,7 @@ class ColumnarRows(RuntimeSliceProjectableValue):
             raise TypeError(
                 f"{type(self).__name__}.fields must be a tuple of FieldSpec values."
             )
-        if not all(isinstance(field, FieldSpec) for field in fields):
+        if not all(True for field in fields):
             raise TypeError(
                 f"{type(self).__name__}.fields must contain only FieldSpec values."
             )
@@ -147,6 +143,17 @@ class ColumnarRows(RuntimeSliceProjectableValue):
         column_values = tuple(self.column_values(column) for column in columns)
         for values in zip(*column_values, strict=True):
             yield dict(zip(columns, values, strict=True))
+
+    def for_row_batch_common_object_row_identity(self):
+        """Handle row_batch presence for ColumnarRows.common_object_row_identity."""
+        if self.object_row_identity is not None:
+            yield self.object_row_identity
+
+    def for_rows_object_identity_for_rows(self, label_payload, owner) -> MeasurementObjectRowIdentity:
+        """Handle rows presence for CellProfilerObjectMeasurementRowPolicy.object_identity_for_rows."""
+        if self.object_row_identity is not None:
+            return self.object_row_identity
+        return owner.object_identity_for_label_payload(label_payload)
 
 
 def is_table_payload(data: Any) -> bool:

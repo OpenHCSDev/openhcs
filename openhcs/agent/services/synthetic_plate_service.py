@@ -21,6 +21,7 @@ from openhcs.core.plate.synthetic_plate_generation import (
     SyntheticPlateGenerationParameters,
     SyntheticPlateGenerationProfile,
 )
+from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 
 
 class SyntheticPlateGenerationIssueCode(str, Enum):
@@ -146,9 +147,6 @@ class SyntheticPlateGenerationService:
         request: SyntheticPlateGenerationRequest,
         output_dir: Path,
     ) -> None:
-        from openhcs.demo.synthetic_data import (
-            SyntheticMicroscopyGenerator,
-        )
 
         generator = SyntheticMicroscopyGenerator(
             output_dir=str(output_dir),

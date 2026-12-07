@@ -10,6 +10,9 @@ from typing import TYPE_CHECKING, Annotated, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
+from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -103,7 +106,7 @@ from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 
@@ -485,6 +488,10 @@ class NeighborTopologyBackendStrategy(
     ) -> NeighborClosestArrays:
         """Return nearest-neighbor vectors and final object numbering."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumbaNumpyNeighborTopologyBackendStrategy(NumbaNumpyDefaultBackend, NeighborTopologyBackendStrategy):
     """Numba-accelerated NumPy backend for neighbor topology."""
@@ -683,9 +690,6 @@ def measure_object_neighbors(
         percent_touching_colormap: Colormap for the retained percent-touching
             image; used only when ``retain_percent_touching_image`` is enabled.
     """
-    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
-    from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
-    from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 
     profile_start = time.perf_counter()
     profile_mark = profile_start
@@ -1601,7 +1605,6 @@ class MeasureObjectNeighborsModule(
                 step_context=step_context,
             )
 
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         measured_names = cls.artifact_names_for_binding(
             module,
@@ -1653,7 +1656,6 @@ class MeasureObjectNeighborsModule(
     ):
         """Derive both fixed retained-image slots when either is active."""
 
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         del invocation
         records: list[ModuleSetting] = []
@@ -1697,7 +1699,6 @@ class MeasureObjectNeighborsModule(
 
     @classmethod
     def _record_values(cls, records, setting_name) -> tuple[str, ...]:
-        from openhcs.interop.cellprofiler.setting_names import setting_name_matches
 
         return tuple(
             record.value

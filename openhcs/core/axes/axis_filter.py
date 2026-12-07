@@ -25,7 +25,7 @@ class StepAxisFilterSet:
     """Resolved axis filters keyed by the config type that declared them."""
 
     resolutions_by_config_type: Mapping[
-        type["PartitionFilterConfig"], StepAxisFilterResolution
+        type[PartitionFilterConfig], StepAxisFilterResolution
     ]
 
     @classmethod

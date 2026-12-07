@@ -85,6 +85,23 @@ class SpatialGridOrigin(str, Enum):
     reverses_columns = AliasProperty[bool]("_reverses_columns")
 
 
+@dataclass(frozen=True)
+class _SpatialGridFromMappingDataRecord:
+    rows: object
+    columns: object
+    x_spacing: object
+    y_spacing: object
+    x_origin: object
+    y_origin: object
+    slice_index: object
+    origin: object
+    ordering: object
+    source_provenance: object
+    spot_table: object = None
+    total_width: object = None
+    total_height: object = None
+
+
 @dataclass(slots=True, init=False)
 class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
     """Native OpenHCS rectangular spatial grid definition."""
@@ -201,12 +218,27 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
     @classmethod
     def from_mapping(cls, name: str, data: Mapping[str, Any]) -> Self:
         """Build a spatial grid from its canonical mapping representation."""
-        rows = int(data["rows"])
-        columns = int(data["columns"])
-        x_spacing = float(data["x_spacing"])
-        y_spacing = float(data["y_spacing"])
-        x_origin = float(data["x_origin"])
-        y_origin = float(data["y_origin"])
+        _decoded_data = _SpatialGridFromMappingDataRecord(
+            rows=data['rows'],
+            columns=data['columns'],
+            x_spacing=data['x_spacing'],
+            y_spacing=data['y_spacing'],
+            x_origin=data['x_origin'],
+            y_origin=data['y_origin'],
+            slice_index=data.get('slice_index', SPATIAL_GRID_DEFAULT_SLICE_INDEX),
+            origin=data.get('origin', SpatialGridOrigin.TOP_LEFT),
+            ordering=data.get('ordering', SpatialGridOrdering.BY_ROWS),
+            source_provenance=data.get('source_provenance', {}),
+            spot_table=data.get('spot_table'),
+            total_width=data.get('total_width'),
+            total_height=data.get('total_height'),
+        )
+        rows = int(_decoded_data.rows)
+        columns = int(_decoded_data.columns)
+        x_spacing = float(_decoded_data.x_spacing)
+        y_spacing = float(_decoded_data.y_spacing)
+        x_origin = float(_decoded_data.x_origin)
+        y_origin = float(_decoded_data.y_origin)
 
         def optional_float_tuple(field_name: str) -> tuple[float, ...] | None:
             value = data.get(field_name)
@@ -221,7 +253,7 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
                 )
             return tuple(float(item) for item in value)
 
-        raw_spot_table = data.get("spot_table")
+        raw_spot_table = _decoded_data.spot_table
         if raw_spot_table is not None and (
             not isinstance(raw_spot_table, Sequence)
             or isinstance(raw_spot_table, (str, bytes, bytearray))
@@ -238,20 +270,20 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
             y_spacing=y_spacing,
             x_origin=x_origin,
             y_origin=y_origin,
-            slice_index=int(data.get("slice_index", SPATIAL_GRID_DEFAULT_SLICE_INDEX)),
+            slice_index=int(_decoded_data.slice_index),
             total_width=(
-                None if data.get("total_width") is None else float(data["total_width"])
+                None if _decoded_data.total_width is None else float(_decoded_data.total_width)
             ),
             total_height=(
                 None
-                if data.get("total_height") is None
-                else float(data["total_height"])
+                if _decoded_data.total_height is None
+                else float(_decoded_data.total_height)
             ),
             origin=SpatialGridOrigin(
-                data.get("origin", SpatialGridOrigin.TOP_LEFT),
+                _decoded_data.origin,
             ),
             ordering=SpatialGridOrdering(
-                data.get("ordering", SpatialGridOrdering.BY_ROWS),
+                _decoded_data.ordering,
             ),
             x_locations=optional_float_tuple("x_locations"),
             y_locations=optional_float_tuple("y_locations"),
@@ -261,7 +293,7 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
                 else tuple(tuple(int(item) for item in row) for row in raw_spot_table)
             ),
             source_provenance=SourceImageProvenance.from_mapping(
-                data.get("source_provenance", {})
+                _decoded_data.source_provenance
             ),
             source_spatial_shape_yx=(
                 None
@@ -415,3 +447,7 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
             "spot_table": self.spot_table,
             "source_spatial_shape_yx": self.source_spatial_shape_yx,
         }
+
+    def for_spatial_grid_from_runtime_request(self, request):
+        """Handle spatial_grid presence for GridDefinition.from_runtime_request."""
+        return self.source_spatial_shape_yx if self.source_spatial_shape_yx is not None else request.image_shape

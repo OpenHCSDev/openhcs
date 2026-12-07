@@ -15,6 +15,7 @@ from typing import ClassVar, Mapping
 
 
 from openhcs.constants.constants import Backend
+from openhcs.core.debug.debug_runtime import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.progress.types import AxisErrorProgressPhase, CancelledProgressPhase, CancelledProgressStatus, ErrorProgressStatus
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactQuery
@@ -140,6 +141,11 @@ class RuntimeObservationMode(ABC):
     ) -> tuple[StoredRuntimeValue, ...]:
         """Keep records consumed by the selected parent-side execution route."""
 
+    @classmethod
+    def handle_execute_single_axis_static(cls, lane_context, context):
+        """Dispatch behavior for _execute_single_axis_static."""
+        return isinstance(lane_context.debug_execution_policy, NoOpDebugExecutionPolicy) and (not any((plan.visualize or plan.streaming_configs for plan in context.step_plans.values())))
+
 
 class MergeAllRuntimeRecords(RuntimeObservationMode):
     """Return every worker record to the parent.
@@ -150,6 +156,10 @@ class MergeAllRuntimeRecords(RuntimeObservationMode):
     @staticmethod
     def retain_records(records, context):
         return records
+
+    @classmethod
+    def handle_execute_single_axis_static(cls, lane_context, context):
+        return False
 
 
 class MergeDatasetInputRecords(RuntimeObservationMode):

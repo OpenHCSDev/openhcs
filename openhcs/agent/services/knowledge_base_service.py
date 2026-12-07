@@ -39,6 +39,9 @@ from openhcs.agent.dto.knowledge import (
 from openhcs.agent.services.config_reference_service import (
     expand_config_reference_directives,
 )
+from openhcs.core.io.pipeline_document import PipelineDocumentCodec
+from openhcs.interop.cellprofiler.parser import CPPipeParser
+from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 
 DEFAULT_MAX_DOCUMENT_CHARS = 12_000
 MAX_DOCUMENT_CHARS = 50_000
@@ -72,7 +75,6 @@ class _Official30CaseModuleInventory:
     ) -> _Official30CaseModuleInventory:
         """Parse the declared source; cache identity includes its file revision."""
         del source_mtime_ns
-        from openhcs.interop.cellprofiler.parser import CPPipeParser
 
         try:
             modules = tuple(
@@ -87,6 +89,11 @@ class _Official30CaseModuleInventory:
     @property
     def unique_modules(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(self.modules))
+
+    def for_inventory_official30_case_projection_2(self, lines) -> None:
+        """Handle inventory presence for KnowledgeBaseService._official30_case_projection."""
+        if self.cppipe_path is not None:
+            lines.append(f'resolved_cppipe_path: {self.cppipe_path}')
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,12 +244,12 @@ class _ParsedDocument:
     def search_lines_for_section(self, section_index: int) -> tuple[str, ...]:
         section = self.sections[section_index]
         next_heading_line = (
-            self.sections[section_index + 1].start_line
+            self.sections[section_index + 1].span.start_line
             if section_index + 1 < len(self.sections)
-            else section.end_line + 1
+            else section.span.end_line + 1
         )
         return self.lines[
-            section.start_line - 1 : max(section.start_line, next_heading_line - 1)
+            section.span.start_line - 1 : max(section.span.start_line, next_heading_line - 1)
         ]
 
     def official30_source_case(
@@ -253,6 +260,18 @@ class _ParsedDocument:
             if source_section_id == section_id:
                 return case
         return None
+
+    def for_parsed_search(self, query, section, section_text, score, owner: KnowledgeBaseService):
+        """Handle parsed presence for KnowledgeBaseService.search."""
+        if self.official30_manifest is not None and (not owner._official30_query_is_specific_to_case(query, section, section_text)):
+            return max(0, score - 50)
+        return score
+
+    def for_parsed_selected_section_content_lines(self, owner: KnowledgeBaseService, source_case) -> tuple[tuple[str, ...], AgentError | None]:
+        """Handle parsed presence for KnowledgeBaseService._selected_section_content_lines."""
+        if self.official30_manifest is None:
+            raise ValueError('Official30 source case has no owning manifest.')
+        return owner._official30_source_section_lines(manifest=self.official30_manifest, case=source_case)
 
 
 @dataclass(frozen=True, slots=True)
@@ -394,6 +413,13 @@ class KnowledgeBaseSearchQuery:
             if stripped:
                 return stripped[:240]
         return ""
+
+
+@dataclass(frozen=True)
+class _KnowledgeBaseServiceOfficial30RecipeProjectionPayloadRecord:
+    manifest_version: object = '<unknown>'
+    default_pipeline_params: object = None
+    path_roots: object = None
 
 
 class KnowledgeBaseService:
@@ -542,12 +568,7 @@ class KnowledgeBaseService:
         source_case = parsed.official30_source_case(section.section_id)
         if source_case is None:
             return section.span.line_slice(parsed.lines), None
-        if parsed.official30_manifest is None:
-            raise ValueError("Official30 source case has no owning manifest.")
-        return self._official30_source_section_lines(
-            manifest=parsed.official30_manifest,
-            case=source_case,
-        )
+        return parsed.for_parsed_selected_section_content_lines(self, source_case)
 
     @staticmethod
     def _display_lines(
@@ -619,20 +640,25 @@ class KnowledgeBaseService:
         cases = cast(tuple[Mapping[str, JsonValue], ...], manifest.cases)
         payload = cast(Mapping[str, JsonValue], manifest.payload)
 
+        _decoded_payload = _KnowledgeBaseServiceOfficial30RecipeProjectionPayloadRecord(
+            manifest_version=payload.get('manifest_version', '<unknown>'),
+            default_pipeline_params=payload.get('default_pipeline_params'),
+            path_roots=payload.get('path_roots'),
+        )
         recipe_lines = [
             "Official30 Benchmark Pipeline Recipes",
             "=" * len("Official30 Benchmark Pipeline Recipes"),
             "",
             f"Source manifest: {spec.document.source_path}",
-            f"Manifest version: {payload.get('manifest_version', '<unknown>')}",
+            f"Manifest version: {_decoded_payload.manifest_version}",
             f"Recipe count: {len(cases)}",
             KnowledgeBaseService._official30_mapping_line(
                 "Default pipeline params",
-                payload.get("default_pipeline_params"),
+                _decoded_payload.default_pipeline_params,
             ),
             KnowledgeBaseService._official30_mapping_line(
                 "Path roots",
-                payload.get("path_roots"),
+                _decoded_payload.path_roots,
             ),
             "",
             "Use the case section id with ``knowledge-document "
@@ -708,8 +734,7 @@ class KnowledgeBaseService:
         if inventory is not None:
             if inventory.modules:
                 lines.append("modules: " + ", ".join(inventory.unique_modules))
-            if inventory.cppipe_path is not None:
-                lines.append(f"resolved_cppipe_path: {inventory.cppipe_path}")
+            inventory.for_inventory_official30_case_projection_2(lines)
         if "pipeline_params" in case:
             lines.append(
                 KnowledgeBaseService._official30_mapping_line(
@@ -983,15 +1008,7 @@ class KnowledgeBaseService:
                 title_score, title_terms = query.score_text(section.title)
                 text_score, text_terms = query.score_text(section_text)
                 score = title_score + text_score
-                if (
-                    parsed.official30_manifest is not None
-                    and not self._official30_query_is_specific_to_case(
-                        query,
-                        section,
-                        section_text,
-                    )
-                ):
-                    score = max(0, score - 50)
+                score = parsed.for_parsed_search(query, section, section_text, score, self)
                 if (
                     spec.document.document_id == "openhcs_example_corpus_map"
                     and _native_example_source_section(section)
@@ -1010,7 +1027,7 @@ class KnowledgeBaseService:
                             section=section,
                             line_number=query.first_matching_line(
                                 section_lines,
-                                section.start_line,
+                                section.span.start_line,
                             ),
                             snippet=query.snippet(section_lines),
                             score=score,
@@ -1147,7 +1164,7 @@ class KnowledgeBaseService:
         projection: _Official30RecipeProjection,
         sections: tuple[KnowledgeBaseSectionSummary, ...],
     ) -> tuple[tuple[str, Mapping[str, JsonValue]], ...]:
-        sections_by_start_line = {section.start_line: section for section in sections}
+        sections_by_start_line = {section.span.start_line: section for section in sections}
         source_cases: list[tuple[str, Mapping[str, JsonValue]]] = []
         for heading_line, case in projection.source_cases_by_heading_line:
             section = sections_by_start_line.get(heading_line)
@@ -1237,10 +1254,6 @@ def _official30_public_source(
     source_root: str,
 ) -> str:
     """Convert and render one manifest-resolved official30 case on demand."""
-    from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-    from openhcs.interop.cellprofiler.pipeline_import import (
-        import_cellprofiler_pipeline,
-    )
 
     pipeline_steps, pipeline_config = import_cellprofiler_pipeline(
         Path(cppipe_path),
@@ -1457,7 +1470,7 @@ class KnowledgeBaseSectionHierarchy:
             next_start_line = self.line_count + 1
             for candidate in self.sections[index + 1 :]:
                 if candidate.level <= section.level:
-                    next_start_line = candidate.start_line
+                    next_start_line = candidate.span.start_line
                     break
             completed.append(
                 section.with_span(section.span.close_before(next_start_line))

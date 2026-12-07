@@ -119,6 +119,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
+    measurement_table_rows,
 )
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -162,7 +163,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.axes.axis_declarations import Axis, StackAxis
+from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
@@ -389,6 +390,18 @@ class RobustBackgroundThresholdSettings:
 
 
 @dataclass(frozen=True)
+class _GlobalThresholdMethodParametersFromKwargsRecord:
+    lower_outlier_fraction: object = None
+    upper_outlier_fraction: object = None
+    averaging_method: object = None
+    variance_method: object = None
+    number_of_deviations: object = None
+    nbins: object = None
+    window_size: object = None
+    fraction: object = None
+
+
+@dataclass(frozen=True)
 class GlobalThresholdMethodParameters:
     """Method-specific parameters for CellProfiler global thresholding."""
 
@@ -408,42 +421,52 @@ class GlobalThresholdMethodParameters:
                 "Unknown CellProfiler global threshold parameter(s): "
                 + ", ".join(sorted(unknown))
             )
+        _decoded_kwargs = _GlobalThresholdMethodParametersFromKwargsRecord(
+            lower_outlier_fraction=kwargs.get('lower_outlier_fraction'),
+            upper_outlier_fraction=kwargs.get('upper_outlier_fraction'),
+            averaging_method=kwargs.get('averaging_method'),
+            variance_method=kwargs.get('variance_method'),
+            number_of_deviations=kwargs.get('number_of_deviations'),
+            nbins=kwargs.get('nbins'),
+            window_size=kwargs.get('window_size'),
+            fraction=kwargs.get('fraction'),
+        )
         return cls(
             robust_background=RobustBackgroundThresholdSettings.from_values(
                 lower_outlier_fraction=(
-                    kwargs["lower_outlier_fraction"]
+                    _decoded_kwargs.lower_outlier_fraction
                     if "lower_outlier_fraction" in kwargs
                     else 0.05
                 ),
                 upper_outlier_fraction=(
-                    kwargs["upper_outlier_fraction"]
+                    _decoded_kwargs.upper_outlier_fraction
                     if "upper_outlier_fraction" in kwargs
                     else 0.05
                 ),
                 averaging_method=(
-                    kwargs["averaging_method"]
+                    _decoded_kwargs.averaging_method
                     if "averaging_method" in kwargs
                     else CellProfilerAveragingMethod.MEAN
                 ),
                 variance_method=(
-                    kwargs["variance_method"]
+                    _decoded_kwargs.variance_method
                     if "variance_method" in kwargs
                     else CellProfilerVarianceMethod.STANDARD_DEVIATION
                 ),
                 number_of_deviations=(
-                    kwargs["number_of_deviations"]
+                    _decoded_kwargs.number_of_deviations
                     if "number_of_deviations" in kwargs
                     else 2.0
                 ),
             ),
             multiotsu_nbins=int(
-                kwargs["nbins"] if "nbins" in kwargs else CELLPROFILER_MULTI_OTSU_BINS
+                _decoded_kwargs.nbins if "nbins" in kwargs else CELLPROFILER_MULTI_OTSU_BINS
             ),
             sauvola_window_size=int(
-                kwargs["window_size"] if "window_size" in kwargs else 15
+                _decoded_kwargs.window_size if "window_size" in kwargs else 15
             ),
             max_intensity_fraction=float(
-                kwargs["fraction"] if "fraction" in kwargs else 0.75
+                _decoded_kwargs.fraction if "fraction" in kwargs else 0.75
             ),
         )
 
@@ -669,6 +692,10 @@ class ThresholdSmoothingBackendStrategy(
     ) -> tuple[np.ndarray, float]:
         """Return the smoothed image and effective Gaussian sigma."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumbaNumpyThresholdSmoothingBackendStrategy(NumbaNumpyDefaultBackend, ThresholdSmoothingBackendStrategy):
     """NumPy-memory threshold smoothing with Numba convolution."""
@@ -736,6 +763,10 @@ class ThresholdDiagnosticsBackendStrategy(
     ) -> float:
         """Compute foreground plus background log-histogram entropy."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumpyThresholdDiagnosticsBackendStrategy(NativeNumpyBackend, ThresholdDiagnosticsBackendStrategy):
     """Independent NumPy implementation of CellProfiler threshold diagnostics."""
@@ -791,6 +822,23 @@ class ThresholdDiagnosticRequest:
             binary_image=binary_array,
             proven_unit_interval_scale=proven_unit_interval_scale,
         )
+
+    def for_request_diagnostics_whole_image(self, matrix_shape, flat_mask):
+        """Handle request presence for NumbaNumpyThresholdDiagnosticsBackendStrategy.diagnostics_whole_image."""
+        if self.mask is not None:
+            return np.ascontiguousarray(self.mask.reshape(matrix_shape))
+        return flat_mask
+
+    def for_request_diagnostics_whole_image_2(self, flat_image, flat_binary, noise) -> tuple[float, float]:
+        """Handle request presence for NumbaNumpyThresholdDiagnosticsBackendStrategy.diagnostics_whole_image."""
+        if self.proven_unit_interval_scale is not None:
+            scale = int(self.proven_unit_interval_scale)
+            context = quantized_threshold_diagnostic_context(flat_image, flat_binary, noise, scale)
+            if context is not None:
+                weighted_variance, sum_of_entropies = _threshold_diagnostics_unmasked_finite_quantized_numba(context)
+                return (float(weighted_variance), float(sum_of_entropies))
+        weighted_variance, sum_of_entropies = _threshold_diagnostics_unmasked_finite_numba(flat_image, flat_binary, noise)
+        return (float(weighted_variance), float(sum_of_entropies))
 
 
 class ThresholdDiagnosticDomain(ABC, metaclass=AutoRegisterMeta):
@@ -1011,33 +1059,12 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
         flat_image = np.ascontiguousarray(image_array.reshape(matrix_shape))
         flat_binary = np.ascontiguousarray(binary_array.reshape(matrix_shape))
         flat_mask = None
-        if request.mask is not None:
-            flat_mask = np.ascontiguousarray(request.mask.reshape(matrix_shape))
+        flat_mask = request.for_request_diagnostics_whole_image(matrix_shape, flat_mask)
         noise = _deterministic_normal_noise(image_array.shape).reshape(matrix_shape)
 
         full_mask = flat_mask is None or bool(np.all(flat_mask))
         if full_mask and bool(np.all(np.isfinite(flat_image))):
-            if request.proven_unit_interval_scale is not None:
-                scale = int(request.proven_unit_interval_scale)
-                context = quantized_threshold_diagnostic_context(
-                    flat_image,
-                    flat_binary,
-                    noise,
-                    scale,
-                )
-                if context is not None:
-                    weighted_variance, sum_of_entropies = (
-                        _threshold_diagnostics_unmasked_finite_quantized_numba(context)
-                    )
-                    return (float(weighted_variance), float(sum_of_entropies))
-            weighted_variance, sum_of_entropies = (
-                _threshold_diagnostics_unmasked_finite_numba(
-                    flat_image,
-                    flat_binary,
-                    noise,
-                )
-            )
-            return (float(weighted_variance), float(sum_of_entropies))
+            return request.for_request_diagnostics_whole_image_2(flat_image, flat_binary, noise)
 
         if flat_mask is None:
             flat_mask = np.ones(flat_image.shape, dtype=np.bool_)
@@ -1171,6 +1198,10 @@ class ThresholdPrimitiveBackendStrategy(
         proven_unit_interval_scale: int | None = None,
     ) -> float:
         """Return CP-compatible minimum cross-entropy threshold."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):
@@ -1533,8 +1564,6 @@ class CellProfilerThresholdRequest:
         threshold_scope = self.settings.normalized().threshold_scope
         guide_threshold = (
             threshold_values.guide_threshold
-            if isinstance(threshold_values, CellProfilerThresholdTuple)
-            else None
         )
         if not self.enabled:
             return CellProfilerThresholdResult(
@@ -2316,23 +2345,6 @@ class AdaptiveObjectThresholdResult(
     """Threshold measurement row emitted only by adaptive thresholding."""
 
 
-@dataclass
-class ThresholdResult(AdaptiveObjectThresholdResult):
-    """Legacy threshold row retaining the non-measurement sigma result."""
-
-    sigma: float = 0.0
-
-    def threshold_measurement_record(self) -> MeasurementFeatureRecord:
-        return AdaptiveObjectThresholdResult(
-            slice_index=self.slice_index,
-            final_threshold=self.final_threshold,
-            original_threshold=self.original_threshold,
-            weighted_variance=self.weighted_variance,
-            sum_of_entropies=self.sum_of_entropies,
-            guide_threshold=self.guide_threshold,
-        )
-
-
 @runtime_bound_parameters(_ThresholdEmbeddedMaskRuntimeParameter)
 @runtime_image_execution_mode(FullStackExecution)
 @numpy(contract=Pure2DContract)
@@ -2503,13 +2515,16 @@ class ThresholdMethodRowSelectionPolicy(
             "weighted_variance": float(result.weighted_variance),
             "sum_of_entropies": float(result.sum_of_entropies),
         }
-        if self.include_guide_threshold:
-            values["guide_threshold"] = result.guide_threshold
+        self.answer_include_guide_threshold(values, result)
         return self.measurement_row_type(**values)
 
     @abstractmethod
     def selected_value(self, values: tuple[str, ...]) -> str:
         """Return the CellProfiler threshold-method value active for this scope."""
+
+    def answer_include_guide_threshold(self, values: dict[str, object], result: CellProfilerThresholdResult) -> None:
+        """Answer include_guide_threshold branch on openhcs.processing.backends.cellprofiler.thresholding_family.thresholding.ThresholdMethodRowSelectionPolicy."""
+        values['guide_threshold'] = result.guide_threshold
 
 
 class GlobalThresholdMethodRowSelectionPolicy(ThresholdMethodRowSelectionPolicy):
@@ -2521,6 +2536,9 @@ class GlobalThresholdMethodRowSelectionPolicy(ThresholdMethodRowSelectionPolicy)
 
     def selected_value(self, values: tuple[str, ...]) -> str:
         return values[0]
+
+    def answer_include_guide_threshold(self, values: dict[str, object], result: CellProfilerThresholdResult) -> None:
+        pass
 
 
 class AdaptiveThresholdMethodRowSelectionPolicy(ThresholdMethodRowSelectionPolicy):
@@ -2620,9 +2638,7 @@ class ThresholdSettingsModule(CellProfilerModule):
         """Expose threshold behavior as reconstructable public declarations."""
 
         inherited = super().declared_setting_bindings()
-        if not cls.include_threshold_advanced_setting:
-            return inherited
-        return (cls.threshold_advanced_setting_binding, *inherited)
+        return cls.answer_include_threshold_advanced_setting(inherited)
 
     @classmethod
     def threshold_measurement_row_type(
@@ -2686,9 +2702,7 @@ class ThresholdSettingsModule(CellProfilerModule):
                 ).selected_value(tuple(values))
             if value is not None:
                 kwargs[binding.require_parameter_name()] = (
-                    binder.parse_value(setting_name, value)
-                    if binding.parse is None
-                    else binding.parse(value)
+                    binding.for_binding_bind_threshold_settings(setting_name, value, binder)
                 )
             cls.consume_setting(unmapped_kwargs, setting_name)
         cls.upgrade_legacy_threshold_kwargs(module, kwargs)
@@ -2755,6 +2769,11 @@ class ThresholdSettingsModule(CellProfilerModule):
         unmapped_kwargs.pop(
             CellProfilerModuleSettings.normalize_setting_name(setting_name), None
         )
+
+    @classmethod
+    def answer_include_threshold_advanced_setting(cls, inherited) -> tuple[SettingToKeywordBinding, ...]:
+        """Answer include_threshold_advanced_setting branch on openhcs.processing.backends.cellprofiler.thresholding_family.thresholding.ThresholdSettingsModule."""
+        return inherited
 
 
 class ThresholdMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
@@ -2834,9 +2853,6 @@ class ThresholdMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
         request: CellProfilerOutputRecordRequest,
     ) -> ColumnarRows:
         """Return the exact row carrier emitted by this threshold module."""
-        from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-            measurement_table_rows,
-        )
 
         del cls
         return measurement_table_rows(request.output_value)
@@ -2901,7 +2917,7 @@ class ThresholdModule(
         invocation_key: FunctionInvocationKey,
         step_context: ArtifactDeclarationStepContext,
         artifact_inputs: ArtifactSpecCollection,
-    ) -> tuple["ArtifactSpecRelation", ...]:
+    ) -> tuple[ArtifactSpecRelation, ...]:
         """Declare that Threshold measurements are qualified by its image output."""
 
         output_names = cls.artifact_names_for_binding(
@@ -2939,7 +2955,7 @@ class ThresholdModule(
         """Execute CP volumetric thresholding only over a declared Z stack."""
 
         del cls, image, kwargs
-        if any(issubclass(axis, StackAxis) for axis in variable_components):
+        if any(axis.handle_execution_mode_2() for axis in variable_components):
             return default
 
         return NaturalExecution

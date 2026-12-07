@@ -30,7 +30,6 @@ from openhcs.core.source.source_bindings import (
     NamedSourceBinding,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
-    PairByMetadata,
     PairByOrder,
     SourceSetPairing,
     BroadcastSource,
@@ -480,7 +479,7 @@ def _images_filters(module: ModuleBlock) -> tuple[SourceFilterClause, ...]:
     )
     filtering_mode = module.get_setting("Filter images?", "").strip().casefold()
     if "images" in filtering_mode and not any(
-        clause.match_type is PathIsImage for clause in filters
+        clause.match_type.handle_images_filters() for clause in filters
     ):
         filters.insert(
             0,
@@ -840,6 +839,11 @@ class MetadataModule(SourceSetupCellProfilerModule):
         FLOAT = ("float", float)
         NONE = ("none", None)
 
+        def for_declared_metadata_fields(self, fields: list[FieldSpec], field_name) -> None:
+            """Handle declared presence for MetadataModule.metadata_fields."""
+            if self.python_type is not None:
+                fields.append(FieldSpec(field_name, self.python_type, required=False))
+
     @classmethod
     def metadata_fields(
         cls,
@@ -905,10 +909,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
             declared = cls.FieldDtype(
                 str(declared_types.get(field_name, "text")).strip().casefold()
             )
-            if declared.python_type is not None:
-                fields.append(
-                    FieldSpec(field_name, declared.python_type, required=False)
-                )
+            declared.for_declared_metadata_fields(fields, field_name)
         return tuple(fields)
 
     @classmethod
@@ -1133,21 +1134,9 @@ def _names_and_types_match_plan(module: ModuleBlock) -> SourceSetPairing:
     )
     if len(pairings) > 1:
         raise ValueError("NamesAndTypes declared conflicting matching methods.")
-    if not pairings or pairings[0] is PairByOrder:
+    if not pairings:
         return PairByOrder()
-    metadata_values = tuple(
-        value.strip()
-        for value in module.get_setting_values("Match metadata")
-        if value.strip()
-    )
-    dimensions = ()
-    if metadata_values:
-        if len(metadata_values) != 1:
-            raise ValueError(
-                "NamesAndTypes Match metadata requires one shared declaration."
-            )
-        dimensions = _match_metadata_dimensions(metadata_values[0])
-    return PairByMetadata(dimensions=dimensions)
+    return pairings[0].handle_names_and_types_match_plan(module, _match_metadata_dimensions)
 
 
 class NamesAndTypesModule(SourceSetupCellProfilerModule):

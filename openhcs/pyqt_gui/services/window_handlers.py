@@ -19,7 +19,17 @@ from pyqt_reactive.services.scope_window_factory import (
 
 from openhcs.agent.ui_bridge_identities import GlobalConfigWindowIdentity
 from openhcs.authoring.session.step_scopes import StepEditorScope
+from openhcs.core.config.config_cache import save_global_config_sync
+from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
+from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
+from openhcs.pyqt_gui.windows.dual_editor_tabs import (
+    ArtifactsTab,
+    FunctionPatternTab,
+    StepSettingsTab,
+)
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from objectstate.object_state import ObjectState
@@ -54,15 +64,11 @@ class OpenHCSWindowCreationAuthority:
         """Create GlobalPipelineConfig editor window."""
         from objectstate import ObjectStateRegistry, set_global_config
 
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-        from openhcs.core.config.config_cache import save_global_config_sync
-        from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
         from pyqt_reactive.windows.config_window import (
             ConfigSaveParticipant,
             ConfigWindowTabSpec,
         )
 
-        from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
 
         plate_manager = self._plate_manager()
         if plate_manager is None:
@@ -156,7 +162,6 @@ class OpenHCSWindowCreationAuthority:
         from openhcs.core.config.pipeline_config import PipelineConfig
         from pyqt_reactive.windows.config_window import ConfigWindowTabSpec
 
-        from openhcs.pyqt_gui.windows.config_window import OpenHCSConfigWindow
 
         plate_manager = self._plate_manager()
         if plate_manager is None:
@@ -208,8 +213,6 @@ class OpenHCSWindowCreationAuthority:
         """Create DualEditorWindow for step or function scope."""
         from objectstate import ObjectStateRegistry
 
-        from openhcs.pyqt_gui.windows.dual_editor_tabs import ArtifactsTab
-        from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
 
         scope_id = request.scope_id
         editor_scope = StepEditorScope.parse(scope_id)
@@ -268,21 +271,7 @@ class OpenHCSWindowCreationAuthority:
         """Resolve the owning FunctionStep from registered ObjectState scopes."""
         from objectstate import ObjectStateRegistry
 
-        if object_state is not None and not editor_scope.is_function_scope:
-            if isinstance(object_state.object_instance, FunctionStep):
-                return object_state.object_instance
-            return None
-
-        step_state = ObjectStateRegistry.get_by_scope(editor_scope.step_scope_id)
-        if step_state is not None and isinstance(
-            step_state.object_instance, FunctionStep
-        ):
-            return step_state.object_instance
-
-        return self._find_step_by_scope_id(
-            editor_scope.plate_scope,
-            editor_scope.step_scope_id,
-        )
+        return editor_scope.when_is_function_scope(object_state, ObjectStateRegistry, self)
 
     def _find_step_by_scope_id(
         self,
@@ -326,10 +315,6 @@ class OpenHCSWindowCreationAuthority:
         """Select the tab implied by the scope's nominal editor target."""
         from objectstate import ObjectStateRegistry
 
-        from openhcs.pyqt_gui.windows.dual_editor_tabs import (
-            FunctionPatternTab,
-            StepSettingsTab,
-        )
 
         state_for_tab_selection = ObjectStateRegistry.get_by_scope(
             editor_scope.scope_id
@@ -356,7 +341,6 @@ class OpenHCSWindowCreationAuthority:
     def _plate_manager(self):
         from formbridge.services.service_registry import ServiceRegistry
 
-        from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
         return ServiceRegistry.get(PlateManagerWidget)
 
@@ -426,7 +410,6 @@ def register_openhcs_window_handlers():
         handler=window_authority.create_global_config_window,
         window_scope_resolver=global_config_window_scope_id,
     )
-    from openhcs.pyqt_gui.config import UIConfig
 
     ScopeWindowRegistry.register_handler(
         pattern=rf"^{re.escape(UIConfig.object_state_scope_id())}$",

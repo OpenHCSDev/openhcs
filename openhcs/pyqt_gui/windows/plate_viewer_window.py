@@ -26,6 +26,10 @@ from pyqt_reactive.widgets.shared import BaseFormDialog
 
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
+from openhcs.pyqt_gui.widgets.image_browser import (
+    ImageBrowserWidget,
+    OrchestratorDataset,
+)
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
@@ -247,10 +251,6 @@ class PlateViewerWindow(BaseFormDialog):
 
     def _create_image_browser_tab(self) -> QWidget:
         """Create the image browser tab."""
-        from openhcs.pyqt_gui.widgets.image_browser import (
-            ImageBrowserWidget,
-            OrchestratorDataset,
-        )
 
         # Create image browser widget
         browser = ImageBrowserWidget(

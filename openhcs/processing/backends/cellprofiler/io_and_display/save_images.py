@@ -72,7 +72,7 @@ FunctionInvocationKey,
 NormalizedFunctionItem,
 )
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 class SaveImagesImageKind(str, Enum):
     """Image payload kind supported by the OpenHCS SaveImages callable."""
 
@@ -542,7 +542,6 @@ class SaveImagesModule(
     ):
         """Reconstruct file-recording topology from the public callable variant."""
 
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         setting_key = cls.normalize_setting_name(cls.record_file_setting.canonical)
         own_records = (
@@ -670,16 +669,7 @@ class SaveImagesModule(
         )
         if binding is not cls.selected_image_binding:
             return producer_specs
-        return ArtifactSpecCollection(
-            spec.for_plan_type(ArtifactInputPlan)
-            for spec in (
-                *step_context.main_flow_artifacts.of_artifact_type(
-                    binding.require_artifact_type()
-                ),
-                *producer_specs,
-            )
-            if spec.sidecar_role is None
-        ).unique(conflict_context="SaveImages selectable image")
+        return ArtifactSpecCollection(spec.for_plan_type(ArtifactInputPlan) for spec in (*step_context.main_flow_artifacts.of_artifact_type(binding.require_artifact_type()), *producer_specs) if spec.for_spec_available_artifact_input_specs_2()).unique(conflict_context="SaveImages selectable image")
 
     @classmethod
     def main_flow_output_specs(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,9 +32,10 @@ from openhcs.agent.services.config_service import ConfigService
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.artifact_declarations import MissingArtifactInputError
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.progress.types import ProgressEvent, ProgressQueue
+from openhcs.core.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.function_artifact_materialization import (
@@ -110,9 +112,6 @@ class InProcessCompileInspectionGateway(CompileInspectionGatewayABC):
     def _compile(self, request: CompileInspectionInput) -> CompileInspectionResult:
         from objectstate import set_global_config
 
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-        from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-        from openhcs.core.progress.types import set_progress_queue
 
         set_global_config(
             GlobalPipelineConfig,
@@ -288,14 +287,35 @@ def artifact_plan_inspection_from_compilation(
     )
 
 
+class CompileInspectionWorkspaceWarningsResult(ABC):
+    """Presence family returned by _compile_inspection_workspace_warnings."""
+
+    def __iter__(self) -> Iterator[AgentWarning]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentCompileInspectionWorkspaceWarningsResult(CompileInspectionWorkspaceWarningsResult):
+    """Absent `CompileInspectionWorkspaceWarningsResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldCompileInspectionWorkspaceWarningsResult(CompileInspectionWorkspaceWarningsResult):
+    """Held `CompileInspectionWorkspaceWarningsResult` carrying its present value."""
+
+    value: AgentWarning
+
+    def __iter__(self) -> Iterator[AgentWarning]:
+        yield self.value
+
+
 def _compile_inspection_workspace_warnings(
     metadata_path: Path,
     existed_before: bool,
-) -> tuple[AgentWarning, ...]:
+) -> CompileInspectionWorkspaceWarningsResult:
     if existed_before or not metadata_path.exists():
-        return ()
-    return (
-        AgentWarning(
+        return AbsentCompileInspectionWorkspaceWarningsResult()
+    return HeldCompileInspectionWorkspaceWarningsResult(AgentWarning(
             code="compile_inspection_initialized_workspace",
             message=(
                 "Compile inspection initialized OpenHCS workspace metadata at "
@@ -306,8 +326,7 @@ def _compile_inspection_workspace_warnings(
                 "before compilation or execution. Run openhcs_inspect_plate_path "
                 "first to preview whether workspace preparation is required."
             ),
-        ),
-    )
+        ))
 
 
 def _compile_inspection_error(exception: Exception) -> AgentError:
@@ -426,9 +445,7 @@ def _main_flow_materialization_summary(
         plate_root=str(plan.dataset_root),
         sub_dir=str(plan.sub_dir),
         analysis_results_dir=(
-            None
-            if plan.analysis_results_dir is None
-            else str(plan.analysis_results_dir)
+            plan.for_plan_main_flow_materialization_summary()
         ),
     )
 
@@ -596,12 +613,7 @@ def _relative_virtual_path(
     projection: VirtualWorkspaceSourceProjection,
     full_virtual_path: str,
 ) -> str:
-    if projection.workspace_root is None:
-        return full_virtual_path
-    try:
-        return str(Path(full_virtual_path).relative_to(projection.workspace_root))
-    except ValueError:
-        return full_virtual_path
+    return projection.for_projection_relative_virtual_path(full_virtual_path)
 
 
 def _optional_path_text(path: Path | None) -> str | None:

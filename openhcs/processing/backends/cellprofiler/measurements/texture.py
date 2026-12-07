@@ -236,6 +236,10 @@ class ObjectTextureCropBackendStrategy(
     ) -> ObjectIntensityCrops:
         """Return positive object labels and CP-style masked intensity crops."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class HaralickTextureBackendStrategy(
     CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
@@ -248,6 +252,10 @@ class HaralickTextureBackendStrategy(
         self, pixel_data: np.ndarray, *, scale: int, ignore_zeros: bool
     ) -> np.ndarray:
         """Return one Haralick feature row per 2-D direction."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyObjectTextureCropBackendStrategy(NumbaNumpyDefaultBackend, ObjectTextureCropBackendStrategy):

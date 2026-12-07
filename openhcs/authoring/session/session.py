@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, TypeVar
 from objectstate import set_global_config
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from polystore.base import _create_storage_registry
+import openhcs.demo.basic_pipeline as example
 from formbridge.services.async_operation_executor import AsyncOperationExecutor
 from formbridge.services.scope_token_service import ScopeTokenService
 from formbridge.services.zmq_server_scan_service import EndpointObservationSnapshot
@@ -87,10 +88,7 @@ from openhcs.authoring.session.submission import (
     SubmittedExecution,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.dataset_sources.dataset_roots import (
-    DatasetRootRule,
-    LocalDirectoryRoot,
-)
+from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
 from openhcs.core.dataset_sources.dataset_scopes import (
     DatasetScope,
     DatasetScopeKind,
@@ -145,10 +143,7 @@ from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObse
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryExecutionParams
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from openhcs.core.debug.debug_runtime import PersistentPausedWorkerReplay
-from openhcs.core.debug.debug_runtime import (
-    RunDebugCommand,
-    StopDebugCommand,
-)
+from openhcs.core.debug.debug_runtime import RunDebugCommand
 
 from formbridge.contracts import AgentError
 from zmqruntime.messages import PongResponse
@@ -378,9 +373,6 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
 
     def publish(self, event: SessionEvent) -> SessionEventRecord:
         return self.event_log.publish(event)
-
-    def subscribe(self, listener: Callable[[SessionEventRecord], None]) -> Callable[[], None]:
-        return self.event_log.subscribe(listener)
 
     def events_after(
         self, sequence: int, *, timeout_seconds: float = 0.0
@@ -731,7 +723,6 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         )
 
     def load_example_pipeline(self, scope_id: str) -> None:
-        import openhcs.demo.basic_pipeline as example
 
         self.set_pipeline_source(scope_id, inspect.getsource(example))
 
@@ -818,12 +809,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             debug_session = sessions.get(scope_id)
             if debug_session is not None:
                 sessions[scope_id] = debug_session.mark_dirty_from_cursor()
-                if sessions[scope_id].dirty_from_cursor is not None:
-                    self.publish(
-                        StatusReported(
-                            "Debug snapshots downstream of the current cursor are dirty."
-                        )
-                    )
+                sessions[scope_id].for_sessions_scope_id_pipeline_changed(self)
         self.publish(PipelineChanged(scope_id))
         self.publish(DatasetsChanged())
 
@@ -850,15 +836,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
 
         if workspace is None:
             return
-        if workspace.pipeline_config is not None:
-            self.apply_dataset_configs({scope_id: workspace.pipeline_config})
-        if workspace.pipeline_import_error is not None:
-            self.publish(
-                StatusReported(
-                    "Source workspace initialized; pipeline import failed: "
-                    f"{workspace.pipeline_import_error.message}"
-                )
-            )
+        workspace.for_workspace_import_workspace_pipeline_2(self, scope_id)
         steps = workspace.pipeline_steps
         if steps is not None:
             if not steps:
@@ -1264,14 +1242,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         try:
             self.set_dataset_state(scope_id, status.orchestrator_state)
             self.publish(StatusReported(f"{status.status_prefix} {scope_id}"))
-            if status.auto_add_output_dataset:
-                if self.execution_state.allows_auto_add_output:
-                    self._add_output_dataset(scope_id, completion)
-                else:
-                    logger.info(
-                        "Skipping output dataset (execution_state=%s)",
-                        self.execution_state,
-                    )
+            status.answer_auto_add_output_dataset(self, scope_id, completion, logger)
             self._close_debug_session(scope_id)
         finally:
             self.retire_execution_tracking(scope_id)
@@ -1304,11 +1275,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         output_root = str(output_root)
         if output_root in dataset_scope_ids():
             return
-        if DatasetRootRule.for_dataset(output_root) is LocalDirectoryRoot:
-            path = Path(output_root)
-            path.mkdir(parents=True, exist_ok=True)
-            if not path.is_dir():
-                raise RuntimeError(f"Output dataset is not a directory: {output_root}")
+        DatasetRootRule.for_dataset(output_root).handle_add_output_dataset(output_root)
         self._add_scopes(
             (DatasetScope.of_root(output_root),),
             label="add output dataset",
@@ -1352,8 +1319,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                 debug_session_id=active.debug_session_id,
                 command_type=command_type,
             )
-            if command_type is StopDebugCommand:
-                self.debug_sessions.pop(scope_id, None)
+            command_type.handle_run_debug(scope_id, self)
             return
 
         self.require_execution_allowed((scope_id,))
@@ -1395,13 +1361,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         notification: DebugSnapshotAvailableNotification,
     ) -> None:
         scope_id = notification.progress_event.subject_id
-        if notification.snapshot is not None:
-            retained = tuple(
-                snapshot
-                for snapshot in self.debug_snapshots.get(scope_id, ())
-                if snapshot.snapshot_id != notification.snapshot.snapshot_id
-            )
-            self.debug_snapshots[scope_id] = (*retained, notification.snapshot)
+        notification.for_notification_record_debug_snapshot(scope_id, self)
         active = self.debug_sessions.get(scope_id)
         if active is not None:
             context = notification.debug_context

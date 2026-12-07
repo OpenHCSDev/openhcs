@@ -92,7 +92,7 @@ class FrameworkDeviceAssignment:
     @classmethod
     def merge(
         cls,
-        assignments: Sequence["FrameworkDeviceAssignment"],
+        assignments: Sequence[FrameworkDeviceAssignment],
     ) -> FrameworkDeviceAssignment:
         """Merge compatible compiled assignments into one cleanup footprint."""
 
@@ -183,15 +183,25 @@ class InputConversionPlan:
     original_subdir: str
 
 
-@dataclass(frozen=True)
-class MaterializedOutputPlan:
-    """Typed materialized-output section of a compiled step plan."""
+@dataclass(frozen=True, kw_only=True)
+class OutputDirBackendMixin:
+    """Shared output_dir, backend, dataset_root declarations."""
 
     output_dir: Path
     backend: str
     dataset_root: str
     sub_dir: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class MaterializedOutputPlan(OutputDirBackendMixin):
+    """Typed materialized-output section of a compiled step plan."""
+
     analysis_results_dir: str | None
+
+    def for_plan_main_flow_materialization_summary(self):
+        """Handle plan presence for _main_flow_materialization_summary."""
+        return None if self.analysis_results_dir is None else str(self.analysis_results_dir)
 
 
 @dataclass(frozen=True)
@@ -341,7 +351,7 @@ class CompiledStepPlan:
         return edges
 
     def requires_main_flow_checkpoint(
-        self, plans: Mapping[int, "CompiledStepPlan"],
+        self, plans: Mapping[int, CompiledStepPlan],
     ) -> bool:
         """Follow this value's consumers through preserved input lifetimes."""
         if not plans or self.step_index not in plans:

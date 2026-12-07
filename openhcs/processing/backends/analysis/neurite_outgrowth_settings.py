@@ -251,9 +251,7 @@ class CellProfilerNeuriteEngineProfile:
         coordinate_scale = coordinate_spacing.isotropic_xy_spacing
 
         body_channel_index = (
-            neurite_channel_index
-            if cell_body.channel_index is None
-            else int(cell_body.channel_index)
+            cell_body.for_cell_body_analyze(neurite_channel_index)
         )
         if not 0 <= body_channel_index < image_array.shape[0]:
             raise ValueError("cell_body.channel_index is outside the input stack")
@@ -849,6 +847,14 @@ class MetaXpressCellBodySettings:
             intensity_threshold=self.intensity_above_local_background,
         )
 
+    def for_cell_body_analyze(self, neurite_channel_index: int):
+        """Handle cell_body presence for CellProfilerNeuriteEngineProfile.analyze."""
+        return neurite_channel_index if self.channel_index is None else int(self.channel_index)
+
+    def for_cell_body_count_neuronal_cell_bodies_metaxpress(self):
+        """Handle cell_body presence for count_neuronal_cell_bodies_metaxpress."""
+        return 0 if self.channel_index is None else int(self.channel_index)
+
 
 @dataclass(frozen=True)
 class MetaXpressOutgrowthSettings:
@@ -1000,6 +1006,14 @@ class MetaXpressOutgrowthSettings:
                     "outgrowth.candidate_hysteresis_seed_correction_factor must "
                     "be >= outgrowth.candidate_threshold_correction_factor"
                 )
+
+    def for_settings_identify_neurites_cellprofiler(self, enhanced, cp_mask, body_width_px, image: np.ndarray, outgrowth_width_px):
+        """Handle settings presence for _identify_neurites_cellprofiler."""
+        if self.candidate_hysteresis_seed_correction_factor is not None:
+            seed_mask_payload, _ = _raw_processing_leaf(threshold)(enhanced, **CELLPROFILER_NEURITE_ENGINE_PROFILE.threshold_kwargs(window_size=_cellprofiler_adaptive_window(body_width_px, image.shape), smoothing=max(0.0, 0.25 * outgrowth_width_px), correction_factor=self.candidate_hysteresis_seed_correction_factor))
+            seed_mask = np.asarray(seed_mask_payload.data) > 0
+            return _seeded_candidate_components(cp_mask, seed_mask)
+        return cp_mask
 
 
 @dataclass(frozen=True)
@@ -1502,22 +1516,7 @@ def _identify_neurites_cellprofiler(
     )
     cp_mask = np.asarray(cp_mask_payload.data) > 0
     threshold_support = cp_mask
-    if settings.candidate_hysteresis_seed_correction_factor is not None:
-        seed_mask_payload, _ = _raw_processing_leaf(threshold)(
-            enhanced,
-            **CELLPROFILER_NEURITE_ENGINE_PROFILE.threshold_kwargs(
-                window_size=_cellprofiler_adaptive_window(
-                    body_width_px,
-                    image.shape,
-                ),
-                smoothing=max(0.0, 0.25 * outgrowth_width_px),
-                correction_factor=(
-                    settings.candidate_hysteresis_seed_correction_factor
-                ),
-            ),
-        )
-        seed_mask = np.asarray(seed_mask_payload.data) > 0
-        cp_mask = _seeded_candidate_components(cp_mask, seed_mask)
+    cp_mask = settings.for_settings_identify_neurites_cellprofiler(enhanced, cp_mask, body_width_px, image, outgrowth_width_px)
     outgrowth_mask = cp_mask & local_support
     return NeuriteAdmissionResult(
         outgrowth_mask,

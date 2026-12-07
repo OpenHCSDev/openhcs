@@ -44,19 +44,25 @@ OPENHCS_MCP_SERVER_NAME = "openhcs"
 _CONFIG_MODE = 0o600
 
 
-class ClientRegistrationStatus(ABC, metaclass=AutoRegisterMeta):
+class RegistryKeySkipIfNoKeyMixin12:
+    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
+
+    __registry_key__ = "name"
+    __skip_if_no_key__ = True
+    name: ClassVar[str | None] = None
+    failed: ClassVar[bool] = False
+
+
+class ClientRegistrationStatus(
+    RegistryKeySkipIfNoKeyMixin12,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Installer-facing outcome of registering one client.
 
     Each outcome is a subclass; ``name`` is its spelling in the installer
     report.
     """
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
-    failed: ClassVar[bool] = False
-    """Registration did not happen; the report counts this result as failed."""
 
 
 class ClientRegistered(ClientRegistrationStatus):
@@ -71,9 +77,15 @@ class ClientUnchanged(ClientRegistrationStatus):
     name = "unchanged"
 
 
-class ClientRegistrationFailed(ClientRegistrationStatus):
+class NameFailedMixin:
+    """Shared name, failed declarations."""
+
     name = "failed"
     failed = True
+
+
+class ClientRegistrationFailed(NameFailedMixin, ClientRegistrationStatus):
+    pass
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,9 +255,11 @@ class MacOSClaudeDesktopPlatformSemantics(ClaudeDesktopPlatformSemanticsABC):
         )
 
 
-@dataclass(frozen=True, slots=True)
-class ClientConfigMutation:
-    """Leaf-owned configuration mutation without duplicated client identity."""
+@dataclass(frozen=True, kw_only=True)
+class StatusConfigPathMixin:
+    """Shared status, config_path, backup_path declarations."""
+
+    __slots__ = ()
 
     status: type[ClientRegistrationStatus]
     config_path: str | None
@@ -253,23 +267,24 @@ class ClientConfigMutation:
     message: str
 
 
-@dataclass(frozen=True, slots=True)
-class ClientRegistrationResult:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ClientConfigMutation(StatusConfigPathMixin):
+    """Leaf-owned configuration mutation without duplicated client identity."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ClientRegistrationResult(StatusConfigPathMixin):
     """Structured result for one explicitly requested or detected target."""
 
     target_id: str
     display_name: str
-    status: type[ClientRegistrationStatus]
     required: bool
     detected: bool
-    config_path: str | None
-    backup_path: str | None
-    message: str
 
     @classmethod
     def from_mutation(
         cls,
-        target: type["McpClientRegistrationTarget"],
+        target: type[McpClientRegistrationTarget],
         mutation: ClientConfigMutation,
         *,
         required: bool,
@@ -320,6 +335,19 @@ class ClientSkillSyncResult:
     results: tuple[SkillSyncResult, ...] = ()
     error: str | None = None
 
+    def for_result_main(self) -> None:
+        """Handle result presence for main."""
+        if self.error is not None:
+            print(f'WARNING: {self.target_id} analysis skills were not refreshed: {self.error} Desktop integration remains published.', file=sys.stderr)
+
+    def for_result_main_2(self) -> None:
+        """Handle result presence for main."""
+        if self.error is not None:
+            print(f'{self.target_id} skills: {self.error}', file=sys.stderr)
+        else:
+            for skill in self.results:
+                print(f'{self.target_id} skill: {skill.status} - {skill.path}')
+
 
 @dataclass(frozen=True, slots=True)
 class ClientRegistrationReport:
@@ -367,14 +395,10 @@ class ClientRegistrationReport:
         return dict(to_jsonable(self))
 
 
-class ClientConfigFormatError(ValueError):
-    """A client configuration cannot be safely updated."""
-
-
 class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
     """True owner for local MCP client detection and configuration."""
 
-    __registry__: ClassVar[dict[str, type["McpClientRegistrationTarget"]]] = {}
+    __registry__: ClassVar[dict[str, type[McpClientRegistrationTarget]]] = {}
     __registry_key__ = "target_id"
     __skip_if_no_key__ = True
     __registry_name__ = "MCP client registration target"
@@ -459,7 +483,7 @@ class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def registered_targets(
         cls,
-    ) -> tuple[type["McpClientRegistrationTarget"], ...]:
+    ) -> tuple[type[McpClientRegistrationTarget], ...]:
         """Return all concrete client targets in declaration order."""
         return tuple(cls.__registry__.values())
 
@@ -467,7 +491,7 @@ class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
     def target_for_id(
         cls,
         target_id: str,
-    ) -> type["McpClientRegistrationTarget"] | None:
+    ) -> type[McpClientRegistrationTarget] | None:
         """Resolve a target through the root registry."""
         return cls.__registry__.get(target_id)
 
@@ -789,7 +813,7 @@ def _read_config(path: Path) -> tuple[str, bytes | None]:
     try:
         return original.decode("utf-8"), original
     except UnicodeDecodeError as exc:
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} is not valid UTF-8; it was left unchanged."
         ) from exc
 
@@ -815,7 +839,7 @@ def _update_codex_toml(
     try:
         document = tomlkit.parse(source)
     except Exception as exc:
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} is not valid TOML; it was left unchanged: {exc}"
         ) from exc
 
@@ -824,7 +848,7 @@ def _update_codex_toml(
         servers = tomlkit.table()
         document["mcp_servers"] = servers
     elif not isinstance(servers, Mapping):
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} has a non-table mcp_servers value; it was left unchanged."
         )
 
@@ -867,11 +891,11 @@ def _update_json_mcp_servers(
     try:
         document = json.loads(source) if source else {}
     except json.JSONDecodeError as exc:
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} is not valid JSON; it was left unchanged: {exc}"
         ) from exc
     if not isinstance(document, dict):
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} must contain a JSON object; it was left unchanged."
         )
     servers = document.get("mcpServers")
@@ -879,7 +903,7 @@ def _update_json_mcp_servers(
         servers = {}
         document["mcpServers"] = servers
     elif not isinstance(servers, dict):
-        raise ClientConfigFormatError(
+        raise ValueError(
             f"{path} has a non-object mcpServers value; it was left unchanged."
         )
 
@@ -1128,11 +1152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ),
             )
         for result in report.skill_sync:
-            if result.error is not None:
-                print(f"{result.target_id} skills: {result.error}", file=sys.stderr)
-            else:
-                for skill in result.results:
-                    print(f"{result.target_id} skill: {skill.status} - {skill.path}")
+            result.for_result_main_2()
     return 0 if report.required_ok else 1
 
 

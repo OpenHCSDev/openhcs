@@ -331,6 +331,10 @@ class MorphologyBackendStrategy(
     def relabel_sequential(self, labels: np.ndarray) -> tuple[np.ndarray, int]:
         """Compact positive labels to 1..N."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrategy):
     """Independent NumPy/SciPy/skimage morphology backend."""

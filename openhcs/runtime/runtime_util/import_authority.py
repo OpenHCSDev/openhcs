@@ -7,10 +7,6 @@ from pathlib import Path
 from typing import Self
 
 
-class OpenHCSRuntimeImportError(RuntimeError):
-    """Raised when the loaded OpenHCS import root cannot be proved."""
-
-
 @dataclass(frozen=True, slots=True)
 class OpenHCSRuntimeImportAuthority:
     """Own the exact import root inherited by OpenHCS child processes.
@@ -29,7 +25,7 @@ class OpenHCSRuntimeImportAuthority:
         resolved_root = self.import_root.resolve(strict=False)
         package_init = resolved_root / self.package_name / "__init__.py"
         if not package_init.is_file():
-            raise OpenHCSRuntimeImportError(
+            raise RuntimeError(
                 "OpenHCS runtime import root does not contain the loaded package: "
                 f"{resolved_root}"
             )
@@ -41,7 +37,7 @@ class OpenHCSRuntimeImportAuthority:
 
         package_root = Path(__file__).resolve().parents[2]
         if package_root.name != cls.package_name:
-            raise OpenHCSRuntimeImportError(
+            raise RuntimeError(
                 "Loaded runtime authority is not inside the OpenHCS package: "
                 f"{package_root}"
             )
@@ -53,7 +49,7 @@ class OpenHCSRuntimeImportAuthority:
         if module_name != self.package_name and not module_name.startswith(
             f"{self.package_name}."
         ):
-            raise OpenHCSRuntimeImportError(
+            raise RuntimeError(
                 "Runtime import authority only launches OpenHCS modules, got "
                 f"{module_name!r}."
             )

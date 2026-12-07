@@ -57,6 +57,7 @@ from openhcs.agent.ui_bridge_identities import (
     ZmqServerManagerWindowIdentity,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
+from openhcs.authoring.session.datasets import DATASET_LIST_SCOPE_ID
 from openhcs.authoring.session.events import (
     ExecutionStateChanged,
     ProgressAdvanced,
@@ -68,13 +69,23 @@ from openhcs.authoring.session.events import (
     SessionEvent,
 )
 from openhcs.authoring.session.session import DispatcherThread, Session
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.core.config.pipeline_config import (
+    GlobalPipelineConfig,
+    get_all_streaming_ports,
+)
 from formbridge.contracts import AgentError
 from openhcs.authoring.session.operations.application import (
     CheckForUpdates,
     ExitApplication,
     RestartApplication,
 )
+from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
+from openhcs.processing.custom_functions import CustomFunctionManager
+from openhcs.processing.custom_functions.templates import get_default_template
+from openhcs.processing.custom_functions.validation import ValidationError
+from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
+from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
+from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot
 from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,
     OperationPresenter,
@@ -106,6 +117,9 @@ from openhcs.pyqt_gui.services.main_window_workflows import (
 from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
+from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
+from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
 from openhcs.pyqt_gui.windows.dual_editor_window import (
     select_step_editor_tab_after_time_travel,
     step_function_scope,
@@ -116,6 +130,9 @@ from openhcs.desktop.zmq_version_restart import (
 )
 
 from zmqruntime.startup import EndpointStartupStatus
+
+from openhcs.pyqt_gui.windows.synthetic_plate_generator_window import SyntheticPlateGeneratorWindow
+
 logger = logging.getLogger(__name__)
 
 
@@ -140,7 +157,6 @@ class MainWindowUiServices(PyQtServiceAdapter):
         return SystemMonitorWidget(config=self.widget_gui_config.performance_monitor)
 
     def create_plate_manager_widget(self, session: Session):
-        from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
         return PlateManagerWidget(
             self,
@@ -150,9 +166,6 @@ class MainWindowUiServices(PyQtServiceAdapter):
         )
 
     def create_zmq_server_manager_widget(self, ports_to_scan):
-        from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import (
-            ZMQServerManagerWidget,
-        )
 
         return ZMQServerManagerWidget(
             ports_to_scan=ports_to_scan,
@@ -163,7 +176,6 @@ class MainWindowUiServices(PyQtServiceAdapter):
         )
 
     def create_pipeline_editor_widget(self, session: Session):
-        from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 
         return PipelineEditorWidget(
             self,
@@ -411,9 +423,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         )
 
     def _create_ui_bridge_server(self, bridge_config, transport_config):
-        from openhcs.pyqt_gui.services.ui_bridge_composition import (
-            OpenHCSUiBridgeCompositionRoot,
-        )
         from formbridge.bridge.server import UiBridgeControlServer
 
         return UiBridgeControlServer(
@@ -596,7 +605,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         self,
         ui_config: UIConfig | None = None,
     ) -> list[int]:
-        from openhcs.core.config.pipeline_config import get_all_streaming_ports
 
         config = self.runtime_context.ui_config if ui_config is None else ui_config
         zmq_config = config.zmq
@@ -860,7 +868,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         # rendered by a permanent right-lane label below instead.
         from pyqt_reactive.widgets.time_travel import TimeTravelCommands, TimeTravelWidget
 
-        from openhcs.authoring.session.datasets import DATASET_LIST_SCOPE_ID
 
         color_scheme = self.service_adapter.get_current_color_scheme()
         self.bottom_control_panel = QWidget(self)
@@ -933,9 +940,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         self._connect_object_state_lifecycle()
 
         # Register OpenHCS window handlers with the generic factory
-        from openhcs.pyqt_gui.services.window_handlers import (
-            register_openhcs_window_handlers,
-        )
 
         register_openhcs_window_handlers()
 
@@ -1108,9 +1112,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
 
     def show_synthetic_plate_generator(self):
         """Show synthetic plate generator window."""
-        from openhcs.pyqt_gui.windows.synthetic_plate_generator_window import (
-            SyntheticPlateGeneratorWindow,
-        )
 
         # Create and show the generator window
         generator_window = SyntheticPlateGeneratorWindow(
@@ -1334,9 +1335,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
             return
 
         analysis_path = Path(analysis_dir)
-        from openhcs.processing.backends.experimental_analysis import (
-            ExperimentalAnalysisEngine,
-        )
 
         engine = ExperimentalAnalysisEngine()
         analysis_config = engine.config
@@ -1398,7 +1396,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
 
     def show_help(self):
         """Open the source-backed OpenHCS knowledge browser."""
-        from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 
         self.show_window(OpenHCSUiWindowId.knowledge_base, hide_if_startup=False)
 
@@ -1440,9 +1437,7 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         self.check_for_updates_action.setEnabled(True)
         update = result.update
         if not update.update_available:
-            if result.origin is ExplicitUpdateCheck:
-                self.status_message.emit("OpenHCS is up to date")
-                self.desktop_update_presenter.show_up_to_date(update)
+            result.origin.handle_on_update_check_completed(self, update)
             return
 
         self.status_message.emit(f"OpenHCS {update.latest_version} is available")
@@ -1486,17 +1481,7 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
 
     def _on_update_check_failed(self, failure: DesktopUpdateCheckFailure) -> None:
         self.check_for_updates_action.setEnabled(True)
-        if failure.origin.quiet:
-            logger.warning(
-                "Startup OpenHCS update check failed: %s",
-                failure.message,
-            )
-            return
-        self.status_message.emit("OpenHCS update check failed")
-        self.desktop_update_presenter.show_warning(
-            "OpenHCS could not check the official release service.\n\n"
-            f"{failure.message}",
-        )
+        failure.origin.answer_quiet(failure, self, logger)
 
     def on_config_changed(self, new_config: GlobalPipelineConfig):
         """Handle global configuration changes."""
@@ -1580,9 +1565,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
 
     def _on_create_custom_function(self):
         """Handle create custom function action."""
-        from openhcs.processing.custom_functions import CustomFunctionManager
-        from openhcs.processing.custom_functions.templates import get_default_template
-        from openhcs.processing.custom_functions.validation import ValidationError
 
         # Get default template (numpy backend)
         template = get_default_template()
@@ -1619,9 +1601,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
 
     def _on_manage_custom_functions(self):
         """Open custom function manager dialog."""
-        from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import (
-            CustomFunctionManagerDialog,
-        )
 
         dialog = CustomFunctionManagerDialog(parent=self)
         dialog.exec()

@@ -171,11 +171,7 @@ class ArtifactInputProjectionPlan:
                     f"Artifact input {artifact_ref!r} projects producer stack "
                     f"component {component.name!r} without an exact coordinate."
                 )
-            if scope.names_several_keys:
-                raise ValueError(
-                    f"Artifact input {artifact_ref!r} projection for component "
-                    f"{component.name!r} is not a single exact coordinate: {scope!r}."
-                )
+            scope.for_names_several_keys_validate_axis_projection(artifact_ref, component)
             if not scope.owned_by(self.invocation_scope):
                 raise ValueError(
                     f"Dynamic stack projection {scope!r} for {artifact_ref!r} "

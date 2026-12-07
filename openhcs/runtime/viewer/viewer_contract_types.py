@@ -14,30 +14,32 @@ from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import WireView
 from zmqruntime.viewer_protocol import ViewerControlResponseField, ViewerProtocolStatus
 
+from openhcs.mcp.client_registration import RegistryKeySkipIfNoKeyMixin12
 
-class ViewerSettlePhase(ABC, metaclass=AutoRegisterMeta):
+
+class ViewerSettlePhase(RegistryKeySkipIfNoKeyMixin12, ABC, metaclass=AutoRegisterMeta):
     """Where one viewer's incremental settlement stands.
 
     Each phase is a subclass; ``name`` is its wire spelling.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ViewerSettlePhase]]] = {}
 
-    name: ClassVar[str | None] = None
     running: ClassVar[bool] = False
     """Display work is still queued or active."""
     settled: ClassVar[bool] = False
     """Every queued update is displayed."""
-    failed: ClassVar[bool] = False
-    """Display work failed; settlement will not complete."""
     idle_completion_percent: ClassVar[float] = 0.0
     """Completion reported when there were no updates to settle."""
 
     @classmethod
     def validate(cls, progress: ViewerSettleProgress) -> None:
         """Reject progress this phase cannot report."""
+
+    @classmethod
+    def handle_begin_next(cls, owner):
+        """Dispatch behavior for begin_next."""
+        return None
 
 
 class SettlementComplete(ViewerSettlePhase):
@@ -49,14 +51,10 @@ class SettlementComplete(ViewerSettlePhase):
     def validate(cls, progress: ViewerSettleProgress) -> None:
         if progress.intake_item_active:
             raise ValueError("Completed settlement cannot have active intake.")
-        if (
-            progress.completed_update_count != progress.total_update_count
-            or progress.routing
-        ):
-            raise ValueError(
-                "Completed viewer settlement must have no active route and all "
-                "updates completed."
-            )
+        if progress.completed_update_count != progress.total_update_count:
+            raise ValueError('Completed viewer settlement must have no active route and all updates completed.')
+        else:
+            progress.when_routing()
 
 
 class ViewerPersistenceMode(Enum):
@@ -118,7 +116,7 @@ class ViewerSettleProgress(WireView):
     @property
     def routing(self) -> bool:
         """An update is being routed to a layer."""
-        return self.active_route is not None
+        return False
 
     def __post_init__(self) -> None:
         validate_annotated_dataclass(self)
@@ -167,3 +165,27 @@ class ViewerSettleProgress(WireView):
         if self.total_update_count:
             return 100.0 * self.completed_update_count / self.total_update_count
         return self.phase.idle_completion_percent
+
+    @classmethod
+    def classified(cls, phase: type[ViewerSettlePhase], completed_update_count: Annotated[StrictInt, Ge(0)], total_update_count: Annotated[StrictInt, Ge(0)], active_route: str | None = None, active_route_work_unit_count: Annotated[StrictInt, Ge(0)] = 0, active_route_work_unit_active: StrictBool = False, processed_intake_item_count: Annotated[StrictInt, Ge(0)] = 0, intake_item_active: StrictBool = False) -> ViewerSettleProgress:
+        return (
+            RoutingViewerSettleProgress(phase=phase, completed_update_count=completed_update_count, total_update_count=total_update_count, active_route=active_route, active_route_work_unit_count=active_route_work_unit_count, active_route_work_unit_active=active_route_work_unit_active, processed_intake_item_count=processed_intake_item_count, intake_item_active=intake_item_active)
+            if active_route is not None
+            else cls(phase=phase, completed_update_count=completed_update_count, total_update_count=total_update_count, active_route=active_route, active_route_work_unit_count=active_route_work_unit_count, active_route_work_unit_active=active_route_work_unit_active, processed_intake_item_count=processed_intake_item_count, intake_item_active=intake_item_active)
+        )
+
+    def when_routing(self) -> None:
+        """Handle routing branch on ViewerSettleProgress."""
+        pass
+
+
+@dataclass(frozen=True, slots=True)
+class RoutingViewerSettleProgress(ViewerSettleProgress):
+    """ViewerSettleProgress subtype where routing holds."""
+
+    @property
+    def routing(self) -> bool:
+        return True
+
+    def when_routing(self) -> None:
+        raise ValueError('Completed viewer settlement must have no active route and all updates completed.')

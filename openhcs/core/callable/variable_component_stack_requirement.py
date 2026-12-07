@@ -16,6 +16,19 @@ class VariableComponentStackRequirementRequest:
     func: Callable[..., object] | None
     kwargs: Mapping[str, object]
 
+    def for_request_parameter_value(self, parameter_name, owner: SemanticControlVariableComponentStackRequirement, parameter_type: type[RuntimeParameterDeclarationABC]) -> object:
+        """Handle request presence for SemanticControlVariableComponentStackRequirement._parameter_value."""
+        if self.func is not None:
+            parameters = inspect.signature(self.func).parameters
+            if parameter_name in parameters:
+                default_value = parameters[parameter_name].default
+                if default_value is not inspect.Parameter.empty:
+                    return default_value
+        for bound_name, bound_default in owner.bound_defaults:
+            if bound_name == parameter_name:
+                return bound_default
+        return parameter_type.validated_parameter().default
+
 
 class VariableComponentStackRequirement(ABC):
     """Declaration owned by a callable or processing contract."""
@@ -141,13 +154,4 @@ class SemanticControlVariableComponentStackRequirement(
         parameter_name = parameter_type.require_parameter_name()
         if parameter_name in request.kwargs:
             return request.kwargs[parameter_name]
-        if request.func is not None:
-            parameters = inspect.signature(request.func).parameters
-            if parameter_name in parameters:
-                default_value = parameters[parameter_name].default
-                if default_value is not inspect.Parameter.empty:
-                    return default_value
-        for bound_name, bound_default in self.bound_defaults:
-            if bound_name == parameter_name:
-                return bound_default
-        return parameter_type.validated_parameter().default
+        return request.for_request_parameter_value(parameter_name, self, parameter_type)

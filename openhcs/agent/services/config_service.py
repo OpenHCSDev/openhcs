@@ -5,8 +5,8 @@ from __future__ import annotations
 import inspect
 import json
 from abc import ABC
-from collections.abc import Callable, Mapping
-from dataclasses import MISSING, fields, is_dataclass
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import MISSING, dataclass, fields, is_dataclass
 from difflib import get_close_matches
 from enum import Enum
 from itertools import count
@@ -64,6 +64,7 @@ from openhcs.core.dataset_sources.source import DatasetSourceChoices
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.axes.axis_declarations import AxisFamily, GroupingDeclaration
+from openhcs.pyqt_gui.config import UIConfig
 
 AgentConfig: TypeAlias = GlobalPipelineConfig | PipelineConfig
 
@@ -121,6 +122,11 @@ class AgentConfigDeclaration(ABC, metaclass=AutoRegisterMeta):
     def reflected_types(cls) -> tuple[type, ...]:
         return _dataclass_schema_types(cls.declared_config_type())
 
+    @classmethod
+    def answer_draftable(cls):
+        """Answer draftable branch on openhcs.agent.services.config_service.AgentConfigDeclaration."""
+        return (cls,)
+
 
 class GlobalPipelineAgentConfigDeclaration(AgentConfigDeclaration):
     config_name = GlobalPipelineConfig.__name__
@@ -162,11 +168,14 @@ class FunctionStepAgentConfigDeclaration(AgentConfigDeclaration):
             )
         )
 
+    @classmethod
+    def answer_draftable(cls):
+        return ()
+
 
 def _ui_config_type() -> type:
     """Load the Qt-free UI declaration only when its schema is requested."""
 
-    from openhcs.pyqt_gui.config import UIConfig
 
     return UIConfig
 
@@ -180,17 +189,17 @@ class UiAgentConfigDeclaration(AgentConfigDeclaration):
     authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
     draftable = False
 
+    @classmethod
+    def answer_draftable(cls):
+        return ()
+
 
 def agent_config_declarations() -> tuple[type[AgentConfigDeclaration], ...]:
     return tuple(AgentConfigDeclaration.__registry__.values())
 
 
 def agent_config_class_from_request(config_type: str) -> type[AgentConfig]:
-    declarations = tuple(
-        declaration
-        for declaration in agent_config_declarations()
-        if declaration.draftable
-    )
+    declarations = tuple(_item for declaration in agent_config_declarations() for _item in declaration.answer_draftable())
     for declaration in declarations:
         if declaration.matches(config_type):
             return declaration.declared_config_type()
@@ -1028,9 +1037,31 @@ def _registered_type_values(field_type) -> tuple[str, ...]:
     return tuple(str(key) for key in nominal_root.__registry__)
 
 
+class ConfigRegistrySchemasResult(ABC):
+    """Presence family returned by _config_registry_schemas."""
+
+    def __iter__(self) -> Iterator[ConfigRegistrySchema]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentConfigRegistrySchemasResult(ConfigRegistrySchemasResult):
+    """Absent `ConfigRegistrySchemasResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldConfigRegistrySchemasResult(ConfigRegistrySchemasResult):
+    """Held `ConfigRegistrySchemasResult` carrying its present value."""
+
+    value: ConfigRegistrySchema
+
+    def __iter__(self) -> Iterator[ConfigRegistrySchema]:
+        yield self.value
+
+
 def _config_registry_schemas(
     selected_fields: tuple[ConfigFieldSchema, ...],
-) -> tuple[ConfigRegistrySchema, ...]:
+) -> ConfigRegistrySchemasResult:
     registered_types = tuple(
         ConfigRegisteredType(
             key=config_key,
@@ -1052,10 +1083,8 @@ def _config_registry_schemas(
     if not any(
         field.value_type_repr in registered_type_names for field in selected_fields
     ):
-        return ()
-    return (
-        ConfigRegistrySchema(
+        return AbsentConfigRegistrySchemasResult()
+    return HeldConfigRegistrySchemasResult(ConfigRegistrySchema(
             owner_type=_type_repr(StreamingConfig),
             registered_types=registered_types,
-        ),
-    )
+        ))

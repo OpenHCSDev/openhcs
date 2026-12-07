@@ -8,12 +8,17 @@ from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from pyqt_reactive.widgets.shared.responsive_groupbox_title import (
 ResponsiveGroupBoxTitle,
 )
+
+from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.pyqt_gui.windows.help_window import HelpWindow
+
+
 class OpenHCSSingleRowActionManagerMixin:
     """Manager widgets whose button bar is rendered as one row."""
 
     BUTTON_GRID_COLUMNS = 0
     ACTION_REGISTRY = {}
-    HELP_KNOWLEDGE_TARGET: ClassVar["KnowledgeBaseDocumentTarget | None"] = None
+    HELP_KNOWLEDGE_TARGET: ClassVar[KnowledgeBaseDocumentTarget | None] = None
 
     def install_context_help_button(
         self,
@@ -43,8 +48,6 @@ class OpenHCSSingleRowActionManagerMixin:
 
     def show_managed_help(self) -> None:
         """Open the canonical managed knowledge window at this manager's target."""
-        from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
-        from openhcs.pyqt_gui.windows.help_window import HelpWindow
         from pyqt_reactive.services.window_manager import WindowManager
 
         self.service_adapter.main_window.show_window(

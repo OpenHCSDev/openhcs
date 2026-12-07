@@ -60,7 +60,7 @@ class RuntimeMeasurementFeatureRelation(ABC):
         self,
         source_feature: RuntimeMeasurementFeature,
         source_family_name: str,
-        feature_type: type["RuntimeMeasurementFeature"],
+        feature_type: type[RuntimeMeasurementFeature],
     ) -> str | None:
         """Return the target family for one selected source family."""
 

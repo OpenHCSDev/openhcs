@@ -19,12 +19,17 @@ from openhcs.core.axes.component_group_scope import (
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactInput
+from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import FunctionGroupKey, RuntimeInvocationDomain
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
 from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy, SourceCandidatePath
-from openhcs.core.util.step_dependencies import PipelineStartInput
+from openhcs.core.steps.function_io import (
+    generate_materialized_paths,
+    get_all_image_paths,
+    save_materialized_data,
+)
 from openhcs.core.steps.function_output_manifest import (
     NoStepOutputManifestMatch,
     step_output_manifest,
@@ -365,12 +370,7 @@ class FunctionStepExecutor:
             )
             local_candidates = grouped_patterns.get(target_key)
             requires_cross_group_resolution = (
-                execution_scope.component is not None
-                and target_key is not None
-                and bindings.requires_cross_group_candidate_resolution(
-                    execution_scope.component,
-                    str(target_key),
-                )
+                execution_scope.for_execution_scope_default_source_bound_anchor_patterns(target_key, bindings)
             )
             candidates = (
                 all_candidates
@@ -578,15 +578,7 @@ class FunctionStepExecutor:
                 for invocation in group.invocations:
                     group_refs = invocation.contract.group_scope_inputs.ref_set()
                     for edge in invocation.artifact_input_edges:
-                        if edge.storage_plan is None or not (
-                            edge.main_flow_projection is not None
-                            or edge.spec.ref() in group_refs
-                        ):
-                            continue
-                        discovered_keys.extend(
-                            candidate.value_text
-                            for candidate in candidate_scopes(edge, scope)
-                        )
+                        edge.for_edge_artifact_execution_requests(group_refs, discovered_keys, candidate_scopes, scope)
             if not any(key is not None for key in discovered_keys):
                 return None
             component_keys = scope.runtime_keys(discovered_keys)
@@ -768,13 +760,7 @@ class FunctionStepExecutor:
         source_files = step_output_manifest(self.context).producer_paths_for(plan)
         if source_files is None:
             source_projection = self.context.runtime_source_workspace_projections.projection_if_available()
-            if (
-                isinstance(plan.main_input_dependency, PipelineStartInput)
-                and source_projection is not None
-            ):
-                source_files = source_projection.pipeline_start_files(
-                    axis_id=plan.axis_id
-                )
+            source_files = plan.main_input_dependency.handle_detect_patterns(source_projection, plan, source_files)
         if source_files is not None:
             if not source_files:
                 return {}
@@ -841,12 +827,6 @@ class FunctionStepExecutor:
         )
 
     def _convert_input_if_needed(self) -> None:
-        from openhcs.core.steps.function_io import (
-            generate_materialized_paths,
-            get_all_image_paths,
-            save_materialized_data,
-        )
-        from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
 
         plan = self.plan
         input_conversion = plan.input_conversion

@@ -9,7 +9,12 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.execution.execution_state import ExecutionCancelled, ExecutionCompleted, ExecutionFailed, parse_terminal_status
-from openhcs.core.debug.debug_runtime import DebugSession, DebugSnapshot, DebugTerminalSummary
+from openhcs.core.debug.debug_runtime import (
+    DebugSession,
+    DebugSnapshot,
+    DebugTerminalSummary,
+    RegistryKeySkipIfNoKeyMixin2,
+)
 from openhcs.core.execution.execution_state import ManagerExecutionState
 
 
@@ -70,17 +75,35 @@ class DebugSessionProjectionContext:
     def phase(self) -> type[DebugSessionPhase]:
         return DebugSessionPhase.for_context(self)
 
+    def for_context_from_context_3(self, command_type, cursor):
+        """Handle context presence for DebugSessionPanelText.from_context."""
+        if self.terminal_summary is not None:
+            cursor = self.terminal_summary.cursor
+            command_type = self.terminal_summary.command_type
+        return (command_type, cursor)
 
-class DebugSessionPhase(ABC, metaclass=AutoRegisterMeta):
+    def for_context_label_for(self, owner) -> str:
+        """Handle context presence for StartOrContinueDebugAction.label_for."""
+        if self.active_session is not None:
+            return 'Continue'
+        target = self.target
+        if target is not None and target.initialized and target.compiled:
+            return 'Start Debug'
+        return owner.label
+
+    def for_context_target_scope_ids(self) -> tuple[str, ...]:
+        """Handle context presence for DebugToolbarActionProjector.target_scope_ids."""
+        if self.target is None:
+            return ()
+        return (self.target.pipeline_scope_id,)
+
+
+class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegisterMeta):
     """One debugger session phase; ``name`` is its spelling for UI and MCP."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugSessionPhase"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugSessionPhase]]] = {}
 
-    name: ClassVar[str | None] = None
     priority: ClassVar[int]
-    title: ClassVar[str]
     detail: ClassVar[str]
     status_prefix: ClassVar[str] = ""
     is_terminal: ClassVar[bool] = False
@@ -93,7 +116,7 @@ class DebugSessionPhase(ABC, metaclass=AutoRegisterMeta):
     def for_context(
         cls,
         context: DebugSessionProjectionContext,
-    ) -> type["DebugSessionPhase"]:
+    ) -> type[DebugSessionPhase]:
         for declaration in sorted(
             cls.__registry__.values(),
             key=lambda candidate: candidate.priority,
@@ -101,6 +124,11 @@ class DebugSessionPhase(ABC, metaclass=AutoRegisterMeta):
             if declaration.matches(context):
                 return declaration
         raise ValueError("No debugger session phase matched the projection context.")
+
+    @classmethod
+    def handle_execution_pending_without_session(cls) -> bool:
+        """Dispatch behavior for execution_pending_without_session."""
+        return False
 
 
 class NoPlateDebugSessionPhase(DebugSessionPhase):
@@ -156,6 +184,10 @@ class PendingExecutionDebugSessionPhase(DebugSessionPhase):
             and context.active_session is None
             and context.manager_execution_state.busy
         )
+
+    @classmethod
+    def handle_execution_pending_without_session(cls) -> bool:
+        return True
 
 
 class ActiveDebugSessionPhase(DebugSessionPhase):

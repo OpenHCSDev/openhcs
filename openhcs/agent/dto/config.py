@@ -60,8 +60,19 @@ class ConfigRef(ConfigTypeRef):
     uri: str
 
 
-@dataclass(frozen=True, slots=True)
-class ConfigFieldSchema:
+@dataclass(frozen=True, kw_only=True)
+class DefaultReprRequiredMixin:
+    """Shared default_repr, required, enum_values declarations."""
+
+    __slots__ = ()
+
+    default_repr: str | None
+    required: bool
+    enum_values: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ConfigFieldSchema(DefaultReprRequiredMixin):
     """One reflected field and its exact nested authoring location.
 
     ``path`` is a catalog-navigation path. ``authoring_value_path`` is the
@@ -71,11 +82,8 @@ class ConfigFieldSchema:
 
     path: str
     type_repr: str
-    default_repr: str | None
-    required: bool
     description: str | None
     authoring_value_path: tuple[str, ...] = ()
-    enum_values: tuple[str, ...] = ()
     registry_values: tuple[str, ...] = ()
     value_type_repr: str | None = None
     ui_hidden: bool = False

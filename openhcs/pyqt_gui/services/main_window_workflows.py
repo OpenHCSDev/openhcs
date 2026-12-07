@@ -43,6 +43,15 @@ from openhcs.pyqt_gui.config import AgentUiBridgeConfig
 from openhcs.pyqt_gui.services.service_adapter import PyQtServiceAdapter
 from formbridge.bridge.server import UiBridgeControlServer
 from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
+from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
+from openhcs.pyqt_gui.windows.help_window import HelpWindow
+from openhcs.pyqt_gui.windows.managed_windows import (
+    ImageBrowserWindow,
+    LogViewerWindowWrapper,
+    PipelineEditorWindow,
+    PlateManagerWindow,
+    ZMQServerManagerWindow,
+)
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 logger = logging.getLogger(__name__)
 
@@ -71,15 +80,6 @@ class MainWindowSpecDefinition:
 def build_main_window_specs() -> dict[str, WindowSpec]:
     """Build all WindowManager-managed window specifications."""
 
-    from openhcs.pyqt_gui.windows.about_window import AboutOpenHCSWindow
-    from openhcs.pyqt_gui.windows.help_window import HelpWindow
-    from openhcs.pyqt_gui.windows.managed_windows import (
-        ImageBrowserWindow,
-        LogViewerWindowWrapper,
-        PipelineEditorWindow,
-        PlateManagerWindow,
-        ZMQServerManagerWindow,
-    )
 
     definitions = (
         MainWindowSpecDefinition(
@@ -319,8 +319,8 @@ class MainWindowUiBridgeLifecycle:
         config: AgentUiBridgeConfig,
         transport_config: OpenHCSZMQConfig,
         create_server: Callable[
-            ["AgentUiBridgeConfig", "OpenHCSZMQConfig"],
-            "UiBridgeControlServer",
+            [AgentUiBridgeConfig, OpenHCSZMQConfig],
+            UiBridgeControlServer,
         ],
     ):
         """Make the running server exactly match the requested configuration.

@@ -31,8 +31,8 @@ import logging
 import re
 import string
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping, Sequence, Sized
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Iterable, Mapping, Sequence, Sized
+from dataclasses import _MISSING_TYPE, MISSING, dataclass, field, replace
 from functools import lru_cache, singledispatch
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
@@ -88,7 +88,6 @@ from openhcs.core.materialization.options import (
     FileOutputOptions,
     ImageFileOptions,
     JsonOptions,
-    NameByArtifactName,
     NameBySourceIdentity,
     PointROIOptions,
     ROIOptions,
@@ -108,6 +107,7 @@ from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 logger = logging.getLogger(__name__)
 SourceComponentIdentity: TypeAlias = tuple[tuple[str, str], ...]
@@ -968,7 +968,7 @@ class MaterializationInput:
             )
             for item in source_payloads
         )
-        return cls(
+        return cls.classified(
             items=items,
             unprojected_items=items,
             sequence_type=_materialization_sequence_type(projected),
@@ -984,7 +984,7 @@ class MaterializationInput:
             value
         )
         source_payloads = _materialization_sequence(projected)
-        return cls(
+        return cls.classified(
             items=tuple(
                 MaterializationInputItem(
                     value=item.value,
@@ -1062,7 +1062,7 @@ class MaterializationInput:
 
     def is_sequence(self) -> bool:
         """Whether the writer received an explicit sequence of payloads."""
-        return self.sequence_type is not None
+        return False
 
     @property
     def data(self) -> MaterializationValue:
@@ -1072,6 +1072,38 @@ class MaterializationInput:
                 return None
             return data_items[0]
         return self.sequence_type(data_items)
+
+    @classmethod
+    def classified(cls, items: tuple[MaterializationInputItem, ...], unprojected_items: tuple[MaterializationInputItem, ...] = (), sequence_type: type | None = None, source_plane_projection: SourcePlaneProjectionContract | _MISSING_TYPE = MISSING) -> MaterializationInput:
+        if isinstance(source_plane_projection, _MISSING_TYPE):
+            source_plane_projection = SourcePlaneProjectionContract()
+        return (
+            IsSequenceMaterializationInput(items=items, unprojected_items=unprojected_items, sequence_type=sequence_type, source_plane_projection=source_plane_projection)
+            if sequence_type is not None
+            else cls(items=items, unprojected_items=unprojected_items, sequence_type=sequence_type, source_plane_projection=source_plane_projection)
+        )
+
+    def slices(self) -> tuple[MaterializationValue, ...]:
+        if len(self.items) != 1:
+            raise ValueError('TIFF stack materialization requires exactly one payload or an explicit payload sequence.')
+        item = self.items[0]
+        if not item.has_leading_plane_axis():
+            return (item.data,)
+        data = np.asarray(item.data)
+        if data.ndim < 3 or data.shape[0] <= 0:
+            raise ValueError(f'TIFF stack payload storage does not match its declared leading plane axis: shape {data.shape!r}.')
+        return tuple((data[index] for index in range(data.shape[0])))
+
+
+@dataclass(frozen=True)
+class IsSequenceMaterializationInput(MaterializationInput):
+    """MaterializationInput subtype where is_sequence holds."""
+
+    def is_sequence(self) -> bool:
+        return True
+
+    def slices(self) -> tuple[MaterializationValue, ...]:
+        return tuple((item.data for item in self.items))
 
 
 class PathSuffixes:
@@ -1106,13 +1138,7 @@ class PathHelper:
     def source_identity_base_path(self, options: FileOutputOptions) -> Path | None:
         """Return the source-identity base path when it already names this output."""
         suffix = options.primary_output_suffix
-        if (
-            options.filename_identity is NameBySourceIdentity
-            and suffix
-            and self.base_path.name.endswith(suffix)
-        ):
-            return self.base_path
-        return None
+        return options.filename_identity.handle_source_identity_base_path(suffix, self)
 
     def primary_output_path(self, options: FileOutputOptions) -> str:
         """Return a writer output path, preserving matching source-identity paths."""
@@ -2062,8 +2088,7 @@ def write_image_file(
     paths = context.paths(options)
     source_stem_authority = SourceStemAuthority.from_processing_context(context.context)
     preserves_planned_path = (
-        options.filename_identity is NameByArtifactName
-        or paths.source_identity_base_path(options) is not None
+        options.filename_identity.handle_write_image_file(options, paths)
     )
     outputs = []
     for sequence_index, item in enumerate(projected_items, start=1):
@@ -2907,23 +2932,7 @@ class TiffStackSlicePayloadAuthority:
     def slices(
         materialization_input: MaterializationInput,
     ) -> tuple[MaterializationValue, ...]:
-        if materialization_input.is_sequence():
-            return tuple(item.data for item in materialization_input.items)
-        if len(materialization_input.items) != 1:
-            raise ValueError(
-                "TIFF stack materialization requires exactly one payload or an "
-                "explicit payload sequence."
-            )
-        item = materialization_input.items[0]
-        if not item.has_leading_plane_axis():
-            return (item.data,)
-        data = np.asarray(item.data)
-        if data.ndim < 3 or data.shape[0] <= 0:
-            raise ValueError(
-                "TIFF stack payload storage does not match its declared leading "
-                f"plane axis: shape {data.shape!r}."
-            )
-        return tuple(data[index] for index in range(data.shape[0]))
+        return materialization_input.slices()
 
 
 @singledispatch
@@ -2956,9 +2965,7 @@ def image_file_emits_variable_component_planes(
     data: MaterializationValue,
 ) -> bool:
     if not (
-        options.filename_identity is NameBySourceIdentity
-        or _image_template_uses_source_metadata(options.relative_path_template)
-        or _image_template_uses_sequence_index(options.relative_path_template)
+        options.filename_identity.handle_image_file_emits_variable_component_planes(options, _image_template_uses_sequence_index, _image_template_uses_source_metadata)
     ):
         return False
     return len(MaterializationInput.from_image_value(data, options).items) > 1
@@ -3000,7 +3007,7 @@ def image_file_uses_filename_source_identity(
     data: MaterializationValue,
 ) -> bool:
     del data
-    return options.filename_identity is NameBySourceIdentity
+    return options.filename_identity.handle_image_file_uses_filename_source_identity()
 
 
 @writer_for(
@@ -3634,10 +3641,31 @@ class MaterializationSpec(ArtifactMaterializationPayload):
     def uses_source_identity_filename(self) -> bool:
         """Return whether this spec materializes files by source identity."""
         return any(
-            output_options.filename_identity
-            is NameBySourceIdentity
+            output_options.filename_identity.handle_uses_source_identity_filename()
             for output_options in self.outputs
         )
+
+    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
+        if not config.enabled:
+            return None
+        backend = plan.runtime_artifact_materialization.require_persistent_backend()
+        destination = RuntimeAnalysisSummaryDestination(backend=backend, images_dir=plan.artifact_images_dir)
+        output_groups = {}
+        for output_path, content in contents:
+            output_groups.setdefault((output_path.parent, destination), []).append(runtime_analysis_table_output(materialization, output_path=output_path, csv_content=content, pipeline_position=plan.pipeline_position))
+        return owner._from_groups(output_groups, {RuntimeAnalysisSummaryDestination(backend, str(plan.output_dir))})
+
+    def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
+        return (spec,)
+
+    def for_participates_in_runtime_export_observation_observation(self, outputs):
+        return tuple((Path(output.path) for output in outputs))
+
+    def for_participates_in_runtime_export_observation_post_init(self, spec) -> None:
+        pass
+
+    def for_participates_in_runtime_export_observation_reused_observation(self, outputs):
+        return tuple((Path(output.path) for output in outputs))
 
 
 def tabular_field_names_from_options(
@@ -3656,8 +3684,7 @@ def tabular_field_names_from_options(
     )
     for output_options in ordered_options:
         if (
-            isinstance(output_options, TabularExtractionOptions)
-            and output_options.fields
+            output_options.handle_tabular_field_names_from_options()
         ):
             return tuple(output_options.fields)
     return ()

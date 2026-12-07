@@ -26,6 +26,7 @@ from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     ImagePayloadSliceStack,
     ProducedImageStack,
+    RegistryKeySkipIfNoKeyMixin7,
 )
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
@@ -271,18 +272,18 @@ def contextualize_main_image_output(source_image: Any, result: Any) -> Any:
 class Pure2DRegisteredStrategyFamily(ABC):
     """Shared cached registry-family mechanics for PURE_2D strategy ABCs."""
 
-    __registry__: ClassVar[Mapping[Any, type["Pure2DRegisteredStrategyFamily"]]]
+    __registry__: ClassVar[Mapping[Any, type[Pure2DRegisteredStrategyFamily]]]
     value_type: ClassVar[type[Any] | None] = None
     include_in_family: ClassVar[bool] = True
 
     @classmethod
     @abstractmethod
-    def family_root(cls) -> type["Pure2DRegisteredStrategyFamily"]:
+    def family_root(cls) -> type[Pure2DRegisteredStrategyFamily]:
         """Return the concrete AutoRegisterMeta root for this strategy family."""
 
     @classmethod
     @lru_cache(maxsize=None)
-    def registered_families(cls) -> tuple[type["Pure2DRegisteredStrategyFamily"], ...]:
+    def registered_families(cls) -> tuple[type[Pure2DRegisteredStrategyFamily], ...]:
         root_type = cls.family_root()
         family_types: list[type[Pure2DRegisteredStrategyFamily]] = []
         for strategy_type in root_type.__registry__.values():
@@ -300,7 +301,7 @@ class Pure2DRegisteredStrategyFamily(ABC):
 
     @classmethod
     @lru_cache(maxsize=None)
-    def registered_strategies(cls) -> tuple["Pure2DRegisteredStrategyFamily", ...]:
+    def registered_strategies(cls) -> tuple[Pure2DRegisteredStrategyFamily, ...]:
         """Return cached nominal strategy instances."""
         return tuple(strategy_type() for strategy_type in cls.registered_families())
 
@@ -327,11 +328,7 @@ class Pure2DRegisteredStrategyFamily(ABC):
     def accepted_value_types(cls) -> tuple[type[Any], ...]:
         """Return nominal value types owned by this registered family."""
         root_type = cls.family_root()
-        return tuple(
-            strategy_type.value_type
-            for strategy_type in root_type.__registry__.values()
-            if (strategy_type.value_type is not None and issubclass(strategy_type, cls))
-        )
+        return tuple(_item for strategy_type in root_type.__registry__.values() for _item in strategy_type.for_strategy_type_accepted_value_types(cls))
 
     def type_distance(self, value: Any) -> int:
         """Return nearest nominal MRO distance for this strategy family."""
@@ -344,15 +341,21 @@ class Pure2DRegisteredStrategyFamily(ABC):
             if isinstance(value, declared_type)
         )
 
+    @classmethod
+    def for_strategy_type_accepted_value_types(cls, owner: type[Pure2DRegisteredStrategyFamily]):
+        """Handle strategy_type presence for Pure2DRegisteredStrategyFamily.accepted_value_types."""
+        if cls.value_type is not None and issubclass(cls, owner):
+            yield cls.value_type
+
 
 class Pure2DInputSlicer(Pure2DRegisteredStrategyFamily, metaclass=AutoRegisterMeta):
     """Unstack a PURE_2D main-flow input into nominal per-slice values."""
 
     __registry_key__ = PURE2D_VALUE_TYPE_REGISTRY_KEY
-    __registry__: ClassVar[dict[Any, type["Pure2DInputSlicer"]]] = {}
+    __registry__: ClassVar[dict[Any, type[Pure2DInputSlicer]]] = {}
 
     @classmethod
-    def family_root(cls) -> type["Pure2DInputSlicer"]:
+    def family_root(cls) -> type[Pure2DInputSlicer]:
         return Pure2DInputSlicer
 
     @classmethod
@@ -468,10 +471,10 @@ class Pure2DAuxiliaryOutputAggregator(
     """Aggregate one auxiliary PURE_2D output position across slices."""
 
     __registry_key__ = PURE2D_VALUE_TYPE_REGISTRY_KEY
-    __registry__: ClassVar[dict[Any, type["Pure2DAuxiliaryOutputAggregator"]]] = {}
+    __registry__: ClassVar[dict[Any, type[Pure2DAuxiliaryOutputAggregator]]] = {}
 
     @classmethod
-    def family_root(cls) -> type["Pure2DAuxiliaryOutputAggregator"]:
+    def family_root(cls) -> type[Pure2DAuxiliaryOutputAggregator]:
         return Pure2DAuxiliaryOutputAggregator
 
     @classmethod
@@ -867,7 +870,7 @@ class ContractCall(ABC):
         return image, kwargs
 
     def validate_full_stack_kwargs(
-        self, contract: type["ProcessingContract"], kwargs: Mapping[str, Any],
+        self, contract: type[ProcessingContract], kwargs: Mapping[str, Any],
     ) -> None:
         """Reject whole-stack kwargs this environment cannot hand ``contract``."""
 
@@ -914,20 +917,15 @@ class ContractProbe:
     spatial_rank: int
 
 
-class ProcessingContract(ABC, metaclass=AutoRegisterMeta):
+class ProcessingContract(RegistryKeySkipIfNoKeyMixin7, ABC, metaclass=AutoRegisterMeta):
     """How one callable executes over its main-flow image stack."""
 
-    __registry_key__ = "key"
-    __skip_if_no_key__ = True
-
-    key: ClassVar[str | None] = None
-    """Boundary spelling (function cache, catalog, documentation)."""
     collapses_input_plane_axis: ClassVar[bool] = False
     whole_stack_only: ClassVar[bool] = False
     """The callable consumes whole stacks and never per-plane values."""
 
     @classmethod
-    def for_key(cls, key: str) -> type["ProcessingContract"]:
+    def for_key(cls, key: str) -> type[ProcessingContract]:
         """Return the contract a boundary spelling names."""
         try:
             return cls.__registry__[key]
@@ -938,7 +936,7 @@ class ProcessingContract(ABC, metaclass=AutoRegisterMeta):
             ) from exc
 
     @classmethod
-    def for_probe(cls, probe: ContractProbe) -> type["ProcessingContract"] | None:
+    def for_probe(cls, probe: ContractProbe) -> type[ProcessingContract] | None:
         """Return the contract whose declaration explains a probe outcome."""
         explaining = tuple(
             contract for contract in cls.__registry__.values()
@@ -1076,6 +1074,10 @@ class ProcessingContract(ABC, metaclass=AutoRegisterMeta):
         call.validate_full_stack_kwargs(cls, projected_kwargs)
         return call.whole_output(image, call.invoke(projected_image, projected_kwargs))
 
+    @classmethod
+    def validate_full_stack_kwargs(cls, kwargs, owner) -> None:
+        pass
+
 
 class WholeStackInputContract(ProcessingContract):
     """A contract whose callable needs a real stack along the variable axes."""
@@ -1100,6 +1102,12 @@ class Pure3DContract(WholeStackInputContract):
     @classmethod
     def execute(cls, call: ContractCall, image: Any, kwargs: dict[str, Any]) -> Any:
         return cls.execute_whole_stack(call, image, kwargs)
+
+    @classmethod
+    def validate_full_stack_kwargs(cls, kwargs, owner) -> None:
+        aligned_names = tuple((name for name, value in kwargs.items() if isinstance(value, RuntimeSliceAlignedValues)))
+        if aligned_names:
+            raise ValueError(f'{owner._owner} has whole-stack contract {cls.key!r} but received runtime-slice-aligned kwargs {list(aligned_names)}. Whole-stack callables consume whole-stack values; bind object-label special inputs as dense stack arrays or use a plane-local processing contract.')
 
 
 class Pure2DContract(ProcessingContract):
@@ -1227,6 +1235,10 @@ class FlexibleContract(Pure2DContract, Pure3DContract):
         if any(bool(value) for value in semantic_controls.values()):
             return cls.execute_per_plane(call, image, kwargs)
         return cls.execute_whole_stack(call, image, kwargs)
+
+    @classmethod
+    def validate_full_stack_kwargs(cls, kwargs, owner) -> None:
+        pass
 
 
 class VolumetricToSliceContract(WholeStackInputContract):

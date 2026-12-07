@@ -23,6 +23,9 @@ from typing import IO, ClassVar
 from metaclass_registry import AutoRegisterMeta
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
+from openhcs.pyqt_gui.branding import openhcs_application_icon, openhcs_brand_pixmap
+from openhcs.resources.brand import BrandAsset
+
 _STARTUP_WINDOW_CHILD_ARGUMENT = "--startup-window-child"
 _STARTUP_PROGRESS_ENVIRONMENT = "OPENHCS_STARTUP_PROGRESS"
 STARTUP_HANDOFF_EVENT_ENVIRONMENT = "OPENHCS_STARTUP_HANDOFF_EVENT"
@@ -469,11 +472,6 @@ def _run_startup_window_child() -> int:
     )
     from pyqt_reactive.theming import ColorScheme, ThemeManager
 
-    from openhcs.pyqt_gui.branding import (
-        openhcs_application_icon,
-        openhcs_brand_pixmap,
-    )
-    from openhcs.resources.brand import BrandAsset
 
     class _EventBridge(QObject):
         event_received = Signal(dict)

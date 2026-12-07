@@ -31,6 +31,11 @@ class ConfigCacheSpec(Generic[ConfigT]):
     cache_file: Path
     on_loaded: Callable[[ConfigT], None] | None = None
 
+    def for_spec_load_config_sync(self, cached_config) -> None:
+        """Handle spec presence for load_config_sync."""
+        if self.on_loaded is not None:
+            self.on_loaded(cached_config)
+
 
 @dataclass(slots=True)
 class ConfigCache(Generic[ConfigT]):
@@ -73,8 +78,7 @@ def load_config_sync(spec: ConfigCacheSpec[ConfigT]) -> ConfigT | None:
                 type(cached_config).__name__,
             )
             return None
-        if spec.on_loaded is not None:
-            spec.on_loaded(cached_config)
+        spec.for_spec_load_config_sync(cached_config)
         logger.debug("Loaded %s from %s", spec.config_type.__name__, spec.cache_file)
         return cached_config
     except Exception as error:

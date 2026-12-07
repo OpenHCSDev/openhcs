@@ -31,7 +31,7 @@ class PipelineImporter(ABC, metaclass=AutoRegisterMeta):
     def read(cls, path: Path) -> PipelineDocument: ...
 
     @staticmethod
-    def for_path(path: Path) -> type["PipelineImporter"]:
+    def for_path(path: Path) -> type[PipelineImporter]:
         try:
             return PipelineImporter.__registry__[path.suffix]
         except KeyError:

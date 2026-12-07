@@ -6,10 +6,14 @@ supporting both single-channel and multi-channel analysis with various detection
 methods and colocalization metrics.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
 import logging
 import gc
 from typing import Dict, List, Tuple, Any, Union
+
+_MISSING_KEY = object()
 
 logger = logging.getLogger(__name__)
 
@@ -376,6 +380,48 @@ def _detect_cells_single_method(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsBlobLogParamsRecord:
+    min_sigma: object
+    max_sigma: object
+    threshold: object
+    min_cell_area: object = _MISSING_KEY
+    max_cell_area: object = _MISSING_KEY
+
+    def require_min_cell_area(self) -> object:
+        if self.min_cell_area is _MISSING_KEY:
+            raise KeyError('min_cell_area')
+        return self.min_cell_area
+
+    def require_max_cell_area(self) -> object:
+        if self.max_cell_area is _MISSING_KEY:
+            raise KeyError('max_cell_area')
+        return self.max_cell_area
+
+
+@dataclass(frozen=True)
+class _DetectCellsBlobLogStatsDictRecord:
+    centroid_x: object = None
+    centroid_y: object = _MISSING_KEY
+    area: object = _MISSING_KEY
+    mean_intensity: object = _MISSING_KEY
+
+    def require_centroid_y(self) -> object:
+        if self.centroid_y is _MISSING_KEY:
+            raise KeyError('centroid_y')
+        return self.centroid_y
+
+    def require_area(self) -> object:
+        if self.area is _MISSING_KEY:
+            raise KeyError('area')
+        return self.area
+
+    def require_mean_intensity(self) -> object:
+        if self.mean_intensity is _MISSING_KEY:
+            raise KeyError('mean_intensity')
+        return self.mean_intensity
+
+
 def _detect_cells_blob_log(
     image: np.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
@@ -383,7 +429,14 @@ def _detect_cells_blob_log(
     gpu_image = image
 
     # Use single scale for speed - average of min and max sigma
-    sigma = (params["min_sigma"] + params["max_sigma"]) / 2
+    _decoded_params = _DetectCellsBlobLogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        threshold=params['threshold'],
+        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
+    sigma = (_decoded_params.min_sigma + _decoded_params.max_sigma) / 2
 
     # Fast LoG approximation: Use DoG like blob_dog but with closer scales
     blurred1 = cle.gaussian_blur(gpu_image, sigma_x=sigma, sigma_y=sigma)
@@ -394,7 +447,7 @@ def _detect_cells_blob_log(
 
     # Threshold the edge response
     max_response = cle.maximum_of_all_pixels(cle.absolute(edges))
-    threshold_val = params["threshold"] * max_response
+    threshold_val = _decoded_params.threshold * max_response
     thresholded = cle.greater_constant(cle.absolute(edges), scalar=threshold_val)
 
     # Find local maxima
@@ -414,8 +467,8 @@ def _detect_cells_blob_log(
     labels = cle.connected_components_labeling(dilated)
 
     # Remove small and large objects
-    labels = cle.remove_small_labels(labels, minimum_size=params["min_cell_area"])
-    labels = cle.remove_large_labels(labels, maximum_size=params["max_cell_area"])
+    labels = cle.remove_small_labels(labels, minimum_size=_decoded_params.require_min_cell_area())
+    labels = cle.remove_large_labels(labels, maximum_size=_decoded_params.require_max_cell_area())
 
     # Get statistics
     if cle.maximum_of_all_pixels(labels) > 0:
@@ -426,21 +479,27 @@ def _detect_cells_blob_log(
         intensities = []
         confidences = []
 
-        if "centroid_x" in stats_dict and len(stats_dict["centroid_x"]) > 0:
+        _decoded_stats_dict = _DetectCellsBlobLogStatsDictRecord(
+            centroid_x=stats_dict.get('centroid_x'),
+            centroid_y=stats_dict.get('centroid_y', _MISSING_KEY),
+            area=stats_dict.get('area', _MISSING_KEY),
+            mean_intensity=stats_dict.get('mean_intensity', _MISSING_KEY),
+        )
+        if "centroid_x" in stats_dict and len(_decoded_stats_dict.centroid_x) > 0:
             for i, (x, y) in enumerate(
-                zip(stats_dict["centroid_x"], stats_dict["centroid_y"])
+                zip(_decoded_stats_dict.centroid_x, _decoded_stats_dict.require_centroid_y())
             ):
                 positions.append((float(x), float(y)))
 
                 # Get area and intensity
                 area = (
-                    float(stats_dict["area"][i])
-                    if i < len(stats_dict.get("area", []))
+                    float(_decoded_stats_dict.require_area()[i])
+                    if i < len((_decoded_stats_dict.area if _decoded_stats_dict.area is not _MISSING_KEY else []))
                     else sigma**2
                 )
                 intensity = (
-                    float(stats_dict["mean_intensity"][i])
-                    if i < len(stats_dict.get("mean_intensity", []))
+                    float(_decoded_stats_dict.require_mean_intensity()[i])
+                    if i < len((_decoded_stats_dict.mean_intensity if _decoded_stats_dict.mean_intensity is not _MISSING_KEY else []))
                     else 1.0
                 )
 
@@ -471,8 +530,15 @@ def _detect_cells_blob_dog(
     gpu_image = image
 
     # Use only two scales for speed
-    sigma1 = params["min_sigma"]
-    sigma2 = params["max_sigma"]
+    _decoded_params = _DetectCellsBlobLogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        threshold=params['threshold'],
+        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
+    sigma1 = _decoded_params.min_sigma
+    sigma2 = _decoded_params.max_sigma
 
     # Apply Gaussian blurs
     blur1 = cle.gaussian_blur(gpu_image, sigma_x=sigma1, sigma_y=sigma1)
@@ -483,7 +549,7 @@ def _detect_cells_blob_dog(
 
     # Threshold the DoG response
     max_response = cle.maximum_of_all_pixels(cle.absolute(dog))
-    threshold_val = params["threshold"] * max_response
+    threshold_val = _decoded_params.threshold * max_response
     thresholded = cle.greater_constant(cle.absolute(dog), scalar=threshold_val)
 
     # Find local maxima
@@ -503,8 +569,8 @@ def _detect_cells_blob_dog(
     labels = cle.connected_components_labeling(dilated)
 
     # Remove small and large objects
-    labels = cle.remove_small_labels(labels, minimum_size=params["min_cell_area"])
-    labels = cle.remove_large_labels(labels, maximum_size=params["max_cell_area"])
+    labels = cle.remove_small_labels(labels, minimum_size=_decoded_params.require_min_cell_area())
+    labels = cle.remove_large_labels(labels, maximum_size=_decoded_params.require_max_cell_area())
 
     # Get statistics
     if cle.maximum_of_all_pixels(labels) > 0:
@@ -589,7 +655,7 @@ def _detect_cells_blob_dog(
             intensities.append(intensity)
 
             # Use area as confidence measure
-            confidence = min(1.0, area / (np.pi * params["max_sigma"] ** 2))
+            confidence = min(1.0, area / (np.pi * _decoded_params.max_sigma ** 2))
             confidences.append(confidence)
 
     filtered_data = _filter_by_area(
@@ -597,8 +663,8 @@ def _detect_cells_blob_dog(
         filtered_areas,
         intensities,
         confidences,
-        params["min_cell_area"],
-        params["max_cell_area"],
+        _decoded_params.require_min_cell_area(),
+        _decoded_params.require_max_cell_area(),
     )
 
     return CellCountResult.from_measurements(
@@ -614,19 +680,26 @@ def _detect_cells_blob_doh(
     gpu_image = image
 
     # Apply Gaussian blur for smoothing
-    sigma = (params["min_sigma"] + params["max_sigma"]) / 2
+    _decoded_params = _DetectCellsBlobLogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        threshold=params['threshold'],
+        min_cell_area=params['min_cell_area'],
+        max_cell_area=params['max_cell_area'],
+    )
+    sigma = (_decoded_params.min_sigma + _decoded_params.max_sigma) / 2
     blurred = cle.gaussian_blur(gpu_image, sigma_x=sigma, sigma_y=sigma)
 
     # Apply edge detection (approximates Hessian determinant)
     edges = cle.binary_edge_detection(blurred)
 
     # Apply threshold to original image for valid regions
-    threshold_val = params["threshold"] * cle.maximum_of_all_pixels(gpu_image)
+    threshold_val = _decoded_params.threshold * cle.maximum_of_all_pixels(gpu_image)
     thresholded = cle.greater_constant(gpu_image, scalar=threshold_val)
 
     # Detect local maxima in edge response
     maxima = cle.detect_maxima_box(
-        edges, radius_x=int(params["min_sigma"]), radius_y=int(params["min_sigma"])
+        edges, radius_x=int(_decoded_params.min_sigma), radius_y=int(_decoded_params.min_sigma)
     )
 
     # Combine threshold and maxima
@@ -639,8 +712,8 @@ def _detect_cells_blob_doh(
     labels = cle.connected_components_labeling(dilated)
 
     # Remove small and large objects (same as simple baseline)
-    labels = cle.remove_small_labels(labels, minimum_size=params["min_cell_area"])
-    labels = cle.remove_large_labels(labels, maximum_size=params["max_cell_area"])
+    labels = cle.remove_small_labels(labels, minimum_size=_decoded_params.min_cell_area)
+    labels = cle.remove_large_labels(labels, maximum_size=_decoded_params.max_cell_area)
 
     # Get statistics - this returns a dictionary with centroids included
     stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
@@ -686,7 +759,7 @@ def _detect_cells_blob_doh(
             intensities.append(intensity)
 
             # Use area as confidence measure
-            confidence = min(1.0, area / (np.pi * params["max_sigma"] ** 2))
+            confidence = min(1.0, area / (np.pi * _decoded_params.max_sigma ** 2))
             confidences.append(confidence)
 
     filtered_data = _filter_by_area(
@@ -694,8 +767,8 @@ def _detect_cells_blob_doh(
         filtered_areas,
         intensities,
         confidences,
-        params["min_cell_area"],
-        params["max_cell_area"],
+        _decoded_params.min_cell_area,
+        _decoded_params.max_cell_area,
     )
 
     return CellCountResult.from_measurements(
@@ -734,6 +807,13 @@ def _filter_by_area(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsWatershedParamsRecord:
+    min_cell_area: object
+    max_cell_area: object
+    remove_border_cells: object
+
+
 def _detect_cells_watershed(
     image: np.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
@@ -748,13 +828,18 @@ def _detect_cells_watershed(
     temp_labels = cle.connected_components_labeling(binary)
 
     # Clean up intermediate arrays to prevent GPU OOM
+    _decoded_params = _DetectCellsWatershedParamsRecord(
+        min_cell_area=params['min_cell_area'],
+        max_cell_area=params['max_cell_area'],
+        remove_border_cells=params['remove_border_cells'],
+    )
     temp_labels_filtered = cle.remove_small_labels(
-        temp_labels, minimum_size=params["min_cell_area"]
+        temp_labels, minimum_size=_decoded_params.min_cell_area
     )
     del temp_labels  # Explicit cleanup
 
     temp_labels = cle.remove_large_labels(
-        temp_labels_filtered, maximum_size=params["max_cell_area"]
+        temp_labels_filtered, maximum_size=_decoded_params.max_cell_area
     )
     del temp_labels_filtered  # Explicit cleanup
 
@@ -763,7 +848,7 @@ def _detect_cells_watershed(
     binary = binary_filtered
 
     # Remove border objects if requested
-    if params["remove_border_cells"]:
+    if _decoded_params.remove_border_cells:
         temp_labels_border = cle.connected_components_labeling(binary)
         del temp_labels  # Cleanup previous temp_labels
 
@@ -810,7 +895,7 @@ def _detect_cells_watershed(
             area = float(areas[i])
 
             # Filter by area
-            if params["min_cell_area"] <= area <= params["max_cell_area"]:
+            if _decoded_params.min_cell_area <= area <= _decoded_params.max_cell_area:
                 x = float(centroids_x[i])
                 y = float(centroids_y[i])
                 positions.append((x, y))
@@ -826,7 +911,7 @@ def _detect_cells_watershed(
                 intensities.append(intensity)
 
                 # Use area as confidence measure (normalized)
-                confidence = min(1.0, area / params["max_cell_area"])
+                confidence = min(1.0, area / _decoded_params.max_cell_area)
                 confidences.append(confidence)
 
     # Force garbage collection to free GPU memory

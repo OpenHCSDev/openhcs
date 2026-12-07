@@ -26,6 +26,7 @@ from typing import Callable
 from arraybridge import MemoryType
 
 from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.memory import decorators
 from openhcs.core.util.xdg_paths import get_data_file_path
 from openhcs.processing.custom_functions.events import custom_function_changed
 from openhcs.processing.custom_functions.runtime_registry import (
@@ -165,15 +166,15 @@ class CustomFunctionInfo(PersistedCustomFunction):
 def load_each_source(
     snapshots: tuple[CustomFunctionSourceSnapshot, ...],
     storage_dir: Path,
-    prepare: Callable[[CustomFunctionSourceSnapshot], "FunctionMetadata"],
-) -> tuple[dict[str, "FunctionMetadata"], tuple[CustomFunctionLoadFailure, ...]]:
+    prepare: Callable[[CustomFunctionSourceSnapshot], FunctionMetadata],
+) -> tuple[dict[str, FunctionMetadata], tuple[CustomFunctionLoadFailure, ...]]:
     """Load each persisted source on its own: what loaded, and what failed.
 
     User source can raise anything while it is prepared or checked for
     publication. Each failure becomes a listed ``CustomFunctionLoadFailure``,
     so one source cannot hide the others and none is dropped.
     """
-    prepared: dict[str, "FunctionMetadata"] = {}
+    prepared: dict[str, FunctionMetadata] = {}
     failures: list[CustomFunctionLoadFailure] = []
     for snapshot in snapshots:
         name = snapshot.source.function_name
@@ -563,7 +564,6 @@ class CustomFunctionManager:
         Does not restrict builtins (custom functions need full Python).
         The values are ``object`` because user code binds whatever it defines.
         """
-        from openhcs.core.memory import decorators
 
         return {
             "__name__": "openhcs.processing.custom_functions",

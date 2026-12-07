@@ -16,6 +16,7 @@ from openhcs.constants.constants import (
     OrchestratorExecFailed,
     OrchestratorReady,
     OrchestratorState,
+    RegistryKeySkipIfNoKeyMixin5,
 )
 
 
@@ -237,20 +238,19 @@ class ManagerExecutionState(str, Enum):
         return next_state, requested_force
 
 
-class TerminalExecutionStatus(ABC, metaclass=AutoRegisterMeta):
+class TerminalExecutionStatus(
+    RegistryKeySkipIfNoKeyMixin5,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Terminal workflow status shared by UI, MCP, and dev-client polling.
 
     Each status is a subclass; ``name`` is its spelling on the wire, and
     ``serialized_aliases`` are other runtime spellings it is read from.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
     counts_as_failed: ClassVar[bool]
     orchestrator_state: ClassVar[type[OrchestratorState]]
-    status_prefix: ClassVar[str]
     emit_failure: ClassVar[bool]
     auto_add_output_dataset: ClassVar[bool]
     serialized_aliases: ClassVar[frozenset[str]] = frozenset()
@@ -273,6 +273,15 @@ class TerminalExecutionStatus(ABC, metaclass=AutoRegisterMeta):
     ) -> ExecutionCompletionPayload:
         """Decode this status's runtime payload into the terminal result."""
 
+    @classmethod
+    def answer_auto_add_output_dataset(cls, owner, scope_id: str, completion: ExecutionCompletionPayload, logger) -> None:
+        """Answer auto_add_output_dataset branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
+        pass
+
+    def answer_counts_as_failed(self):
+        """Answer counts_as_failed branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
+        return 1
+
 
 class ExecutionCompleted(TerminalExecutionStatus):
     name = "complete"
@@ -285,6 +294,16 @@ class ExecutionCompleted(TerminalExecutionStatus):
     @classmethod
     def completion_payload(cls, *, execution_id, execution_payload):
         return ExecutionCompletionPayload.completed(cls, execution_id, execution_payload)
+
+    @classmethod
+    def answer_auto_add_output_dataset(cls, owner, scope_id: str, completion: ExecutionCompletionPayload, logger) -> None:
+        if owner.execution_state.allows_auto_add_output:
+            owner._add_output_dataset(scope_id, completion)
+        else:
+            logger.info('Skipping output dataset (execution_state=%s)', owner.execution_state)
+
+    def answer_counts_as_failed(self):
+        return 0
 
 
 class ExecutionFailed(TerminalExecutionStatus):

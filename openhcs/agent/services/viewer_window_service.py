@@ -5,7 +5,7 @@ from __future__ import annotations
 import pickle
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from math import isfinite
 from typing import ClassVar, TypeVar, cast
 
@@ -40,7 +40,6 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowRegionMeasurementRequest,
     ViewerWindowRegionMeasurementResult,
     ViewerWindowCloseRequest,
-    ViewerWindowControlRequest,
     ViewerWindowDescriptor,
     ViewerWindowImageIntensityRequest,
     ViewerWindowImageIntensityResult,
@@ -76,6 +75,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowPresentationResult,
     viewer_window_probe_from_state,
 )
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.runtime.viewer.viewer_controls import ViewerNativeDimensions
@@ -315,6 +315,16 @@ class ZMQViewerWindowGateway(ViewerWindowGatewayABC):
         return dict(response)
 
 
+@dataclass(frozen=True)
+class _ViewerWindowServiceExampleRoiMetadataRecord:
+    label: object = None
+    area: object = None
+    centroid: object = None
+    bbox: object = None
+    perimeter: object = None
+    source_spatial_shape_yx: object = None
+
+
 class ViewerWindowService:
     """Expose running viewer windows through bounded agent resources."""
 
@@ -417,6 +427,7 @@ class ViewerWindowService:
                         "the request snapshot contract."
                     ),
                 ),
+                observation=observation,
             )
 
         request.frame_condition.validate_observation(observation)
@@ -965,48 +976,7 @@ class ViewerWindowService:
         local_errors: list[AgentError] = []
         local_warnings: list[AgentWarning] = []
 
-        if request.route_key is None:
-            if len(image_layer_route_keys) == 1:
-                auto_selected_route_key = image_layer_route_keys[0]
-                resolved_route_key = auto_selected_route_key
-                local_warnings.append(
-                    AgentWarning(
-                        code="viewer_image_route_auto_selected",
-                        message=(
-                            "No route_key was supplied; MCP selected the only "
-                            "viewer layer containing image payloads."
-                        ),
-                        hint=(
-                            f"Pass route_key={auto_selected_route_key!r} to make "
-                            "future sampling explicit."
-                        ),
-                    )
-                )
-            elif len(image_layer_route_keys) > 1:
-                local_errors.append(
-                    AgentError(
-                        code="viewer_image_route_ambiguous",
-                        message=(
-                            "No route_key was supplied and the viewer contains "
-                            "multiple layers with image payloads."
-                        ),
-                        hint="Pass one of candidate_image_route_keys as route_key.",
-                    )
-                )
-                route_selection_failed = True
-            elif not result.errors:
-                local_errors.append(
-                    AgentError(
-                        code="viewer_image_layer_unavailable",
-                        message="Viewer payload query returned no image payload records.",
-                        hint=(
-                            "Use openhcs_get_viewer_window_state or "
-                            "openhcs_get_viewer_window_payloads to inspect available "
-                            "layers, or stream an image layer first."
-                        ),
-                    )
-                )
-                route_selection_failed = True
+        auto_selected_route_key, resolved_route_key, route_selection_failed = request.for_request_sample_image(auto_selected_route_key, image_layer_route_keys, local_warnings, local_errors, result, resolved_route_key, route_selection_failed)
 
         if route_selection_failed:
             image_records = ()
@@ -1241,11 +1211,19 @@ class ViewerWindowService:
         metadata = shape_payload.get("metadata")
         if not isinstance(metadata, Mapping):
             metadata = {}
+        _decoded_metadata = _ViewerWindowServiceExampleRoiMetadataRecord(
+            label=metadata.get('label'),
+            area=metadata.get('area'),
+            centroid=metadata.get('centroid'),
+            bbox=metadata.get('bbox'),
+            perimeter=metadata.get('perimeter'),
+            source_spatial_shape_yx=metadata.get('source_spatial_shape_yx'),
+        )
         return ViewerWindowRoiExample(
-            type=shape_payload.get("type"), label=metadata.get("label"),
-            area=metadata.get("area"), centroid_yx=metadata.get("centroid"),
-            bbox_yxyx=metadata.get("bbox"), perimeter=metadata.get("perimeter"),
-            source_spatial_shape_yx=metadata.get("source_spatial_shape_yx"),
+            type=shape_payload.get("type"), label=_decoded_metadata.label,
+            area=_decoded_metadata.area, centroid_yx=_decoded_metadata.centroid,
+            bbox_yxyx=_decoded_metadata.bbox, perimeter=_decoded_metadata.perimeter,
+            source_spatial_shape_yx=_decoded_metadata.source_spatial_shape_yx,
         )
 
     def validation_summary(

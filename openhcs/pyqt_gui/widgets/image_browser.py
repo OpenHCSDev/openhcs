@@ -49,7 +49,12 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
 )
 
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GridAddressed, OrdinalValued
-from openhcs.core.config.pipeline_config import StreamingConfig
+from openhcs.core.config.pipeline_config import StreamingConfig, get_all_streaming_ports
+from openhcs.core.io.viewer_streaming_service import (
+    ImageStreamingRequest,
+    RoiStreamingRequest,
+    StreamingService,
+)
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.plate.plate_image_inventory import (
     FILE_NAME_FIELD,
@@ -59,6 +64,7 @@ from openhcs.core.plate.plate_image_inventory import (
 from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
@@ -165,6 +171,28 @@ class ViewerBatch(ResultFileOpener):
         self.roi_paths.append(str(file_path))
 
 
+class OfResult(ABC):
+    """Presence family returned by BrowsedFile.of."""
+
+    def __iter__(self) -> Iterator[BrowsedFile]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentOfResult(OfResult):
+    """Absent `OfResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldOfResult(OfResult):
+    """Held `OfResult` carrying its present value."""
+
+    value: BrowsedFile
+
+    def __iter__(self) -> Iterator[BrowsedFile]:
+        yield self.value
+
+
 @dataclass(frozen=True)
 class BrowsedFile(Mapping[str, RecordValue], ABC):
     """One table row: a file record. Each kind says how it opens and what it streams."""
@@ -175,15 +203,15 @@ class BrowsedFile(Mapping[str, RecordValue], ABC):
     record: PlateFileRecord
 
     @classmethod
-    def of(cls, record: PlateFileRecord) -> tuple[BrowsedFile, ...]:
+    def of(cls, record: PlateFileRecord) -> OfResult:
         """The row a record gives; a record that is neither kind gives none."""
 
         image_path = record.streamable_image_path
         if image_path is not None:
-            return (ImageFile(record, image_path),)
+            return HeldOfResult(ImageFile(record, image_path))
         if record.file_format is not None and record.full_path is not None:
-            return (ResultFile(record, record.file_format, Path(record.full_path)),)
-        return ()
+            return HeldOfResult(ResultFile(record, record.file_format, Path(record.full_path)))
+        return AbsentOfResult()
 
     @property
     def key(self) -> str:
@@ -311,7 +339,6 @@ class NoDataset(BrowsedDataset):
         return ()
 
     def viewer_ports(self, ports_per_type: int) -> list[int]:
-        from openhcs.core.config.pipeline_config import get_all_streaming_ports
 
         return get_all_streaming_ports(num_ports_per_type=ports_per_type)
 
@@ -344,7 +371,6 @@ class OrchestratorDataset(BrowsedDataset):
 
     @cached_property
     def streaming(self):
-        from openhcs.core.io.viewer_streaming_service import StreamingService
 
         return StreamingService(
             filemanager=self.orchestrator.filemanager,
@@ -385,7 +411,6 @@ class OrchestratorDataset(BrowsedDataset):
         ).file_records()
 
     def viewer_ports(self, ports_per_type: int) -> list[int]:
-        from openhcs.core.config.pipeline_config import get_all_streaming_ports
 
         return get_all_streaming_ports(
             config=self.orchestrator.pipeline_config,
@@ -407,10 +432,6 @@ class OrchestratorDataset(BrowsedDataset):
         return table.reveal_path(file_path, root=self.orchestrator.dataset_root)
 
     def view(self, batch, config, status, failed) -> None:
-        from openhcs.core.io.viewer_streaming_service import (
-            ImageStreamingRequest,
-            RoiStreamingRequest,
-        )
 
         viewer = self.orchestrator.get_or_create_visualizer(config)
         if batch.roi_paths:
@@ -550,9 +571,6 @@ class ImageBrowserWidget(QWidget):
 
     def _build_viewer_panel(self) -> QWidget:
         """Viewer config tabs with their "view in" buttons, above the viewer instances."""
-        from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import (
-            ZMQServerManagerWidget,
-        )
 
         self.viewer_tabs = ConfigActionTabs(self.state, viewer_actions(), self.color_scheme)
         self.viewer_tabs.action_requested.connect(

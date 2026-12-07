@@ -88,7 +88,6 @@ import time
 from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 from openhcs.constants.constants import MemoryType
-from openhcs.core.axes.axis_declarations import StackAxis
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -556,7 +555,7 @@ class ZStackFunctionVariantModule:
         function_name = (
             cls.function_variants[0]
             if any(
-                issubclass(axis, StackAxis)
+                axis.handle_resolve_function()
                 for axis in source_bindings.source_stack_components
             )
             else str(cls.function_name)
@@ -701,7 +700,7 @@ class MaskObjectsModule(
     @classmethod
     def ignored_settings_for(
         cls, module: ModuleBlock
-    ) -> tuple[str | "SettingNameFamily", ...]:
+    ) -> tuple[str | SettingNameFamily, ...]:
         ignored = tuple(cls.ignored_settings)
         if cls.setting_value(module, cls.outline_retention_setting) == "No":
             return (*ignored, cls.outline_image_setting)
@@ -1455,17 +1454,26 @@ def combineobjects(
     )
 
 
-class SplitOrMergeInputTopology(ABC, metaclass=AutoRegisterMeta):
+class RegistryKeySkipIfNoKeyMixin14:
+    """Shared __registry_key__, __skip_if_no_key__, function_name declarations."""
+
+    __registry_key__ = "function_name"
+    __skip_if_no_key__ = True
+    function_name: ClassVar[str | None] = None
+
+
+class SplitOrMergeInputTopology(
+    RegistryKeySkipIfNoKeyMixin14,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Exact public callable ABI selected by SplitOrMergeObjects settings.
 
     Each topology is a subclass keyed by the function it runs.
     """
 
-    __registry_key__ = "function_name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[SplitOrMergeInputTopology]]] = {}
 
-    function_name: ClassVar[str | None] = None
     uses_guide_image: ClassVar[bool] = False
     uses_parent_objects: ClassVar[bool] = False
 
@@ -1685,7 +1693,6 @@ def erode_objects(
             IDs according to the midpoint settings.
     """
     from skimage.measure import label as relabel
-    from openhcs.processing.backends.cellprofiler.shared.structuring_elements import adapt_structuring_element_rank
 
     total_started_at = time.perf_counter()
     source_labels = labels

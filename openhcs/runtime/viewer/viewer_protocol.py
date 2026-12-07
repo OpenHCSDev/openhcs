@@ -31,6 +31,9 @@ from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
 from polystore.backend_registry import register_cleanup_callback
 from polystore.streaming_constants import StreamingDataType
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from openhcs.mcp.client_registration import NameFailedMixin
+from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentMetadataPayload
 from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerControlResponse,
     ViewerPersistenceMode,
@@ -127,10 +130,19 @@ class SettlementRunning(ViewerSettlePhase):
     name = "running"
     running = True
 
+    @classmethod
+    def handle_begin_next(cls, owner):
+        if owner.active_route is not None:
+            raise RuntimeError(f'Napari settlement route {owner.active_route!r} is already active.')
+        route_key, update = owner.updates[owner.completed_update_count]
+        owner.active_route = route_key
+        owner.active_route_work_unit_count = 0
+        owner.active_route_work_unit_active = False
+        return (route_key, update)
 
-class SettlementFailed(ViewerSettlePhase):
-    name = "failed"
-    failed = True
+
+class SettlementFailed(NameFailedMixin, ViewerSettlePhase):
+    pass
 
 
 class ViewerFieldAbsent:
@@ -387,7 +399,6 @@ class ViewerPayloadSummary(
     payload_type: str | ViewerFieldAbsent = VIEWER_FIELD_ABSENT
 
     def coordinate_components(self) -> Mapping[str, ViewerComponentValue]:
-        from openhcs.runtime.viewer.viewer_component_system import ViewerComponentMetadataPayload
 
         if self.components is VIEWER_FIELD_ABSENT:
             raise ValueError("Viewer payload summary missing components.")
@@ -1539,7 +1550,6 @@ class ViewerControlMessageRequest:
         }
         if self.payload is not None:
             from dataclasses import replace
-            from openhcs.agent.dto.viewer import ViewerWindowControlRequest
 
             # Full snapshot/retirement carriers contain a sender-local clock.
             # Their enclosing budget is accepted once from the envelope below.

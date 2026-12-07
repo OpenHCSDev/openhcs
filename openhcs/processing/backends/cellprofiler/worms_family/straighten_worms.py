@@ -80,6 +80,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
+from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import ImageLabelsMixin
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
     control_points_for_label_image,
@@ -444,7 +445,7 @@ class StraightenWormsModule(
     @classmethod
     def image_bindings(
         cls, module: ModuleBlock
-    ) -> tuple["StraightenWormsModule.ImageBinding", ...]:
+    ) -> tuple[StraightenWormsModule.ImageBinding, ...]:
         blocks = repeating_setting_blocks(
             module.iter_settings(), start_name=cls.input_image_binding.setting_name
         )
@@ -592,18 +593,15 @@ class StraightenWormControlPoints:
         return normalized
 
 
-@dataclass(frozen=True, slots=True)
-class StraightenWormsSliceRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StraightenWormsSliceRequest(ImageLabelsMixin):
     """Executable StraightenWorms request for one 2-D runtime slice."""
 
-    image: np.ndarray
-    labels: np.ndarray
     control_points: np.ndarray
     worm_width: int
     num_control_points: int
     flip_mode: FlipMode
     measure_intensity: bool
-    slice_index: int
 
     @property
     def half_width(self) -> int:

@@ -26,6 +26,7 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
+from openhcs.core.execution.compiled_step_plan import OutputDirBackendMixin
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileSourceMetadata,
@@ -611,8 +612,8 @@ class StreamOutputsAuthority:
                     )
 
 
-@dataclass(frozen=True)
-class OpenHCSMetadataTarget(ABC, metaclass=AutoRegisterMeta):
+@dataclass(frozen=True, kw_only=True)
+class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMeta):
     """One compiled output location projected into OpenHCS metadata."""
 
     __registry_family__ = RegistryFamily("declaration_key")
@@ -621,10 +622,6 @@ class OpenHCSMetadataTarget(ABC, metaclass=AutoRegisterMeta):
     is_main: ClassVar[bool] = False
     create_openhcs_metadata: bool = field(default=True, kw_only=True)
 
-    output_dir: Path
-    backend: str
-    dataset_root: str
-    sub_dir: str
     results_dir: str | None
     artifact_materializations: tuple[MaterializedRuntimeArtifact, ...] = field(
         default=(), compare=False, hash=False, repr=False
@@ -915,11 +912,7 @@ class OpenHCSMetadataTarget(ABC, metaclass=AutoRegisterMeta):
                     output.path
                 ).parent != Path(self.output_dir):
                     continue
-                if output.metadata is None:
-                    raise ValueError(
-                        f"Image artifact {output.path!r} has no typed image "
-                        "metadata."
-                    )
+                output.for_output_project_runtime_artifacts()
                 destination = output.path
                 virtual_path = str(Path(destination).relative_to(self.dataset_root))
                 payload = output.metadata.attach_to(output.content)

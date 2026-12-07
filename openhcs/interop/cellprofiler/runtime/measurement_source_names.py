@@ -37,7 +37,7 @@ def measurement_source_name_for_specs(
 
 
 def measurement_row_source_names_required(
-    measurement_images: tuple["CellProfilerMeasurementImage", ...],
+    measurement_images: tuple[CellProfilerMeasurementImage, ...],
 ) -> bool:
     """Return whether row ownership must distinguish multiple image sources."""
     unique_names = tuple(

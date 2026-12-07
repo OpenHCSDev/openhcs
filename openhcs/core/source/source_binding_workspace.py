@@ -95,92 +95,7 @@ class _ImportedMetadataIndex:
         payload: object,
         source_bindings: SourceBindingsConfig,
     ) -> _ImportedMetadataIndex:
-        if table.location is None:
-            raise ValueError("Imported metadata table requires a declared location.")
-        if not table.joins:
-            raise ValueError(
-                f"Imported metadata table {table.location!r} requires at least one join."
-            )
-        if not isinstance(payload, Sequence) or isinstance(
-            payload,
-            (str, bytes, bytearray),
-        ):
-            raise TypeError(
-                f"Imported metadata table {table.location!r} must load as rows, got "
-                f"{type(payload).__name__}."
-            )
-        if not payload:
-            raise ValueError(
-                f"Imported metadata table {table.location!r} contains no data rows."
-            )
-
-        rows_by_signature: dict[
-            tuple[SourceMetadataScalar, ...],
-            SourceMetadataMapping,
-        ] = {}
-        headers: tuple[str, ...] | None = None
-        for row_index, raw_row in enumerate(payload, start=2):
-            if not isinstance(raw_row, Mapping):
-                raise TypeError(
-                    f"Imported metadata table {table.location!r} row {row_index} "
-                    f"must be a mapping, got {type(raw_row).__name__}."
-                )
-            row_headers = tuple(raw_row)
-            if any(not isinstance(header, str) or not header for header in row_headers):
-                raise ValueError(
-                    f"Imported metadata table {table.location!r} has an invalid header."
-                )
-            if headers is None:
-                headers = row_headers
-                missing_join_fields = tuple(
-                    join.imported_metadata_field
-                    for join in table.joins
-                    if join.imported_metadata_field not in headers
-                )
-                if missing_join_fields:
-                    raise ValueError(
-                        f"Imported metadata table {table.location!r} lacks declared join "
-                        f"fields {missing_join_fields!r}."
-                    )
-            elif row_headers != headers:
-                raise ValueError(
-                    f"Imported metadata table {table.location!r} row {row_index} has "
-                    "inconsistent columns."
-                )
-
-            row: dict[str, str] = {}
-            for field_name, value in raw_row.items():
-                if not isinstance(field_name, str):
-                    raise ValueError(
-                        f"Imported metadata table {table.location!r} row {row_index} "
-                        "has an invalid header."
-                    )
-                if value is None:
-                    raise ValueError(
-                        f"Imported metadata table {table.location!r} row {row_index} "
-                        f"has no value for field {field_name!r}."
-                    )
-                row[field_name] = str(value)
-
-            imported_metadata = MappingProxyType(source_bindings.coerce_metadata(row))
-            signature = tuple(
-                semantic_source_metadata_value(
-                    imported_metadata,
-                    join.imported_metadata_field,
-                )
-                for join in table.joins
-            )
-            if any(value is None or value == "" for value in signature):
-                raise ValueError(
-                    f"Imported metadata table {table.location!r} row {row_index} "
-                    "has an empty join value."
-                )
-            rows_by_signature.setdefault(signature, imported_metadata)
-
-        return cls(
-            table=table,
-            rows_by_signature=MappingProxyType(rows_by_signature),
-        )
+        return table.for_table_from_payload(payload, source_bindings, cls)
 
     def metadata_for_source_set(
         self,
@@ -781,10 +696,7 @@ class SourceBindingWorkspaceProjector:
         )
         indexes: list[_ImportedMetadataIndex] = []
         for table in resolved_tables:
-            if table.location is None:
-                raise ValueError(
-                    "Imported metadata table requires a declared location."
-                )
+            table.for_table_imported_metadata_indexes()
             indexes.append(
                 _ImportedMetadataIndex.from_payload(
                     table,
@@ -1073,57 +985,7 @@ class SourceBindingWorkspaceProjector:
         *,
         filemanager: FileManagerLike,
     ) -> tuple[SourceCandidate, ...]:
-        if candidate.declared_address is not None:
-            return (candidate,)
-        if binding.source_set_role is BroadcastSource:
-            return (candidate,)
-        components = self.source_bindings.source_stack_components
-        if not components:
-            return (candidate,)
-        address = filemanager.resolve_address(
-            candidate.source_ref.backend_address,
-            candidate.source_ref.backend,
-            base_path=source_root,
-        )
-        payload = filemanager.load(address, candidate.source_ref.backend)
-        shape = array_geometry(payload).shape
-        if len(shape) < len(components) + 2:
-            raise ValueError(
-                f"Source {candidate.relative_path!r} shape {shape!r} cannot expose "
-                f"{len(components)} declared source stack axes."
-            )
-        binding.source_channel_axis_for_shape(
-            shape,
-            source_axis_count=len(components),
-        )
-        source_axis_shape = tuple(shape[: len(components)])
-        expanded: list[SourceCandidate] = []
-        for source_axis_indices in product(
-            *(range(size) for size in source_axis_shape)
-        ):
-            metadata = dict(candidate.metadata)
-            for component, index in zip(
-                components,
-                source_axis_indices,
-                strict=True,
-            ):
-                metadata = with_source_component_metadata(
-                    metadata,
-                    component,
-                    str(index + 1),
-                )
-            expanded.append(
-                replace(
-                    candidate,
-                    source_ref=replace(
-                        candidate.source_ref,
-                        source_axis_indices=source_axis_indices,
-                    ),
-                    metadata=metadata,
-                    source_axis_shape=source_axis_shape,
-                )
-            )
-        return tuple(expanded)
+        return candidate.for_candidate_expanded_binding_candidates(binding, self, filemanager, source_root)
 
     def _append_broadcast_members(
         self,
@@ -1167,27 +1029,7 @@ class SourceBindingWorkspaceProjector:
                     continue
                 projection_index = projection_indexes[binding.projection_role]
                 projection_indexes[binding.projection_role] += 1
-                if (
-                    candidate.declared_address is not None
-                    and not binding.component_identity
-                ):
-                    address = candidate.declared_address
-                else:
-                    address = OpenHCSPlaneAddress(
-                        (
-                            axis,
-                            well
-                            if issubclass(axis, PartitionAxis)
-                            else SourceAxisProjection.project_bound(
-                                axis,
-                                set_metadata=source_set.metadata,
-                                set_index=source_set.index,
-                                candidate_metadata=candidate.metadata,
-                                candidate_index=projection_index,
-                            ),
-                        )
-                        for axis in AxisFamily.active().axes
-                    )
+                address = candidate.for_candidate_source_set_projections(binding, well, projection_index, source_set)
                 projections.append(
                     SourceBindingProjectionStrategy.__registry__[
                         binding.projection_role

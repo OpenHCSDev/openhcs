@@ -38,6 +38,12 @@ class DebugSnapshotAvailableNotification:
             snapshot=_read_debug_snapshot(record.context, zmq_client=zmq_client),
         )
 
+    def for_notification_record_debug_snapshot(self, scope_id, owner) -> None:
+        """Handle notification presence for Session.record_debug_snapshot."""
+        if self.snapshot is not None:
+            retained = tuple((snapshot for snapshot in owner.debug_snapshots.get(scope_id, ()) if snapshot.snapshot_id != self.snapshot.snapshot_id))
+            owner.debug_snapshots[scope_id] = (*retained, self.snapshot)
+
 
 def _read_debug_snapshot(
     debug_context: DebugProgressContext,

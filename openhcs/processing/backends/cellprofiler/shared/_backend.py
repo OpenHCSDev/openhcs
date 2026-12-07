@@ -49,14 +49,14 @@ def _selection_name(name: str, cls: type) -> str | None:
 class CellProfilerBackendRegistrySnapshot:
     """Immutable registry view used as the backend-selection cache key."""
 
-    strategy_family: type["CellProfilerBackendStrategyMixin"]
+    strategy_family: type[CellProfilerBackendStrategyMixin]
     memory_type: MemoryType
     registry_keys: tuple[str, ...]
 
     @classmethod
     def for_family(
         cls,
-        strategy_family: type["CellProfilerBackendStrategyMixin"],
+        strategy_family: type[CellProfilerBackendStrategyMixin],
         memory_type: MemoryType,
     ) -> CellProfilerBackendRegistrySnapshot:
         registry = strategy_family.__registry__
@@ -68,7 +68,7 @@ class CellProfilerBackendRegistrySnapshot:
             dict[str, type[BackendStrategyT]], self.strategy_family.__registry__
         )
 
-    def available_backend_providers(self) -> tuple[type["BackendProvider"], ...]:
+    def available_backend_providers(self) -> tuple[type[BackendProvider], ...]:
         return self.strategy_family.available_backend_providers(self.memory_type)
 
 
@@ -79,7 +79,7 @@ class CellProfilerBackendSelection(ABC, metaclass=AutoRegisterMeta):
     explicit provider.
     """
 
-    __registry__: ClassVar[dict[str, type["CellProfilerBackendSelection"]]] = {}
+    __registry__: ClassVar[dict[str, type[CellProfilerBackendSelection]]] = {}
     __registry_key__ = "selection_name"
     __key_extractor__ = staticmethod(_selection_name)
     __skip_if_no_key__ = True
@@ -97,8 +97,8 @@ class CellProfilerBackendSelection(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def provider_or(
         cls,
-        default_provider: type["BackendProvider"],
-    ) -> type["BackendProvider"]:
+        default_provider: type[BackendProvider],
+    ) -> type[BackendProvider]:
         """Return the explicit provider or a caller-owned contextual default."""
 
     @classmethod
@@ -110,7 +110,7 @@ class CellProfilerBackendSelection(ABC, metaclass=AutoRegisterMeta):
     def from_input(
         cls,
         backend_provider: BackendProviderSelectionInput = None,
-    ) -> type["CellProfilerBackendSelection"]:
+    ) -> type[CellProfilerBackendSelection]:
         """Resolve a function argument: a choice, a selection class, or None."""
         if backend_provider is None:
             return DefaultBackendSelection
@@ -160,8 +160,8 @@ class DefaultBackendSelection(CellProfilerBackendSelection):
     @classmethod
     def provider_or(
         cls,
-        default_provider: type["BackendProvider"],
-    ) -> type["BackendProvider"]:
+        default_provider: type[BackendProvider],
+    ) -> type[BackendProvider]:
         return default_provider
 
 
@@ -197,8 +197,8 @@ class BackendProvider(CellProfilerBackendSelection, ABC):
     @classmethod
     def provider_or(
         cls,
-        default_provider: type["BackendProvider"],
-    ) -> type["BackendProvider"]:
+        default_provider: type[BackendProvider],
+    ) -> type[BackendProvider]:
         del default_provider
         return cls
 
@@ -308,7 +308,7 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
     __registry_key__ = "backend_key"
     __key_extractor__ = staticmethod(_backend_key)
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["CellProfilerBackendStrategyMixin"]]]
+    __registry__: ClassVar[dict[str, type[CellProfilerBackendStrategyMixin]]]
     backend_key: ClassVar[str | None] = None
     memory_type: ClassVar[MemoryType | None] = None
     backend_provider: ClassVar[type[BackendProvider]]
@@ -322,12 +322,7 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
     @classmethod
     def requires_persistent_kernel_cache(cls) -> bool:
         """Require cache preparation only for declared compiler-backed providers."""
-        if cls is CellProfilerBackendStrategyMixin:
-            return False
-        return any(
-            strategy.requires_explicit_prepare_backend()
-            for strategy in cls.__registry__.values()
-        )
+        return cls.handle_requires_persistent_kernel_cache()
 
     @classmethod
     def prepare_registered_family(cls) -> None:
@@ -413,6 +408,11 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
         snapshot = CellProfilerBackendRegistrySnapshot.for_family(cls, memory_type)
         selection = CellProfilerBackendSelection.from_input(backend_provider)
         return _resolve_backend_class_cached(snapshot, selection)
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        """Dispatch behavior for requires_persistent_kernel_cache."""
+        return False
 
 
 @lru_cache(maxsize=None)

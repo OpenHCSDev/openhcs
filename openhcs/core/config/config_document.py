@@ -9,6 +9,8 @@ from typing import Any, TypeVar, cast, get_type_hints
 
 from pycodify import SourceDocument
 
+import openhcs.serialization.pycodify_formatters
+
 ConfigT = TypeVar("ConfigT")
 FieldT = TypeVar("FieldT")
 
@@ -159,7 +161,6 @@ class ConfigDocumentCodec:
     ) -> str:
         """Render a validated config object as reviewable Python source."""
 
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
 
         cls._require_config_type(config, expected_config_type)
         return ConfigDocument(config=config).to_source(

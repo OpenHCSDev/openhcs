@@ -11,7 +11,19 @@ from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 from zmqruntime.messages import MessageFields, ResponseType
 
-from openhcs.agent.dto.functions import FunctionCatalogControlRequestABC
+from openhcs.agent.dto.functions import (
+    CustomFunctionRegistrationControlResponse,
+    CustomFunctionRegistrationDestinationControlResponse,
+    CustomFunctionRegistrationObservationControlResponse,
+    CustomFunctionRegistrationResult,
+    FunctionCatalogControlRequestABC,
+    FunctionCatalogControlResponse,
+    FunctionCatalogPreparationControlResponse,
+    FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationStateControlResponse,
+    FunctionDetailControlResponse,
+    FunctionReferenceControlResponse,
+)
 
 from openhcs.agent.dto.functions import (
 FunctionCatalogPreparationCancelRequest,
@@ -20,13 +32,32 @@ FunctionCatalogPreparationState,
 FunctionCatalogPreparationStatusRequest,
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
+from openhcs.core.debug.debug_runtime import (
+    DebugArtifactExportPlan,
+    DebugArtifactExportRequest,
+    DebugArtifactExportResponse,
+    DebugPausedWorkerRegistry,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
+    DebugSnapshotReadResponse,
+    DebugWorkerCommandRequest,
+    DebugWorkerCommandResponse,
+    FileManagerDebugSnapshotStore,
+    LocalDebugSnapshotStore,
+)
+from openhcs.core.util.artifact_inspection import (
+    CompiledArtifactInspection,
+    CompiledArtifactInspectionRequest,
+    CompiledArtifactInspectionResponse,
+)
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.zmq.zmq_compilation import ZMQCompileArtifactRecord
 @dataclass(frozen=True, slots=True)
 class ZMQControlRequestContext:
     """Server-owned resources available to registered control strategies."""
 
-    compiled_artifacts: Mapping[str, "ZMQCompileArtifactRecord"]
+    compiled_artifacts: Mapping[str, ZMQCompileArtifactRecord]
     function_catalog: FunctionCatalogService | None = None
     function_catalog_preparation: FunctionCatalogPreparation | None = None
 
@@ -81,10 +112,6 @@ class DebugControlMessageSupportMixin:
 
     @staticmethod
     def snapshot_store_for_request(request):
-        from openhcs.core.debug.debug_runtime import (
-            FileManagerDebugSnapshotStore,
-            LocalDebugSnapshotStore,
-        )
 
         if request.snapshot_store_backend is None:
             return LocalDebugSnapshotStore(
@@ -148,11 +175,6 @@ class CompiledArtifactInspectionMessageStrategy(ZMQControlMessageStrategy):
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
-        from openhcs.core.util.artifact_inspection import (
-            CompiledArtifactInspection,
-            CompiledArtifactInspectionRequest,
-            CompiledArtifactInspectionResponse,
-        )
 
         try:
             request = CompiledArtifactInspectionRequest.from_dict(message)
@@ -181,9 +203,6 @@ class FunctionCatalogMessageStrategy(ZMQControlMessageStrategy):
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationControlResponse,
-        )
 
         try:
             preparation = context.require_function_catalog_preparation()
@@ -223,7 +242,6 @@ class FunctionCatalogReadMessageStrategy(FunctionCatalogMessageStrategy):
         message: dict,
         function_catalog: FunctionCatalogService,
     ) -> dict:
-        from openhcs.agent.dto.functions import FunctionCatalogControlResponse
 
         request = self.request_type.from_control_payload(message)
         catalog = function_catalog.catalog(
@@ -247,7 +265,6 @@ class FunctionCatalogSearchMessageStrategy(FunctionCatalogMessageStrategy):
         message: dict,
         function_catalog: FunctionCatalogService,
     ) -> dict:
-        from openhcs.agent.dto.functions import FunctionCatalogControlResponse
 
         request = self.request_type.from_control_payload(message)
         catalog = function_catalog.search(
@@ -274,7 +291,6 @@ class FunctionDetailReadMessageStrategy(FunctionCatalogMessageStrategy):
         message: dict,
         function_catalog: FunctionCatalogService,
     ) -> dict:
-        from openhcs.agent.dto.functions import FunctionDetailControlResponse
 
         request = self.request_type.from_control_payload(message)
         function_catalog.require_revision(request.catalog_revision)
@@ -301,7 +317,6 @@ class FunctionReferenceReadMessageStrategy(FunctionCatalogMessageStrategy):
         message: dict,
         function_catalog: FunctionCatalogService,
     ) -> dict:
-        from openhcs.agent.dto.functions import FunctionReferenceControlResponse
 
         request = self.request_type.from_control_payload(message)
         function_catalog.require_revision(request.catalog_revision)
@@ -319,9 +334,6 @@ class CustomFunctionRegistrationDestinationMessageStrategy(ZMQControlMessageStra
     registry_key = request_type.wire_type
 
     def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-        from openhcs.agent.dto.functions import (
-            CustomFunctionRegistrationDestinationControlResponse,
-        )
 
         try:
             request = self.request_type.from_control_payload(message)
@@ -348,9 +360,6 @@ class FunctionCatalogPreparationMessageStrategy(
     request_type: ClassVar[type[FunctionCatalogControlRequestABC]]
 
     def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationStateControlResponse,
-        )
 
         try:
             request = self.request_type.from_control_payload(message)
@@ -372,7 +381,7 @@ class FunctionCatalogPreparationMessageStrategy(
 
 
 class StartFunctionCatalogPreparationStrategy(
-    FunctionCatalogPreparationMessageStrategy["FunctionCatalogPreparationStartRequest"],
+    FunctionCatalogPreparationMessageStrategy[FunctionCatalogPreparationStartRequest],
 ):
     from openhcs.agent.dto.functions import FunctionCatalogPreparationStartRequest
 
@@ -389,7 +398,7 @@ class StartFunctionCatalogPreparationStrategy(
 
 class ReadFunctionCatalogPreparationStrategy(
     FunctionCatalogPreparationMessageStrategy[
-        "FunctionCatalogPreparationStatusRequest"
+        FunctionCatalogPreparationStatusRequest
     ],
 ):
     from openhcs.agent.dto.functions import FunctionCatalogPreparationStatusRequest
@@ -407,7 +416,7 @@ class ReadFunctionCatalogPreparationStrategy(
 
 class CancelFunctionCatalogPreparationStrategy(
     FunctionCatalogPreparationMessageStrategy[
-        "FunctionCatalogPreparationCancelRequest"
+        FunctionCatalogPreparationCancelRequest
     ],
 ):
     from openhcs.agent.dto.functions import FunctionCatalogPreparationCancelRequest
@@ -432,11 +441,6 @@ class CustomFunctionRegistrationMessageStrategy(ZMQControlMessageStrategy):
     registry_key = request_type.wire_type
 
     def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-        from openhcs.agent.dto.functions import (
-            CustomFunctionRegistrationControlResponse,
-            CustomFunctionRegistrationResult,
-            FunctionCatalogPreparationHandle,
-        )
         try:
             request = self.request_type.from_control_payload(message)
         except Exception as error:
@@ -463,7 +467,6 @@ class CustomFunctionRegistrationObservationMessageStrategy(ZMQControlMessageStra
     registry_key = request_type.wire_type
 
     def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-        from openhcs.agent.dto.functions import CustomFunctionRegistrationObservationControlResponse
 
         try:
             request = self.request_type.from_control_payload(message)
@@ -490,7 +493,6 @@ class DebugSnapshotReadMessageStrategy(
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-        from openhcs.core.debug.debug_runtime import DebugSnapshotReadRequest, DebugSnapshotReadResponse
 
         try:
             request = DebugSnapshotReadRequest.from_dict(message)
@@ -515,11 +517,6 @@ class DebugWorkerCommandMessageStrategy(ZMQControlMessageStrategy):
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-        from openhcs.core.debug.debug_runtime import (
-            DebugPausedWorkerRegistry,
-            DebugWorkerCommandRequest,
-            DebugWorkerCommandResponse,
-        )
 
         try:
             request = DebugWorkerCommandRequest.from_dict(message)
@@ -547,11 +544,6 @@ class DebugArtifactExportMessageStrategy(
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-        from openhcs.core.debug.debug_runtime import (
-            DebugArtifactExportPlan,
-            DebugArtifactExportRequest,
-            DebugArtifactExportResponse,
-        )
 
         try:
             request = DebugArtifactExportRequest.from_dict(message)
@@ -580,11 +572,6 @@ class DebugRuntimeInspectionMessageStrategy(ZMQControlMessageStrategy):
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-        from openhcs.core.debug.debug_runtime import (
-            DebugPausedWorkerRegistry,
-            DebugRuntimeInspectionRequest,
-            DebugRuntimeInspectionResponse,
-        )
 
         try:
             request = DebugRuntimeInspectionRequest.from_dict(message)

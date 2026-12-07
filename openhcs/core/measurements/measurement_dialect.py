@@ -180,7 +180,7 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     source_qualifier_suffix_tokens: ClassVar[frozenset[str]] = frozenset()
 
     _declaration_generation: ClassVar[int] = 0
-    _shared_instances: ClassVar[dict[type["MeasurementDialect"], "MeasurementDialect"]] = {}
+    _shared_instances: ClassVar[dict[type[MeasurementDialect], MeasurementDialect]] = {}
 
     def __init__(self) -> None:
         self._cached_values: dict[str, object] = {}
@@ -213,7 +213,7 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
         return (declared[0] if declared else PlainMeasurementDialect).shared()
 
     @classmethod
-    def registered_dialects(cls) -> tuple["MeasurementDialect", ...]:
+    def registered_dialects(cls) -> tuple[MeasurementDialect, ...]:
         """The shared instance of every named dialect."""
         return tuple(
             dialect_type.shared()
@@ -842,6 +842,13 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
             normalized_source_name,
             normalized_families,
         )
+
+    def handle_matching_feature(self, context, RelateObjectsModule):
+        """Dispatch behavior for _matching_feature."""
+        return None
+
+    def handle_object_measurement_feature_requires_sparse_boundary_object_count_stability(self, RuntimeEquivalencePolicy):
+        return RuntimeEquivalencePolicy(measurement_dialect=self)
 
 
 @lru_cache(maxsize=8)

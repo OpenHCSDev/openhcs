@@ -37,6 +37,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     SourceQualifiedWideMeasurementRowsModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
+    OptionalSettingSymbol,
     optional_setting_value,
     required_setting_value,
 )
@@ -188,19 +189,7 @@ class CropModule(
             if artifact_type is None:
                 return (None, None)
             value = values[0]
-            if artifact_type is ObjectLabelsArtifactType:
-                if not isinstance(value, ObjectLabelValue):
-                    raise TypeError(
-                        f"Crop shape {self.value!r} requires ObjectLabelValue, got "
-                        f"{type(value).__name__}."
-                    )
-                return (None, value)
-            if isinstance(value, ObjectLabelValue):
-                raise TypeError(
-                    f"Crop shape {self.value!r} requires an image topology input, "
-                    "not ObjectLabelValue."
-                )
-            return (value, None)
+            return artifact_type.handle_runtime_topology_inputs(value, self)
 
     class Method(str, Enum):
         COORDINATES = "Coordinates"
@@ -331,7 +320,6 @@ class CropModule(
 
     @classmethod
     def previous_cropping_image_name(cls, module: ModuleBlock) -> str | None:
-        from openhcs.interop.cellprofiler.setting_names import OptionalSettingSymbol
 
         return OptionalSettingSymbol(module, cls.previous_image_setting).value
 
@@ -422,8 +410,8 @@ class CropModule(
         declared: list[ArtifactSpec] = []
         for output in outputs:
             declared.append(output)
-            if output.name == output_name and output.artifact_type is ImageArtifactType:
-                declared.append(sidecar)
+            if output.name == output_name:
+                output.artifact_type.handle_artifact_contract_outputs(sidecar, declared)
         if sidecar not in declared:
             raise ValueError(
                 f"Crop({module.module_num}) did not declare primary image output "
@@ -460,6 +448,30 @@ class CropMaskRequest:
     ellipse_y_radius: float | None
     cropping_labels: ObjectLabelValue | None
 
+    def for_request_mask(self, owner: PreviousCroppingMaskStrategy) -> np.ndarray:
+        """Handle request presence for PreviousCroppingMaskStrategy.mask."""
+        if self.mask_plane is None:
+            raise ValueError('Crop Previous cropping mode requires a crop-mask plane.')
+        return owner.validate_crop_mask(self.mask_plane, self.orig_image_pixels)
+
+    def for_request_mask_2(self, owner: ImageMaskCropMaskStrategy) -> np.ndarray:
+        """Handle request presence for ImageMaskCropMaskStrategy.mask."""
+        if self.mask_plane is None:
+            raise ValueError('Crop image-mask mode requires a mask-image plane.')
+        return owner.validate_crop_mask(self.mask_plane > 0, self.orig_image_pixels)
+
+    def for_request_mask_3(self, owner: ObjectMaskCropMaskStrategy) -> np.ndarray:
+        """Handle request presence for ObjectMaskCropMaskStrategy.mask."""
+        if self.cropping_labels is None:
+            raise ValueError('Crop object-mask mode requires cropping_labels.')
+        return owner.validate_crop_mask(object_label_crop_mask(self.cropping_labels, self.orig_image_pixels), self.orig_image_pixels)
+
+    def for_request_mask_4(self) -> np.ndarray:
+        """Handle request presence for EllipseCropMaskStrategy.mask."""
+        if self.ellipse_center is None or self.ellipse_x_radius is None or self.ellipse_y_radius is None:
+            raise ValueError('Crop ellipse mode requires center and X/Y radii.')
+        return ellipse_cropping(self.orig_image_pixels, float_pair(self.ellipse_center, 'ellipse_center'), (float(self.ellipse_x_radius), float(self.ellipse_y_radius)))
+
 
 @dataclass(frozen=True, slots=True)
 class CropSpatialBounds:
@@ -468,6 +480,16 @@ class CropSpatialBounds:
     offset_yx: tuple[int, int]
     output_shape_yx: tuple[int, int]
     first_last_yx: tuple[int, int, int, int] | None
+
+    def for_bounds_crop_output_metadata(self, input_shape_yx: tuple[int, int], metadata: ImagePayloadMetadata):
+        """Handle bounds presence for crop_output_metadata."""
+        if self.first_last_yx is None:
+            physical_edges = (False, False, False, False)
+        else:
+            first_row, last_row, first_column, last_column = self.first_last_yx
+            top_edge, bottom_edge, left_edge, right_edge = metadata.physical_border_edges_for_shape(input_shape_yx)
+            physical_edges = (top_edge and first_row == 0, bottom_edge and last_row == input_shape_yx[0] - 1, left_edge and first_column == 0, right_edge and last_column == input_shape_yx[1] - 1)
+        return physical_edges
 
 
 class CropShapeMaskStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -508,9 +530,7 @@ class PreviousCroppingMaskStrategy(CropShapeMaskStrategy):
     crop_shape_label = crop_shape.value
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
-        if request.mask_plane is None:
-            raise ValueError("Crop Previous cropping mode requires a crop-mask plane.")
-        return self.validate_crop_mask(request.mask_plane, request.orig_image_pixels)
+        return request.for_request_mask(self)
 
 
 class ImageMaskCropMaskStrategy(CropShapeMaskStrategy):
@@ -520,11 +540,7 @@ class ImageMaskCropMaskStrategy(CropShapeMaskStrategy):
     crop_shape_label = crop_shape.value
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
-        if request.mask_plane is None:
-            raise ValueError("Crop image-mask mode requires a mask-image plane.")
-        return self.validate_crop_mask(
-            request.mask_plane > 0, request.orig_image_pixels
-        )
+        return request.for_request_mask_2(self)
 
 
 class ObjectMaskCropMaskStrategy(CropShapeMaskStrategy):
@@ -534,12 +550,7 @@ class ObjectMaskCropMaskStrategy(CropShapeMaskStrategy):
     crop_shape_label = crop_shape.value
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
-        if request.cropping_labels is None:
-            raise ValueError("Crop object-mask mode requires cropping_labels.")
-        return self.validate_crop_mask(
-            object_label_crop_mask(request.cropping_labels, request.orig_image_pixels),
-            request.orig_image_pixels,
-        )
+        return request.for_request_mask_3(self)
 
 
 class RectangleCropMaskStrategy(CropShapeMaskStrategy):
@@ -567,17 +578,7 @@ class EllipseCropMaskStrategy(CropShapeMaskStrategy):
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
         require_coordinate_cropping(request)
-        if (
-            request.ellipse_center is None
-            or request.ellipse_x_radius is None
-            or request.ellipse_y_radius is None
-        ):
-            raise ValueError("Crop ellipse mode requires center and X/Y radii.")
-        return ellipse_cropping(
-            request.orig_image_pixels,
-            float_pair(request.ellipse_center, "ellipse_center"),
-            (float(request.ellipse_x_radius), float(request.ellipse_y_radius)),
-        )
+        return request.for_request_mask_4()
 
 
 @dataclass(frozen=True, slots=True)
@@ -834,19 +835,7 @@ def crop_output_metadata(
     bounds: CropSpatialBounds,
 ) -> ImagePayloadMetadata:
     """Return image metadata with exact crop-local physical edge context."""
-    if bounds.first_last_yx is None:
-        physical_edges = (False, False, False, False)
-    else:
-        first_row, last_row, first_column, last_column = bounds.first_last_yx
-        top_edge, bottom_edge, left_edge, right_edge = (
-            metadata.physical_border_edges_for_shape(input_shape_yx)
-        )
-        physical_edges = (
-            top_edge and first_row == 0,
-            bottom_edge and last_row == input_shape_yx[0] - 1,
-            left_edge and first_column == 0,
-            right_edge and last_column == input_shape_yx[1] - 1,
-        )
+    physical_edges = bounds.for_bounds_crop_output_metadata(input_shape_yx, metadata)
     return metadata.with_spatial_crop(
         input_shape_yx=input_shape_yx,
         output_shape_yx=bounds.output_shape_yx,

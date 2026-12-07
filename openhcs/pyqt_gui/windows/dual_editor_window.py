@@ -184,12 +184,7 @@ def step_function_scope(scope_id: str) -> FunctionScopeRef | None:
         scope = StepEditorScope.parse(scope_id)
     except ValueError:
         return None
-    if scope.is_function_scope and ScopeKey(scope.child_scope_id).depth == 1:
-        return FunctionScopeRef(
-            owner_scope_id=scope.step_scope_id,
-            function_token=scope.child_scope_id,
-        )
-    return None
+    return scope.when_is_function_scope_2()
 
 
 def select_step_editor_tab_after_time_travel(

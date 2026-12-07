@@ -95,6 +95,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import (
     ImageMathOperation as MathOperation,
+    RegistryKeyEnumMemberAttrMixin,
 )
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
@@ -961,14 +962,12 @@ def calculate_math(
 
 
 class MathOperationStrategy(
-    EnumKeyedStrategyMixin[MathOperation], ABC, metaclass=AutoRegisterMeta
+    RegistryKeyEnumMemberAttrMixin,
+    EnumKeyedStrategyMixin[MathOperation],
+    ABC,
+    metaclass=AutoRegisterMeta,
 ):
     """Nominal strategy for the closed CalculateMath operation family."""
-
-    __registry_key__ = "operation_label"
-    __enum_member_attr__ = "operation"
-    operation: ClassVar[MathOperation | None] = None
-    operation_label: ClassVar[str | None] = None
 
     @classmethod
     def for_operation(cls, operation: MathOperation) -> MathOperationStrategy:

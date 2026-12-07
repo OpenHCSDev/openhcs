@@ -53,12 +53,7 @@ class RuntimeExportExpectation:
                 )
         return cls(
             tuple(
-                dict.fromkeys(
-                    spec
-                    for spec in specs
-                    if isinstance(spec.materialization, MaterializationSpec)
-                    and spec.materialization.participates_in_runtime_export_observation()
-                )
+                dict.fromkeys(_item for spec in specs if isinstance(spec.materialization, MaterializationSpec) for _item in spec.materialization.for_participates_in_runtime_export_observation_from_output_specs(spec))
             )
         )
 
@@ -76,11 +71,7 @@ class RuntimeExportExpectation:
                     f"materialized; {spec.name!r} has "
                     f"{type(spec.materialization).__name__}."
                 )
-            if not spec.materialization.participates_in_runtime_export_observation():
-                raise TypeError(
-                    "RuntimeExportExpectation.output_specs must contain pipeline-"
-                    f"declared exports; {spec.name!r} is terminal persistence."
-                )
+            spec.materialization.for_participates_in_runtime_export_observation_post_init(spec)
         object.__setattr__(self, "output_specs", specs)
 
     @property

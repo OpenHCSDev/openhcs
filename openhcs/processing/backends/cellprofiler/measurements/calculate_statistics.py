@@ -17,7 +17,6 @@ from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_feature_queries import (
     MeasurementFeatureQuery,
@@ -39,7 +38,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
@@ -337,25 +335,9 @@ def _feature_has_location_semantics(
 ) -> bool:
     """Query the producer's nominal feature members for location semantics."""
     owner = table.measurement_feature_owner
-    if owner is None or not issubclass(owner, CellProfilerModule):
+    if owner is None:
         return False
-    parts = tuple(
-        part for part in normalize_runtime_identifier(feature_name).split("_") if part
-    )
-    suffixes = tuple(
-        parts[len(prefix) :]
-        for prefix in owner.measurement_category_prefixes
-        if len(parts) > len(prefix) and parts[: len(prefix)] == prefix
-    )
-    for feature_type in owner.measurement_feature_types():
-        for feature in feature_type:
-            family = tuple(part for part in feature.feature_family().split("_") if part)
-            if any(suffix[: len(family)] == family for suffix in suffixes) and any(
-                issubclass(marker, ObjectLocationFeatureMarker)
-                for marker in feature.semantic_markers
-            ):
-                return True
-    return False
+    return owner.handle_feature_has_location_semantics(feature_name)
 
 
 def _feature_values_by_slice(

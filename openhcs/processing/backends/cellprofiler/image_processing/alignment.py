@@ -46,7 +46,7 @@ from openhcs.core.payload.runtime_image_values import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
@@ -381,7 +381,7 @@ class AlignModule(
     @classmethod
     def additional_alignment_modes(
         cls, module: ModuleBlock
-    ) -> tuple["AlignModule.AdditionalMode", ...]:
+    ) -> tuple[AlignModule.AdditionalMode, ...]:
         additional_inputs = setting_values(module, cls.additional_input_setting)
         additional_outputs = setting_values(module, cls.additional_output_setting)
         if len(additional_inputs) != len(additional_outputs):
@@ -408,7 +408,6 @@ class AlignModule(
         step_context,
     ):
         """Derive one output identity for every reconstructed Align input."""
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         del invocation
         fixed_inputs = tuple(
@@ -506,6 +505,10 @@ class AlignmentBackendStrategy(
         moving_mask: np.ndarray,
     ) -> tuple[int, int]:
         """Return column/row offset maximizing mutual information."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyAlignmentBackendStrategy(NumbaNumpyDefaultBackend, AlignmentBackendStrategy):

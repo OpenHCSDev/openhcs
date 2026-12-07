@@ -27,6 +27,11 @@ from openhcs.core.axes.axis_declarations import Axis
 class SpatialAxis(AxisRole):
     """A spatial dimension, named by the payload's spatial domain."""
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
 
 class AxisSpec(ABC, metaclass=AutoRegisterMeta):
     """One declared dimension of a tensor payload."""
@@ -193,7 +198,16 @@ class PositionedAxis:
         return index
 
     def to_mapping(self) -> dict[str, Any]:
-        return {"spec": self.spec.to_mapping(), "position": self.position}
+        return {**{
+                    field.name: getattr(
+                        self,
+                        field.name,
+                    )
+                    for field in dataclasses.fields(
+                        PositionedAxis
+                    )
+                },
+                "spec": self.spec.to_mapping()}
 
 
 @dataclass(frozen=True)
@@ -204,7 +218,7 @@ class PayloadAxes:
 
     def __post_init__(self) -> None:
         declared = tuple(self.declared)
-        if any(not isinstance(axis, PositionedAxis) for axis in declared):
+        if any(False for axis in declared):
             raise TypeError("PayloadAxes.declared must contain PositionedAxis values.")
         positions = [axis.position for axis in declared]
         if len(set(positions)) != len(positions):
@@ -307,7 +321,7 @@ class PayloadAxes:
 
     @classmethod
     def common_after_stacking(
-        cls, members: Iterable[tuple["PayloadAxes", int]],
+        cls, members: Iterable[tuple[PayloadAxes, int]],
     ) -> PayloadAxes:
         """Return the axes of a stack built from members, each with its rank."""
         normalized = tuple(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 from abc import ABC, abstractmethod
 from argparse import ArgumentParser, Namespace
 from collections.abc import Callable, Mapping
@@ -146,14 +147,22 @@ class CapabilityRole(Enum):
     EXPERT = "expert"
 
 
-@dataclass(frozen=True, slots=True)
-class AgentCapabilityExposition:
-    """Complete nominal exposition contract for one agent capability."""
+@dataclass(frozen=True, kw_only=True)
+class WorkflowGroupWorkflowStageMixin:
+    """Shared workflow_group, workflow_stage, target_context declarations."""
+
+    __slots__ = ()
 
     workflow_group: CapabilityWorkflowGroup
     workflow_stage: CapabilityWorkflowStage
     target_context: CapabilityTargetContext
     visibility: CapabilityVisibility
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgentCapabilityExposition(WorkflowGroupWorkflowStageMixin):
+    """Complete nominal exposition contract for one agent capability."""
+
     role: CapabilityRole = CapabilityRole.PRIMARY
 
     def as_jsonable(self) -> Mapping[str, str]:
@@ -199,6 +208,17 @@ class AgentScalarInputContract:
     @property
     def schema_name(self) -> str:
         return self.field_name
+
+    def for_contract_configure_cli(self, parser) -> None:
+        """Handle contract presence for AgentScalarInputMixin.configure_cli."""
+        if self.default_value is None:
+            parser.add_argument(self.field_name)
+        else:
+            parser.add_argument(self.field_name, nargs='?', default=self.default_value)
+
+    def for_contract_tool_parameters(self):
+        """Handle contract presence for AgentScalarInputMixin.tool_parameters."""
+        return Parameter.empty if self.default_value is None else self.default_value
 
 
 @dataclass(frozen=True, slots=True)
@@ -329,18 +349,14 @@ class AgentCompactActionsProjectionMixin:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class AgentCapabilitySummary:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AgentCapabilitySummary(WorkflowGroupWorkflowStageMixin):
     """Compact task-routing projection constructed by the declaration."""
 
     name: str
     kind: CapabilityKind
     title: str
     description: str
-    workflow_group: CapabilityWorkflowGroup
-    workflow_stage: CapabilityWorkflowStage
-    target_context: CapabilityTargetContext
-    visibility: CapabilityVisibility
     role: CapabilityRole
     read_only: bool
     side_effects: tuple[str, ...]
@@ -366,11 +382,18 @@ class AgentCapabilityGroup:
 
     def to_jsonable(self) -> dict[str, object]:
         return {
+            **{
+                field.name: getattr(
+                    self,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    AgentCapabilityGroup
+                )
+            },
             "workflow_group": self.workflow_group.value,
             "title": self.title,
             "capability_names": list(self.capability_names),
-            "tool_count": self.tool_count,
-            "resource_count": self.resource_count,
         }
 
 

@@ -1,6 +1,7 @@
 """Grid-label backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
@@ -16,6 +17,7 @@ from openhcs.core.payload.aligned_image_payload import (
     ImagePayloadExecutionMode,
 )
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology import RegistryKeySkipIfNoKeyMixin14
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.utils.numba_runtime import njit
 
@@ -97,6 +99,35 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
+class DefineGridCycleScopeFromSettingDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[DefineGridCycleScopeFromSettingDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, cls, value, default):
+        raise NotImplementedError
+
+
+class EachDefineGridCycleScopeFromSettingDispatchCase(DefineGridCycleScopeFromSettingDispatchCase):
+    case = 'each'
+
+    def apply(_dispatch_strategy, cls, value, default):
+        return cls.EACH_CYCLE
+
+
+class EachCycleDefineGridCycleScopeFromSettingDispatchCase(EachDefineGridCycleScopeFromSettingDispatchCase):
+    case = 'each_cycle'
+
+
+class OnceDefineGridCycleScopeFromSettingDispatchCase(DefineGridCycleScopeFromSettingDispatchCase):
+    case = 'once'
+
+    def apply(_dispatch_strategy, cls, value, default):
+        return cls.ONCE
+
+
 class DefineGridCycleScope(str, Enum):
     """Closed DefineGrid execution scopes from CellProfiler."""
 
@@ -114,24 +145,20 @@ class DefineGridCycleScope(str, Enum):
         if isinstance(value, Enum):
             value = value.value
         normalized = re.sub("[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
-        if normalized in {"each", "each_cycle"}:
-            return cls.EACH_CYCLE
-        if normalized == "once":
-            return cls.ONCE
-        return cls(normalized)
+        _dispatch_case_type = DefineGridCycleScopeFromSettingDispatchCase.__registry__.get(normalized)
+        if _dispatch_case_type is None:
+            return cls(normalized)
+        return _dispatch_case_type().apply(cls, value, default)
 
 
-class DefineGridVariant(ABC, metaclass=AutoRegisterMeta):
+class DefineGridVariant(RegistryKeySkipIfNoKeyMixin14, ABC, metaclass=AutoRegisterMeta):
     """Absorbed DefineGrid function variant.
 
     Each variant is a subclass keyed by the function it runs.
     """
 
-    __registry_key__ = "function_name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[DefineGridVariant]]] = {}
 
-    function_name: ClassVar[str | None] = None
     requires_object_input: ClassVar[bool]
     """The variant derives the grid from object labels."""
 
@@ -154,12 +181,43 @@ class DefineGridVariant(ABC, metaclass=AutoRegisterMeta):
     def for_function(function_name: str) -> type[DefineGridVariant]:
         return DefineGridVariant.__registry__[function_name]
 
+    @classmethod
+    def answer_requires_object_input(cls):
+        """Answer requires_object_input branch on openhcs.processing.backends.cellprofiler.segmentation.grid.DefineGridVariant."""
+        return ObjectLabelsArtifactType
+
+    @classmethod
+    def handle_bind_settings(cls, module, owner: type[DefineGridManualModule]) -> None:
+        """Dispatch behavior for bind_settings."""
+        pass
+
+    @classmethod
+    def handle_define_grid_bound_kwargs(cls, module: ModuleBlock, kwargs, binder: SettingsBinder) -> None:
+        """Dispatch behavior for define_grid_bound_kwargs."""
+        pass
+
 
 class ManualGrid(DefineGridVariant):
     """A grid placed from two coordinate pairs on an image."""
 
     function_name = "define_grid_manual"
     requires_object_input = False
+
+    @classmethod
+    def answer_requires_object_input(cls):
+        return ImageArtifactType
+
+    @classmethod
+    def handle_bind_settings(cls, module, owner: type[DefineGridManualModule]) -> None:
+        manual_method = optional_setting_value(module, owner.manual_definition_method_setting)
+        if manual_method is not None and 'coordinate' not in manual_method.casefold():
+            raise NotImplementedError('Headless DefineGrid supports coordinate-based manual grids only.')
+
+    @classmethod
+    def handle_define_grid_bound_kwargs(cls, module: ModuleBlock, kwargs, binder: SettingsBinder) -> None:
+        first_x, first_y = _coordinate_pair(_setting_value(module, DefineGridManualModule.first_coordinates_setting, default='100,100'))
+        second_x, second_y = _coordinate_pair(_setting_value(module, DefineGridManualModule.second_coordinates_setting, default='200,200'))
+        kwargs.update({'first_spot_x': first_x, 'first_spot_y': first_y, 'first_spot_row': TypedGridSetting(module, binder, DefineGridManualModule.first_row_setting, default='1').value, 'first_spot_col': TypedGridSetting(module, binder, DefineGridManualModule.first_column_setting, default='1').value, 'second_spot_x': second_x, 'second_spot_y': second_y, 'second_spot_row': TypedGridSetting(module, binder, DefineGridManualModule.second_row_setting, default='8').value, 'second_spot_col': TypedGridSetting(module, binder, DefineGridManualModule.second_column_setting, default='12').value})
 
 
 class AutomaticGrid(DefineGridVariant):
@@ -202,53 +260,7 @@ def define_grid_bound_kwargs(
             )
         ),
     }
-    if DefineGridVariant.from_module(module) is ManualGrid:
-        first_x, first_y = _coordinate_pair(
-            _setting_value(
-                module,
-                DefineGridManualModule.first_coordinates_setting,
-                default="100,100",
-            )
-        )
-        second_x, second_y = _coordinate_pair(
-            _setting_value(
-                module,
-                DefineGridManualModule.second_coordinates_setting,
-                default="200,200",
-            )
-        )
-        kwargs.update(
-            {
-                "first_spot_x": first_x,
-                "first_spot_y": first_y,
-                "first_spot_row": TypedGridSetting(
-                    module,
-                    binder,
-                    DefineGridManualModule.first_row_setting,
-                    default="1",
-                ).value,
-                "first_spot_col": TypedGridSetting(
-                    module,
-                    binder,
-                    DefineGridManualModule.first_column_setting,
-                    default="1",
-                ).value,
-                "second_spot_x": second_x,
-                "second_spot_y": second_y,
-                "second_spot_row": TypedGridSetting(
-                    module,
-                    binder,
-                    DefineGridManualModule.second_row_setting,
-                    default="8",
-                ).value,
-                "second_spot_col": TypedGridSetting(
-                    module,
-                    binder,
-                    DefineGridManualModule.second_column_setting,
-                    default="12",
-                ).value,
-            }
-        )
+    DefineGridVariant.from_module(module).handle_define_grid_bound_kwargs(module, kwargs, binder)
     return kwargs
 
 
@@ -492,17 +504,7 @@ class DefineGridManualModule(
         """Bind scalar rows and the two coordinate-pair compound rows."""
 
         variant = DefineGridVariant.from_module(module)
-        if variant is ManualGrid:
-            manual_method = optional_setting_value(
-                module, cls.manual_definition_method_setting
-            )
-            if (
-                manual_method is not None
-                and "coordinate" not in manual_method.casefold()
-            ):
-                raise NotImplementedError(
-                    "Headless DefineGrid supports coordinate-based manual grids only."
-                )
+        variant.handle_bind_settings(module, cls)
         reuse_previous = optional_setting_value(module, cls.reuse_previous_grid_setting)
         if reuse_previous is not None and parse_cellprofiler_bool(reuse_previous):
             raise NotImplementedError(
@@ -588,9 +590,7 @@ class DefineGridManualModule(
         del module, name, step_context, output_position
         variant = DefineGridVariant.for_function(invocation_key.function_name)
         source_type = (
-            ObjectLabelsArtifactType
-            if variant.requires_object_input
-            else ImageArtifactType
+            variant.answer_requires_object_input()
         )
         sources = artifact_inputs.of_artifact_type(source_type)
         if len(sources) != 1:
@@ -844,12 +844,13 @@ class GridSpotReference:
 
 
 @dataclass(frozen=True, slots=True)
-class SpatialGridDefinitionBase(ABC, metaclass=AutoRegisterMeta):
+class SpatialGridDefinitionBase(
+    RegistryKeySkipIfNoKeyMixin3,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Shared CellProfiler DefineGrid coordinate policy."""
 
-    __registry_key__ = "registry_key"
-    __skip_if_no_key__ = True
-    registry_key: ClassVar[str | None] = None
     rows: int
     columns: int
     origin: SpatialGridOrigin
@@ -1048,8 +1049,7 @@ class GridDefinition:
 
     rows: int
     columns: int
-    x_spacing: float
-    y_spacing: float
+    grid_runtime_definition_request: GridRuntimeDefinitionRequest
     x_location_of_lowest_x_spot: float
     y_location_of_lowest_y_spot: float
     x_locations: np.ndarray
@@ -1057,7 +1057,6 @@ class GridDefinition:
     spot_table: np.ndarray
     image_height: int
     image_width: int
-    ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS
 
     @classmethod
     def from_runtime(
@@ -1095,9 +1094,7 @@ class GridDefinition:
         """Build executable grid geometry from one runtime request record."""
         spatial_grid = request.spatial_grid()
         height, width = (
-            spatial_grid.source_spatial_shape_yx
-            if spatial_grid.source_spatial_shape_yx is not None
-            else request.image_shape
+            spatial_grid.for_spatial_grid_from_runtime_request(request)
         )
         return cls(
             rows=spatial_grid.rows,
@@ -1116,13 +1113,13 @@ class GridDefinition:
 
     def filled_labels(self) -> np.ndarray:
         """Fill a labels matrix by labeling each rectangle in the grid."""
-        i_min = int(self.y_location_of_lowest_y_spot - self.y_spacing / 2)
-        j_min = int(self.x_location_of_lowest_x_spot - self.x_spacing / 2)
+        i_min = int(self.y_location_of_lowest_y_spot - self.grid_runtime_definition_request.y_spacing / 2)
+        j_min = int(self.x_location_of_lowest_x_spot - self.grid_runtime_definition_request.x_spacing / 2)
         return _fill_grid_numba(
             int(self.image_height),
             int(self.image_width),
-            float(self.y_spacing),
-            float(self.x_spacing),
+            float(self.grid_runtime_definition_request.y_spacing),
+            float(self.grid_runtime_definition_request.x_spacing),
             i_min,
             j_min,
             np.asarray(self.spot_table, dtype=np.int32),
@@ -1195,8 +1192,8 @@ class GridDefinition:
     def boundary_masked_grid_labels(self, labels: np.ndarray) -> np.ndarray:
         """Return grid labels masked at CP guide-acceptance cell boundaries."""
         masked_labels = labels.copy()
-        y_border = int(np.ceil(self.y_spacing / 10))
-        x_border = int(np.ceil(self.x_spacing / 10))
+        y_border = int(np.ceil(self.grid_runtime_definition_request.y_spacing / 10))
+        x_border = int(np.ceil(self.grid_runtime_definition_request.x_spacing / 10))
         if y_border > 0:
             ymask = labels[y_border:, :] != labels[:-y_border, :]
             masked_labels[y_border:, :][ymask] = 0
@@ -1271,12 +1268,9 @@ class GridObjectStats(MeasurementFeatureRecord):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GridShapeContext(ABC, metaclass=AutoRegisterMeta):
+class GridShapeContext(RegistryKeySkipIfNoKeyMixin3, ABC, metaclass=AutoRegisterMeta):
     """Shared grid-shape execution state carried through nominal requests."""
 
-    __registry_key__ = "registry_key"
-    __skip_if_no_key__ = True
-    registry_key: ClassVar[str | None] = None
     grid: GridDefinition
     guiding_labels: np.ndarray | None = None
     diameter_choice: DiameterChoice = DiameterChoice.MANUAL

@@ -25,7 +25,7 @@ from python_introspect import RegisteredClassChoices
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.source.source_path_identity import source_path_identity_key
-from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, PartitionAxis, StackAxis
+from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, StackAxis
 from openhcs.core.source.common_runtime_value import CommonRuntimeValue
 from openhcs.core.axes.axis_declarations import Axis
 
@@ -84,6 +84,11 @@ class SourceFilterMatchType(ABC, metaclass=AutoRegisterMeta):
     def matches(cls, file_path: str, text: str, value: str | None) -> bool:
         """Whether ``file_path``, whose subject text is ``text``, matches."""
 
+    @classmethod
+    def handle_images_filters(cls) -> bool:
+        """Dispatch behavior for _images_filters."""
+        return False
+
 
 @dataclass(frozen=True)
 class SourceFilterClause:
@@ -123,6 +128,12 @@ class SourceFilterClause:
         return self.match_type.matches(
             file_path, self.subject.text_of(file_path), self.value
         )
+
+    def for_clause_normalize_clause_value(self, owner) -> None:
+        """Handle clause presence for TextMatchType.normalize_clause_value."""
+        if self.value is None:
+            raise ValueError(f'SourceFilterClause.value is required for {owner.name}.')
+        object.__setattr__(self, 'value', str(self.value))
 
 
 def normalize_source_binding_values(
@@ -219,10 +230,9 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
         value: SourceMetadataScalar,
     ) -> str | int:
         """Canonicalize numeric variable coordinates while retaining labels."""
-        if component is None or issubclass(component, PartitionAxis):
+        if component is None:
             return str(value)
-        value_text = str(value)
-        return int(value_text) if value_text.isdecimal() else value_text
+        return component.handle_canonical_component_value(value)
 
     @classmethod
     def from_mapping(cls, metadata: SourceMetadataMapping) -> Self:
@@ -588,7 +598,7 @@ class SourceMetadataRecord(SourceMetadataFields):
         self,
         path: str,
         parser: FilenameParser,
-        metadata_rules: tuple["MetadataExtractionRule", ...],
+        metadata_rules: tuple[MetadataExtractionRule, ...],
     ) -> SourceMetadataRecord | None:
         """Resolve fields through their declared metadata lifetime."""
 
@@ -744,7 +754,7 @@ class ResolvedSourceMetadataRecord(OwnedSourceMetadataFields, SourceMetadataReco
         self,
         path: str,
         parser: FilenameParser,
-        metadata_rules: tuple["MetadataExtractionRule", ...],
+        metadata_rules: tuple[MetadataExtractionRule, ...],
     ) -> SourceMetadataRecord | None:
         return self if self.fields else None
 
@@ -996,9 +1006,9 @@ class SourceVoxelSpacingUnit(StrEnum):
     def __new__(
         cls,
         name: str,
-        physical_projection: Callable[["SourceVoxelSpacing"], float | None],
+        physical_projection: Callable[[SourceVoxelSpacing], float | None],
         native_unit: str,
-        physical_coordinates: Callable[["SourceVoxelSpacing"], tuple[float, ...] | None],
+        physical_coordinates: Callable[[SourceVoxelSpacing], tuple[float, ...] | None],
     ):
         member = str.__new__(cls, name)
         member._value_ = name
@@ -1100,7 +1110,7 @@ class SourceVoxelSpacing:
 
     @classmethod
     def common_physical_pixel_size(
-        cls, spacings: Iterable["SourceVoxelSpacing"]
+        cls, spacings: Iterable[SourceVoxelSpacing]
     ) -> float | None:
         """Project a uniformly calibrated source set; Z need not equal X/Y."""
         values = tuple(
@@ -1110,7 +1120,7 @@ class SourceVoxelSpacing:
         return values[0] if len(unique) == 1 and None not in unique else None
 
     @classmethod
-    def common(cls, spacings: Iterable["SourceVoxelSpacing"]) -> SourceVoxelSpacing:
+    def common(cls, spacings: Iterable[SourceVoxelSpacing]) -> SourceVoxelSpacing:
         """Return a shared declared frame; absent/conflicting sources imply none.
 
         Numeric metadata compatibility values never establish a source frame.
@@ -1121,7 +1131,7 @@ class SourceVoxelSpacing:
         return cls() if spacing is None else spacing
 
     @classmethod
-    def metadata_pixel_size(cls, spacings: Iterable["SourceVoxelSpacing"]) -> float:
+    def metadata_pixel_size(cls, spacings: Iterable[SourceVoxelSpacing]) -> float:
         """Numeric legacy metadata view; physical artifacts validate coordinates.
 
         The existing uncalibrated compatibility value remains 1.0 where no
@@ -1132,7 +1142,7 @@ class SourceVoxelSpacing:
 
     @classmethod
     def require_physical_pixel_size(
-        cls, spacings: Iterable["SourceVoxelSpacing"]
+        cls, spacings: Iterable[SourceVoxelSpacing]
     ) -> float:
         value = cls.common_physical_pixel_size(spacings)
         if value is None:

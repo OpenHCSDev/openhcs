@@ -188,6 +188,11 @@ class CellProfilerMeasurementFeature:
         )
         return tuple(dict.fromkeys(name for name in child_names if name is not None))
 
+    def for_feature_prior_measurement_lineage_refs(self):
+        """Handle feature presence for PriorMeasurementArtifactInputModule.prior_measurement_lineage_refs."""
+        if self.object_name is not None:
+            yield self.object_name
+
 
 def count_feature_object_name(feature_name: str | None) -> str | None:
     """Return the object-set name encoded by a CellProfiler Count_* feature."""

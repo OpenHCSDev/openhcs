@@ -1,6 +1,11 @@
 """Executable CellProfiler-compatible database export."""
 
 from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.interop.cellprofiler.analyst_export_settings import (
     PLATE_METADATA_TAG,
     WELL_METADATA_TAG,
@@ -12,10 +17,10 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 import inspect
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Literal
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -77,6 +82,8 @@ FunctionInvocationKey,
 NormalizedFunctionItem,
 )
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+_MISSING_KEY = object()
+
 def _parse_sqlite_database_type(value: str) -> Literal["sqlite"]:
     if value.strip().casefold() != "sqlite":
         raise ValueError(f"OpenHCS ExportToDatabase supports SQLite, got {value!r}.")
@@ -96,17 +103,94 @@ def _parse_classification_type(value: str) -> Literal["object", "image"]:
     raise ValueError(f"Unsupported ExportToDatabase classification type {value!r}.")
 
 
+class ParseOverwriteModeDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[ParseOverwriteModeDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, value):
+        raise NotImplementedError
+
+
+class NeverParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
+    case = 'never'
+
+    def apply(_dispatch_strategy, value):
+        return 'never'
+
+
+class DataOnlyParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
+    case = 'data only'
+
+    def apply(_dispatch_strategy, value):
+        return 'data_only'
+
+
+class DataAndSchemaParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
+    case = 'data and schema'
+
+    def apply(_dispatch_strategy, value):
+        return 'data_and_schema'
+
+
 def _parse_overwrite_mode(
     value: str,
 ) -> Literal["never", "data_only", "data_and_schema"]:
     normalized = value.strip().casefold()
-    if normalized == "never":
-        return "never"
-    if normalized == "data only":
-        return "data_only"
-    if normalized == "data and schema":
-        return "data_and_schema"
-    raise ValueError(f"Unsupported ExportToDatabase overwrite mode {value!r}.")
+    _dispatch_case_type = ParseOverwriteModeDispatchCase.__registry__.get(normalized)
+    if _dispatch_case_type is None:
+        raise ValueError(f'Unsupported ExportToDatabase overwrite mode {value!r}.')
+    return _dispatch_case_type().apply(value)
+
+
+class ExportToDatabaseModuleSelectedObjectsDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[ExportToDatabaseModuleSelectedObjectsDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, cls, module):
+        raise NotImplementedError
+
+
+class AllExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
+    case = 'all'
+
+    def apply(_dispatch_strategy, cls, module):
+        return None
+
+
+class NoneExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
+    case = 'none'
+
+    def apply(_dispatch_strategy, cls, module):
+        return ()
+
+
+class SelectExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
+    case = 'select...'
+
+    def apply(_dispatch_strategy, cls, module):
+        value = optional_setting_value(module, cls.objects_list_setting)
+        if value is None:
+            raise ValueError('ExportToDatabase selected-object export requires object names.')
+        return split_symbol_names(value)
+
+
+@dataclass(frozen=True)
+class _ExportToDatabaseModuleFinalizeModuleBlocksForInvocationArgumentsArgumentsRecord:
+    selected_objects: object
+    image_channels: object
+    wants_group_fields: object
+    group_fields: object = _MISSING_KEY
+
+    def require_group_fields(self) -> object:
+        if self.group_fields is _MISSING_KEY:
+            raise KeyError('group_fields')
+        return self.group_fields
 
 
 class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule):
@@ -499,11 +583,17 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
         signature = inspect.signature(cls.require_callable())
         arguments = signature.bind_partial(**invocation.kwargs_dict)
         arguments.apply_defaults()
-        selected_objects = arguments.arguments["selected_objects"]
-        image_channels = arguments.arguments["image_channels"]
+        _decoded_arguments_arguments = _ExportToDatabaseModuleFinalizeModuleBlocksForInvocationArgumentsArgumentsRecord(
+            selected_objects=arguments.arguments['selected_objects'],
+            image_channels=arguments.arguments['image_channels'],
+            wants_group_fields=arguments.arguments['wants_group_fields'],
+            group_fields=arguments.arguments.get('group_fields', _MISSING_KEY),
+        )
+        selected_objects = _decoded_arguments_arguments.selected_objects
+        image_channels = _decoded_arguments_arguments.image_channels
         group_fields = (
-            arguments.arguments["group_fields"]
-            if arguments.arguments["wants_group_fields"]
+            _decoded_arguments_arguments.require_group_fields()
+            if _decoded_arguments_arguments.wants_group_fields
             else ()
         )
         compound_records = (
@@ -589,24 +679,8 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
                 or spec.artifact_type is RelationshipsArtifactType
             ):
                 inputs.append(spec.for_plan_type(ArtifactInputPlan))
-            elif (
-                spec.artifact_type is ImageArtifactType
-                and spec.name in selected_image_name_set
-            ):
-                if spec.plan_type not in (ArtifactInputPlan, ArtifactOutputPlan):
-                    raise TypeError(
-                        "ExportToDatabase selected image artifacts must use an "
-                        f"input or output plan, got {spec.plan_type.__name__}."
-                    )
-                inputs.append(
-                    replace(
-                        spec.for_plan_type(ArtifactInputPlan),
-                        required=(
-                            spec.plan_type is ArtifactOutputPlan
-                            and spec.name in thumbnail_image_name_set
-                        ),
-                    )
-                )
+            else:
+                spec.artifact_type.handle_artifact_contract_inputs(selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
         return tuple(inputs)
 
     @classmethod
@@ -664,18 +738,10 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
     def _selected_objects(cls, module: ModuleBlock) -> tuple[str, ...] | None:
         raw_choice = required_setting_value(module, cls.objects_choice_setting)
         normalized = raw_choice.strip().casefold()
-        if normalized == "all":
-            return None
-        if normalized == "none":
-            return ()
-        if normalized == "select...":
-            value = optional_setting_value(module, cls.objects_list_setting)
-            if value is None:
-                raise ValueError(
-                    "ExportToDatabase selected-object export requires object names."
-                )
-            return split_symbol_names(value)
-        raise ValueError(f"Unsupported ExportToDatabase object choice {raw_choice!r}.")
+        _dispatch_case_type = ExportToDatabaseModuleSelectedObjectsDispatchCase.__registry__.get(normalized)
+        if _dispatch_case_type is None:
+            raise ValueError(f'Unsupported ExportToDatabase object choice {raw_choice!r}.')
+        return _dispatch_case_type().apply(cls, module)
 
     @classmethod
     def _include_all_images(cls, module: ModuleBlock) -> bool:
@@ -883,8 +949,7 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
                     f"ExportToDatabase emits duplicate file {file_name!r}."
                 )
             bundle[file_name] = text
-        if projection.image_set_numbering is not None:
-            projection.image_set_numbering.observe_export_paths(context, tuple(bundle))
+        projection.for_projection_prepare_bundle(context, bundle)
         return bundle
 
     @staticmethod

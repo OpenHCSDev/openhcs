@@ -50,10 +50,6 @@ def _same_pointer_version(
     )
 
 
-class McpLifecycleConfigurationError(ValueError):
-    """The launcher supplied an invalid local MCP lifecycle contract."""
-
-
 class McpProcessRecoveryReason(ABC, metaclass=AutoRegisterMeta):
     """Why the running MCP process must be replaced, or that it need not be.
 
@@ -127,7 +123,7 @@ class McpInstallationPointerSnapshot:
                     with pointer_path.open("rb") as pointer_file:
                         content = pointer_file.read(_MAX_INSTALLATION_POINTER_BYTES + 1)
                     if len(content) > _MAX_INSTALLATION_POINTER_BYTES:
-                        raise McpLifecycleConfigurationError(
+                        raise ValueError(
                             "The MCP installation pointer exceeds "
                             f"{_MAX_INSTALLATION_POINTER_BYTES} bytes: {pointer_path}"
                         )
@@ -194,12 +190,12 @@ class McpProcessRecoveryStatus:
 
 def _validated_absolute_path(raw_path: str, *, variable_name: str) -> Path:
     if not raw_path or "\x00" in raw_path:
-        raise McpLifecycleConfigurationError(
+        raise ValueError(
             f"{variable_name} must contain one non-empty absolute path."
         )
     path = Path(raw_path)
     if not path.is_absolute():
-        raise McpLifecycleConfigurationError(
+        raise ValueError(
             f"{variable_name} must contain an absolute path: {raw_path!r}"
         )
     return path
@@ -214,7 +210,7 @@ def _stable_launch_command(
     try:
         decoded_command = json.loads(encoded_command)
     except json.JSONDecodeError as exc:
-        raise McpLifecycleConfigurationError(
+        raise ValueError(
             f"{MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE} must be a JSON array."
         ) from exc
     if (
@@ -225,7 +221,7 @@ def _stable_launch_command(
             for argument in decoded_command
         )
     ):
-        raise McpLifecycleConfigurationError(
+        raise ValueError(
             f"{MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE} must be a "
             "non-empty JSON array of non-empty strings."
         )
@@ -258,7 +254,7 @@ class McpProcessLifecycle:
             not isinstance(argument, str) or not argument or "\x00" in argument
             for argument in normalized_fallback
         ):
-            raise McpLifecycleConfigurationError(
+            raise ValueError(
                 "fallback_restart_command must contain non-empty strings."
             )
         stable_command = _stable_launch_command(current_environment)

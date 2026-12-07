@@ -42,7 +42,7 @@ ControlReply = dict[str, object]
 class ViewerServerPort(ABC):
     """What the shared lifecycle actions need from a viewer server."""
 
-    control_actions: ClassVar[type["ViewerControlAction"]]
+    control_actions: ClassVar[type[ViewerControlAction]]
     viewer_display_name: ClassVar[str]
     process_launch: ViewerProcessLaunchConfig
 
@@ -107,8 +107,8 @@ class ViewerControlAction(ABC):
     """Behaviour for one control message type on one viewer."""
 
     message_type: ClassVar[str | None] = None
-    _registry: ClassVar[dict[str, type["ViewerControlAction"]]]
-    _unknown: ClassVar[type["ViewerControlAction"]]
+    _registry: ClassVar[dict[str, type[ViewerControlAction]]]
+    _unknown: ClassVar[type[ViewerControlAction]]
 
     def __init_subclass__(cls, *, family_root: bool = False, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -183,7 +183,7 @@ class LifecycleControlAction(ABC):
     """A control action every viewer family inherits."""
 
     message_type: ClassVar[str]
-    _declared: ClassVar[list[type["LifecycleControlAction"]]] = []
+    _declared: ClassVar[list[type[LifecycleControlAction]]] = []
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -191,7 +191,7 @@ class LifecycleControlAction(ABC):
             LifecycleControlAction._declared.append(cls)
 
     @staticmethod
-    def declared() -> tuple[type["LifecycleControlAction"], ...]:
+    def declared() -> tuple[type[LifecycleControlAction], ...]:
         return tuple(LifecycleControlAction._declared)
 
 

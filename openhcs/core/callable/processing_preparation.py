@@ -318,6 +318,28 @@ class CallableHookPreparation(DeclaredHookPreparation):
         )
 
 
+class CacheSourcesResult(ABC):
+    """Presence family returned by CallablePreparation.cache_sources."""
+
+    def __iter__(self) -> Iterator[PreparationOperation]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentCacheSourcesResult(CacheSourcesResult):
+    """Absent `CacheSourcesResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldCacheSourcesResult(CacheSourcesResult):
+    """Held `CacheSourcesResult` carrying its present value."""
+
+    value: PreparationOperation
+
+    def __iter__(self) -> Iterator[PreparationOperation]:
+        yield self.value
+
+
 @dataclass(frozen=True, slots=True)
 class CallablePreparation:
     """Project declared operations lazily in their original effect order."""
@@ -390,11 +412,11 @@ class CallablePreparation:
             if module_name is not None
         )
 
-    def cache_sources(self) -> tuple[PreparationOperation, ...]:
+    def cache_sources(self) -> CacheSourcesResult:
         module_name = self.projection.module_name
         if module_name is None:
-            return ()
-        return (ModuleRegistryPreparation(module_name),)
+            return AbsentCacheSourcesResult()
+        return HeldCacheSourcesResult(ModuleRegistryPreparation(module_name))
 
     def hooks(self) -> tuple[DeclaredHookPreparation, ...]:
         """The declared hooks, which load the kernels the registries cached."""

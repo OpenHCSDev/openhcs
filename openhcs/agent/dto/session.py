@@ -172,6 +172,12 @@ class DatasetRowState:
     def has_terminal_status(self) -> bool:
         return self.terminal_status is not None
 
+    def for_row_overview_sections(self):
+        """Handle row presence for PlateManagerStateSurfaceProvider.overview_sections."""
+        if self.queue_position is not None:
+            return 1
+        return 0
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetListState:

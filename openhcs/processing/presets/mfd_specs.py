@@ -100,7 +100,7 @@ class MfdPresetDefinition:
 
     name: str
     """The preset's pipeline name."""
-    materializer: type["MfdPresetMaterializer"]
+    materializer: type[MfdPresetMaterializer]
     """The template family that builds this preset's steps."""
     include_cy5_cell_count: bool = False
     stitch_func: Callable[..., Any] | None = None

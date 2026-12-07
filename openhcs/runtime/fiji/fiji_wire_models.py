@@ -11,10 +11,12 @@ from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
-from openhcs.runtime.viewer.viewer_component_system import (
+from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
-    ViewerComponentMetadataNormalizer,
     ViewerComponentMetadataPayload,
+)
+from openhcs.runtime.viewer.viewer_component_system import (
+    ViewerComponentMetadataNormalizer,
     ViewerComponentNameMetadata,
     ViewerComponentValueDomainPayload,
     ViewerDimensionValues,
@@ -139,7 +141,7 @@ class FijiBatchSettlementState:
                 phase = SettlementComplete
             else:
                 phase = SettlementRunning
-            return ViewerSettleProgress(
+            return ViewerSettleProgress.classified(
                 phase=phase,
                 completed_update_count=self._completed_update_count,
                 total_update_count=self._total_update_count,
@@ -213,6 +215,13 @@ class FijiImagePayload:
 
 
 @dataclass(frozen=True)
+class _FijiWireItemSharedMemorySelfPayloadRecord:
+    shm_name: object
+    shape: object
+    dtype: object
+
+
+@dataclass(frozen=True)
 class FijiWireItem(WindowProjectionPayloadProvider):
     """Nominal Fiji stream item with all raw wire-key semantics localized."""
 
@@ -226,7 +235,7 @@ class FijiWireItem(WindowProjectionPayloadProvider):
         return cls(dict(payload), transfer=ImageTransferIdentity.from_item(payload))
 
     @classmethod
-    def from_payloads(cls, payloads: Sequence[FijiWireValue]) -> list["FijiWireItem"]:
+    def from_payloads(cls, payloads: Sequence[FijiWireValue]) -> list[FijiWireItem]:
         return [cls.from_payload(payload) for payload in payloads]
 
     def window_projection_payload(self) -> Mapping[str, FijiWireValue]:
@@ -275,10 +284,15 @@ class FijiWireItem(WindowProjectionPayloadProvider):
             or "shm_name" not in self.payload
         ):
             return None
+        _decoded_self_payload = _FijiWireItemSharedMemorySelfPayloadRecord(
+            shm_name=self.payload['shm_name'],
+            shape=self.payload['shape'],
+            dtype=self.payload['dtype'],
+        )
         return FijiSharedMemorySpec(
-            name=str(self.payload["shm_name"]),
-            shape=tuple(self.payload["shape"]),
-            dtype=np.dtype(self.payload["dtype"]),
+            name=str(_decoded_self_payload.shm_name),
+            shape=tuple(_decoded_self_payload.shape),
+            dtype=np.dtype(_decoded_self_payload.dtype),
         )
 
     def with_local_data(self, data: np.ndarray) -> FijiWireItem:
@@ -313,6 +327,12 @@ class FijiWireItem(WindowProjectionPayloadProvider):
         if value is None:
             return "unknown"
         return str(value)
+
+    def for_item_handle(self, image_data_list: list[FijiImagePayload], request) -> None:
+        """Handle item presence for FijiImagePayloadHandler.handle."""
+        if self.shared_memory is not None:
+            loaded = request.server.load_images_from_shared_memory([self.payload], error_callback=request.server.send_ack)
+            image_data_list.extend((payload for loaded_item in loaded if (payload := FijiWireItem.from_payload(loaded_item).image_payload()) is not None))
 
 
 @dataclass(frozen=True)
@@ -844,7 +864,7 @@ class FijiWindowCoordinateResolution:
 
     @property
     def has_stored_dimensions(self) -> bool:
-        return self.stored is not None
+        return False
 
     def expanded_dimensions(self) -> bool:
         if self.stored is None:
@@ -855,6 +875,26 @@ class FijiWindowCoordinateResolution:
             > len(self.stored.z)
             or len(self.coordinates.t.values) > len(self.stored.t)
         )
+
+    def when_has_stored_dimensions(self, request, coordinates, logger) -> None:
+        """Handle has_stored_dimensions branch on FijiWindowCoordinateResolution."""
+        logger.info(f"🔬 FIJI SERVER: First batch for window '{request.window_key}': {len(coordinates.c.values)}C x {len(coordinates.z.values)}Z x {len(coordinates.t.values)}T")
+
+
+@dataclass(frozen=True)
+class HasStoredDimensionsFijiWindowCoordinateResolution(FijiWindowCoordinateResolution):
+    """FijiWindowCoordinateResolution subtype where has_stored_dimensions holds."""
+
+    @property
+    def has_stored_dimensions(self) -> bool:
+        return True
+
+    def when_has_stored_dimensions(self, request, coordinates, logger) -> None:
+        stored = self.stored
+        if self.expanded_dimensions():
+            logger.info(f"🔬 FIJI SERVER: Expanded dimensions for window '{request.window_key}': {len(stored.c)}→{len(coordinates.c.values)}C, {len(stored.z)}→{len(coordinates.z.values)}Z, {len(stored.t)}→{len(coordinates.t.values)}T")
+        else:
+            logger.info(f"🔬 FIJI SERVER: Reusing stored dimension values for window '{request.window_key}'")
 
 
 class FijiWindowState:
@@ -903,6 +943,23 @@ class FijiWindowState:
             pass
         self.image_plus = None
 
+    def for_state_count_with_dimensions(self):
+        """Handle state presence for FijiWindowRegistry.count_with_dimensions."""
+        if self.dimension_storage is not None:
+            return 1
+        return 0
+
+    def for_state_group_id(self, owner: FijiWindowRegistry) -> None:
+        """Handle state presence for FijiWindowRegistry.group_id."""
+        if self.roi_group_id is None:
+            self.roi_group_id = owner._next_group_id
+            owner._next_group_id += 1
+
+    def for_state_store_hyperstack(self, image_plus) -> None:
+        """Handle state presence for FijiWindowRegistry.store_hyperstack."""
+        if self.image_plus is not None and self.image_plus is not image_plus:
+            self.close_hyperstack()
+
 
 class FijiWindowRegistry:
     """Own Fiji window state and keep window-scoped identities consistent."""
@@ -917,9 +974,7 @@ class FijiWindowRegistry:
         return self._states[window_key]
 
     def count_with_dimensions(self) -> int:
-        return sum(
-            1 for state in self._states.values() if state.dimension_storage is not None
-        )
+        return sum(state.for_state_count_with_dimensions() for state in self._states.values())
 
     def clear_dimensions_and_labels(self) -> None:
         for state in self._states.values():
@@ -934,7 +989,7 @@ class FijiWindowRegistry:
         state = self._states.get(window_key)
         if state is None or state.dimension_storage is None:
             return FijiWindowCoordinateResolution(current_coordinates)
-        return FijiWindowCoordinateResolution(
+        return HasStoredDimensionsFijiWindowCoordinateResolution(
             current_coordinates.merge_storage(state.dimension_storage),
             state.dimension_storage,
         )
@@ -985,8 +1040,7 @@ class FijiWindowRegistry:
         images: Sequence[FijiImagePayload],
     ) -> None:
         state = self.state_for(window_key)
-        if state.image_plus is not None and state.image_plus is not image_plus:
-            state.close_hyperstack()
+        state.for_state_store_hyperstack(image_plus)
         state.image_plus = image_plus
         state.images = list(images)
 
@@ -997,7 +1051,5 @@ class FijiWindowRegistry:
 
     def group_id(self, window_key: str) -> int:
         state = self.state_for(window_key)
-        if state.roi_group_id is None:
-            state.roi_group_id = self._next_group_id
-            self._next_group_id += 1
+        state.for_state_group_id(self)
         return state.roi_group_id

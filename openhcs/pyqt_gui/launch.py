@@ -18,6 +18,12 @@ import sys
 import traceback
 from typing import Callable, Optional
 
+from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
+from openhcs.pyqt_gui.config import GuiLogLevel
+from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
+from openhcs.utils.environment import OpenHCSProcessEnvironment
+
 # CRITICAL: Check for SILENT mode BEFORE any OpenHCS imports
 # This prevents logger output during module imports
 if "--log-level" in sys.argv:
@@ -98,7 +104,6 @@ def setup_qt_platform():
 def setup_logging(config, *, log_level=None, log_file=None):
     """Apply the canonical UI logging declaration with optional CLI overrides."""
 
-    from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 
     return configure_gui_logging(
         config,
@@ -126,7 +131,6 @@ Examples:
         """,
     )
 
-    from openhcs.pyqt_gui.config import GuiLogLevel
 
     parser.add_argument(
         "--log-level",
@@ -150,7 +154,6 @@ Examples:
         "--version", action="version", version=f"OpenHCS PySide6 GUI {OPENHCS_VERSION}"
     )
 
-    from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT
 
     parser.add_argument(
         UPDATE_SESSION_ARGUMENT,
@@ -171,7 +174,6 @@ def load_configuration(config_path: Optional[Path] = None):
     Returns:
         Global configuration object
     """
-    from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 
     try:
         if config_path and config_path.exists():
@@ -245,7 +247,6 @@ def main(
     # Parse command line arguments
     args = parse_arguments() if arguments is None else arguments
 
-    from openhcs.utils.environment import OpenHCSProcessEnvironment
 
     if args.no_gpu:
         OpenHCSProcessEnvironment.enable_cpu_only_mode()
@@ -302,7 +303,6 @@ def main(
         install_global_window_bounds_filter(app)  # install once, early
 
         def _main_window_ready() -> None:
-            from openhcs.desktop.update import DesktopRestartSession
 
             session = (
                 DesktopRestartSession(args.restore_update_session)

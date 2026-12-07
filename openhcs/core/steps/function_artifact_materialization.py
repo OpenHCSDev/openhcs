@@ -367,17 +367,7 @@ def actual_materialization_records(
     artifact_type = output_plan.artifact_type
 
     if not output_plan.group_scope.has_compiled_keys:
-        dynamic_records = tuple(
-            record
-            for record in store.find(
-                name=output_plan.name,
-                artifact_type=output_plan.artifact_type,
-                axis_id=plan.axis_id,
-            )
-            if record.key.scope.value_text is not None
-            and record.location.backend == Backend.MEMORY.value
-            and store.get(record.key).location == record.location
-        )
+        dynamic_records = tuple(record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id) if record.key.scope.for_scope_actual_materialization_records(record, store))
         if dynamic_records:
             record_sort_items = []
             dynamic_group_keys = tuple(
@@ -457,13 +447,7 @@ def actual_materialization_records(
             )
             for candidate in candidates
         )
-        identity_records = tuple(
-            candidate
-            for candidate in candidates
-            if candidate.key.scope.value_text is None
-            and candidate.location.backend == Backend.MEMORY.value
-            and store.get(candidate.key).location == candidate.location
-        )
+        identity_records = tuple(candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store))
         if identity_records:
             return artifact_type.reduce_materialization_records(
                 records=identity_records,
@@ -996,9 +980,7 @@ class RuntimeArtifactMaterialization:
             else {}
         )
         paths = (
-            tuple(Path(output.path) for output in outputs)
-            if self.spec.participates_in_runtime_export_observation()
-            else ()
+            self.spec.for_participates_in_runtime_export_observation_reused_observation(outputs)
         )
         return StepExecutionObservation(
             MappingProxyType(locations),
@@ -1199,9 +1181,7 @@ class MaterializedRuntimeArtifact(SavedMaterializationOutputs):
             for output in outputs
         )
         paths = (
-            tuple(Path(output.path) for output in outputs)
-            if self.materialization.spec.participates_in_runtime_export_observation()
-            else ()
+            self.materialization.spec.for_participates_in_runtime_export_observation_observation(outputs)
         )
         return StepExecutionObservation(
             MappingProxyType({address: locations}),

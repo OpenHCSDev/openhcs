@@ -410,8 +410,7 @@ class RelateObjectsModule(
                 "ObjectRelationshipDeclaration."
             )
         return (
-            relationship_spec.artifact_type is RelationshipsArtifactType
-            and declarations[0].projects_parent_child_measurements()
+            relationship_spec.artifact_type.handle_relationship_distance_measurements_apply(declarations)
         )
 
     ignored_settings = ()
@@ -759,10 +758,7 @@ from openhcs.core.source.source_plane_alignment import (
     SourcePlaneIdentitySequenceAlignment,
 )
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.interop.cellprofiler.measurement_dialect import (
-    CellProfilerMeasurementDialect,
-    cellprofiler_dialect_for_measurement_owner,
-)
+from openhcs.interop.cellprofiler.measurement_dialect import cellprofiler_dialect_for_measurement_owner
 
 
 class RelateObjectsDistanceAggregateFeatureSemantics(
@@ -776,12 +772,7 @@ class RelateObjectsDistanceAggregateFeatureSemantics(
     def _matching_feature(
         context: RelationshipAggregateFeatureContext,
     ) -> RelateObjectsModule.DistanceMeasurementFeature | None:
-        if not isinstance(context.dialect, CellProfilerMeasurementDialect):
-            return None
-        return RelateObjectsModule.DistanceMeasurementFeature.matching_feature(
-            context.feature_name,
-            parent_object_name=context.source_name,
-        )
+        return context.dialect.handle_matching_feature(context, RelateObjectsModule)
 
     def matches(self, context: RelationshipAggregateFeatureContext) -> bool:
         return self._matching_feature(context) is not None
@@ -920,6 +911,10 @@ class ObjectRelationshipBackendStrategy(
             if 0 < child_id <= child_count:
                 parents_of[child_id - 1] = int(parent_id)
         return parents_of
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
@@ -1113,28 +1108,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
     ]:
         """Project one exact relationship value into ordered per-slice pairs."""
 
-        if isinstance(value, RuntimeSliceAlignedValues):
-            return (
-                {
-                    slice_index: tuple(
-                        zip(
-                            relationship.payload.source_ids,
-                            relationship.payload.target_ids,
-                            strict=True,
-                        )
-                    )
-                    for slice_index, relationship in enumerate(value.slices)
-                },
-                value.slice_count,
-            )
-        payload = value.payload
-        sliced_pairs = payload.runtime_slice_pairs()
-        if sliced_pairs is None:
-            return (
-                {None: tuple(zip(payload.source_ids, payload.target_ids, strict=True))},
-                None,
-            )
-        return (dict(sliced_pairs), payload.slice_count)
+        return value.handle_relationship_pairs_by_slice()
 
     def distance_rows(
         self,
@@ -1148,7 +1122,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         if not self.distance_measurements_declared():
             return MeasurementSparseColumnarRows.from_rows((), fields=())
         directed_payload = (
-            payload.payload if isinstance(payload, ObjectRelationship) else payload
+            payload.handle_distance_rows()
         )
         sliced_pairs = directed_payload.runtime_slice_pairs()
         parent_mean_slices = (
@@ -1896,6 +1870,12 @@ class RelateObjectsResult(RuntimeOutputBundle):
             self.relationship_measurements,
         )
 
+    def for_result_relate_objects_with_saved_children(self) -> tuple[ObjectLabelValue, DirectedObjectRelationshipPayload, DirectedObjectRelationshipPayload, DirectedObjectRelationshipPayload, ColumnarRows]:
+        """Handle result presence for relate_objects_with_saved_children."""
+        if self.saved_child_relationship is None:
+            raise RuntimeError('RelateObjects saved-child execution omitted its relationship.')
+        return (self.output_labels, self.parent_child_relationship, self.child_parent_relationship, self.saved_child_relationship, self.relationship_measurements)
+
 
 def _relate_objects_result(
     image: np.ndarray,
@@ -2066,17 +2046,7 @@ def relate_objects_with_saved_children(
         relationship_backend_provider=relationship_backend_provider,
         slice_index=slice_index,
     )
-    if result.saved_child_relationship is None:
-        raise RuntimeError(
-            "RelateObjects saved-child execution omitted its relationship."
-        )
-    return (
-        result.output_labels,
-        result.parent_child_relationship,
-        result.child_parent_relationship,
-        result.saved_child_relationship,
-        result.relationship_measurements,
-    )
+    return result.for_result_relate_objects_with_saved_children()
 
 
 @njit(cache=True)

@@ -108,7 +108,7 @@ class SourceSetPairingRow:
     def from_plan(
         cls,
         plan: SourceSetPairing | None,
-    ) -> tuple["SourceSetPairingRow", ...]:
+    ) -> tuple[SourceSetPairingRow, ...]:
         """Rows for one pairing; the default order pairing and an unset one show none."""
         if plan is None or plan == PairByOrder():
             return ()
@@ -121,7 +121,7 @@ class SourceSetPairingRow:
 
     @staticmethod
     def to_plan(
-        rows: tuple["SourceSetPairingRow", ...],
+        rows: tuple[SourceSetPairingRow, ...],
         owner: SourceBindingsEditorRawValue,
     ) -> SourceSetPairing | None:
         """The pairing the rows declare; ``owner``'s field default without rows."""

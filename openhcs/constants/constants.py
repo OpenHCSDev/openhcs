@@ -18,26 +18,35 @@ from arraybridge.types import (
 from polystore.constants import Backend
 
 
-class OrchestratorState(ABC, metaclass=AutoRegisterMeta):
+class RegistryKeySkipIfNoKeyMixin5:
+    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
+
+    __registry_key__ = "name"
+    __skip_if_no_key__ = True
+    name: ClassVar[str | None] = None
+    status_prefix: ClassVar[str]
+
+
+class OrchestratorState(RegistryKeySkipIfNoKeyMixin5, ABC, metaclass=AutoRegisterMeta):
     """One lifecycle state of a dataset's orchestrator.
 
     Each state is a subclass declaring what it allows; ``name`` is its spelling
     on the wire and in status text.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
     has_completed_initialization: ClassVar[bool]
     skips_initialization: ClassVar[bool]
     allows_execution: ClassVar[bool]
-    status_prefix: ClassVar[str]
 
     @staticmethod
     def named(name: str) -> type[OrchestratorState] | None:
         """The state spelled ``name``, or ``None`` for an unknown spelling."""
         return OrchestratorState.__registry__.get(name)
+
+    @classmethod
+    def handle_get_current_orchestrator_2(cls, orchestrator):
+        """Dispatch behavior for _get_current_orchestrator."""
+        return orchestrator
 
 
 class OrchestratorCreated(OrchestratorState):
@@ -48,6 +57,10 @@ class OrchestratorCreated(OrchestratorState):
     skips_initialization = False
     allows_execution = False
     status_prefix = ""
+
+    @classmethod
+    def handle_get_current_orchestrator_2(cls, orchestrator):
+        return None
 
 
 class OrchestratorReady(OrchestratorState):

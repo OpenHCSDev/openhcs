@@ -19,6 +19,8 @@ from typing import ClassVar
 
 import cv2
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization import SliceIndexColumnsMixin
+from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin2
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -26,7 +28,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CppBackendProvider,
     NativeBackendProvider,
     NativeNumpyBackend,
-    NumbaBackendProvider,
     OpencvBackendProvider,
 )
 from openhcs.utils.numba_runtime import njit
@@ -308,12 +309,7 @@ class MeasureGranularityModule(
             parsed_values = tuple(
                 (
                     (
-                        binder.parse_value(
-                            setting_names(binding.setting_name)[0],
-                            value,
-                        )
-                        if binding.parse is None
-                        else binding.parse(value)
+                        binding.for_binding_bind_settings(value, binder)
                     )
                     for value in values
                 )
@@ -345,12 +341,10 @@ def log_profile(label: str, seconds: float, **fields: object) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GranularitySpectrumMeasurementRows(ColumnarRows, ABC):
+class GranularitySpectrumMeasurementRows(SliceIndexColumnsMixin, ColumnarRows):
     """One actual spectrum matrix and its derived measurement columns."""
 
     gs_values: np.ndarray
-    slice_index: int = 0
-    _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
     _fields: tuple[FieldSpec, ...] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -384,10 +378,6 @@ class GranularitySpectrumMeasurementRows(ColumnarRows, ABC):
     @property
     def fields(self) -> tuple[FieldSpec, ...]:
         return self._fields
-
-    @property
-    def columns(self) -> Mapping[str, np.ndarray]:
-        return self._columns
 
 
 @dataclass(frozen=True, slots=True)
@@ -516,14 +506,21 @@ class GranularityImageSeries:
     reconstructions: tuple[np.ndarray, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class GranularityBatchSettings:
-    """Granularity settings that determine the reusable reconstruction series."""
+@dataclass(frozen=True, kw_only=True)
+class SubsampleSizeBackgroundSubsampleSizeMixin:
+    """Shared subsample_size, background_subsample_size, element_radius declarations."""
+
+    __slots__ = ()
 
     subsample_size: float
     background_subsample_size: float
     element_radius: int
     spectrum_length: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GranularityBatchSettings(SubsampleSizeBackgroundSubsampleSizeMixin):
+    """Granularity settings that determine the reusable reconstruction series."""
 
     @classmethod
     def from_request(
@@ -604,15 +601,11 @@ class GranularityBatchInvocation:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class GranularityImageSeriesRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class GranularityImageSeriesRequest(SubsampleSizeBackgroundSubsampleSizeMixin):
     """Request for reusable background-corrected granularity reconstructions."""
 
     image: np.ndarray
-    subsample_size: float
-    background_subsample_size: float
-    element_radius: int
-    spectrum_length: int
     profile_function: str
 
     def log_profile(self, label: str, seconds: float, **fields: object) -> None:
@@ -758,6 +751,10 @@ class GranularityReconstructionBackendStrategy(
         )
         return tuple(reconstructions)
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NativeGranularityReconstructionBackendStrategy(
     NativeNumpyBackend, GranularityReconstructionBackendStrategy
@@ -775,13 +772,10 @@ class NativeGranularityReconstructionBackendStrategy(
 
 
 class NumbaGranularityReconstructionBackendStrategy(
-    GranularityReconstructionBackendStrategy
+    MemoryTypeBackendProviderMixin2,
+    GranularityReconstructionBackendStrategy,
 ):
     """Single-thread exact radius-one FIFO reconstruction for granularity spectra."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NumbaBackendProvider
-    is_default_backend = False
 
     def prepare_backend(self) -> None:
         for dtype in (np.float32, np.float64):
@@ -968,14 +962,19 @@ class CppGranularityReconstructionBackendStrategy(
         return tuple(reconstructions)
 
 
-class OpenCVGranularityReconstructionBackendStrategy(
-    GranularityReconstructionBackendStrategy
-):
-    """Single-thread exact radius-one reconstruction via geodesic OpenCV dilation."""
+class MemoryTypeBackendProviderMixin5:
+    """Shared memory_type, backend_provider, is_default_backend declarations."""
 
     memory_type = MemoryType.NUMPY
     backend_provider = OpencvBackendProvider
     is_default_backend = False
+
+
+class OpenCVGranularityReconstructionBackendStrategy(
+    MemoryTypeBackendProviderMixin5,
+    GranularityReconstructionBackendStrategy,
+):
+    """Single-thread exact radius-one reconstruction via geodesic OpenCV dilation."""
 
     def reconstruct_radius_one(
         self,

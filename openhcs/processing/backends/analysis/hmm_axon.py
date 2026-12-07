@@ -63,7 +63,6 @@ def materialize_trace_visualizations(
             viz_uint8 = visualization
 
         # Save using filemanager
-        from openhcs.constants.constants import Backend
 
         filemanager.save(viz_uint8, viz_filename, Backend.DISK.value)
 

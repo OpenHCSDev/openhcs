@@ -238,8 +238,8 @@ class MarkerRuntimeMeasurementFeatureSemanticProfile(
             return False
         if key.statistic != type(self).statistic.value:
             return False
-        if not type(self).source_name_allowed and key.source_name is not None:
-            return False
+        if not type(self).source_name_allowed and (_found := key.for_key_matches()) is not None:
+            return _found
         return self.matches_feature(context)
 
     @abstractmethod
@@ -512,8 +512,7 @@ def object_measurement_feature_requires_sparse_boundary_object_count_stability(
     policy: RuntimeEquivalencePolicy | MeasurementDialect,
 ) -> bool:
     """Return whether sparse-boundary equivalence for ``key`` is gated by object count."""
-    if isinstance(policy, MeasurementDialect):
-        policy = RuntimeEquivalencePolicy(measurement_dialect=policy)
+    policy = policy.handle_object_measurement_feature_requires_sparse_boundary_object_count_stability(RuntimeEquivalencePolicy)
     provider_marker_types = policy.measurement_dialect.measurement_feature_marker_types(
         key
     )
@@ -538,7 +537,7 @@ class SparseNumericCounterToleranceProfile(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def profile_type(
         cls, profile_key: str
-    ) -> type["SparseNumericCounterToleranceProfile"]:
+    ) -> type[SparseNumericCounterToleranceProfile]:
         """Return the registered sparse numeric profile for ``profile_key``."""
         try:
             return cls.__registry__[profile_key]
@@ -553,7 +552,7 @@ class SparseNumericCounterToleranceProfile(ABC, metaclass=AutoRegisterMeta):
     def profile_type_for_descriptor(
         cls,
         descriptor: object,
-    ) -> type["SparseNumericCounterToleranceProfile"]:
+    ) -> type[SparseNumericCounterToleranceProfile]:
         """Return the registered sparse numeric profile that owns ``descriptor``."""
         matches = tuple(
             profile_type
@@ -666,13 +665,18 @@ class BinarySparseNumericTolerance(SparseNumericCounterToleranceProfile):
 
 
 @dataclass(frozen=True)
-class SparseObjectBoundaryEquivalence:
-    """Sparse object-boundary equivalence for object measurement features."""
+class FeatureReferenceMixin:
+    """Shared feature, reference, candidate declarations."""
 
     feature: RuntimeMeasurementFeatureKey
     reference: RuntimeMeasurementFactCounterMapping
     candidate: RuntimeMeasurementFactCounterMapping
     policy: RuntimeEquivalencePolicy
+
+
+@dataclass(frozen=True)
+class SparseObjectBoundaryEquivalence(FeatureReferenceMixin):
+    """Sparse object-boundary equivalence for object measurement features."""
 
     def values_equivalent(self) -> bool:
         if not self.policy.allow_sparse_object_boundary_jitter:
@@ -871,13 +875,8 @@ class SparseObjectBoundaryMeanEquivalence(SparseObjectBoundaryStatisticEquivalen
 
 
 @dataclass(frozen=True)
-class MeasurementFeatureStabilityPolicy:
+class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
     """Evaluate supporting measurement stability for feature equivalence."""
-
-    feature: RuntimeMeasurementFeatureKey
-    reference: RuntimeMeasurementFactCounterMapping
-    candidate: RuntimeMeasurementFactCounterMapping
-    policy: RuntimeEquivalencePolicy
 
     def object_count_values_stable(self) -> bool:
         count_feature = RuntimeMeasurementFeatureKey(

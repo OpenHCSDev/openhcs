@@ -32,7 +32,7 @@ from openhcs.agent.authoring_contexts import (
     UiVisibleWorkflowAuthoringContext,
     UiVisibleWorkflowContext,
     ViewerReviewAuthoringContext,
-    ViewerReviewContext,
+    ViewerReviewContext, FirstUseAuthoringContext,
 )
 from openhcs.agent.capabilities import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
@@ -60,6 +60,7 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
+from openhcs.core.dataset_sources.source import DatasetSource, DeclaredFileSource
 from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerDocumentAssignments,
 )
@@ -68,7 +69,7 @@ from openhcs.ui.shared.plate_manager_code_document import (
 class AuthoringContextSection(ABC, metaclass=AutoRegisterMeta):
     """Nominal section rendered into authoring contexts that share its tags."""
 
-    __registry__: ClassVar[dict[str, type["AuthoringContextSection"]]] = {}
+    __registry__: ClassVar[dict[str, type[AuthoringContextSection]]] = {}
     __registry_key__ = "section_id"
     __skip_if_no_key__ = True
 
@@ -84,7 +85,7 @@ class AuthoringContextSection(ABC, metaclass=AutoRegisterMeta):
         return AuthoringContextDeclaration.facets_for(cls)
 
     @classmethod
-    def belongs_to(cls, context: type["AuthoringContextDeclaration"]) -> bool:
+    def belongs_to(cls, context: type[AuthoringContextDeclaration]) -> bool:
         context_facets = context.context_facets()
         return any(facet in context_facets for facet in cls.context_facets())
 
@@ -259,10 +260,6 @@ class SourceBindingWorkflowSection(
     @classmethod
     def render(cls, service: AgentAuthoringContextService) -> str:
         del service
-        from openhcs.core.dataset_sources.source import (
-            DatasetSource,
-            DeclaredFileSource,
-        )
 
         handler_lines: list[str] = []
         for source_format, handler_type in DatasetSource.__registry__.items():
@@ -456,7 +453,7 @@ class FirstUseOrientationSection(
         del service
         route_lines = []
         for declaration in AuthoringContextDeclaration.__registry__.values():
-            if declaration is cls or declaration.require_kind() == "first_use":
+            if declaration is cls or declaration.require_kind() == FirstUseAuthoringContext.kind:
                 continue
             route = declaration.require_route()
             route_lines.append(
@@ -683,8 +680,7 @@ class AgentAuthoringContextService:
                     f"knowledge document {target.document_id!r}."
                 ) from exc
             target_id = target.document_id
-            if target.section_id is not None:
-                target_id = f"{target_id}#{target.section_id}"
+            target_id = target.for_target_render_knowledge_targets(target_id)
             lines.append(f"- {target_id} — {document.title}")
         return "\n".join(lines)
 

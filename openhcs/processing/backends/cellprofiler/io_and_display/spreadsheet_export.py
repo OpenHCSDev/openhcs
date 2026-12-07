@@ -1,6 +1,11 @@
 """CellProfiler-compatible spreadsheet projection over runtime artifacts."""
 
 from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
@@ -28,7 +33,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from numbers import Real
 from pathlib import Path, PurePosixPath
-from typing import cast, TYPE_CHECKING, ClassVar, TypeVar
+from typing import TYPE_CHECKING, ClassVar, TypeVar, cast
 
 import numpy as np
 
@@ -43,12 +48,12 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementSparseColumnarRows,
     MEASUREMENT_SPARSE_CELL,
-    is_structural_missing_measurement_cell,
     MeasurementRowsAxisProjection,
+    MeasurementSparseCell,
+    MeasurementSparseColumnarRows,
     WideMeasurementRowAccumulator,
-    shared_measurement_row_axis_domain,
+    is_structural_missing_measurement_cell,
 )
 from openhcs.core.pipeline.function_contracts import (
     execution_scope,
@@ -111,6 +116,8 @@ from openhcs.core.materialization.constants import WriteMode
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+_MISSING_KEY = object()
+
 _METADATA_TEMPLATE = re.compile(r"\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)\}")
 _CELLPROFILER_METADATA_TEMPLATE = re.compile(r"\\g<(?P<name>[A-Za-z_][A-Za-z0-9_]*)>")
 _EnumT = TypeVar("_EnumT", bound=Enum)
@@ -140,6 +147,35 @@ class SpreadsheetDelimiter(str, Enum):
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
 
 
+class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(ABC, metaclass=AutoRegisterMeta):
+    __registry__: ClassVar[dict[object, type[SpreadsheetNanRepresentationFromCellprofilerDispatchCase]]] = {}
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
+
+    @abstractmethod
+    def apply(_dispatch_strategy, cls, value):
+        raise NotImplementedError
+
+
+class NanSpreadsheetNanRepresentationFromCellprofilerDispatchCase(SpreadsheetNanRepresentationFromCellprofilerDispatchCase):
+    case = 'nan'
+
+    def apply(_dispatch_strategy, cls, value):
+        return cls.NAN
+
+
+class NullSpreadsheetNanRepresentationFromCellprofilerDispatchCase(SpreadsheetNanRepresentationFromCellprofilerDispatchCase):
+    case = 'null'
+
+    def apply(_dispatch_strategy, cls, value):
+        return cls.NULL
+
+
+class NullsSpreadsheetNanRepresentationFromCellprofilerDispatchCase(NullSpreadsheetNanRepresentationFromCellprofilerDispatchCase):
+    case = 'nulls'
+
+
 class SpreadsheetNanRepresentation(str, Enum):
     """How non-finite numeric values appear in spreadsheet cells."""
 
@@ -151,11 +187,10 @@ class SpreadsheetNanRepresentation(str, Enum):
         """Parse one CellProfiler NaN/Inf representation setting."""
 
         normalized = value.strip().casefold()
-        if normalized == "nan":
-            return cls.NAN
-        if normalized in {"null", "nulls"}:
-            return cls.NULL
-        raise ValueError(f"Unsupported spreadsheet NaN representation {value!r}.")
+        _dispatch_case_type = SpreadsheetNanRepresentationFromCellprofilerDispatchCase.__registry__.get(normalized)
+        if _dispatch_case_type is None:
+            raise ValueError(f'Unsupported spreadsheet NaN representation {value!r}.')
+        return _dispatch_case_type().apply(cls, value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,7 +210,7 @@ class SpreadsheetColumnSelection:
     def from_cellprofiler(
         cls,
         value: str,
-    ) -> tuple["SpreadsheetColumnSelection", ...]:
+    ) -> tuple[SpreadsheetColumnSelection, ...]:
         """Parse CellProfiler's comma-separated ``subject|feature`` value."""
 
         selections: list[SpreadsheetColumnSelection] = []
@@ -515,7 +550,6 @@ class CellProfilerSpreadsheetCsvOptions(CsvOptions):
         *,
         schema: tuple[tuple[str, ...], tuple[tuple[str, ...], ...]] | None = None,
     ) -> tuple[str, str]:
-        from openhcs.core.measurements.measurement_row_materialization import MeasurementSparseCell
 
         columns, headers = self.csv_schema(data) if schema is None else schema
         values = tuple(
@@ -603,7 +637,7 @@ def prepare_spreadsheet_bundle(
     )
     selected_columns = tuple(selected_columns)
     if any(
-        not isinstance(selection, SpreadsheetColumnSelection)
+        False
         for selection in selected_columns
     ):
         raise TypeError(
@@ -732,22 +766,7 @@ def render_spreadsheet_bundle(
 def _record_measurement_tables(artifact_batch: RuntimeArtifactBatch):
     """Yield exact declared record/table order, shared by numbering and export."""
     for spec in artifact_batch.input_specs:
-        if not issubclass(spec.artifact_type, MeasurementBearingArtifactType):
-            continue
-        record_tables = tuple(
-            (record, table)
-            for axis_records in artifact_batch.records(spec.ref()).values()
-            for record in axis_records
-            for table in spec.artifact_type.measurement_tables(
-                record, CELLPROFILER_MEASUREMENT_DIALECT
-            )
-        )
-        shared_measurement_row_axis_domain(
-            spec.name,
-            tuple(table for _record, table in record_tables),
-            MeasurementRowAxisField.SLICE_INDEX,
-        )
-        yield spec, record_tables
+        yield from spec.artifact_type.handle_record_measurement_tables(artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT)
 
 
 def _measurement_tables(
@@ -986,8 +1005,7 @@ def _source_metadata_measurement_rows(
             acquisition.update(
                 dialect.source_metadata_values(
                     None,
-                    Path(provenance.source_path)
-                    if provenance.source_path is not None else None,
+                    provenance.for_provenance_source_metadata_measurement_rows(),
                 )
             )
         file_values: dict[str, str] = {}
@@ -995,20 +1013,7 @@ def _source_metadata_measurement_rows(
             provenance.represented_source_image_names if add_image_file_names else ()
         ):
             named_source = provenance.for_source_image(name)
-            if named_source.source_path is None:
-                continue
-            file_values.update(
-                (
-                    dialect.source_measurement_field(
-                        image_subject, FieldSpec(field, str)
-                    ).name,
-                    value,
-                )
-                for field, value in dialect.source_image_file_values(
-                    Path(named_source.source_path),
-                    name,
-                ).items()
-            )
+            named_source.for_named_source_source_metadata_measurement_rows(file_values, image_subject, dialect, name)
         if metadata or acquisition or file_values:
             rows.append(
                 (image_numbers_by_slice[slice_index], metadata, acquisition, file_values)
@@ -1107,9 +1112,7 @@ def _measurement_subject_name(table: MeasurementTable) -> str:
     if subject.scope is MeasurementScope.RUN:
         return SpreadsheetFileSelection.experiment_subject_name
     if subject.scope is MeasurementScope.OBJECT:
-        if subject.name is None:
-            raise ValueError(f"Object measurement table {table.name!r} has no subject.")
-        return subject.name
+        return subject.for_subject_measurement_subject_name(table)
     return subject.name or table.name
 
 
@@ -1545,6 +1548,31 @@ def _prepare_spreadsheet_partition(
         for path, output in bundle.items()}
 
 
+@dataclass(frozen=True)
+class _PartitionedSpreadsheetExportKwargsRecord:
+    output_directory: object
+    add_filename_prefix: object
+    file_selections: object
+    filename_prefix: object = _MISSING_KEY
+    export_all_measurement_types: object = _MISSING_KEY
+    delimiter: object = _MISSING_KEY
+
+    def require_filename_prefix(self) -> object:
+        if self.filename_prefix is _MISSING_KEY:
+            raise KeyError('filename_prefix')
+        return self.filename_prefix
+
+    def require_export_all_measurement_types(self) -> object:
+        if self.export_all_measurement_types is _MISSING_KEY:
+            raise KeyError('export_all_measurement_types')
+        return self.export_all_measurement_types
+
+    def require_delimiter(self) -> object:
+        if self.delimiter is _MISSING_KEY:
+            raise KeyError('delimiter')
+        return self.delimiter
+
+
 def _partitioned_spreadsheet_export(
     request: RuntimeArtifactPartitionBatchRequest,
 ) -> dict[str, ColumnarCsvOutput | RenderedColumnarCsvOutput]:
@@ -1552,10 +1580,18 @@ def _partitioned_spreadsheet_export(
     batch = request.artifact_batch
     kwargs = {**runtime_callable_defaults(request.func), **request.kwargs}
     kwargs.pop(ExecutingContext.require_parameter_name(), None)
+    _decoded_kwargs = _PartitionedSpreadsheetExportKwargsRecord(
+        output_directory=kwargs['output_directory'],
+        add_filename_prefix=kwargs['add_filename_prefix'],
+        file_selections=kwargs['file_selections'],
+        filename_prefix=kwargs.get('filename_prefix', _MISSING_KEY),
+        export_all_measurement_types=kwargs.get('export_all_measurement_types', _MISSING_KEY),
+        delimiter=kwargs.get('delimiter', _MISSING_KEY),
+    )
     path_templates = (
-        str(kwargs["output_directory"]),
-        str(kwargs["filename_prefix"]) if kwargs["add_filename_prefix"] else "",
-        *(selection.file_name for selection in kwargs["file_selections"]),
+        str(_decoded_kwargs.output_directory),
+        str(_decoded_kwargs.require_filename_prefix()) if _decoded_kwargs.add_filename_prefix else "",
+        *(selection.file_name for selection in _decoded_kwargs.file_selections),
     )
     uses_metadata_path = any(
         _METADATA_TEMPLATE.search(value) for value in path_templates
@@ -1592,7 +1628,7 @@ def _partitioned_spreadsheet_export(
             )
             previous = schemas_by_spec.setdefault(declaration, schema)
             homogeneous = homogeneous and previous == schema
-    if kwargs["export_all_measurement_types"]:
+    if _decoded_kwargs.require_export_all_measurement_types():
         uses_metadata_path = uses_metadata_path or any(
             _METADATA_TEMPLATE.search(_measurement_subject_name(table))
             for table in all_tables
@@ -1605,23 +1641,23 @@ def _partitioned_spreadsheet_export(
         CellProfilerModule.derive_experiment_measurement_tables(all_tables)
         if SpreadsheetFileSelection.admits_subject(
             SpreadsheetFileSelection.experiment_subject_name,
-            export_all_measurement_types=bool(kwargs["export_all_measurement_types"]),
-            file_selections=kwargs["file_selections"],
+            export_all_measurement_types=bool(_decoded_kwargs.require_export_all_measurement_types()),
+            file_selections=_decoded_kwargs.file_selections,
         )
         else ()
     )
     relationship_subject = SpreadsheetFileSelection.relationship_subject_name
-    automatic_files = bool(kwargs["export_all_measurement_types"])
+    automatic_files = bool(_decoded_kwargs.require_export_all_measurement_types())
     relationship_selections = (
         (
             SpreadsheetFileSelection.for_subject(
-                relationship_subject, kwargs["delimiter"]
+                relationship_subject, _decoded_kwargs.require_delimiter()
             ),
         )
         if automatic_files
         else tuple(
             selection
-            for selection in kwargs["file_selections"]
+            for selection in _decoded_kwargs.file_selections
             if relationship_subject in selection.subjects
         )
     )
@@ -1730,7 +1766,7 @@ def _partitioned_spreadsheet_export(
         )
     local_selections = tuple(
         selection
-        for selection in kwargs["file_selections"]
+        for selection in _decoded_kwargs.file_selections
         if relationship_subject not in selection.subjects
     )
     local_kwargs = {**kwargs, "file_selections": local_selections}
@@ -1786,8 +1822,7 @@ def _partitioned_spreadsheet_export(
         )
         for path, outputs in by_path.items()
     }
-    if request.runtime_context is not None:
-        image_numbers.observe_export_paths(request.runtime_context, tuple(bundle))
+    request.for_request_partitioned_spreadsheet_export(image_numbers, bundle)
     return bundle
 
 

@@ -7,10 +7,12 @@ methods and colocalization metrics.
 """
 
 import logging
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Tuple
 
 from skimage.segmentation import watershed as skimage_watershed
 
+from openhcs.constants.constants import MemoryType
 from openhcs.core.memory import cupy as cupy_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.processing.backends.analysis.cell_counting_common import (
@@ -33,6 +35,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
 from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.utils.import_utils import optional_import_placeholder
+
+_MISSING_KEY = object()
 
 cp = optional_import_placeholder("cupy")
 
@@ -72,7 +76,6 @@ WATERSHED_THRESHOLD_BACKEND = WatershedThresholdBackend(
 def _watershed_with_cpu_partition(image, markers, *, mask):
     """Run watershed through the CPU fallback and restore the CuPy device."""
 
-    from openhcs.constants.constants import MemoryType
 
     device = MemoryType.CUPY.library.device_of(image)
     labels = skimage_watershed(
@@ -418,17 +421,47 @@ def _detect_cells_single_method(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsBlobLogParamsRecord:
+    min_sigma: object
+    max_sigma: object
+    num_sigma: object
+    threshold: object
+    overlap: object
+    min_cell_area: object = _MISSING_KEY
+    max_cell_area: object = _MISSING_KEY
+
+    def require_min_cell_area(self) -> object:
+        if self.min_cell_area is _MISSING_KEY:
+            raise KeyError('min_cell_area')
+        return self.min_cell_area
+
+    def require_max_cell_area(self) -> object:
+        if self.max_cell_area is _MISSING_KEY:
+            raise KeyError('max_cell_area')
+        return self.max_cell_area
+
+
 def _detect_cells_blob_log(
     image: cp.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
     """Detect cells using Laplacian of Gaussian blob detection."""
+    _decoded_params = _DetectCellsBlobLogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        num_sigma=params['num_sigma'],
+        threshold=params['threshold'],
+        overlap=params['overlap'],
+        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
     blobs = blob_log(
         image,
-        min_sigma=params["min_sigma"],
-        max_sigma=params["max_sigma"],
-        num_sigma=params["num_sigma"],
-        threshold=params["threshold"],
-        overlap=params["overlap"],
+        min_sigma=_decoded_params.min_sigma,
+        max_sigma=_decoded_params.max_sigma,
+        num_sigma=_decoded_params.num_sigma,
+        threshold=_decoded_params.threshold,
+        overlap=_decoded_params.overlap,
     )
 
     # Extract positions, areas, and intensities
@@ -451,7 +484,7 @@ def _detect_cells_blob_log(
         intensities.append(intensity)
 
         # Use sigma as confidence measure (larger blobs = higher confidence)
-        confidence = float(sigma / params["max_sigma"])
+        confidence = float(sigma / _decoded_params.max_sigma)
         confidences.append(confidence)
 
     # Filter by area constraints
@@ -463,8 +496,8 @@ def _detect_cells_blob_log(
                 areas,
                 intensities,
                 confidences,
-                min_area=params["min_cell_area"],
-                max_area=params["max_cell_area"],
+                min_area=_decoded_params.require_min_cell_area(),
+                max_area=_decoded_params.require_max_cell_area(),
             )
         )
         .as_measurement_args()
@@ -475,16 +508,44 @@ def _detect_cells_blob_log(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsBlobDogParamsRecord:
+    min_sigma: object
+    max_sigma: object
+    threshold: object
+    overlap: object
+    min_cell_area: object = _MISSING_KEY
+    max_cell_area: object = _MISSING_KEY
+
+    def require_min_cell_area(self) -> object:
+        if self.min_cell_area is _MISSING_KEY:
+            raise KeyError('min_cell_area')
+        return self.min_cell_area
+
+    def require_max_cell_area(self) -> object:
+        if self.max_cell_area is _MISSING_KEY:
+            raise KeyError('max_cell_area')
+        return self.max_cell_area
+
+
 def _detect_cells_blob_dog(
     image: cp.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
     """Detect cells using Difference of Gaussian blob detection."""
+    _decoded_params = _DetectCellsBlobDogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        threshold=params['threshold'],
+        overlap=params['overlap'],
+        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
     blobs = blob_dog(
         image,
-        min_sigma=params["min_sigma"],
-        max_sigma=params["max_sigma"],
-        threshold=params["threshold"],
-        overlap=params["overlap"],
+        min_sigma=_decoded_params.min_sigma,
+        max_sigma=_decoded_params.max_sigma,
+        threshold=_decoded_params.threshold,
+        overlap=_decoded_params.overlap,
     )
 
     # Process similar to blob_log
@@ -504,7 +565,7 @@ def _detect_cells_blob_dog(
         intensity = float(image[int(y), int(x)])
         intensities.append(intensity)
 
-        confidence = float(sigma / params["max_sigma"])
+        confidence = float(sigma / _decoded_params.max_sigma)
         confidences.append(confidence)
 
     filtered_data = (
@@ -515,8 +576,8 @@ def _detect_cells_blob_dog(
                 areas,
                 intensities,
                 confidences,
-                min_area=params["min_cell_area"],
-                max_area=params["max_cell_area"],
+                min_area=_decoded_params.require_min_cell_area(),
+                max_area=_decoded_params.require_max_cell_area(),
             )
         )
         .as_measurement_args()
@@ -531,13 +592,22 @@ def _detect_cells_blob_doh(
     image: cp.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
     """Detect cells using Determinant of Hessian blob detection."""
+    _decoded_params = _DetectCellsBlobLogParamsRecord(
+        min_sigma=params['min_sigma'],
+        max_sigma=params['max_sigma'],
+        num_sigma=params['num_sigma'],
+        threshold=params['threshold'],
+        overlap=params['overlap'],
+        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
     blobs = blob_doh(
         image,
-        min_sigma=params["min_sigma"],
-        max_sigma=params["max_sigma"],
-        num_sigma=params["num_sigma"],
-        threshold=params["threshold"],
-        overlap=params["overlap"],
+        min_sigma=_decoded_params.min_sigma,
+        max_sigma=_decoded_params.max_sigma,
+        num_sigma=_decoded_params.num_sigma,
+        threshold=_decoded_params.threshold,
+        overlap=_decoded_params.overlap,
     )
 
     # Process similar to other blob methods
@@ -557,7 +627,7 @@ def _detect_cells_blob_doh(
         intensity = float(image[int(y), int(x)])
         intensities.append(intensity)
 
-        confidence = float(sigma / params["max_sigma"])
+        confidence = float(sigma / _decoded_params.max_sigma)
         confidences.append(confidence)
 
     filtered_data = (
@@ -568,8 +638,8 @@ def _detect_cells_blob_doh(
                 areas,
                 intensities,
                 confidences,
-                min_area=params["min_cell_area"],
-                max_area=params["max_cell_area"],
+                min_area=_decoded_params.require_min_cell_area(),
+                max_area=_decoded_params.require_max_cell_area(),
             )
         )
         .as_measurement_args()
@@ -580,33 +650,56 @@ def _detect_cells_blob_doh(
     )
 
 
+@dataclass(frozen=True)
+class _DetectCellsWatershedParamsRecord:
+    watershed_threshold_method: object
+    min_cell_area: object
+    remove_border_cells: object
+    watershed_min_distance: object
+    watershed_footprint_size: object
+    max_cell_area: object = _MISSING_KEY
+
+    def require_max_cell_area(self) -> object:
+        if self.max_cell_area is _MISSING_KEY:
+            raise KeyError('max_cell_area')
+        return self.max_cell_area
+
+
 def _detect_cells_watershed(
     image: cp.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
     """Detect cells using watershed segmentation."""
+    _decoded_params = _DetectCellsWatershedParamsRecord(
+        watershed_threshold_method=params['watershed_threshold_method'],
+        min_cell_area=params['min_cell_area'],
+        remove_border_cells=params['remove_border_cells'],
+        watershed_min_distance=params['watershed_min_distance'],
+        watershed_footprint_size=params['watershed_footprint_size'],
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
     threshold_val = WatershedThresholdMethodStrategy.for_method_value(
-        params["watershed_threshold_method"],
+        _decoded_params.watershed_threshold_method,
     ).threshold(
         WATERSHED_THRESHOLD_BACKEND,
         image,
-        params["watershed_threshold_method"],
+        _decoded_params.watershed_threshold_method,
     )
 
     # Create binary mask
     binary = image > threshold_val
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=params["min_cell_area"])
-    if params["remove_border_cells"]:
+    binary = remove_small_objects(binary, min_size=_decoded_params.min_cell_area)
+    if _decoded_params.remove_border_cells:
         binary = clear_border(binary)
 
     # Find local maxima as seeds
     distance = ndimage.distance_transform_edt(binary)
     local_maxima = peak_local_max(
         distance,
-        min_distance=params["watershed_min_distance"],
+        min_distance=_decoded_params.watershed_min_distance,
         footprint=cp.ones(
-            (params["watershed_footprint_size"], params["watershed_footprint_size"])
+            (_decoded_params.watershed_footprint_size, _decoded_params.watershed_footprint_size)
         ),
     )
 
@@ -633,7 +726,7 @@ def _detect_cells_watershed(
 
     for region in regions:
         # Filter by area
-        if params["min_cell_area"] <= region.area <= params["max_cell_area"]:
+        if _decoded_params.min_cell_area <= region.area <= _decoded_params.require_max_cell_area():
             # Centroid (note: regionprops returns (row, col) = (y, x))
             y, x = region.centroid
             positions.append((float(x), float(y)))
@@ -642,7 +735,7 @@ def _detect_cells_watershed(
             intensities.append(float(region.mean_intensity))
 
             # Use area as confidence measure (normalized)
-            confidence = min(1.0, region.area / params["max_cell_area"])
+            confidence = min(1.0, region.area / _decoded_params.require_max_cell_area())
             confidences.append(confidence)
 
             # Track this label as valid

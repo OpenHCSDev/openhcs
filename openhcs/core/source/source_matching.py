@@ -193,16 +193,23 @@ class SourceImageSetIdentity:
         return cls((("source_path", source_path_identity_key(fallback_source_path)),))
 
 
-@dataclass(frozen=True)
-class SourceImageSetIdentityPairPredicate(
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Base predicate over one source image-set identity pair."""
+class RegistryKeySkipIfNoKeyMixin3:
+    """Shared __registry_key__, __skip_if_no_key__, registry_key declarations."""
+
+    __slots__ = ()
 
     __registry_key__ = "registry_key"
     __skip_if_no_key__ = True
     registry_key: ClassVar[str | None] = None
+
+
+@dataclass(frozen=True)
+class SourceImageSetIdentityPairPredicate(
+    RegistryKeySkipIfNoKeyMixin3,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
+    """Base predicate over one source image-set identity pair."""
 
     record_identity: SourceImageSetIdentity
     current_identity: SourceImageSetIdentity

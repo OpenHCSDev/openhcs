@@ -10,9 +10,11 @@ stores, caches and debug sink of that execution only.
 from __future__ import annotations
 
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
 from typing import TypeVar, cast
 
 
@@ -136,6 +138,12 @@ class CompilingContext(ProcessingContext):
                 "Cannot freeze ProcessingContext: 'filemanager' is not set."
             )
         return CompiledContext(vars(self))
+
+    def for_context_from_context(self, owner):
+        """Handle context presence for CompilationDatasetScope.from_context."""
+        if self.dataset_root is None:
+            raise ValueError('Compilation plate scope requires context.dataset_root.')
+        return owner(Path(self.dataset_root))
 
 
 class CompiledContext(ProcessingContext):
@@ -301,6 +309,16 @@ class ExecutingContext(CompiledContext):
                 f"got {type(debug_event_sink).__name__}."
             )
         self.debug_event_sink = debug_event_sink
+
+    def for_context_observe_export_paths(self, owner, StepExecutionObservation, paths: Sequence[str]) -> None:
+        """Handle context presence for CellProfilerImageSetNumbering.observe_export_paths."""
+        if self.runtime_step_outputs is None:
+            return
+        numbers: dict[str, list[int]] = {}
+        for (axis_id, _source_identity), number in owner._numbers.items():
+            numbers.setdefault(axis_id, []).append(number)
+        by_axis = MappingProxyType({axis_id: tuple(values) for axis_id, values in numbers.items()})
+        self.record_runtime_step_outputs(StepExecutionObservation(MappingProxyType({}), sample_numbers_by_export_path=MappingProxyType({Path(path): by_axis for path in paths})))
 
 
 DebugExecutionContext.register(ExecutingContext)

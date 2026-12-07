@@ -231,6 +231,9 @@ class CellProfilerMeasurementDialect(MeasurementDialect):
     def child_count_feature_name(self, child_object_name: str) -> str:
         return ChildCountFeatureDeclaration.feature_name(child_object_name)
 
+    def handle_matching_feature(self, context, RelateObjectsModule):
+        return RelateObjectsModule.DistanceMeasurementFeature.matching_feature(context.feature_name, parent_object_name=context.source_name)
+
 
 class CellProfilerModuleMeasurementDialect(CellProfilerMeasurementDialect):
     """The CellProfiler dialect narrowed to the declarations of one module."""

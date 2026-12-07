@@ -127,7 +127,7 @@ class DatasetPathDeclaration(ABC):
         return unique[0] if unique else None
 
     @classmethod
-    def _from_annotation(cls, annotation: Any) -> tuple["DatasetPathDeclaration", ...]:
+    def _from_annotation(cls, annotation: Any) -> tuple[DatasetPathDeclaration, ...]:
         args = get_args(annotation)
         if get_origin(annotation) is Annotated:
             base, *metadata = args

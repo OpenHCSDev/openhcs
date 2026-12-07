@@ -638,7 +638,7 @@ class ClassifyObjectsSingleMeasurementModule(
     def _classification_kwargs(
         cls, module: ModuleBlock, binder: SettingsBinder
     ) -> RuntimeCallableKwargs:
-        return ClassificationMethod.from_module(cls, module).bind_settings(cls, module, binder)
+        return ClassificationMethod.from_module(cls, module)._behavior.bind_settings(cls, module, binder)
 
     @classmethod
     def bind_settings(cls, module, *, binder):
@@ -1121,7 +1121,7 @@ class ClassifyObjectsSingleMeasurementModule(
     ) -> tuple[ClassifiedImageOutput, ...]:
         """Return every active repeated classified-image row in rule order."""
 
-        return ClassificationMethod.from_module(cls, module).classified_image_outputs(cls, module)
+        return ClassificationMethod.from_module(cls, module)._behavior.classified_image_outputs(cls, module)
 
     @classmethod
     def _single_measurement_classified_image_outputs(
@@ -1462,17 +1462,6 @@ class ClassificationMethod(Enum):
             )
         return matches[0]
 
-    def bind_settings(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule],
-        module: ModuleBlock, binder: SettingsBinder,
-    ) -> RuntimeCallableKwargs:
-        return self._behavior.bind_settings(module_type, module, binder)
-
-    def classified_image_outputs(
-        self, module_type: type[ClassifyObjectsSingleMeasurementModule], module: ModuleBlock,
-    ) -> tuple[ClassifiedImageOutput, ...]:
-        return self._behavior.classified_image_outputs(module_type, module)
-
     def finalize_module_blocks(
         self, module_type: type[ClassifyObjectsSingleMeasurementModule],
         blocks: tuple[ModuleBlock, ...], invocation: NormalizedFunctionItem,
@@ -1560,6 +1549,10 @@ class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
             raise ValueError(
                 "SingleMeasurementClassificationRule bin names must not be blank."
             )
+
+    def for_rule_classify_objects_single_measurement(self) -> bool:
+        """Handle rule presence for classify_objects_single_measurement."""
+        return self.retained_image_name is not None
 
 
 class ClassificationThresholdStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -1961,6 +1954,10 @@ class ObjectClassificationBackendStrategy(
     ) -> np.ndarray:
         """Map source labels to classification bin ids in one image pass."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumbaNumpyObjectClassificationBackendStrategy(
     NumbaNumpyDefaultBackend, ObjectClassificationBackendStrategy
@@ -2100,11 +2097,7 @@ def classify_objects_single_measurement(
                     metadata=classified_image_metadata,)
             )
             results.append(result)
-        configured_output_indices = tuple(
-            rule_index
-            for rule_index, rule in enumerate(classification_rules)
-            if rule.retained_image_name is not None
-        )
+        configured_output_indices = tuple(rule_index for rule_index, rule in enumerate(classification_rules) if rule.for_rule_classify_objects_single_measurement())
         if classified_image_rule_indices != configured_output_indices:
             raise ValueError(
                 "ClassifyObjects declared image outputs do not match active "

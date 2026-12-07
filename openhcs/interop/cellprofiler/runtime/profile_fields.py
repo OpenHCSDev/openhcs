@@ -82,9 +82,7 @@ def cellprofiler_profile_payload_fields(
     if isinstance(value, RuntimeArrayPayload):
         # Structured array owners declare geometry without materializing pixels.
         shape = (
-            ObjectLabelStorageStrategy.for_value(value).label_shape(value)
-            if isinstance(value, ObjectLabelValue)
-            else tuple(value.shape)
+            value.handle_cellprofiler_profile_payload_fields()
         )
         return {
             f"{prefix}_type": type(value).__name__,
@@ -108,8 +106,7 @@ def object_label_artifact_profile_fields(
 ) -> dict[str, RuntimeProfileFieldValue]:
     """Return object-label artifact fields for runtime adapter profiling."""
     source_component_metadata = None
-    if value.source_component_metadata is not None:
-        source_component_metadata = dict(value.source_component_metadata)
+    source_component_metadata = value.for_value_object_label_artifact_profile_fields(source_component_metadata)
     domain = value.domain
     return {
         "label_shape": ObjectLabelStorageStrategy.for_value(value).label_shape(value),

@@ -1,6 +1,7 @@
 """Shared CellProfiler color literal semantics."""
 
 from __future__ import annotations
+from openhcs.core.payload.image_file_serialization import RegistryKeySkipIfNoKeyMixin11
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -59,6 +60,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
     repeating_setting_blocks,
     required_setting_value,
+    setting_name_matches,
     setting_names,
     setting_values,
 )
@@ -158,10 +160,15 @@ class ColorToGrayModule(
         output_suffix: str
         weight_setting: str | None = None
 
+        def for_channel_compound_setting_names(self):
+            """Handle channel presence for ColorToGrayModule._compound_setting_names."""
+            if self.weight_setting is not None:
+                yield self.weight_setting
+
     @dataclass(frozen=True, slots=True)
     class FixedImageType:
         output_offset: int
-        fixed_channels: tuple["ColorToGrayModule.FixedChannel", ...]
+        fixed_channels: tuple[ColorToGrayModule.FixedChannel, ...]
 
     rgb_fixed_image_type = FixedImageType(
         output_offset=1,
@@ -310,7 +317,6 @@ class ColorToGrayModule(
         step_context,
     ):
         """Rebuild sparse ColorToGray image-output rows from public settings."""
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         if cls._setting_values(
             existing_records, cls.output_image_setting
@@ -397,11 +403,7 @@ class ColorToGrayModule(
             cls.channel_count_setting,
             cls.channel_number_setting,
             cls.channel_weight_setting,
-            *(
-                channel.weight_setting
-                for channel in cls.rgb_fixed_image_type.fixed_channels
-                if channel.weight_setting is not None
-            ),
+            *(_item for channel in cls.rgb_fixed_image_type.fixed_channels for _item in channel.for_channel_compound_setting_names()),
             *(
                 channel.output_flag
                 for declaration in (
@@ -415,7 +417,6 @@ class ColorToGrayModule(
     @classmethod
     def _setting_values(cls, records, setting_name) -> tuple[str, ...]:
         """Return sparse transient setting values owned by this module."""
-        from openhcs.interop.cellprofiler.setting_names import setting_name_matches
 
         return tuple(
             record.value
@@ -473,7 +474,6 @@ class ColorToGrayModule(
         binder: SettingsBinder | None = None,
     ) -> tuple[str, ...]:
         if binder is None:
-            from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
             binder = SettingsBinder()
         if mode is None:
@@ -865,7 +865,6 @@ class GrayToColorModule(
     @classmethod
     def authoring_default_kwargs(cls, module, *, authored_kwargs):
         """Use the existing setting projection for named channel defaults."""
-        from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
         inherited = super().authoring_default_kwargs(
             module, authored_kwargs=authored_kwargs,
@@ -960,7 +959,7 @@ class GrayToColorModule(
         binder: SettingsBinder,
         *,
         scheme: GrayToColorModule.Scheme,
-        channels: tuple["GrayToColorModule.IndexedChannel", ...],
+        channels: tuple[GrayToColorModule.IndexedChannel, ...],
     ) -> RuntimeCallableKwargs:
         kwargs: dict[str, Any] = cls.base_kwargs(module, binder, scheme)
         channel_index = 0
@@ -1039,7 +1038,7 @@ class GrayToColorModule(
     @classmethod
     def stack_channels(
         cls, module: ModuleBlock
-    ) -> tuple["GrayToColorModule.StackChannel", ...]:
+    ) -> tuple[GrayToColorModule.StackChannel, ...]:
         channels: list[GrayToColorModule.StackChannel] = []
         image_name: str | None = None
         color = cls.stack_rows.default_color
@@ -1069,7 +1068,7 @@ class GrayToColorModule(
     @classmethod
     def append_stack_channel(
         cls,
-        channels: list["GrayToColorModule.StackChannel"],
+        channels: list[GrayToColorModule.StackChannel],
         *,
         image_name: str | None,
         color: str,
@@ -1141,7 +1140,7 @@ class UnmixColorsModule(
     @classmethod
     def output_rows(
         cls, module: ModuleBlock
-    ) -> tuple["UnmixColorsModule.OutputRow", ...]:
+    ) -> tuple[UnmixColorsModule.OutputRow, ...]:
         rows = tuple(
             (
                 cls.output_row_from_block(module, block)
@@ -1155,7 +1154,7 @@ class UnmixColorsModule(
 
     @classmethod
     def output_row_from_block(
-        cls, module: ModuleBlock, block: tuple["ModuleSetting", ...]
+        cls, module: ModuleBlock, block: tuple[ModuleSetting, ...]
     ) -> UnmixColorsModule.OutputRow:
         image_name = cls.symbol_name(
             block_setting_value(block, cls.output_image_setting)
@@ -1189,7 +1188,7 @@ class UnmixColorsModule(
 
     @classmethod
     def validate_output_rows(
-        cls, module: ModuleBlock, rows: tuple["UnmixColorsModule.OutputRow", ...]
+        cls, module: ModuleBlock, rows: tuple[UnmixColorsModule.OutputRow, ...]
     ) -> None:
         if not rows:
             raise ValueError(
@@ -1216,12 +1215,12 @@ class UnmixColorsModule(
         return normalized
 
 
-class CellProfilerColorFormat(ABC, metaclass=AutoRegisterMeta):
+class CellProfilerColorFormat(
+    RegistryKeySkipIfNoKeyMixin11,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Nominal parser family for CellProfiler RGB color literals."""
-
-    __registry_key__ = "format_key"
-    __skip_if_no_key__ = True
-    format_key: ClassVar[str | None] = None
 
     @classmethod
     def for_value(cls, value: str | Sequence[float]) -> CellProfilerColorFormat:

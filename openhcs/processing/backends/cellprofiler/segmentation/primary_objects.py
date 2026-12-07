@@ -49,6 +49,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 from openhcs.processing.backends.cellprofiler.measurements.shape import shape_measurement_backend
 from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
     CellProfilerDeclumpMethod,
+    MorphologyBackendStrategy,
     filter_labels_by_area_numba,
     filter_physical_border_objects_numba,
 )
@@ -235,7 +236,6 @@ def identify_primary_objects(
         entirely invalid declump response/seed plane means that stage did not
         execute (disabled declumping or no foreground), not a measured zero.
     """
-    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     profile_total_started_at = time.perf_counter()
     phase_started_at = time.perf_counter()
@@ -801,6 +801,16 @@ class IdentifyPrimaryObjectsModule(
             unmapped_kwargs,
             bound.setting_coverage,
         )
+
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        if cls.rows_only_declare_object_name(rows):
+            source_image_name = None
+        return source_image_name
+
+    @classmethod
+    def answer_include_threshold_advanced_setting(cls, inherited) -> tuple[SettingToKeywordBinding, ...]:
+        return (cls.threshold_advanced_setting_binding, *inherited)
 
 
 class IdentifyPrimaryObjectsKernelPreparation(

@@ -22,6 +22,11 @@ from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.axes.axis_declarations import StackAxis
 from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
+from openhcs.runtime.viewer.viewer_component_coordinates import (
+    ComponentMap,
+    ComponentValue,
+    ViewerComponentCoordinates,
+)
 from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata, ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import (
@@ -29,12 +34,9 @@ from openhcs.core.payload.runtime_image_values import (
 )
 from openhcs.core.source.common_runtime_value import CommonRuntimeValue
 from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentMap,
-    ComponentValue,
     ComponentValues,
     ViewerComponentAxisSemantics,
     ViewerComponentLayout,
-    ViewerComponentCoordinates,
     ViewerComponentValueDomainPayload,
     ViewerRouteComponentValueTracker,
     ViewerLayerAxisProjection,
@@ -300,7 +302,7 @@ class NapariPendingLayerUpdate(ViewerComponentAxisSemantics):
         self.timer.stop()
 
     def retained_callback(
-        self, callback: Callable[["NapariPendingLayerUpdate"], None],
+        self, callback: Callable[[NapariPendingLayerUpdate], None],
     ) -> Callable[[], None]:
         """Qt continuations borrow the update; route/settlement state owns it."""
         update_ref = weakref.ref(self)
@@ -407,17 +409,7 @@ class NapariLayerSettlementState:
         with self._lock:
             if self.updates is None:
                 return None
-            if self.phase is not SettlementRunning:
-                return None
-            if self.active_route is not None:
-                raise RuntimeError(
-                    f"Napari settlement route {self.active_route!r} is already active."
-                )
-            route_key, update = self.updates[self.completed_update_count]
-            self.active_route = route_key
-            self.active_route_work_unit_count = 0
-            self.active_route_work_unit_active = False
-            return route_key, update
+            return self.phase.handle_begin_next(self)
 
     def begin_active_work_unit(self, route_key: str) -> None:
         """Declare entry into one native display mutation."""
@@ -523,7 +515,7 @@ class NapariLayerSettlementState:
         """Project current settlement state onto the shared wire contract."""
 
         with self._lock:
-            return ViewerSettleProgress(
+            return ViewerSettleProgress.classified(
                 phase=self.phase,
                 completed_update_count=self.completed_update_count,
                 total_update_count=0 if self.updates is None else len(self.updates),
@@ -533,6 +525,11 @@ class NapariLayerSettlementState:
                 processed_intake_item_count=self.processed_intake_item_count,
                 intake_item_active=self.intake_item_active,
             )
+
+    def for_settlement_settlement_progress(self, owner) -> None:
+        """Handle settlement presence for NapariLayerDisplayPipeline.settlement_progress."""
+        if self.active_route is None:
+            owner._schedule_next_settlement_update(self)
 
 
 @dataclass(frozen=True)
@@ -889,14 +886,13 @@ class NapariLayerKind(ABC):
         layer_kwargs: Mapping[str, LayerKwargValue],
     ) -> NapariLayerHandle:
         layer = getattr(viewer, cls.adder)(data, name=layer_name, **dict(layer_kwargs))
-        if cls.holds_items:
-            logger.info(
-                "🔬 NAPARI PROCESS: Created %s layer %s with %d %s",
-                cls.name, layer_name, len(data), cls.name,
-            )
-        else:
-            logger.info("🔬 NAPARI PROCESS: Created %s layer %s", cls.name, layer_name)
+        cls.answer_holds_items(layer_name, data)
         return layer
+
+    @classmethod
+    def answer_holds_items(cls, layer_name: str, data) -> None:
+        """Answer holds_items branch on openhcs.runtime.napari.napari_streaming_handlers.NapariLayerKind."""
+        logger.info('🔬 NAPARI PROCESS: Created %s layer %s', cls.name, layer_name)
 
 
 class NapariImageLayer(NapariLayerKind):
@@ -909,11 +905,19 @@ class NapariShapesLayer(NapariLayerKind):
     adder = "add_shapes"
     holds_items = True
 
+    @classmethod
+    def answer_holds_items(cls, layer_name: str, data) -> None:
+        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
+
 
 class NapariPointsLayer(NapariLayerKind):
     name = "points"
     adder = "add_points"
     holds_items = True
+
+    @classmethod
+    def answer_holds_items(cls, layer_name: str, data) -> None:
+        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
 
 
 class NapariLabelsLayer(NapariLayerKind):
@@ -1008,6 +1012,16 @@ class NapariLayerSelectionSnapshot:
     active_layer: NapariLayerHandle | None
     replacing_active_layer: bool
 
+    def for_snapshot_restore(self, viewer: NapariViewerLayerCreator, replacement_layer: NapariLayerHandle, owner: type[NapariLayerSelection]) -> None:
+        """Handle snapshot presence for NapariLayerSelection.restore."""
+        if self.active_layer is None:
+            return
+        if self.replacing_active_layer:
+            owner._set_active_layer(viewer, replacement_layer)
+            return
+        if self.active_layer in viewer.layers:
+            owner._set_active_layer(viewer, self.active_layer)
+
 
 class NapariLayerSelection:
     """Preserve user layer selection across automatic streaming updates."""
@@ -1032,13 +1046,7 @@ class NapariLayerSelection:
         snapshot: NapariLayerSelectionSnapshot,
         replacement_layer: NapariLayerHandle,
     ) -> None:
-        if snapshot.active_layer is None:
-            return
-        if snapshot.replacing_active_layer:
-            cls._set_active_layer(viewer, replacement_layer)
-            return
-        if snapshot.active_layer in viewer.layers:
-            cls._set_active_layer(viewer, snapshot.active_layer)
+        snapshot.for_snapshot_restore(viewer, replacement_layer, cls)
 
     @staticmethod
     def _active_layer(
@@ -1213,6 +1221,37 @@ class NapariDimensionLayerState:
             )
             is not None
         )
+
+    def for_dimension_state_component_values_for(self):
+        """Handle dimension_state presence for NapariViewerProjectionABC.component_values_for."""
+        return self.presentation.aggregate_axis_bindings if self.presentation is not None else NapariAggregateAxisBindingSet()
+
+    def for_dimension_state_payload_summaries_for(self):
+        """Handle dimension_state presence for NapariViewerProjectionABC.payload_summaries_for."""
+        return self.presentation.aggregate_axis_bindings if self.presentation is not None else NapariAggregateAxisBindingSet()
+
+    def for_dimension_state_semantic_axis_indices_match(self, semantic_axis_indices: Mapping[str, int], axis_indices: tuple[int, ...]) -> bool:
+        """Handle dimension_state presence for NapariViewerPayloadProjection.semantic_axis_indices_match."""
+        if self.presentation is None:
+            if semantic_axis_indices:
+                raise ValueError('Napari payload axis_indices require a route with semantic axis presentation.')
+            return True
+        return self.presentation.route_local_component_indices_match(axis_indices, semantic_axis_indices, context='Napari payload axis_indices')
+
+    def for_state_axis_origins_for(self, axis_index):
+        """Handle state presence for NapariLayerRouteStateStore.axis_origins_for."""
+        if self.presentation is not None:
+            yield self.presentation.axis_offset(axis_index)
+
+    def for_state_refresh(self, route, owner) -> None:
+        """Handle state presence for OpenHCSOrthogonalWidget.refresh."""
+        if self.presentation is not None:
+            owner.routes.addItem(owner.server.layer_route_state.layer_titles[route], route)
+
+    def for_state_shared_component_values(self):
+        """Handle state presence for NapariLayerRouteStateStore.shared_component_values."""
+        if self.presentation is not None:
+            yield self.presentation.component_values()
 
 
 @dataclass(frozen=True)
@@ -1726,9 +1765,7 @@ class NapariLayerRouteStateStore:
         """
         declarations = (
             additional_component_values,
-            *(state.presentation.component_values()
-              for route, state in self.mounted_dimension_states()
-              if route != replacement_route and state.presentation is not None),
+            *(_item for route, state in self.mounted_dimension_states() if route != replacement_route for _item in state.for_state_shared_component_values()),
         )
         axes = layout.components_in(NapariSlots.Stack)
         return tracker.shared_values_for(
@@ -1750,11 +1787,7 @@ class NapariLayerRouteStateStore:
         )
         return tuple(
             min(
-                (
-                    state.presentation.axis_offset(axis_index)
-                    for state in compatible_states
-                    if state.presentation is not None
-                ),
+                (_item for state in compatible_states for _item in state.for_state_axis_origins_for(axis_index)),
                 default=0,
             )
             for axis_index in range(len(axis_labels))
@@ -1930,14 +1963,14 @@ class NapariLayerRouteStateStore:
 class NapariComponentGroupStore:
     """Own accumulated stream items by Napari layer route."""
 
-    groups: dict[str, list["NapariStreamLayerItem"]] = field(default_factory=dict)
+    groups: dict[str, list[NapariStreamLayerItem]] = field(default_factory=dict)
 
     def producer_identities_for(self, layer_key: str) -> frozenset[StreamProducerIdentity]:
         return frozenset(
             item.producer for item in self.existing_items_for(layer_key) or ()
         )
 
-    def items_for(self, layer_key: str) -> list["NapariStreamLayerItem"]:
+    def items_for(self, layer_key: str) -> list[NapariStreamLayerItem]:
         if layer_key not in self.groups:
             self.groups[layer_key] = []
         return self.groups[layer_key]
@@ -1945,7 +1978,7 @@ class NapariComponentGroupStore:
     def existing_items_for(
         self,
         layer_key: str,
-    ) -> list["NapariStreamLayerItem"] | None:
+    ) -> list[NapariStreamLayerItem] | None:
         if layer_key not in self.groups:
             return None
         return self.groups[layer_key]
@@ -1997,7 +2030,7 @@ class NapariBatchProcessorStore:
     debounce_policy: NapariLayerBatchDebouncePolicy = field(
         default_factory=NapariLayerBatchDebouncePolicy
     )
-    processors: dict[str, "NapariBatchProcessor"] = field(default_factory=dict)
+    processors: dict[str, NapariBatchProcessor] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def purge(self, layer_key: str) -> None:
@@ -2181,7 +2214,7 @@ class NapariShapeLayerPayload:
         *,
         max_shape_count: int,
         max_vertex_count: int,
-    ) -> tuple["NapariShapeLayerPayload", ...]:
+    ) -> tuple[NapariShapeLayerPayload, ...]:
         """Partition members in order into bounded native Shapes work units."""
 
         if max_shape_count <= 0 or max_vertex_count <= 0:

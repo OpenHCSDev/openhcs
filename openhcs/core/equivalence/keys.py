@@ -85,6 +85,16 @@ class RuntimeMeasurementSubjectKey:
         """Bind row source identity to this subject before feature-key encoding."""
         return RuntimeMeasurementSourceQualification(self, source_name)
 
+    def for_subject_strip_subject_suffix_feature_name(self, feature_name: str) -> str:
+        """Handle subject presence for _strip_subject_suffix_feature_name."""
+        if self.name is None:
+            return feature_name
+        subject_parts = tuple((part for part in self.name.split('_') if part))
+        feature_parts = tuple((part for part in feature_name.split('_') if part))
+        if subject_parts and len(feature_parts) > len(subject_parts) and (feature_parts[-len(subject_parts):] == subject_parts):
+            return '_'.join(feature_parts[:-len(subject_parts)])
+        return feature_name
+
 
 @dataclass(frozen=True)
 class RuntimeMeasurementSourceQualification:
@@ -401,6 +411,12 @@ class RuntimeMeasurementFeatureKey:
             None if source_name is None else str(source_name),
         )
 
+    def for_key_matches(self):
+        """Handle key presence for MarkerRuntimeMeasurementFeatureSemanticProfile.matches."""
+        if self.source_name is not None:
+            return False
+        return None
+
 
 _RuntimeMeasurementNameParts = tuple[tuple[str, ...], tuple[str, ...]]
 _RuntimeSourceTokenGroups = tuple[tuple[str, tuple[str, ...]], ...]
@@ -560,7 +576,7 @@ class RuntimeAggregateFeatureIdentity:
     def candidates_from_parts(
         cls,
         parts: tuple[str, ...],
-    ) -> tuple["RuntimeAggregateFeatureIdentity", ...]:
+    ) -> tuple[RuntimeAggregateFeatureIdentity, ...]:
         """Return all aggregate object/feature splits for family-owned suffixes."""
         if len(parts) < 3 or parts[0] not in _MEASUREMENT_AGGREGATE_PREFIXES:
             return ()
@@ -981,17 +997,9 @@ def _strip_subject_suffix_feature_name(
     subject: RuntimeMeasurementSubjectKey,
 ) -> str:
     """Remove redundant object-table suffixes from object-scoped features."""
-    if subject.scope is not MeasurementScope.OBJECT or subject.name is None:
+    if subject.scope is not MeasurementScope.OBJECT:
         return feature_name
-    subject_parts = tuple(part for part in subject.name.split("_") if part)
-    feature_parts = tuple(part for part in feature_name.split("_") if part)
-    if (
-        subject_parts
-        and len(feature_parts) > len(subject_parts)
-        and feature_parts[-len(subject_parts) :] == subject_parts
-    ):
-        return "_".join(feature_parts[: -len(subject_parts)])
-    return feature_name
+    return subject.for_subject_strip_subject_suffix_feature_name(feature_name)
 
 
 def _aggregate_object_and_feature_parts(

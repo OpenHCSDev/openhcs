@@ -72,6 +72,8 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
+_INDEX_LENGTH_NUMBER_ROSTER: tuple[str, ...] = ('Index', 'Length', 'Number')
+
 
 class CellProfilerRelationshipProjectionName(str, Enum):
     """Canonical SQLite object names owned by CellProfiler relationships."""
@@ -176,6 +178,11 @@ class CellProfilerAnalystProjection:
             settings.maximum_column_name_length,
         )
 
+    def for_projection_prepare_bundle(self, context: ExecutingContext | None, bundle: dict[str, bytes | str]) -> None:
+        """Handle projection presence for ExportToDatabaseModule.prepare_bundle."""
+        if self.image_set_numbering is not None:
+            self.image_set_numbering.observe_export_paths(context, tuple(bundle))
+
 
 def _required_table_subject(
     table: CellProfilerProjectedTable,
@@ -194,11 +201,7 @@ def _required_table_subject_name(
     scope: MeasurementScope,
 ) -> str:
     subject = _required_table_subject(table, scope)
-    if subject.name is None:
-        raise ValueError(
-            f"Projected table {table.table_name!r} requires a named subject."
-        )
-    return subject.name
+    return subject.for_subject_required_table_subject_name(table)
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,7 +287,7 @@ class CellProfilerAnalystProjectionBuilder:
             list[Mapping[str, SourceMetadataScalar]],
         ] = defaultdict(list)
         image_columns: tuple[FieldSpec, ...] = (
-            row_projection.image_id_field(),
+            row_projection.dialect.image_id_field(),
             *(
                 field_spec
                 for channel in image_channels
@@ -302,7 +305,7 @@ class CellProfilerAnalystProjectionBuilder:
             ),
             *(
                 dialect.group_field(group_name)
-                for group_name in ("Index", "Length", "Number")
+                for group_name in _INDEX_LENGTH_NUMBER_ROSTER
             ),
             *(
                 dialect.thumbnail_field(image_name)
@@ -523,13 +526,7 @@ class CellProfilerAnalystProjectionBuilder:
             )
         image_columns = self._collect_image_aggregates(
             settings=settings,
-            object_tables=tuple(
-                table
-                for table in object_tables
-                if table.subject is not None
-                and table.subject.object_name is not None
-                and settings.exports_object(table.subject.object_name)
-            ),
+            object_tables=tuple(table for table in object_tables if table.subject is not None if table.subject.for_subject_build(settings)),
             image_rows_by_number=image_rows_by_number,
             image_columns=image_columns,
             row_projection=row_projection,
@@ -572,7 +569,7 @@ class CellProfilerAnalystProjectionBuilder:
     @staticmethod
     def project_measurement_partition(
         invocation: tuple[
-            "CPATableRowProjection",
+            CPATableRowProjection,
             tuple[RuntimeScopedMeasurementTable, ...],
             tuple[ColumnarRows | None, ...],
         ],
@@ -658,7 +655,7 @@ class CellProfilerAnalystProjectionBuilder:
                             ),
                         ),
                         identity_fields=(
-                            row_projection.image_id_field().name,
+                            row_projection.dialect.image_id_field().name,
                             row_projection.object_id_field(subject).name,
                         ),
                         values_equal=lambda left, right: bool(left == right),
@@ -703,8 +700,9 @@ class CellProfilerAnalystProjectionBuilder:
         )
         for table in prepared.object_tables:
             subject = table.subject
-            if subject is None or subject.object_name is None:
-                raise ValueError("CPA object table requires an object subject.")
+            if subject is None:
+                raise ValueError('CPA object table requires an object subject.')
+            subject.for_subject_collect_partition()
             object_columns_by_subject[subject] = FieldSpec.merge_exact(
                 (object_columns_by_subject.get(subject, ()), table.columns),
                 context=f"CPA table {table.table_name!r} fields",
@@ -845,7 +843,7 @@ class CellProfilerAnalystProjectionBuilder:
         row_projection: CPATableRowProjection,
         target: dict[int, dict[str, Any]],
     ) -> None:
-        image_id_field = row_projection.image_id_field()
+        image_id_field = row_projection.dialect.image_id_field()
         for row in (
             rows.iter_row_mappings() if isinstance(rows, ColumnarRows) else rows
         ):
@@ -929,7 +927,7 @@ class CellProfilerAnalystProjectionBuilder:
     ) -> None:
         group_fields = tuple(
             row_projection.dialect.group_field(group_name)
-            for group_name in ("Index", "Length", "Number")
+            for group_name in _INDEX_LENGTH_NUMBER_ROSTER
         )
         image_numbers = tuple(sorted(image_rows_by_number))
         image_count = len(image_numbers)
@@ -997,12 +995,13 @@ class CellProfilerAnalystProjectionBuilder:
         )
         if not statistics:
             return image_columns
-        image_id_field = row_projection.image_id_field()
+        image_id_field = row_projection.dialect.image_id_field()
         aggregate_fields: list[FieldSpec] = []
         for object_table in object_tables:
             subject = object_table.subject
-            if subject is None or subject.object_name is None:
-                raise ValueError("CPA object aggregate requires an object subject.")
+            if subject is None:
+                raise ValueError('CPA object aggregate requires an object subject.')
+            subject.for_subject_collect_image_aggregates()
             object_id_field = row_projection.object_id_field(subject)
             feature_fields = tuple(
                 field_spec
@@ -1177,7 +1176,7 @@ class CellProfilerAnalystProjectionBuilder:
         if not rows.row_count():
             return
         identities = (
-            row_projection.image_id_field(),
+            row_projection.dialect.image_id_field(),
             row_projection.object_id_field(subject),
         )
         columns = {name: rows.column_values(name) for name in rows.columns}
@@ -1482,16 +1481,7 @@ class CPAPropertiesRenderer:
                 dialect,
             )
         location_subject = (
-            MeasurementSubject(MeasurementScope.OBJECT, settings.location_object)
-            if combined_objects and settings.location_object is not None
-            else (
-                None
-                if object_table is None
-                else _required_table_subject(
-                    object_table,
-                    MeasurementScope.OBJECT,
-                )
-            )
+            (_found if combined_objects and (_found := settings.for_settings_property_fields_for_table()) is not None else None if object_table is None else _required_table_subject(object_table, MeasurementScope.OBJECT))
         )
         object_id_name = (
             dialect.object_id_field().name
@@ -1990,9 +1980,7 @@ class CPASQLiteRenderer:
         column_definitions: list[str] = []
         for field_spec, column_name in rendered_columns:
             sql_type = (
-                self._declared_sqlite_type(field_spec.dtype)
-                if field_spec.dtype is not None
-                else self._sqlite_type(table.rows, field_spec.name)
+                field_spec.for_field_spec_write_table(self, table)
             )
             column_definitions.append(
                 f"{self._quote_identifier(column_name)} {sql_type}"

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Mapping
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.context.processing_context import ProcessingContext
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
+from openhcs.core.progress.types import set_progress_queue
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.runtime.zmq.zmq_progress import (
     ZMQCompileProgressHeartbeat,
@@ -85,7 +86,7 @@ class ZMQCompilationRequest:
     compilation_signature: str
     debug_replay_signature: str
     retain_compile_artifact: bool
-    compiled_artifacts: MutableMapping[str, "ZMQCompileArtifactRecord"]
+    compiled_artifacts: MutableMapping[str, ZMQCompileArtifactRecord]
     progress_emitter: ZMQProgressEmitter
     compiler_progress_queue: Any
     debug_execution_policy: Any
@@ -133,7 +134,6 @@ class ZMQCompilationRequest:
         return compilation
 
     def compile_fresh(self) -> ZMQCompilationResult:
-        from openhcs.core.progress.types import set_progress_queue
 
         if self.resolved_config is None:
             raise ValueError("Fresh compilation requires resolved configuration.")

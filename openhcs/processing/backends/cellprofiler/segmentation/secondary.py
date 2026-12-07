@@ -1,6 +1,8 @@
 from __future__ import annotations
 import dataclasses
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
+from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin2
+
 """Secondary-object backend strategies for CellProfiler-compatible processing."""
 
 import logging
@@ -102,7 +104,7 @@ from openhcs.core.callable.processing_contracts import (
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 class IdentifyTertiaryObjectsModule(
     ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
     PairedPrimarySecondaryObjectInputPolicy,
@@ -411,6 +413,12 @@ class SecondarySegmentationRequest:
     def image_plane(self) -> np.ndarray:
         return np.asarray(self.inputs.image)
 
+    def for_request_propagation_backend_provider(self, owner: SecondarySegmentationStrategy) -> BackendProviderInput:
+        """Handle request presence for SecondarySegmentationStrategy.propagation_backend_provider."""
+        if self.propagation_backend_provider is None:
+            return owner.default_propagation_backend_provider
+        return self.propagation_backend_provider
+
 
 class SecondarySegmentationStrategy(
     MethodKeyedStrategy,
@@ -449,9 +457,7 @@ class SecondarySegmentationStrategy(
         self, request: SecondarySegmentationRequest
     ) -> BackendProviderInput:
         """Return this method's backend provider when the caller requests default."""
-        if request.propagation_backend_provider is None:
-            return self.default_propagation_backend_provider
-        return request.propagation_backend_provider
+        return request.for_request_propagation_backend_provider(self)
 
     def watershed_secondary_labels(
         self, request: SecondarySegmentationRequest, watershed_image: np.ndarray
@@ -542,6 +548,10 @@ class SecondaryDistanceTransformBackendStrategy(
     ) -> np.ndarray:
         """Expand labels to pixels within ``max_distance`` of a seed."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumpySecondaryDistanceTransformBackendStrategy(
     NativeNumpyBackend, SecondaryDistanceTransformBackendStrategy
@@ -571,13 +581,10 @@ class NumpySecondaryDistanceTransformBackendStrategy(
 
 
 class NumbaSecondaryDistanceTransformBackendStrategy(
-    SecondaryDistanceTransformBackendStrategy
+    MemoryTypeBackendProviderMixin2,
+    SecondaryDistanceTransformBackendStrategy,
 ):
     """Numba-accelerated exact 2-D Euclidean distance-transform backend."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NumbaBackendProvider
-    is_default_backend = False
 
     def prepare_backend(self) -> None:
         labels = np.array([[0, 1, 0], [0, 0, 2], [0, 0, 0]], dtype=np.int32)
@@ -664,6 +671,10 @@ class SecondaryPropagationBackendStrategy(
             regularization,
             max_distance=max_distance,
         )
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):
@@ -1553,7 +1564,6 @@ class IdentifySecondaryObjectsModule(
     ):
         """Reconstruct replacement-primary topology from the explicit callable."""
 
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         setting_key = cls.normalize_setting_name(
             cls.discard_associated_primary_objects_setting
@@ -1697,6 +1707,12 @@ class IdentifySecondaryObjectsModule(
         if replacement_primary_objects is not None:
             outputs.append(replacement_primary_objects)
         return tuple(outputs)
+
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        if cls.rows_only_declare_object_name(rows):
+            source_image_name = None
+        return source_image_name
 
 
 @processing_prepare(identify_secondary_objects)

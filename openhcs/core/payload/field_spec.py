@@ -62,7 +62,7 @@ class FieldSpec:
     def from_dataclass_type(
         cls,
         row_type: type[object],
-    ) -> tuple["FieldSpec", ...]:
+    ) -> tuple[FieldSpec, ...]:
         """Return fields declared by one nominal dataclass row type."""
         if not isinstance(row_type, type) or not is_dataclass(row_type):
             type_name = (
@@ -120,10 +120,10 @@ class FieldSpec:
     @classmethod
     def merge_exact(
         cls,
-        field_groups: Iterable[Iterable["FieldSpec"]],
+        field_groups: Iterable[Iterable[FieldSpec]],
         *,
         context: str = "field declarations",
-    ) -> tuple["FieldSpec", ...]:
+    ) -> tuple[FieldSpec, ...]:
         """Merge ordered declarations and reject same-name schema conflicts."""
         merged: list[FieldSpec] = []
         by_name: dict[str, FieldSpec] = {}
@@ -145,3 +145,7 @@ class FieldSpec:
                         f"{previous!r} and {field_spec!r}."
                     )
         return tuple(merged)
+
+    def for_field_spec_write_table(self, owner, table):
+        """Handle field_spec presence for CPASQLiteRenderer._write_table."""
+        return owner._declared_sqlite_type(self.dtype) if self.dtype is not None else owner._sqlite_type(table.rows, self.name)

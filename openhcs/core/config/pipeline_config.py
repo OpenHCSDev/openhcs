@@ -1104,6 +1104,11 @@ class PathPlanningConfig(PartitionFilterConfig):
     checkpoint directory; those are owned by their respective declarations.
     """
 
+    @classmethod
+    def for_config_build_output_path(cls):
+        """Handle config presence for PathPlannerPathAuthority.build_output_path."""
+        return None if cls.global_output_folder is None else str(cls.global_output_folder)
+
 
 @abbreviation("step_pf")
 @global_pipeline_config(always_viewable_fields=["partition_filter"])
@@ -1222,7 +1227,7 @@ class StreamingConfig(StreamingDefaults, ABC, metaclass=StreamingConfigMeta):
     type-specific attribute names.
     """
 
-    __registry__: ClassVar[dict[type[ViewerFamily], type["StreamingConfig"]]]
+    __registry__: ClassVar[dict[type[ViewerFamily], type[StreamingConfig]]]
     __registry_key__ = "viewer_family"
     viewer_family: ClassVar[type[ViewerFamily]]
     show_preview_without_partition_filter: ClassVar[bool] = True

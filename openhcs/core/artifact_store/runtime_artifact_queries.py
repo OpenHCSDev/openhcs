@@ -201,12 +201,7 @@ def runtime_spatial_grid(
 
 def _measurement_table_may_declare_object_name(table: MeasurementTable) -> bool:
     """Return whether table or row schema declares object ownership."""
-    if table.subject.object_name is not None:
-        return True
-    return any(
-        field.name == MeasurementRowAxisField.OBJECT_NAME.value
-        for field in table.rows.fields
-    )
+    return table.subject.for_subject_measurement_table_may_declare_object_name(table)
 
 
 @dataclass(frozen=True)
@@ -270,7 +265,7 @@ class MeasurementLabelSliceAxisSelection:
         row_axis: MeasurementRowAxisField,
         labels: ObjectLabelValue,
         plane_projector: RuntimePlaneAxisProjector,
-    ) -> "MeasurementLabelSliceAxisSelection":
+    ) -> MeasurementLabelSliceAxisSelection:
         """Bind label-domain semantics to the invocation's exact runtime axis."""
         domain_strategy = labels.object_label_domain().scope
         projection = domain_strategy.measurement_projection(labels, plane_projector)

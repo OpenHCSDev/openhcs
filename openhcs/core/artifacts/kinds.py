@@ -7,8 +7,17 @@ a kind with one nominal payload type declares it once.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
+import numpy as np
+
+from openhcs.constants.constants import Backend
+from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
+from openhcs.core.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementTable,
+)
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from abc import ABC, abstractmethod
@@ -36,9 +45,16 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import owned_runtime_value, as_runtime_value
 from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
-from openhcs.core.measurements.measurement_row_materialization import MeasurementRowOwnership, join_measurement_tables, join_measurement_tables_artifact, measurement_rows_with_source_provenance
+from openhcs.core.measurements.measurement_row_materialization import (
+    MeasurementRowOwnership,
+    join_measurement_tables,
+    join_measurement_tables_artifact,
+    measurement_rows_with_source_provenance,
+    shared_measurement_row_axis_domain,
+)
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_type
+from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 
 
@@ -523,6 +539,102 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
             f"{records[0].key.scope.value_text!r}: {record_locations!r}."
         )
 
+    @classmethod
+    def handle_artifact_contract_inputs(cls, selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+        """Dispatch behavior for artifact_contract_inputs."""
+        pass
+
+    @classmethod
+    def handle_artifact_contract_outputs(cls, sidecar, declared) -> None:
+        """Dispatch behavior for artifact_contract_outputs."""
+        pass
+
+    @classmethod
+    def handle_artifact_contract_outputs_2(cls, output, relations):
+        """Dispatch behavior for artifact_contract_outputs."""
+        return output
+
+    @classmethod
+    def handle_bind_parameters(cls) -> bool:
+        """Dispatch behavior for bind_parameters."""
+        return True
+
+    @classmethod
+    def handle_declared_measurement_input_records(cls, records, match_group: bool, owner, storage_plan) -> None:
+        """Dispatch behavior for declared_measurement_input_records."""
+        pass
+
+    @classmethod
+    def handle_finalize_artifact_contract_outputs(cls) -> bool:
+        """Dispatch behavior for finalize_artifact_contract_outputs."""
+        return False
+
+    @classmethod
+    def handle_is_image_payload(cls) -> bool:
+        """Dispatch behavior for is_image_payload."""
+        return False
+
+    @classmethod
+    def handle_prior_measurement_lineage_refs(cls, spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan) -> None:
+        """Dispatch behavior for prior_measurement_lineage_refs."""
+        normalized_name = normalize_runtime_identifier(spec.name)
+        ref = spec.for_plan_type(ArtifactInputPlan).ref()
+        if spec.name in feature_object_names:
+            object_refs.add(ref)
+        if normalized_name in source_aliases or normalized_name.replace('_', '') in source_aliases:
+            source_refs.add(ref)
+
+    @classmethod
+    def handle_record_measurement_tables(cls, artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT):
+        """Dispatch behavior for _record_measurement_tables."""
+        yield from ()
+
+    @classmethod
+    def handle_relationship_distance_measurements_apply(cls, declarations):
+        """Dispatch behavior for relationship_distance_measurements_apply."""
+        return False
+
+    @classmethod
+    def handle_runtime_topology_inputs(cls, value, owner) -> tuple[np.ndarray | None, ObjectLabelValue | None]:
+        """Dispatch behavior for runtime_topology_inputs."""
+        if isinstance(value, ObjectLabelValue):
+            raise TypeError(f'Crop shape {owner.value!r} requires an image topology input, not ObjectLabelValue.')
+        return (value, None)
+
+    @classmethod
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
+        """Dispatch behavior for runtime_value."""
+        value = CellProfilerOutputRecorder.for_artifact_type(cls).runtime_input_value(spec, owner.artifact_value(edge))
+        if cls is not ImageArtifactType:
+            return value
+        if not spec.stack_broadcast_sources():
+            return value
+        broadcast_source_ref, = spec.stack_broadcast_sources()
+        broadcast_source = owner.stack_broadcast_source_value(broadcast_source_ref)
+        slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
+        if slice_count is None:
+            return value
+        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(owner.adapter, RuntimeSlicePlaneAxis, ())
+        if runtime_projection is not None and runtime_projection.selects_one_plane and (runtime_projection.axis_size == slice_count):
+            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, runtime_projection))
+        source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
+        if source_slice_count == slice_count:
+            return value
+        if source_slice_count is None and slice_count == 1:
+            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_singleton_slice(value, source_description=f'{owner.module_name} stack-broadcast input {spec.ref()!r}'))
+        identity_policy = owner.adapter.request.source_binding_plan.image_set_identity_policy()
+        image_axis = broadcast_source.metadata.source_provenance.image_set_axis(identity_policy)
+        value_axis = value.metadata.source_provenance.image_set_axis(identity_policy)
+        selected_indices = SourcePlaneIdentitySequenceAlignment(image_axis, value_axis).target_indexes_for_image_planes()
+        if selected_indices is None or len(selected_indices) != 1:
+            raise ValueError(f'{owner.module_name} stack-broadcast input {spec.ref()!r} cannot align to its declared source {broadcast_source_ref!r}.')
+        return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, RuntimePlaneAxisValueProjection.from_selected_plane(axis=RuntimeSlicePlaneAxis, plane_index=selected_indices[0], axis_size=slice_count)))
+
+    @classmethod
+    def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
+        """Dispatch behavior for validate_artifact_input_parameter_bindings."""
+        return True
+
 
 ArtifactTypeValue = type[ArtifactType] | str
 
@@ -983,6 +1095,29 @@ class ImageArtifactType(ImagePayloadArtifactKind):
             left_data, right_data, equal_nan=True
         )
 
+    @classmethod
+    def handle_artifact_contract_inputs(cls, selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+        if spec.name in selected_image_name_set:
+            if spec.plan_type not in (ArtifactInputPlan, ArtifactOutputPlan):
+                raise TypeError(f'ExportToDatabase selected image artifacts must use an input or output plan, got {spec.plan_type.__name__}.')
+            inputs.append(replace(spec.for_plan_type(ArtifactInputPlan), required=spec.plan_type is ArtifactOutputPlan and spec.name in thumbnail_image_name_set))
+
+    @classmethod
+    def handle_artifact_contract_outputs(cls, sidecar, declared) -> None:
+        declared.append(sidecar)
+
+    @classmethod
+    def handle_bind_parameters(cls) -> bool:
+        return False
+
+    @classmethod
+    def handle_is_image_payload(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
+        return False
+
 
 class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
     """Object-label array artifact type."""
@@ -1121,6 +1256,27 @@ class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
             value, output_plan, axis_id=axis_id
         )
 
+    @classmethod
+    def handle_artifact_contract_outputs_2(cls, output, relations):
+        return replace(output, relations=(*output.relations, *relations))
+
+    @classmethod
+    def handle_finalize_artifact_contract_outputs(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_runtime_topology_inputs(cls, value, owner) -> tuple[np.ndarray | None, ObjectLabelValue | None]:
+        if not isinstance(value, ObjectLabelValue):
+            raise TypeError(f'Crop shape {owner.value!r} requires ObjectLabelValue, got {type(value).__name__}.')
+        return (None, value)
+
+    @classmethod
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
+        payload = CellProfilerOutputRecorder.for_artifact_type(ObjectLabelsArtifactType).object_labels(spec, owner.artifact_value(edge))
+        if parameter_name is not None:
+            return owner.project_label_argument(payload)
+        return payload
+
 
 class MeasurementBearingArtifactType(ArtifactType):
     """Artifact whose current payload exposes native measurement tables."""
@@ -1131,6 +1287,12 @@ class MeasurementBearingArtifactType(ArtifactType):
         cls, value: RuntimeValue, dialect: MeasurementDialect
     ) -> tuple[MeasurementTable, ...]:
         """Derive table views without publishing a second artifact record."""
+
+    @classmethod
+    def handle_record_measurement_tables(cls, artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT):
+        record_tables = tuple(((record, table) for axis_records in artifact_batch.records(spec.ref()).values() for record in axis_records for table in cls.measurement_tables(record, CELLPROFILER_MEASUREMENT_DIALECT)))
+        shared_measurement_row_axis_domain(spec.name, tuple((table for _record, table in record_tables)), MeasurementRowAxisField.SLICE_INDEX)
+        yield (spec, record_tables)
 
 
 class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactType):
@@ -1149,7 +1311,7 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
         cls, value: RuntimeValue, dialect: MeasurementDialect
     ) -> tuple[MeasurementTable, ...]:
         del dialect
-        return (cast("MeasurementTable", value.data),)
+        return (cast(MeasurementTable, value.data),)
 
     @staticmethod
     def _validate_table(
@@ -1324,7 +1486,6 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
         output_plan: ArtifactOutputPlan,
         group_key: str | None,
     ) -> tuple[StoredRuntimeValue, ...]:
-        from openhcs.constants.constants import Backend
 
         RuntimeValue = ArtifactType._runtime_value_type
         from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactLocation, StoredRuntimeValue
@@ -1350,6 +1511,14 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
                 ),
             ),
         )
+
+    @classmethod
+    def handle_declared_measurement_input_records(cls, records, match_group: bool, owner, storage_plan) -> None:
+        records.extend(owner.artifact_input_records(storage_plan.name, MeasurementsArtifactType) if match_group else owner._artifact_input(storage_plan.name, MeasurementsArtifactType).all_records(owner.request.context.runtime_value_store))
+
+    @classmethod
+    def handle_prior_measurement_lineage_refs(cls, spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan) -> None:
+        pass
 
 
 class ObjectLineageArtifactType(NominalPayloadKind, ArtifactType):
@@ -1389,6 +1558,10 @@ class RelationshipsArtifactType(ObjectLineageArtifactType):
     @classmethod
     def materialization_payload(cls, value: RuntimeValue) -> object:
         return value.data.as_table()
+
+    @classmethod
+    def handle_relationship_distance_measurements_apply(cls, declarations):
+        return declarations[0].projects_parent_child_measurements()
 
 
 class TableArtifactType(ArtifactType):

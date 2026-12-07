@@ -12,7 +12,10 @@ from qtpy.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 
-from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
+from openhcs.runtime.napari.napari_viewer_server import (
+    NapariNavigationControlAction,
+    NapariViewerServer,
+)
 class OpenHCSOrthogonalWidget(QWidget):
     """Project mounted semantic routes into the shared typed native command."""
 
@@ -46,19 +49,16 @@ class OpenHCSOrthogonalWidget(QWidget):
     @property
     def server(self) -> NapariViewerServer:
         server = self._server()
-        if server is None or server.viewer is None:
-            raise RuntimeError("The managed OpenHCS viewer is no longer available.")
-        return server
+        if server is None:
+            raise RuntimeError('The managed OpenHCS viewer is no longer available.')
+        return server.for_server_server()
 
     def refresh(self) -> None:
         selected = self.routes.currentData()
         self.routes.blockSignals(True)
         self.routes.clear()
         for route, state in self.server.layer_route_state.mounted_dimension_states():
-            if state.presentation is not None:
-                self.routes.addItem(
-                    self.server.layer_route_state.layer_titles[route], route
-                )
+            state.for_state_refresh(route, self)
         previous = self.routes.findData(selected)
         if previous >= 0:
             self.routes.setCurrentIndex(previous)
@@ -86,9 +86,6 @@ class OpenHCSOrthogonalWidget(QWidget):
         )
 
     def apply_plane(self) -> None:
-        from openhcs.runtime.napari.napari_viewer_server import (
-            NapariNavigationControlAction,
-        )
 
         route, pair = self.routes.currentData(), self.planes.currentData()
         if route is None or pair is None:

@@ -73,7 +73,7 @@ class PostExecuteHook(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def run(
         self,
-        executed_contexts: Mapping[str, "ExecutingContext"],
+        executed_contexts: Mapping[str, ExecutingContext],
         observation: object | None,
     ) -> None:
         """Do this hook's work after every partition succeeded."""

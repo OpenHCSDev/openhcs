@@ -259,7 +259,7 @@ class MeasureObjectSizeShapeModule(
 
     def table_source_image_name(
         self,
-        measurement_images: tuple["CellProfilerMeasurementImage", ...],
+        measurement_images: tuple[CellProfilerMeasurementImage, ...],
         source_image_name: str | None,
     ) -> str | None:
         """AreaShape rows are object-owned, not image-source-owned."""
@@ -1363,51 +1363,41 @@ class ShapeMeasurementBackendStrategy(
     def color_labels(self, labels: np.ndarray) -> np.ndarray:
         """Return non-touching label color classes."""
 
+    @classmethod
+    def for_shape_measurement_backend_strategy_prepare_3d_shape_measurements(cls) -> None:
+        """Handle ShapeMeasurementBackendStrategy presence for NumbaNumpyShapeMeasurementBackendStrategy.prepare_3d_shape_measurements."""
+        if cls._unit_surface_triangles is None:
+            import skimage.measure
+            from skimage.measure._regionprops_utils import EULER_COEFS3D_26
+            triangles = []
+            euler_coefficients = np.empty(256, dtype=np.int64)
+            for case in range(256):
+                cube = np.asarray([case >> corner & 1 for corner in range(8)], dtype=np.float32).reshape((2, 2, 2))
+                if case in (0, 255):
+                    triangles.append(np.empty((0, 3, 3), dtype=np.float32))
+                else:
+                    vertices, faces, _normals, _values = skimage.measure.marching_cubes(cube, method='lewiner', level=0)
+                    triangles.append(vertices[faces])
+                euler_case = sum((int(value) << corner for corner, value in enumerate(cube[::-1, ::-1, ::-1].transpose((0, 2, 1)).ravel())))
+                euler_coefficients[case] = EULER_COEFS3D_26[euler_case]
+            geometry = np.zeros((len(triangles), max(map(len, triangles)), 3, 3), dtype=np.float32)
+            for case, values in enumerate(triangles):
+                geometry[case, :len(values)] = values
+            geometry.setflags(write=False)
+            euler_coefficients.setflags(write=False)
+            cls._cube_euler_coefficients = euler_coefficients
+            cls._unit_surface_triangles = geometry
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeMeasurementBackendStrategy):
     """Default NumPy shape backend built from Numba leaves."""
     def prepare_3d_shape_measurements(self) -> None:
         """Derive binary Lewiner geometry and warm both supported input layouts."""
-        if ShapeMeasurementBackendStrategy._unit_surface_triangles is None:
-            import skimage.measure
-            from skimage.measure._regionprops_utils import EULER_COEFS3D_26
-
-            triangles = []
-            euler_coefficients = np.empty(256, dtype=np.int64)
-            for case in range(256):
-                cube = np.asarray(
-                    [(case >> corner) & 1 for corner in range(8)],
-                    dtype=np.float32,
-                ).reshape((2, 2, 2))
-                if case in (0, 255):
-                    triangles.append(np.empty((0, 3, 3), dtype=np.float32))
-                else:
-                    vertices, faces, _normals, _values = skimage.measure.marching_cubes(
-                        cube,
-                        method="lewiner",
-                        level=0,
-                    )
-                    triangles.append(vertices[faces])
-                # Match the existing Euler convolution's reversed Z/Y/X
-                # neighborhood and its X/Y bit ordering; retain its coefficients.
-                euler_case = sum(
-                    int(value) << corner
-                    for corner, value in enumerate(
-                        cube[::-1, ::-1, ::-1].transpose((0, 2, 1)).ravel()
-                    )
-                )
-                euler_coefficients[case] = EULER_COEFS3D_26[euler_case]
-            geometry = np.zeros(
-                (len(triangles), max(map(len, triangles)), 3, 3), dtype=np.float32
-            )
-            for case, values in enumerate(triangles):
-                geometry[case, : len(values)] = values
-            geometry.setflags(write=False)
-            euler_coefficients.setflags(write=False)
-            ShapeMeasurementBackendStrategy._cube_euler_coefficients = (
-                euler_coefficients
-            )
-            ShapeMeasurementBackendStrategy._unit_surface_triangles = geometry
+        ShapeMeasurementBackendStrategy.for_shape_measurement_backend_strategy_prepare_3d_shape_measurements()
 
         labels = np.zeros((3, 3, 3), dtype=np.int32)
         labels[1, 1, 1] = 1

@@ -8,6 +8,7 @@ from openhcs.core.object_labels.label_declarations import (
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomainDeclaration,
     PayloadLabelScope,
+    PreserveSourceObjectLabelDomainDeclaration,
 )
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -84,6 +85,10 @@ class FinalLabels(ObjectLabelVariant):
     """The object set's labels after every edit its producer made."""
 
     name = "final"
+
+    @classmethod
+    def handle_variant_labels(cls, owner):
+        return owner.labels
 
 
 ObjectLabelVariants = Mapping[type[ObjectLabelVariant], "ObjectLabelData"]
@@ -162,9 +167,7 @@ class ObjectLabelVariantData:
         variant: type[ObjectLabelVariant],
     ) -> ObjectLabelData | None:
         """Return one variant's labels, or None when this object set lacks it."""
-        if variant is FinalLabels:
-            return self.labels
-        return self.variants.get(variant)
+        return variant.handle_variant_labels(self)
 
     def labels_for_variant(
         self,
@@ -185,7 +188,7 @@ class ObjectLabelVariantData:
     def variant_is_present(
         cls,
         variant: type[ObjectLabelVariant],
-        payloads: Sequence["ObjectLabelVariantData"],
+        payloads: Sequence[ObjectLabelVariantData],
     ) -> bool:
         """Return whether a variant has material data in any payload."""
         return any(variant in payload.present_variants for payload in payloads)
@@ -313,6 +316,13 @@ class ObjectLabelVariantData:
             plane_index,
             plane_count=plane_count,
         )
+
+
+@dataclass(frozen=True)
+class _PlaneStackObjectLabelVariantDataSetstateRecord:
+    variants: object
+    memory_type: object
+    shape: object
 
 
 class PlaneStackObjectLabelVariantData(ObjectLabelVariantData):
@@ -445,17 +455,22 @@ class PlaneStackObjectLabelVariantData(ObjectLabelVariantData):
             }
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        _decoded_state = _PlaneStackObjectLabelVariantDataSetstateRecord(
+            variants=state['variants'],
+            memory_type=state['memory_type'],
+            shape=state['shape'],
+        )
         object.__setattr__(self, "_dense_variants", {
-            variant: data for variant, data in state["variants"].items()
+            variant: data for variant, data in _decoded_state.variants.items()
             if isinstance(data, np.ndarray)
         })
         object.__setattr__(self, "_planes", {
             variant: tuple(data[index] for index in range(len(data)))
             if isinstance(data, np.ndarray) else data
-            for variant, data in state["variants"].items()
+            for variant, data in _decoded_state.variants.items()
         })
-        object.__setattr__(self, "_memory_type", state["memory_type"])
-        object.__setattr__(self, "_shape", state["shape"])
+        object.__setattr__(self, "_memory_type", _decoded_state.memory_type)
+        object.__setattr__(self, "_shape", _decoded_state.shape)
         object.__setattr__(self, "_lock", Lock())
 
 
@@ -652,7 +667,7 @@ class ObjectLabelValue(
         facts.extend(array_facts)
         return facts, projection
 
-    def measurement_planes(self) -> tuple["ObjectLabelValue", ...]:
+    def measurement_planes(self) -> tuple[ObjectLabelValue, ...]:
         """Return values projected through the declared label-plane domain."""
         return self.object_label_domain().scope.declared_measurement_planes(self)
 
@@ -667,8 +682,8 @@ class ObjectLabelValue(
     def runtime_slice_projection(self) -> RuntimePlaneAxisValueProjection | None:
         """Return the declared plane projection when its planes are runtime slices."""
         projection = self.declared_plane_projection()
-        if projection is not None and projection.axis.one_plane_per_runtime_slice:
-            return projection
+        if projection is not None:
+            return projection.axis.for_one_plane_per_runtime_slice_runtime_slice_projection(projection)
         return None
 
     def runtime_slice_plane_count(self) -> int | None:
@@ -686,9 +701,7 @@ class ObjectLabelValue(
     # -- RuntimeSliceProjectableValue -------------------------------------
 
     def runtime_slice_count(self) -> int | None:
-        if self.plane_axis.one_plane_per_runtime_slice:
-            return self._declared_runtime_slice_count()
-        return None
+        return self.plane_axis.for_one_plane_per_runtime_slice_runtime_slice_count(self)
 
     def _declared_runtime_slice_count(self) -> int:
         plane_count = self.declared_plane_count()
@@ -972,17 +985,7 @@ class ObjectLabelValue(
     def with_measurement_labels(self, labels: ObjectLabelData) -> Self:
         """Return measurement-time labels in this value's declared domain."""
         variants = ObjectLabelVariantData.compatible_replacement(self, labels)
-        if self.domain.scope.ids_per_plane:
-            plane_count = self.declared_plane_count()
-            if plane_count is None:
-                raise ValueError(
-                    "Plane-scoped object-label replacement has no declared plane count."
-                )
-            object_label_validate_plane_count(
-                variants.labels,
-                plane_count=plane_count,
-                context="Object-label measurement replacement",
-            )
+        self.domain.scope.for_ids_per_plane_with_measurement_labels(self, variants, object_label_validate_plane_count)
         if (
             variants.same_arrays_as(self.variant_data)
         ):
@@ -1053,9 +1056,7 @@ class ObjectLabelValue(
             plane_indices=label_plane_indices,
         )
         projected_plane_count = (
-            len(projected_domain.declared_object_id_domains)
-            if projected_domain.scope.ids_per_plane
-            else 1
+            projected_domain.scope.for_ids_per_plane_with_runtime_slice_projection(projected_domain)
         )
         projected_axis = self.plane_axis.projected_axis(projected_plane_count)
         slice_metadata = self.metadata.for_grouped_source_plane_projection(
@@ -1132,18 +1133,8 @@ class ObjectLabelValue(
                 raise ValueError(
                     f"{value_label} payload-scoped labels cannot declare a plane axis."
                 )
-        elif self.domain.scope.ids_per_plane:
-            if self.plane_axis.unstacked:
-                raise ValueError(
-                    f"{value_label} plane-scoped labels require a declared plane axis."
-                )
-            declared_domains = self.domain.declared_object_id_domains
-            self.variant_data.validate_plane_count(len(declared_domains), value_label)
         else:
-            raise TypeError(
-                f"{value_label} has unsupported object-label domain scope "
-                f"{self.domain.scope!r}."
-            )
+            self.domain.scope.for_ids_per_plane_normalize_object_label_metadata(self, value_label)
         self.normalize_source_spatial_domain_fields()
         self.normalize_source_provenance_fields()
         ObjectLabelStorageStrategy.for_value(self).validate_representation(
@@ -1258,6 +1249,15 @@ class ObjectLabelValue(
             parent_image_source_voxel_spacing=parent_spacing,
         )
 
+    def for_value_object_label_artifact_profile_fields(self, source_component_metadata):
+        """Handle value presence for object_label_artifact_profile_fields."""
+        if self.source_component_metadata is not None:
+            return dict(self.source_component_metadata)
+        return source_component_metadata
+
+    def handle_cellprofiler_profile_payload_fields(self):
+        return ObjectLabelStorageStrategy.for_value(self).label_shape(self)
+
 
 def object_label_source_context_provenance(
     label: ObjectLabelValue,
@@ -1266,41 +1266,7 @@ def object_label_source_context_provenance(
     """Merge image provenance into labels without reviving stale stack axes."""
     label_provenance = label.source_provenance
     image_provenance = image.metadata.source_provenance
-    if label.domain.scope.ids_per_plane:
-        plane_count = label.declared_plane_count()
-        if plane_count is None:
-            raise ValueError(
-                "Plane-scoped object-label source context requires a declared "
-                "label-plane count."
-            )
-        if image_provenance.source_plane_count == 0:
-            if plane_count == 1:
-                image_provenance = runtime_image_values.ImagePayloadMetadata.compose(
-                    (image,),
-                    mode=(
-                        RuntimeSlicePlaneAxis
-                    ),
-                ).source_provenance
-            else:
-                image_provenance = SourcePlaneIndexedProvenanceExpansion(
-                    image_provenance,
-                    expected_plane_count=plane_count,
-                ).expanded()
-        return image_provenance.with_missing_from(
-            label_provenance
-        ).with_common_scalar_identity_from_planes()
-    merged = label_provenance.with_missing_from(image_provenance)
-    if not (label_provenance.addressable and label_provenance.source_plane_count == 0):
-        return merged
-    names = merged.source_image_names
-    if len(names) > 1:
-        unique_names = tuple(dict.fromkeys(names))
-        names = unique_names if len(unique_names) == 1 else ()
-    return SourceImageProvenance(
-        source_path=merged.source_path,
-        source_component_metadata=merged.source_component_metadata,
-        source_image_names=names,
-    )
+    return label.domain.scope.for_ids_per_plane_object_label_source_context_provenance(label, image, label_provenance, image_provenance)
 
 
 @dataclass(slots=True)
@@ -1448,12 +1414,7 @@ class ObjectLabelSet(ObjectLabelValue, NamedArtifactPayload):
         axis_size: int,
     ) -> int | None:
         """Resolve source aliases only when this label set declares that axis."""
-        if self.plane_axis.one_plane_per_source_binding:
-            return self.source_provenance.source_alias_plane_index(
-                source_aliases,
-                axis_size,
-            )
-        return None
+        return self.plane_axis.source_alias_plane_index(source_aliases, axis_size, self)
 
     def source_aliases_select_one_plane(self) -> bool:
         """Return whether source-binding labels resolve their own aliases to one plane."""
@@ -2260,9 +2221,6 @@ def object_label_value_with_dense_labels(
 ) -> ObjectLabelValue:
     """Build transformed object labels preserving the source value category."""
     if domain_declaration is None:
-        from openhcs.core.object_labels.runtime_object_label_domains import (
-            PreserveSourceObjectLabelDomainDeclaration,
-        )
         domain_declaration = PreserveSourceObjectLabelDomainDeclaration()
     declared_domain = domain_declaration.declared_domain(source, labels)
     if isinstance(source, ObjectLabelValue):

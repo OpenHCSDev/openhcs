@@ -39,10 +39,6 @@ class DebugProgressRecord:
         return replace(self, snapshot=snapshot)
 
     @property
-    def session_id(self) -> str:
-        return self.context.debug_session_id
-
-    @property
     def cursor(self) -> DebugCursor:
         return self.context.cursor
 
@@ -72,10 +68,6 @@ class DebugProgressRecord:
             return None
         return boundary.callable_name
 
-    @property
-    def event_type(self) -> type[DebugBoundary]:
-        return self.context.event_type
-
 
 @dataclass(frozen=True)
 class DebugRuntimeFrame:
@@ -89,7 +81,7 @@ class DebugRuntimeFrame:
 
     @property
     def event_type(self) -> type[DebugBoundary]:
-        return self.record.event_type
+        return self.record.context.event_type
 
     @property
     def snapshot_id(self) -> str | None:
@@ -143,9 +135,9 @@ class DebugRuntimeProjection:
         if self.terminal_summary is not None:
             return self.terminal_summary.debug_session_id
         if self.current_frame is not None:
-            return self.current_frame.record.session_id
+            return self.current_frame.record.context.debug_session_id
         if self.last_frame is not None:
-            return self.last_frame.record.session_id
+            return self.last_frame.record.context.debug_session_id
         return None
 
     @property
@@ -155,15 +147,21 @@ class DebugRuntimeProjection:
         return self.current_frame.progress_identity
 
 
-@dataclass(frozen=True)
-class DebugProjectionSource:
-    """Core inputs required to build a debug runtime projection."""
+@dataclass(frozen=True, kw_only=True)
+class EventsByExecutionSessionMixin:
+    """Shared events_by_execution, session, terminal_summary declarations."""
 
     events_by_execution: Mapping[str, Sequence[ProgressEvent]]
-    runtime_projection: ExecutionRuntimeProjection
     session: DebugSession | None = None
     terminal_summary: DebugTerminalSummary | None = None
     snapshots: Sequence[DebugSnapshot] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugProjectionSource(EventsByExecutionSessionMixin):
+    """Core inputs required to build a debug runtime projection."""
+
+    runtime_projection: ExecutionRuntimeProjection
 
     def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
         if snapshot_id is None:
@@ -171,6 +169,27 @@ class DebugProjectionSource:
         for snapshot in self.snapshots:
             if snapshot.snapshot_id == snapshot_id:
                 return snapshot
+        return None
+
+    def for_source_current_frame(self, records: Sequence[DebugProgressRecord]) -> DebugRuntimeFrame | None:
+        """Handle source presence for DebugRuntimeProjectionBuilder._current_frame."""
+        if self.terminal_summary is not None:
+            return None
+        if not records:
+            return None
+        if self.session is None or self.session.cursor is None:
+            return DebugRuntimeFrame(records[-1])
+        for record in reversed(records):
+            if record.cursor == self.session.cursor:
+                return DebugRuntimeFrame(record)
+        return DebugRuntimeFrame(records[-1])
+
+    def for_source_session_id_for_source(self) -> str | None:
+        """Handle source presence for DebugRuntimeProjectionBuilder._session_id_for_source."""
+        if self.session is not None:
+            return self.session.debug_session_id
+        if self.terminal_summary is not None:
+            return self.terminal_summary.debug_session_id
         return None
 
 
@@ -204,7 +223,7 @@ class DebugRuntimeProjectionBuilder:
                 record = DebugProgressRecord.from_progress_event(event)
                 if record is None:
                     continue
-                if session_id is not None and record.session_id != session_id:
+                if session_id is not None and record.context.debug_session_id != session_id:
                     continue
                 records.append(
                     record.with_snapshot(source.snapshot_for_id(record.snapshot_id))
@@ -225,38 +244,21 @@ class DebugRuntimeProjectionBuilder:
         source: DebugProjectionSource,
         records: Sequence[DebugProgressRecord],
     ) -> DebugRuntimeFrame | None:
-        if source.terminal_summary is not None:
-            return None
-        if not records:
-            return None
-        if source.session is None or source.session.cursor is None:
-            return DebugRuntimeFrame(records[-1])
-        for record in reversed(records):
-            if record.cursor == source.session.cursor:
-                return DebugRuntimeFrame(record)
-        return DebugRuntimeFrame(records[-1])
+        return source.for_source_current_frame(records)
 
     def _session_id_for_source(
         self,
         source: DebugProjectionSource,
     ) -> str | None:
-        if source.session is not None:
-            return source.session.debug_session_id
-        if source.terminal_summary is not None:
-            return source.terminal_summary.debug_session_id
-        return None
+        return source.for_source_session_id_for_source()
 
 
-@dataclass(frozen=True)
-class RuntimeProjectionSource:
+@dataclass(frozen=True, kw_only=True)
+class RuntimeProjectionSource(EventsByExecutionSessionMixin):
     """Shared input for all core runtime projections over one event snapshot."""
 
-    events_by_execution: Mapping[str, Sequence[ProgressEvent]]
     running_executions: Sequence[RunningExecutionInfo] = ()
     queued_executions: Sequence[QueuedExecutionInfo] = ()
-    session: DebugSession | None = None
-    terminal_summary: DebugTerminalSummary | None = None
-    snapshots: Sequence[DebugSnapshot] = ()
 
 
 @dataclass(frozen=True)

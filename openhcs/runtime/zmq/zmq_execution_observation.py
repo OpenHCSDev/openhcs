@@ -47,16 +47,30 @@ def _axis_membership_failures(
     return tuple(failures)
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQRuntimeExecutionOutcomeExport:
-    """Ordinary execution outcome without parent-side runtime-value retention."""
+@dataclass(frozen=True, kw_only=True)
+class SchemaVersionOutputRootsMixin:
+    """Shared schema_version, output_roots, server_environment declarations."""
+
+    __slots__ = ()
 
     schema_version: int
-    outcomes_by_axis: Mapping[str, ExecutionResult]
     output_roots: tuple[Path, ...]
-    compiled_axis_ids: tuple[str, ...]
     server_environment: RuntimeEnvironmentSnapshot | None = None
     execution_id: str | None = None
+
+    def write(self, path: Path) -> None:
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(target, "xb", compresslevel=1) as handle:
+            pickle.dump(self, handle, protocol=pickle.HIGHEST_PROTOCOL)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQRuntimeExecutionOutcomeExport(SchemaVersionOutputRootsMixin):
+    """Ordinary execution outcome without parent-side runtime-value retention."""
+
+    outcomes_by_axis: Mapping[str, ExecutionResult]
+    compiled_axis_ids: tuple[str, ...]
     exports: RuntimeExportObservation | None = None
 
     @classmethod
@@ -99,12 +113,6 @@ class ZMQRuntimeExecutionOutcomeExport:
             )
         return payload
 
-    def write(self, path: Path) -> None:
-        target = Path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with gzip.open(target, "xb", compresslevel=1) as handle:
-            pickle.dump(self, handle, protocol=pickle.HIGHEST_PROTOCOL)
-
     @property
     def axis_count(self) -> int:
         return len(self.outcomes_by_axis)
@@ -133,21 +141,17 @@ class ZMQRuntimeExecutionOutcomeExport:
             raise RuntimeError("\n".join(failures))
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQRuntimeExecutionObservationExport:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQRuntimeExecutionObservationExport(SchemaVersionOutputRootsMixin):
     """Pickle-safe runtime observation emitted by a ZMQ server execution."""
 
-    schema_version: int
     expectation: RuntimeArtifactExecutionExpectation
     records_by_axis: Mapping[str, tuple[StoredRuntimeValue, ...]]
     exports: RuntimeExportObservation
-    output_roots: tuple[Path, ...]
     execution_success_by_axis: Mapping[str, bool]
     source_image_set_identity_policy: SourceImageSetIdentityPolicy = field(
         default_factory=SourceImageSetIdentityPolicy
     )
-    server_environment: RuntimeEnvironmentSnapshot | None = None
-    execution_id: str | None = None
 
     @classmethod
     def from_execution(
@@ -197,12 +201,6 @@ class ZMQRuntimeExecutionObservationExport:
                 f"{payload.schema_version!r}."
             )
         return payload
-
-    def write(self, path: Path) -> None:
-        target = Path(path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with gzip.open(target, "xb", compresslevel=1) as handle:
-            pickle.dump(self, handle, protocol=pickle.HIGHEST_PROTOCOL)
 
     def observation(self) -> RuntimeArtifactExecutionObservation:
         return RuntimeArtifactExecutionObservation(

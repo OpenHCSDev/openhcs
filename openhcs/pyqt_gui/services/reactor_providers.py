@@ -36,7 +36,22 @@ import openhcs.serialization.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
+from openhcs.constants.constants import OrchestratorCreated
+from openhcs.core.config.pipeline_config import (
+    PartitionFilterConfig,
+    get_all_streaming_ports,
+)
+from openhcs.core.util.log_utils import (
+    classify_log_file,
+    discover_logs,
+    get_current_log_file_path,
+)
+from openhcs.core.util.xdg_paths import get_data_file_path
 from openhcs.pyqt_gui.config import UIConfig
+from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
+from openhcs.pyqt_gui.services.code_document_normalization import CodeDocumentNormalizationStrategy
+from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
+from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
@@ -82,9 +97,6 @@ class OpenHCSCodegenProvider(CodegenProviderABC):
         declaration_type: type[DeclarationT],
         clean_mode: bool,
     ) -> str:
-        from openhcs.pyqt_gui.services.code_document_normalization import (
-            CodeDocumentNormalizationStrategy,
-        )
 
         return CodeDocumentNormalizationStrategy.for_declaration_type(
             declaration_type
@@ -102,7 +114,6 @@ class OpenHCSLogDiscoveryProvider(LogDiscoveryProviderABC):
         self._config_provider = config_provider
 
     def get_current_log_path(self) -> Path:
-        from openhcs.core.util.log_utils import get_current_log_file_path
 
         return Path(get_current_log_file_path())
 
@@ -112,7 +123,6 @@ class OpenHCSLogDiscoveryProvider(LogDiscoveryProviderABC):
         include_main_log: bool = True,
         log_directory: Path | None = None,
     ) -> list[LogFileInfo]:
-        from openhcs.core.util.log_utils import discover_logs
 
         if log_directory is None:
             log_directory = self._config_provider().logging.resolved_log_directory()
@@ -139,8 +149,6 @@ class OpenHCSServerScanProvider(ServerScanProviderABC):
         from formbridge.services.zmq_server_scan_service import ZMQServerScanService
         from zmqruntime.execution.logs import ExecutionWorkerLogObservation
 
-        from openhcs.core.config.pipeline_config import get_all_streaming_ports
-        from openhcs.core.util.log_utils import classify_log_file
 
         config = self._config_provider()
         discovered = []
@@ -210,7 +218,6 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
     def _get_plate_manager(self):
         from formbridge.services.service_registry import ServiceRegistry
 
-        from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
         return ServiceRegistry.get(PlateManagerWidget)
 
@@ -221,15 +228,11 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
 
         from objectstate import ObjectStateRegistry
 
-        from openhcs.constants.constants import OrchestratorCreated
-        from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
         orchestrator = ObjectStateRegistry.get_object(plate_manager.session.current_scope_id)
         if not isinstance(orchestrator, PipelineOrchestrator):
             return None
-        if orchestrator.state is OrchestratorCreated:
-            return None
-        return orchestrator
+        return orchestrator.state.handle_get_current_orchestrator_2(orchestrator)
 
     def has_components_available(self, group_by: Any) -> bool:
         """Check if components are available without fetching them all."""
@@ -289,9 +292,6 @@ class OpenHCSFunctionSelectionProvider(FunctionSelectionProviderABC):
     def select_function(
         self, parent: Any | None = None, **context: Any
     ) -> Callable | None:
-        from openhcs.pyqt_gui.dialogs.function_selector_dialog import (
-            FunctionSelectorDialog,
-        )
 
         return FunctionSelectorDialog.select_function(
             self.function_catalog,
@@ -306,7 +306,6 @@ def register_reactor_providers(
 ) -> None:
     """Register all OpenHCS providers with pyqt-reactive."""
     # FormGenConfig with OpenHCS paths
-    from openhcs.core.util.xdg_paths import get_data_file_path
 
     config = OpenHCSFormGenConfig(
         path_cache_file=str(get_data_file_path("path_cache.json")),
@@ -333,9 +332,5 @@ def register_reactor_providers(
     # Window handlers are registered in main.py after widgets are created
 
     # Preview formatters (OpenHCS-specific)
-    from openhcs.core.config.pipeline_config import PartitionFilterConfig
-    from openhcs.pyqt_gui.widgets.config_preview_formatters import (
-        format_partition_filter_config,
-    )
 
     register_preview_formatter(PartitionFilterConfig, format_partition_filter_config)

@@ -167,12 +167,7 @@ class AreaOccupiedRuntimeInputPolicy(
     ) -> tuple[ArtifactSpec, ...]:
         """Binary operands retain their declared main-image domain."""
         del cls, contract
-        return tuple(
-            spec for spec in declared_inputs
-            if spec.artifact_type is ImageArtifactType
-            and spec.parameter_name is None
-            and not spec.stack_broadcast_sources()
-        )
+        return tuple(spec for spec in declared_inputs if spec.artifact_type is ImageArtifactType if spec.for_spec_primary_image_inputs_2())
 
     @classmethod
     def primary_image_domain_specs(
@@ -553,7 +548,7 @@ class MeasureImageAreaOccupiedBinaryModule(
 
     @classmethod
     def _expanded_rows_from_block(
-        cls, module: ModuleBlock, block: Sequence["ModuleSetting"]
+        cls, module: ModuleBlock, block: Sequence[ModuleSetting]
     ) -> tuple[AreaOccupiedRow, ...]:
         operand = cls._operand_from_literal(
             block_setting_value(block, cls.mode_setting)
@@ -642,7 +637,7 @@ class MeasureImageAreaOccupiedBinaryModule(
         operand: OperandChoice,
         *,
         input_name: str,
-        block: Sequence["ModuleSetting"],
+        block: Sequence[ModuleSetting],
     ) -> tuple[str, ...]:
         if operand is OperandChoice.BINARY_IMAGE:
             names = split_symbol_names(
@@ -793,7 +788,7 @@ def measure_image_area_occupied(
             "MeasureImageAreaOccupied requires runtime-bound AreaOccupiedRow "
             "declarations."
         )
-    if any(not isinstance(row, AreaOccupiedRow) for row in rows):
+    if any(False for row in rows):
         raise TypeError(
             "MeasureImageAreaOccupied area_occupied_rows must contain only "
             "AreaOccupiedRow values."

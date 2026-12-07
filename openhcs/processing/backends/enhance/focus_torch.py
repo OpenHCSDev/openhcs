@@ -8,6 +8,7 @@ from typing import Optional
 # Import torch modules as optional dependencies
 from openhcs.core.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_decorator
+from openhcs.processing.backends.analysis.dxf_mask_pipeline import ZHeightMixin
 from openhcs.utils.import_utils import optional_import_placeholder
 
 F = optional_import_placeholder("torch.nn.functional") if torch else None
@@ -61,12 +62,9 @@ class LaplacianImageProjection:
 
 
 @dataclass(frozen=True, slots=True)
-class FocusStackProjection:
+class FocusStackProjection(ZHeightMixin):
     """Validate and expose the focus-stack dimensional contract."""
 
-    z: int
-    height: int
-    width: int
     image_stack: torch.Tensor
 
     @classmethod

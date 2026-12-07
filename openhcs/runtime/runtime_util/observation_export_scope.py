@@ -7,7 +7,14 @@ from typing import TYPE_CHECKING, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
+from openhcs.runtime.zmq.zmq_execution_observation import (
+    ZMQRuntimeExecutionObservationExport,
+    ZMQRuntimeExecutionOutcomeExport,
+)
+
+
 class ZMQRuntimeObservationExportScope(ABC, metaclass=AutoRegisterMeta):
     """Amount of runtime evidence requested from an ordinary execution.
 
@@ -55,9 +62,6 @@ class ExportRuntimeValues(ZMQRuntimeObservationExportScope):
     def export(
         *, execution_bundle, execution_results, output_roots, server_environment, execution_id
     ):
-        from openhcs.runtime.zmq.zmq_execution_observation import (
-            ZMQRuntimeExecutionObservationExport,
-        )
 
         return ZMQRuntimeExecutionObservationExport.from_execution(
             executed_contexts=execution_results.executed_contexts,
@@ -84,10 +88,6 @@ class ExportRuntimeOutcomes(ZMQRuntimeObservationExportScope):
     def export(
         *, execution_bundle, execution_results, output_roots, server_environment, execution_id
     ):
-        from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
-        from openhcs.runtime.zmq.zmq_execution_observation import (
-            ZMQRuntimeExecutionOutcomeExport,
-        )
 
         return ZMQRuntimeExecutionOutcomeExport.from_execution(
             compiled_axis_ids=execution_bundle.runtime_contexts,

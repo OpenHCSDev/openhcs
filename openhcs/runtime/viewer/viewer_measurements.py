@@ -260,9 +260,7 @@ class NativeImageMeasurement:
 
     def region(self, request: ViewerRegionControlOptions) -> ViewerRegionMeasurement:
         polygons = (
-            (request.vertices_yx,)
-            if request.background_vertices_yx is None
-            else (request.vertices_yx, request.background_vertices_yx)
+            request.for_request_region()
         )
         geometries = tuple(self.polygon_geometry(v) for v in polygons)
         windows = tuple(

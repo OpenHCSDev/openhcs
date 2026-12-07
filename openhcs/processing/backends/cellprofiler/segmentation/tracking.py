@@ -125,6 +125,8 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
+_MISSING_KEY = object()
+
 class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPolicy):
     """TrackObjects emits object rows and image-level tracking counts together."""
 
@@ -954,6 +956,63 @@ class TrackingFrameRequest:
     max_object_number: int
     pixel_radius: int
 
+    def for_request_reverse_relationship_pairs(self) -> tuple[tuple[int, int], ...]:
+        """Handle request presence for OverlapTrackObjectsMethodStrategy._reverse_relationship_pairs."""
+        if self.old_labels is None:
+            return ()
+        old_labels = np.asarray(self.old_labels, dtype=np.int32)
+        current_labels = np.asarray(self.current_labels, dtype=np.int32)
+        old_count = int(old_labels.max()) if old_labels.size else 0
+        current_count = int(current_labels.max()) if current_labels.size else 0
+        if old_count == 0 or current_count == 0:
+            return ()
+        overlap = np.zeros((old_count + 1, current_count + 1), dtype=np.int64)
+        mask = (old_labels > 0) & (current_labels > 0)
+        np.add.at(overlap, (old_labels[mask], current_labels[mask]), 1)
+        pairs: list[tuple[int, int]] = []
+        for old_id in range(1, old_count + 1):
+            current_id = int(np.argmax(overlap[old_id]))
+            if current_id > 0 and overlap[old_id, current_id] > 0:
+                pairs.append((old_id, current_id))
+        return tuple(pairs)
+
+    def for_request_reverse_relationship_pairs_2(self, backend: ObjectTrackingBackendStrategy) -> tuple[tuple[int, int], ...]:
+        """Handle request presence for DistanceTrackObjectsMethodStrategy._reverse_relationship_pairs."""
+        if self.old_labels is None:
+            return ()
+        old_y, old_x = backend.label_centers(np.asarray(self.old_labels))
+        current_y, current_x = backend.label_centers(np.asarray(self.current_labels))
+        if len(old_y) == 0 or len(current_y) == 0:
+            return ()
+        radius_squared = float(self.pixel_radius * self.pixel_radius)
+        pairs: list[tuple[int, int]] = []
+        for old_index, (old_row, old_column) in enumerate(zip(old_y, old_x, strict=True)):
+            distances_squared = (current_y - old_row) ** 2 + (current_x - old_column) ** 2
+            current_index = int(np.argmin(distances_squared))
+            if float(distances_squared[current_index]) <= radius_squared:
+                pairs.append((old_index + 1, current_index + 1))
+        return tuple(pairs)
+
+    def for_request_track_by_distance(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_distance."""
+        if self.old_labels is None or current_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        old = np.asarray(self.old_labels)
+        old_count = int(old.max()) if old.size else 0
+        if old_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        return _track_by_distance_numba(TrackingKernelFrame(current_labels=np.ascontiguousarray(current), old_labels=np.ascontiguousarray(old), old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64), max_object_number=int(self.max_object_number), current_count=current_count, old_count=old_count), int(self.pixel_radius))
+
+    def for_request_track_by_overlap(self, current_count, owner: NumbaNumpyObjectTrackingBackendStrategy, current) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+        """Handle request presence for NumbaNumpyObjectTrackingBackendStrategy.track_by_overlap."""
+        if self.old_labels is None or current_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        old = np.asarray(self.old_labels)
+        old_count = int(old.max()) if old.size else 0
+        if old_count == 0:
+            return owner._new_track_labels(current_count, self.max_object_number)
+        return _track_by_overlap_numba(TrackingKernelFrame(current_labels=np.ascontiguousarray(current), old_labels=np.ascontiguousarray(old), old_object_numbers=np.asarray(self.old_object_numbers, dtype=np.int64), max_object_number=int(self.max_object_number), current_count=current_count, old_count=old_count))
+
 
 class TrackingKernelFrame(NamedTuple):
     """Numba-compatible dense-label state shared by tracking kernels."""
@@ -998,6 +1057,10 @@ class ObjectTrackingBackendStrategy(
     ) -> tuple[int, int]:
         """Return lost and merged counts from inter-frame label overlap."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 
 class NumbaNumpyObjectTrackingBackendStrategy(NumbaNumpyDefaultBackend, ObjectTrackingBackendStrategy):
     """Numba implementation of TrackObjects dense-label primitives."""
@@ -1029,49 +1092,14 @@ class NumbaNumpyObjectTrackingBackendStrategy(NumbaNumpyDefaultBackend, ObjectTr
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         current = np.asarray(request.current_labels)
         current_count = int(current.max()) if current.size else 0
-        if request.old_labels is None or current_count == 0:
-            return self._new_track_labels(current_count, request.max_object_number)
-        old = np.asarray(request.old_labels)
-        old_count = int(old.max()) if old.size else 0
-        if old_count == 0:
-            return self._new_track_labels(current_count, request.max_object_number)
-        return _track_by_overlap_numba(
-            TrackingKernelFrame(
-                current_labels=np.ascontiguousarray(current),
-                old_labels=np.ascontiguousarray(old),
-                old_object_numbers=np.asarray(
-                    request.old_object_numbers, dtype=np.int64
-                ),
-                max_object_number=int(request.max_object_number),
-                current_count=current_count,
-                old_count=old_count,
-            )
-        )
+        return request.for_request_track_by_overlap(current_count, self, current)
 
     def track_by_distance(
         self, request: TrackingFrameRequest
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         current = np.asarray(request.current_labels)
         current_count = int(current.max()) if current.size else 0
-        if request.old_labels is None or current_count == 0:
-            return self._new_track_labels(current_count, request.max_object_number)
-        old = np.asarray(request.old_labels)
-        old_count = int(old.max()) if old.size else 0
-        if old_count == 0:
-            return self._new_track_labels(current_count, request.max_object_number)
-        return _track_by_distance_numba(
-            TrackingKernelFrame(
-                current_labels=np.ascontiguousarray(current),
-                old_labels=np.ascontiguousarray(old),
-                old_object_numbers=np.asarray(
-                    request.old_object_numbers, dtype=np.int64
-                ),
-                max_object_number=int(request.max_object_number),
-                current_count=current_count,
-                old_count=old_count,
-            ),
-            int(request.pixel_radius),
-        )
+        return request.for_request_track_by_distance(current_count, self, current)
 
     def overlap_transition_counts(
         self,
@@ -1248,27 +1276,7 @@ class OverlapTrackObjectsMethodStrategy(TrackObjectsMethodStrategy):
         request: TrackingFrameRequest,
     ) -> tuple[tuple[int, int], ...]:
         del backend
-        if request.old_labels is None:
-            return ()
-        old_labels = np.asarray(request.old_labels, dtype=np.int32)
-        current_labels = np.asarray(request.current_labels, dtype=np.int32)
-        old_count = int(old_labels.max()) if old_labels.size else 0
-        current_count = int(current_labels.max()) if current_labels.size else 0
-        if old_count == 0 or current_count == 0:
-            return ()
-        overlap = np.zeros((old_count + 1, current_count + 1), dtype=np.int64)
-        mask = (old_labels > 0) & (current_labels > 0)
-        np.add.at(
-            overlap,
-            (old_labels[mask], current_labels[mask]),
-            1,
-        )
-        pairs: list[tuple[int, int]] = []
-        for old_id in range(1, old_count + 1):
-            current_id = int(np.argmax(overlap[old_id]))
-            if current_id > 0 and overlap[old_id, current_id] > 0:
-                pairs.append((old_id, current_id))
-        return tuple(pairs)
+        return request.for_request_reverse_relationship_pairs()
 
 
 class DistanceTrackObjectsMethodStrategy(TrackObjectsMethodStrategy):
@@ -1286,24 +1294,20 @@ class DistanceTrackObjectsMethodStrategy(TrackObjectsMethodStrategy):
         backend: ObjectTrackingBackendStrategy,
         request: TrackingFrameRequest,
     ) -> tuple[tuple[int, int], ...]:
-        if request.old_labels is None:
-            return ()
-        old_y, old_x = backend.label_centers(np.asarray(request.old_labels))
-        current_y, current_x = backend.label_centers(np.asarray(request.current_labels))
-        if len(old_y) == 0 or len(current_y) == 0:
-            return ()
-        radius_squared = float(request.pixel_radius * request.pixel_radius)
-        pairs: list[tuple[int, int]] = []
-        for old_index, (old_row, old_column) in enumerate(
-            zip(old_y, old_x, strict=True)
-        ):
-            distances_squared = (current_y - old_row) ** 2 + (
-                current_x - old_column
-            ) ** 2
-            current_index = int(np.argmin(distances_squared))
-            if float(distances_squared[current_index]) <= radius_squared:
-                pairs.append((old_index + 1, current_index + 1))
-        return tuple(pairs)
+        return request.for_request_reverse_relationship_pairs_2(backend)
+
+
+@dataclass(frozen=True)
+class _TrackObjectsTrackingStateRecord:
+    track_states: object
+    old_labels: object = None
+    old_object_numbers: object = _MISSING_KEY
+    max_object_number: object = 0
+
+    def require_old_object_numbers(self) -> object:
+        if self.old_object_numbers is _MISSING_KEY:
+            raise KeyError('old_object_numbers')
+        return self.old_object_numbers
 
 
 @required_axis_roles(TimeAxis)
@@ -1383,9 +1387,15 @@ def track_objects(
     relationship_slice_indices: list[int] = []
     for frame_index, current_labels in enumerate(label_frames):
         image_number = frame_index + 1
-        old_labels = tracking_state.get("old_labels")
-        old_object_numbers = tracking_state.get("old_object_numbers", np.array([], int))
-        max_object_number = int(tracking_state.get("max_object_number", 0))
+        _decoded_tracking_state = _TrackObjectsTrackingStateRecord(
+            track_states=tracking_state['track_states'],
+            old_labels=tracking_state.get('old_labels'),
+            old_object_numbers=tracking_state.get('old_object_numbers', _MISSING_KEY),
+            max_object_number=tracking_state.get('max_object_number', 0),
+        )
+        old_labels = _decoded_tracking_state.old_labels
+        old_object_numbers = (_decoded_tracking_state.old_object_numbers if _decoded_tracking_state.old_object_numbers is not _MISSING_KEY else np.array([], int))
+        max_object_number = int(_decoded_tracking_state.max_object_number)
         frame_request = TrackingFrameRequest(
             current_labels=current_labels,
             old_labels=old_labels,
@@ -1424,7 +1434,7 @@ def track_objects(
             track_labels=new_labels,
             parent_object_numbers=parent_obj_nums,
             parent_image_numbers=parent_img_nums,
-            previous_object_states=tracking_state["track_states"],
+            previous_object_states=_decoded_tracking_state.track_states,
         )
         new_object_count = int(np.sum(parent_obj_nums == 0))
         lost_object_count, split_count, merge_count = _tracking_transition_counts(
@@ -1490,6 +1500,14 @@ def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
     return label_array
 
 
+@dataclass(frozen=True)
+class _TrackingObjectRowsPreviousStateRecord:
+    origin: object
+    previous: object
+    integrated_distance: object
+    lifetime: object
+
+
 def _tracking_object_rows(
     centers: tuple[np.ndarray, np.ndarray],
     *,
@@ -1520,10 +1538,16 @@ def _tracking_object_rows(
             integrated_distance = 0.0
             lifetime = 1
         else:
-            origin = previous_state["origin"]
-            previous = previous_state["previous"]
-            integrated_distance = float(previous_state["integrated_distance"])
-            lifetime = int(previous_state["lifetime"]) + 1
+            _decoded_previous_state = _TrackingObjectRowsPreviousStateRecord(
+                origin=previous_state['origin'],
+                previous=previous_state['previous'],
+                integrated_distance=previous_state['integrated_distance'],
+                lifetime=previous_state['lifetime'],
+            )
+            origin = _decoded_previous_state.origin
+            previous = _decoded_previous_state.previous
+            integrated_distance = float(_decoded_previous_state.integrated_distance)
+            lifetime = int(_decoded_previous_state.lifetime) + 1
         trajectory_y = y - float(previous[0])
         trajectory_x = x - float(previous[1])
         distance_traveled = float(np.hypot(trajectory_y, trajectory_x))

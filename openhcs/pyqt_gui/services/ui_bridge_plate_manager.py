@@ -26,7 +26,6 @@ from formbridge.bridge.dto import (
     UiMutationReceipt,
 )
 from openhcs.agent.dto.ui_bridge import (
-    UiLiveMeasurementEntryState,
     UiLiveMeasurementsState,
     UiPlateManagerState,
 )
@@ -43,6 +42,7 @@ from openhcs.authoring.session.dataset_document import (
     AllDatasetDocumentScope,
     DatasetDocumentScope,
 )
+from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.views import DatasetListView
 from pyqt_reactive.services.scope_color_service import ScopeColorService
 from formbridge.bridge.in_process import UiCodeDocumentApplyLabel, UiCodeDocumentValidationError
@@ -512,7 +512,7 @@ class PlateManagerStateSurfaceProvider(
                         key="queued",
                         label="queued",
                         value=str(
-                            sum(1 for row in rows if row.queue_position is not None)
+                            sum(row.for_row_overview_sections() for row in rows)
                         ),
                     ),
                 ),

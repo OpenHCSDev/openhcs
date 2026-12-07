@@ -42,6 +42,10 @@ from openhcs.mcp.dev_client_core import (
     pipeline_source_from_args,
     resolve_positional_option_alias,
 )
+from openhcs.mcp.dev_client_renderers.pipeline import (
+    ExecuteSourceRenderer,
+    PipelineDraftStepRenderer,
+)
 from openhcs.mcp.dev_client_rendering import CodeDocumentRenderOptions
 from openhcs.mcp.dev_client_session import SessionJourney
 
@@ -333,7 +337,6 @@ class DraftPipelineStepCommandSpec(McpDevCommandSpec):
         return McpDevToolBatchResponse.from_results(session.server_spec, tuple(results))
 
     def render_compact(self, response, args: argparse.Namespace) -> str:
-        from openhcs.mcp.dev_client_renderers.pipeline import PipelineDraftStepRenderer
 
         return PipelineDraftStepRenderer.render(
             response,
@@ -454,7 +457,6 @@ class ExecuteSourceCommandSpec(StdinSourceCommandSpec):
         )
 
     def render_compact(self, response, args: argparse.Namespace) -> str:
-        from openhcs.mcp.dev_client_renderers.pipeline import ExecuteSourceRenderer
 
         del args
         return ExecuteSourceRenderer.render(response)

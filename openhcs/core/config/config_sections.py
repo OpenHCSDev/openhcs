@@ -16,14 +16,14 @@ from typing import ClassVar
 class GlobalConfigSection:
     """A dataclass that becomes a field of the global pipeline config."""
 
-    _declared: ClassVar[list[type["GlobalConfigSection"]]] = []
+    _declared: ClassVar[list[type[GlobalConfigSection]]] = []
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
         GlobalConfigSection._declared.append(cls)
 
     @staticmethod
-    def declared_sections() -> tuple[type["GlobalConfigSection"], ...]:
+    def declared_sections() -> tuple[type[GlobalConfigSection], ...]:
         return tuple(GlobalConfigSection._declared)
 
 

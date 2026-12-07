@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import MISSING, dataclass, field
@@ -21,6 +22,7 @@ from metaclass_registry import AutoRegisterMeta
 from zmqruntime.client import EndpointShutdownResult
 
 
+from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
 from openhcs.agent.capability_transport import (
     SYMBOL_ID_INPUT,
     TOPIC_ID_INPUT,
@@ -96,6 +98,7 @@ from openhcs.agent.dto.session import (
     SessionEventSummary,
     SessionEventsRequest,
 )
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.authoring.session.operations import HeadlessOperation, SessionOperation
 from openhcs.authoring.session.views import DatasetListView, PipelineStepsView
 from formbridge.bridge.service import (
@@ -218,12 +221,12 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowValidationSummaryResult,
     ViewerWindowViewportRequest,
     ViewerWindowViewportResult,
-    ViewerWindowControlRequest,
     ViewerWindowImageColorRequest,
     ViewerWindowImageColorResult,
     ViewerWindowNativePresentationRequest,
     ViewerWindowNativePresentationResult,
 )
+from openhcs.core.debug.debug_runtime import RegistryKeySkipIfNoKeyMixin2
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 from python_introspect import JsonValue, to_jsonable
 
@@ -277,7 +280,6 @@ class LocalStdioCapabilityTransportSemantics(CapabilityTransportSemanticsABC):
     """Instructions for a local agent controlling the desktop and local runtime."""
 
     def server_instructions(self) -> str:
-        from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
 
         authoring_context_kinds = ", ".join(
             AuthoringContextDeclaration.allowed_values()
@@ -370,15 +372,14 @@ class CapabilityTransport(Enum):
         return self._semantics_type().server_instructions()
 
 
-class LocalCapabilitySurfaceProfile(ABC, metaclass=AutoRegisterMeta):
+class LocalCapabilitySurfaceProfile(
+    RegistryKeySkipIfNoKeyMixin2,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Registered local MCP surface policy over declared exposition metadata."""
 
-    __registry__: ClassVar[dict[str, type["LocalCapabilitySurfaceProfile"]]] = {}
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
-    title: ClassVar[str]
+    __registry__: ClassVar[dict[str, type[LocalCapabilitySurfaceProfile]]] = {}
     distribution_base_extras: ClassVar[tuple[str, ...]] = ("mcp",)
 
     @classmethod
@@ -395,7 +396,7 @@ class LocalCapabilitySurfaceProfile(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def names_including(
         cls,
-        capability: type["AgentCapabilityDeclaration"],
+        capability: type[AgentCapabilityDeclaration],
     ) -> tuple[str, ...]:
         """Return registered surface names that include one capability."""
 
@@ -405,14 +406,14 @@ class LocalCapabilitySurfaceProfile(ABC, metaclass=AutoRegisterMeta):
             if capability.supports_surface_profile(cls.for_name(name))
         )
 
-    def includes(self, capability: type["AgentCapabilityDeclaration"]) -> bool:
+    def includes(self, capability: type[AgentCapabilityDeclaration]) -> bool:
         """Return whether this profile includes one nominal capability."""
         del capability
         return True
 
     def distribution_extras(
         self,
-        capabilities: tuple[type["AgentCapabilityDeclaration"], ...],
+        capabilities: tuple[type[AgentCapabilityDeclaration], ...],
     ) -> tuple[str, ...]:
         """Return package extras required by this selected local surface."""
         extras = dict.fromkeys(self.distribution_base_extras)
@@ -425,7 +426,7 @@ class LocalCapabilitySurfaceProfile(ABC, metaclass=AutoRegisterMeta):
 class NonExpertCapabilitySurfaceMixin:
     """Exclude declarations intentionally marked expert-only or fallback."""
 
-    def includes(self, capability: type["AgentCapabilityDeclaration"]) -> bool:
+    def includes(self, capability: type[AgentCapabilityDeclaration]) -> bool:
         return (
             capability.exposition.visibility is not CapabilityVisibility.EXPERT
             and capability.exposition.role not in (CapabilityRole.EXPERT, CapabilityRole.FALLBACK)
@@ -438,7 +439,7 @@ class WorkflowGroupCapabilitySurfaceMixin:
 
     workflow_groups: ClassVar[frozenset[CapabilityWorkflowGroup]]
 
-    def includes(self, capability: type["AgentCapabilityDeclaration"]) -> bool:
+    def includes(self, capability: type[AgentCapabilityDeclaration]) -> bool:
         return capability.exposition.workflow_group in self.workflow_groups and super().includes(
             capability
         )
@@ -447,7 +448,7 @@ class WorkflowGroupCapabilitySurfaceMixin:
 class SelfContainedCapabilitySurfaceMixin:
     """Exclude capabilities requiring a separately running external runtime."""
 
-    def includes(self, capability: type["AgentCapabilityDeclaration"]) -> bool:
+    def includes(self, capability: type[AgentCapabilityDeclaration]) -> bool:
         return not capability.runtime_requirements and super().includes(capability)
 
 
@@ -690,9 +691,7 @@ class AgentScalarInputMixin:
                 contract.field_name,
                 str,
                 (
-                    Parameter.empty
-                    if contract.default_value is None
-                    else contract.default_value
+                    contract.for_contract_tool_parameters()
                 ),
             ),
             *super().tool_parameters(declaration, binder),
@@ -706,14 +705,7 @@ class AgentScalarInputMixin:
 
     def configure_cli(self, declaration, parser, cli):
         contract = self.scalar_contract(declaration)
-        if contract.default_value is None:
-            parser.add_argument(contract.field_name)
-        else:
-            parser.add_argument(
-                contract.field_name,
-                nargs="?",
-                default=contract.default_value,
-            )
+        contract.for_contract_configure_cli(parser)
         super().configure_cli(declaration, parser, cli)
 
     def cli_tool_arguments(self, declaration, args, cli):
@@ -1204,19 +1196,18 @@ class AgentCapabilityDeclarationMeta(AutoRegisterMeta):
         )
 
 
-class AgentCapabilityDeclaration(ABC, metaclass=AgentCapabilityDeclarationMeta):
+class AgentCapabilityDeclaration(
+    RegistryKeySkipIfNoKeyMixin2,
+    ABC,
+    metaclass=AgentCapabilityDeclarationMeta,
+):
     """Registered declaration for one agent-facing capability.
 
     The declaration class is the capability: transports, the registry and the
     CLI read it directly. Its execution shape is the declared ``invocation``.
     """
 
-    __registry__: ClassVar[dict[str, type["AgentCapabilityDeclaration"]]] = {}
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str | None] = None
-    title: ClassVar[str]
+    __registry__: ClassVar[dict[str, type[AgentCapabilityDeclaration]]] = {}
     description: ClassVar[str]
     service: ClassVar[str]
     cli_command: ClassVar[str | None] = None
@@ -1300,6 +1291,17 @@ class AgentCapabilityDeclaration(ABC, metaclass=AgentCapabilityDeclarationMeta):
             input_type=cls.input_type,
             output_type=cls.output_type,
         )
+
+    @classmethod
+    def for_capability_generated_mcp_dev_command_specs(cls, explicit_capabilities) -> bool:
+        """Handle capability presence for generated_mcp_dev_command_specs."""
+        return cls.cli_command is not None and cls not in explicit_capabilities
+
+    @classmethod
+    def for_declaration_request_parameter_annotation(cls):
+        """Handle declaration presence for _request_parameter_annotation."""
+        if cls.name is not None:
+            yield cls.name
 
 
 class HostedTransportCapabilityMixin:
@@ -1593,8 +1595,15 @@ class AgentCapabilityRegistry:
 
     def to_jsonable(self) -> dict[str, object]:
         return {
-            "schema_version": self.schema_version,
-            "surface_profile": self.surface_profile,
+            **{
+                field.name: getattr(
+                    self,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    AgentCapabilityRegistry
+                )
+            },
             "capabilities": [to_jsonable(capability) for capability in self.capabilities],
             "groups": [group.to_jsonable() for group in self.groups],
         }
@@ -2652,7 +2661,18 @@ class InspectDebugRuntimeValuesCapability(RuntimeServerCapability):
     )
 
 
-class SendDebugCommandCapability(RuntimeServerCapability):
+class ServiceMutatingMixin:
+    """Shared service, mutating, runtime_requirements declarations."""
+
+    service = "runtime_server"
+    mutating = True
+    runtime_requirements = (
+        "running_openhcs_execution_server",
+        "paused_debug_session",
+    )
+
+
+class SendDebugCommandCapability(ServiceMutatingMixin, RuntimeServerCapability):
     name = "openhcs_send_debug_command"
     cli_command = "runtime-debug-command"
     title = "Send debug worker command"
@@ -2662,13 +2682,7 @@ class SendDebugCommandCapability(RuntimeServerCapability):
         "to a paused OpenHCS debug worker and returns the resulting worker "
         "status. Fails closed against the DebugCommandType authority."
     )
-    service = "runtime_server"
-    mutating = True
     side_effects = ("mutates_debug_worker_state",)
-    runtime_requirements = (
-        "running_openhcs_execution_server",
-        "paused_debug_session",
-    )
     data_exposure = ("runtime_debug_worker_status",)
     input_contract = RuntimeDebugCommandRequest
     output_contract = RuntimeDebugCommandResult
@@ -2678,7 +2692,7 @@ class SendDebugCommandCapability(RuntimeServerCapability):
     )
 
 
-class ExportDebugArtifactCapability(RuntimeServerCapability):
+class ExportDebugArtifactCapability(ServiceMutatingMixin, RuntimeServerCapability):
     name = "openhcs_export_debug_artifact"
     cli_command = "runtime-debug-export"
     title = "Export debug artifact"
@@ -2688,13 +2702,7 @@ class ExportDebugArtifactCapability(RuntimeServerCapability):
         "returns the exported reference. The export root is validated against "
         "the agent path-policy writable roots before the request is issued."
     )
-    service = "runtime_server"
-    mutating = True
     side_effects = ("writes_debug_artifact_export",)
-    runtime_requirements = (
-        "running_openhcs_execution_server",
-        "paused_debug_session",
-    )
     data_exposure = ("runtime_artifact_export",)
     input_contract = RuntimeDebugArtifactExportRequest
     output_contract = RuntimeDebugArtifactExportResult

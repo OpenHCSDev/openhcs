@@ -12,6 +12,7 @@ from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.core.callable.processing_contracts import (
     VolumetricToSliceContract,
 )
+from openhcs.processing.backends.assemblers.assemble_stack_cupy import _CreateDynamicBlendMaskEdgeOverlapsRecord
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
@@ -139,29 +140,35 @@ def _create_dynamic_blend_mask(
 
     # Process each edge based on actual overlap (same as old working version)
     # CRITICAL: endpoint=False (this is what made the old version work!)
+    _decoded_edge_overlaps = _CreateDynamicBlendMaskEdgeOverlapsRecord(
+        top=edge_overlaps.get('top'),
+        bottom=edge_overlaps.get('bottom'),
+        left=edge_overlaps.get('left'),
+        right=edge_overlaps.get('right'),
+    )
     if "top" in edge_overlaps:
-        overlap_pixels = int(edge_overlaps["top"] * overlap_fraction)
+        overlap_pixels = int(_decoded_edge_overlaps.top * overlap_fraction)
         if overlap_pixels > 0:
             y_weight[:overlap_pixels] = np.linspace(
                 0, 1, overlap_pixels, endpoint=False
             )
 
     if "bottom" in edge_overlaps:
-        overlap_pixels = int(edge_overlaps["bottom"] * overlap_fraction)
+        overlap_pixels = int(_decoded_edge_overlaps.bottom * overlap_fraction)
         if overlap_pixels > 0:
             y_weight[-overlap_pixels:] = np.linspace(
                 1, 0, overlap_pixels, endpoint=False
             )
 
     if "left" in edge_overlaps:
-        overlap_pixels = int(edge_overlaps["left"] * overlap_fraction)
+        overlap_pixels = int(_decoded_edge_overlaps.left * overlap_fraction)
         if overlap_pixels > 0:
             x_weight[:overlap_pixels] = np.linspace(
                 0, 1, overlap_pixels, endpoint=False
             )
 
     if "right" in edge_overlaps:
-        overlap_pixels = int(edge_overlaps["right"] * overlap_fraction)
+        overlap_pixels = int(_decoded_edge_overlaps.right * overlap_fraction)
         if overlap_pixels > 0:
             x_weight[-overlap_pixels:] = np.linspace(
                 1, 0, overlap_pixels, endpoint=False

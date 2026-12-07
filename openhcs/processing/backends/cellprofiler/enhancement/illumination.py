@@ -898,6 +898,22 @@ class IlluminationCalculationRequest:
     ) -> RuntimeArrayData:
         return metadata.payload_with(image, self.mask_for_output(image))
 
+    def for_request_smooth(self, pixel_data: np.ndarray):
+        """Handle request presence for AverageSmoothingPlaneStrategy.smooth."""
+        if self.mask is not None:
+            mean_val = np.mean(pixel_data[self.mask])
+        else:
+            mean_val = np.mean(pixel_data)
+        return mean_val
+
+    def for_request_smooth_2(self, result):
+        """Handle request presence for SplinesSmoothingPlaneStrategy.smooth."""
+        if self.mask is not None:
+            result[self.mask] -= np.mean(result[self.mask])
+        else:
+            result -= np.mean(result)
+        return result
+
 @numpy(contract=FlexibleContract)
 def correct_illumination_calculate(
     image: ImagePayload,
@@ -1171,10 +1187,7 @@ class AverageSmoothingPlaneStrategy(SmoothingPlaneStrategy):
         filter_size: float,
     ) -> np.ndarray:
         del filter_size
-        if request.mask is not None:
-            mean_val = np.mean(pixel_data[request.mask])
-        else:
-            mean_val = np.mean(pixel_data)
+        mean_val = request.for_request_smooth(pixel_data)
         return np.full(pixel_data.shape, mean_val, dtype=pixel_data.dtype)
 
 class ConvexHullSmoothingPlaneStrategy(SmoothingPlaneStrategy):
@@ -1225,10 +1238,7 @@ class SplinesSmoothingPlaneStrategy(SmoothingPlaneStrategy):
             y_points, x_points, downsampled[np.ix_(yi, xi)], kx=3, ky=3
         )
         result = spline(np.linspace(0, dh - 1, h), np.linspace(0, dw - 1, w))
-        if request.mask is not None:
-            result[request.mask] -= np.mean(result[request.mask])
-        else:
-            result -= np.mean(result)
+        result = request.for_request_smooth_2(result)
         return result
 
 def fit_polynomial_surface(
@@ -1365,6 +1375,10 @@ class ConvexHullSmoothingBackendStrategy(
     ) -> np.ndarray:
         """Return a smoothed illumination background plane."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 class RankMedianSmoothingBackendStrategy(
     CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
 ):
@@ -1396,6 +1410,10 @@ class RankMedianSmoothingBackendStrategy(
     ) -> np.ndarray:
         """Return a rank-median smoothed illumination background plane."""
 
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
+
 @dataclass(frozen=True, slots=True)
 class RankMedianProfilerPhase:
     """Single authority for rank-median profiler event construction."""
@@ -1415,12 +1433,19 @@ class RankMedianProfilerPhase:
             **fields,
         )
 
-class NumbaNumpyRankMedianSmoothingBackendStrategy(RankMedianSmoothingBackendStrategy):
-    """NumPy-memory rank median matching skimage rank median border semantics."""
+class MemoryTypeBackendProviderMixin2:
+    """Shared memory_type, backend_provider, is_default_backend declarations."""
 
     memory_type = MemoryType.NUMPY
     backend_provider = NumbaBackendProvider
     is_default_backend = False
+
+
+class NumbaNumpyRankMedianSmoothingBackendStrategy(
+    MemoryTypeBackendProviderMixin2,
+    RankMedianSmoothingBackendStrategy,
+):
+    """NumPy-memory rank median matching skimage rank median border semantics."""
 
     def prepare_backend(self) -> None:
         """Compile rank-median numba kernels during compiler preparation."""
@@ -1652,14 +1677,19 @@ class NativeNumpyRankMedianSmoothingBackendStrategy(NativeNumpyBackend, RankMedi
         )
         return values[result_codes].astype(np.float32) / 65535.0
 
-class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
-    ConvexHullSmoothingBackendStrategy
-):
-    """Fast CP3-compatible convex-hull smoothing for NumPy planes."""
+class MemoryTypeBackendProviderMixin3:
+    """Shared memory_type, backend_provider, is_default_backend declarations."""
 
     memory_type = MemoryType.NUMPY
     backend_provider = LegacyFastBackendProvider
     is_default_backend = False
+
+
+class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
+    MemoryTypeBackendProviderMixin3,
+    ConvexHullSmoothingBackendStrategy,
+):
+    """Fast CP3-compatible convex-hull smoothing for NumPy planes."""
 
     def smooth_background_plane(
         self,
@@ -1687,13 +1717,10 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
         return result.astype(np.float32, copy=False)
 
 class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
-    ConvexHullSmoothingBackendStrategy
+    MemoryTypeBackendProviderMixin2,
+    ConvexHullSmoothingBackendStrategy,
 ):
     """Numba-accelerated level-set convex-hull reconstruction."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NumbaBackendProvider
-    is_default_backend = False
 
     def prepare_backend(self) -> None:
         """Compile exact convex-hull smoothing kernels during compiler preparation."""

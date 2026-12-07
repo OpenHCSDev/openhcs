@@ -348,6 +348,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             payload,
             source_image_name=source_image_name or labels.source_image_name,
             dimensions=dimensions or labels.dimensions,
+            source_image_payload=source_image_payload,
         )
         if source_image_payload is not None:
             object_labels = object_labels.with_source_image_context(
@@ -382,25 +383,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
                 ObjectLabelsArtifactType,
             ).composed_value(records),
         )
-        if objects.plane_axis.one_plane_per_source_binding:
-            declared_projection = objects.declared_plane_projection()
-            if declared_projection is None:
-                raise ValueError(
-                    "Current-source object-label selection requires a declared "
-                    "SourceBindingPlaneAxis payload."
-                )
-            source_plane_index = objects.source_alias_plane_index(
-                objects.source_image_names,
-                declared_projection.axis_size,
-            )
-            if source_plane_index is not None:
-                objects = cast(
-                    ObjectLabelSet,
-                    RuntimeSliceProjection.value_for_slice(
-                        objects,
-                        declared_projection.selected_plane(source_plane_index),
-                    ),
-                )
+        objects = objects.plane_axis.for_one_plane_per_source_binding_get_objects(objects, ObjectLabelSet, RuntimeSliceProjection)
         return objects
 
     def add_measurements(
@@ -475,20 +458,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             storage_plan = edge_plan.storage_plan
             if storage_plan is None:
                 continue
-            if storage_plan.artifact_type is not MeasurementsArtifactType:
-                continue
-            records.extend(
-                (
-                    self.artifact_input_records(
-                        storage_plan.name, MeasurementsArtifactType
-                    )
-                    if match_group
-                    else self._artifact_input(
-                        storage_plan.name,
-                        MeasurementsArtifactType,
-                    ).all_records(self.request.context.runtime_value_store)
-                )
-            )
+            storage_plan.artifact_type.handle_declared_measurement_input_records(records, match_group, self, storage_plan)
         return tuple({id(record): record for record in records}.values())
 
     def add_relationship(
