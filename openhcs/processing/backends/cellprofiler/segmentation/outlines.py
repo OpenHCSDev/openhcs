@@ -102,6 +102,14 @@ class OutlineSourceKind(str, Enum):
             return ImageArtifactType
         return ObjectLabelsArtifactType
 
+    def resolve_row_input_name(
+        self, row: OverlayOutlinesModule.OutlineRow
+    ) -> str:
+        """Return the required outline input name for this source kind."""
+        if self is type(self).IMAGE:
+            return row.require_image_name()
+        return row.require_objects_name()
+
 
 class OverlayObjectsModule(
     ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
@@ -240,15 +248,19 @@ class OverlayOutlinesModule(
         objects_name: str | None
         color: str
 
-        @property
-        def input_name(self) -> str:
-            if self.source_kind.is_image:
-                if self.image_name is None:
-                    raise RuntimeError("Image outline row has no image input.")
-                return self.image_name
+        def require_image_name(self) -> str:
+            if self.image_name is None:
+                raise RuntimeError("Image outline row has no image input.")
+            return self.image_name
+
+        def require_objects_name(self) -> str:
             if self.objects_name is None:
                 raise RuntimeError("Object outline row has no object input.")
             return self.objects_name
+
+        @property
+        def input_name(self) -> str:
+            return self.source_kind.resolve_row_input_name(self)
 
         @property
         def artifact_type(self) -> type[ArtifactType]:

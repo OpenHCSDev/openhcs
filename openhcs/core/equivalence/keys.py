@@ -61,9 +61,10 @@ class RuntimeMeasurementSubjectKey:
     ) -> RuntimeMeasurementSubjectKey:
         """Build the measured table subject, keeping image sources as qualifiers."""
         subject_key = cls.from_subject(subject)
-        if subject_key.scope is MeasurementScope.SAMPLE:
-            return cls(MeasurementScope.SAMPLE, MeasurementScope.SAMPLE.value)
-        return subject_key
+        return cls(
+            subject_key.scope,
+            subject_key.scope.table_subject_name(subject_key.name),
+        )
 
     @property
     def sort_key(self) -> tuple[str, str]:
@@ -114,12 +115,11 @@ class RuntimeMeasurementSourceQualification:
     @property
     def feature_source_name(self) -> str | None:
         """Return the source qualifier still available to the feature identity."""
-        if self.subject.scope is MeasurementScope.SAMPLE and (
-            self.row_source_name == self.subject.name
-            or self.row_source_name in MeasurementDialect.unqualified_sample_names()
-        ):
-            return None
-        return self.row_source_name
+        return self.subject.scope.normalize_row_source_name(
+            self.row_source_name,
+            self.subject.name,
+            MeasurementDialect.unqualified_sample_names(),
+        )
 
 
 @dataclass(frozen=True)
@@ -229,23 +229,19 @@ class RuntimeMeasurementFeatureKey:
             subject.scope,
             qualifiers=qualifiers,
         )
-        if (
-            subject.scope is MeasurementScope.SAMPLE
-            and source_qualified_feature.source_name is not None
-        ):
-            return cls(
-                RuntimeMeasurementSubjectKey(
-                    MeasurementScope.SAMPLE,
-                    source_qualified_feature.source_name,
-                ),
-                source_qualified_feature.feature_name,
-                statistic,
+        resolved_subject = subject
+        resolved_source = source_qualified_feature.source_name
+        if resolved_source is not None:
+            resolved_subject, resolved_source = subject.scope.bind_source_subject(
+                subject,
+                resolved_source,
+                lambda name: RuntimeMeasurementSubjectKey(MeasurementScope.SAMPLE, name),
             )
         return cls(
-            subject,
+            resolved_subject,
             source_qualified_feature.feature_name,
             statistic,
-            source_qualified_feature.source_name,
+            resolved_source,
         )
 
     @classmethod
@@ -257,13 +253,15 @@ class RuntimeMeasurementFeatureKey:
         source_name: str | None = None,
     ) -> RuntimeMeasurementFeatureKey:
         """Build a key, folding image source identity into the image subject."""
-        if subject.scope is MeasurementScope.SAMPLE and source_name is not None:
-            return cls(
-                RuntimeMeasurementSubjectKey(MeasurementScope.SAMPLE, source_name),
-                feature_name,
-                statistic,
+        resolved_subject = subject
+        resolved_source = source_name
+        if resolved_source is not None:
+            resolved_subject, resolved_source = subject.scope.bind_source_subject(
+                subject,
+                resolved_source,
+                lambda name: RuntimeMeasurementSubjectKey(MeasurementScope.SAMPLE, name),
             )
-        return cls(subject, feature_name, statistic, source_name)
+        return cls(resolved_subject, feature_name, statistic, resolved_source)
 
     @property
     def sort_key(self) -> tuple[tuple[str, str], str, str, str]:
@@ -315,9 +313,7 @@ class RuntimeMeasurementFeatureKey:
             return feature_family.source_name
         if self.source_name is not None:
             return self.source_name
-        if self.subject.scope is MeasurementScope.SAMPLE:
-            return self.subject.name
-        return None
+        return self.subject.scope.fallback_source_name(self.subject.name)
 
     def source_pair(
         self,
@@ -860,7 +856,7 @@ class RuntimeMeasurementFeatureKeyProjection:
             for part in normalize_runtime_identifier(self.context.field_name).split("_")
             if part
         )
-        if len(parts) >= 2 and parts[0] == MeasurementStatistic.COUNT.value:
+        if MeasurementStatistic.is_count_prefix(parts):
             return RuntimeMeasurementFeatureKey.from_subject_feature(
                 RuntimeMeasurementSubjectKey(
                     MeasurementScope.OBJECT,

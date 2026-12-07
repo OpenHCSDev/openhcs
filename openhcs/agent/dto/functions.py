@@ -176,6 +176,10 @@ class FunctionCatalogPreparationOutcome(str, Enum):
     def terminal(self) -> bool:
         return self in (self.READY, self.FAILED, self.CANCELLED)
 
+    def require_ready(self, state: FunctionCatalogPreparationState) -> None:
+        if self is not self.READY:
+            raise FunctionCatalogNotReadyError(state)
+
 
 @dataclass(frozen=True, kw_only=True)
 class FunctionCatalogPreparationState(AgentResultEnvelope):
@@ -184,8 +188,7 @@ class FunctionCatalogPreparationState(AgentResultEnvelope):
     progress: EndpointStartupStatus
 
     def require_ready(self) -> None:
-        if not self.outcome.ready:
-            raise FunctionCatalogNotReadyError(self)
+        self.outcome.require_ready(self)
 
     def require_handle(self, expected: FunctionCatalogPreparationHandle) -> None:
         if self.handle != expected:

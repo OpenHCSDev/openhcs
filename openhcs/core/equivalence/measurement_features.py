@@ -1005,7 +1005,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             return False
         if candidate_key.source_name is not None:
             return False
-        if candidate_key.statistic != MeasurementStatistic.VALUE.value:
+        if not MeasurementStatistic.is_value_label(candidate_key.statistic):
             return False
         return object_measurement_feature_matches_marker(
             candidate_key,

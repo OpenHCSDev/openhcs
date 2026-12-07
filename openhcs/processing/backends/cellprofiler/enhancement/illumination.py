@@ -171,6 +171,39 @@ class CalculationScope(Enum):
     def uses_all_images(self) -> bool:
         return self is not CalculationScope.EACH
 
+    def spatial_shape(self, shape: tuple[int, ...]) -> tuple[int, ...]:
+        if self is not CalculationScope.EACH:
+            return tuple(shape[1:])
+        return tuple(shape)
+
+    def slice_mask(self, mask: np.ndarray, slice_index: int) -> np.ndarray:
+        if self is CalculationScope.EACH:
+            raise ValueError(
+                "Illumination stack-mask projection requires an all-images "
+                "calculation scope."
+            )
+        return np.asarray(mask[slice_index], dtype=bool)
+
+    def output_mask(self, mask: np.ndarray) -> np.ndarray:
+        if self is not CalculationScope.EACH:
+            return np.any(mask, axis=0)
+        return mask
+
+    def compute_average_image(
+        self, request: IlluminationCalculationRequest
+    ) -> np.ndarray:
+        if self is CalculationScope.EACH:
+            return request.preprocess_for_averaging()
+        if request.image_data.shape[0] == 0:
+            raise ValueError(
+                "All-image illumination calculation requires at least one image."
+            )
+        averaged_inputs = [
+            request.for_stack_slice(slice_index).preprocess_for_averaging()
+            for slice_index in range(request.image_data.shape[0])
+        ]
+        return np.mean(np.stack(averaged_inputs, axis=0), axis=0)
+
 class IlluminationCorrectionMethod(Enum):
     DIVIDE = "divide"
     SUBTRACT = "subtract"
@@ -716,28 +749,17 @@ class IlluminationCalculationRequest:
 
     @property
     def spatial_image_shape(self) -> tuple[int, ...]:
-        if self.calculation_scope.uses_all_images:
-            return tuple(self.image_data.shape[1:])
-        return tuple(self.image_data.shape)
+        return self.calculation_scope.spatial_shape(self.image_data.shape)
 
     def mask_for_stack_slice(self, slice_index: int) -> np.ndarray | None:
         if self.mask is None:
             return None
-        if not self.calculation_scope.uses_all_images:
-            raise ValueError(
-                "Illumination stack-mask projection requires an all-images "
-                "calculation scope."
-            )
-        return np.asarray(self.mask[slice_index], dtype=bool)
+        return self.calculation_scope.slice_mask(self.mask, slice_index)
 
     def mask_for_output(self, illumination: np.ndarray) -> np.ndarray | None:
         if self.mask is None:
             return None
-        output_mask = (
-            np.any(self.mask, axis=0)
-            if self.calculation_scope.uses_all_images
-            else self.mask
-        )
+        output_mask = self.calculation_scope.output_mask(self.mask)
         return project_image_mask_to_data_domain(output_mask, illumination)
 
     def for_stack_slice(self, slice_index: int) -> IlluminationCalculationRequest:
@@ -781,18 +803,7 @@ class IlluminationCalculationRequest:
 
     def average_image(self) -> np.ndarray:
         phase_started_at = time.perf_counter()
-        if not self.calculation_scope.uses_all_images:
-            average_image = self.preprocess_for_averaging()
-        else:
-            if self.image_data.shape[0] == 0:
-                raise ValueError(
-                    "All-image illumination calculation requires at least one image."
-                )
-            averaged_inputs = [
-                self.for_stack_slice(slice_index).preprocess_for_averaging()
-                for slice_index in range(self.image_data.shape[0])
-            ]
-            average_image = np.mean(np.stack(averaged_inputs, axis=0), axis=0)
+        average_image = self.calculation_scope.compute_average_image(self)
         runtime_profiler.log(
             "cic_average_image",
             time.perf_counter() - phase_started_at,

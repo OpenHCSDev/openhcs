@@ -765,12 +765,6 @@ def _cpu_fallback_flatfield_correction(
             # Force GPU synchronization and cleanup
             cp.cuda.runtime.deviceSynchronize()
 
-            # Additional cleanup - clear any cached kernels (if available)
-            try:
-                cp.fuse.clear_memo()
-            except AttributeError:
-                pass  # Not available in this CuPy version
-
             # Force garbage collection
             import gc
 

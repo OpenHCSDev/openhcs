@@ -1379,6 +1379,7 @@ class ConfigDraftCapability(AgentCapabilityDeclaration):
         target_context=CapabilityTargetContext.CONFIG_DRAFT,
         visibility=CapabilityVisibility.STANDARD,
     )
+    service = "config"
 
 
 class PipelineDraftCapability(AgentCapabilityDeclaration):
@@ -1573,6 +1574,7 @@ class ViewerWindowCapability(AgentCapabilityDeclaration):
         target_context=CapabilityTargetContext.VIEWER_WINDOW,
         visibility=CapabilityVisibility.STANDARD,
     )
+    service = "viewer_window"
 
 
 class RuntimeServerCapability(AgentCapabilityDeclaration):
@@ -2372,7 +2374,6 @@ class DescribeConfigSchemaCapability(
         "FunctionStepAddRequest.step_config_overrides structure. UIConfig fields "
         "are authored through the live UI ObjectState, not ConfigPatch."
     )
-    service = "config"
     input_contract = ConfigSchemaRequest
     output_contract = ConfigSchema
     invocation = AgentDataclassRequestServiceInvocation(
@@ -2385,7 +2386,6 @@ class CreateConfigCapability(ConfigDraftCapability):
     name = "openhcs_create_config"
     title = "Create configuration"
     description = "Creates a draft config reference from a typed config patch."
-    service = "config"
     mutating = True
     side_effects = ("creates_in_memory_config_ref",)
     input_contract = ConfigPatch
@@ -2405,7 +2405,6 @@ class ValidateConfigPatchCapability(ConfigDraftCapability):
     description = (
         "Validates that a config patch can instantiate the target OpenHCS config class."
     )
-    service = "config"
     exposition = ConfigDraftCapability.exposition.refine(
         workflow_stage=CapabilityWorkflowStage.VALIDATION,
     )
@@ -2424,7 +2423,6 @@ class RenderConfigSourceCapability(ConfigDraftCapability):
     name = "openhcs_render_config_source"
     title = "Render configuration source"
     description = "Renders a draft config reference as Python source using OpenHCS pycodify formatters."
-    service = "config"
     input_contract = ConfigSourceRenderRequest
     output_contract = RenderedSource
     invocation = AgentDataclassRequestServiceInvocation(
@@ -2720,7 +2718,6 @@ class ViewerSnapshotWindowCapability(ViewerWindowCapability):
     cli_command = "snapshot-viewer"
     title = "Snapshot viewer window"
     description = "Captures a running OpenHCS viewer window, such as Napari, through its ZMQ control socket."
-    service = "viewer_window"
     mutating = True
     side_effects = ("writes_agent_output_file",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -2742,7 +2739,6 @@ class CloseViewerWindowCapability(ViewerWindowCapability):
         "lifecycle endpoint and verifies that the viewer process terminates. "
         "Requires confirmed=true."
     )
-    service = "viewer_window"
     mutating = True
     side_effects = ("closes_viewer_window", "terminates_viewer_process")
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -2768,7 +2764,6 @@ class GetViewerWindowStateCapability(ViewerWindowCapability):
         "shape-bound state from a running OpenHCS viewer through its ZMQ "
         "control socket."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_viewer_server",)
     data_exposure = (
         "viewer_layer_state",
@@ -2795,7 +2790,6 @@ class GetViewerWindowPayloadsCapability(ViewerWindowCapability):
         "include_array_values=true with a sufficient max_array_elements, or use "
         "the image-sampling capability for bounded tiles."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_viewer_server",)
     data_exposure = (
         "viewer_payload_records",
@@ -2821,7 +2815,6 @@ class MeasureViewerPolylineCapability(ViewerWindowCapability):
         "Requires one scalar2D original plane; rejects ambiguous/sparse-padding/OOB geometry before interpolation. "
         "Does not alter pixels, contrast, layers, axes or camera; world scale/units are not verified physical calibration."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_napari_viewer_server",)
     data_exposure = (
         "viewer_native_measurements",
@@ -2847,7 +2840,6 @@ class MeasureViewerRegionCapability(ViewerWindowCapability):
         "This region is NOT a biological mask; world scale1 is not proof of micrometres. "
         "Rejects nonfinite, ambiguous, invalid axes, padding/OOB or pixel/work-budget excess before allocating masks."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_napari_viewer_server",)
     data_exposure = (
         "viewer_native_measurements",
@@ -2873,7 +2865,6 @@ class SampleViewerWindowImageCapability(ViewerWindowCapability):
         "height*width within max_array_elements; tile a field when exact pixels "
         "are needed beyond that bound."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_viewer_server",)
     data_exposure = (
         "viewer_payload_records",
@@ -2897,7 +2888,6 @@ class SummarizeViewerWindowRoisCapability(ViewerWindowCapability):
         "for shape payloads from a running viewer control endpoint, optionally "
         "filtered to one route."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_viewer_server",)
     data_exposure = (
         "viewer_shape_payloads",
@@ -2915,7 +2905,6 @@ class SummarizeViewerWindowRoisCapability(ViewerWindowCapability):
 class ViewerNativePresentationCapability(ViewerWindowCapability):
     """Original derived exposure and shared native-presentation invocation."""
 
-    service = "viewer_window"
     mutating = True
     side_effects = ("mutates_viewer_window_presentation",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -2983,7 +2972,6 @@ class SetViewerImageIntensityCapability(ViewerWindowCapability):
         "native_intensity from viewer state to preserve either member. Returns "
         "actual native presentation readback, not an echo of the request."
     )
-    service = "viewer_window"
     mutating = True
     side_effects = ("mutates_viewer_window_presentation",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -3012,7 +3000,6 @@ class NavigateViewerWindowCapability(ViewerWindowCapability):
         "Napari feature-table selection are linked. "
         f"{ViewerNavigationControlOptions.DATA_INDEX_SEMANTICS}."
     )
-    service = "viewer_window"
     mutating = True
     side_effects = ("mutates_viewer_window_state",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -3058,7 +3045,6 @@ class IsolateViewerWindowLayersCapability(ViewerWindowCapability):
         "Shows only selected viewer layers, hides all non-selected viewer "
         "layers, selects one layer, and applies route-local axis indices."
     )
-    service = "viewer_window"
     mutating = True
     side_effects = ("mutates_viewer_window_state",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -3082,7 +3068,6 @@ class ApplyViewerIntensityWindowCapability(ViewerWindowCapability):
         "axis_indices select every real payload coordinate on the route; sparse "
         "display padding is never sampled."
     )
-    service = "viewer_window"
     mutating = True
     side_effects = ("mutates_viewer_window_contrast",)
     runtime_requirements = ("running_openhcs_viewer_server",)
@@ -3103,7 +3088,6 @@ class ProbeViewerWindowCapability(ViewerWindowCapability):
     cli_command = "probe-viewer"
     title = "Probe viewer window"
     description = "Quickly reports whether a running OpenHCS viewer control endpoint is reachable."
-    service = "viewer_window"
     exposition = ViewerWindowCapability.exposition.refine(
         workflow_stage=CapabilityWorkflowStage.DIAGNOSTIC,
         role=CapabilityRole.DIAGNOSTIC,
@@ -3128,7 +3112,6 @@ class ValidateViewerWindowStateCapability(ViewerWindowCapability):
         "coordinates, and payload spatial compatibility for a running "
         "OpenHCS viewer."
     )
-    service = "viewer_window"
     runtime_requirements = ("running_openhcs_viewer_server",)
     data_exposure = (
         "viewer_layer_state",

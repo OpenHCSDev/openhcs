@@ -91,9 +91,9 @@ class MaterializationFlagPlanner:
             step_plan.main_flow_axis_persistence_enabled = materializes_main_flow_axis
             if i == 0:
                 step_plan.read_backend = self.resolve_backend(vfs_config.read_backend)
-            elif step_plan.read_backend is None:
+            elif step_plan.missing_read_backend:
                 if step.processing_config.input_source.reads_pipeline_start:
-                    if step_plans[0].input_conversion is not None:
+                    if step_plans[0].has_input_conversion:
                         step_plan.read_backend = Backend.ZARR.value
                         step_plan.input_dir = step_plans[0].input_conversion.output_dir
                     else:
@@ -102,7 +102,7 @@ class MaterializationFlagPlanner:
                     step_plan.read_backend = Backend.MEMORY.value
 
             if materializes_main_flow_axis and (
-                step_plan.zarr_config is not None
+                step_plan.has_zarr_config
                 or i == last_image_materialization_step
             ):
                 step_plan.write_backend = self.resolve_backend(
@@ -111,11 +111,9 @@ class MaterializationFlagPlanner:
             else:
                 step_plan.write_backend = Backend.MEMORY.value
 
-            if step_plan.materialized_output is not None:
-                step_plan.materialized_output = replace(
-                    step_plan.materialized_output,
-                    backend=self.resolve_backend(vfs_config.materialization_backend.backend),
-                )
+            step_plan.apply_materialized_output_backend(
+                self.resolve_backend(vfs_config.materialization_backend.backend),
+            )
 
         if not materializes_main_flow_axis:
             logger.info(
@@ -141,6 +139,6 @@ class MaterializationFlagPlanner:
             return True
         return any(
             output.artifact_type.participates_in_main_flow_output
-            and output.materialization is not None
+            and output.has_materialization
             for output in step_plan.artifact_outputs.values()
         )

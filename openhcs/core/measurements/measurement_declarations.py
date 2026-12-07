@@ -7,7 +7,7 @@ runtime_measurements ↔ measurement_dialect import cycle.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
@@ -60,6 +60,57 @@ class MeasurementScope(str, Enum):
     @property
     def is_sample_or_object(self) -> bool:
         return self in (MeasurementScope.SAMPLE, MeasurementScope.OBJECT)
+
+    @property
+    def exports_to_cpa_tables(self) -> bool:
+        return self in (
+            MeasurementScope.SAMPLE,
+            MeasurementScope.OBJECT,
+            MeasurementScope.RUN,
+        )
+
+    def project_cpa_rows(self, scoped: object, row_projection: object) -> object | None:
+        if not self.exports_to_cpa_tables:
+            return None
+        if self is MeasurementScope.RUN:
+            return scoped.table.rows
+        return row_projection.image_set_numbering.project_measurement_rows(
+            scope=scoped.execution_scope,
+            table=scoped.table,
+        )
+
+    def table_subject_name(self, subject_name: str) -> str:
+        if self is MeasurementScope.SAMPLE:
+            return MeasurementScope.SAMPLE.value
+        return subject_name
+
+    def normalize_row_source_name(
+        self,
+        row_source_name: str | None,
+        subject_name: str,
+        unqualified_sample_names: Iterable[str],
+    ) -> str | None:
+        if self is MeasurementScope.SAMPLE and (
+            row_source_name == subject_name
+            or row_source_name in unqualified_sample_names
+        ):
+            return None
+        return row_source_name
+
+    def bind_source_subject(
+        self,
+        subject: object,
+        source_name: str,
+        build_sample_subject: Callable[[str], object],
+    ) -> tuple[object, str | None]:
+        if self is MeasurementScope.SAMPLE:
+            return build_sample_subject(source_name), None
+        return subject, source_name
+
+    def fallback_source_name(self, subject_name: str) -> str | None:
+        if self is MeasurementScope.SAMPLE:
+            return subject_name
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +312,14 @@ class MeasurementStatistic(str, Enum):
     VALUE = "value"
     COUNT = "count"
     MEAN = "mean"
+
+    @classmethod
+    def is_value_label(cls, statistic: str) -> bool:
+        return statistic == cls.VALUE.value
+
+    @classmethod
+    def is_count_prefix(cls, parts: Sequence[str]) -> bool:
+        return len(parts) >= 2 and parts[0] == cls.COUNT.value
 
 
 @dataclass(frozen=True)

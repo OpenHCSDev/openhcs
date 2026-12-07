@@ -10,7 +10,6 @@ from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonValue
 from openhcs.agent.dto.plate import (
-    OutputPlateRoot,
     PlateInspectionDefaults,
     PlatePathInspectionRequest,
     SelectedPlateFileQueryRequest,
@@ -472,13 +471,4 @@ class SelectedPlateService:
         target: type[SelectedPlateFileQueryTarget],
         kind: PlateFileKind | None,
     ) -> str | None:
-        if (
-            target is not OutputPlateRoot
-            or not kind.is_result
-        ):
-            return None
-        selected_row = selected_plate.selected_plate or {}
-        source_root = selected_row.get("source_root")
-        if isinstance(source_root, str) and source_root:
-            return source_root
-        return selected_plate.plate_root
+        return target.handle_stream_context_plate_root(kind, selected_plate)

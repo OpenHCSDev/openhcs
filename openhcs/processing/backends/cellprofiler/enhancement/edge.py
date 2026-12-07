@@ -317,31 +317,26 @@ class NumpySobelVerticalStrategy(EdgeEnhancementStrategyLeaf):
         return _native_directional_edge(request, operator="sobel")
 
 
-class NumpyPrewittAllStrategy(EdgeEnhancementStrategyLeaf):
+class NumpyPrewittEdgeStrategy(EdgeEnhancementStrategyLeaf):
+    """Native NumPy Prewitt edge-enhancement strategies sharing directional evaluation."""
+
     backend_provider = NativeBackendProvider
     method = EdgeMethod.PREWITT
+
+    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
+        return _native_directional_edge(request, operator="prewitt")
+
+
+class NumpyPrewittAllStrategy(NumpyPrewittEdgeStrategy):
     direction = EdgeDirection.ALL
 
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="prewitt")
 
-
-class NumpyPrewittHorizontalStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
-    method = EdgeMethod.PREWITT
+class NumpyPrewittHorizontalStrategy(NumpyPrewittEdgeStrategy):
     direction = EdgeDirection.HORIZONTAL
 
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="prewitt")
 
-
-class NumpyPrewittVerticalStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
-    method = EdgeMethod.PREWITT
+class NumpyPrewittVerticalStrategy(NumpyPrewittEdgeStrategy):
     direction = EdgeDirection.VERTICAL
-
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="prewitt")
 
 
 class NumpyLaplacianOfGaussianStrategy(EdgeEnhancementStrategyLeaf):

@@ -370,6 +370,18 @@ class RuntimeTreeEventStatusContext:
     active_state: type[SubjectRuntimeState]
     success_state: type[SubjectRuntimeState]
 
+    @property
+    def missing_event(self) -> bool:
+        return self.event is None
+
+    @property
+    def is_failed_event(self) -> bool:
+        return self.event is not None and self.event.is_failure()
+
+    @property
+    def is_success_terminal_event(self) -> bool:
+        return self.event is not None and self.event.is_success_terminal()
+
     def for_context_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
         """Handle context presence for ActiveEventStatus.status_percent_state."""
         if self.event is None:
@@ -418,7 +430,7 @@ class MissingEventStatus(ActiveEventStatus):
     strategy_key = "missing"
 
     def matches(self, context: RuntimeTreeEventStatusContext) -> bool:
-        return context.event is None
+        return context.missing_event
 
     def status_percent_state(
         self,
@@ -431,7 +443,7 @@ class FailedEventStatus(ActiveEventStatus):
     strategy_key = "failed"
 
     def matches(self, context: RuntimeTreeEventStatusContext) -> bool:
-        return context.event is not None and context.event.is_failure()
+        return context.is_failed_event
 
     def status_percent_state(
         self,
@@ -444,7 +456,7 @@ class SuccessTerminalEventStatus(ActiveEventStatus):
     strategy_key = "success_terminal"
 
     def matches(self, context: RuntimeTreeEventStatusContext) -> bool:
-        return context.event is not None and context.event.is_success_terminal()
+        return context.is_success_terminal_event
 
     def status_percent_state(
         self,
@@ -456,6 +468,14 @@ class SuccessTerminalEventStatus(ActiveEventStatus):
 @dataclass(frozen=True)
 class RuntimeTreeStepStatusContext:
     step_event: ProgressEvent | None
+
+    @property
+    def has_step_event(self) -> bool:
+        return self.step_event is not None
+
+    @property
+    def is_failed_step_event(self) -> bool:
+        return self.step_event is not None and self.step_event.is_failure()
 
     def for_context_step_name_status_percent(self) -> tuple[str, str, float]:
         """Handle context presence for ActiveStepStatus.step_name_status_percent."""
@@ -504,7 +524,7 @@ class ActiveStepStatus(MissingStepStatus):
     strategy_key = "active"
 
     def matches(self, context: RuntimeTreeStepStatusContext) -> bool:
-        return context.step_event is not None
+        return context.has_step_event
 
     def step_name_status_percent(
         self,
@@ -520,7 +540,7 @@ class FailedStepStatus(ActiveStepStatus):
     strategy_key = "failed"
 
     def matches(self, context: RuntimeTreeStepStatusContext) -> bool:
-        return context.step_event is not None and context.step_event.is_failure()
+        return context.is_failed_step_event
 
     def step_name_status_percent(
         self,

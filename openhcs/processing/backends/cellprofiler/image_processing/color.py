@@ -7,7 +7,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, ClassVar
@@ -667,6 +667,41 @@ class GrayToColorModule(
                 return module_cls.cmyk_channels
             raise ValueError(f"{self.value!r} is not an indexed color scheme.")
 
+        def active_input_bindings(
+            self,
+            module_cls: type[GrayToColorModule],
+        ) -> tuple[SettingToKeywordBinding, ...]:
+            if self.is_indexed:
+                return tuple(
+                    channel.image_binding
+                    for channel in self.indexed_channels_for(module_cls)
+                )
+            return (module_cls.stack_rows.image_binding,)
+
+        def reconstruct_indexed_kwargs(
+            self,
+            module_cls: type[GrayToColorModule],
+            explicit_kwargs: Mapping[str, object],
+        ) -> dict[str, object] | None:
+            if not self.is_indexed:
+                return None
+            channels = self.indexed_channels_for(module_cls)
+            if not any(
+                channel.channel_parameter in explicit_kwargs
+                or channel.image_binding.require_parameter_name() in explicit_kwargs
+                for channel in channels
+            ):
+                return None
+            reconstructed_kwargs = dict(explicit_kwargs)
+            for channel in channels:
+                selector = channel.image_binding.require_parameter_name()
+                if (
+                    selector not in explicit_kwargs
+                    and explicit_kwargs.get(channel.channel_parameter, -1) < 0
+                ):
+                    reconstructed_kwargs[selector] = None
+            return reconstructed_kwargs
+
         def build_kwargs(
             self,
             module_cls: type[GrayToColorModule],
@@ -835,12 +870,7 @@ class GrayToColorModule(
         if module is None:
             return bindings
         scheme = cls.scheme(module)
-        if scheme in (cls.Scheme.RGB, cls.Scheme.CMYK):
-            active_inputs = tuple(
-                channel.image_binding for channel in cls.indexed_channels(scheme)
-            )
-        else:
-            active_inputs = (cls.stack_rows.image_binding,)
+        active_inputs = scheme.active_input_bindings(cls)
         declared_inputs = frozenset(
             cls.declared_artifact_bindings(
                 plan_type=ArtifactInputPlan,
@@ -861,30 +891,12 @@ class GrayToColorModule(
         scheme = cls.coerce_scheme(
             explicit_kwargs.get("color_scheme", cls.Scheme.RGB.value)
         )
-        if scheme not in (cls.Scheme.RGB, cls.Scheme.CMYK):
+        reconstructed_kwargs = scheme.reconstruct_indexed_kwargs(cls, explicit_kwargs)
+        if reconstructed_kwargs is None:
             return super().module_blocks_for_invocation(
                 invocation=invocation,
                 step_context=step_context,
             )
-        channels = cls.indexed_channels(scheme)
-        if not any(
-            channel.channel_parameter in explicit_kwargs
-            or channel.image_binding.require_parameter_name() in explicit_kwargs
-            for channel in channels
-        ):
-            return super().module_blocks_for_invocation(
-                invocation=invocation,
-                step_context=step_context,
-            )
-
-        reconstructed_kwargs = dict(explicit_kwargs)
-        for channel in channels:
-            selector = channel.image_binding.require_parameter_name()
-            if (
-                selector not in explicit_kwargs
-                and explicit_kwargs.get(channel.channel_parameter, -1) < 0
-            ):
-                reconstructed_kwargs[selector] = None
         blocks, consumed = super().module_blocks_for_invocation(
             invocation=replace(
                 invocation,

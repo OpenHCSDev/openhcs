@@ -27,6 +27,7 @@ from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.runtime_measurements import (
+    DelegatedObjectMeasurementDomainMixin,
     MeasurementRowAxisField,
     MeasurementRowValueField,
     MeasurementScalarLiteral,
@@ -355,13 +356,12 @@ class MeasurementRowObjectIdentityRole(MeasurementRowDeclaredValue):
         )
         if explicit_identity is not None:
             return explicit_identity
-        if (
-            measurement_row_declared_field_value(
+        if MeasurementRowAxisField.has_object_label_in_row(
+            lambda field_name: measurement_row_declared_field_value(
                 row,
-                MeasurementRowAxisField.OBJECT_LABEL.value,
+                field_name,
                 normalized_fields,
             )
-            is not None
         ):
             return MeasurementObjectRowIdentity.LABEL_ID
         return None
@@ -2353,7 +2353,10 @@ class DataclassMeasurementColumnarRows(ColumnarRows):
 
 
 @dataclass(slots=True)
-class QualifiedMeasurementColumnarRows(MeasurementColumnarRowsView):
+class QualifiedMeasurementColumnarRows(
+    DelegatedObjectMeasurementDomainMixin,
+    MeasurementColumnarRowsView,
+):
     """Columnar measurement rows with table-ownership qualifiers attached."""
 
     rows: ColumnarRows
@@ -2374,11 +2377,6 @@ class QualifiedMeasurementColumnarRows(MeasurementColumnarRowsView):
             columns[qualifier.field_name] = (qualifier.value,) * row_count
         self._columns = columns
         self.validate_fields()
-
-    @property
-    def covers_declared_object_measurement_domain(self) -> bool:
-        """Return whether the owned row carrier still covers its object domain."""
-        return self.rows.covers_declared_object_measurement_domain
 
     def __iter__(self):
         yield from self.iter_row_mappings()

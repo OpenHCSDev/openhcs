@@ -62,7 +62,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from enum import Enum
 class MaskSource(Enum):
     """Mask source domains exposed by MaskImage settings."""
 
@@ -618,6 +617,16 @@ class PlaceFirst(Enum):
     def column_from_right(self) -> bool:
         return self.value.endswith("_right")
 
+    def orient_tile(
+        self, tile_i: int, tile_j: int, rows: int, columns: int
+    ) -> tuple[int, int]:
+        """Reflect montage row/column coordinates for this starting corner."""
+        if self.value.startswith("bottom_"):
+            tile_i = rows - tile_i - 1
+        if self.value.endswith("_right"):
+            tile_j = columns - tile_j - 1
+        return (tile_i, tile_j)
+
 
 class TileStyle(Enum):
     ROW = "row"
@@ -790,11 +799,7 @@ class TileGeometry(RowsColumnsMixin):
         tile_i, tile_j = self.tile_style.tile_coordinates(
             image_index, self.rows, self.columns, meander=self.meander
         )
-        if self.place_first.row_from_bottom:
-            tile_i = self.rows - tile_i - 1
-        if self.place_first.column_from_right:
-            tile_j = self.columns - tile_j - 1
-        return (tile_i, tile_j)
+        return self.place_first.orient_tile(tile_i, tile_j, self.rows, self.columns)
 
 
 @dataclass(frozen=True, slots=True)

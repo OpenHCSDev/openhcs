@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections import OrderedDict
+from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, ClassVar, Mapping, Sequence
 
@@ -633,3 +634,71 @@ class CompiledStepPlan:
                 "has no output_dir."
             )
         return str(self.output_dir)
+
+    @property
+    def missing_read_backend(self) -> bool:
+        return self.read_backend is None
+
+    @property
+    def has_zarr_config(self) -> bool:
+        return self.zarr_config is not None
+
+    @property
+    def has_input_conversion(self) -> bool:
+        return self.input_conversion is not None
+
+    def preserves_input_main_flow(self) -> bool:
+        return (
+            self.compiled_function_pattern is not None
+            and self.compiled_function_pattern.preserves_input_main_flow()
+        )
+
+    def require_compiled_function_pattern(self, step_name: str) -> CompiledFunctionPattern:
+        if self.compiled_function_pattern is None:
+            raise AssertionError(
+                f"Clause 101 Violation: Step {step_name} (index: {self.step_index}) missing compiled_function_pattern."
+            )
+        return self.compiled_function_pattern
+
+    def resolve_input_dir(self, fallback: Callable[[], Path]) -> Path:
+        return Path(self.input_dir) if self.input_dir is not None else fallback()
+
+    def resolve_output_dir(self, fallback: Callable[[], Path]) -> Path:
+        return Path(self.output_dir) if self.output_dir is not None else fallback()
+
+    def streaming_paths_for(
+        self,
+        produced_outputs: Sequence[object],
+        memory_paths: list[str],
+    ) -> list[str]:
+        if self.materialized_output is not None:
+            return [
+                record.path_under(self.materialized_output.output_dir)
+                for record in produced_outputs
+            ]
+        return memory_paths
+
+    def apply_materialized_output_backend(self, backend: str) -> None:
+        if self.materialized_output is not None:
+            self.materialized_output = replace(
+                self.materialized_output,
+                backend=backend,
+            )
+
+    def update_materialized_output_location(
+        self,
+        *,
+        output_dir: str,
+        sub_dir: str,
+        analysis_results_dir: str,
+        materialization_config: object,
+    ) -> None:
+        if self.materialized_output is not None:
+            self.materialized_output = MaterializedOutputPlan(
+                output_dir=output_dir,
+                backend=self.materialized_output.backend,
+                dataset_root=self.materialized_output.dataset_root,
+                sub_dir=sub_dir,
+                analysis_results_dir=analysis_results_dir,
+            )
+            self.materialization_config = materialization_config

@@ -215,9 +215,9 @@ class MeasurementAxisValueProjection:
         table: MeasurementTable,
     ) -> SourceImageProvenance:
         """Return source provenance after applying this table-axis projection."""
-        if self.axis.is_slice_index:
-            return table.source_provenance.for_source_plane(self.value)
-        return table.source_provenance
+        return self.axis.project_source_provenance(
+            table.source_provenance, self.value
+        )
 
     def value_is_present(self, value: object) -> bool:
         """Return whether an axis value declares a concrete row domain."""

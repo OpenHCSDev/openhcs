@@ -1847,15 +1847,12 @@ class PathPlannerValidationStage:
         )
 
         if step_plan := self.planner.plans.get(position):
-            if step_plan.materialized_output is not None:
-                step_plan.materialized_output = MaterializedOutputPlan(
-                    output_dir=resolved_path,
-                    backend=step_plan.materialized_output.backend,
-                    dataset_root=step_plan.materialized_output.dataset_root,
-                    sub_dir=new_sub_dir,
-                    analysis_results_dir=str(resolved_analysis_results_dir),
-                )
-                step_plan.materialization_config = updated_config
+            step_plan.update_materialized_output_location(
+                output_dir=resolved_path,
+                sub_dir=new_sub_dir,
+                analysis_results_dir=str(resolved_analysis_results_dir),
+                materialization_config=updated_config,
+            )
 
 
 @dataclass(frozen=True)
@@ -2153,9 +2150,7 @@ class PathPlannerStepAssemblyStage:
                 None if previous is None else previous.main_input_dependency
             ),
             previous_preserves_input_main_flow=(
-                previous is not None
-                and previous.compiled_function_pattern is not None
-                and previous.compiled_function_pattern.preserves_input_main_flow()
+                previous is not None and previous.preserves_input_main_flow()
             ),
         )
 
@@ -2166,17 +2161,22 @@ class PathPlannerStepAssemblyStage:
     ) -> tuple[Path, Path]:
         """Resolve read/write directories for one step."""
         plan = self.planner.plans.get(step_index)
-        if plan is not None and plan.input_dir is not None:
-            input_dir = Path(plan.input_dir)
-        else:
-            input_dir = main_input_dependency.default_input_dir(self.planner)
-
-        if plan is not None and plan.output_dir is not None:
-            output_dir = Path(plan.output_dir)
-        else:
-            output_dir = main_input_dependency.default_output_dir(
-                self.planner, input_dir
+        input_dir = (
+            plan.resolve_input_dir(
+                lambda: main_input_dependency.default_input_dir(self.planner)
             )
+            if plan is not None
+            else main_input_dependency.default_input_dir(self.planner)
+        )
+        output_dir = (
+            plan.resolve_output_dir(
+                lambda: main_input_dependency.default_output_dir(
+                    self.planner, input_dir
+                )
+            )
+            if plan is not None
+            else main_input_dependency.default_output_dir(self.planner, input_dir)
+        )
 
         return input_dir, output_dir
 

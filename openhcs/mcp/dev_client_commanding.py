@@ -256,16 +256,15 @@ class StdinSourceCommandSpec(McpDevCommandSpec):
 class CapabilityBackedCommandSpec(McpDevCommandSpec):
     """Command whose primary MCP tool capability is declared on the command."""
 
-    capability: ClassVar[type[AgentCapabilityDeclaration]]
+    capability: ClassVar[type[AgentCapabilityDeclaration] | None] = None
     __capability_registry__: ClassVar[
         dict[type[AgentCapabilityDeclaration], type[CapabilityBackedCommandSpec]]
     ] = {}
 
     def __init_subclass__(cls, **kwargs: JsonValue) -> None:
         super().__init_subclass__(**kwargs)
-        try:
-            capability = cls.capability
-        except AttributeError:
+        capability = cls.capability
+        if capability is None:
             return
         register_once(
             cls.__capability_registry__,

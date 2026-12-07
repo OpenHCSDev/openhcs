@@ -937,7 +937,7 @@ def runtime_artifact_materializations(
 
     materializations: list[RuntimeArtifactMaterialization] = []
     for output_plan in plan.artifact_outputs.values():
-        if output_plan.materialization is None:
+        if output_plan.missing_materialization:
             continue
         records = actual_materialization_records(
             store=context.runtime_value_store,
@@ -965,7 +965,7 @@ def runtime_artifact_materializations_from_records(
 
     materializations: list[RuntimeArtifactMaterialization] = []
     for output_plan in plan.artifact_outputs.values():
-        if output_plan.materialization is None:
+        if output_plan.missing_materialization:
             continue
         output_records = tuple(
             record

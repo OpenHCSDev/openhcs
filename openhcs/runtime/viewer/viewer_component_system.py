@@ -69,8 +69,9 @@ class ViewerStreamingDataTypeHandlerMeta(AutoRegisterMeta):
 
     def __new__(mcs, name: str, bases: tuple[type, ...], attrs: dict):
         starts_backend_family = any(
-            mcs.FAMILY_ROOT_MARKER in base.__dict__
-            and base.__dict__[mcs.FAMILY_ROOT_MARKER] is True
+            ViewerStreamingDataTypeHandlerMeta.FAMILY_ROOT_MARKER in base.__dict__
+            and base.__dict__[ViewerStreamingDataTypeHandlerMeta.FAMILY_ROOT_MARKER]
+            is True
             for base in bases
         )
         if starts_backend_family:
