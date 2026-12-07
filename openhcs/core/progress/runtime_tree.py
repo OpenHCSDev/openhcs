@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
@@ -603,6 +603,49 @@ class InitOnlyExecutionSnapshot(CompileModeSnapshot):
         return True
 
 
+class SubjectProjectionPresence(ABC):
+    """Presence family for subject_projection in RuntimeTreeStatusProjector.finalize_subject_node."""
+
+    @abstractmethod
+    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
+        """Apply subject_projection presence in RuntimeTreeStatusProjector.finalize_subject_node."""
+        ...
+
+    def for_subject_projection_finalize_subject_node_2(self, node: RuntimeTreeNode) -> None:
+        pass
+
+    @classmethod
+    def from_optional(cls, value: SubjectRuntimeProjection | None) -> SubjectProjectionPresence:
+        return AbsentSubjectProjectionPresence() if value is None else HeldSubjectProjectionPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentSubjectProjectionPresence(SubjectProjectionPresence):
+    """Absent `SubjectProjectionPresence` carrying no value."""
+
+    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
+        if owner.all_leaves_queued(node):
+            node.status = '⏳ Queued'
+
+
+@dataclass(frozen=True)
+class HeldSubjectProjectionPresence(SubjectProjectionPresence):
+    """Held `SubjectProjectionPresence` carrying its present value."""
+
+    value: SubjectRuntimeProjection
+
+    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
+        if self.value.status_label:
+            node.status = self.value.status_label
+            node.percent = self.value.percent
+        elif owner.all_leaves_queued(node):
+            node.status = '⏳ Queued'
+
+    def for_subject_projection_finalize_subject_node_2(self, node: RuntimeTreeNode) -> None:
+        if self.value.queue_position is not None:
+            node.info = f'{node.percent:.1f}% (q#{self.value.queue_position})'
+
+
 class RuntimeTreeStatusProjector:
     """Own percent aggregation and parent status projection."""
 
@@ -610,17 +653,12 @@ class RuntimeTreeStatusProjector:
         self,
         node: RuntimeTreeNode,
         *,
-        subject_projection: SubjectRuntimeProjection | None,
+        subject_projection: SubjectProjectionPresence,
     ) -> None:
         self.aggregate_percent_recursive(node)
-        if subject_projection is not None and subject_projection.status_label:
-            node.status = subject_projection.status_label
-            node.percent = subject_projection.percent
-        elif self.all_leaves_queued(node):
-            node.status = "⏳ Queued"
+        subject_projection.for_subject_projection_finalize_subject_node(node, self)
         self.apply_node_info_text(node)
-        if subject_projection is not None and subject_projection.queue_position is not None:
-            node.info = f"{node.percent:.1f}% (q#{subject_projection.queue_position})"
+        subject_projection.for_subject_projection_finalize_subject_node_2(node)
 
     def aggregate_percent_recursive(self, node: RuntimeTreeNode) -> float:
         if not node.children:
@@ -832,7 +870,7 @@ class RuntimeTreeProjectionBuilder:
             )
             self.status_projector.finalize_subject_node(
                 subject_node,
-                subject_projection=subject_projection,
+                subject_projection=SubjectProjectionPresence.from_optional(subject_projection),
             )
             nodes_by_identity[SubjectRuntimeIdentity(exec_id, subject_id)] = subject_node
 
@@ -857,7 +895,7 @@ class RuntimeTreeProjectionBuilder:
                 )
                 self.status_projector.finalize_subject_node(
                     node,
-                    subject_projection=subject_projection,
+                    subject_projection=SubjectProjectionPresence.from_optional(subject_projection),
                 )
             visible_nodes.append(node)
 

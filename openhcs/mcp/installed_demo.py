@@ -15,6 +15,7 @@ import os
 import sys
 import tempfile
 import time
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from importlib.metadata import distribution
@@ -505,24 +506,50 @@ def _shutdown_owned_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
         raise InstalledDemoFailure("Owned Napari viewer did not release its endpoint.")
 
 
-def _assert_installed_import(forbidden_root: Path | None) -> str:
+class ForbiddenImportRootPresence(ABC):
+    """Presence family for forbidden_import_root in run_installed_demo."""
+
+    @abstractmethod
+    def for_forbidden_import_root_run_installed_demo(self, package_path) -> str:
+        """Apply forbidden_import_root presence in run_installed_demo."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Path | None) -> ForbiddenImportRootPresence:
+        return AbsentForbiddenImportRootPresence() if value is None else HeldForbiddenImportRootPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentForbiddenImportRootPresence(ForbiddenImportRootPresence):
+    """Absent `ForbiddenImportRootPresence` carrying no value."""
+
+    def for_forbidden_import_root_run_installed_demo(self, package_path) -> str:
+        return str(package_path)
+
+
+@dataclass(frozen=True)
+class HeldForbiddenImportRootPresence(ForbiddenImportRootPresence):
+    """Held `ForbiddenImportRootPresence` carrying its present value."""
+
+    value: Path
+
+    def for_forbidden_import_root_run_installed_demo(self, package_path) -> str:
+        if package_path.is_relative_to(self.value.resolve() / 'openhcs'):
+            raise InstalledDemoFailure(f'Portable demo imported the source checkout instead of the installed wheel: {package_path}')
+        return str(package_path)
+
+
+def _assert_installed_import(forbidden_root: ForbiddenImportRootPresence) -> str:
 
     package_path = Path(openhcs.__file__).resolve()
-    if forbidden_root is not None and package_path.is_relative_to(
-        forbidden_root.resolve() / "openhcs"
-    ):
-        raise InstalledDemoFailure(
-            "Portable demo imported the source checkout instead of the installed wheel: "
-            f"{package_path}"
-        )
-    return str(package_path)
+    return forbidden_root.for_forbidden_import_root_run_installed_demo(package_path)
 
 
 def run_installed_demo(
     *,
     session_root: Path,
     viewer: bool,
-    forbidden_import_root: Path | None = None,
+    forbidden_import_root: ForbiddenImportRootPresence = AbsentForbiddenImportRootPresence(),
 ) -> InstalledDemoResult:
     """Run the bounded installed demo and return its acceptance evidence."""
 
@@ -681,7 +708,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     result = run_installed_demo(
         session_root=session_root,
         viewer=args.viewer,
-        forbidden_import_root=args.forbid_import_root,
+        forbidden_import_root=ForbiddenImportRootPresence.from_optional(args.forbid_import_root),
     )
     payload = result.as_dict()
     if args.json:

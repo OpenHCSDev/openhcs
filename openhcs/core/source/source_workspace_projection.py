@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
 
 
@@ -34,6 +36,7 @@ from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadat
 from openhcs.core.source.source_image_provenance import SourceImageIdentity
 
 
+from openhcs.core.source.source_spatial_domain import ImageShapeYxPresence
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataPayload
@@ -43,6 +46,37 @@ from openhcs.core.source.source_projection import SourceProjection
 from polystore.filemanager import FileManager
 
 LookupValueT = TypeVar("LookupValueT")
+
+
+class AxisIdPresence5(ABC):
+    """Presence family for axis_id in VirtualWorkspaceSourceProjection.filtered_by_axis."""
+
+    @abstractmethod
+    def for_axis_id_filtered_by_axis(self, owner: VirtualWorkspaceSourceProjection) -> VirtualWorkspaceSourceProjection:
+        """Apply axis_id presence in VirtualWorkspaceSourceProjection.filtered_by_axis."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> AxisIdPresence5:
+        return AbsentAxisIdPresence5() if value is None else HeldAxisIdPresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentAxisIdPresence5(AxisIdPresence5):
+    """Absent `AxisIdPresence5` carrying no value."""
+
+    def for_axis_id_filtered_by_axis(self, owner: VirtualWorkspaceSourceProjection) -> VirtualWorkspaceSourceProjection:
+        return owner
+
+
+@dataclass(frozen=True)
+class HeldAxisIdPresence5(AxisIdPresence5):
+    """Held `AxisIdPresence5` carrying its present value."""
+
+    value: str
+
+    def for_axis_id_filtered_by_axis(self, owner: VirtualWorkspaceSourceProjection) -> VirtualWorkspaceSourceProjection:
+        return owner.partition_by_axes((self.value,))[self.value]
 
 
 @dataclass(frozen=True)
@@ -496,13 +530,10 @@ class VirtualWorkspaceSourceProjection:
     def filtered_by_axis(
         self,
         *,
-        axis_id: str | None,
+        axis_id: AxisIdPresence5,
     ) -> VirtualWorkspaceSourceProjection:
         """Return a projection view restricted to one multiprocessing axis."""
-        if axis_id is None:
-            return self
-
-        return self.partition_by_axes((axis_id,))[axis_id]
+        return axis_id.for_axis_id_filtered_by_axis(self)
 
     def partition_by_axes(
         self,
@@ -673,9 +704,9 @@ class VirtualWorkspaceImagePayloadProjection:
         metadata = metadata.replace_fields(
             source_spatial_domain=metadata.source_spatial_domain.with_native_image_context(
                 current_metadata.source_spatial_domain,
-                image_shape_yx=current_metadata.spatial_shape_yx(
+                image_shape_yx=ImageShapeYxPresence.from_optional(current_metadata.spatial_shape_yx(
                     payload.data
-                ),
+                )),
             )
         )
         if source_metadata is not None and self.persisted_metadata is None:
@@ -701,6 +732,44 @@ def source_schema_filename_metadata(path: str) -> SourceMetadataMapping | None:
     return parsed.wire_mapping()
 
 
+class SourceBindingsPresence2(ABC):
+    """Presence family for source_bindings in VirtualWorkspaceSourceProjectionCacheEntry.accepted_for."""
+
+    @abstractmethod
+    def for_source_bindings_accepted_for(self, owner: VirtualWorkspaceSourceProjectionCacheEntry) -> VirtualWorkspaceSourceProjectionCacheEntry:
+        """Apply source_bindings presence in VirtualWorkspaceSourceProjectionCacheEntry.accepted_for."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: SourceBindingsConfig | None) -> SourceBindingsPresence2:
+        return AbsentSourceBindingsPresence2() if value is None else HeldSourceBindingsPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourceBindingsPresence2(SourceBindingsPresence2):
+    """Absent `SourceBindingsPresence2` carrying no value."""
+
+    def for_source_bindings_accepted_for(self, owner: VirtualWorkspaceSourceProjectionCacheEntry) -> VirtualWorkspaceSourceProjectionCacheEntry:
+        return owner
+
+
+@dataclass(frozen=True)
+class HeldSourceBindingsPresence2(SourceBindingsPresence2):
+    """Held `SourceBindingsPresence2` carrying its present value."""
+
+    value: SourceBindingsConfig
+
+    def for_source_bindings_accepted_for(self, owner: VirtualWorkspaceSourceProjectionCacheEntry) -> VirtualWorkspaceSourceProjectionCacheEntry:
+        declarations = self.value.source_filter_declarations
+        if not declarations:
+            return owner
+        admitted = owner.source_accepted_entries.get(declarations)
+        if admitted is None:
+            admitted = VirtualWorkspaceSourceProjectionCacheEntry(owner.metadata, _accept_source_binding_projection(self.value, owner.projection))
+            owner.source_accepted_entries[declarations] = admitted
+        return admitted
+
+
 @dataclass(frozen=True)
 class VirtualWorkspaceSourceProjectionCacheEntry:
     """One projection bound to the exact metadata document that produced it."""
@@ -715,22 +784,12 @@ class VirtualWorkspaceSourceProjectionCacheEntry:
     ] = field(default_factory=dict, compare=False, repr=False)
 
     def accepted_for(
-        self, source_bindings: SourceBindingsConfig | None,
+        self, source_bindings: SourceBindingsPresence2,
     ) -> VirtualWorkspaceSourceProjectionCacheEntry:
         """Bind prepared-source admission to its document and declarations."""
-        if self.projection is None or source_bindings is None:
+        if self.projection is None:
             return self
-        declarations = source_bindings.source_filter_declarations
-        if not declarations:
-            return self
-        admitted = self.source_accepted_entries.get(declarations)
-        if admitted is None:
-            admitted = VirtualWorkspaceSourceProjectionCacheEntry(
-                self.metadata,
-                _accept_source_binding_projection(source_bindings, self.projection),
-            )
-            self.source_accepted_entries[declarations] = admitted
-        return admitted
+        return source_bindings.for_source_bindings_accepted_for(self)
 
     def entry_for_projection(
         self, projection: VirtualWorkspaceSourceProjection,
@@ -763,6 +822,37 @@ class VirtualWorkspaceSourceProjectionCacheEntry:
         })
 
 
+class AxisIdPresence6(ABC):
+    """Presence family for axis_id in VirtualWorkspaceSourceProjectionCache.filtered_by_axis."""
+
+    @abstractmethod
+    def for_axis_id_filtered_by_axis_2(self, projection: VirtualWorkspaceSourceProjection, owner: VirtualWorkspaceSourceProjectionCache) -> VirtualWorkspaceSourceProjection:
+        """Apply axis_id presence in VirtualWorkspaceSourceProjectionCache.filtered_by_axis."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> AxisIdPresence6:
+        return AbsentAxisIdPresence6() if value is None else HeldAxisIdPresence6(value)
+
+
+@dataclass(frozen=True)
+class AbsentAxisIdPresence6(AxisIdPresence6):
+    """Absent `AxisIdPresence6` carrying no value."""
+
+    def for_axis_id_filtered_by_axis_2(self, projection: VirtualWorkspaceSourceProjection, owner: VirtualWorkspaceSourceProjectionCache) -> VirtualWorkspaceSourceProjection:
+        return projection
+
+
+@dataclass(frozen=True)
+class HeldAxisIdPresence6(AxisIdPresence6):
+    """Held `AxisIdPresence6` carrying its present value."""
+
+    value: str
+
+    def for_axis_id_filtered_by_axis_2(self, projection: VirtualWorkspaceSourceProjection, owner: VirtualWorkspaceSourceProjectionCache) -> VirtualWorkspaceSourceProjection:
+        return owner.partition_by_axes(projection, axis_ids=(self.value,))[self.value]
+
+
 @dataclass(slots=True)
 class VirtualWorkspaceSourceProjectionCache:
     """Process-local cache for projections keyed by metadata object identity."""
@@ -788,13 +878,13 @@ class VirtualWorkspaceSourceProjectionCache:
             )
             cached = VirtualWorkspaceSourceProjectionCacheEntry(metadata, projection)
             self.projections_by_dataset_root[dataset_key] = cached
-        return cached.accepted_for(source_bindings).projection
+        return cached.accepted_for(SourceBindingsPresence2.from_optional(source_bindings)).projection
 
     def filtered_by_axis(
         self,
         projection: VirtualWorkspaceSourceProjection,
         *,
-        axis_id: str | None,
+        axis_id: AxisIdPresence6,
     ) -> VirtualWorkspaceSourceProjection:
         """Reuse axis views only while their admitted document owns the input.
 
@@ -802,9 +892,7 @@ class VirtualWorkspaceSourceProjectionCache:
         authority. Derive them directly instead of retaining old output epochs
         or identifying a released projection by its recyclable object ID.
         """
-        if axis_id is None:
-            return projection
-        return self.partition_by_axes(projection, axis_ids=(axis_id,))[axis_id]
+        return axis_id.for_axis_id_filtered_by_axis_2(projection, self)
 
     def partition_by_axes(
         self,
@@ -928,8 +1016,8 @@ class WorkspaceSourceProjections:
     ) -> VirtualWorkspaceSourceProjection:
         """Derive an explicitly requested axis from this source owner."""
         if self.cache is None:
-            return projection.filtered_by_axis(axis_id=axis_id)
-        return self.cache.filtered_by_axis(projection, axis_id=axis_id)
+            return projection.filtered_by_axis(axis_id=AxisIdPresence5.from_optional(axis_id))
+        return self.cache.filtered_by_axis(projection, axis_id=AxisIdPresence6.from_optional(axis_id))
 
     def projection_if_available(
         self, *, axis_id: str | None = None,

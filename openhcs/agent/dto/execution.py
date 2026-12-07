@@ -3,7 +3,7 @@
 from __future__ import annotations
 import dataclasses
 
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import wraps
@@ -447,6 +447,44 @@ class RuntimeBootstrapObserveRequest:
     handle: RuntimeBootstrapHandle
 
 
+class PongPresence(ABC):
+    """Presence family for pong in RuntimeBootstrapState.from_observation."""
+
+    @abstractmethod
+    def for_pong_from_observation(self, process_alive: bool | None, progress, ready, handle: RuntimeBootstrapHandle):
+        """Apply pong presence in RuntimeBootstrapState.from_observation."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: PongResponse | None) -> PongPresence:
+        return AbsentPongPresence() if value is None else HeldPongPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPongPresence(PongPresence):
+    """Absent `PongPresence` carrying no value."""
+
+    def for_pong_from_observation(self, process_alive: bool | None, progress, ready, handle: RuntimeBootstrapHandle):
+        if process_alive is False:
+            progress = EndpointStartupStatus(EndpointStartupPhase.FAILED, 'Exact spawned child is terminal; do not replay startup')
+        return (progress, ready)
+
+
+@dataclass(frozen=True)
+class HeldPongPresence(PongPresence):
+    """Held `PongPresence` carrying its present value."""
+
+    value: PongResponse
+
+    def for_pong_from_observation(self, process_alive: bool | None, progress, ready, handle: RuntimeBootstrapHandle):
+        if self.value.process_identity != handle.process_identity or self.value.server_role is not ServerRole.EXECUTION:
+            raise RuntimeError('Bootstrap endpoint has a different native owner; no takeover')
+        ready = self.value.ready
+        if ready:
+            progress = EndpointStartupStatus(EndpointStartupPhase.CONNECTED, 'Exact execution child accepts controls')
+        return (progress, ready)
+
+
 @dataclass(frozen=True, kw_only=True)
 class RuntimeBootstrapState(AgentResultEnvelope):
     handle: RuntimeBootstrapHandle
@@ -461,7 +499,7 @@ class RuntimeBootstrapState(AgentResultEnvelope):
         *,
         process_alive: bool | None,
         statuses: tuple[EndpointStartupStatus, ...],
-        pong: PongResponse | None,
+        pong: PongPresence,
     ) -> RuntimeBootstrapState:
         """Derive the public state from already-typed native observations.
 
@@ -478,25 +516,7 @@ class RuntimeBootstrapState(AgentResultEnvelope):
             )
         )
         ready = False
-        if pong is not None:
-            if (
-                pong.process_identity != handle.process_identity
-                or pong.server_role is not ServerRole.EXECUTION
-            ):
-                raise RuntimeError(
-                    "Bootstrap endpoint has a different native owner; no takeover"
-                )
-            ready = pong.ready
-            if ready:
-                progress = EndpointStartupStatus(
-                    EndpointStartupPhase.CONNECTED,
-                    "Exact execution child accepts controls",
-                )
-        elif process_alive is False:
-            progress = EndpointStartupStatus(
-                EndpointStartupPhase.FAILED,
-                "Exact spawned child is terminal; do not replay startup",
-            )
+        progress, ready = pong.for_pong_from_observation(process_alive, progress, ready, handle)
         return cls(
             schema_version=SCHEMA_VERSION,
             handle=handle,

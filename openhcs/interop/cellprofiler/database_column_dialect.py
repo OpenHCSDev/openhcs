@@ -24,7 +24,11 @@ from openhcs.core.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
 )
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_metadata import SourceMetadataFields, SourceMetadataMapping
+from openhcs.core.source.source_metadata import (
+    ComponentPresence7,
+    SourceMetadataFields,
+    SourceMetadataMapping,
+)
 from openhcs.interop.cellprofiler.source_metadata import (
     CellProfilerSourceMetadataField,
 )
@@ -384,6 +388,39 @@ class ZCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(XCellPro
     case = 'Z'
 
 
+class ValuePresence11(ABC):
+    """Presence family for value in CellProfilerDatabaseColumnDialect._required."""
+
+    @abstractmethod
+    def for_value_required(self, field_name: str) -> str:
+        """Apply value presence in CellProfilerDatabaseColumnDialect._required."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ValuePresence11:
+        return AbsentValuePresence11() if value is None else HeldValuePresence11(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuePresence11(ValuePresence11):
+    """Absent `ValuePresence11` carrying no value."""
+
+    def for_value_required(self, field_name: str) -> str:
+        raise ValueError(f'CellProfiler field projection requires {field_name}.')
+
+
+@dataclass(frozen=True)
+class HeldValuePresence11(ValuePresence11):
+    """Held `ValuePresence11` carrying its present value."""
+
+    value: str
+
+    def for_value_required(self, field_name: str) -> str:
+        if not self.value.strip():
+            raise ValueError(f'CellProfiler field projection requires {field_name}.')
+        return self.value.strip()
+
+
 @dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
     """Construct and finally map CellProfiler/CPA database names."""
@@ -500,7 +537,7 @@ class CellProfilerDatabaseColumnDialect:
             return {}
         return {
             component.name: (
-                SourceMetadataFields.canonical_component_value(component, domain[0])
+                SourceMetadataFields.canonical_component_value(ComponentPresence7.from_optional(component), domain[0])
                 if len(domain) == 1
                 else None
             )
@@ -529,7 +566,7 @@ class CellProfilerDatabaseColumnDialect:
     def from_image_table(cls, table_name: str) -> CellProfilerDatabaseColumnDialect:
         """Invert an exact CPA image-table name into its database dialect."""
 
-        declared_table = cls._required(table_name, "image table name")
+        declared_table = cls._required(ValuePresence11.from_optional(table_name), "image table name")
         unprefixed_table = cls().image_table_name()
         if not declared_table.endswith(unprefixed_table):
             raise ValueError(
@@ -625,7 +662,7 @@ class CellProfilerDatabaseColumnDialect:
                 f"object-number feature: {object_id_field_name!r}."
             )
         object_name = self._required(
-            raw_object_id[: -len(suffix)],
+            ValuePresence11.from_optional(raw_object_id[: -len(suffix)]),
             "object_id object name",
         )
         subject = MeasurementSubject(
@@ -744,7 +781,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def group_field(group_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            group_name,
+            ValuePresence11.from_optional(group_name),
             "group_name",
         )
         return FieldSpec(
@@ -757,7 +794,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def source_image_path_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
+            ValuePresence11.from_optional(source_image_name),
             "source_image_name",
         )
         return FieldSpec(
@@ -770,7 +807,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def source_image_file_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
+            ValuePresence11.from_optional(source_image_name),
             "source_image_name",
         )
         return FieldSpec(
@@ -786,7 +823,7 @@ class CellProfilerDatabaseColumnDialect:
         field_spec: FieldSpec,
     ) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
+            ValuePresence11.from_optional(source_image_name),
             "source_image_name",
         )
         return replace(field_spec, name=f"Image_{field_spec.name}_{required_name}")
@@ -806,7 +843,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def thumbnail_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            source_image_name,
+            ValuePresence11.from_optional(source_image_name),
             "source_image_name",
         )
         return FieldSpec(
@@ -844,14 +881,12 @@ class CellProfilerDatabaseColumnDialect:
     @classmethod
     def _required_object_name(cls, subject: MeasurementSubject | None) -> str:
         required_subject = cls._required_subject(subject, "subject")
-        return cls._required(required_subject.object_name, "subject.object_name")
+        return cls._required(ValuePresence11.from_optional(required_subject.object_name), "subject.object_name")
 
     @staticmethod
-    def _required(value: str | None, field_name: str) -> str:
-        if value is None or not value.strip():
-            raise ValueError(f"CellProfiler field projection requires {field_name}.")
-        return value.strip()
+    def _required(value: ValuePresence11, field_name: str) -> str:
+        return value.for_value_required(field_name)
 
     @classmethod
     def _require_name(cls, value: str, field_name: str) -> None:
-        cls._required(value, field_name)
+        cls._required(ValuePresence11.from_optional(value), field_name)

@@ -874,6 +874,43 @@ class SparseObjectBoundaryMeanEquivalence(SparseObjectBoundaryStatisticEquivalen
         )
 
 
+class FeaturePresence(ABC):
+    """Presence family for feature in MeasurementFeatureStabilityPolicy._feature_values_stable."""
+
+    @abstractmethod
+    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
+        """Apply feature presence in MeasurementFeatureStabilityPolicy._feature_values_stable."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimeMeasurementFeatureKey | None) -> FeaturePresence:
+        return AbsentFeaturePresence() if value is None else HeldFeaturePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentFeaturePresence(FeaturePresence):
+    """Absent `FeaturePresence` carrying no value."""
+
+    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
+        return False
+
+
+@dataclass(frozen=True)
+class HeldFeaturePresence(FeaturePresence):
+    """Held `FeaturePresence` carrying its present value."""
+
+    value: RuntimeMeasurementFeatureKey
+
+    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
+        if not owner.policy.allow_sparse_object_boundary_jitter:
+            return False
+        if self.value.subject.scope is not MeasurementScope.OBJECT:
+            return False
+        if self.value.statistic not in MeasurementStatistic._value2member_map_:
+            return False
+        return SparseObjectBoundaryStatisticEquivalence.for_enum_member(MeasurementStatistic(self.value.statistic)).values_equivalent(SparseObjectBoundaryEquivalence(self.value, owner.reference, owner.candidate, owner.policy))
+
+
 @dataclass(frozen=True)
 class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
     """Evaluate supporting measurement stability for feature equivalence."""
@@ -915,7 +952,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             reference_values = self.reference[candidate_key]
             candidate_values = self.candidate[candidate_key]
             if not self._feature_values_stable(
-                candidate_key,
+                FeaturePresence.from_optional(candidate_key),
                 reference_values,
                 candidate_values,
             ):
@@ -947,7 +984,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
 
     def _feature_values_stable(
         self,
-        feature: RuntimeMeasurementFeatureKey | None,
+        feature: FeaturePresence,
         reference_values: Counter[RuntimeCellSignature],
         candidate_values: Counter[RuntimeCellSignature],
     ) -> bool:
@@ -957,24 +994,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             self.policy,
         ):
             return True
-        if feature is None:
-            return False
-        if not self.policy.allow_sparse_object_boundary_jitter:
-            return False
-        if feature.subject.scope is not MeasurementScope.OBJECT:
-            return False
-        if feature.statistic not in MeasurementStatistic._value2member_map_:
-            return False
-        return SparseObjectBoundaryStatisticEquivalence.for_enum_member(
-            MeasurementStatistic(feature.statistic)
-        ).values_equivalent(
-            SparseObjectBoundaryEquivalence(
-                feature,
-                self.reference,
-                self.candidate,
-                self.policy,
-            )
-        )
+        return feature.for_feature_feature_values_stable(self)
 
     def _candidate_key_matches_marker(
         self,

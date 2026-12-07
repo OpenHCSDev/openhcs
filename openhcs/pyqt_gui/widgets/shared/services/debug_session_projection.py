@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from openhcs.agent.dto.ui_bridge import ActionIdLabelMixin
 from openhcs.core.debug.debug_session_projection import (
     DebugSessionPhase,
     DebugSessionProjectionContext,
@@ -15,21 +16,15 @@ from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class DebugActionRenderModel:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DebugActionRenderModel(ActionIdLabelMixin):
     """Projected render and invocation model for one declared debug action."""
 
     declaration: type[PipelineDebugActionDeclarationBase]
-    action_id: str
-    label: str
     tooltip: str
     placement: type[DebugToolbarPlacement]
-    enabled: bool
     disabled_reason: DebugActionDisabledReason | None
     phase: type[DebugSessionPhase]
-    side_effects: tuple[str, ...]
-    confirmation_required: bool
-    requires_active_debug_session: bool
     target_scope_ids: tuple[str, ...]
 
     def for_model_action_state(self):
@@ -122,19 +117,7 @@ class DebugToolbarActionProjector:
         override = declaration.availability_override(context)
         if override is not None:
             return override
-        if (
-            declaration.requires_active_or_pending_execution
-            and context.active_session is None
-        ):
-            return DebugActionDisabledReason(
-                code="debug_session_required",
-                message=f"{declaration.label} requires an active or pending debug execution.",
-                hint=(
-                    "Run or step the compiled pipeline in debug mode before invoking "
-                    f"{declaration.label!r}."
-                ),
-            )
-        return declaration.answer_requires_active_debug_session(context)
+        return declaration.answer_requires_active_or_pending_execution(context)
 
     @classmethod
     def execution_pending_without_session(

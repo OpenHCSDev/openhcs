@@ -917,6 +917,47 @@ class ObjectRelationshipBackendStrategy(
         return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
+class SliceIndexPresence2(ABC):
+    """Presence family for slice_index in RelateObjectsRelationshipMeasurementRows.parent_mean_distance_rows."""
+
+    @abstractmethod
+    def for_slice_index_parent_mean_distance_rows(self):
+        """Apply slice_index presence in RelateObjectsRelationshipMeasurementRows.parent_mean_distance_rows."""
+        ...
+
+    @abstractmethod
+    def for_slice_index_parent_mean_distance_rows_2(self):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: int | None) -> SliceIndexPresence2:
+        return AbsentSliceIndexPresence2() if value is None else HeldSliceIndexPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentSliceIndexPresence2(SliceIndexPresence2):
+    """Absent `SliceIndexPresence2` carrying no value."""
+
+    def for_slice_index_parent_mean_distance_rows(self):
+        return {}
+
+    def for_slice_index_parent_mean_distance_rows_2(self):
+        return ()
+
+
+@dataclass(frozen=True)
+class HeldSliceIndexPresence2(SliceIndexPresence2):
+    """Held `SliceIndexPresence2` carrying its present value."""
+
+    value: int
+
+    def for_slice_index_parent_mean_distance_rows(self):
+        return {MeasurementRowAxisField.SLICE_INDEX.value: self.value}
+
+    def for_slice_index_parent_mean_distance_rows_2(self):
+        return (FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),)
+
+
 class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
     """RelateObjects additionally projects configured child-parent distances."""
 
@@ -1338,7 +1379,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                     pairs=(pairs if parent_mean_pairs is None else parent_mean_pairs),
                     centroid_distances=centroid_distances,
                     minimum_distances=minimum_distances,
-                    slice_index=slice_index,
+                    slice_index=SliceIndexPresence2.from_optional(slice_index),
                 ),
             )
         )
@@ -1353,7 +1394,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         pairs: tuple[tuple[int, int], ...],
         centroid_distances: np.ndarray | None,
         minimum_distances: np.ndarray | None,
-        slice_index: int | None,
+        slice_index: SliceIndexPresence2,
     ) -> MeasurementSparseColumnarRows:
         feature_values = tuple(
             (feature_name, values)
@@ -1389,9 +1430,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                 MeasurementRowAxisField.OBJECT_NAME.value: parent_object_name,
                 MeasurementRowAxisField.OBJECT_LABEL.value: parent_id,
                 **(
-                    {}
-                    if slice_index is None
-                    else {MeasurementRowAxisField.SLICE_INDEX.value: slice_index}
+                    slice_index.for_slice_index_parent_mean_distance_rows()
                 ),
                 **{
                     mean_feature: float(np.mean(distances[child_feature]))
@@ -1408,9 +1447,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                 FieldSpec(MeasurementRowAxisField.OBJECT_NAME.value, str),
                 FieldSpec(MeasurementRowAxisField.OBJECT_LABEL.value, int),
                 *(
-                    ()
-                    if slice_index is None
-                    else (FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),)
+                    slice_index.for_slice_index_parent_mean_distance_rows_2()
                 ),
                 *(
                     RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD.field_spec(

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from polystore.source_tile_geometry import SourceTileGeometry
 
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
+from openhcs.core.source.source_metadata import MetadataPresence5, SourceVoxelSpacing
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, TileAxis
 
 
@@ -50,7 +50,7 @@ class SourceTileLayout:
             )
             if geometry is not None:
                 spacing_by_group.setdefault(key, set()).add(
-                    SourceVoxelSpacing.from_source_metadata(projection.source_metadata)
+                    SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(projection.source_metadata))
                 )
             sites = groups.setdefault(key, {}).setdefault(channel, {})
             if site in sites and sites[site] != geometry:

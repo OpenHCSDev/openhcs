@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -14,6 +15,40 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain, SpatialShapeYX
 
 SINGLETON_AXIS_LENGTH = 1
+
+
+class SourceSpatialShapeYxPresence2(ABC):
+    """Presence family for source_spatial_shape_yx in SparseIJVLabelRows.nonoverlapping_dense_layers."""
+
+    @abstractmethod
+    def for_source_spatial_shape_yx_nonoverlapping_dense_layers(self, owner: SparseIJVLabelRows) -> tuple[int, int]:
+        """Apply source_spatial_shape_yx presence in SparseIJVLabelRows.nonoverlapping_dense_layers."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: tuple[int, int] | None) -> SourceSpatialShapeYxPresence2:
+        return AbsentSourceSpatialShapeYxPresence2() if value is None else HeldSourceSpatialShapeYxPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourceSpatialShapeYxPresence2(SourceSpatialShapeYxPresence2):
+    """Absent `SourceSpatialShapeYxPresence2` carrying no value."""
+
+    def for_source_spatial_shape_yx_nonoverlapping_dense_layers(self, owner: SparseIJVLabelRows) -> tuple[int, int]:
+        array = owner.as_array()
+        if not array.size:
+            return (0, 0)
+        return (int(np.max(array[:, owner.y_column])) + 1, int(np.max(array[:, owner.x_column])) + 1)
+
+
+@dataclass(frozen=True)
+class HeldSourceSpatialShapeYxPresence2(SourceSpatialShapeYxPresence2):
+    """Held `SourceSpatialShapeYxPresence2` carrying its present value."""
+
+    value: tuple[int, int]
+
+    def for_source_spatial_shape_yx_nonoverlapping_dense_layers(self, owner: SparseIJVLabelRows) -> tuple[int, int]:
+        return SpatialShapeYX.from_sequence(self.value, field_name='source_spatial_shape_yx').as_tuple()
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,7 +249,7 @@ class SparseIJVLabelRows(ColumnarRows):
         array = self.as_array()
         if dtype is None:
             dtype = array.dtype if array.size else np.int32
-        height, width = self._dense_spatial_shape(source_spatial_shape_yx)
+        height, width = self._dense_spatial_shape(SourceSpatialShapeYxPresence2.from_optional(source_spatial_shape_yx))
         if not self.has_slice_index:
             dense = np.zeros((height, width), dtype=dtype)
             if array.size:
@@ -234,7 +269,7 @@ class SparseIJVLabelRows(ColumnarRows):
         return dense
 
     def nonoverlapping_dense_layers(
-        self, *, source_spatial_shape_yx: tuple[int, int] | None = None,
+        self, *, source_spatial_shape_yx: SourceSpatialShapeYxPresence2 = AbsentSourceSpatialShapeYxPresence2(),
     ) -> tuple[np.ndarray, ...]:
         """Render each object intact in a nonoverlapping label layer.
 
@@ -302,20 +337,9 @@ class SparseIJVLabelRows(ColumnarRows):
 
     def _dense_spatial_shape(
         self,
-        source_spatial_shape_yx: tuple[int, int] | None,
+        source_spatial_shape_yx: SourceSpatialShapeYxPresence2,
     ) -> tuple[int, int]:
-        if source_spatial_shape_yx is not None:
-            return SpatialShapeYX.from_sequence(
-                source_spatial_shape_yx,
-                field_name="source_spatial_shape_yx",
-            ).as_tuple()
-        array = self.as_array()
-        if not array.size:
-            return (0, 0)
-        return (
-            int(np.max(array[:, self.y_column])) + 1,
-            int(np.max(array[:, self.x_column])) + 1,
-        )
+        return source_spatial_shape_yx.for_source_spatial_shape_yx_nonoverlapping_dense_layers(self)
 
     def as_array(self) -> np.ndarray:
         return np.asarray(self.data)

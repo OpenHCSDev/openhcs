@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import ClassVar
 
 from python_introspect import dataclass_from_mapping
@@ -725,6 +726,37 @@ class UiMutationRenderer(McpDevOutputRenderer):
         )
 
 
+class SnapshotPresence3(ABC):
+    """Presence family for snapshot in CodeDocumentApplyRenderer._snapshot_text."""
+
+    @abstractmethod
+    def for_snapshot_snapshot_text(self) -> str:
+        """Apply snapshot presence in CodeDocumentApplyRenderer._snapshot_text."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: UiSnapshotRef | None) -> SnapshotPresence3:
+        return AbsentSnapshotPresence3() if value is None else HeldSnapshotPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentSnapshotPresence3(SnapshotPresence3):
+    """Absent `SnapshotPresence3` carrying no value."""
+
+    def for_snapshot_snapshot_text(self) -> str:
+        return '<none>'
+
+
+@dataclass(frozen=True)
+class HeldSnapshotPresence3(SnapshotPresence3):
+    """Held `SnapshotPresence3` carrying its present value."""
+
+    value: UiSnapshotRef
+
+    def for_snapshot_snapshot_text(self) -> str:
+        return f'{self.value.branch}@{self.value.index}:{self.value.snapshot_id}'
+
+
 class CodeDocumentApplyRenderer(UiMutationRenderer):
     """Compact renderer for UI code-document apply results."""
 
@@ -743,16 +775,14 @@ class CodeDocumentApplyRenderer(UiMutationRenderer):
                 f"current={cls.text(payload.current_revision_token)} "
                 f"new={cls.text(payload.new_revision_token)}",
                 cls.acknowledgement_line(payload.receipt),
-                f"Snapshots: current={cls._snapshot_text(payload.current_snapshot)} "
-                f"undo={cls._snapshot_text(payload.undo_snapshot)}",
+                f"Snapshots: current={cls._snapshot_text(SnapshotPresence3.from_optional(payload.current_snapshot))} "
+                f"undo={cls._snapshot_text(SnapshotPresence3.from_optional(payload.undo_snapshot))}",
             )
         )
 
     @staticmethod
-    def _snapshot_text(snapshot: UiSnapshotRef | None) -> str:
-        if snapshot is None:
-            return "<none>"
-        return f"{snapshot.branch}@{snapshot.index}:{snapshot.snapshot_id}"
+    def _snapshot_text(snapshot: SnapshotPresence3) -> str:
+        return snapshot.for_snapshot_snapshot_text()
 
 
 class UiActionCatalogRenderer(McpDevOutputRenderer):

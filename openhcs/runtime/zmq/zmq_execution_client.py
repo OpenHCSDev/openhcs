@@ -7,6 +7,7 @@ import logging
 import subprocess
 import sys
 import time
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import CancelledError
 from copy import deepcopy
@@ -93,6 +94,7 @@ from openhcs.runtime.zmq.zmq_config import (
     require_bindable_address,
 )
 from openhcs.runtime.zmq.zmq_execution_signature import (
+    SubjectIdSelectedPipelinePathMixin,
     ZMQAuxiliaryExecutionParams,
     ZMQExecutionCompileControl,
     ZMQExecutionConfigTransport,
@@ -263,7 +265,7 @@ def _optional_subject_identifier(value: SubjectIdentifier | None) -> str | None:
 
 
 @dataclass(init=False)
-class OpenHCSExecutionSubmission:
+class OpenHCSExecutionSubmission(SubjectIdSelectedPipelinePathMixin):
     """Nominal client-side submission payload for OpenHCS ZMQ execution."""
 
     identity: ZMQExecutionIdentity
@@ -344,14 +346,6 @@ class OpenHCSExecutionSubmission:
         self.compile_control = compile_control
 
     @property
-    def subject_id(self) -> str:
-        return self.identity.subject_id
-
-    @property
-    def selected_pipeline_path(self) -> str | None:
-        return self.identity.selected_pipeline_path
-
-    @property
     def pipeline_steps(self) -> list[FunctionStep]:
         return self.pipeline_document.pipeline_steps
 
@@ -362,10 +356,6 @@ class OpenHCSExecutionSubmission:
     @property
     def config_params(self) -> ZMQParams | None:
         return self.config_boundary.params
-
-    @property
-    def compile_artifact_id(self) -> str | None:
-        return self.compile_control.compile_artifact_id
 
     def with_config_params(
         self, config_params: ZMQParams
@@ -594,6 +584,37 @@ class ZMQExecutionRequestBuilder:
         )
 
 
+class ParamsPresence2(ABC):
+    """Presence family for params in ZMQConfigParamsBoundary.from_optional."""
+
+    @abstractmethod
+    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
+        """Apply params presence in ZMQConfigParamsBoundary.from_optional."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ZMQParams | None) -> ParamsPresence2:
+        return AbsentParamsPresence2() if value is None else HeldParamsPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentParamsPresence2(ParamsPresence2):
+    """Absent `ParamsPresence2` carrying no value."""
+
+    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
+        return owner(params={})
+
+
+@dataclass(frozen=True)
+class HeldParamsPresence2(ParamsPresence2):
+    """Held `ParamsPresence2` carrying its present value."""
+
+    value: ZMQParams
+
+    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
+        return owner(params=self.value)
+
+
 @dataclass(frozen=True)
 class ZMQConfigParamsBoundary:
     """Boundary for zmqruntime's auxiliary params field, not config authority."""
@@ -603,11 +624,9 @@ class ZMQConfigParamsBoundary:
     @classmethod
     def from_optional(
         cls,
-        params: ZMQParams | None,
+        params: ParamsPresence2,
     ) -> ZMQConfigParamsBoundary:
-        if params is None:
-            return cls(params={})
-        return cls(params=params)
+        return params.for_params_from_optional(cls)
 
     def with_updates(
         self,
@@ -1118,7 +1137,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         timeout_ms: int | None = None,
     ):
         config_params_boundary = ZMQConfigParamsBoundary.from_optional(
-            submission.config_params
+            ParamsPresence2.from_optional(submission.config_params)
         ).with_updates(debug_config.to_config_params())
         return self._submit_submission(
             lambda: self.serialize_task(

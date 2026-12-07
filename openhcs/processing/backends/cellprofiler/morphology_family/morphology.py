@@ -81,7 +81,7 @@ from openhcs.core.pipeline.function_contracts import (
 
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from abc import ABC
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 import logging
 import time
@@ -143,6 +143,7 @@ MORPHOLOGY_STRATEGY_REGISTRY_KEY = "strategy_label"
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
+    AbsentParentLabelsPresence,
     CombineObjectsMethod,
     CombineObjectsStats,
     CombineObjectsStrategy,
@@ -162,6 +163,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies
     MorphOperationStrategy,
     ObjectCountTransitionStats,
     OpenLineStructuringElement,
+    ParentLabelsPresence,
     RepeatMode,
     RepeatModeStrategy,
     ResizeObjectsMethod,
@@ -324,7 +326,7 @@ def split_or_merge_objects(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=None,
+        parent_labels=AbsentParentLabelsPresence(),
         morphology_backend_provider=morphology_backend_provider,
     )
 
@@ -1535,7 +1537,7 @@ def split_or_merge_objects_with_guide_image(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=None,
+        parent_labels=AbsentParentLabelsPresence(),
         morphology_backend_provider=morphology_backend_provider,
     )
 
@@ -1573,7 +1575,7 @@ def split_or_merge_objects_per_parent(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=parent_labels,
+        parent_labels=ParentLabelsPresence.from_optional(parent_labels),
         morphology_backend_provider=morphology_backend_provider,
     )
 
@@ -1625,10 +1627,56 @@ def filter_labels_by_diameter_range(
     )
 
 
+class ImageMaskPresence3(ABC):
+    """Presence family for image_mask in filter_border_objects."""
+
+    @abstractmethod
+    def for_image_mask_filter_border_objects(self, output, image_metadata: ImagePayloadMetadata, labeled_array) -> np.ndarray:
+        """Apply image_mask presence in filter_border_objects."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: np.ndarray | None) -> ImageMaskPresence3:
+        return AbsentImageMaskPresence3() if value is None else HeldImageMaskPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentImageMaskPresence3(ImageMaskPresence3):
+    """Absent `ImageMaskPresence3` carrying no value."""
+
+    def for_image_mask_filter_border_objects(self, output, image_metadata: ImagePayloadMetadata, labeled_array) -> np.ndarray:
+        return output
+
+
+@dataclass(frozen=True)
+class HeldImageMaskPresence3(ImageMaskPresence3):
+    """Held `ImageMaskPresence3` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_image_mask_filter_border_objects(self, output, image_metadata: ImagePayloadMetadata, labeled_array) -> np.ndarray:
+        if image_metadata.mask_defines_border is False:
+            return output
+        from scipy import ndimage as ndi
+        max_label = int(output.max())
+        if max_label <= 0:
+            return output
+        mask = np.asarray(self.value, dtype=bool)
+        if mask.shape != labeled_array.shape:
+            raise ValueError(f'IdentifyPrimaryObjects mask and label plane shapes must match exactly; got {mask.shape!r} and {labeled_array.shape!r}.')
+        mask_border = np.logical_not(ndi.binary_erosion(mask, border_value=1)) & mask
+        masked_border_labels = output[mask_border].astype(np.int64, copy=False)
+        masked_border_histogram = np.bincount(masked_border_labels, minlength=max_label + 1)
+        labels_to_remove = np.flatnonzero(masked_border_histogram[1:] > 0) + 1
+        if labels_to_remove.size:
+            output[np.isin(output, labels_to_remove)] = 0
+        return output
+
+
 def filter_border_objects(
     labeled_image: np.ndarray,
     *,
-    image_mask: np.ndarray | None,
+    image_mask: ImageMaskPresence3,
     image_metadata: ImagePayloadMetadata = ImagePayloadMetadata(),
 ) -> np.ndarray:
     """Remove labels touching the physical border or masked image border."""
@@ -1649,26 +1697,7 @@ def filter_border_objects(
     )
     if removed_physical:
         return output
-    if image_mask is None or image_metadata.mask_defines_border is False:
-        return output
-    from scipy import ndimage as ndi
-
-    max_label = int(output.max())
-    if max_label <= 0:
-        return output
-    mask = np.asarray(image_mask, dtype=bool)
-    if mask.shape != labeled_array.shape:
-        raise ValueError(
-            "IdentifyPrimaryObjects mask and label plane shapes must match exactly; "
-            f"got {mask.shape!r} and {labeled_array.shape!r}."
-        )
-    mask_border = np.logical_not(ndi.binary_erosion(mask, border_value=1)) & mask
-    masked_border_labels = output[mask_border].astype(np.int64, copy=False)
-    masked_border_histogram = np.bincount(masked_border_labels, minlength=max_label + 1)
-    labels_to_remove = np.flatnonzero(masked_border_histogram[1:] > 0) + 1
-    if labels_to_remove.size:
-        output[np.isin(output, labels_to_remove)] = 0
-    return output
+    return image_mask.for_image_mask_filter_border_objects(output, image_metadata, labeled_array)
 
 
 @numpy_decorator(contract=Pure2DContract)

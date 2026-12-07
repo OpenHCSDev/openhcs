@@ -561,36 +561,53 @@ class ColumnarRowColumnOverlay(Mapping[str, Sequence[Any]]):
         return len(self.column_names)
 
 
+class FirstSegmentPresence(ABC):
+    """Presence family for first_segment in _batch_aligns_with_segment."""
+
+    @abstractmethod
+    def for_first_segment_batch_aligns_with_segment(self, identity_columns: tuple[tuple[str, Sequence[object]], ...], count: int, identities: tuple[str, ...]) -> bool:
+        """Apply first_segment presence in _batch_aligns_with_segment."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: tuple[list[int], dict[str, Sequence[object]]] | None) -> FirstSegmentPresence:
+        return AbsentFirstSegmentPresence() if value is None else HeldFirstSegmentPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentFirstSegmentPresence(FirstSegmentPresence):
+    """Absent `FirstSegmentPresence` carrying no value."""
+
+    def for_first_segment_batch_aligns_with_segment(self, identity_columns: tuple[tuple[str, Sequence[object]], ...], count: int, identities: tuple[str, ...]) -> bool:
+        return False
+
+
+@dataclass(frozen=True)
+class HeldFirstSegmentPresence(FirstSegmentPresence):
+    """Held `FirstSegmentPresence` carrying its present value."""
+
+    value: tuple[list[int], dict[str, Sequence[object]]]
+
+    def for_first_segment_batch_aligns_with_segment(self, identity_columns: tuple[tuple[str, Sequence[object]], ...], count: int, identities: tuple[str, ...]) -> bool:
+        if not identity_columns:
+            return False
+        if len(self.value[0]) != count:
+            return False
+        seg_columns = self.value[1]
+        if not all((name in seg_columns and np.array_equal(values, seg_columns[name]) for name, values in identity_columns)):
+            return False
+        if tuple((name for name in identities if name in seg_columns)) != tuple((name for name, _values in identity_columns)):
+            return False
+        return any((isinstance(values, np.ndarray) and (not values.dtype.hasobject) for _name, values in identity_columns)) or all((any((not is_structural_missing_measurement_cell(values[index]) for _name, values in identity_columns)) for index in range(count)))
+
+
 def _batch_aligns_with_segment(
-    first_segment: tuple[list[int], dict[str, Sequence[object]]] | None,
+    first_segment: FirstSegmentPresence,
     count: int,
     identity_columns: tuple[tuple[str, Sequence[object]], ...],
     identities: tuple[str, ...],
 ) -> bool:
-    if first_segment is None or not identity_columns:
-        return False
-    if len(first_segment[0]) != count:
-        return False
-    seg_columns = first_segment[1]
-    if not all(
-        name in seg_columns and np.array_equal(values, seg_columns[name])
-        for name, values in identity_columns
-    ):
-        return False
-    if tuple(name for name in identities if name in seg_columns) != tuple(
-        name for name, _values in identity_columns
-    ):
-        return False
-    return any(
-        isinstance(values, np.ndarray) and not values.dtype.hasobject
-        for _name, values in identity_columns
-    ) or all(
-        any(
-            not is_structural_missing_measurement_cell(values[index])
-            for _name, values in identity_columns
-        )
-        for index in range(count)
-    )
+    return first_segment.for_first_segment_batch_aligns_with_segment(identity_columns, count, identities)
 
 
 @dataclass(frozen=True, slots=True)
@@ -716,7 +733,7 @@ class MeasurementSparseColumnarRows(ColumnarRows):
                 )
                 first_segment = segments[0] if segments else None
                 aligned = _batch_aligns_with_segment(
-                    first_segment, count, identity_columns, identities,
+                    FirstSegmentPresence.from_optional(first_segment), count, identity_columns, identities,
                 )
                 if aligned:
                     destinations = first_segment[0]

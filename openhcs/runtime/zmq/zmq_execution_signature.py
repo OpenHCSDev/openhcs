@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -37,6 +38,37 @@ class ZMQAuxiliaryParamField(Enum):
     PARTITION_VALUES = "partition_values"
     RUNTIME_OBSERVATION_EXPORT_PATH = "runtime_observation_export_path"
     RUNTIME_OBSERVATION_EXPORT_SCOPE = "runtime_observation_export_scope"
+
+
+class PartitionValuesPresence2(ABC):
+    """Presence family for partition_values in ZMQAuxiliaryExecutionParams._partition_values_from_transport."""
+
+    def for_partition_values_partition_values_from_transport(self) -> tuple[str, ...] | None:
+        """Apply partition_values presence in ZMQAuxiliaryExecutionParams._partition_values_from_transport."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: list[str] | tuple[str, ...] | str | int | None) -> PartitionValuesPresence2:
+        return AbsentPartitionValuesPresence2() if value is None else HeldPartitionValuesPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentPartitionValuesPresence2(PartitionValuesPresence2):
+    """Absent `PartitionValuesPresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldPartitionValuesPresence2(PartitionValuesPresence2):
+    """Held `PartitionValuesPresence2` carrying its present value."""
+
+    value: list[str] | tuple[str, ...] | str | int
+
+    def for_partition_values_partition_values_from_transport(self) -> tuple[str, ...] | None:
+        if isinstance(self.value, list):
+            return tuple((str(axis_id) for axis_id in self.value))
+        if isinstance(self.value, tuple):
+            return tuple((str(axis_id) for axis_id in self.value))
+        raise TypeError(f'ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(self.value).__name__}.')
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +155,7 @@ class ZMQAuxiliaryExecutionParams:
             return cls()
         return cls(
             partition_values=cls._partition_values_from_transport(
-                config_params.get(ZMQAuxiliaryParamField.PARTITION_VALUES.value)
+                PartitionValuesPresence2.from_optional(config_params.get(ZMQAuxiliaryParamField.PARTITION_VALUES.value))
             ),
             debug_execution_config=cls._debug_config_from_transport(config_params),
             runtime_observation_export_path=cls._path_from_transport(
@@ -148,18 +180,9 @@ class ZMQAuxiliaryExecutionParams:
 
     @staticmethod
     def _partition_values_from_transport(
-        partition_values: list[str] | tuple[str, ...] | str | int | None,
+        partition_values: PartitionValuesPresence2,
     ) -> tuple[str, ...] | None:
-        if partition_values is None:
-            return None
-        if isinstance(partition_values, list):
-            return tuple(str(axis_id) for axis_id in partition_values)
-        if isinstance(partition_values, tuple):
-            return tuple(str(axis_id) for axis_id in partition_values)
-        raise TypeError(
-            "ZMQ config_params partition_values must be a concrete axis-id sequence, "
-            f"got {type(partition_values).__name__}."
-        )
+        return partition_values.for_partition_values_partition_values_from_transport()
 
     @staticmethod
     def _debug_config_from_transport(
@@ -268,8 +291,26 @@ class ZMQExecutionConfigTransport:
         )
 
 
+class SubjectIdSelectedPipelinePathMixin:
+    """Shared subject_id, selected_pipeline_path, compile_artifact_id declarations."""
+
+    __slots__ = ()
+
+    @property
+    def subject_id(self) -> str:
+        return self.identity.subject_id
+
+    @property
+    def selected_pipeline_path(self) -> str | None:
+        return self.identity.selected_pipeline_path
+
+    @property
+    def compile_artifact_id(self) -> str | None:
+        return self.compile_control.compile_artifact_id
+
+
 @dataclass(frozen=True, slots=True)
-class ZMQExecutionRequestPayload:
+class ZMQExecutionRequestPayload(SubjectIdSelectedPipelinePathMixin):
     """Normalized execution request fields used by server execution phases."""
 
     identity: ZMQExecutionIdentity
@@ -296,16 +337,8 @@ class ZMQExecutionRequestPayload:
         )
 
     @property
-    def subject_id(self) -> str:
-        return self.identity.subject_id
-
-    @property
     def execution_subject_id(self) -> str | None:
         return self.identity.execution_subject_id
-
-    @property
-    def selected_pipeline_path(self) -> str | None:
-        return self.identity.selected_pipeline_path
 
     @property
     def config_code(self) -> str | None:
@@ -314,10 +347,6 @@ class ZMQExecutionRequestPayload:
     @property
     def compile_only(self) -> bool:
         return self.compile_control.compile_only
-
-    @property
-    def compile_artifact_id(self) -> str | None:
-        return self.compile_control.compile_artifact_id
 
     @property
     def request_signature(self) -> str:

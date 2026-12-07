@@ -616,7 +616,28 @@ def _relative_virtual_path(
     return projection.for_projection_relative_virtual_path(full_virtual_path)
 
 
-def _optional_path_text(path: Path | None) -> str | None:
-    if path is None:
-        return None
-    return str(path)
+class PathPresence(ABC):
+    """Presence family for path in _optional_path_text."""
+
+    def for_path_optional_path_text(self) -> str | None:
+        """Apply path presence in _optional_path_text."""
+        pass
+
+
+@dataclass(frozen=True)
+class AbsentPathPresence(PathPresence):
+    """Absent `PathPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldPathPresence(PathPresence):
+    """Held `PathPresence` carrying its present value."""
+
+    value: Path
+
+    def for_path_optional_path_text(self) -> str | None:
+        return str(self.value)
+
+
+def _optional_path_text(path: PathPresence) -> str | None:
+    return path.for_path_optional_path_text()

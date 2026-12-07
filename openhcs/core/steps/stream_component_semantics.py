@@ -59,6 +59,52 @@ ComponentDisplayName: TypeAlias = str | int | float | bool | None
 StreamComponentDomainMetadataItems: TypeAlias = tuple[dict[str, ComponentValue], ...]
 
 
+class MetadataPresence8(ABC):
+    """Presence family for metadata in StreamImagePayloadMetadataProjector.item_fields."""
+
+    @abstractmethod
+    def for_metadata_item_fields(self, project_singleton: bool, plane_components, owner: type[StreamImagePayloadMetadataProjector]) -> dict[str, ViewerWireValue]:
+        """Apply metadata presence in StreamImagePayloadMetadataProjector.item_fields."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence8:
+        return AbsentMetadataPresence8() if value is None else HeldMetadataPresence8(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence8(MetadataPresence8):
+    """Absent `MetadataPresence8` carrying no value."""
+
+    def for_metadata_item_fields(self, project_singleton: bool, plane_components, owner: type[StreamImagePayloadMetadataProjector]) -> dict[str, ViewerWireValue]:
+        return {}
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence8(MetadataPresence8):
+    """Held `MetadataPresence8` carrying its present value."""
+
+    value: ImagePayloadMetadata
+
+    def for_metadata_item_fields(self, project_singleton: bool, plane_components, owner: type[StreamImagePayloadMetadataProjector]) -> dict[str, ViewerWireValue]:
+        item_fields = self.value.source_spatial_domain.to_viewer_wire_mapping()
+        item_fields[ViewerWireField.IMAGE_METADATA.value] = self.value.to_viewer_image_metadata()
+        colour_axis_position = self.value.axis_position(ColourAxis)
+        if colour_axis_position is not None:
+            item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = colour_axis_position
+        if self.value.plane_axis.unstacked:
+            return item_fields
+        item_fields[ViewerWireField.PLANE_AXIS.value] = self.value.plane_axis.name
+        plane_component_values = self.value.retained_plane_component_values()
+        if not plane_component_values and self.value.source_provenance.source_plane_count == 1 and project_singleton:
+            plane_component_values = owner._singleton_plane_component_values(self.value, plane_components)
+        if len(plane_component_values) > 1:
+            raise ValueError(f'Viewer stream image plane axis declares multiple varying OpenHCS components; one leading plane axis requires exactly one component projection, got {tuple(plane_component_values)!r}.')
+        if plane_component_values:
+            item_fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = plane_component_values
+        return item_fields
+
+
 class StreamImagePayloadMetadataProjector:
     """Project image-axis declarations into viewer batch-item fields."""
 
@@ -108,7 +154,7 @@ class StreamImagePayloadMetadataProjector:
     ) -> tuple[tuple[int, ...], ...]:
         """Group ordered items by the metadata common to one wire batch."""
         return cls.partition_item_fields(
-            cls.item_fields(metadata, component_order) for metadata in metadata_items
+            cls.item_fields(MetadataPresence8.from_optional(metadata), component_order) for metadata in metadata_items
         )
 
     @staticmethod
@@ -129,7 +175,7 @@ class StreamImagePayloadMetadataProjector:
     @classmethod
     def item_fields(
         cls,
-        metadata: ImagePayloadMetadata | None,
+        metadata: MetadataPresence8,
         component_order: tuple[str, ...],
     ) -> dict[str, ViewerWireValue]:
         """Project main-flow metadata through its existing component order."""
@@ -153,7 +199,7 @@ class StreamImagePayloadMetadataProjector:
         """Project retained image planes, with compiler-owned singleton identity."""
 
         return cls._item_fields(
-            metadata,
+            MetadataPresence8.from_optional(metadata),
             plane_components,
             project_singleton=True,
         )
@@ -161,45 +207,12 @@ class StreamImagePayloadMetadataProjector:
     @classmethod
     def _item_fields(
         cls,
-        metadata: ImagePayloadMetadata | None,
+        metadata: MetadataPresence8,
         plane_components: tuple[type[Axis], ...],
         *,
         project_singleton: bool,
     ) -> dict[str, ViewerWireValue]:
-        if metadata is None:
-            return {}
-        item_fields = metadata.source_spatial_domain.to_viewer_wire_mapping()
-        item_fields[ViewerWireField.IMAGE_METADATA.value] = (
-            metadata.to_viewer_image_metadata()
-        )
-        colour_axis_position = metadata.axis_position(ColourAxis)
-        if colour_axis_position is not None:
-            item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = colour_axis_position
-        if metadata.plane_axis.unstacked:
-            return item_fields
-
-        item_fields[ViewerWireField.PLANE_AXIS.value] = metadata.plane_axis.name
-        plane_component_values = metadata.retained_plane_component_values()
-        if (
-            not plane_component_values
-            and metadata.source_provenance.source_plane_count == 1
-            and project_singleton
-        ):
-            plane_component_values = cls._singleton_plane_component_values(
-                metadata,
-                plane_components,
-            )
-        if len(plane_component_values) > 1:
-            raise ValueError(
-                "Viewer stream image plane axis declares multiple varying "
-                "OpenHCS components; one leading plane axis requires exactly "
-                f"one component projection, got {tuple(plane_component_values)!r}."
-            )
-        if plane_component_values:
-            item_fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = (
-                plane_component_values
-            )
-        return item_fields
+        return metadata.for_metadata_item_fields(project_singleton, plane_components, cls)
 
     @staticmethod
     def _singleton_plane_component_values(

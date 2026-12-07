@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -442,10 +443,37 @@ class WormClusterPathSelectionPolicy:
         ]
 
 
-def _cluster_max_worms(component_area: int, *, median_worm_area: float | None) -> int:
-    if median_worm_area is None or median_worm_area <= 0:
+class MedianWormAreaPresence(ABC):
+    """Presence family for median_worm_area in _cluster_max_worms."""
+
+    @abstractmethod
+    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
+        """Apply median_worm_area presence in _cluster_max_worms."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentMedianWormAreaPresence(MedianWormAreaPresence):
+    """Absent `MedianWormAreaPresence` carrying no value."""
+
+    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
         return 1
-    return max(1, int(np.ceil(component_area / median_worm_area)))
+
+
+@dataclass(frozen=True)
+class HeldMedianWormAreaPresence(MedianWormAreaPresence):
+    """Held `MedianWormAreaPresence` carrying its present value."""
+
+    value: float
+
+    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
+        if self.value <= 0:
+            return 1
+        return max(1, int(np.ceil(component_area / self.value)))
+
+
+def _cluster_max_worms(component_area: int, *, median_worm_area: MedianWormAreaPresence) -> int:
+    return median_worm_area.for_median_worm_area_cluster_max_worms(component_area)
 
 
 @dataclass(frozen=True, slots=True)

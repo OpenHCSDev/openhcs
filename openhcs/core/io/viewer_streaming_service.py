@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
@@ -32,12 +33,16 @@ from zmqruntime.viewer_protocol import ViewerWireMapping
 
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
+from openhcs.core.io.roi_source_metadata import (
+    MetadataPresence,
+    ROIArchiveSourceMetadata,
+)
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_provenance import SourceImageIdentity
 from openhcs.core.source.source_workspace_projection import WorkspaceSourceProjections
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.stream_component_semantics import (
+    MetadataPresence8,
     StreamComponentMessageExtraAuthority,
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
@@ -330,6 +335,39 @@ class StreamingSourceFilenameAuthority:
         return (filename, name)
 
 
+class MetadataPresence2(ABC):
+    """Presence family for metadata in ViewerStreamingSource.calibrated_metadata."""
+
+    @abstractmethod
+    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
+        """Apply metadata presence in ViewerStreamingSource.calibrated_metadata."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence2:
+        return AbsentMetadataPresence2() if value is None else HeldMetadataPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence2(MetadataPresence2):
+    """Absent `MetadataPresence2` carrying no value."""
+
+    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
+        return owner.plate_image_metadata()
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence2(MetadataPresence2):
+    """Held `MetadataPresence2` carrying its present value."""
+
+    value: ImagePayloadMetadata
+
+    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
+        if self.value.source_voxel_spacing.has_values:
+            return self.value
+        return self.value.with_source_spatial_context_from(owner.plate_image_metadata())
+
+
 @dataclass(frozen=True, kw_only=True)
 class ViewerStreamingSource(ViewerStreamSourceIdentity):
     """Source authority for viewer streaming from one initialized plate."""
@@ -353,14 +391,10 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
         )
 
     def calibrated_metadata(
-        self, metadata: ImagePayloadMetadata | None
+        self, metadata: MetadataPresence2
     ) -> ImagePayloadMetadata:
         """Fill absent spacing from the acquisition without replacing native facts."""
-        if metadata is None:
-            return self.plate_image_metadata()
-        if metadata.source_voxel_spacing.has_values:
-            return metadata
-        return metadata.with_source_spatial_context_from(self.plate_image_metadata())
+        return metadata.for_metadata_calibrated_metadata(self)
 
     def load_image(
         self,
@@ -403,7 +437,7 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
             filemanager=self.filemanager,
             source_address=source_address,
         ).metadata(image)
-        metadata = self.calibrated_metadata(metadata)
+        metadata = self.calibrated_metadata(MetadataPresence2.from_optional(metadata))
         return metadata.payload_with(
             image.data, image.mask
         )
@@ -702,7 +736,7 @@ class StreamingService:
             ):
                 metadata = (image_data_list[indices[0]]).metadata
                 item_fields = StreamImagePayloadMetadataProjector.item_fields(
-                    metadata,
+                    MetadataPresence8.from_optional(metadata),
                     component_order,
                 )
                 partition_metadata_by_path = {
@@ -916,13 +950,13 @@ class StreamingService:
         request.status_callback(message)
 
         payload_metadata = [
-            self.source.calibrated_metadata(metadata) for metadata in archive_metadata
+            self.source.calibrated_metadata(MetadataPresence2.from_optional(metadata)) for metadata in archive_metadata
         ]
         component_order = message_authority.layout.component_order
         item_fields_by_archive = tuple(
             ROIArchiveSourceMetadata.stream_item_fields(
-                rois, metadata,
-                StreamImagePayloadMetadataProjector.item_fields(metadata, component_order),
+                rois, MetadataPresence.from_optional(metadata),
+                StreamImagePayloadMetadataProjector.item_fields(MetadataPresence8.from_optional(metadata), component_order),
             )
             for rois, metadata in zip(data_list, payload_metadata, strict=True)
         )

@@ -6,12 +6,17 @@ binds its plan role (input or output); the compiler turns it into a plan.
 from __future__ import annotations
 
 
+from abc import ABC, abstractmethod
 from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Self, TypeVar
 
-from openhcs.core.artifacts.kinds import ArtifactType, MeasurementsArtifactType
+from openhcs.core.artifacts.kinds import (
+    ArtifactType,
+    MeasurementsArtifactType,
+    SidecarRolePresence,
+)
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan, ArtifactSpecRef, DeclaredRelations, require_plan_type, require_registered_plan_type
 from openhcs.core.artifacts.relations import AssembledStackGroupLineageSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation
 from openhcs.core.artifacts.streaming import AutomaticStreaming
@@ -135,7 +140,7 @@ class ArtifactSpec(DeclaredRelations):
     @property
     def participates_in_main_flow(self) -> bool:
         """Return whether this declaration is part of the main image flow."""
-        return self.artifact_type.publishes_to_main_flow(self.sidecar_role)
+        return self.artifact_type.publishes_to_main_flow(SidecarRolePresence.from_optional(self.sidecar_role))
 
     def with_group_scope_relation(
         self,
@@ -362,6 +367,39 @@ class MainFlowPlaneProjectionOutputSpec(ArtifactSpec):
         return replace(self, relations=(*self.relations, *new_relations))
 
 
+class ExistingPresence(ABC):
+    """Presence family for existing in ArtifactSpecAccumulator._merged."""
+
+    @abstractmethod
+    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
+        """Apply existing presence in ArtifactSpecAccumulator._merged."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: MergedT | None) -> ExistingPresence:
+        return AbsentExistingPresence() if value is None else HeldExistingPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentExistingPresence(ExistingPresence):
+    """Absent `ExistingPresence` carrying no value."""
+
+    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
+        return incoming
+
+
+@dataclass(frozen=True)
+class HeldExistingPresence(ExistingPresence):
+    """Held `ExistingPresence` carrying its present value."""
+
+    value: MergedT
+
+    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
+        if incoming is None or incoming == self.value:
+            return self.value
+        raise ValueError(f"Conflicting {owner.role} artifact {what} for '{name}'.")
+
+
 @dataclass(frozen=True, slots=True)
 class ArtifactSpecAccumulator:
     """Ordered merge of artifact specs for one producer or consumer role."""
@@ -387,18 +425,14 @@ class ArtifactSpecAccumulator:
 
     def _merged(
         self,
-        existing: MergedT | None,
+        existing: ExistingPresence,
         incoming: MergedT | None,
         *,
         what: str,
         name: str,
     ) -> MergedT | None:
         """Keep whichever side declares a value; two different values conflict."""
-        if existing is None:
-            return incoming
-        if incoming is None or incoming == existing:
-            return existing
-        raise ValueError(f"Conflicting {self.role} artifact {what} for '{name}'.")
+        return existing.for_existing_merged(incoming, what, name, self)
 
     def merge_existing(
         self,
@@ -416,21 +450,21 @@ class ArtifactSpecAccumulator:
         return replace(
             existing,
             materialization=self._merged(
-                existing.materialization,
+                ExistingPresence.from_optional(existing.materialization),
                 incoming.materialization,
                 what="materialization",
                 name=name,
             ),
             required=existing.required or incoming.required,
             sidecar_role=self._merged(
-                existing.sidecar_role,
+                ExistingPresence.from_optional(existing.sidecar_role),
                 incoming.sidecar_role,
                 what="sidecar role",
                 name=name,
             ),
             relations=tuple(dict.fromkeys((*existing.relations, *incoming.relations))),
             measurement_feature_owner=self._merged(
-                existing.measurement_feature_owner,
+                ExistingPresence.from_optional(existing.measurement_feature_owner),
                 incoming.measurement_feature_owner,
                 what="measurement feature owner",
                 name=name,

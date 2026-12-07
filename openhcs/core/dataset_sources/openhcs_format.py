@@ -26,6 +26,7 @@ from typing import (
 
 from openhcs.constants.constants import Backend
 from openhcs.core.source.source_metadata import (
+    MetadataPresence5,
     SourceVoxelSpacing,
 )
 from openhcs.core.source.source_workspace_projection import (
@@ -309,7 +310,7 @@ class OpenHCSMetadataHandler(MetadataHandler, OpenHCSMetadataBase):
     ) -> tuple[SourceVoxelSpacing, ...]:
         """Decode source declarations once for scalar and coordinate projections."""
         return tuple(
-            SourceVoxelSpacing.from_source_metadata(source)
+            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(source))
             for source in (
                 self._metadata_field(dataset_root, FIELDS.SOURCE_METADATA, merge=True) or {}
             ).values()

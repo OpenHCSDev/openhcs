@@ -35,13 +35,19 @@ from openhcs.core.execution.compiled_execution import (
     CompiledRuntimeEnvironmentPlan,
 )
 from openhcs.core.context.processing_context import RequiredVisualizer
-from openhcs.core.config.pipeline_config import MaterializeToZarr, StreamingConfig, PartitionFilterConfig
+from openhcs.core.config.pipeline_config import (
+    MaterializeToZarr,
+    PartitionFilterConfig,
+    SourceTypePresence,
+    StreamingConfig,
+)
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.compilation_session import (
-    CompilationPathResolver,
     CompilationDatasetScope,
+    CompilationPathResolver,
     CompilationSession,
+    DatasetRootPresence,
     ResolvedPipelineDefinition,
     resolve_declared_dataclass_paths,
 )
@@ -70,6 +76,7 @@ from openhcs.core.payload.image_file_serialization import (
 )
 from openhcs.core.source.source_bindings import (
     CompiledSourceBindingPlan,
+    GroupKeyPresence5,
     PrimaryPlaneRole,
 )
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
@@ -1197,7 +1204,7 @@ class PipelineCompiler:
                 )
                 source_binding_plan = declared_plan.for_main_flow_scope(
                     component=execution_scope.component,
-                    group_key=component_value,
+                    group_key=GroupKeyPresence5.from_optional(component_value),
                     main_flow_refs=main_flow_refs,
                 )
         except ValueError as error:
@@ -1546,7 +1553,7 @@ class PipelineCompiler:
                     pipeline_definition, effective_config, is_zmq_execution,
                 )
             path_resolver = CompilationPathResolver(
-                dataset_scope=CompilationDatasetScope.from_path(orchestrator.dataset_root),
+                dataset_scope=CompilationDatasetScope.from_path(DatasetRootPresence.from_optional(orchestrator.dataset_root)),
                 filemanager=orchestrator.filemanager,
                 backend=Backend.DISK.value,
             )
@@ -1705,7 +1712,7 @@ def _resolve_step_axis_filters(
                 f"{field_name}.partition_filter"
             )
             source_type = provenance[1] if provenance is not None else None
-            if not config.accepts_partition_filter_provenance(source_type):
+            if not config.accepts_partition_filter_provenance(SourceTypePresence.from_optional(source_type)):
                 logger.debug(
                     "Ignoring %s.%s inherited from sibling policy %s",
                     type(config).__name__,

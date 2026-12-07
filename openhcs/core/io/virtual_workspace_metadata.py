@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,7 +21,11 @@ from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_bindings import PrimaryPlaneRole, SourceProjectionRole
-from openhcs.core.source.source_metadata import DurableSourceMetadata, SourceVoxelSpacing
+from openhcs.core.source.source_metadata import (
+    DurableSourceMetadata,
+    MetadataPresence5,
+    SourceVoxelSpacing,
+)
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress, SourceArtifactProjection, SourcePlaneProjection, SourceProjectionMetadataSerializer, SourceProjectionSet
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
@@ -160,7 +165,7 @@ class AtomicMetadataWriter:
                 subdirectory,
                 saved_image_paths=saved_paths,
                 reconcile_directory=(
-                    subdirectory_name if projection_entries is None else None
+                    ReconcileDirectoryPresence.from_optional(subdirectory_name if projection_entries is None else None)
                 ),
                 accepted_entries=accepted_entries,
             )
@@ -274,7 +279,7 @@ class AtomicMetadataWriter:
             SourceTileLayout.metadata_grid_dimensions(projections)
         )
         subdirectory[FIELDS.PIXEL_SIZE] = SourceVoxelSpacing.metadata_pixel_size(
-            SourceVoxelSpacing.from_source_metadata(projection.source_metadata)
+            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(projection.source_metadata))
             for projection in projections.execution_anchor_projections
         )
 
@@ -439,6 +444,43 @@ class _VirtualWorkspaceSourceProjectionEntriesOptionalExecutionScopeValueRecord:
     value: object = None
 
 
+class ReconcileDirectoryPresence(ABC):
+    """Presence family for reconcile_directory in VirtualWorkspaceSourceProjectionEntries.publish_into_subdirectory."""
+
+    def for_reconcile_directory_publish_into_subdirectory(self, missing) -> None:
+        """Apply reconcile_directory presence in VirtualWorkspaceSourceProjectionEntries.publish_into_subdirectory."""
+        pass
+
+    @abstractmethod
+    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ReconcileDirectoryPresence:
+        return AbsentReconcileDirectoryPresence() if value is None else HeldReconcileDirectoryPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentReconcileDirectoryPresence(ReconcileDirectoryPresence):
+    """Absent `ReconcileDirectoryPresence` carrying no value."""
+
+    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
+        return True
+
+
+@dataclass(frozen=True)
+class HeldReconcileDirectoryPresence(ReconcileDirectoryPresence):
+    """Held `ReconcileDirectoryPresence` carrying its present value."""
+
+    value: str
+
+    def for_reconcile_directory_publish_into_subdirectory(self, missing) -> None:
+        raise MetadataWriteError(f'Saved images lack typed produced addresses: {sorted(missing)!r}.')
+
+    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
+        return path in saved_set or Path(path).parent != Path(self.value)
+
+
 @dataclass(frozen=True)
 class VirtualWorkspaceSourceProjectionEntries:
     """Validated nominal source projections keyed by canonical virtual path."""
@@ -556,7 +598,7 @@ class VirtualWorkspaceSourceProjectionEntries:
         subdirectory: dict[str, Any],
         *,
         saved_image_paths: Sequence[str],
-        reconcile_directory: str | None,
+        reconcile_directory: ReconcileDirectoryPresence,
         accepted_entries: VirtualWorkspaceSourceProjectionEntries | None = None,
     ) -> VirtualWorkspaceSourceProjectionEntries:
         """Publish current path views while retaining admitted durable records.
@@ -573,19 +615,15 @@ class VirtualWorkspaceSourceProjectionEntries:
         )
         saved_set = frozenset(saved_image_paths)
         missing = saved_set.difference(admitted.entries)
-        if missing and reconcile_directory is not None:
-            raise MetadataWriteError(
-                f"Saved images lack typed produced addresses: {sorted(missing)!r}."
-            )
+        if missing:
+            reconcile_directory.for_reconcile_directory_publish_into_subdirectory(missing)
         retained = type(self)(
             MappingProxyType(
                 {
                     path: projection
                     for path, projection in admitted.entries.items()
                     if (
-                        reconcile_directory is None
-                        or path in saved_set
-                        or Path(path).parent != Path(reconcile_directory)
+                        reconcile_directory.for_reconcile_directory_publish_into_subdirectory_2(path, saved_set)
                     )
                 }
             )

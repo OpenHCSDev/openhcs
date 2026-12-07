@@ -533,6 +533,33 @@ class SingleKeyScope(StaticGroupScope):
         return self.single_key()
 
 
+class ComponentPresence4(ABC):
+    """Presence family for component in RuntimeExecutionAxisScope.for_group_coordinate."""
+
+    def for_component_for_group_coordinate(self):
+        """Apply component presence in RuntimeExecutionAxisScope.for_group_coordinate."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence4:
+        return AbsentComponentPresence4() if value is None else HeldComponentPresence4(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence4(ComponentPresence4):
+    """Absent `ComponentPresence4` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence4(ComponentPresence4):
+    """Held `ComponentPresence4` carrying its present value."""
+
+    value: type[Axis]
+
+    def for_component_for_group_coordinate(self):
+        return AxisFamily.active().require(self.value)
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeExecutionAxisScope:
     """Typed runtime axis coordinate for component projection."""
@@ -766,18 +793,18 @@ class RuntimeExecutionAxisScope:
 
         key = output_scope.single_key()
         return self.for_group_coordinate(
-            None if key is None else output_scope.component, key
+            ComponentPresence4.from_optional(None if key is None else output_scope.component), key
         )
 
     def for_group_coordinate(
         self,
-        component: type[Axis] | None,
+        component: ComponentPresence4,
         value: SourceMetadataScalar,
     ) -> RuntimeExecutionAxisScope:
         """Project this execution identity onto one artifact group coordinate."""
 
         resolved_component = (
-            None if component is None else AxisFamily.active().require(component)
+            component.for_component_for_group_coordinate()
         )
         if (resolved_component is None) != (value is None):
             raise ValueError(

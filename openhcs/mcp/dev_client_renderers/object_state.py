@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
 from formbridge.bridge.dto import (
     AllFields,
     UiCatalogPageMetadata,
@@ -19,6 +22,37 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
 )
+
+
+class ProvenancePresence(ABC):
+    """Presence family for provenance in ObjectStatePresentation._provenance_text."""
+
+    @abstractmethod
+    def for_provenance_provenance_text(self, owner: type[ObjectStatePresentation]) -> str:
+        """Apply provenance presence in ObjectStatePresentation._provenance_text."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: UiObjectStateFieldProvenance | None) -> ProvenancePresence:
+        return AbsentProvenancePresence() if value is None else HeldProvenancePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentProvenancePresence(ProvenancePresence):
+    """Absent `ProvenancePresence` carrying no value."""
+
+    def for_provenance_provenance_text(self, owner: type[ObjectStatePresentation]) -> str:
+        return '<none>'
+
+
+@dataclass(frozen=True)
+class HeldProvenancePresence(ProvenancePresence):
+    """Held `ProvenancePresence` carrying its present value."""
+
+    value: UiObjectStateFieldProvenance
+
+    def for_provenance_provenance_text(self, owner: type[ObjectStatePresentation]) -> str:
+        return f'{owner.text(self.value.source_scope_id)}:{owner.text(self.value.source_field_path)} ({owner.short_type(self.value.source_type)})'
 
 
 class ObjectStatePresentation(McpDevOutputRenderer):
@@ -55,7 +89,7 @@ class ObjectStatePresentation(McpDevOutputRenderer):
             "-> "
             f"resolved={cls._preview_text(field.resolved_value_preview, field.resolved_value)} "
             f"inherited={field.inherited_value} "
-            f"provenance={cls._provenance_text(field.provenance)}"
+            f"provenance={cls._provenance_text(ProvenancePresence.from_optional(field.provenance))}"
         )
 
     @classmethod
@@ -83,14 +117,8 @@ class ObjectStatePresentation(McpDevOutputRenderer):
         return cls.text(value) if preview is None else preview.text
 
     @classmethod
-    def _provenance_text(cls, provenance: UiObjectStateFieldProvenance | None) -> str:
-        if provenance is None:
-            return "<none>"
-        return (
-            f"{cls.text(provenance.source_scope_id)}:"
-            f"{cls.text(provenance.source_field_path)} "
-            f"({cls.short_type(provenance.source_type)})"
-        )
+    def _provenance_text(cls, provenance: ProvenancePresence) -> str:
+        return provenance.for_provenance_provenance_text(cls)
 
     @staticmethod
     def short_type(value: str | None) -> str:

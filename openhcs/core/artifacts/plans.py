@@ -19,7 +19,11 @@ from typing import ClassVar, Self, TypeVar, cast
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.kinds import ArtifactType, SpecialArtifactType
+from openhcs.core.artifacts.kinds import (
+    ArtifactType,
+    SidecarRolePresence,
+    SpecialArtifactType,
+)
 from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.axes.component_group_scope import ComponentGroupScope, UngroupedScope
 from openhcs.core.axes.component_set import ComponentSet
@@ -270,6 +274,33 @@ class MainFlowTarget(OutputTarget):
 MAIN_FLOW = MainFlowTarget()
 
 
+class ComponentPresence(ABC):
+    """Presence family for component in ArtifactPlan.relation_scope."""
+
+    def for_component_relation_scope(self, owner: ArtifactPlan):
+        """Apply component presence in ArtifactPlan.relation_scope."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence:
+        return AbsentComponentPresence() if value is None else HeldComponentPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence(ComponentPresence):
+    """Absent `ComponentPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence(ComponentPresence):
+    """Held `ComponentPresence` carrying its present value."""
+
+    value: type[Axis]
+
+    def for_component_relation_scope(self, owner: ArtifactPlan):
+        return owner.component_domain(self.value)
+
+
 @dataclass(frozen=True)
 class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
     """Compiled storage plan shared by produced and consumed artifacts."""
@@ -321,15 +352,15 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
     def participates_in_main_flow(self) -> bool:
         """Return whether this compiled artifact publishes to the main image flow."""
 
-        return self.artifact_type.publishes_to_main_flow(self.sidecar_role)
+        return self.artifact_type.publishes_to_main_flow(SidecarRolePresence.from_optional(self.sidecar_role))
 
     def relation_scope(
         self,
-        component: type[Axis] | None,
+        component: ComponentPresence,
     ) -> ComponentGroupScope:
         """Return the domain this plan carries for one relation component."""
 
-        domain = None if component is None else self.component_domain(component)
+        domain = component.for_component_relation_scope(self)
         return self.group_scope if domain is None else domain
 
     def component_domain(

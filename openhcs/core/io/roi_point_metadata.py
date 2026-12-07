@@ -10,7 +10,7 @@ from polystore.roi import ROI
 
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.source.source_matching import source_component_metadata_items
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
+from openhcs.core.source.source_metadata import MetadataPresence5, SourceVoxelSpacing
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,9 +98,9 @@ class ROIFractionalZ:
             for plane in components
         ):
             raise ValueError("3D point ROI source planes vary outside Z.")
-        spacing = SourceVoxelSpacing.from_source_metadata(domain[0])
+        spacing = SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(domain[0]))
         if any(
-            SourceVoxelSpacing.from_source_metadata(plane) != spacing
+            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(plane)) != spacing
             for plane in domain
         ):
             raise ValueError("3D point ROI source planes have inconsistent calibration.")

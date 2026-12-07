@@ -47,6 +47,7 @@ from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,
 )
@@ -420,7 +421,7 @@ class InvocationArtifactInputEdgePlan:
             return None
         member_count = RuntimeSliceProjection.slice_count_from_values((payload,))
         payload = SourceUniverseRequest.admit_source_artifact_cohort(payload, source_binding_plan=request.source_binding_plan, member_count=member_count if member_count is not None else 1)
-        projection = RuntimePlaneAxisValueProjection.from_projector(request.plane_projection, RuntimeSlicePlaneAxis, ())
+        projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(request.plane_projection), RuntimeSlicePlaneAxis, ())
         if projection is not None and projection.selects_one_plane:
             payload = RuntimeSliceProjection.value_for_slice(payload, projection)
         return payload
@@ -571,6 +572,41 @@ class NormalizedFunctionPattern:
         """Yield normalized callable items in runtime order."""
         for group in self.groups:
             yield from group.items
+
+
+class PathResolverPresence(ABC):
+    """Presence family for path_resolver in CompiledFunctionInvocation.from_normalized_item."""
+
+    @abstractmethod
+    def for_path_resolver_from_normalized_item(self, public_kwargs, item: NormalizedFunctionItem):
+        """Apply path_resolver presence in CompiledFunctionInvocation.from_normalized_item."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: CompilationPathResolver | None) -> PathResolverPresence:
+        return AbsentPathResolverPresence() if value is None else HeldPathResolverPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPathResolverPresence(PathResolverPresence):
+    """Absent `PathResolverPresence` carrying no value."""
+
+    def for_path_resolver_from_normalized_item(self, public_kwargs, item: NormalizedFunctionItem):
+        relative_parameters = tuple((parameter_name for parameter_name, (_declaration, value) in item.contract.declared_path_values(public_kwargs).items() if isinstance(value, (str, Path)) and (not Path(value).is_absolute())))
+        if relative_parameters:
+            raise ValueError(f'Callable {item.contract.function_name!r} has relative declared paths {relative_parameters!r} but compilation supplied no CompilationPathResolver.')
+        return public_kwargs
+
+
+@dataclass(frozen=True)
+class HeldPathResolverPresence(PathResolverPresence):
+    """Held `PathResolverPresence` carrying its present value."""
+
+    value: CompilationPathResolver
+
+    def for_path_resolver_from_normalized_item(self, public_kwargs, item: NormalizedFunctionItem):
+        public_kwargs = item.contract.resolve_declared_paths(public_kwargs, self.value)
+        return public_kwargs
 
 
 @dataclass(frozen=True)
@@ -982,7 +1018,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
         input_plans: Mapping[ArtifactSpecRef, ArtifactInputPlan],
         output_plans: Mapping[ArtifactSpecRef, ArtifactOutputPlan],
         runtime_parameter_bindings: Sequence[RuntimeParameterBinding],
-        path_resolver: CompilationPathResolver | None,
+        path_resolver: PathResolverPresence,
     ) -> CompiledFunctionInvocation:
         """Compile one graph-resolved item; the graph owns its contract and declarations."""
         artifact_selector = graph.invocation_declarations[item.key]
@@ -999,25 +1035,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
             ),
         )
         public_kwargs = dict(user_kwargs)
-        if path_resolver is not None:
-            public_kwargs = item.contract.resolve_declared_paths(
-                public_kwargs,
-                path_resolver,
-            )
-        else:
-            relative_parameters = tuple(
-                parameter_name
-                for parameter_name, (_declaration, value) in (
-                    item.contract.declared_path_values(public_kwargs).items()
-                )
-                if isinstance(value, (str, Path)) and not Path(value).is_absolute()
-            )
-            if relative_parameters:
-                raise ValueError(
-                    f"Callable {item.contract.function_name!r} has relative declared "
-                    f"paths {relative_parameters!r} but compilation supplied no "
-                    "CompilationPathResolver."
-                )
+        public_kwargs = path_resolver.for_path_resolver_from_normalized_item(public_kwargs, item)
         runtime_loaded_input_refs = frozenset(plan.ref() for plan in artifact_input_plans)
         validated_kwargs = item.contract.validate_public_kwargs(
             public_kwargs,
@@ -1279,7 +1297,7 @@ class CompiledFunctionGroup:
                     input_plans,
                     output_plans,
                     runtime_parameter_bindings,
-                    path_resolver,
+                    PathResolverPresence.from_optional(path_resolver),
                 )
                 for item in normalized_group.items
             ),

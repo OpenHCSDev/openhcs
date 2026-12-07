@@ -1657,6 +1657,33 @@ class SplitOrMergeConvexHull:
         return output
 
 
+class ParentLabelsPresence(ABC):
+    """Presence family for parent_labels in _execute_split_or_merge_objects."""
+
+    def for_parent_labels_execute_split_or_merge_objects(self):
+        """Apply parent_labels presence in _execute_split_or_merge_objects."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: ObjectLabelValue | None) -> ParentLabelsPresence:
+        return AbsentParentLabelsPresence() if value is None else HeldParentLabelsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentParentLabelsPresence(ParentLabelsPresence):
+    """Absent `ParentLabelsPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldParentLabelsPresence(ParentLabelsPresence):
+    """Held `ParentLabelsPresence` carrying its present value."""
+
+    value: ObjectLabelValue
+
+    def for_parent_labels_execute_split_or_merge_objects(self):
+        return object_label_dense_array(self.value, dtype=np.int32)
+
+
 def _execute_split_or_merge_objects(
     image: np.ndarray,
     labels: ObjectLabelValue,
@@ -1668,15 +1695,13 @@ def _execute_split_or_merge_objects(
     use_guide_image: bool,
     minimum_intensity_fraction: float,
     intensity_method: SplitOrMergeIntensityMethod,
-    parent_labels: ObjectLabelValue | None,
+    parent_labels: ParentLabelsPresence,
     morphology_backend_provider: BackendProviderInput,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Execute one exact SplitOrMergeObjects public ABI."""
     labels_array = object_label_dense_array(labels, dtype=np.int32)
     parent_array = (
-        None
-        if parent_labels is None
-        else object_label_dense_array(parent_labels, dtype=np.int32)
+        parent_labels.for_parent_labels_execute_split_or_merge_objects()
     )
     request = SplitOrMergeRequest(
         image=image,

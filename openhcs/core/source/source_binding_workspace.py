@@ -30,7 +30,15 @@ from openhcs.core.source.source_matching import (
     source_metadata_values_equal,
     with_source_component_metadata,
 )
-from openhcs.core.source.source_metadata import DECLARED_SOURCE_METADATA_FIELD, DeclaredSourceMetadata, SourceFilterPathMetadata, SourceMetadataFields, SourceVoxelSpacing, SourceAxisProjection
+from openhcs.core.source.source_metadata import (
+    DECLARED_SOURCE_METADATA_FIELD,
+    DeclaredSourceMetadata,
+    MetadataPresence5,
+    SourceAxisProjection,
+    SourceFilterPathMetadata,
+    SourceMetadataFields,
+    SourceVoxelSpacing,
+)
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress, SourceCandidate, SourceArtifactProjection, SourcePlaneProjection, SourceProjectionMetadataSerializer, SourceProjectionSet
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
@@ -40,7 +48,10 @@ from openhcs.core.io.virtual_workspace_metadata import (
     get_metadata_path,
 )
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, PartitionAxis
-from openhcs.core.dataset_sources.plane_stores import SourceMetadataEnricher
+from openhcs.core.dataset_sources.plane_stores import (
+    PhysicalPathPresence,
+    SourceMetadataEnricher,
+)
 from openhcs.core.dataset_sources.source import DeclaredFileSource
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.source.source_bindings import ImportedMetadataTable
@@ -595,7 +606,7 @@ class SourceBindingWorkspaceProjector:
             SourceMetadataEnricher.enrich_source_candidate(
                 candidate,
                 physical_path=(
-                    Path(physical_path)
+                    PhysicalPathPresence.from_optional(Path(physical_path)
                     if (
                         physical_path := filemanager.physical_source_path(
                             candidate.source_ref.backend_address,
@@ -604,7 +615,7 @@ class SourceBindingWorkspaceProjector:
                         )
                     )
                     is not None
-                    else None
+                    else None)
                 ),
             )
             for candidate in candidates
@@ -748,7 +759,7 @@ class SourceBindingWorkspaceProjector:
             source_filename_parser_name=type(self.parser).__name__,
             grid_dimensions=SourceTileLayout.metadata_grid_dimensions(projection_set),
             pixel_size=SourceVoxelSpacing.metadata_pixel_size(
-                SourceVoxelSpacing.from_source_metadata(projection.source_metadata)
+                SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(projection.source_metadata))
                 for projection in projection_set.execution_anchor_projections
             ),
             main=True,

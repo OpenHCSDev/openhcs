@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
+    RuntimeSlicePlaneAxis,
+)
 
 import logging
 import time
@@ -90,6 +93,8 @@ from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     object_measurement_runtime_inputs,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+    AbsentObjectNamePresence2,
+    ObjectNamePresence2,
     measurement_table_for_module,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
@@ -798,7 +803,7 @@ class CellProfilerModuleExecutor:
                 ImageArtifactType
             )
             runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-                adapter,
+                ProjectorPresence.from_optional(adapter),
                 RuntimeSlicePlaneAxis,
                 (),
             )
@@ -1039,7 +1044,7 @@ class CellProfilerModuleExecutor:
             table = module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=object_name,
+                object_name=ObjectNamePresence2.from_optional(object_name),
                 source_image_name=combined_source_image_name,
                 source_metadata=combined_source_metadata,
             )
@@ -1211,7 +1216,7 @@ class CellProfilerModuleExecutor:
             module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=None,
+                object_name=AbsentObjectNamePresence2(),
                 source_image_name=image_measurement_source_name,
                 source_metadata=source_metadata,
             )
@@ -1254,7 +1259,7 @@ class CellProfilerModuleExecutor:
             input_binding.primary_image_inputs,
         )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            adapter,
+            ProjectorPresence.from_optional(adapter),
             RuntimeSlicePlaneAxis,
             (),
         )
@@ -1464,7 +1469,7 @@ class CellProfilerModuleExecutor:
         if profile_enabled:
             phase_started_at = time.perf_counter()
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            adapter,
+            ProjectorPresence.from_optional(adapter),
             RuntimeSlicePlaneAxis,
             (),
         )

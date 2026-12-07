@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
 from objectstate import ScopeKey
 import json
 from collections.abc import Mapping
@@ -689,6 +692,39 @@ class RuntimeExecutionStatusRenderer(McpDevOutputRenderer):
         return "\n".join(lines)
 
 
+class TextPresence(ABC):
+    """Presence family for text in RuntimeDebugInspectionRenderer._text_matches."""
+
+    @abstractmethod
+    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
+        """Apply text presence in RuntimeDebugInspectionRenderer._text_matches."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> TextPresence:
+        return AbsentTextPresence() if value is None else HeldTextPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentTextPresence(TextPresence):
+    """Absent `TextPresence` carrying no value."""
+
+    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
+        return False
+
+
+@dataclass(frozen=True)
+class HeldTextPresence(TextPresence):
+    """Held `TextPresence` carrying its present value."""
+
+    value: str
+
+    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
+        if not contains or owner._metadata_matches(section, contains):
+            return True
+        return contains.casefold() in self.value.casefold()
+
+
 class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
     """Compact renderer for one renderer-independent paused-worker view."""
 
@@ -762,7 +798,7 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
         matching_rows = cls._matching_rows(section, rows, contains)
         visible_rows = matching_rows[:remaining]
         text = section.text or None
-        text_matches = cls._text_matches(section, text, contains)
+        text_matches = cls._text_matches(section, TextPresence.from_optional(text), contains)
         show_text = text_matches and len(visible_rows) < remaining
         shown_items = len(visible_rows) + int(show_text)
         matching_items = len(matching_rows) + int(text_matches)
@@ -829,14 +865,10 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
     def _text_matches(
         cls,
         section: DebugViewSection,
-        text: str | None,
+        text: TextPresence,
         contains: str | None,
     ) -> bool:
-        if text is None:
-            return False
-        if not contains or cls._metadata_matches(section, contains):
-            return True
-        return contains.casefold() in text.casefold()
+        return text.for_text_text_matches(contains, section, cls)
 
     @classmethod
     def _section_matches(cls, section: DebugViewSection, contains: str | None) -> bool:
@@ -844,7 +876,7 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
             return True
         return bool(
             cls._matching_rows(section, cls._rows(section), contains)
-        ) or cls._text_matches(section, section.text or None, contains)
+        ) or cls._text_matches(section, TextPresence.from_optional(section.text or None), contains)
 
     @classmethod
     def _metadata_matches(cls, section: DebugViewSection, contains: str) -> bool:
@@ -865,7 +897,7 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
     @classmethod
     def _matched_item_count(cls, section: DebugViewSection, contains: str | None) -> int:
         return len(cls._matching_rows(section, cls._rows(section), contains)) + int(
-            cls._text_matches(section, section.text or None, contains)
+            cls._text_matches(section, TextPresence.from_optional(section.text or None), contains)
         )
 
     @classmethod

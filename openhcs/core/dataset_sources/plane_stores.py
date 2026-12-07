@@ -11,7 +11,7 @@ from __future__ import annotations
 
 
 from abc import ABC, abstractmethod
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar
 
@@ -153,6 +153,40 @@ class SourcePlaneStoreAdapter(ABC, metaclass=AutoRegisterMeta):
             raise PlaneStoreUnavailableError(str(exc)) from exc
 
 
+class PhysicalPathPresence(ABC):
+    """Presence family for physical_path in SourceMetadataEnricher.enrich_source_candidate."""
+
+    @abstractmethod
+    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
+        """Apply physical_path presence in SourceMetadataEnricher.enrich_source_candidate."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Path | None) -> PhysicalPathPresence:
+        return AbsentPhysicalPathPresence() if value is None else HeldPhysicalPathPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPhysicalPathPresence(PhysicalPathPresence):
+    """Absent `PhysicalPathPresence` carrying no value."""
+
+    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
+        return candidate
+
+
+@dataclass(frozen=True)
+class HeldPhysicalPathPresence(PhysicalPathPresence):
+    """Held `PhysicalPathPresence` carrying its present value."""
+
+    value: Path
+
+    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
+        metadata = dict(candidate.metadata)
+        for enricher_type in owner.__registry__.values():
+            merge_source_metadata(metadata, enricher_type().metadata_for_path(self.value), path=candidate.relative_path)
+        return replace(candidate, metadata=metadata)
+
+
 class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
     """Reads metadata embedded in one physical source file."""
 
@@ -170,19 +204,10 @@ class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
     def enrich_source_candidate(
         cls,
         candidate: SourceCandidate,
-        physical_path: Path | None,
+        physical_path: PhysicalPathPresence,
     ) -> SourceCandidate:
         """Merge every registered enricher's metadata into ``candidate``."""
-        if physical_path is None:
-            return candidate
-        metadata = dict(candidate.metadata)
-        for enricher_type in cls.__registry__.values():
-            merge_source_metadata(
-                metadata,
-                enricher_type().metadata_for_path(physical_path),
-                path=candidate.relative_path,
-            )
-        return replace(candidate, metadata=metadata)
+        return physical_path.for_physical_path_enrich_source_candidate(candidate, cls)
 
 
 __all__ = [

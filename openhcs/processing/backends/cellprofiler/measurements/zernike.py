@@ -786,6 +786,36 @@ class ZernikeLabelGeometryCache(
     max_entries: int = 16
 
 
+class ImageMaskPresence(ABC):
+    """Presence family for image_mask in LegacyFastNumpyShapeZernikeBackendStrategy.intensity_zernike_moments."""
+
+    def for_image_mask_intensity_zernike_moments(self, image: np.ndarray) -> np.ndarray | None:
+        """Apply image_mask presence in LegacyFastNumpyShapeZernikeBackendStrategy.intensity_zernike_moments."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: np.ndarray | None) -> ImageMaskPresence:
+        return AbsentImageMaskPresence() if value is None else HeldImageMaskPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentImageMaskPresence(ImageMaskPresence):
+    """Absent `ImageMaskPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldImageMaskPresence(ImageMaskPresence):
+    """Held `ImageMaskPresence` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_image_mask_intensity_zernike_moments(self, image: np.ndarray) -> np.ndarray | None:
+        projected = project_image_mask_to_data_domain(self.value, image)
+        if projected is None:
+            raise ValueError(f'Intensity Zernike image mask cannot be projected into image domain; got mask {np.shape(self.value)!r} for image {np.shape(image)!r}.')
+        return np.asarray(projected, dtype=bool)
+
+
 class ShapeZernikeBackendStrategy(
     CellProfilerBackendStrategyMixin,
     ABC,
@@ -811,7 +841,7 @@ class ShapeZernikeBackendStrategy(
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: ImageMaskPresence = AbsentImageMaskPresence(),
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Return intensity-weighted Zernike magnitudes and phases."""
@@ -1006,7 +1036,7 @@ class LegacyFastNumpyShapeZernikeBackendStrategy(
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: ImageMaskPresence = AbsentImageMaskPresence(),
         max_order: int,
     ) -> IntensityZernikeMoments:
         image_array = np.asarray(image, dtype=np.float64)
@@ -1160,7 +1190,7 @@ class NativeNumpyShapeZernikeBackendStrategy(NativeNumpyBackend, ShapeZernikeBac
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: ImageMaskPresence = AbsentImageMaskPresence(),
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Execute CellProfiler 4.2.8.1 intensity-Zernike semantics exactly."""
@@ -1519,7 +1549,7 @@ def intensity_zernike_moments(
         image,
         labels,
         measured_labels,
-        image_mask=image_mask,
+        image_mask=ImageMaskPresence.from_optional(image_mask),
         max_order=max_order,
     )
 
@@ -1535,18 +1565,10 @@ def _array_content_key(array: np.ndarray) -> tuple[str, tuple[int, ...], bytes]:
 
 
 def _intensity_zernike_image_mask(
-    image_mask: np.ndarray | None,
+    image_mask: ImageMaskPresence,
     image: np.ndarray,
 ) -> np.ndarray | None:
-    if image_mask is None:
-        return None
-    projected = project_image_mask_to_data_domain(image_mask, image)
-    if projected is None:
-        raise ValueError(
-            "Intensity Zernike image mask cannot be projected into image domain; "
-            f"got mask {np.shape(image_mask)!r} for image {np.shape(image)!r}."
-        )
-    return np.asarray(projected, dtype=bool)
+    return image_mask.for_image_mask_intensity_zernike_moments(image)
 
 
 def _zernike_indexes_array(max_order: int) -> np.ndarray:

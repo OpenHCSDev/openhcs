@@ -47,6 +47,7 @@ from openhcs.mcp.dev_client_core import (
     DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,
     DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS,
     MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
+    BaselinePresence,
     McpDevCliUsageError,
     McpDevStdioSession,
     McpDevToolBatchResponse,
@@ -418,7 +419,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
                 terminal_status = PollFailed
                 break
             results.append(poll_result)
-            if policy.can_evaluate(poll_result, baseline):
+            if policy.can_evaluate(poll_result, BaselinePresence.from_optional(baseline)):
                 terminal_status = workflow_poll_terminal_status(
                     poll_result,
                     target_scope_ids=target_scope_ids,

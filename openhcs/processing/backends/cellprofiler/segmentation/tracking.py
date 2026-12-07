@@ -1587,8 +1587,38 @@ def _tracking_object_rows(
     return rows
 
 
+class PreviousLabelsPresence(ABC):
+    """Presence family for previous_labels in _tracking_transition_counts."""
+
+    @abstractmethod
+    def for_previous_labels_tracking_transition_counts(self, split_count, current_labels: np.ndarray, previous_track_labels: np.ndarray, current_track_labels: np.ndarray, tracking_backend_provider: BackendProviderInput, previous_counts, current_counts) -> tuple[int, int, int]:
+        """Apply previous_labels presence in _tracking_transition_counts."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentPreviousLabelsPresence(PreviousLabelsPresence):
+    """Absent `PreviousLabelsPresence` carrying no value."""
+
+    def for_previous_labels_tracking_transition_counts(self, split_count, current_labels: np.ndarray, previous_track_labels: np.ndarray, current_track_labels: np.ndarray, tracking_backend_provider: BackendProviderInput, previous_counts, current_counts) -> tuple[int, int, int]:
+        return (0, int(split_count), 0)
+
+
+@dataclass(frozen=True)
+class HeldPreviousLabelsPresence(PreviousLabelsPresence):
+    """Held `PreviousLabelsPresence` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_previous_labels_tracking_transition_counts(self, split_count, current_labels: np.ndarray, previous_track_labels: np.ndarray, current_track_labels: np.ndarray, tracking_backend_provider: BackendProviderInput, previous_counts, current_counts) -> tuple[int, int, int]:
+        lost_count, overlap_merge_count = ObjectTrackingBackendStrategy.for_memory_type(backend_provider=tracking_backend_provider).overlap_transition_counts(self.value, current_labels, previous_track_labels, current_track_labels)
+        track_merge_count = sum((previous_counts[track_label] - current_counts[track_label] for track_label in set(previous_counts) | set(current_counts) if 0 < current_counts.get(track_label, 0) < previous_counts.get(track_label, 0)))
+        merge_count = max(overlap_merge_count, track_merge_count)
+        return (int(lost_count), int(split_count), int(merge_count))
+
+
 def _tracking_transition_counts(
-    previous_labels: np.ndarray | None,
+    previous_labels: PreviousLabelsPresence,
     current_labels: np.ndarray,
     previous_track_labels: np.ndarray,
     current_track_labels: np.ndarray,
@@ -1597,27 +1627,7 @@ def _tracking_transition_counts(
     previous_counts = _positive_value_counts(previous_track_labels)
     current_counts = _positive_value_counts(current_track_labels)
     split_count = sum((1 for count in current_counts.values() if count > 1))
-    if previous_labels is None:
-        return (0, int(split_count), 0)
-    lost_count, overlap_merge_count = ObjectTrackingBackendStrategy.for_memory_type(
-        backend_provider=tracking_backend_provider
-    ).overlap_transition_counts(
-        previous_labels,
-        current_labels,
-        previous_track_labels,
-        current_track_labels,
-    )
-    track_merge_count = sum(
-        (
-            previous_counts[track_label] - current_counts[track_label]
-            for track_label in set(previous_counts) | set(current_counts)
-            if 0
-            < current_counts.get(track_label, 0)
-            < previous_counts.get(track_label, 0)
-        )
-    )
-    merge_count = max(overlap_merge_count, track_merge_count)
-    return (int(lost_count), int(split_count), int(merge_count))
+    return previous_labels.for_previous_labels_tracking_transition_counts(split_count, current_labels, previous_track_labels, current_track_labels, tracking_backend_provider, previous_counts, current_counts)
 
 
 def _positive_value_counts(values: np.ndarray) -> dict[int, int]:

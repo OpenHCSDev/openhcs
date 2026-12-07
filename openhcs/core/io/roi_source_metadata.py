@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import prod
@@ -93,6 +94,36 @@ class ROIPlaneMetadata:
         }
 
 
+class MetadataPresence(ABC):
+    """Presence family for metadata in ROIArchiveSourceMetadata.stream_item_fields."""
+
+    def for_metadata_stream_item_fields(self, rois: Sequence[ROI], fields, ViewerWireField) -> None:
+        """Apply metadata presence in ROIArchiveSourceMetadata.stream_item_fields."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence:
+        return AbsentMetadataPresence() if value is None else HeldMetadataPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence(MetadataPresence):
+    """Absent `MetadataPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence(MetadataPresence):
+    """Held `MetadataPresence` carrying its present value."""
+
+    value: ImagePayloadMetadata
+
+    def for_metadata_stream_item_fields(self, rois: Sequence[ROI], fields, ViewerWireField) -> None:
+        if ROIPlaneMetadata.source_component_domain(rois, self.value) is not None:
+            values = ROIPlaneMetadata.component_values(self.value)
+            if values:
+                fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
+
+
 class ROIArchiveSourceMetadata:
     """Native ROI sidecar projection, not a second source-metadata schema."""
 
@@ -111,16 +142,13 @@ class ROIArchiveSourceMetadata:
 
     @classmethod
     def stream_item_fields(
-        cls, rois: Sequence[ROI], metadata: ImagePayloadMetadata | None,
+        cls, rois: Sequence[ROI], metadata: MetadataPresence,
         image_fields: Mapping[str, ViewerWireValue],
     ) -> dict[str, ViewerWireValue]:
         from zmqruntime.viewer_protocol import ViewerWireField
 
         fields = dict(image_fields)
-        if metadata is not None and ROIPlaneMetadata.source_component_domain(rois, metadata) is not None:
-            values = ROIPlaneMetadata.component_values(metadata)
-            if values:
-                fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
+        metadata.for_metadata_stream_item_fields(rois, fields, ViewerWireField)
         return fields
 
     @classmethod

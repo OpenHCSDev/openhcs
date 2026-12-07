@@ -493,6 +493,38 @@ SourceAxisMetadataValue: TypeAlias = SourceMetadataScalar
 SourceAxisMetadataRecord: TypeAlias = SourceMetadataMapping
 
 
+class ComponentPresence6(ABC):
+    """Presence family for component in SourceAxisMetadataScope.constraint_matches_metadata."""
+
+    @abstractmethod
+    def for_component_constraint_matches_metadata(self, value: str, metadata: SourceAxisMetadataRecord) -> bool:
+        """Apply component presence in SourceAxisMetadataScope.constraint_matches_metadata."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ComponentPresence6:
+        return AbsentComponentPresence6() if value is None else HeldComponentPresence6(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence6(ComponentPresence6):
+    """Absent `ComponentPresence6` carrying no value."""
+
+    def for_component_constraint_matches_metadata(self, value: str, metadata: SourceAxisMetadataRecord) -> bool:
+        return any((metadata_value is not None and source_metadata_values_equal(str(metadata_value), value) for metadata_value in SourceMetadataFields.scalar_values(metadata)))
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence6(ComponentPresence6):
+    """Held `ComponentPresence6` carrying its present value."""
+
+    value: str
+
+    def for_component_constraint_matches_metadata(self, value: str, metadata: SourceAxisMetadataRecord) -> bool:
+        metadata_value = semantic_source_metadata_value(metadata, self.value)
+        return metadata_value is not None and source_metadata_values_equal(metadata_value, value)
+
+
 @dataclass(frozen=True)
 class SourceAxisMetadataScope:
     """Runtime source-axis metadata constraints used for candidate alignment."""
@@ -530,7 +562,7 @@ class SourceAxisMetadataScope:
 
     def matches_metadata(self, metadata: SourceAxisMetadataRecord) -> bool:
         return all(
-            self.constraint_matches_metadata(metadata, component, value)
+            self.constraint_matches_metadata(metadata, ComponentPresence6.from_optional(component), value)
             for component, value in self.component_values
         )
 
@@ -562,17 +594,7 @@ class SourceAxisMetadataScope:
     @staticmethod
     def constraint_matches_metadata(
         metadata: SourceAxisMetadataRecord,
-        component: str | None,
+        component: ComponentPresence6,
         value: str,
     ) -> bool:
-        if component is not None:
-            metadata_value = semantic_source_metadata_value(metadata, component)
-            return metadata_value is not None and source_metadata_values_equal(
-                metadata_value,
-                value,
-            )
-        return any(
-            metadata_value is not None
-            and source_metadata_values_equal(str(metadata_value), value)
-            for metadata_value in SourceMetadataFields.scalar_values(metadata)
-        )
+        return component.for_component_constraint_matches_metadata(value, metadata)

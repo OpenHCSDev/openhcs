@@ -156,13 +156,18 @@ class IntensityDistributionHeatmapMeasurement(Enum):
     RADIAL_CV = "Radial CV"
 
 
-@dataclass(frozen=True)
-class IntensityDistributionBinGroup:
-    """One radial bin configuration selected by heatmap rows."""
+@dataclass(frozen=True, kw_only=True)
+class BinCountWantsScaledMixin:
+    """Shared bin_count, wants_scaled, maximum_radius declarations."""
 
     bin_count: int
     wants_scaled: bool
     maximum_radius: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntensityDistributionBinGroup(BinCountWantsScaledMixin):
+    """One radial bin configuration selected by heatmap rows."""
 
 
 @dataclass(frozen=True)
@@ -1264,16 +1269,16 @@ class IntensityDistributionSliceInput(ImageLabelsMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class RadialDistributionMeasureRequest(CenterLabelsCentersIMixin):
+class RadialDistributionMeasureRequest(
+    BinCountWantsScaledMixin,
+    CenterLabelsCentersIMixin,
+):
     """Complete per-plane radial-distribution measurement request."""
 
     image: np.ndarray
     labels: np.ndarray
     d_to_edge: np.ndarray
     d_from_center: np.ndarray
-    bin_count: int
-    wants_scaled: bool
-    maximum_radius: int
 
     @classmethod
     def from_geometry(
@@ -1369,15 +1374,12 @@ class RadialDistributionGeometryIndex:
     n_bins: int
 
 
-@dataclass(frozen=True)
-class IntensityDistributionMeasurementRequest:
+@dataclass(frozen=True, kw_only=True)
+class IntensityDistributionMeasurementRequest(BinCountWantsScaledMixin):
     """Executable intensity-distribution request for one aligned slice."""
 
     slice_input: IntensityDistributionSliceInput
     source_image_name: str
-    bin_count: int
-    wants_scaled: bool
-    maximum_radius: int
     wants_zernikes: ZernikeMode
     zernike_degree: int
     radial_backend: RadialDistributionBackendStrategy

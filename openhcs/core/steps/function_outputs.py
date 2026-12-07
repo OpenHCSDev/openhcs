@@ -28,6 +28,7 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.execution.compiled_step_plan import OutputDirBackendMixin
 from openhcs.core.payload.image_file_serialization import (
+    ConfiguredPresence,
     ImageFileFormat,
     ImageFileSourceMetadata,
 )
@@ -49,6 +50,7 @@ from openhcs.core.steps.function_output_identity import (
 )
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 from openhcs.core.steps.stream_component_semantics import (
+    MetadataPresence8,
     StreamComponentMessageExtraAuthority,
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
@@ -183,7 +185,7 @@ class MemoryOutputWriter:
         payloads = cls.payloads(memory_data, output_paths, plan)
         batches = (
             ImageFileFormat.storage_write_batches(
-                memory_data, output_paths, context.tiff_config
+                memory_data, output_paths, ConfiguredPresence.from_optional(context.tiff_config)
             )
             if plan.write_backend == Backend.DISK.value
             else ((tuple(range(len(output_paths))), None),)
@@ -450,7 +452,7 @@ class StreamOutputBatch:
     def item_fields(self, component_order: tuple[str, ...]) -> dict:
         fields_by_item = tuple(
             StreamImagePayloadMetadataProjector.item_fields(
-                item.metadata,
+                MetadataPresence8.from_optional(item.metadata),
                 component_order,
             )
             for item in self.items

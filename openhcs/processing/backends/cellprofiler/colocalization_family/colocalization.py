@@ -70,6 +70,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
+    ValuePresence12,
     coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.module_settings import (
@@ -2105,6 +2106,47 @@ class ObjectColocalizationColumnarMeasurements(
             )
 
 
+class CostesThresholdsPresence(ABC):
+    """Presence family for costes_thresholds in ObjectColocalizationThresholdStage.from_base."""
+
+    @abstractmethod
+    def for_costes_thresholds_from_base(self, base: ObjectColocalizationBaseStage):
+        """Apply costes_thresholds presence in ObjectColocalizationThresholdStage.from_base."""
+        ...
+
+    @abstractmethod
+    def for_costes_thresholds_from_base_2(self, base: ObjectColocalizationBaseStage):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ColocalizationCostesThresholds | None) -> CostesThresholdsPresence:
+        return AbsentCostesThresholdsPresence() if value is None else HeldCostesThresholdsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentCostesThresholdsPresence(CostesThresholdsPresence):
+    """Absent `CostesThresholdsPresence` carrying no value."""
+
+    def for_costes_thresholds_from_base(self, base: ObjectColocalizationBaseStage):
+        return 0.0
+
+    def for_costes_thresholds_from_base_2(self, base: ObjectColocalizationBaseStage):
+        return 0.0
+
+
+@dataclass(frozen=True)
+class HeldCostesThresholdsPresence(CostesThresholdsPresence):
+    """Held `CostesThresholdsPresence` carrying its present value."""
+
+    value: ColocalizationCostesThresholds
+
+    def for_costes_thresholds_from_base(self, base: ObjectColocalizationBaseStage):
+        return _pixel_dtype_threshold(base.first_pixels, self.value.first)
+
+    def for_costes_thresholds_from_base_2(self, base: ObjectColocalizationBaseStage):
+        return _pixel_dtype_threshold(base.second_pixels, self.value.second)
+
+
 @dataclass(frozen=True)
 class ObjectColocalizationThresholdStage:
     """Threshold masks and reductions for object Manders/RWC/overlap metrics."""
@@ -2131,7 +2173,7 @@ class ObjectColocalizationThresholdStage:
         cls,
         context: ObjectColocalizationRequestContext,
         base: ObjectColocalizationBaseStage,
-        costes_thresholds: ColocalizationCostesThresholds | None,
+        costes_thresholds: CostesThresholdsPresence,
     ) -> ObjectColocalizationThresholdStage:
         max_label = context.labels.max_label
         options = context.options
@@ -2163,14 +2205,10 @@ class ObjectColocalizationThresholdStage:
         )
         if threshold_reductions_requested:
             first_costes_threshold = (
-                _pixel_dtype_threshold(base.first_pixels, costes_thresholds.first)
-                if costes_thresholds is not None
-                else 0.0
+                costes_thresholds.for_costes_thresholds_from_base(base)
             )
             second_costes_threshold = (
-                _pixel_dtype_threshold(base.second_pixels, costes_thresholds.second)
-                if costes_thresholds is not None
-                else 0.0
+                costes_thresholds.for_costes_thresholds_from_base_2(base)
             )
             (
                 total_first_threshold,
@@ -2270,7 +2308,7 @@ def _prepare_object_colocalization_context(
         do_costes=do_costes,
         costes_method=costes_method,
         scale_max=ColocalizationCostesThresholdRequest.scale_max_for_image_pair(
-            image, image_data, channel_1, channel_2, scale_max
+            image, image_data, channel_1, channel_2, ExplicitScaleMaxPresence.from_optional(scale_max)
         ),
         costes_backend_provider=costes_backend_provider,
     )
@@ -2624,7 +2662,7 @@ def measure_colocalization(
         do_costes=do_costes,
         costes_method=costes_method,
         scale_max=ColocalizationCostesThresholdRequest.scale_max_for_image_pair(
-            image, image_data, channel_1, channel_2, scale_max
+            image, image_data, channel_1, channel_2, ExplicitScaleMaxPresence.from_optional(scale_max)
         ),
         unit_interval_intensity_scale=_colocalization_unit_interval_scale(
             image, channel_1, channel_2
@@ -2757,7 +2795,7 @@ def _measure_colocalization_objects_core(
     )
     phase_started_at = time.perf_counter()
     threshold = ObjectColocalizationThresholdStage.from_base(
-        context, base, resolved_costes_thresholds
+        context, base, CostesThresholdsPresence.from_optional(resolved_costes_thresholds)
     )
     runtime_profiler.log(
         "coloc_object_threshold_stage",
@@ -2863,7 +2901,7 @@ def measure_colocalization_objects(
             image pair; leave unset for ordinary calls.
     """
     target_scope = coerce_cellprofiler_measurement_target_scope(
-        measurement_scope,
+        ValuePresence12.from_optional(measurement_scope),
         CellProfilerMeasurementTargetScope.OBJECT,
     ).measurement_scope_selection
     if costes_threshold_batch is not None and not isinstance(
@@ -3022,6 +3060,44 @@ class _ColocalizationCostesThresholdRequestFromBatchRequestKwargsRecord:
     costes_backend_provider: object = None
 
 
+class ExplicitScaleMaxPresence(ABC):
+    """Presence family for explicit_scale_max in ColocalizationCostesThresholdRequest.scale_max_for_image_pair."""
+
+    @abstractmethod
+    def for_explicit_scale_max_scale_max_for_image_pair(self, image: object, channel_1: int, channel_2: int, image_data: np.ndarray) -> int:
+        """Apply explicit_scale_max presence in ColocalizationCostesThresholdRequest.scale_max_for_image_pair."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: int | None) -> ExplicitScaleMaxPresence:
+        return AbsentExplicitScaleMaxPresence() if value is None else HeldExplicitScaleMaxPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentExplicitScaleMaxPresence(ExplicitScaleMaxPresence):
+    """Absent `ExplicitScaleMaxPresence` carrying no value."""
+
+    def for_explicit_scale_max_scale_max_for_image_pair(self, image: object, channel_1: int, channel_2: int, image_data: np.ndarray) -> int:
+        metadata = image.metadata
+        metadata_scales = tuple((scale for scale in (metadata.intensity_scale_for_source_plane(channel_1), metadata.intensity_scale_for_source_plane(channel_2)) if scale is not None and scale > 0))
+        if metadata_scales:
+            return int(round(max(metadata_scales)))
+        dtype_scale = image_intensity_scale_for_dtype(np.asarray(image_data).dtype)
+        if dtype_scale is not None and dtype_scale > 0:
+            return int(round(dtype_scale))
+        return 255
+
+
+@dataclass(frozen=True)
+class HeldExplicitScaleMaxPresence(ExplicitScaleMaxPresence):
+    """Held `ExplicitScaleMaxPresence` carrying its present value."""
+
+    value: int
+
+    def for_explicit_scale_max_scale_max_for_image_pair(self, image: object, channel_1: int, channel_2: int, image_data: np.ndarray) -> int:
+        return int(self.value)
+
+
 @dataclass(frozen=True)
 class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
     """Resolved inputs needed to compute one image-pair Costes threshold."""
@@ -3074,28 +3150,10 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
         image_data: np.ndarray,
         channel_1: int,
         channel_2: int,
-        explicit_scale_max: int | None,
+        explicit_scale_max: ExplicitScaleMaxPresence,
     ) -> int:
         """Resolve Costes scale from image metadata, with dtype fallback."""
-        if explicit_scale_max is not None:
-            return int(explicit_scale_max)
-        metadata = image.metadata
-        metadata_scales = tuple(
-            (
-                scale
-                for scale in (
-                    metadata.intensity_scale_for_source_plane(channel_1),
-                    metadata.intensity_scale_for_source_plane(channel_2),
-                )
-                if scale is not None and scale > 0
-            )
-        )
-        if metadata_scales:
-            return int(round(max(metadata_scales)))
-        dtype_scale = image_intensity_scale_for_dtype(np.asarray(image_data).dtype)
-        if dtype_scale is not None and dtype_scale > 0:
-            return int(round(dtype_scale))
-        return 255
+        return explicit_scale_max.for_explicit_scale_max_scale_max_for_image_pair(image, channel_1, channel_2, image_data)
 
     @classmethod
     def from_batch_request(
@@ -3129,7 +3187,7 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
             channel_2=channel_2,
             method=CostesMethod(_decoded_kwargs.costes_method),
             scale_max=cls.scale_max_for_image_pair(
-                request.image, image_data, channel_1, channel_2, _decoded_kwargs.scale_max
+                request.image, image_data, channel_1, channel_2, ExplicitScaleMaxPresence.from_optional(_decoded_kwargs.scale_max)
             ),
             backend_provider=_decoded_kwargs.costes_backend_provider,
             image_pair_context=image_pair_context,

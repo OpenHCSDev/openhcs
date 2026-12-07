@@ -326,6 +326,33 @@ class MaskedLinearFilterRequest(MaskedFilterRequest):
         return filtered / (weights + np.finfo(float).eps)
 
 
+class MaskStackPresence(ABC):
+    """Presence family for mask_stack in OpenCVMaskedGaussianFilterRequest.apply_stack."""
+
+    def for_mask_stack_apply_stack(self, index):
+        """Apply mask_stack presence in OpenCVMaskedGaussianFilterRequest.apply_stack."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: np.ndarray | None) -> MaskStackPresence:
+        return AbsentMaskStackPresence() if value is None else HeldMaskStackPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentMaskStackPresence(MaskStackPresence):
+    """Absent `MaskStackPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldMaskStackPresence(MaskStackPresence):
+    """Held `MaskStackPresence` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_mask_stack_apply_stack(self, index):
+        return self.value[index]
+
+
 @dataclass(frozen=True, slots=True)
 class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
     """OpenCV implementation of mask-normalized Gaussian smoothing."""
@@ -406,13 +433,13 @@ class OpenCVMaskedGaussianFilterRequest(MaskedFilterRequest):
 
     @classmethod
     def apply_stack(
-        cls, pixel_stack: np.ndarray, mask_stack: np.ndarray | None, sigma: float
+        cls, pixel_stack: np.ndarray, mask_stack: MaskStackPresence, sigma: float
     ) -> np.ndarray:
         return np.stack(
             [
                 cls(
                     pixel_stack[index],
-                    None if mask_stack is None else mask_stack[index],
+                    mask_stack.for_mask_stack_apply_stack(index),
                     sigma,
                 ).apply()
                 for index in range(pixel_stack.shape[0])
@@ -487,7 +514,7 @@ class OpenCVGaussianSmoothingStrategy(SmoothingStrategyLeaf):
         self, pixel_stack: np.ndarray, mask_stack: np.ndarray | None, sigma: float
     ) -> np.ndarray:
         return OpenCVMaskedGaussianFilterRequest.apply_stack(
-            pixel_stack, mask_stack, sigma
+            pixel_stack, MaskStackPresence.from_optional(mask_stack), sigma
         )
 
     def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
@@ -604,17 +631,42 @@ def _rank_order_255(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return encoded.reshape(values.shape), translation
 
 
+class MaskPresence11(ABC):
+    """Presence family for mask in _native_median_filter."""
+
+    @abstractmethod
+    def for_mask_native_median_filter(self, image: np.ndarray):
+        """Apply mask presence in _native_median_filter."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentMaskPresence11(MaskPresence11):
+    """Absent `MaskPresence11` carrying no value."""
+
+    def for_mask_native_median_filter(self, image: np.ndarray):
+        return np.ones(image.shape, dtype=bool)
+
+
+@dataclass(frozen=True)
+class HeldMaskPresence11(MaskPresence11):
+    """Held `MaskPresence11` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_mask_native_median_filter(self, image: np.ndarray):
+        return np.asarray(self.value, dtype=bool)
+
+
 def _native_median_filter(
     image: np.ndarray,
-    mask: np.ndarray | None,
+    mask: MaskPresence11,
     radius: float,
 ) -> np.ndarray:
     from skimage.filters.rank import percentile
 
     mask_array = (
-        np.ones(image.shape, dtype=bool)
-        if mask is None
-        else np.asarray(mask, dtype=bool)
+        mask.for_mask_native_median_filter(image)
     )
     if np.all(~mask_array):
         return image.copy()
@@ -696,18 +748,43 @@ def _circular_average_kernel(radius: float) -> np.ndarray:
     return grid / grid.sum()
 
 
+class MaskPresence12(ABC):
+    """Presence family for mask in _native_circular_average_filter."""
+
+    @abstractmethod
+    def for_mask_native_circular_average_filter(self, image: np.ndarray):
+        """Apply mask presence in _native_circular_average_filter."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentMaskPresence12(MaskPresence12):
+    """Absent `MaskPresence12` carrying no value."""
+
+    def for_mask_native_circular_average_filter(self, image: np.ndarray):
+        return np.ones(image.shape, dtype=bool)
+
+
+@dataclass(frozen=True)
+class HeldMaskPresence12(MaskPresence12):
+    """Held `MaskPresence12` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_mask_native_circular_average_filter(self, image: np.ndarray):
+        return np.asarray(self.value, dtype=bool)
+
+
 def _native_circular_average_filter(
     image: np.ndarray,
     radius: float,
-    mask: np.ndarray | None,
+    mask: MaskPresence12,
 ) -> np.ndarray:
     from scipy.ndimage import convolve
 
     image_array = np.ascontiguousarray(image, dtype=np.float64)
     mask_array = (
-        np.ones(image.shape, dtype=bool)
-        if mask is None
-        else np.asarray(mask, dtype=bool)
+        mask.for_mask_native_circular_average_filter(image)
     )
     kernel = _circular_average_kernel(radius)
     output = convolve(
@@ -720,8 +797,38 @@ def _native_circular_average_filter(
     return output
 
 
+class MaskPresence13(ABC):
+    """Presence family for mask in _gaussian_filter_numba."""
+
+    @abstractmethod
+    def for_mask_gaussian_filter_numba(self, contiguous_image, kernel, image_array) -> np.ndarray:
+        """Apply mask presence in _gaussian_filter_numba."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentMaskPresence13(MaskPresence13):
+    """Absent `MaskPresence13` carrying no value."""
+
+    def for_mask_gaussian_filter_numba(self, contiguous_image, kernel, image_array) -> np.ndarray:
+        return _separable_gaussian_normalized_constant_2d_numba(contiguous_image, kernel)
+
+
+@dataclass(frozen=True)
+class HeldMaskPresence13(MaskPresence13):
+    """Held `MaskPresence13` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_mask_gaussian_filter_numba(self, contiguous_image, kernel, image_array) -> np.ndarray:
+        mask_array = np.asarray(self.value, dtype=np.bool_)
+        if mask_array.shape != image_array.shape:
+            raise ValueError(f'Smoothing mask must match image shape; got {mask_array.shape!r} for image {image_array.shape!r}.')
+        return _masked_separable_gaussian_constant_2d_numba(contiguous_image, np.ascontiguousarray(mask_array), kernel)
+
+
 def _gaussian_filter_numba(
-    image: np.ndarray, mask: np.ndarray | None, sigma: float
+    image: np.ndarray, mask: MaskPresence13, sigma: float
 ) -> np.ndarray:
     image_array = np.asarray(image, dtype=np.float32)
     if image_array.ndim != 2:
@@ -730,18 +837,7 @@ def _gaussian_filter_numba(
         )
     kernel = GaussianKernel1D(sigma).array
     contiguous_image = np.ascontiguousarray(image_array)
-    if mask is None:
-        return _separable_gaussian_normalized_constant_2d_numba(
-            contiguous_image, kernel
-        )
-    mask_array = np.asarray(mask, dtype=np.bool_)
-    if mask_array.shape != image_array.shape:
-        raise ValueError(
-            f"Smoothing mask must match image shape; got {mask_array.shape!r} for image {image_array.shape!r}."
-        )
-    return _masked_separable_gaussian_constant_2d_numba(
-        contiguous_image, np.ascontiguousarray(mask_array), kernel
-    )
+    return mask.for_mask_gaussian_filter_numba(contiguous_image, kernel, image_array)
 
 
 @njit(cache=True)

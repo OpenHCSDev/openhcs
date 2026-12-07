@@ -11,7 +11,11 @@ from typing import ClassVar, Dict, Mapping, Optional, Tuple, Union
 from openhcs.constants.constants import Backend
 from openhcs.core.components.parser_metaprogramming import GenericFilenameParser
 from openhcs.core.components.component_values import AxisValues
-from openhcs.core.source.source_metadata import SourceVoxelSpacing, source_metadata_dict
+from openhcs.core.source.source_metadata import (
+    MetadataPresence5,
+    SourceVoxelSpacing,
+    source_metadata_dict,
+)
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.viewer_transport import (
     ViewerFilenameParserABC,
@@ -573,7 +577,7 @@ class MetadataHandler(ViewerMetadataHandlerABC, ABC):
             if parsed is None:
                 continue
             values = source_metadata_dict(parsed.wire_mapping())
-            SourceVoxelSpacing.from_source_metadata(values).with_missing_from(
+            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(values)).with_missing_from(
                 acquisition_spacing
             ).merge_into(values, path=path)
             sources[path] = values

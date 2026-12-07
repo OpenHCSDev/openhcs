@@ -8,6 +8,7 @@ from __future__ import annotations
 
 
 import logging
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -25,6 +26,37 @@ class ValidationResult:
     warnings: Optional[List[str]] = None
 
 
+class GroupByPresence(ABC):
+    """Presence family for group_by in GenericValidator.validate_step."""
+
+    @abstractmethod
+    def for_group_by_validate_step(self):
+        """Apply group_by presence in GenericValidator.validate_step."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: type[GroupingDeclaration] | None) -> GroupByPresence:
+        return AbsentGroupByPresence() if value is None else HeldGroupByPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentGroupByPresence(GroupByPresence):
+    """Absent `GroupByPresence` carrying no value."""
+
+    def for_group_by_validate_step(self):
+        return ()
+
+
+@dataclass(frozen=True)
+class HeldGroupByPresence(GroupByPresence):
+    """Held `GroupByPresence` carrying its present value."""
+
+    value: type[GroupingDeclaration]
+
+    def for_group_by_validate_step(self):
+        return self.value.grouping_axes()
+
+
 class GenericValidator:
     """Step validation over an axis family's declared constraints."""
 
@@ -34,7 +66,7 @@ class GenericValidator:
     def validate_step(
         self,
         variable_components: Sequence[type[Axis]],
-        group_by: type[GroupingDeclaration] | None,
+        group_by: GroupByPresence,
         is_grouped: bool,
         step_name: str,
     ) -> ValidationResult:
@@ -46,7 +78,7 @@ class GenericValidator:
             is_grouped: Whether the admitted function pattern dispatches by group
             step_name: Name of the step for error reporting
         """
-        grouping_axes = () if group_by is None else group_by.grouping_axes()
+        grouping_axes = group_by.for_group_by_validate_step()
         overlap = [axis for axis in grouping_axes if axis in variable_components]
         if overlap:
             return ValidationResult(

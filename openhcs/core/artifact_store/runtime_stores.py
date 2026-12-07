@@ -26,6 +26,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_matching import (
+    ComponentPresence6,
     SourceAxisMetadataScope,
     SourceImageSetIdentityCompatibility,
     SourceImageSetIdentityPolicy,
@@ -368,12 +369,12 @@ class RuntimeArtifactInput:
                     if component_value is None:
                         break
                     if not SourceAxisMetadataScope.constraint_matches_metadata(
-                        metadata, component.name, component_value,
+                        metadata, ComponentPresence6.from_optional(component.name), component_value,
                     ):
                         break
                     existing_value = coordinates.get(component)
                     if existing_value is not None and not SourceAxisMetadataScope.constraint_matches_metadata(
-                        metadata, component.name, existing_value,
+                        metadata, ComponentPresence6.from_optional(component.name), existing_value,
                     ):
                         break
                     coordinates.setdefault(component, component_value)

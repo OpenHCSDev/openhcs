@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC
 from dataclasses import astuple, dataclass
 from typing import Any
 
@@ -51,6 +52,36 @@ class LiveMeasurementTableEntry(UiLiveMeasurementEntryState):
         )
 
 
+class SequenceIdPresence(ABC):
+    """Presence family for sequence_id in LiveMeasurementTable.entry_by_sequence_id."""
+
+    def for_sequence_id_entry_by_sequence_id(self, owner: LiveMeasurementTable) -> LiveMeasurementTableEntry | None:
+        """Apply sequence_id presence in LiveMeasurementTable.entry_by_sequence_id."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: int | None) -> SequenceIdPresence:
+        return AbsentSequenceIdPresence() if value is None else HeldSequenceIdPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentSequenceIdPresence(SequenceIdPresence):
+    """Absent `SequenceIdPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldSequenceIdPresence(SequenceIdPresence):
+    """Held `SequenceIdPresence` carrying its present value."""
+
+    value: int
+
+    def for_sequence_id_entry_by_sequence_id(self, owner: LiveMeasurementTable) -> LiveMeasurementTableEntry | None:
+        for entry in owner._entries:
+            if entry.sequence_id == self.value:
+                return entry
+        return None
+
+
 class LiveMeasurementTable:
     """Live measurement previews retained for the current execution batch."""
 
@@ -95,14 +126,9 @@ class LiveMeasurementTable:
 
     def entry_by_sequence_id(
         self,
-        sequence_id: int | None,
+        sequence_id: SequenceIdPresence,
     ) -> LiveMeasurementTableEntry | None:
-        if sequence_id is None:
-            return None
-        for entry in self._entries:
-            if entry.sequence_id == sequence_id:
-                return entry
-        return None
+        return sequence_id.for_sequence_id_entry_by_sequence_id(self)
 
     def semantic_entries(self) -> tuple[LiveMeasurementTableEntry, ...]:
         return tuple(sorted(self._entries, key=lambda entry: entry.semantic_sort_key))

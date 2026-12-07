@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
-from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
+    SourceBindingPlaneAxis,
+)
 
 import logging
 from abc import ABC, abstractmethod
@@ -12,7 +15,11 @@ from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.payload.aligned_image_payload import AlignedImageStack, ImageOutputBundle
+from openhcs.core.payload.aligned_image_payload import (
+    AlignedImageStack,
+    ImageOutputBundle,
+    LabelPayloadPresence,
+)
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     ObjectLabelVariantData,
@@ -137,7 +144,7 @@ class MeasurementImageLabelAlignmentRequest:
     def with_source_projected_image(self) -> MeasurementImageLabelAlignmentRequest:
         """Return this request with only the measurement image source-projected."""
         projection = RuntimePlaneAxisValueProjection.from_projector(
-            self.plane_projector,
+            ProjectorPresence.from_optional(self.plane_projector),
             SourceBindingPlaneAxis,
             self.source_aliases,
         )
@@ -182,7 +189,7 @@ class MeasurementImageLabelAlignmentRequest:
                 "Plane-scoped object labels require a declared local plane projection."
             )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            self.plane_projector,
+            ProjectorPresence.from_optional(self.plane_projector),
             self.label_payload.plane_axis,
             self.source_aliases,
         )
@@ -270,7 +277,7 @@ class MeasurementImageLabelAlignmentRequest:
                 )
             return labels
         if isinstance(image, AlignedImageStack):
-            return image.handle_labels_for_image_2(labels, label_payload)
+            return image.handle_labels_for_image_2(labels, LabelPayloadPresence.from_optional(label_payload))
         image_domain_adapter = measurement_image_source_spatial_adapter(image)
         if image_domain_adapter is None:
             return labels

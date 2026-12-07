@@ -22,11 +22,12 @@ from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.plate.synthetic_plate_generation import SYNTHETIC_PLATE_GENERATION_PROFILE
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
 from openhcs.mcp.dev_client_core import (
-    add_component_filter_option,
-    component_filter_argument,
     McpToolArguments,
+    RequestedKindPresence,
+    add_component_filter_option,
     add_request_field_option,
     add_ui_connection_options,
+    component_filter_argument,
     plate_file_stream_kind_argument,
     request_field_bool_default,
     ui_connection_arguments,
@@ -565,7 +566,7 @@ class StreamPlateFilesCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 PlateFileStreamRequest,
-                args.kind,
+                RequestedKindPresence.from_optional(args.kind),
                 args.file_paths,
             ),
             path_contains=args.path_contains,
@@ -904,7 +905,7 @@ class SelectedPlateStreamCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 SelectedPlateFileStreamRequest,
-                args.kind,
+                RequestedKindPresence.from_optional(args.kind),
                 args.file_paths,
             ),
             target=args.target,
