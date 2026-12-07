@@ -635,10 +635,15 @@ class SelectedPlateImageInspectionRequest(
     def as_tool_arguments(self) -> dict[str, JsonValue]:
         return {
             **self._target_tool_arguments(),
-            "max_sample_files": self.max_sample_files,
-            "max_component_values": self.max_component_values,
-            "max_parse_failure_samples": self.max_parse_failure_samples,
-            "max_files_to_parse": self.max_files_to_parse,
+            **{
+                field.name: getattr(
+                    self,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    MaxSampleFilesMaxComponentValuesMixin
+                )
+            },
         }
 
     def to_plate_path_inspection_request(

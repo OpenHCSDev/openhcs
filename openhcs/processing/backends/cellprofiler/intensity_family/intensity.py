@@ -2086,7 +2086,7 @@ __all__ = public_names_from_objects(
     ObjectIntensityMeasurementRequest,
     ObjectIntensityPreparedLabels,
     RescaleMethod,
-    "ObjectIntensityArrays",
+    ObjectIntensityArrays.__name__,
     ObjectIntensityBackendStrategy,
     "ObjectIntensityLabelInput",
     measure_image_intensity,

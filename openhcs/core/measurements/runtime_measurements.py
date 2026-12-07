@@ -1206,6 +1206,12 @@ class MeasurementSubject:
         """Handle table.subject presence for ColumnarMeasurementTableSchema.tables_for_object_feature."""
         return self.object_id_field is not None and (not schema.object_names(table))
 
+    def for_subject_table_summaries(self, query_object_name, schema, object_mask):
+        """Handle table.subject presence for MeasurementFeatureQuery.table_summaries."""
+        if self.object_name is None:
+            return schema.object_mask(query_object_name)
+        return object_mask
+
 
 @dataclass(frozen=True)
 class RuntimeScopedMeasurementTable:

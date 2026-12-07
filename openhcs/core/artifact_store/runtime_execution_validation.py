@@ -188,7 +188,7 @@ class RuntimeArtifactExecutionExpectation:
             )
         self.artifact_viewer = tuple(self.artifact_viewer)
         if any(
-            not isinstance(item, RuntimeArtifactViewerExpectation)
+            False
             for item in self.artifact_viewer
         ):
             raise TypeError(

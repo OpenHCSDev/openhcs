@@ -605,35 +605,17 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
         """Dispatch behavior for runtime_value."""
         value = CellProfilerOutputRecorder.for_artifact_type(cls).runtime_input_value(spec, owner.artifact_value(edge))
-        if cls is not ImageArtifactType:
-            return value
-        if not spec.stack_broadcast_sources():
-            return value
-        broadcast_source_ref, = spec.stack_broadcast_sources()
-        broadcast_source = owner.stack_broadcast_source_value(broadcast_source_ref)
-        slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
-        if slice_count is None:
-            return value
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(owner.adapter, RuntimeSlicePlaneAxis, ())
-        if runtime_projection is not None and runtime_projection.selects_one_plane and (runtime_projection.axis_size == slice_count):
-            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, runtime_projection))
-        source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
-        if source_slice_count == slice_count:
-            return value
-        if source_slice_count is None and slice_count == 1:
-            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_singleton_slice(value, source_description=f'{owner.module_name} stack-broadcast input {spec.ref()!r}'))
-        identity_policy = owner.adapter.request.source_binding_plan.image_set_identity_policy()
-        image_axis = broadcast_source.metadata.source_provenance.image_set_axis(identity_policy)
-        value_axis = value.metadata.source_provenance.image_set_axis(identity_policy)
-        selected_indices = SourcePlaneIdentitySequenceAlignment(image_axis, value_axis).target_indexes_for_image_planes()
-        if selected_indices is None or len(selected_indices) != 1:
-            raise ValueError(f'{owner.module_name} stack-broadcast input {spec.ref()!r} cannot align to its declared source {broadcast_source_ref!r}.')
-        return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, RuntimePlaneAxisValueProjection.from_selected_plane(axis=RuntimeSlicePlaneAxis, plane_index=selected_indices[0], axis_size=slice_count)))
+        return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
 
     @classmethod
     def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
         """Dispatch behavior for validate_artifact_input_parameter_bindings."""
         return True
+
+    @classmethod
+    def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
+        """Dispatch behavior for handle_runtime_value."""
+        return value
 
 
 ArtifactTypeValue = type[ArtifactType] | str
@@ -1117,6 +1099,31 @@ class ImageArtifactType(ImagePayloadArtifactKind):
     @classmethod
     def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
         return False
+
+    @classmethod
+    def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
+        if not spec.stack_broadcast_sources():
+            return value
+        broadcast_source_ref, = spec.stack_broadcast_sources()
+        broadcast_source = owner.stack_broadcast_source_value(broadcast_source_ref)
+        slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
+        if slice_count is None:
+            return value
+        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(owner.adapter, RuntimeSlicePlaneAxis, ())
+        if runtime_projection is not None and runtime_projection.selects_one_plane and (runtime_projection.axis_size == slice_count):
+            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, runtime_projection))
+        source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
+        if source_slice_count == slice_count:
+            return value
+        if source_slice_count is None and slice_count == 1:
+            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_singleton_slice(value, source_description=f'{owner.module_name} stack-broadcast input {spec.ref()!r}'))
+        identity_policy = owner.adapter.request.source_binding_plan.image_set_identity_policy()
+        image_axis = broadcast_source.metadata.source_provenance.image_set_axis(identity_policy)
+        value_axis = value.metadata.source_provenance.image_set_axis(identity_policy)
+        selected_indices = SourcePlaneIdentitySequenceAlignment(image_axis, value_axis).target_indexes_for_image_planes()
+        if selected_indices is None or len(selected_indices) != 1:
+            raise ValueError(f'{owner.module_name} stack-broadcast input {spec.ref()!r} cannot align to its declared source {broadcast_source_ref!r}.')
+        return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, RuntimePlaneAxisValueProjection.from_selected_plane(axis=RuntimeSlicePlaneAxis, plane_index=selected_indices[0], axis_size=slice_count)))
 
 
 class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):

@@ -172,13 +172,13 @@ class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "core.FunctionStepTransportAuthority",
-                "FunctionStepTransportAuthority",
+                FunctionStepTransportAuthority.__name__,
                 "Canonical callable normalization before source/process transport.",
                 FunctionStepTransportAuthority,
             ),
             InternalApiSymbolSpec(
                 "serialization.FunctionStepFormatter",
-                "FunctionStepFormatter",
+                FunctionStepFormatter.__name__,
                 "Python source rendering authority for FunctionStep declarations.",
                 FunctionStepFormatter,
             ),
@@ -213,19 +213,19 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
         return (
             InternalApiSymbolSpec(
                 "cellprofiler.CPPipeParser",
-                "CPPipeParser",
+                CPPipeParser.__name__,
                 "Parses CellProfiler .cppipe text into module records.",
                 CPPipeParser,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.ModuleBlock",
-                "ModuleBlock",
+                ModuleBlock.__name__,
                 "Ordered CellProfiler module and setting record consumed by translation.",
                 ModuleBlock,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.CellProfilerModule",
-                "CellProfilerModule",
+                CellProfilerModule.__name__,
                 "Nominal declaration registry for CellProfiler module semantics.",
                 CellProfilerModule,
             ),
@@ -269,7 +269,7 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
         return (
             InternalApiSymbolSpec(
                 "source.MetadataExtractionRule",
-                "MetadataExtractionRule",
+                MetadataExtractionRule.__name__,
                 "Declarative filename/metadata extraction rule.",
                 MetadataExtractionRule,
             ),
@@ -287,13 +287,13 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingWorkspaceProjector",
-                "SourceBindingWorkspaceProjector",
+                SourceBindingWorkspaceProjector.__name__,
                 "Projects resolved source bindings into an OpenHCS workspace.",
                 SourceBindingWorkspaceProjector,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.CellProfilerPlateWorkspacePreparer",
-                "CellProfilerPlateWorkspacePreparer",
+                CellProfilerPlateWorkspacePreparer.__name__,
                 "CellProfiler folder-to-workspace preparation authority.",
                 CellProfilerPlateWorkspacePreparer,
             ),
@@ -324,31 +324,31 @@ class ExecutionRuntimeArchitectureTopic(ArchitectureTopicProjection):
         return (
             InternalApiSymbolSpec(
                 "core.PipelineOrchestrator",
-                "PipelineOrchestrator",
+                PipelineOrchestrator.__name__,
                 "Core compile/execution coordinator; exposed to agents only through handles.",
                 PipelineOrchestrator,
             ),
             InternalApiSymbolSpec(
                 "core.FunctionStepTransportAuthority",
-                "FunctionStepTransportAuthority",
+                FunctionStepTransportAuthority.__name__,
                 "Normalizes pipeline definitions before execution transport.",
                 FunctionStepTransportAuthority,
             ),
             InternalApiSymbolSpec(
                 "runtime.OpenHCSExecutionSubmission",
-                "OpenHCSExecutionSubmission",
+                OpenHCSExecutionSubmission.__name__,
                 "Client-side nominal ZMQ execution payload.",
                 OpenHCSExecutionSubmission,
             ),
             InternalApiSymbolSpec(
                 "runtime.ZMQExecutionRequestPayload",
-                "ZMQExecutionRequestPayload",
+                ZMQExecutionRequestPayload.__name__,
                 "Server-side normalized execution request payload.",
                 ZMQExecutionRequestPayload,
             ),
             InternalApiSymbolSpec(
                 "runtime.ZMQExecutionClient",
-                "ZMQExecutionClient",
+                ZMQExecutionClient.__name__,
                 "ZMQ client for compile/run submissions.",
                 ZMQExecutionClient,
             ),

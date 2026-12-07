@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
@@ -147,11 +148,12 @@ class SpreadsheetDelimiter(str, Enum):
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
 
 
-class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[SpreadsheetNanRepresentationFromCellprofilerDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, cls, value):
@@ -645,7 +647,7 @@ def prepare_spreadsheet_bundle(
         )
     file_selections = tuple(file_selections)
     if any(
-        not isinstance(selection, SpreadsheetFileSelection)
+        False
         for selection in file_selections
     ):
         raise TypeError("file_selections must contain SpreadsheetFileSelection values.")

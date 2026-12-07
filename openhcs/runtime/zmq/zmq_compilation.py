@@ -72,19 +72,27 @@ class ZMQCompilationResult:
         }
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQCompilationRequest:
-    """Compile or reuse a compile artifact for one ZMQ execution."""
+@dataclass(frozen=True, kw_only=True)
+class ExecutionIdSubjectIdMixin:
+    """Shared execution_id, subject_id, compilation_signature declarations."""
+
+    __slots__ = ()
 
     execution_id: str
     subject_id: str
+    compilation_signature: str
+    debug_replay_signature: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQCompilationRequest(ExecutionIdSubjectIdMixin):
+    """Compile or reuse a compile artifact for one ZMQ execution."""
+
     pipeline_steps: list[AbstractStep]
     orchestrator: PipelineOrchestrator
     resolved_config: GlobalPipelineConfig | None
     partition_values: list[str]
     compile_artifact_id: str | None
-    compilation_signature: str
-    debug_replay_signature: str
     retain_compile_artifact: bool
     compiled_artifacts: MutableMapping[str, ZMQCompileArtifactRecord]
     progress_emitter: ZMQProgressEmitter
@@ -188,14 +196,10 @@ class ZMQCompilationRequest:
         return compilation
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQCompileArtifactRecord:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQCompileArtifactRecord(ExecutionIdSubjectIdMixin):
     """Stored compile-only artifact payload."""
 
-    execution_id: str
-    subject_id: str
-    compilation_signature: str
-    debug_replay_signature: str
     compilation: ZMQCompilationResult
     configs: OpenHCSExecutionConfigBundle
     created_at: float = field(default_factory=time.time)

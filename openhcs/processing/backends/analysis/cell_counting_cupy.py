@@ -421,12 +421,18 @@ def _detect_cells_single_method(
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsBlobLogParamsRecord:
+@dataclass(frozen=True, kw_only=True)
+class MinSigmaMaxSigmaMixin:
+    """Shared min_sigma, max_sigma, threshold declarations."""
+
     min_sigma: object
     max_sigma: object
-    num_sigma: object
     threshold: object
+
+
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsBlobLogParamsRecord(MinSigmaMaxSigmaMixin):
+    num_sigma: object
     overlap: object
     min_cell_area: object = _MISSING_KEY
     max_cell_area: object = _MISSING_KEY
@@ -508,11 +514,8 @@ def _detect_cells_blob_log(
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsBlobDogParamsRecord:
-    min_sigma: object
-    max_sigma: object
-    threshold: object
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsBlobDogParamsRecord(MinSigmaMaxSigmaMixin):
     overlap: object
     min_cell_area: object = _MISSING_KEY
     max_cell_area: object = _MISSING_KEY

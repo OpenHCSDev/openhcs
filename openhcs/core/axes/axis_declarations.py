@@ -128,6 +128,10 @@ class PartitionAxis(AxisRole):
     def handle_value_text_for_component(cls, owner) -> str | None:
         return owner.axis_id
 
+    @classmethod
+    def handle_for_candidate_source_set_projections(cls, well, projection_index, source_set, owner, SourceAxisProjection):
+        return well
+
 
 class StackAxis(AxisRole):
     """Ordered planes; a "plane" is one slice along this axis."""
@@ -504,6 +508,11 @@ class Axis(GroupingDeclaration):
         return False
 
     @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+    @classmethod
     def handle_validate_declaration(cls) -> None:
         """Dispatch behavior for _validate_declaration."""
         pass
@@ -517,6 +526,11 @@ class Axis(GroupingDeclaration):
             if fixed_component is cls:
                 return fixed_value
         return None
+
+    @classmethod
+    def handle_for_candidate_source_set_projections(cls, well, projection_index, source_set, owner, SourceAxisProjection):
+        """Dispatch behavior for for_candidate_source_set_projections."""
+        return SourceAxisProjection.project_bound(cls, set_metadata=source_set.metadata, set_index=source_set.index, candidate_metadata=owner.metadata, candidate_index=projection_index)
 
 
 

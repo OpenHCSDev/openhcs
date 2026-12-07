@@ -143,6 +143,18 @@ class ArtifactMaterializationPayload(ABC):
         """Answer participates_in_runtime_export_observation branch for RuntimeArtifactMaterialization.reused_observation."""
         return ()
 
+    def for_participates_in_persistent_materialization_backend_kwargs(self, persistent_backend_kwargs):
+        """Answer participates_in_persistent_materialization branch for ArtifactMaterializationTargetPlan.backend_kwargs."""
+        return persistent_backend_kwargs
+
+    def for_participates_in_persistent_materialization_materialize_outputs(self, persistent_backend_kwargs):
+        """Answer participates_in_persistent_materialization branch for ArtifactMaterializationTargetPlan.materialize_outputs."""
+        return persistent_backend_kwargs
+
+    def for_participates_in_persistent_materialization_reused_observation(self, owner, outputs, backend, RuntimeArtifactAddress, RuntimeArtifactLocation):
+        """Answer participates_in_persistent_materialization branch for RuntimeArtifactMaterialization.reused_observation."""
+        return {RuntimeArtifactAddress.from_record(owner.record): tuple((RuntimeArtifactLocation(path=output.path, backend=backend) for output in outputs))}
+
 
 @dataclass(frozen=True)
 class NoMainFlowOutput:

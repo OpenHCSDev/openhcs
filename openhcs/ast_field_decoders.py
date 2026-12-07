@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import ast
+from abc import ABC
+from collections.abc import Iterator
+from dataclasses import dataclass
 
 
 def capture_names(
@@ -45,13 +48,35 @@ def optional_values(
     return ()
 
 
-def import_modules(node: ast.ImportFrom) -> tuple[str, ...]:
+class ImportModulesResult(ABC):
+    """Presence family returned by import_modules."""
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentImportModulesResult(ImportModulesResult):
+    """Absent `ImportModulesResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldImportModulesResult(ImportModulesResult):
+    """Held `ImportModulesResult` carrying its present value."""
+
+    value: str
+
+    def __iter__(self) -> Iterator[str]:
+        yield self.value
+
+
+def import_modules(node: ast.ImportFrom) -> ImportModulesResult:
     """The module name a `from ... import` spells: none for bare relative `from . import`."""
 
     match node:
         case ast.ImportFrom(module=str() as module):
-            return (module,)
-    return ()
+            return HeldImportModulesResult(module)
+    return AbsentImportModulesResult()
 
 
 def match_patterns(node: ast.MatchAs) -> tuple[ast.pattern, ...]:

@@ -91,15 +91,11 @@ class ZMQExecutionContext:
     @property
     def auxiliary_params(self) -> ZMQAuxiliaryExecutionParams:
         return ZMQAuxiliaryExecutionParams.from_transport(
-            self.request_payload.config_params
+            self.request_payload.config_transport.config_params
         )
 
-    @property
-    def compile_artifact_id(self) -> str | None:
-        return self.request_payload.compile_artifact_id
-
     def validate_compile_request(self) -> None:
-        if self.request_payload.compile_only and self.compile_artifact_id:
+        if self.request_payload.compile_only and self.request_payload.compile_artifact_id:
             raise ValueError("compile_only and compile_artifact_id cannot both be set")
 
     def progress_context(self) -> ProgressExecutionContext:
@@ -109,11 +105,11 @@ class ZMQExecutionContext:
 
     def for_request_context_execute_with_orchestrator(self, owner: ZMQExecutionServer):
         """Handle request_context presence for ZMQExecutionServer._execute_with_orchestrator."""
-        return owner._compiled_artifacts[self.compile_artifact_id].compilation.execution_bundle if self.compile_artifact_id is not None else None
+        return owner._compiled_artifacts[self.request_payload.compile_artifact_id].compilation.execution_bundle if self.request_payload.compile_artifact_id is not None else None
 
     def for_request_context_resolve_compilation(self, owner: ZMQExecutionServer) -> None:
         """Handle request_context presence for ZMQExecutionServer._resolve_compilation."""
-        if self.compile_artifact_id is not None:
+        if self.request_payload.compile_artifact_id is not None:
             owner._cleanup_compiled_artifacts()
 
 
@@ -400,7 +396,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                     "Re-run compilation before execution."
                 )
             auxiliary = ZMQAuxiliaryExecutionParams.from_transport(
-                request_payload.config_params
+                request_payload.config_transport.config_params
             )
             retain = self._retain_compile_artifact(auxiliary.debug_execution_config)
             artifact.require_compatible_request(
@@ -461,7 +457,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             execution_id,
             request_context.subject_id,
             request_context.request_payload.compile_only,
-            request_context.compile_artifact_id,
+            request_context.request_payload.compile_artifact_id,
             len(request_context.pipeline_steps),
             request_context.request_payload.pipeline_sha,
             request_context.request_payload.request_signature[:12],
@@ -512,7 +508,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             self._emit_compile_started(
                 progress_emitter,
                 request_context.pipeline_steps,
-                request_context.compile_artifact_id,
+                request_context.request_payload.compile_artifact_id,
             )
             self._ensure_request_global_config_context(request_context)
             execution_bundle = (
@@ -547,7 +543,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                 progress_emitter,
                 request_context.pipeline_steps,
                 partition_values,
-                request_context.compile_artifact_id,
+                request_context.request_payload.compile_artifact_id,
             )
             compilation = self._resolve_compilation(
                 request_context=request_context,
@@ -573,7 +569,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         except Exception as error:
             self._emit_compile_failure(
                 progress_emitter=progress_emitter,
-                compile_artifact_id=request_context.compile_artifact_id,
+                compile_artifact_id=request_context.request_payload.compile_artifact_id,
                 compilation_resolved=compilation_resolved,
                 partition_values=partition_values,
                 error=error,
@@ -702,7 +698,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             orchestrator=orchestrator,
             resolved_config=resolved_config,
             partition_values=partition_values,
-            compile_artifact_id=request_context.compile_artifact_id,
+            compile_artifact_id=request_context.request_payload.compile_artifact_id,
             compilation_signature=request_context.request_payload.compilation_signature,
             debug_replay_signature=request_context.request_payload.debug_replay_signature,
             retain_compile_artifact=self._retain_compile_artifact(

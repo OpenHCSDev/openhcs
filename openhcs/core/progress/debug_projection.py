@@ -88,14 +88,6 @@ class DebugRuntimeFrame:
         return self.record.snapshot_id
 
     @property
-    def progress_identity(self) -> ProgressIdentity:
-        return self.record.progress_identity
-
-    @property
-    def boundary(self) -> DebugBoundaryState | None:
-        return self.record.boundary
-
-    @property
     def step_name(self) -> str:
         return self.record.step_name
 
@@ -104,13 +96,28 @@ class DebugRuntimeFrame:
         return self.record.callable_name
 
 
-@dataclass(frozen=True)
-class DebugRuntimeProjection:
-    """Generic debugger state projected from progress and debug contexts."""
+@dataclass(frozen=True, kw_only=True)
+class SessionTerminalSummaryMixin:
+    """Hoisted session, terminal_summary declarations from EventsByExecutionSessionMixin."""
 
-    runtime_projection: ExecutionRuntimeProjection
     session: DebugSession | None = None
     terminal_summary: DebugTerminalSummary | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class RuntimeProjectionSessionMixin:
+    """Shared runtime_projection, session, terminal_summary declarations."""
+
+    runtime_projection: ExecutionRuntimeProjection
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugRuntimeProjection(
+    RuntimeProjectionSessionMixin,
+    SessionTerminalSummaryMixin,
+):
+    """Generic debugger state projected from progress and debug contexts."""
+
     current_frame: DebugRuntimeFrame | None = None
     last_frame: DebugRuntimeFrame | None = None
     records: tuple[DebugProgressRecord, ...] = ()
@@ -144,24 +151,23 @@ class DebugRuntimeProjection:
     def current_progress_identity(self) -> ProgressIdentity | None:
         if self.current_frame is None:
             return None
-        return self.current_frame.progress_identity
+        return self.current_frame.record.progress_identity
 
 
 @dataclass(frozen=True, kw_only=True)
-class EventsByExecutionSessionMixin:
+class EventsByExecutionSessionMixin(SessionTerminalSummaryMixin):
     """Shared events_by_execution, session, terminal_summary declarations."""
 
     events_by_execution: Mapping[str, Sequence[ProgressEvent]]
-    session: DebugSession | None = None
-    terminal_summary: DebugTerminalSummary | None = None
     snapshots: Sequence[DebugSnapshot] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
-class DebugProjectionSource(EventsByExecutionSessionMixin):
+class DebugProjectionSource(
+    RuntimeProjectionSessionMixin,
+    EventsByExecutionSessionMixin,
+):
     """Core inputs required to build a debug runtime projection."""
-
-    runtime_projection: ExecutionRuntimeProjection
 
     def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
         if snapshot_id is None:

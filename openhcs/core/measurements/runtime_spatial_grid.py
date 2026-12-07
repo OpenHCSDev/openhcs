@@ -101,6 +101,14 @@ class _SpatialGridFromMappingDataRecord:
     total_width: object = None
     total_height: object = None
 
+    def for_decoded_data_from_mapping(self):
+        """Handle _decoded_data presence for SpatialGrid.from_mapping."""
+        return None if self.total_width is None else float(self.total_width)
+
+    def for_decoded_data_from_mapping_2(self):
+        """Handle _decoded_data presence for SpatialGrid.from_mapping."""
+        return None if self.total_height is None else float(self.total_height)
+
 
 @dataclass(slots=True, init=False)
 class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
@@ -272,12 +280,10 @@ class SpatialGrid(SourceImageProvenanceFields, NamedArtifactPayload):
             y_origin=y_origin,
             slice_index=int(_decoded_data.slice_index),
             total_width=(
-                None if _decoded_data.total_width is None else float(_decoded_data.total_width)
+                _decoded_data.for_decoded_data_from_mapping()
             ),
             total_height=(
-                None
-                if _decoded_data.total_height is None
-                else float(_decoded_data.total_height)
+                _decoded_data.for_decoded_data_from_mapping_2()
             ),
             origin=SpatialGridOrigin(
                 _decoded_data.origin,

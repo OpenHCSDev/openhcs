@@ -225,6 +225,11 @@ class PipelineDebugActionDeclarationBase(
         """Answer requires_active_debug_session branch on openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.PipelineDebugActionDeclarationBase."""
         return None
 
+    @classmethod
+    def answer_enabled_during_pending_execution(cls) -> DebugActionDisabledReason | None:
+        """Answer enabled_during_pending_execution branch on openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.PipelineDebugActionDeclarationBase."""
+        return DebugActionDisabledReason(code='debug_execution_pending', message='A debug execution is queued or running, but no paused debug session is available yet.', hint='Poll pipeline_debug_toolbar.session and datasets.state; use Stop debug session if the queued execution is stuck.')
+
 
 class PipelineDebugCommandActionDeclaration(PipelineDebugActionDeclarationBase):
     """Debug action backed by a core DebugCommandType."""
@@ -364,6 +369,10 @@ class StopDebugSessionAction(PipelineDebugCommandActionDeclaration):
     @classmethod
     def invoke(cls, workflow: DebugActionWorkflow) -> None:
         workflow.stop_command()
+
+    @classmethod
+    def answer_enabled_during_pending_execution(cls) -> DebugActionDisabledReason | None:
+        return None
 
 
 class RandomSourceGroupDebugAction(PipelineDebugCommandActionDeclaration):

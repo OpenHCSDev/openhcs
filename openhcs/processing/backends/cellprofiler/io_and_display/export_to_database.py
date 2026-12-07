@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 from openhcs.interop.cellprofiler.analyst_export_settings import (
     PLATE_METADATA_TAG,
     WELL_METADATA_TAG,
@@ -103,11 +104,12 @@ def _parse_classification_type(value: str) -> Literal["object", "image"]:
     raise ValueError(f"Unsupported ExportToDatabase classification type {value!r}.")
 
 
-class ParseOverwriteModeDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class ParseOverwriteModeDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[ParseOverwriteModeDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, value):
@@ -145,11 +147,12 @@ def _parse_overwrite_mode(
     return _dispatch_case_type().apply(value)
 
 
-class ExportToDatabaseModuleSelectedObjectsDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class ExportToDatabaseModuleSelectedObjectsDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[ExportToDatabaseModuleSelectedObjectsDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, cls, module):

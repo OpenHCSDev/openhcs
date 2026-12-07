@@ -118,19 +118,7 @@ class DebugToolbarActionProjector:
                 ),
             )
         if cls.execution_pending_without_session(context):
-            if declaration.enabled_during_pending_execution:
-                return None
-            return DebugActionDisabledReason(
-                code="debug_execution_pending",
-                message=(
-                    "A debug execution is queued or running, but no paused debug "
-                    "session is available yet."
-                ),
-                hint=(
-                    "Poll pipeline_debug_toolbar.session and datasets.state; "
-                    "use Stop debug session if the queued execution is stuck."
-                ),
-            )
+            return declaration.answer_enabled_during_pending_execution()
         override = declaration.availability_override(context)
         if override is not None:
             return override

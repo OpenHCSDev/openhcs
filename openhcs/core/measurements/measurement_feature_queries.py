@@ -774,8 +774,8 @@ class MeasurementFeatureQuery:
             row_count = str(table.rows.row_count())
             query_object_name = self.query_object_name
             object_mask = None
-            if query_object_name is not None and table.subject.object_name is None:
-                object_mask = schema.object_mask(query_object_name)
+            if query_object_name is not None:
+                object_mask = table.subject.for_subject_table_summaries(query_object_name, schema, object_mask)
             if object_mask is not None:
                 object_match_count = str(int(object_mask.sum()))
             axis_values = tuple(sorted(measurement_table_axis_values(table, MeasurementRowAxisField.SLICE_INDEX)))

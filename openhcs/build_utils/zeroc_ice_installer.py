@@ -24,6 +24,8 @@ from typing import ClassVar, Optional
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
+
 # ZeroC-Ice wheel URL configuration
 ZEROC_ICE_BASE_URL = "https://downloads.openmicroscopy.org/ice/"
 ZEROC_ICE_VERSION = "3.7.9"
@@ -42,11 +44,12 @@ def get_python_version() -> str:
     return f"{sys.version_info.major}.{sys.version_info.minor}"
 
 
-class GetPlatformDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class GetPlatformDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type["GetPlatformDispatchCase"]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy):

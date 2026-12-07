@@ -14,7 +14,7 @@ from zmqruntime.config import PositiveInteger
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
 
 RuntimeObservationExportScopeName = Enum(
-    "ZMQRuntimeObservationExportScope",
+    ZMQRuntimeObservationExportScope.__name__,
     [(name.upper(), name) for name in ZMQRuntimeObservationExportScope.__registry__],
     type=str,
     module=__name__,

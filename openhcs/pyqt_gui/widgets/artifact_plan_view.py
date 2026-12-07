@@ -102,6 +102,10 @@ class ArtifactPlanViewRow:
         """Handle row presence for ArtifactPlanViewModel.with_runtime_notification."""
         return self.with_runtime_address(address) if self.plan is not None and RuntimeValueStore.address_matches_plan(address, self.plan, axis_id=self.axis_id) else self
 
+    def for_row_with_debug_snapshot(self, ref, snapshot: DebugSnapshot):
+        """Handle row presence for ArtifactPlanViewModel.with_debug_snapshot."""
+        return ref.for_ref_with_debug_snapshot(self) if self.plan is not None and self.axis_id == snapshot.axis_id else self
+
 
 @dataclass(frozen=True, slots=True)
 class ArtifactPlanViewModel:
@@ -209,7 +213,7 @@ class ArtifactPlanViewModel:
         for ref in refs:
             rows = tuple(
                 (
-                    ref.for_ref_with_debug_snapshot(row) if row.plan is not None and row.axis_id == snapshot.axis_id else row
+                    row.for_row_with_debug_snapshot(ref, snapshot)
                 )
                 for row in rows
             )

@@ -15,7 +15,6 @@ from typing import ClassVar, Mapping
 
 
 from openhcs.constants.constants import Backend
-from openhcs.core.debug.debug_runtime import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.progress.types import AxisErrorProgressPhase, CancelledProgressPhase, CancelledProgressStatus, ErrorProgressStatus
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactQuery
@@ -144,7 +143,7 @@ class RuntimeObservationMode(ABC):
     @classmethod
     def handle_execute_single_axis_static(cls, lane_context, context):
         """Dispatch behavior for _execute_single_axis_static."""
-        return isinstance(lane_context.debug_execution_policy, NoOpDebugExecutionPolicy) and (not any((plan.visualize or plan.streaming_configs for plan in context.step_plans.values())))
+        return lane_context.debug_execution_policy.handle_handle_execute_single_axis_static(context)
 
 
 class MergeAllRuntimeRecords(RuntimeObservationMode):

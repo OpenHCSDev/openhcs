@@ -348,10 +348,6 @@ class OpenHCSExecutionSubmission:
         return self.identity.subject_id
 
     @property
-    def execution_subject_id(self) -> str | None:
-        return self.identity.execution_subject_id
-
-    @property
     def selected_pipeline_path(self) -> str | None:
         return self.identity.selected_pipeline_path
 

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import Optional
 
 from objectstate import ScopeKey
-from pyqt_reactive.services.time_travel_navigation import FunctionScopeRef
 
 from openhcs.core.steps.function_step import FunctionStep
 from formbridge.services.function_navigation import (
@@ -142,8 +141,8 @@ class StepEditorScope:
             return step_state.object_instance
         return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
 
-    def when_is_function_scope_2(self) -> FunctionScopeRef | None:
-        """Handle is_function_scope branch on StepEditorScope."""
+    def function_scope_parts(self) -> tuple[str, str] | None:
+        """Return (step_scope_id, function_token) when this scope targets a direct function."""
         return None
 
 
@@ -161,9 +160,9 @@ class IsFunctionScopeStepEditorScope(StepEditorScope):
             return step_state.object_instance
         return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
 
-    def when_is_function_scope_2(self) -> FunctionScopeRef | None:
+    def function_scope_parts(self) -> tuple[str, str] | None:
         if ScopeKey(self.child_scope_id).depth == 1:
-            return FunctionScopeRef(owner_scope_id=self.step_scope_id, function_token=self.child_scope_id)
+            return (self.step_scope_id, self.child_scope_id)
         return None
 
 

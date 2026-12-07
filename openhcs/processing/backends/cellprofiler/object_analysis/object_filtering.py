@@ -2385,7 +2385,7 @@ __all__ = public_names_from_objects(
     FilterObjectsSelectionRequest,
     FilterObjectsStats,
     FilterSelectionStrategy,
-    "FilterSelectionKey",
+    FilterSelectionKey.__name__,
     PerObjectAssignment,
     PerObjectAssignmentRequest,
     PerObjectAssignmentStrategy,

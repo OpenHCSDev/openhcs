@@ -526,7 +526,7 @@ class CellProfilerAnalystProjectionBuilder:
             )
         image_columns = self._collect_image_aggregates(
             settings=settings,
-            object_tables=tuple(table for table in object_tables if table.subject is not None if table.subject.for_subject_build(settings)),
+            object_tables=tuple(_item for table in object_tables for _item in table.for_table_build(settings)),
             image_rows_by_number=image_rows_by_number,
             image_columns=image_columns,
             row_projection=row_projection,

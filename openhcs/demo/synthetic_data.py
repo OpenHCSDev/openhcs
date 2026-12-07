@@ -67,10 +67,9 @@ class _SyntheticMicroscopyGeneratorGenerateCellImageCellRecord:
 
 
 @dataclass(frozen=True)
-class _SyntheticMicroscopyGeneratorGenerateCellImageWParamsRecord:
-    num_cells: object
-    cell_size_range: object
-    cell_intensity_range: object
+class _SyntheticMicroscopyGeneratorGenerateCellImageWParamsRecord(
+    _SyntheticMicroscopyGeneratorInitWParamsRecord,
+):
     noise_level: object = _MISSING_KEY
 
     def require_noise_level(self) -> object:

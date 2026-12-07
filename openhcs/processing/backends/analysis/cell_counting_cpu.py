@@ -698,6 +698,17 @@ class _DetectCellsWatershedParamsRecord:
         return self.max_cell_area
 
 
+@dataclass(frozen=True)
+class _DetectCellsWatershedParamsRecord2:
+    watershed_threshold_method: object
+    min_cell_area: object
+    remove_border_cells: object
+    watershed_max_eccentricity: object
+    watershed_min_distance: object
+    watershed_footprint_size: object
+    max_cell_area: object
+
+
 def _detect_cells_watershed(
     image: np.ndarray, slice_idx: int, params: Dict[str, Any]
 ) -> CellCountResult:
@@ -706,7 +717,7 @@ def _detect_cells_watershed(
     Only applies watershed splitting to round objects (low eccentricity).
     Elongated objects (high eccentricity) are kept as single cells.
     """
-    _decoded_params = _DetectCellsWatershedParamsRecord(
+    _decoded_params_2 = _DetectCellsWatershedParamsRecord2(
         watershed_threshold_method=params['watershed_threshold_method'],
         min_cell_area=params['min_cell_area'],
         remove_border_cells=params['remove_border_cells'],
@@ -714,6 +725,15 @@ def _detect_cells_watershed(
         watershed_min_distance=params.get('watershed_min_distance', _MISSING_KEY),
         watershed_footprint_size=params.get('watershed_footprint_size', _MISSING_KEY),
         max_cell_area=params.get('max_cell_area', _MISSING_KEY),
+    )
+    _decoded_params = _DetectCellsWatershedParamsRecord(
+        watershed_threshold_method=_decoded_params_2.watershed_threshold_method,
+        min_cell_area=_decoded_params_2.min_cell_area,
+        remove_border_cells=_decoded_params_2.remove_border_cells,
+        watershed_max_eccentricity=_decoded_params_2.watershed_max_eccentricity,
+        watershed_min_distance=_decoded_params_2.watershed_min_distance,
+        watershed_footprint_size=_decoded_params_2.watershed_footprint_size,
+        max_cell_area=_decoded_params_2.max_cell_area,
     )
     threshold_val = WatershedThresholdMethodStrategy.for_method_value(
         _decoded_params.watershed_threshold_method,

@@ -160,17 +160,10 @@ class QueuedSubjectRuntimeState(
         return True
 
 
-class CompilingSubjectRuntimeState(SubjectRuntimeState):
-    state_name = "compiling"
-    default_stream = CompileProgressStream
-    status_label = "⏳ Compiling"
-    count_label = "⏳ {count} compiling"
-    count_sort_order = 10
-    is_active = True
+class IsActiveHandleAcceptsServerLifecycleStateMixin:
+    """Shared is_active, handle_accepts_server_lifecycle_state, handle_accepts_server_lifecycle_state_2 declarations."""
 
-    @classmethod
-    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state.handle_accepts_server_lifecycle_state_2()
+    is_active = True
 
     @classmethod
     def handle_accepts_server_lifecycle_state(cls) -> bool:
@@ -179,6 +172,21 @@ class CompilingSubjectRuntimeState(SubjectRuntimeState):
     @classmethod
     def handle_accepts_server_lifecycle_state_2(cls) -> bool:
         return True
+
+
+class CompilingSubjectRuntimeState(
+    IsActiveHandleAcceptsServerLifecycleStateMixin,
+    SubjectRuntimeState,
+):
+    state_name = "compiling"
+    default_stream = CompileProgressStream
+    status_label = "⏳ Compiling"
+    count_label = "⏳ {count} compiling"
+    count_sort_order = 10
+
+    @classmethod
+    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
+        return state.handle_accepts_server_lifecycle_state_2()
 
 
 class CompiledSubjectRuntimeState(SubjectRuntimeState):
@@ -193,25 +201,19 @@ class CompiledSubjectRuntimeState(SubjectRuntimeState):
         return state.handle_accepts_server_lifecycle_state_3()
 
 
-class ExecutingSubjectRuntimeState(SubjectRuntimeState):
+class ExecutingSubjectRuntimeState(
+    IsActiveHandleAcceptsServerLifecycleStateMixin,
+    SubjectRuntimeState,
+):
     state_name = "executing"
     default_stream = PipelineProgressStream
     status_label = "⚙️ Executing"
     count_label = "⚙️ {count} executing"
     count_sort_order = 20
-    is_active = True
 
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
         return state.handle_accepts_server_lifecycle_state_4()
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state(cls) -> bool:
-        return True
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_2(cls) -> bool:
-        return True
 
     @classmethod
     def handle_accepts_server_lifecycle_state_3(cls) -> bool:

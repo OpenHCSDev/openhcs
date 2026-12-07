@@ -81,18 +81,17 @@ class DebugCommandType(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
         """Dispatch behavior for _replay_cursor."""
-        if cls is StepDebugCommand:
-            if displayed is not None and displayed.cursor is not None:
-                return displayed.cursor
-            summary = owner.editor.session.debug_terminal_summaries.get(scope_id)
-            if summary is not None:
-                return summary.cursor
-        return None
+        return cls.handle_handle_replay_cursor(displayed, scope_id, owner)
 
     @classmethod
     def handle_run_debug(cls, scope_id: str, owner) -> None:
         """Dispatch behavior for run_debug."""
         pass
+
+    @classmethod
+    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
+        """Dispatch behavior for handle_replay_cursor."""
+        return None
 
 
 class AdvancesOneDebugBoundary:
@@ -109,6 +108,15 @@ class ToggleDebugCommand(DebugCommandType):
 
 class StepDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
     name = "step"
+
+    @classmethod
+    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
+        if displayed is not None and displayed.cursor is not None:
+            return displayed.cursor
+        summary = owner.editor.session.debug_terminal_summaries.get(scope_id)
+        if summary is not None:
+            return summary.cursor
+        return super().handle_handle_replay_cursor(displayed, scope_id, owner)
 
 
 class RunDebugCommand(DebugCommandType):
@@ -240,7 +248,7 @@ class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBou
                 owner._state = RunningDebugWorker
                 return
             owner._state = PausedDebugWorker
-            while owner._state is PausedDebugWorker:
+            while owner._state.handle_handle_wait_at_boundary():
                 owner._condition.wait()
             if owner._state is StoppedDebugWorker:
                 raise DebugWorkerStopped('Persistent debug worker was stopped.')
@@ -265,6 +273,11 @@ class DebugWorkerState(ABC, metaclass=AutoRegisterMeta):
 
     name: ClassVar[str | None] = None
 
+    @classmethod
+    def handle_handle_wait_at_boundary(cls) -> bool:
+        """Dispatch behavior for handle_wait_at_boundary."""
+        return False
+
 
 class RunningDebugWorker(DebugWorkerState):
     name = "running"
@@ -272,6 +285,10 @@ class RunningDebugWorker(DebugWorkerState):
 
 class PausedDebugWorker(DebugWorkerState):
     name = "paused"
+
+    @classmethod
+    def handle_handle_wait_at_boundary(cls) -> bool:
+        return True
 
 
 class StoppedDebugWorker(DebugWorkerState):
@@ -536,8 +553,8 @@ class DebugArtifactRef:
         for snapshot_id in reversed(owner.snapshot_store.list_snapshot_ids()):
             snapshot = owner.snapshot_store.read_snapshot(snapshot_id)
             for candidate in snapshot.output_artifact_refs:
-                if candidate.identity is not None and self.identity == candidate.identity and (candidate.storage_ref != self.storage_ref):
-                    return candidate
+                if (_found := candidate.for_candidate_for_artifact_ref_matching_snapshot_ref(self)) is not None:
+                    return _found
         return None
 
     def for_artifact_ref_ref_with_content_digest(self, owner: DebugArtifactHydrationContext) -> DebugArtifactRef:
@@ -566,8 +583,8 @@ class DebugArtifactRef:
 
     def for_destination_ref_hydrate(self, source_ref: DebugArtifactRef, owner: DebugArtifactHydrationContext):
         """Handle destination_ref presence for DebugArtifactHydrationContext.hydrate."""
-        if self.storage_backend is not None and owner.filemanager is not None and owner.content_matches(source_ref) and owner._hydrate_vfs_artifact(source_ref=source_ref, destination_ref=self):
-            return True
+        if self.storage_backend is not None:
+            return owner.for_owner_for_destination_ref_hydrate(source_ref, self)
         return None
 
     def for_ref_with_debug_ref(self):
@@ -585,6 +602,20 @@ class DebugArtifactRef:
     def for_ref_with_debug_snapshot(self, row):
         """Handle ref presence for ArtifactPlanViewModel.with_debug_snapshot."""
         return row.with_debug_ref(self) if self.identity is not None and self.identity == DebugArtifactIdentity.from_artifact_plan(row.plan) else row
+
+    def for_candidate_for_artifact_ref_matching_snapshot_ref(self, caller: DebugArtifactRef):
+        """Handle candidate presence for DebugArtifactRef.for_artifact_ref_matching_snapshot_ref."""
+        if self.identity is not None and caller.identity == self.identity and (self.storage_ref != caller.storage_ref):
+            return self
+        return None
+
+    def for_source_ref_hydrate(self, owner: DebugArtifactHydrationContext, destination_ref: DebugArtifactRef) -> bool:
+        """Handle source_ref presence for DebugArtifactHydrationContext.hydrate."""
+        if self.storage_backend is not None and (_found := destination_ref.for_destination_ref_hydrate(self, owner)) is not None:
+            return _found
+        if not owner.content_matches(self):
+            return False
+        return owner._hydrate_local_artifact(source_ref=self.storage_ref, destination_ref=destination_ref.storage_ref)
 
 
 @dataclass(frozen=True)
@@ -1115,14 +1146,7 @@ class DebugArtifactHydrationContext:
         source_ref: DebugArtifactRef,
         destination_ref: DebugArtifactRef,
     ) -> bool:
-        if source_ref.storage_backend is not None and (_found := destination_ref.for_destination_ref_hydrate(source_ref, self)) is not None:
-            return _found
-        if not self.content_matches(source_ref):
-            return False
-        return self._hydrate_local_artifact(
-            source_ref=source_ref.storage_ref,
-            destination_ref=destination_ref.storage_ref,
-        )
+        return source_ref.for_source_ref_hydrate(self, destination_ref)
 
     def _hydrate_vfs_artifact(
         self,
@@ -1224,6 +1248,12 @@ class DebugArtifactHydrationContext:
         if isinstance(payload, str):
             return payload.encode("utf-8")
         return json.dumps(payload, sort_keys=True, default=repr).encode("utf-8")
+
+    def for_owner_for_destination_ref_hydrate(self, source_ref: DebugArtifactRef, caller: DebugArtifactRef):
+        """Handle owner presence for DebugArtifactRef.for_destination_ref_hydrate."""
+        if self.filemanager is not None and self.content_matches(source_ref) and self._hydrate_vfs_artifact(source_ref=source_ref, destination_ref=caller):
+            return True
+        return None
 
 
 @dataclass(frozen=True)
@@ -1486,17 +1516,23 @@ class DebugPausedWorkerRegistry:
             cls._controllers.pop(debug_session_id, None)
 
 
-@dataclass(frozen=True)
-class DebugSession:
-    """Controller identity for one short-lived debug/test-mode execution."""
+@dataclass(frozen=True, kw_only=True)
+class DebugSessionIdAxisIdMixin:
+    """Shared debug_session_id, axis_id, command_type declarations."""
 
     debug_session_id: str
-    execution_id: str | None = None
-    subject_id: str | None = None
     axis_id: str | None = None
     command_type: type[DebugCommandType] | None = None
-    selected_source_group: str | None = None
     cursor: DebugCursor | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugSession(DebugSessionIdAxisIdMixin):
+    """Controller identity for one short-lived debug/test-mode execution."""
+
+    execution_id: str | None = None
+    subject_id: str | None = None
+    selected_source_group: str | None = None
     breakpoints: tuple[DebugCursor, ...] = ()
     snapshot_store_ref: str | None = None
     snapshot_store_backend: str | None = None
@@ -1557,15 +1593,11 @@ class DebugSession:
 
 
 @dataclass(frozen=True, kw_only=True)
-class DebugTerminalSummary(SnapshotIdSnapshotStoreRefMixin):
+class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRefMixin):
     """Terminal UI/debug summary for one completed debug session."""
 
-    debug_session_id: str
     subject_id: str
     terminal_status: str
-    cursor: DebugCursor | None = None
-    command_type: type[DebugCommandType] | None = None
-    axis_id: str | None = None
     step_name: str | None = None
     callable_name: str | None = None
     completed_at_unix: float | None = None
@@ -1902,6 +1934,10 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
 
         return runtime_environment
 
+    def handle_handle_execute_single_axis_static(self, context):
+        """Dispatch behavior for handle_execute_single_axis_static."""
+        return False
+
 
 class DebugExecutionContext(ABC):
     """Execution context owned by a running pipeline worker."""
@@ -1959,6 +1995,9 @@ class NoOpDebugExecutionPolicy(DebugExecutionPolicy):
         available_axis_ids: tuple[str, ...],
     ) -> list[str]:
         return list(available_axis_ids)
+
+    def handle_handle_execute_single_axis_static(self, context):
+        return not any((plan.visualize or plan.streaming_configs for plan in context.step_plans.values()))
 
 
 @dataclass(frozen=True)

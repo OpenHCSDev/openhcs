@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -237,6 +238,35 @@ class ComponentGroupScope(ABC):
         """Return the only artifact group key, failing for ambiguous groups."""
         return self.single_key()
 
+    def for_has_compiled_keys_actual_materialization_records(self, artifact_type, output_plan, store, plan):
+        """Answer has_compiled_keys branch for actual_materialization_records."""
+        group_order = {group_key: index for index, group_key in enumerate(self.keys)}
+        record_sort_items = []
+        missing_group_keys = []
+        for group_key in self.keys:
+            records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id, group_key=group_key, match_group=True) if record.location.backend == Backend.MEMORY.value and store.get(record.key).location == record.location))
+            if not records:
+                missing_group_keys.append(group_key)
+                continue
+            for record in artifact_type.reduce_materialization_scopes(records=records, output_plan=output_plan, group_key=group_key):
+                record_sort_items.append((group_order[group_key], record))
+        if missing_group_keys and (not record_sort_items):
+            candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
+            candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
+            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            if identity_records:
+                return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
+            raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
+        return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+
+    def for_has_compiled_keys_all_records(self, store, owner, storage_plan, RuntimeArtifactQuery):
+        """Answer has_compiled_keys branch for RuntimeArtifactInput.all_records."""
+        return tuple((record for group_key in self.keys for record in owner._records(store, self, group_key)))
+
+    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
+        """Build the runtime-store query for one compiled artifact input."""
+        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
+
 
 @dataclass(frozen=True, slots=True)
 class UngroupedScope(ComponentGroupScope):
@@ -359,6 +389,53 @@ class DynamicGroupScope(GroupedScope):
 
         value = semantic_source_metadata_value(metadata, component.name)
         return None if value is None else str(value)
+
+    def for_has_compiled_keys_actual_materialization_records(self, artifact_type, output_plan, store, plan):
+        dynamic_records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id) if record.key.scope.for_scope_actual_materialization_records(record, store)))
+        if dynamic_records:
+            record_sort_items = []
+            dynamic_group_keys = tuple(dict.fromkeys((str(record.key.scope.value_text) for record in dynamic_records)))
+            group_order = {group_key: index for index, group_key in enumerate(sorted(dynamic_group_keys))}
+            for group_key in dynamic_group_keys:
+                records_for_group = tuple((record for record in dynamic_records if str(record.key.scope.value_text) == group_key))
+                for record in artifact_type.reduce_materialization_scopes(records=records_for_group, output_plan=output_plan, group_key=group_key):
+                    record_sort_items.append((group_order[group_key], record))
+            return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+        group_order = {group_key: index for index, group_key in enumerate(self.keys)}
+        record_sort_items = []
+        missing_group_keys = []
+        for group_key in self.keys:
+            records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id, group_key=group_key, match_group=True) if record.location.backend == Backend.MEMORY.value and store.get(record.key).location == record.location))
+            if not records:
+                missing_group_keys.append(group_key)
+                continue
+            for record in artifact_type.reduce_materialization_scopes(records=records, output_plan=output_plan, group_key=group_key):
+                record_sort_items.append((group_order[group_key], record))
+        if missing_group_keys and (not record_sort_items):
+            candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
+            candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
+            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            if identity_records:
+                return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
+            raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
+        return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+
+    def for_has_compiled_keys_all_records(self, store, owner, storage_plan, RuntimeArtifactQuery):
+        records = tuple((record for record in store.find_matching(RuntimeArtifactQuery.from_input_plan(storage_plan, axis_id=owner.axis_scope.axis_id, backend=owner.backend)) if owner._matches_execution_scope(record)))
+        if not records:
+            raise RuntimeError(f'Missing dynamic grouped artifact input {storage_plan.name!r} ({storage_plan.artifact_type.value}) on axis {owner.axis_scope.axis_id!r} for producer component {self.component.name!r}.')
+        records_by_group = OrderedDict()
+        for record in records:
+            group_key = record.key.scope.value_text
+            if group_key is None:
+                raise RuntimeError(f'Dynamic grouped artifact input {storage_plan.name!r} has a producer record without a concrete component value.')
+            records_by_group.setdefault(group_key, []).append(record)
+        return tuple((record for group_key, group_records in records_by_group.items() for record in owner._validate_selected_records(tuple(group_records), self, group_key)))
+
+    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
+        if group_key is None:
+            return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactDynamicComponentTarget(input_plan, backend))
+        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
 
 
 @dataclass(frozen=True, slots=True)

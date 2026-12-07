@@ -148,22 +148,9 @@ class PipelineStartInput(StepInputDependency):
         if binding.origin is not FromPipelineStart or request.context is not owner.group_data.context:
             return None
         ref = edge.spec.ref()
-        if owner.artifact_inputs.get(edge.key) is not edge or request.artifact_inputs.get(edge.key) is not edge or edge.storage_plan is not None or (edge.main_flow_projection is None) or (owner.group_data.main_flow_source_binding_plan.binding_for_artifact_ref(ref) != binding):
+        if owner.artifact_inputs.get(edge.key) is not edge or request.artifact_inputs.get(edge.key) is not edge:
             return None
-        payload = owner.invocation.convert_input(owner.group_data.main_data_stack, owner.source_memory_type)
-        if edge.main_flow_projection is MainFlowInputProjection.DECLARED_SOURCE_IMAGE:
-            payload = payload.project_declared_source(ref.name)
-        elif edge.main_flow_projection is not MainFlowInputProjection.COMPLETE_PAYLOAD:
-            return None
-        metadata = payload.metadata
-        if not metadata.persists_whole_image() and metadata.plane_axis.one_plane_per_source_binding:
-            return None
-        member_count = RuntimeSliceProjection.slice_count_from_values((payload,))
-        payload = SourceUniverseRequest.admit_source_artifact_cohort(payload, source_binding_plan=request.source_binding_plan, member_count=member_count if member_count is not None else 1)
-        projection = RuntimePlaneAxisValueProjection.from_projector(request.plane_projection, RuntimeSlicePlaneAxis, ())
-        if projection is not None and projection.selects_one_plane:
-            payload = RuntimeSliceProjection.value_for_slice(payload, projection)
-        return payload
+        return edge.for_edge_answer_uses_pipeline_start_anchors(binding, ref, owner, SourceUniverseRequest, request)
 
     def handle_detect_patterns(self, source_projection, plan, source_files):
         if source_projection is not None:

@@ -12,7 +12,6 @@ from openhcs.core.callable.callable_declarations import FunctionStepExecutionSco
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.function_patterns import normalize_prepared_function_pattern
 from openhcs.core.callable.invocation_artifacts import InvocationContractProvider, ArtifactDeclarationStepContext, callable_contract_artifact_declarations, PipelineInvocationContractProviderAuthority
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
@@ -202,14 +201,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             )
             contexts.append(context)
             graph = (
-                extract_artifact_declarations(
-                    step.func,
-                    declaration_provider=self.declaration_provider,
-                    invocation_contract_provider=provider,
-                    step_context=context,
-                )
-                if isinstance(step, FunctionStep)
-                else ArtifactGraph.empty()
+                step.handle_admit_artifact_graphs_2(provider, context, self, ArtifactGraph, extract_artifact_declarations)
             )
             graph.validate_invocation_declarations()
             previous = graphs[-1] if graphs else None

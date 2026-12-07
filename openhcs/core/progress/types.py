@@ -100,17 +100,21 @@ class SuccessTerminalProgressEvent(TerminalProgressEvent):
     is_success_terminal: ClassVar[bool] = True
 
 
-class ProgressStatus(ABC, metaclass=AutoRegisterMeta):
-    """How the work an event reports on stands; each status is a subclass."""
+class RegistryKeySkipIfNoKeyMixin9:
+    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type[ProgressStatus]]] = {}
-
     name: ClassVar[str | None] = None
     is_terminal: ClassVar[bool] = False
     is_failure: ClassVar[bool] = False
     is_success_terminal: ClassVar[bool] = False
+
+
+class ProgressStatus(RegistryKeySkipIfNoKeyMixin9, ABC, metaclass=AutoRegisterMeta):
+    """How the work an event reports on stands; each status is a subclass."""
+
+    __registry__: ClassVar[dict[str, type[ProgressStatus]]] = {}
 
 
 class PendingProgressStatus(ProgressStatus):
@@ -145,22 +149,16 @@ class QueuedProgressStatus(ProgressStatus):
     name = "queued"
 
 
-class ProgressPhase(ABC, metaclass=AutoRegisterMeta):
+class ProgressPhase(RegistryKeySkipIfNoKeyMixin9, ABC, metaclass=AutoRegisterMeta):
     """Which lifecycle point an event reports; each phase is a subclass.
 
     A phase owns the stream it is carried on and whether it ends the
     lifecycle; ``name`` is its wire spelling.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[dict[str, type[ProgressPhase]]] = {}
 
-    name: ClassVar[str | None] = None
     stream: ClassVar[type[ProgressStream]]
-    is_terminal: ClassVar[bool] = False
-    is_failure: ClassVar[bool] = False
-    is_success_terminal: ClassVar[bool] = False
 
     @classmethod
     def is_execution(cls) -> bool:
@@ -172,6 +170,11 @@ class ProgressPhase(ABC, metaclass=AutoRegisterMeta):
         """Whether an event in this phase with ``status`` completed successfully."""
         del status
         return cls.is_success_terminal
+
+    @classmethod
+    def handle_for_event_state_idle_from_events(cls) -> bool:
+        """Dispatch behavior for for_event_state_idle_from_events."""
+        return False
 
 
 class StatusTerminatedProgressPhase:
@@ -204,6 +207,10 @@ class InitProgressPhase(InitStreamProgressPhase, ProgressPhase):
 
 class QueuedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
     name = "queued"
+
+    @classmethod
+    def handle_for_event_state_idle_from_events(cls) -> bool:
+        return True
 
 
 class RunningProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
@@ -360,7 +367,7 @@ class ProgressEvent(TaskProgress):
 
     def for_event_state_idle_from_events(self) -> bool:
         """Handle event presence for _OpenHCSProjectionAdapter.state_idle_from_events."""
-        return self.worker_assignments is not None or self.phase is QueuedProgressPhase
+        return self.worker_assignments is not None or self.phase.handle_for_event_state_idle_from_events()
 
 
 class ProgressContextPayload(ABC, metaclass=AutoRegisterMeta):

@@ -151,6 +151,9 @@ class FunctionStep(AbstractStep):
         compiled_step_graph = extract_artifact_declarations(normalized_pattern, invocation_contract_provider=CellProfilerInvocationContractProvider(plans) if plans else CompositeInvocationContractProvider(()), step_context=step_context)
         forward_context = step_context.advance_artifact_graph(compiled_step_graph, main_flow_artifacts=next_main_flow)
 
+    def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
+        return extract_artifact_declarations(self.func, declaration_provider=owner.declaration_provider, invocation_contract_provider=provider, step_context=context)
+
 
 def _first_callable(func: FunctionSpec | None) -> Callable | None:
     if isinstance(func, tuple):

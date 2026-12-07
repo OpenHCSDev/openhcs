@@ -689,10 +689,27 @@ class NoOpImageMathOperationStrategy(ImageMathOperationStrategy):
         return output_pixel_data
 
 
-class LogicalReductionImageMathOperationStrategy(ImageMathOperationStrategy):
-    """Template for binary ImageMath operations that reduce logical operands."""
+class BinaryOutputForBinaryOutputImageMathMixin:
+    """Shared binary_output, for_binary_output_image_math, for_binary_output_image_math_2 declarations."""
 
     binary_output = True
+
+    def for_binary_output_image_math(self, factor, pixel):
+        return pixel
+
+    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
+        return output_pixel_data
+
+    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
+        return output
+
+
+class LogicalReductionImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
+    """Template for binary ImageMath operations that reduce logical operands."""
+
     logical_operator: ClassVar[ImageMathBinaryOperator]
 
     def apply(
@@ -706,15 +723,6 @@ class LogicalReductionImageMathOperationStrategy(ImageMathOperationStrategy):
             output_pixel_data = type(self).logical_operator(output_pixel_data, pd)
         return output_pixel_data.astype(np.float64)
 
-    def for_binary_output_image_math(self, factor, pixel):
-        return pixel
-
-    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
-        return output_pixel_data
-
-    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
-        return output
-
 
 class OrImageMathOperationStrategy(LogicalReductionImageMathOperationStrategy):
     operation = MathOperation.OR
@@ -726,10 +734,12 @@ class AndImageMathOperationStrategy(LogicalReductionImageMathOperationStrategy):
     logical_operator = np.logical_and
 
 
-class NotImageMathOperationStrategy(ImageMathOperationStrategy):
+class NotImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.NOT
     single_image = True
-    binary_output = True
 
     def apply(
         self,
@@ -740,19 +750,12 @@ class NotImageMathOperationStrategy(ImageMathOperationStrategy):
         del pixel_data, factors
         return np.logical_not(output_pixel_data).astype(np.float64)
 
-    def for_binary_output_image_math(self, factor, pixel):
-        return pixel
 
-    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
-        return output_pixel_data
-
-    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
-        return output
-
-
-class EqualsImageMathOperationStrategy(ImageMathOperationStrategy):
+class EqualsImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.EQUALS
-    binary_output = True
 
     def apply(
         self,
@@ -766,15 +769,6 @@ class EqualsImageMathOperationStrategy(ImageMathOperationStrategy):
         for pd in pixel_data[1:]:
             result = result & (comparator == pd)
         return result.astype(np.float64)
-
-    def for_binary_output_image_math(self, factor, pixel):
-        return pixel
-
-    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
-        return output_pixel_data
-
-    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
-        return output
 
 
 @dataclass(frozen=True)

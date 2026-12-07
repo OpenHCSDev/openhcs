@@ -13,6 +13,8 @@ import logging
 import gc
 from typing import Dict, List, Tuple, Any, Union
 
+from openhcs.processing.backends.analysis.cell_counting_cupy import MinSigmaMaxSigmaMixin
+
 _MISSING_KEY = object()
 
 logger = logging.getLogger(__name__)
@@ -380,11 +382,8 @@ def _detect_cells_single_method(
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsBlobLogParamsRecord:
-    min_sigma: object
-    max_sigma: object
-    threshold: object
+@dataclass(frozen=True, kw_only=True)
+class _DetectCellsBlobLogParamsRecord(MinSigmaMaxSigmaMixin):
     min_cell_area: object = _MISSING_KEY
     max_cell_area: object = _MISSING_KEY
 

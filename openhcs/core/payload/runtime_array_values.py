@@ -10,12 +10,15 @@ import numpy as np
 from arraybridge import ArrayGeometry, ArrayPayload, detect_memory_type
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 
-class RuntimeArrayUfuncResultDispatchCase(ABC, metaclass=AutoRegisterMeta):
+
+class RuntimeArrayUfuncResultDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[RuntimeArrayUfuncResultDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):

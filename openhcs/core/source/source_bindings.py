@@ -90,7 +90,7 @@ class FromStepInput(SourceBindingOrigin):
 
     @classmethod
     def handle_requires_current_pixels(cls, owner: NamedSourceBinding) -> bool:
-        return owner.projection_role is PrimaryPlaneRole
+        return owner.projection_role.handle_handle_requires_current_pixels()
 
     @classmethod
     def handle_requires_step_input_component_stack(cls, components: tuple[type[Axis], ...], owner: NamedSourceBinding) -> bool:
@@ -160,6 +160,11 @@ class SourceProjectionRole(ABC, metaclass=AutoRegisterMeta):
     def check_artifact_kind(cls, artifact_kind: type[ArtifactType]) -> None:
         """Reject an artifact kind this projection cannot carry."""
 
+    @classmethod
+    def handle_handle_requires_current_pixels(cls) -> bool:
+        """Dispatch behavior for handle_requires_current_pixels."""
+        return False
+
 
 class PrimaryPlaneRole(SourceProjectionRole):
     """The source becomes a primary image plane of the step's stack."""
@@ -173,6 +178,10 @@ class PrimaryPlaneRole(SourceProjectionRole):
                 "NamedSourceBinding primary-plane projections require an image "
                 f"artifact kind, got {artifact_kind.__name__}."
             )
+
+    @classmethod
+    def handle_handle_requires_current_pixels(cls) -> bool:
+        return True
 
 
 class SourceArtifactRole(SourceProjectionRole):

@@ -652,8 +652,22 @@ class IntensityZernikeMeasurementRowsRequest:
         )
 
 
-@dataclass(slots=True)
-class ObjectIntensityZernikeMeasurementColumnarRows(ObjectMeasurementColumnarRows):
+@dataclass(kw_only=True)
+class SourceImageNameSliceIndexMixin:
+    """Shared source_image_name, slice_index, _fields declarations."""
+
+    __slots__ = ()
+
+    source_image_name: str
+    slice_index: int | None = None
+    _fields: tuple[FieldSpec, ...] = field(init=False, repr=False, compare=False)
+
+
+@dataclass(slots=True, kw_only=True)
+class ObjectIntensityZernikeMeasurementColumnarRows(
+    SourceImageNameSliceIndexMixin,
+    ObjectMeasurementColumnarRows,
+):
     """Columnar intensity-Zernike measurement rows."""
 
     object_ids: Sequence[int]
@@ -661,16 +675,13 @@ class ObjectIntensityZernikeMeasurementColumnarRows(ObjectMeasurementColumnarRow
     magnitudes: object
     phases: object
     include_phase: bool
-    source_image_name: str
     phase_zero_extent: int | None = None
-    slice_index: int | None = None
     object_row_identity: MeasurementObjectRowIdentity | None = None
     _columns: Mapping[str, Sequence[object]] = field(
         init=False,
         repr=False,
         compare=False,
     )
-    _fields: tuple[FieldSpec, ...] = field(init=False, repr=False, compare=False)
 
     @classmethod
     def empty(

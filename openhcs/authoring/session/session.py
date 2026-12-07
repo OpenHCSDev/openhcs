@@ -1251,10 +1251,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             self.check_all_completed()
             self.refresh()
         self.publish(DatasetExecutionFinished(scope_id, completion))
-        if status.emit_failure:
-            detail = completion.traceback_text or completion.message
-            separator = ":\n\n" if completion.traceback_text else ": "
-            self.publish(ErrorReported(f"Execution failed for {scope_id}{separator}{detail}"))
+        status.answer_emit_failure(completion, self, scope_id, ErrorReported)
 
     def _add_output_dataset(
         self,

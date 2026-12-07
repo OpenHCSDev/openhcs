@@ -106,6 +106,11 @@ class CellProfilerMeasurementFeatureKind(ABC, metaclass=AutoRegisterMeta):
         """Return the feature this convention names for ``object_name``."""
         raise TypeError(f"{cls.__name__} does not name features after object sets.")
 
+    @classmethod
+    def answer_needs_prior_measurement_rows(cls, feature_name):
+        """Answer needs_prior_measurement_rows branch on openhcs.interop.cellprofiler.measurement_lookup.CellProfilerMeasurementFeatureKind."""
+        return (feature_name,)
+
 
 class ObjectCountFeatureName(CellProfilerMeasurementFeatureKind):
     """CellProfiler ``Count_<object>`` image-level object counts."""
@@ -128,6 +133,10 @@ class ObjectCountFeatureName(CellProfilerMeasurementFeatureKind):
         return CellProfilerMeasurementFeature(
             name=f"{cls.prefix}{normalized}", kind=cls, object_name=normalized
         )
+
+    @classmethod
+    def answer_needs_prior_measurement_rows(cls, feature_name):
+        return ()
 
 
 class ChildCountFeatureName(CellProfilerMeasurementFeatureKind):

@@ -272,3 +272,7 @@ class AbstractStep(abc.ABC):
     def handle_provider_for_pipeline(self, step_index, plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan], CellProfilerModule, CellProfilerRuntimeAdapter, CellProfilerInvocationContractProvider, extract_artifact_declarations) -> None:
         """Dispatch behavior for provider_for_pipeline."""
         pass
+
+    def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
+        """Dispatch behavior for _admit_artifact_graphs."""
+        return ArtifactGraph.empty()

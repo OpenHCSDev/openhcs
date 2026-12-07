@@ -59,3 +59,12 @@ class StreamingOnlyMaterializationSpec(MaterializationSpec):
 
     def for_participates_in_runtime_export_observation_reused_observation(self, outputs):
         return ()
+
+    def for_participates_in_persistent_materialization_backend_kwargs(self, persistent_backend_kwargs):
+        return {}
+
+    def for_participates_in_persistent_materialization_materialize_outputs(self, persistent_backend_kwargs):
+        return ()
+
+    def for_participates_in_persistent_materialization_reused_observation(self, owner, outputs, backend, RuntimeArtifactAddress, RuntimeArtifactLocation):
+        return {}

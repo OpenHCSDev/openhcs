@@ -464,7 +464,7 @@ class SourceCandidate:
         if self.declared_address is not None and (not binding.component_identity):
             address = self.declared_address
         else:
-            address = OpenHCSPlaneAddress(((axis, well if issubclass(axis, PartitionAxis) else SourceAxisProjection.project_bound(axis, set_metadata=source_set.metadata, set_index=source_set.index, candidate_metadata=self.metadata, candidate_index=projection_index)) for axis in AxisFamily.active().axes))
+            address = OpenHCSPlaneAddress(((axis, axis.handle_for_candidate_source_set_projections(well, projection_index, source_set, self, SourceAxisProjection)) for axis in AxisFamily.active().axes))
         return address
 
 

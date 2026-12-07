@@ -308,10 +308,6 @@ class ZMQExecutionRequestPayload:
         return self.identity.selected_pipeline_path
 
     @property
-    def config_params(self) -> dict | None:
-        return self.config_transport.config_params
-
-    @property
     def config_code(self) -> str | None:
         return self.config_transport.config_code
 
@@ -325,12 +321,12 @@ class ZMQExecutionRequestPayload:
 
     @property
     def request_signature(self) -> str:
-        return self.signature_for_config_params(self.config_params)
+        return self.signature_for_config_params(self.config_transport.config_params)
 
     @property
     def compilation_signature(self) -> str:
         return self.signature_for_config_params(
-            ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_params)
+            ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_transport.config_params)
         )
 
     @property
@@ -339,7 +335,7 @@ class ZMQExecutionRequestPayload:
         return self.signature_for_config_params(
             DebugExecutionConfig.compatibility_config_params(
                 ZMQAuxiliaryExecutionParams.compilation_config_params(
-                    self.config_params
+                    self.config_transport.config_params
                 )
             )
         )

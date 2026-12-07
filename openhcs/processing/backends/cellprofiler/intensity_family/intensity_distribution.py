@@ -24,6 +24,7 @@ from openhcs.processing.backends.cellprofiler.measurements.shape import (
 from openhcs.processing.backends.cellprofiler.measurements.zernike import (
     IntensityZernikeFeatureAuthority,
     IntensityZernikeMeasurementRowsRequest,
+    SourceImageNameSliceIndexMixin,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     SecondaryPropagationBackendStrategy,
@@ -244,15 +245,15 @@ class IntensityDistributionSettingSchema(Enum):
 
 
 @dataclass(frozen=True)
-class IntensityDistributionHeatmapSourceRelation(SourceStackLineageSourceRelation):
+class IntensityDistributionHeatmapSourceRelation(
+    IntensityDistributionBinGroup,
+    SourceStackLineageSourceRelation,
+):
     """Declare the exact source and rendering semantics for one heatmap."""
 
     relation_key: ClassVar[str] = "intensity_distribution_heatmap_source"
     target_artifact_type = ImageArtifactType
 
-    bin_count: int
-    wants_scaled: bool
-    maximum_radius: int
     measurement: IntensityDistributionHeatmapMeasurement
     colormap: str
 
@@ -1446,19 +1447,19 @@ class IntensityDistributionMeasurementRequest:
         return measurements
 
 
-@dataclass(slots=True)
-class ObjectIntensityDistributionMeasurementColumnarRows(ObjectMeasurementColumnarRows):
+@dataclass(slots=True, kw_only=True)
+class ObjectIntensityDistributionMeasurementColumnarRows(
+    SourceImageNameSliceIndexMixin,
+    ObjectMeasurementColumnarRows,
+):
     """Columnar radial intensity-distribution rows."""
 
     object_row_identity = MeasurementObjectRowIdentity.LABEL_ID
 
     radial_arrays: RadialDistributionArrays
     object_ids: tuple[int, ...]
-    source_image_name: str
     bin_count: int
-    slice_index: int | None = None
     _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
-    _fields: tuple[FieldSpec, ...] = field(init=False, repr=False, compare=False)
 
     @classmethod
     def empty(

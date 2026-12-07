@@ -106,6 +106,16 @@ class FunctionOutputPathRequest:
             raise ValueError(f'FunctionStep output payload has no component identity and the input path cannot be parsed: {self.input_path!r}.')
         return parsed_identity
 
+    def for_request_input_aligned_payload_identity(self, identity: FunctionOutputIdentity, owner: type[FunctionOutputIdentity]) -> FunctionOutputIdentity:
+        """Handle request presence for FunctionOutputIdentity._input_aligned_payload_identity."""
+        if self.input_path is None:
+            return identity
+        parsed_identity = owner._parsed_path_identity_with_cache(self.parser, self.input_path, source='input-aligned parsed filename', identity_cache=self.identity_cache)
+        if parsed_identity is None:
+            return identity
+        split_component_values = owner._source_stack_identity_component_values(self.variable_components)
+        return identity.for_identity_input_aligned_payload_identity(self, split_component_values, parsed_identity, owner)
+
 
 @dataclass(frozen=True)
 class FunctionOutputIdentity:
@@ -938,20 +948,7 @@ class FunctionOutputIdentity:
         identity: FunctionOutputIdentity,
     ) -> FunctionOutputIdentity:
         """Complete unresolved payload identity from the aligned input filename."""
-        if request.input_path is None:
-            return identity
-        parsed_identity = cls._parsed_path_identity_with_cache(
-            request.parser,
-            request.input_path,
-            source="input-aligned parsed filename",
-            identity_cache=request.identity_cache,
-        )
-        if parsed_identity is None:
-            return identity
-        split_component_values = cls._source_stack_identity_component_values(
-            request.variable_components,
-        )
-        return identity.for_identity_input_aligned_payload_identity(request, split_component_values, parsed_identity, cls)
+        return request.for_request_input_aligned_payload_identity(identity, cls)
 
     @classmethod
     def _identity_from_metadata(

@@ -282,6 +282,11 @@ class TerminalExecutionStatus(
         """Answer counts_as_failed branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
         return 1
 
+    @classmethod
+    def answer_emit_failure(cls, completion: ExecutionCompletionPayload, owner, scope_id: str, ErrorReported) -> None:
+        """Answer emit_failure branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
+        pass
+
 
 class ExecutionCompleted(TerminalExecutionStatus):
     name = "complete"
@@ -318,6 +323,12 @@ class ExecutionFailed(TerminalExecutionStatus):
     @classmethod
     def completion_payload(cls, *, execution_id, execution_payload):
         return ExecutionCompletionPayload.failed(cls, execution_id, execution_payload)
+
+    @classmethod
+    def answer_emit_failure(cls, completion: ExecutionCompletionPayload, owner, scope_id: str, ErrorReported) -> None:
+        detail = completion.traceback_text or completion.message
+        separator = ':\n\n' if completion.traceback_text else ': '
+        owner.publish(ErrorReported(f'Execution failed for {scope_id}{separator}{detail}'))
 
 
 class ExecutionCancelled(TerminalExecutionStatus):

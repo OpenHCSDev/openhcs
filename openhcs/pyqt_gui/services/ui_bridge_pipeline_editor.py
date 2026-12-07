@@ -244,7 +244,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
 
     def overview_sections(self) -> tuple[UiLiveOverviewSection, ...]:
         state = self._state()
-        disabled_actions = tuple(action for action in state.actions if action.for_action_overview_sections())
+        disabled_actions = tuple(_item for action in state.actions for _item in action.when_for_action_overview_sections())
         items = []
         if state.terminal_summary is not None:
             items.append(
@@ -365,7 +365,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
 
     @classmethod
     def _action_state(cls, model: DebugActionRenderModel) -> UiDebugActionState:
-        return UiDebugActionState(
+        return UiDebugActionState.classified(
             action_id=model.action_id,
             label=model.label,
             placement=model.placement.name,
@@ -423,7 +423,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     ) -> UiDebugRuntimeFrameState | None:
         if frame is None:
             return None
-        identity = frame.progress_identity
+        identity = frame.record.progress_identity
         context = frame.record.context
         cursor_state = cls._cursor_state(frame.cursor, None)
         if cursor_state is None:

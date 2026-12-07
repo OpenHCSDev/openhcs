@@ -960,6 +960,12 @@ class FijiWindowState:
         if self.image_plus is not None and self.image_plus is not image_plus:
             self.close_hyperstack()
 
+    def for_state_resolve_coordinates(self, current_coordinates: FijiHyperstackCoordinates) -> FijiWindowCoordinateResolution:
+        """Handle state presence for FijiWindowRegistry.resolve_coordinates."""
+        if self.dimension_storage is None:
+            return FijiWindowCoordinateResolution(current_coordinates)
+        return HasStoredDimensionsFijiWindowCoordinateResolution(current_coordinates.merge_storage(self.dimension_storage), self.dimension_storage)
+
 
 class FijiWindowRegistry:
     """Own Fiji window state and keep window-scoped identities consistent."""
@@ -987,12 +993,9 @@ class FijiWindowRegistry:
         current_coordinates: FijiHyperstackCoordinates,
     ) -> FijiWindowCoordinateResolution:
         state = self._states.get(window_key)
-        if state is None or state.dimension_storage is None:
+        if state is None:
             return FijiWindowCoordinateResolution(current_coordinates)
-        return HasStoredDimensionsFijiWindowCoordinateResolution(
-            current_coordinates.merge_storage(state.dimension_storage),
-            state.dimension_storage,
-        )
+        return state.for_state_resolve_coordinates(current_coordinates)
 
     def store_dimensions(
         self,

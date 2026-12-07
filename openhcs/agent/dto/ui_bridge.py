@@ -122,11 +122,34 @@ class UiDebugActionState(SelectedScopeIdsCarrier):
 
     def for_action_overview_sections(self) -> bool:
         """Handle action presence for PipelineDebugSessionStateSurfaceProvider.overview_sections."""
-        return self.disabled_error is not None
+        return False
 
     def for_action_revision_token(self):
         """Handle action presence for PipelineDebugSessionStateSurfaceProvider._revision_token."""
         return None if self.disabled_error is None else self.disabled_error.code
+
+    @classmethod
+    def classified(cls, action_id: str, label: str, placement: str, enabled: bool, side_effects: tuple[str, ...], confirmation_required: bool, requires_active_debug_session: bool, disabled_error: AgentError | None = None, *, selection_mode: str | None = None, selected_scope_ids: tuple[str, ...] = ()) -> UiDebugActionState:
+        return (
+            ForActionOverviewSectionsUiDebugActionState(action_id=action_id, label=label, placement=placement, enabled=enabled, side_effects=side_effects, confirmation_required=confirmation_required, requires_active_debug_session=requires_active_debug_session, disabled_error=disabled_error, selection_mode=selection_mode, selected_scope_ids=selected_scope_ids)
+            if disabled_error is not None
+            else cls(action_id=action_id, label=label, placement=placement, enabled=enabled, side_effects=side_effects, confirmation_required=confirmation_required, requires_active_debug_session=requires_active_debug_session, disabled_error=disabled_error, selection_mode=selection_mode, selected_scope_ids=selected_scope_ids)
+        )
+
+    def when_for_action_overview_sections(self):
+        """Handle for_action_overview_sections branch on UiDebugActionState."""
+        return ()
+
+
+@dataclass(frozen=True, slots=True)
+class ForActionOverviewSectionsUiDebugActionState(UiDebugActionState):
+    """UiDebugActionState subtype where for_action_overview_sections holds."""
+
+    def for_action_overview_sections(self) -> bool:
+        return True
+
+    def when_for_action_overview_sections(self):
+        return (self,)
 
 
 @dataclass(frozen=True, slots=True)

@@ -903,6 +903,15 @@ class ViewerNavigationControlOptions:
             display_axes=display_axes,
         )
 
+    def for_request_apply_prepared(self, layer, server, refresh_overlay: bool) -> None:
+        """Handle request presence for NapariNavigationControlAction.apply_prepared."""
+        if self.data_index is not None:
+            server.result_selection_controller.select(layer, self.data_index)
+        if refresh_overlay:
+            server.display_pipeline.dimension_label_overlay.refresh()
+        if self.data_index is not None:
+            server.raise_result_selection_surface()
+
 
 @dataclass(frozen=True, kw_only=True)
 class ViewerLayerRetirementControlOptions:

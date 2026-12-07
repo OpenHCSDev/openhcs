@@ -24,6 +24,14 @@ class _ExperimentalAnalysisEngineRunAnalysisExperimentConfigRecord:
     excluded_positions: object
     per_well_datapoints: object
 
+    def for_decoded_experiment_config_run_analysis(self, experiment_dict_values, owner, processed_data):
+        """Handle _decoded_experiment_config presence for ExperimentalAnalysisEngine.run_analysis."""
+        if self.ctrl_positions is not None:
+            experiment_dict_values_normalized = owner._normalize_experiment(experiment_dict_values, self.ctrl_positions, processed_data['features'], processed_data['plates_dict'], self.plate_groups)
+        else:
+            experiment_dict_values_normalized = experiment_dict_values
+        return experiment_dict_values_normalized
+
 
 class ExperimentalAnalysisEngine:
     """Coordinate analysis through the result scope's nominal strategy."""
@@ -98,16 +106,7 @@ class ExperimentalAnalysisEngine:
             )
 
             # Apply normalization if controls are defined.
-            if _decoded_experiment_config.ctrl_positions is not None:
-                experiment_dict_values_normalized = self._normalize_experiment(
-                    experiment_dict_values,
-                    _decoded_experiment_config.ctrl_positions,
-                    processed_data["features"],
-                    processed_data["plates_dict"],
-                    _decoded_experiment_config.plate_groups,
-                )
-            else:
-                experiment_dict_values_normalized = experiment_dict_values
+            experiment_dict_values_normalized = _decoded_experiment_config.for_decoded_experiment_config_run_analysis(experiment_dict_values, self, processed_data)
 
             # Generate results tables.
             feature_tables = self._create_all_feature_tables(

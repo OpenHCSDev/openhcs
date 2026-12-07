@@ -236,7 +236,7 @@ class DualChannelCellResult:
 _count_cells_simple = sys.modules[__name__]
 
 ThresholdMethod.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "ThresholdMethod", ThresholdMethod)
+setattr(_count_cells_simple, ThresholdMethod.__name__, ThresholdMethod)
 
 Foreground.__module__ = _count_cells_simple.__name__
 setattr(_count_cells_simple, "Foreground", Foreground)
@@ -244,31 +244,31 @@ setattr(_count_cells_simple, "Foreground", Foreground)
 SimpleCellSegmentationConfig.__module__ = _count_cells_simple.__name__
 setattr(
     _count_cells_simple,
-    "SimpleCellSegmentationConfig",
+    SimpleCellSegmentationConfig.__name__,
     SimpleCellSegmentationConfig,
 )
 
 StainedArea.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "StainedArea", StainedArea)
+setattr(_count_cells_simple, StainedArea.__name__, StainedArea)
 
 MetaXpressWavelengthSettings.__module__ = _count_cells_simple.__name__
 setattr(
     _count_cells_simple,
-    "MetaXpressWavelengthSettings",
+    MetaXpressWavelengthSettings.__name__,
     MetaXpressWavelengthSettings,
 )
 
 MetaXpressW2Settings.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "MetaXpressW2Settings", MetaXpressW2Settings)
+setattr(_count_cells_simple, MetaXpressW2Settings.__name__, MetaXpressW2Settings)
 
 SimpleCellCountResult.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "SimpleCellCountResult", SimpleCellCountResult)
+setattr(_count_cells_simple, SimpleCellCountResult.__name__, SimpleCellCountResult)
 
 DualChannelCountResult.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "DualChannelCountResult", DualChannelCountResult)
+setattr(_count_cells_simple, DualChannelCountResult.__name__, DualChannelCountResult)
 
 DualChannelCellResult.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "DualChannelCellResult", DualChannelCellResult)
+setattr(_count_cells_simple, DualChannelCellResult.__name__, DualChannelCellResult)
 
 
 DUAL_CHANNEL_COUNTS_OUTPUT = ArtifactSpec.output(

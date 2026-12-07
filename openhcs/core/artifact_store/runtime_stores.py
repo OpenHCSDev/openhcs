@@ -178,24 +178,7 @@ class RuntimeArtifactQuery:
         group_key: str | None = None,
     ) -> RuntimeArtifactQuery:
         """Build the runtime-store query for one compiled artifact input."""
-        if group_key is None and not input_plan.group_scope.has_compiled_keys:
-            return cls(
-                name=input_plan.name,
-                artifact_type=input_plan.artifact_type,
-                axis_id=axis_id,
-                target=RuntimeArtifactDynamicComponentTarget(input_plan, backend),
-            )
-        return cls(
-            name=input_plan.name,
-            artifact_type=input_plan.artifact_type,
-            axis_id=axis_id,
-            target=RuntimeArtifactLocationTarget(
-                RuntimeArtifactLocation(
-                    path=input_plan.path_for_runtime_query(group_key),
-                    backend=backend,
-                )
-            ),
-        )
+        return input_plan.group_scope.from_input_plan(cls, axis_id, input_plan, backend, group_key, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget)
 
     @classmethod
     def from_output_plan(
@@ -434,48 +417,7 @@ class RuntimeArtifactInput:
 
         storage_plan = self.edge_plan.storage_plan
         producer_scope = storage_plan.group_scope
-        if producer_scope.has_compiled_keys:
-            return tuple(
-                record
-                for group_key in producer_scope.keys
-                for record in self._records(store, producer_scope, group_key)
-            )
-        records = tuple(
-            record
-            for record in store.find_matching(
-                RuntimeArtifactQuery.from_input_plan(
-                    storage_plan,
-                    axis_id=self.axis_scope.axis_id,
-                    backend=self.backend,
-                )
-            )
-            if self._matches_execution_scope(record)
-        )
-        if not records:
-            raise RuntimeError(
-                f"Missing dynamic grouped artifact input {storage_plan.name!r} "
-                f"({storage_plan.artifact_type.value}) on axis "
-                f"{self.axis_scope.axis_id!r} for producer component "
-                f"{producer_scope.component.name!r}."
-            )
-        records_by_group: OrderedDict[str, list[StoredRuntimeValue]] = OrderedDict()
-        for record in records:
-            group_key = record.key.scope.value_text
-            if group_key is None:
-                raise RuntimeError(
-                    f"Dynamic grouped artifact input {storage_plan.name!r} has a "
-                    "producer record without a concrete component value."
-                )
-            records_by_group.setdefault(group_key, []).append(record)
-        return tuple(
-            record
-            for group_key, group_records in records_by_group.items()
-            for record in self._validate_selected_records(
-                tuple(group_records),
-                producer_scope,
-                group_key,
-            )
-        )
+        return producer_scope.for_has_compiled_keys_all_records(store, self, storage_plan, RuntimeArtifactQuery)
 
     def composed_value(
         self,

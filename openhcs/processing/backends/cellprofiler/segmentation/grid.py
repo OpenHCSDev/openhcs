@@ -1,6 +1,7 @@
 """Grid-label backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -99,11 +100,12 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
-class DefineGridCycleScopeFromSettingDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class DefineGridCycleScopeFromSettingDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[DefineGridCycleScopeFromSettingDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, cls, value, default):

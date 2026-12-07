@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
@@ -212,6 +213,11 @@ class CellProfilerProjectedTable:
         object.__setattr__(self, "rows", rows)
         object.__setattr__(self, "columns", columns)
 
+    def for_table_build(self, settings):
+        """Handle table presence for CellProfilerAnalystProjectionBuilder.build."""
+        if self.subject is not None and self.subject.for_subject_build(settings):
+            yield self
+
 
 @dataclass(frozen=True, slots=True)
 class CellProfilerColumnNameMapping:
@@ -351,11 +357,12 @@ class CellProfilerColumnNameMapping:
             yield digest[0] + 256 * digest[1]
 
 
-class CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(ABC, metaclass=AutoRegisterMeta):
+class CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     __registry__: ClassVar[dict[object, type[CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase]]] = {}
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
 
     @abstractmethod
     def apply(_dispatch_strategy, self, subject, axis_name, object_name, normalized_axis):
