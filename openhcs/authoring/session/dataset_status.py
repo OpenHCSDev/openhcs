@@ -44,6 +44,74 @@ class HeldOrchestratorStatePresence(OrchestratorStatePresence):
         return self.value.status_prefix
 
 
+class TerminalStatusPresence(ABC):
+    """Presence family for terminal_status in AbsentRuntimeProjectionPresence.for_runtime_projection_build_status_prefix."""
+
+    @abstractmethod
+    def for_terminal_status_for_runtime_projection_build_status_prefix(self, orchestrator_state: OrchestratorStatePresence) -> str:
+        """Apply terminal_status presence in AbsentRuntimeProjectionPresence.for_runtime_projection_build_status_prefix."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Optional[type[TerminalExecutionStatus]]) -> TerminalStatusPresence:
+        return AbsentTerminalStatusPresence() if value is None else HeldTerminalStatusPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentTerminalStatusPresence(TerminalStatusPresence):
+    """Absent `TerminalStatusPresence` carrying no value."""
+
+    def for_terminal_status_for_runtime_projection_build_status_prefix(self, orchestrator_state: OrchestratorStatePresence) -> str:
+        return orchestrator_state.for_orchestrator_state_build_status_prefix()
+
+
+@dataclass(frozen=True)
+class HeldTerminalStatusPresence(TerminalStatusPresence):
+    """Held `TerminalStatusPresence` carrying its present value."""
+
+    value: type[TerminalExecutionStatus]
+
+    def for_terminal_status_for_runtime_projection_build_status_prefix(self, orchestrator_state: OrchestratorStatePresence) -> str:
+        return self.value.status_prefix
+
+
+class RuntimeProjectionPresence(ABC):
+    """Presence family for runtime_projection in PlateStatusPresenter.build_status_prefix."""
+
+    @abstractmethod
+    def for_runtime_projection_build_status_prefix(self, is_execution_active: bool, is_init_pending: bool, is_compile_pending: bool, terminal_status: TerminalStatusPresence, orchestrator_state: OrchestratorStatePresence, owner: type[PlateStatusPresenter]) -> str:
+        """Apply runtime_projection presence in PlateStatusPresenter.build_status_prefix."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Optional[SubjectRuntimeProjection]) -> RuntimeProjectionPresence:
+        return AbsentRuntimeProjectionPresence() if value is None else HeldRuntimeProjectionPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentRuntimeProjectionPresence(RuntimeProjectionPresence):
+    """Absent `RuntimeProjectionPresence` carrying no value."""
+
+    def for_runtime_projection_build_status_prefix(self, is_execution_active: bool, is_init_pending: bool, is_compile_pending: bool, terminal_status: TerminalStatusPresence, orchestrator_state: OrchestratorStatePresence, owner: type[PlateStatusPresenter]) -> str:
+        if is_execution_active:
+            return '⏳ Pending'
+        if is_init_pending:
+            return '⏳ Init'
+        if is_compile_pending:
+            return '⏳ Compile'
+        return terminal_status.for_terminal_status_for_runtime_projection_build_status_prefix(orchestrator_state)
+
+
+@dataclass(frozen=True)
+class HeldRuntimeProjectionPresence(RuntimeProjectionPresence):
+    """Held `RuntimeProjectionPresence` carrying its present value."""
+
+    value: SubjectRuntimeProjection
+
+    def for_runtime_projection_build_status_prefix(self, is_execution_active: bool, is_init_pending: bool, is_compile_pending: bool, terminal_status: TerminalStatusPresence, orchestrator_state: OrchestratorStatePresence, owner: type[PlateStatusPresenter]) -> str:
+        return owner._format_runtime_plate_status(self.value)
+
+
 class PlateStatusPresenter:
     """Render deterministic plate status text from execution + orchestrator signals."""
 
@@ -56,24 +124,10 @@ class PlateStatusPresenter:
         is_compile_pending: bool,
         is_execution_active: bool,
         terminal_status: Optional[type[TerminalExecutionStatus]],
-        runtime_projection: Optional[SubjectRuntimeProjection],
+        runtime_projection: RuntimeProjectionPresence,
     ) -> str:
         # Runtime projection is canonical whenever present.
-        if runtime_projection is not None:
-            return cls._format_runtime_plate_status(runtime_projection)
-
-        if is_execution_active:
-            return "⏳ Pending"
-
-        if is_init_pending:
-            return "⏳ Init"
-        if is_compile_pending:
-            return "⏳ Compile"
-
-        if terminal_status is not None:
-            return terminal_status.status_prefix
-
-        return orchestrator_state.for_orchestrator_state_build_status_prefix()
+        return runtime_projection.for_runtime_projection_build_status_prefix(is_execution_active, is_init_pending, is_compile_pending, TerminalStatusPresence.from_optional(terminal_status), orchestrator_state, cls)
 
     @staticmethod
     def _format_runtime_plate_status(plate: SubjectRuntimeProjection) -> str:

@@ -53,7 +53,7 @@ def save_library_metadata(
     # Get library version
     try:
         library_version = get_version_func()
-    except Exception:
+    except (ImportError, OSError, RuntimeError, ValueError):
         library_version = "unknown"
 
     # Build cache data structure
@@ -68,7 +68,7 @@ def save_library_metadata(
     for full_name, func_meta in registry.items():
         try:
             cache_data["functions"][full_name] = extract_cache_data_func(func_meta)
-        except Exception as e:
+        except (KeyError, TypeError, ValueError, RuntimeError) as e:
             logger.warning(f"Failed to extract cache data for {full_name}: {e}")
 
     # Save to disk
@@ -78,7 +78,7 @@ def save_library_metadata(
         logger.info(
             f"Saved {library_name} metadata cache: {len(cache_data['functions'])} functions"
         )
-    except Exception as e:
+    except (OSError, TypeError, ValueError) as e:
         logger.warning(f"Failed to save {library_name} metadata cache: {e}")
 
 
@@ -126,7 +126,7 @@ def load_library_metadata(
         # Validate library version
         try:
             current_version = get_version_func()
-        except Exception:
+        except (ImportError, OSError, RuntimeError, ValueError):
             current_version = "unknown"
 
         _decoded_cache_data = _LoadLibraryMetadataCacheDataRecord(
@@ -156,7 +156,7 @@ def load_library_metadata(
         )
         return functions
 
-    except Exception as e:
+    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
         logger.warning(f"Failed to load {library_name} metadata cache: {e}")
         return None
 
@@ -175,7 +175,7 @@ def clear_library_cache(library_name: str) -> None:
             logger.info(f"{library_name} metadata cache cleared")
         else:
             logger.info(f"No {library_name} metadata cache to clear")
-    except Exception as e:
+    except OSError as e:
         logger.warning(f"Failed to clear {library_name} metadata cache: {e}")
 
 

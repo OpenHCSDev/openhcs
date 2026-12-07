@@ -175,7 +175,7 @@ class OMEROInstanceManager:
                 return True
             return False
 
-        except Exception as e:
+        except (ImportError, OSError, RuntimeError, TimeoutError, ValueError) as e:
             logger.warning(f"OMERO server not running or cannot connect: {e}")
             logger.debug("Full OMERO connection traceback", exc_info=True)
             return False

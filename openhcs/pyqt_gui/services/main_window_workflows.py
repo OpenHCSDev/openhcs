@@ -83,35 +83,35 @@ def build_main_window_specs() -> dict[str, WindowSpec]:
 
     definitions = (
         MainWindowSpecDefinition(
-            DatasetListWidgetIdentity,
-            PlateManagerWindow,
-            True,
+            identity=DatasetListWidgetIdentity,
+            window_class=PlateManagerWindow,
+            initialize_on_startup=True,
         ),
         MainWindowSpecDefinition(
-            PipelineEditorWidgetIdentity,
-            PipelineEditorWindow,
+            identity=PipelineEditorWidgetIdentity,
+            window_class=PipelineEditorWindow,
         ),
         MainWindowSpecDefinition(
-            ImageBrowserWindowIdentity,
-            ImageBrowserWindow,
+            identity=ImageBrowserWindowIdentity,
+            window_class=ImageBrowserWindow,
         ),
         MainWindowSpecDefinition(
-            LogViewerWindowIdentity,
-            LogViewerWindowWrapper,
-            True,
-            StartupWindowPresentation.HIDE,
+            identity=LogViewerWindowIdentity,
+            window_class=LogViewerWindowWrapper,
+            initialize_on_startup=True,
+            startup_presentation=StartupWindowPresentation.HIDE,
         ),
         MainWindowSpecDefinition(
-            ZmqServerManagerWindowIdentity,
-            ZMQServerManagerWindow,
+            identity=ZmqServerManagerWindowIdentity,
+            window_class=ZMQServerManagerWindow,
         ),
         MainWindowSpecDefinition(
-            KnowledgeBaseWindowIdentity,
-            HelpWindow,
+            identity=KnowledgeBaseWindowIdentity,
+            window_class=HelpWindow,
         ),
         MainWindowSpecDefinition(
-            AboutOpenHCSWindowIdentity,
-            AboutOpenHCSWindow,
+            identity=AboutOpenHCSWindowIdentity,
+            window_class=AboutOpenHCSWindow,
         ),
     )
     specs = tuple(definition.build() for definition in definitions)

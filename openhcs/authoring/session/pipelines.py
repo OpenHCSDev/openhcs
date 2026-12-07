@@ -44,11 +44,57 @@ class PipelineEditorStateRoot(StateScopeOwner):
         return self.step_scope_ids
 
 
+class FunctionStatesPresence(ABC):
+    """Presence family for function_states in HeldTokenPresence.for_token_function_entry_from_child_state."""
+
+    @abstractmethod
+    def for_function_states_for_token_function_entry_from_child_state(self, child_scope_id):
+        """Apply function_states presence in HeldTokenPresence.for_token_function_entry_from_child_state."""
+        ...
+
+    @abstractmethod
+    def for_function_states_for_token_function_entry_from_child_state_2(self, child_scope_id, service, child_state):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Mapping[str, ObjectState] | None) -> FunctionStatesPresence:
+        return AbsentFunctionStatesPresence() if value is None else HeldFunctionStatesPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentFunctionStatesPresence(FunctionStatesPresence):
+    """Absent `FunctionStatesPresence` carrying no value."""
+
+    def for_function_states_for_token_function_entry_from_child_state(self, child_scope_id):
+        return ObjectStateRegistry.get_by_scope(child_scope_id)
+
+    def for_function_states_for_token_function_entry_from_child_state_2(self, child_scope_id, service, child_state):
+        entry = service.child_scope_entry(child_scope_id)
+        func_obj = entry.func
+        kwargs = entry.kwargs
+        return (func_obj, kwargs)
+
+
+@dataclass(frozen=True)
+class HeldFunctionStatesPresence(FunctionStatesPresence):
+    """Held `FunctionStatesPresence` carrying its present value."""
+
+    value: Mapping[str, ObjectState]
+
+    def for_function_states_for_token_function_entry_from_child_state(self, child_scope_id):
+        return self.value[child_scope_id]
+
+    def for_function_states_for_token_function_entry_from_child_state_2(self, child_scope_id, service, child_state):
+        func_obj = function_pattern_authority(child_state.object_instance)
+        kwargs = service.reconstruct_kwargs_from_state(child_state)
+        return (func_obj, kwargs)
+
+
 class TokenPresence(ABC):
     """Presence family for token in PipelineObjectStateBinding._function_entry_from_child_state."""
 
     @abstractmethod
-    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: Mapping[str, ObjectState] | None, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
+    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: FunctionStatesPresence, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
         """Apply token presence in PipelineObjectStateBinding._function_entry_from_child_state."""
         ...
 
@@ -61,7 +107,7 @@ class TokenPresence(ABC):
 class AbsentTokenPresence(TokenPresence):
     """Absent `TokenPresence` carrying no value."""
 
-    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: Mapping[str, ObjectState] | None, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
+    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: FunctionStatesPresence, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
         return func_item
 
 
@@ -71,19 +117,13 @@ class HeldTokenPresence(TokenPresence):
 
     value: str
 
-    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: Mapping[str, ObjectState] | None, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
+    def for_token_function_entry_from_child_state(self, func_item: FunctionEntry, parent_scope_id: str, function_states: FunctionStatesPresence, owner: type[PipelineObjectStateBinding]) -> FunctionEntry:
         child_scope_id = ScopeKey(parent_scope_id).child(self.value)
-        child_state = function_states[child_scope_id] if function_states is not None else ObjectStateRegistry.get_by_scope(child_scope_id)
+        child_state = function_states.for_function_states_for_token_function_entry_from_child_state(child_scope_id)
         if child_state is None:
             return func_item
         service = FunctionPatternCodeDocumentService()
-        if function_states is not None:
-            func_obj = function_pattern_authority(child_state.object_instance)
-            kwargs = service.reconstruct_kwargs_from_state(child_state)
-        else:
-            entry = service.child_scope_entry(child_scope_id)
-            func_obj = entry.func
-            kwargs = entry.kwargs
+        func_obj, kwargs = function_states.for_function_states_for_token_function_entry_from_child_state_2(child_scope_id, service, child_state)
         return owner._replace_function_entry(func_item, func_obj, kwargs)
 
 
@@ -588,7 +628,7 @@ class PipelineObjectStateBinding:
     ) -> FunctionEntry:
         """Overlay one child function ObjectState on a function-pattern entry."""
 
-        return token.for_token_function_entry_from_child_state(func_item, parent_scope_id, function_states, cls)
+        return token.for_token_function_entry_from_child_state(func_item, parent_scope_id, FunctionStatesPresence.from_optional(function_states), cls)
 
     @classmethod
     def _replace_function_entry(

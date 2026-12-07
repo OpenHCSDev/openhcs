@@ -405,20 +405,21 @@ class PlateFileRecord(MetadataSourceRefMixin):
     @property
     def streamable_image_path(self) -> str | None:
         """Expose ordinary images and registered native image secondaries."""
-        if self.kind is PlateFileKind.IMAGE:
-            return self.key
-        path = self.full_path or self.key
-        if self.kind is PlateFileKind.RESULT and ImageFileFormat.is_image_path(path):
-            ImageFileFormat.require_path(path)  # Fail closed on ambiguous declarations.
-            return path
-        return None
+        return self.kind.streamable_image_path(
+            key=self.key,
+            full_path=self.full_path,
+            is_image_path=ImageFileFormat.is_image_path,
+            require_image_path=ImageFileFormat.require_path,
+        )
 
     @property
     def streamable_roi_path(self) -> str | None:
         """Expose ROI artifacts through their declared result format."""
-        if self.kind is PlateFileKind.RESULT:
-            return self.file_format.roi_stream_path(self.full_path, self.key)
-        return None
+        return self.kind.streamable_roi_path(
+            key=self.key,
+            full_path=self.full_path,
+            roi_stream_path=self.file_format.roi_stream_path,
+        )
 
     @property
     def streamable_path(self) -> str | None:

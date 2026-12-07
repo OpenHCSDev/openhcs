@@ -1434,18 +1434,18 @@ def _measurement_sparse_cell_values_equal(left: object, right: object) -> bool:
         pass
     try:
         equality = left == right
-    except Exception:
+    except (TypeError, ValueError):
         return False
     if isinstance(equality, bool):
         return equality
     if hasattr(equality, "all"):
         try:
             return bool(equality.all())
-        except Exception:
+        except (TypeError, ValueError):
             return False
     try:
         return bool(equality)
-    except Exception:
+    except (TypeError, ValueError):
         return False
 
 

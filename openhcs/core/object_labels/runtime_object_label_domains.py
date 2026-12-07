@@ -72,6 +72,78 @@ class HeldPlaneProjectionPresence2(PlaneProjectionPresence2):
         return ObjectLabelDomain.declared(scope=owner, declared_object_id_domains=tuple((ObjectLabelIdDomainStrategy.for_value(plane).present_ids(plane) for plane in (_project_plane(labels, index, plane_count=self.value.axis_size) for index in range(self.value.axis_size)))))
 
 
+class ProjectionPresence(ABC):
+    """Presence family for projection in PlaneLabelScope.measurement_planes."""
+
+    @abstractmethod
+    def for_projection_measurement_planes(self, labels, _project_plane):
+        """Apply projection presence in PlaneLabelScope.measurement_planes."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence:
+        return AbsentProjectionPresence() if value is None else HeldProjectionPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentProjectionPresence(ProjectionPresence):
+    """Absent `ProjectionPresence` carrying no value."""
+
+    def for_projection_measurement_planes(self, labels, _project_plane):
+        raise ValueError('Plane-scoped object-label measurement requires an exact runtime plane projection.')
+
+
+@dataclass(frozen=True)
+class HeldProjectionPresence(ProjectionPresence):
+    """Held `ProjectionPresence` carrying its present value."""
+
+    value: RuntimePlaneAxisValueProjection
+
+    def for_projection_measurement_planes(self, labels, _project_plane):
+        plane_count = labels.declared_plane_count()
+        if self.value.selects_one_plane:
+            if plane_count is not None:
+                raise ValueError(f'Grouped plane-scoped object labels must already be projected to one label value, but {type(labels).__name__} carries {plane_count} planes.')
+            return (labels,)
+        if plane_count is None:
+            raise ValueError('Stack-scoped plane object labels require an explicit label-plane stack.')
+        if plane_count != self.value.axis_size:
+            raise ValueError(f'Plane-scoped object-label count must equal the declared runtime axis size: {plane_count} != {self.value.axis_size}.')
+        return tuple((labels.with_projected_plane(_project_plane(labels.labels, index, plane_count=plane_count), index) for index in range(self.value.axis_size)))
+
+
+class ObjectCountPresence(ABC):
+    """Presence family for object_count in PlaneLabelScope.validate_declared_ids."""
+
+    @abstractmethod
+    def for_object_count_validate_declared_ids(self, object_ids: tuple[int, ...]) -> None:
+        """Apply object_count presence in PlaneLabelScope.validate_declared_ids."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: int | None) -> ObjectCountPresence:
+        return AbsentObjectCountPresence() if value is None else HeldObjectCountPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentObjectCountPresence(ObjectCountPresence):
+    """Absent `ObjectCountPresence` carrying no value."""
+
+    def for_object_count_validate_declared_ids(self, object_ids: tuple[int, ...]) -> None:
+        if object_ids:
+            raise ValueError('Plane-scoped object-label domains cannot also declare a payload-wide object count or object-ID domain.')
+
+
+@dataclass(frozen=True)
+class HeldObjectCountPresence(ObjectCountPresence):
+    """Held `ObjectCountPresence` carrying its present value."""
+
+    value: int
+
+    def for_object_count_validate_declared_ids(self, object_ids: tuple[int, ...]) -> None:
+        raise ValueError('Plane-scoped object-label domains cannot also declare a payload-wide object count or object-ID domain.')
+
+
 class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     """How declared object-label IDs apply across dense label planes.
 
@@ -113,7 +185,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     def validate_declared_ids(
         cls,
         *,
-        object_count: int | None,
+        object_count: ObjectCountPresence,
         object_ids: tuple[int, ...],
         plane_id_domains: tuple[tuple[int, ...], ...],
     ) -> None:
@@ -212,7 +284,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     def measurement_planes(
         cls,
         labels: ObjectLabelValue,
-        projection: RuntimePlaneAxisValueProjection | None,
+        projection: ProjectionPresence,
     ) -> tuple[ObjectLabelValue, ...]:
         """Return label values in the same order as measurement axis values."""
 
@@ -222,7 +294,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
         labels: ObjectLabelValue,
     ) -> tuple[ObjectLabelValue, ...]:
         """Project labels through their own declared plane-domain semantics."""
-        return cls.measurement_planes(labels, cls.value_projection(labels))
+        return cls.measurement_planes(labels, ProjectionPresence.from_optional(cls.value_projection(labels)))
 
     @classmethod
     def declared_measurement_axis_values(
@@ -323,7 +395,7 @@ class PayloadLabelScope(ObjectLabelDomainScope):
     def validate_declared_ids(
         cls,
         *,
-        object_count: int | None,
+        object_count: ObjectCountPresence,
         object_ids: tuple[int, ...],
         plane_id_domains: tuple[tuple[int, ...], ...],
     ) -> None:
@@ -416,7 +488,7 @@ class PayloadLabelScope(ObjectLabelDomainScope):
     def measurement_planes(
         cls,
         labels: ObjectLabelValue,
-        projection: RuntimePlaneAxisValueProjection | None,
+        projection: ProjectionPresence,
     ) -> tuple[ObjectLabelValue, ...]:
         del projection
         return (labels,)
@@ -495,7 +567,7 @@ class PlaneLabelScope(ObjectLabelDomainScope):
     def validate_declared_ids(
         cls,
         *,
-        object_count: int | None,
+        object_count: ObjectCountPresence,
         object_ids: tuple[int, ...],
         plane_id_domains: tuple[tuple[int, ...], ...],
     ) -> None:
@@ -504,11 +576,7 @@ class PlaneLabelScope(ObjectLabelDomainScope):
                 "Plane-scoped object-label domains require one explicit object-ID "
                 "domain per plane."
             )
-        if object_count is not None or object_ids:
-            raise ValueError(
-                "Plane-scoped object-label domains cannot also declare a payload-wide "
-                "object count or object-ID domain."
-            )
+        object_count.for_object_count_validate_declared_ids(object_ids)
 
     @classmethod
     def plane_domains(
@@ -572,47 +640,13 @@ class PlaneLabelScope(ObjectLabelDomainScope):
     def measurement_planes(
         cls,
         labels: ObjectLabelValue,
-        projection: RuntimePlaneAxisValueProjection | None,
+        projection: ProjectionPresence,
     ) -> tuple[ObjectLabelValue, ...]:
         from openhcs.core.object_labels.runtime_object_labels import (
             object_label_project_plane as _project_plane,
         )
 
-        if projection is None:
-            raise ValueError(
-                "Plane-scoped object-label measurement requires an exact runtime "
-                "plane projection."
-            )
-        plane_count = labels.declared_plane_count()
-        if projection.selects_one_plane:
-            if plane_count is not None:
-                raise ValueError(
-                    "Grouped plane-scoped object labels must already be projected "
-                    f"to one label value, but {type(labels).__name__} carries "
-                    f"{plane_count} planes."
-                )
-            return (labels,)
-        if plane_count is None:
-            raise ValueError(
-                "Stack-scoped plane object labels require an explicit label-plane "
-                "stack."
-            )
-        if plane_count != projection.axis_size:
-            raise ValueError(
-                "Plane-scoped object-label count must equal the declared runtime "
-                f"axis size: {plane_count} != {projection.axis_size}."
-            )
-        return tuple(
-            labels.with_projected_plane(
-                _project_plane(
-                    labels.labels,
-                    index,
-                    plane_count=plane_count,
-                ),
-                index,
-            )
-            for index in range(projection.axis_size)
-        )
+        return projection.for_projection_measurement_planes(labels, _project_plane)
 
     @classmethod
     def measurement_reference_source_provenance(
@@ -680,7 +714,7 @@ class ObjectLabelDomain:
             ),
         )
         ObjectLabelDomainScope.require_member(self.scope).validate_declared_ids(
-            object_count=self.declared_object_count,
+            object_count=ObjectCountPresence.from_optional(self.declared_object_count),
             object_ids=self.declared_object_ids,
             plane_id_domains=self.declared_object_id_domains,
         )

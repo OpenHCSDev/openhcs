@@ -46,6 +46,22 @@ from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntrySt
 from openhcs.authoring.session.views import DatasetListView
 from pyqt_reactive.services.scope_color_service import ScopeColorService
 from formbridge.bridge.in_process import UiCodeDocumentApplyLabel, UiCodeDocumentValidationError
+
+_UI_DOCUMENT_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    LookupError,
+    ValueError,
+    TypeError,
+    RuntimeError,
+    SyntaxError,
+)
+_UI_STATE_PROJECTION_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    LookupError,
+    ValueError,
+    TypeError,
+    RuntimeError,
+)
 from openhcs.pyqt_gui.services.ui_agent_bridge import (
     UiCodeDocumentExecutionService,
     UiCodeDocumentSourcePolicy,
@@ -238,7 +254,7 @@ class PlateManagerOrchestratorCodeDocumentProvider(
             context = self._manager.dataset_document(
                 SelectionScope.named(selection_mode)
             )
-        except Exception as exc:
+        except _UI_DOCUMENT_ERRORS as exc:
             return self._document_error(
                 request,
                 (AgentError.from_exception("ui_code_document_read_failed", exc),),
@@ -276,7 +292,7 @@ class PlateManagerOrchestratorCodeDocumentProvider(
                 valid=False,
                 errors=exc.errors,
             )
-        except Exception as exc:
+        except _UI_DOCUMENT_ERRORS as exc:
             return UiCodeDocumentValidationResult(
                 schema_version=SCHEMA_VERSION,
                 document_id=request.document_id,
@@ -358,7 +374,7 @@ class PlateManagerOrchestratorCodeDocumentProvider(
             )
         except UiCodeDocumentValidationError as exc:
             return self._apply_errors(request, exc.errors)
-        except Exception as exc:
+        except _UI_DOCUMENT_ERRORS as exc:
             return self._apply_error(
                 request,
                 AgentError.from_exception("ui_code_document_apply_failed", exc),
@@ -469,7 +485,7 @@ class PlateManagerStateSurfaceProvider(
         )
         try:
             state = self._project(selection_mode)
-        except Exception as exc:
+        except _UI_STATE_PROJECTION_ERRORS as exc:
             return self._state_error(
                 request,
                 (AgentError.from_exception("ui_state_surface_read_failed", exc),),
@@ -672,7 +688,7 @@ class LiveMeasurementsStateSurfaceProvider(UiStateSurfaceProviderABC):
         )
         try:
             state = self._project_state(selection_mode)
-        except Exception as exc:
+        except _UI_STATE_PROJECTION_ERRORS as exc:
             return self._state_error(
                 request,
                 (AgentError.from_exception("ui_state_surface_read_failed", exc),),

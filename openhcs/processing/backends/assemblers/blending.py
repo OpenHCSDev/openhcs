@@ -1,11 +1,28 @@
 """Nominal image-tile blending contract shared by assembly backends."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from enum import Enum
 from math import floor, isfinite
+from typing import TypeVar
 
 from arraybridge import MemoryType, detect_memory_type
+
+BlendMasksT = TypeVar("BlendMasksT")
+
+
+def max_tile_overlaps(
+    num_tiles: int,
+    edge_pairs: Iterable[tuple[int, int, str, int]],
+) -> list[dict[str, int]]:
+    """Collapse pairwise tile edge overlaps into maximum overlap per tile direction."""
+    tile_overlaps: list[dict[str, int]] = [{} for _ in range(num_tiles)]
+    for tile_i, _tile_j, edge_direction, pixel_overlap in edge_pairs:
+        previous = tile_overlaps[tile_i].get(edge_direction)
+        tile_overlaps[tile_i][edge_direction] = (
+            pixel_overlap if previous is None else max(previous, pixel_overlap)
+        )
+    return tile_overlaps
 
 
 class TileBlendMethod(Enum):
@@ -14,6 +31,22 @@ class TileBlendMethod(Enum):
     NONE = "none"
     FIXED = "fixed"
     DYNAMIC = "dynamic"
+
+    def build_masks(
+        self,
+        *,
+        build_none: Callable[[], BlendMasksT],
+        build_overlaps: Callable[[], list[dict[str, int]]],
+        build_fixed: Callable[[list[dict[str, int]]], BlendMasksT],
+        build_dynamic: Callable[[list[dict[str, int]]], BlendMasksT],
+    ) -> BlendMasksT:
+        """Build per-tile blending masks for this overlap weighting strategy."""
+        if self is TileBlendMethod.NONE:
+            return build_none()
+        tile_overlaps = build_overlaps()
+        if self is TileBlendMethod.FIXED:
+            return build_fixed(tile_overlaps)
+        return build_dynamic(tile_overlaps)
 
 
 @dataclass(frozen=True, slots=True)

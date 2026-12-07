@@ -9,7 +9,7 @@ from __future__ import annotations
 
 
 import argparse
-from abc import ABC
+from abc import ABC, abstractmethod
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, fields, is_dataclass
@@ -315,6 +315,37 @@ class HeldOutputContractPresence(OutputContractPresence):
         return next((caller.__registry__[owner] for owner in self.value.__mro__ if owner in caller.__registry__), None)
 
 
+class ValuesPresence3(ABC):
+    """Presence family for values in McpDevOutputRenderer.sequence_text."""
+
+    @abstractmethod
+    def for_values_sequence_text(self):
+        """Apply values presence in McpDevOutputRenderer.sequence_text."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Iterable[object] | None) -> ValuesPresence3:
+        return AbsentValuesPresence3() if value is None else HeldValuesPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuesPresence3(ValuesPresence3):
+    """Absent `ValuesPresence3` carrying no value."""
+
+    def for_values_sequence_text(self):
+        return ()
+
+
+@dataclass(frozen=True)
+class HeldValuesPresence3(ValuesPresence3):
+    """Held `ValuesPresence3` carrying its present value."""
+
+    value: Iterable[object]
+
+    def for_values_sequence_text(self):
+        return tuple(self.value)
+
+
 class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
     """Compact renderer registered for one agent output DTO.
 
@@ -423,8 +454,8 @@ class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
         return json.dumps(str(value))
 
     @staticmethod
-    def sequence_text(values: Iterable[object] | None) -> str:
-        items = () if values is None else tuple(values)
+    def sequence_text(values: ValuesPresence3) -> str:
+        items = values.for_values_sequence_text()
         if not items:
             return "<none>"
         return ",".join(McpDevOutputRenderer.text(item) for item in items)

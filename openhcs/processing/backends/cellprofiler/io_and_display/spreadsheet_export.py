@@ -85,6 +85,7 @@ from openhcs.core.source.source_image_provenance import (
 )
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
+    MetadataPresence10,
 )
 from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,
@@ -1033,7 +1034,7 @@ def _source_metadata_measurement_rows(
         acquisition = {}
         if add_image_metadata:
             acquisition.update(
-                dialect.source_acquisition_values(provenance.source_component_metadata)
+                dialect.source_acquisition_values(MetadataPresence10.from_optional(provenance.source_component_metadata))
             )
             acquisition.update(
                 dialect.source_metadata_values(

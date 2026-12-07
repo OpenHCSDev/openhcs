@@ -206,6 +206,33 @@ class HeldMaxValuePresence(MaxValuePresence):
         hits[owner.values > self.value] = False
 
 
+class MinValuePresence(ABC):
+    """Presence family for min_value in ObjectLabelMeasurementValues.ids_within_limits."""
+
+    def for_min_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
+        """Apply min_value presence in ObjectLabelMeasurementValues.ids_within_limits."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: float | None) -> MinValuePresence:
+        return AbsentMinValuePresence() if value is None else HeldMinValuePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentMinValuePresence(MinValuePresence):
+    """Absent `MinValuePresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldMinValuePresence(MinValuePresence):
+    """Held `MinValuePresence` carrying its present value."""
+
+    value: float
+
+    def for_min_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
+        hits[owner.values < self.value] = False
+
+
 @dataclass(frozen=True)
 class ObjectLabelMeasurementValues:
     """Numeric measurements bound to explicit object-label identities."""
@@ -287,7 +314,7 @@ class ObjectLabelMeasurementValues:
     def ids_within_limits(
         self,
         *,
-        min_value: float | None,
+        min_value: MinValuePresence,
         max_value: MaxValuePresence,
         use_minimum: bool,
         use_maximum: bool,
@@ -296,8 +323,8 @@ class ObjectLabelMeasurementValues:
         if not self.object_ids:
             return ()
         hits = np.isfinite(self.values)
-        if use_minimum and min_value is not None:
-            hits[self.values < min_value] = False
+        if use_minimum:
+            min_value.for_min_value_ids_within_limits(hits, self)
         if use_maximum:
             max_value.for_max_value_ids_within_limits(hits, self)
         return tuple(

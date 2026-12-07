@@ -778,12 +778,77 @@ class OutlineDisplayMode(Enum):
     COLOR = ("color", "Color")
     GRAYSCALE = ("grayscale", "Grayscale")
 
+    def base_image(
+        self,
+        *,
+        image_sources: tuple[np.ndarray, ...],
+        object_labels: Sequence[ObjectLabelValue],
+        blank_image: bool,
+    ) -> np.ndarray:
+        """Build the float32 rendering canvas for this display mode."""
+        import skimage.color
+        from skimage import img_as_float
+
+        if blank_image:
+            shape = _blank_shape(image_sources, object_labels)
+            if self is OutlineDisplayMode.COLOR:
+                return np.zeros((*shape, 3), dtype=np.float32)
+            return np.zeros(shape, dtype=np.float32)
+        if not image_sources:
+            raise ValueError("OverlayOutlines requires a base image outside blank mode.")
+        base = img_as_float(image_sources[0])
+        if self is OutlineDisplayMode.COLOR:
+            if base.ndim == 2:
+                return skimage.color.gray2rgb(base).astype(np.float32)
+            return base.astype(np.float32)
+        if base.ndim == 3:
+            return skimage.color.rgb2gray(base).astype(np.float32)
+        return base.astype(np.float32)
+
+    def paint_mask(
+        self,
+        output: np.ndarray,
+        mask: np.ndarray,
+        color: tuple[float, float, float],
+        outline_intensity: float,
+    ) -> np.ndarray:
+        """Paint one boolean boundary mask onto the canvas for this mode."""
+        import skimage.color
+
+        if self is OutlineDisplayMode.COLOR:
+            if output.ndim == 2:
+                output = skimage.color.gray2rgb(output)
+            output[mask] = color
+            return output
+        output[mask] = outline_intensity
+        return output
+
+    def finalize_output(self, output: np.ndarray) -> np.ndarray:
+        """Finalize rendered pixels in the dimensionality owned by this mode."""
+        import skimage.color
+
+        if self is OutlineDisplayMode.GRAYSCALE and output.ndim == 3:
+            return skimage.color.rgb2gray(output).astype(np.float32)
+        return output.astype(np.float32)
+
+    def colour_sample_position(self) -> PositionPresence:
+        """Return colour-sample axis presence for output payload metadata."""
+        return PositionPresence.from_optional(
+            -1 if self is OutlineDisplayMode.COLOR else None
+        )
+
 
 class MaxType(Enum):
     """Closed CellProfiler grayscale outline intensity modes."""
 
     MAX_IMAGE = ("max_image", "Max of image")
     MAX_POSSIBLE = ("max_possible", "Max possible")
+
+    def outline_intensity(self, output: np.ndarray, *, blank_image: bool) -> float:
+        """Resolve grayscale outline intensity for this mode."""
+        if blank_image or self is MaxType.MAX_POSSIBLE:
+            return 1.0
+        return float(np.max(output))
 
 
 @dataclass(frozen=True, slots=True)
@@ -842,15 +907,14 @@ class OverlayOutlineExecutionContext:
         return self.render_single_plane(image_sources)
 
     def render_single_plane(self, image_sources: tuple[np.ndarray, ...]) -> np.ndarray:
-        import skimage.color
-
-        output = _base_image(
+        output = self.display_mode.base_image(
             image_sources=image_sources,
             object_labels=self.object_labels,
             blank_image=self.blank_image,
-            display_mode=self.display_mode,
         )
-        outline_intensity = _outline_intensity(output, self.blank_image, self.max_type)
+        outline_intensity = self.max_type.outline_intensity(
+            output, blank_image=self.blank_image
+        )
         image_index = self.first_outline_image_index
         object_index = 0
         for row in self.rows:
@@ -873,9 +937,7 @@ class OverlayOutlineExecutionContext:
                 line_mode=self.line_mode,
             )
             object_index += 1
-        if self.display_mode is OutlineDisplayMode.GRAYSCALE and output.ndim == 3:
-            return skimage.color.rgb2gray(output).astype(np.float32)
-        return output.astype(np.float32)
+        return self.display_mode.finalize_output(output)
 
 
 @numpy(contract=FlexibleContract)
@@ -914,7 +976,7 @@ def overlay_outlines(
         metadata=replace(
             image.metadata,
             axes=PayloadAxes.colour_samples(
-                PositionPresence.from_optional(-1 if context.display_mode is OutlineDisplayMode.COLOR else None)
+                context.display_mode.colour_sample_position()
             ),
         ),)
 
@@ -996,33 +1058,6 @@ def _image_sources_from_payload(
     return tuple((image[index] for index in range(expected_count)))
 
 
-def _base_image(
-    *,
-    image_sources: tuple[np.ndarray, ...],
-    object_labels: Sequence[ObjectLabelValue],
-    blank_image: bool,
-    display_mode: OutlineDisplayMode,
-) -> np.ndarray:
-    import skimage.color
-    from skimage import img_as_float
-
-    if blank_image:
-        shape = _blank_shape(image_sources, object_labels)
-        if display_mode is OutlineDisplayMode.COLOR:
-            return np.zeros((*shape, 3), dtype=np.float32)
-        return np.zeros(shape, dtype=np.float32)
-    if not image_sources:
-        raise ValueError("OverlayOutlines requires a base image outside blank mode.")
-    base = img_as_float(image_sources[0])
-    if display_mode is OutlineDisplayMode.COLOR:
-        if base.ndim == 2:
-            return skimage.color.gray2rgb(base).astype(np.float32)
-        return base.astype(np.float32)
-    if base.ndim == 3:
-        return skimage.color.rgb2gray(base).astype(np.float32)
-    return base.astype(np.float32)
-
-
 def _blank_shape(
     image_sources: tuple[np.ndarray, ...], object_labels: Sequence[ObjectLabelValue]
 ) -> tuple[int, ...]:
@@ -1038,14 +1073,6 @@ def _blank_shape(
     raise ValueError("OverlayOutlines blank mode requires an outline source.")
 
 
-def _outline_intensity(
-    output: np.ndarray, blank_image: bool, max_type: MaxType
-) -> float:
-    if blank_image or max_type is MaxType.MAX_POSSIBLE:
-        return 1.0
-    return float(np.max(output))
-
-
 def _draw_object_labels(
     output: np.ndarray,
     labels: ObjectLabelValue,
@@ -1055,16 +1082,8 @@ def _draw_object_labels(
     display_mode: OutlineDisplayMode,
     line_mode: LineMode,
 ) -> np.ndarray:
-    import skimage.color
     import skimage.segmentation
 
-    outline_color: tuple[float, float, float] | float
-    if display_mode is OutlineDisplayMode.COLOR:
-        if output.ndim == 2:
-            output = skimage.color.gray2rgb(output)
-        outline_color = color
-    else:
-        outline_color = outline_intensity
     for label_plane in ObjectLabelStorageStrategy.for_value(labels).rendering_layers(
         labels, source_spatial_shape_yx=labels.source_spatial_shape_yx,
     ):
@@ -1077,11 +1096,9 @@ def _draw_object_labels(
             labels_2d, mode=line_mode.skimage_mode
         )
         if np.any(boundaries):
-            # The rendering context owns this canvas. Reuse the boundary mask
-            # instead of finding it again and copying the entire RGB image.
-            if output.ndim == 2:
-                output = skimage.color.gray2rgb(output)
-            output[boundaries] = outline_color
+            output = display_mode.paint_mask(
+                output, boundaries, color, outline_intensity
+            )
     return output
 
 
@@ -1093,17 +1110,9 @@ def _draw_outline_image(
     outline_intensity: float,
     display_mode: OutlineDisplayMode,
 ) -> np.ndarray:
-    import skimage.color
-
     mask = _outline_image_mask(outline_image)
     mask = align_binary_mask_to_shape(mask, output.shape[:2])
-    if display_mode is OutlineDisplayMode.COLOR:
-        if output.ndim == 2:
-            output = skimage.color.gray2rgb(output)
-        output[mask] = color
-        return output
-    output[mask] = outline_intensity
-    return output
+    return display_mode.paint_mask(output, mask, color, outline_intensity)
 
 
 def _outline_image_mask(outline_image: RuntimeArrayData) -> np.ndarray:

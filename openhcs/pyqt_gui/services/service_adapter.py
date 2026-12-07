@@ -217,12 +217,12 @@ class PyQtServiceAdapter(UiHostServices):
                                     p = Path(raw).expanduser()
                                     if p.exists() and p.is_dir():
                                         dialog.setDirectory(str(p))
-                                except Exception:
+                                except (OSError, RuntimeError, ValueError):
                                     # Leave the dialog as-is if the path is invalid.
                                     return
 
                             line_edit.returnPressed.connect(_jump_to_typed_path)
-                except Exception:
+                except (RuntimeError, TypeError, ValueError):
                     # If the internal widget names differ across platforms, fail gracefully.
                     pass
 

@@ -71,6 +71,37 @@ class HeldPartitionValuesPresence2(PartitionValuesPresence2):
         raise TypeError(f'ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(self.value).__name__}.')
 
 
+class ValuePresence18(ABC):
+    """Presence family for value in ZMQAuxiliaryExecutionParams._path_from_transport."""
+
+    def for_value_path_from_transport(self) -> Path | None:
+        """Apply value presence in ZMQAuxiliaryExecutionParams._path_from_transport."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: str | Path | None) -> ValuePresence18:
+        return AbsentValuePresence18() if value is None else HeldValuePresence18(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuePresence18(ValuePresence18):
+    """Absent `ValuePresence18` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldValuePresence18(ValuePresence18):
+    """Held `ValuePresence18` carrying its present value."""
+
+    value: str | Path
+
+    def for_value_path_from_transport(self) -> Path | None:
+        if isinstance(self.value, Path):
+            return self.value
+        if isinstance(self.value, str):
+            return Path(self.value)
+        raise TypeError(f'ZMQ config_params runtime observation export path must be a path string, got {type(self.value).__name__}.')
+
+
 @dataclass(frozen=True, slots=True)
 class ZMQAuxiliaryExecutionParams:
     """Auxiliary execution options shared by the ordinary client and server."""
@@ -159,9 +190,9 @@ class ZMQAuxiliaryExecutionParams:
             ),
             debug_execution_config=cls._debug_config_from_transport(config_params),
             runtime_observation_export_path=cls._path_from_transport(
-                config_params.get(
+                ValuePresence18.from_optional(config_params.get(
                     ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_PATH.value
-                )
+                ))
             ),
             runtime_observation_export_scope=cls._scope_from_transport(
                 config_params.get(
@@ -195,17 +226,8 @@ class ZMQAuxiliaryExecutionParams:
         return DebugExecutionConfig.from_payload(payload)
 
     @staticmethod
-    def _path_from_transport(value: str | Path | None) -> Path | None:
-        if value is None:
-            return None
-        if isinstance(value, Path):
-            return value
-        if isinstance(value, str):
-            return Path(value)
-        raise TypeError(
-            "ZMQ config_params runtime observation export path must be a path "
-            f"string, got {type(value).__name__}."
-        )
+    def _path_from_transport(value: ValuePresence18) -> Path | None:
+        return value.for_value_path_from_transport()
 
 
 @dataclass(frozen=True, slots=True)

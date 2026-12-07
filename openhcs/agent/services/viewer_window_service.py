@@ -107,6 +107,24 @@ MeasurementResultT = TypeVar(
     ViewerWindowPolylineMeasurementResult,
     ViewerWindowRegionMeasurementResult,
 )
+_VIEWER_GATEWAY_ERRORS: tuple[type[Exception], ...] = (
+    zmq.ZMQError,
+    OSError,
+    TimeoutError,
+    RuntimeError,
+    ValueError,
+    pickle.PickleError,
+)
+_VIEWER_RESPONSE_ERRORS: tuple[type[Exception], ...] = (
+    KeyError,
+    TypeError,
+    ValueError,
+    RuntimeError,
+)
+_VIEWER_BOUNDARY_ERRORS: tuple[type[Exception], ...] = (
+    *_VIEWER_GATEWAY_ERRORS,
+    *_VIEWER_RESPONSE_ERRORS,
+)
 
 
 class ViewerWindowGatewayABC(ABC):
@@ -356,7 +374,7 @@ class ViewerWindowService:
         connection = request.connection
         try:
             response = self._gateway.snapshot_window(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowSnapshotResult.from_request_error(
                 request=request,
                 error=AgentError.from_exception("viewer_window_snapshot_failed", exc),
@@ -368,7 +386,7 @@ class ViewerWindowService:
                 request=request,
                 response=response,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowSnapshotResult.from_request_error(
                 request=request,
                 error=AgentError.from_exception(
@@ -466,7 +484,7 @@ class ViewerWindowService:
         connection = request.connection
         try:
             response = self._gateway.window_state(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowStateResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception("viewer_window_state_failed", exc),
@@ -478,7 +496,7 @@ class ViewerWindowService:
                 response=response,
                 include_response=request.include_response,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowStateResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception(
@@ -500,7 +518,7 @@ class ViewerWindowService:
         connection = request.connection
         try:
             response = self._gateway.window_payloads(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowPayloadResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception("viewer_window_payloads_failed", exc),
@@ -512,7 +530,7 @@ class ViewerWindowService:
                 response=response,
                 include_response=request.include_response,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowPayloadResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception(
@@ -528,7 +546,7 @@ class ViewerWindowService:
             return request.result_type.from_native_response(
                 request.connection, response,
             ).admit_request(request)
-        except Exception as error:
+        except _VIEWER_BOUNDARY_ERRORS as error:
             return request.result_type.from_error(
                 connection=request.connection,
                 error=AgentError.from_exception("viewer_presentation_failed", error),
@@ -571,7 +589,7 @@ class ViewerWindowService:
                 errors=state.errors,
                 warnings=state.warnings,
             )
-        except Exception as exc:
+        except _VIEWER_BOUNDARY_ERRORS as exc:
             return ViewerWindowImageIntensityResult.from_error(
                 connection=request.connection,
                 error=AgentError.from_exception("viewer_image_intensity_failed", exc),
@@ -584,7 +602,7 @@ class ViewerWindowService:
         connection = request.connection
         try:
             response = self._gateway.navigate_window(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowNavigationResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception("viewer_window_navigation_failed", exc),
@@ -596,7 +614,7 @@ class ViewerWindowService:
                 request=request,
                 response=response,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowNavigationResult.from_error(
                 connection=connection,
                 error=AgentError.from_exception(
@@ -610,7 +628,7 @@ class ViewerWindowService:
     ) -> ViewerWindowLayerIsolationResult:
         try:
             response = self._gateway.isolate_layers(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowLayerIsolationResult.from_error(
                 connection=request.connection,
                 error=AgentError.from_exception(
@@ -695,7 +713,7 @@ class ViewerWindowService:
                 errors=errors,
                 warnings=state.warnings,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowLayerIsolationResult.from_error(
                 connection=request.connection,
                 error=AgentError.from_exception(
@@ -750,7 +768,7 @@ class ViewerWindowService:
             if result.measurement.vertices_yx != request.measurement.vertices_yx:
                 raise ValueError("Measurement response native coordinate mismatch.")
             return result
-        except Exception as error:
+        except _VIEWER_BOUNDARY_ERRORS as error:
             return result_type.from_error(
                 connection=request.connection,
                 error=AgentError.from_exception(
@@ -764,7 +782,7 @@ class ViewerWindowService:
     ) -> ViewerWindowIntensityWindowResult:
         try:
             response = self._gateway.apply_intensity_window(request)
-        except Exception as exc:
+        except _VIEWER_GATEWAY_ERRORS as exc:
             return ViewerWindowIntensityWindowResult.from_request_error(
                 request=request,
                 error=AgentError.from_exception("viewer_intensity_window_failed", exc),
@@ -861,7 +879,7 @@ class ViewerWindowService:
                 contributing_payload_count=contributing_payload_count,
                 contributing_pixel_count=contributing_pixel_count,
             )
-        except Exception as exc:
+        except _VIEWER_RESPONSE_ERRORS as exc:
             return ViewerWindowIntensityWindowResult.from_request_error(
                 request=request,
                 error=AgentError.from_exception(

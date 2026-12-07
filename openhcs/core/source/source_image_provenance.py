@@ -446,6 +446,30 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for contributors."""
         return self.contributors
 
+    def handle_as_contributors(self, contributors: list[SourceImageProvenanceContributor], runtime_index, names):
+        """Dispatch behavior for as_contributors."""
+        if self.contributors:
+            contributors.extend(self.contributors)
+        else:
+            source_image_name = names[runtime_index] if runtime_index < len(names) else self.source_image_name
+            contributors.append(SourceImageProvenanceContributor(self.source_identity, source_image_name=source_image_name))
+        runtime_index += 1
+        return runtime_index
+
+    def handle_with_derived_source_image_names(self, renamed_planes: list[SourceImageProvenancePlane], runtime_index, owner: SourceImageProvenance, plane_names):
+        """Dispatch behavior for with_derived_source_image_names."""
+        contributors = self.contributors
+        contributor_names = {contributor.source_image_name for contributor in contributors}
+        prior_plane_names = owner.source_image_names_for_plane(runtime_index)
+        for prior_plane_name in prior_plane_names:
+            if prior_plane_name == plane_names[runtime_index] or prior_plane_name in contributor_names:
+                continue
+            contributors = (*contributors, SourceImageProvenanceContributor(self.source_identity, source_image_name=prior_plane_name))
+            contributor_names.add(prior_plane_name)
+        renamed_planes.append(RuntimeSourceImageProvenancePlane(self.source_identity, contributors, plane_names[runtime_index]))
+        runtime_index += 1
+        return runtime_index
+
 
 @dataclass(slots=True)
 class RuntimeSourceImageProvenancePlane(SourceImageProvenancePlane):
@@ -480,6 +504,14 @@ class SourceImageProvenanceContributor(SourceImageProvenancePlane):
 
     def handle_contributors(self):
         return (self,)
+
+    def handle_as_contributors(self, contributors: list[SourceImageProvenanceContributor], runtime_index, names):
+        contributors.append(self)
+        return runtime_index
+
+    def handle_with_derived_source_image_names(self, renamed_planes: list[SourceImageProvenancePlane], runtime_index, owner: SourceImageProvenance, plane_names):
+        renamed_planes.append(self)
+        return runtime_index
 
 
 @dataclass(slots=True)
@@ -834,24 +866,7 @@ class SourceImageProvenancePlanes:
         contributors: list[SourceImageProvenanceContributor] = []
         runtime_index = 0
         for plane in self.planes:
-            if isinstance(plane, SourceImageProvenanceContributor):
-                contributors.append(plane)
-                continue
-            if plane.contributors:
-                contributors.extend(plane.contributors)
-            else:
-                source_image_name = (
-                    names[runtime_index]
-                    if runtime_index < len(names)
-                    else plane.source_image_name
-                )
-                contributors.append(
-                    SourceImageProvenanceContributor(
-                        plane.source_identity,
-                        source_image_name=source_image_name,
-                    )
-                )
-            runtime_index += 1
+            runtime_index = plane.handle_as_contributors(contributors, runtime_index, names)
         unique_contributors: list[SourceImageProvenanceContributor] = []
         named_addresses: dict[
             tuple[str, str | None], list[SourceImageProvenanceContributor]
@@ -1588,36 +1603,7 @@ class SourceImageProvenance(PlaneProvenance):
             renamed_planes: list[SourceImageProvenancePlane] = []
             runtime_index = 0
             for plane in provenance_planes.planes:
-                if isinstance(plane, SourceImageProvenanceContributor):
-                    renamed_planes.append(plane)
-                    continue
-                contributors = plane.contributors
-                contributor_names = {
-                    contributor.source_image_name for contributor in contributors
-                }
-                prior_plane_names = self.source_image_names_for_plane(runtime_index)
-                for prior_plane_name in prior_plane_names:
-                    if (
-                        prior_plane_name == plane_names[runtime_index]
-                        or prior_plane_name in contributor_names
-                    ):
-                        continue
-                    contributors = (
-                        *contributors,
-                        SourceImageProvenanceContributor(
-                            plane.source_identity,
-                            source_image_name=prior_plane_name,
-                        ),
-                    )
-                    contributor_names.add(prior_plane_name)
-                renamed_planes.append(
-                    RuntimeSourceImageProvenancePlane(
-                        plane.source_identity,
-                        contributors,
-                        plane_names[runtime_index],
-                    )
-                )
-                runtime_index += 1
+                runtime_index = plane.handle_with_derived_source_image_names(renamed_planes, runtime_index, self, plane_names)
             provenance_planes = type(provenance_planes)(tuple(renamed_planes))
         if self.source_plane_count == 0:
             represented_names = frozenset(

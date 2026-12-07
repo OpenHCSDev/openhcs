@@ -25,6 +25,7 @@ from openhcs.core.measurements.runtime_measurements import (
     ObjectLabelMeasurementValues,
 )
 from openhcs.core.object_labels.runtime_object_label_domains import (
+    ProjectionPresence,
     dense_object_label_id_domain,
 )
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
@@ -419,7 +420,7 @@ class MeasurementLabelSliceFeatureQuery(MeasurementTableFeatureQuery):
         domain_strategy = labels.object_label_domain().scope
         return domain_strategy.measurement_planes(
             labels,
-            domain_strategy.measurement_projection(labels, self.plane_projector),
+            ProjectionPresence.from_optional(domain_strategy.measurement_projection(labels, self.plane_projector)),
         )
 
     def indexed_values_for_label_planes(

@@ -35,6 +35,7 @@ from openhcs.mcp.dev_client_rendering import (
     CodeDocumentRenderOptions,
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
+    ValuesPresence3,
 )
 
 
@@ -109,7 +110,7 @@ class KnowledgeSearchRenderer(McpDevOutputRenderer):
             f"#{cls.text(None if section is None else section.section_id)}: "
             f"score={hit.score} line={cls.text(hit.line_number)} "
             f"title={cls.quoted(None if section is None else section.title)} "
-            f"terms={cls.sequence_text(hit.matched_terms)}"
+            f"terms={cls.sequence_text(ValuesPresence3.from_optional(hit.matched_terms))}"
         ]
         if hit.snippet:
             lines.append(f"  {hit.snippet}")
@@ -276,7 +277,7 @@ class FunctionEntryPresentation(McpDevOutputRenderer):
     def entry_lines(cls, entry: FunctionCatalogEntry) -> list[str]:
         lines = [
             f"- {entry.function_id}: {entry.signature} "
-            f"tags={cls.sequence_text(entry.backend_tags)}"
+            f"tags={cls.sequence_text(ValuesPresence3.from_optional(entry.backend_tags))}"
         ]
         if entry.summary:
             lines.append(f"  {entry.summary}")

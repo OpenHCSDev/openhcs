@@ -189,16 +189,9 @@ class DebugInspectorWindow(QDialog):
         return widget
 
     def _section_actions_widget(self, section: DebugViewSection) -> QWidget | None:
-        if self.current_snapshot is None or section.table is None:
+        if self.current_snapshot is None:
             return None
-        if section.table.projection is None:
-            return None
-        table_declaration = DebugViewTableProjectionDeclarationBase.__registry__[
-            section.table.projection
-        ]
-        if not table_declaration.supports_artifact_actions:
-            return None
-        return self._artifact_actions_widget(self.current_snapshot)
+        return section.for_section_section_actions_widget(self)
 
     @staticmethod
     def _table_widget(table: DebugViewTable) -> QTableWidget:

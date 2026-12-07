@@ -1524,6 +1524,49 @@ class NamedSourceBinding(SourceAssignmentBase):
         return self.origin.handle_requires_step_input_component_stack(components, self)
 
 
+class ComponentPresence5(ABC):
+    """Presence family for component in GroupKeyPresence4.bindings_for_component_group."""
+
+    @abstractmethod
+    def for_component_bindings_for_component_group(self, owner, caller: GroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        """Apply component presence in GroupKeyPresence4.bindings_for_component_group."""
+        ...
+
+    @abstractmethod
+    def for_component_bindings_for_component_group_for_held_group_key_presence4(self, owner, caller: HeldGroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        ...
+
+    @classmethod
+    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence5:
+        return AbsentComponentPresence5() if value is None else HeldComponentPresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence5(ComponentPresence5):
+    """Absent `ComponentPresence5` carrying no value."""
+
+    def for_component_bindings_for_component_group(self, owner, caller: GroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        return owner.binding_declarations
+
+    def for_component_bindings_for_component_group_for_held_group_key_presence4(self, owner, caller: HeldGroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence5(ComponentPresence5):
+    """Held `ComponentPresence5` carrying its present value."""
+
+    value: type[Axis]
+
+    def for_component_bindings_for_component_group(self, owner, caller: GroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        if self.value is None:
+            raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
+        return caller.for_group_key_bindings_for_component_group_2(self.value, owner)
+
+    def for_component_bindings_for_component_group_for_held_group_key_presence4(self, owner, caller: HeldGroupKeyPresence4) -> tuple[NamedSourceBinding, ...]:
+        return caller.for_group_key_bindings_for_component_group_2(self.value, owner)
+
+
 class GroupKeyPresence4(ABC):
     """Presence family for group_key in SourceBindingDeclarationsMixin.bindings_for_component_group."""
 
@@ -1539,6 +1582,10 @@ class GroupKeyPresence4(ABC):
     @classmethod
     def from_optional(cls, value: str | None) -> GroupKeyPresence4:
         return AbsentGroupKeyPresence4() if value is None else HeldGroupKeyPresence4(value)
+
+    def bindings_for_component_group(self, component: ComponentPresence5, owner: SourceBindingDeclarationsMixin) -> tuple[NamedSourceBinding, ...]:
+        """Return bindings compatible with one typed execution group."""
+        return component.for_component_bindings_for_component_group(owner, self)
 
 
 @dataclass(frozen=True)
@@ -1568,6 +1615,9 @@ class HeldGroupKeyPresence4(GroupKeyPresence4):
         if not matching_bindings:
             raise ValueError(f'No source binding declares {normalized_component.name} group {normalized_group_key!r}.')
         return matching_bindings
+
+    def bindings_for_component_group(self, component: ComponentPresence5, owner: SourceBindingDeclarationsMixin) -> tuple[NamedSourceBinding, ...]:
+        return component.for_component_bindings_for_component_group_for_held_group_key_presence4(owner, self)
 
 
 class SourceBindingDeclarationsMixin:
@@ -1747,11 +1797,7 @@ class SourceBindingDeclarationsMixin:
         group_key: GroupKeyPresence4,
     ) -> tuple[NamedSourceBinding, ...]:
         """Return bindings compatible with one typed execution group."""
-        if component is None and group_key.for_group_key_bindings_for_component_group():
-            return self.binding_declarations
-        if component is None:
-            raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
-        return group_key.for_group_key_bindings_for_component_group_2(component, self)
+        return group_key.bindings_for_component_group(ComponentPresence5.from_optional(component), self)
 
     def requires_cross_group_candidate_resolution(
         self,
@@ -2143,6 +2189,37 @@ class HeldGroupKeyPresence5(GroupKeyPresence5):
         return owner.for_component_group(component, self.value)
 
 
+class MainFlowRefsPresence(ABC):
+    """Presence family for main_flow_refs in CompiledSourceBindingPlan.for_main_flow_scope."""
+
+    @abstractmethod
+    def for_main_flow_refs_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None, group_key: GroupKeyPresence5) -> CompiledSourceBindingPlan:
+        """Apply main_flow_refs presence in CompiledSourceBindingPlan.for_main_flow_scope."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: tuple[ArtifactSpecRef, ...] | None) -> MainFlowRefsPresence:
+        return AbsentMainFlowRefsPresence() if value is None else HeldMainFlowRefsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentMainFlowRefsPresence(MainFlowRefsPresence):
+    """Absent `MainFlowRefsPresence` carrying no value."""
+
+    def for_main_flow_refs_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None, group_key: GroupKeyPresence5) -> CompiledSourceBindingPlan:
+        return owner if not owner.has_primary_content else group_key.for_group_key_for_main_flow_scope(owner, component)
+
+
+@dataclass(frozen=True)
+class HeldMainFlowRefsPresence(MainFlowRefsPresence):
+    """Held `MainFlowRefsPresence` carrying its present value."""
+
+    value: tuple[ArtifactSpecRef, ...]
+
+    def for_main_flow_refs_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None, group_key: GroupKeyPresence5) -> CompiledSourceBindingPlan:
+        return owner.for_artifact_refs(self.value)
+
+
 @dataclass(frozen=True)
 class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPlanBase):
     """Immutable compile-time source binding plan for one step."""
@@ -2184,7 +2261,7 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         *,
         component: type[Axis] | None,
         group_key: GroupKeyPresence5,
-        main_flow_refs: tuple[ArtifactSpecRef, ...] | None,
+        main_flow_refs: MainFlowRefsPresence,
     ) -> CompiledSourceBindingPlan:
         """Project the image argument separately from invocation dispatch.
 
@@ -2194,11 +2271,7 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         projection that keeps no binding has empty ``binding_declarations``.
         """
 
-        if main_flow_refs is None:
-            return (
-                self if not self.has_primary_content else group_key.for_group_key_for_main_flow_scope(self, component)
-            )
-        return self.for_artifact_refs(main_flow_refs)
+        return main_flow_refs.for_main_flow_refs_for_main_flow_scope(self, component, group_key)
 
     def select_anchors(
         self,

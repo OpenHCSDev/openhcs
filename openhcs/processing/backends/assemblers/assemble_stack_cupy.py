@@ -16,6 +16,7 @@ from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
+    max_tile_overlaps,
 )
 from openhcs.core.callable.processing_contracts import (
     VolumetricToSliceContract,
@@ -506,39 +507,26 @@ def assemble_stack_cupy(
     weight_accum = cp.zeros((int(canvas_height), int(canvas_width)), dtype=cp.float32)
 
     # --- 3. Generate blend masks using WORKING logic from CPU version ---
-    if blend_method is TileBlendMethod.NONE:
-        blend_masks = [
+    blend_masks = blend_method.build_masks(
+        build_none=lambda: [
             cp.ones(first_tile_shape, dtype=cp.float32) for _ in range(num_tiles)
-        ]
-
-    else:
-        # Find overlaps (same as working CPU version)
-        edge_pairs = _get_all_overlapping_pairs_gpu(positions, first_tile_shape)
-        tile_overlaps = [{} for _ in range(num_tiles)]
-
-        # Build overlap info per tile
-        for tile_i, tile_j, edge_direction, pixel_overlap in edge_pairs:
-            if edge_direction not in tile_overlaps[tile_i]:
-                tile_overlaps[tile_i][edge_direction] = pixel_overlap
-            else:
-                # Keep maximum overlap
-                tile_overlaps[tile_i][edge_direction] = max(
-                    tile_overlaps[tile_i][edge_direction], pixel_overlap
-                )
-
-        # VECTORIZED: Create all masks at once using batch operations
-        if blend_method is TileBlendMethod.FIXED:
-            # Create all fixed masks in one batch operation
-            masks_batch = _create_batch_fixed_masks_gpu(
+        ],
+        build_overlaps=lambda: max_tile_overlaps(
+            num_tiles, _get_all_overlapping_pairs_gpu(positions, first_tile_shape)
+        ),
+        build_fixed=lambda tile_overlaps: list(
+            _create_batch_fixed_masks_gpu(
                 first_tile_shape, tile_overlaps, margin_ratio=fixed_margin_ratio
             )
-        else:
-            # Create all dynamic masks in one batch operation
-            masks_batch = _create_batch_dynamic_masks_gpu(
-                first_tile_shape, tile_overlaps, overlap_fraction=overlap_blend_fraction
+        ),
+        build_dynamic=lambda tile_overlaps: list(
+            _create_batch_dynamic_masks_gpu(
+                first_tile_shape,
+                tile_overlaps,
+                overlap_fraction=overlap_blend_fraction,
             )
-        # Convert batch tensor to list for compatibility with existing code
-        blend_masks = [masks_batch[i] for i in range(num_tiles)]
+        ),
+    )
 
     # --- 3.5. Batch convert to float32 for better memory efficiency ---
     image_tiles_float = image_tiles.astype(cp.float32)

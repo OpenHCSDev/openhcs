@@ -29,6 +29,7 @@ from openhcs.agent.ui_bridge_identities import (
 from openhcs.authoring.session.dataset_status import (
     OrchestratorStatePresence,
     PlateStatusPresenter,
+    RuntimeProjectionPresence,
 )
 from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.operations import SessionOperation
@@ -217,7 +218,7 @@ class DatasetActivity:
             is_compile_pending=self.scope_id in self.session.compile_pending,
             is_execution_active=self.execution_active,
             terminal_status=self.terminal_status,
-            runtime_projection=self.runtime,
+            runtime_projection=RuntimeProjectionPresence.from_optional(self.runtime),
         )
 
 

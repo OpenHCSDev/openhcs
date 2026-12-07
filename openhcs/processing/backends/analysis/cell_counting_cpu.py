@@ -55,8 +55,10 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
 )
 from openhcs.processing.backends.analysis.cell_counting_cupy import (
     _MISSING_KEY,
+    _MISSING_KEY_2,
     _DetectCellsBlobDogParamsRecord,
     _DetectCellsBlobLogParamsRecord,
+    _DetectCellsThresholdParamsRecord,
 )
 
 _LABEL_CENTROID_AREA_MEAN_INTENSITY_ROSTER: tuple[str, ...] = ('label', 'centroid', 'area', 'mean_intensity')
@@ -669,9 +671,7 @@ def _detect_cells_blob_doh(
 
 @dataclass(frozen=True)
 class _DetectCellsWatershedParamsRecord:
-    watershed_threshold_method: object
-    min_cell_area: object
-    remove_border_cells: object
+    detect_cells_watershed_params_record2: _DetectCellsWatershedParamsRecord2
     watershed_max_eccentricity: object = _MISSING_KEY
     watershed_min_distance: object = _MISSING_KEY
     watershed_footprint_size: object = _MISSING_KEY
@@ -727,28 +727,26 @@ def _detect_cells_watershed(
         max_cell_area=params.get('max_cell_area', _MISSING_KEY),
     )
     _decoded_params = _DetectCellsWatershedParamsRecord(
-        watershed_threshold_method=_decoded_params_2.watershed_threshold_method,
-        min_cell_area=_decoded_params_2.min_cell_area,
-        remove_border_cells=_decoded_params_2.remove_border_cells,
+        detect_cells_watershed_params_record2=_decoded_params_2,
         watershed_max_eccentricity=_decoded_params_2.watershed_max_eccentricity,
         watershed_min_distance=_decoded_params_2.watershed_min_distance,
         watershed_footprint_size=_decoded_params_2.watershed_footprint_size,
         max_cell_area=_decoded_params_2.max_cell_area,
     )
     threshold_val = WatershedThresholdMethodStrategy.for_method_value(
-        _decoded_params.watershed_threshold_method,
+        _decoded_params.detect_cells_watershed_params_record2.watershed_threshold_method,
     ).threshold(
         WATERSHED_THRESHOLD_BACKEND,
         image,
-        _decoded_params.watershed_threshold_method,
+        _decoded_params.detect_cells_watershed_params_record2.watershed_threshold_method,
     )
 
     # Create binary mask
     binary = image > threshold_val
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=_decoded_params.min_cell_area)
-    if _decoded_params.remove_border_cells:
+    binary = remove_small_objects(binary, min_size=_decoded_params.detect_cells_watershed_params_record2.min_cell_area)
+    if _decoded_params.detect_cells_watershed_params_record2.remove_border_cells:
         binary = clear_border(binary)
 
     # First pass: get connected components to check eccentricity
@@ -862,7 +860,7 @@ def _detect_cells_watershed(
     for i in range(len(props["label"])):
         area = props["area"][i]
         # Filter by area
-        if _decoded_params.min_cell_area <= area <= _decoded_params.require_max_cell_area():
+        if _decoded_params.detect_cells_watershed_params_record2.min_cell_area <= area <= _decoded_params.require_max_cell_area():
             x = float(props["centroid-1"][i])  # centroid-1 is x (column)
             y = float(props["centroid-0"][i])  # centroid-0 is y (row)
             positions.append((x, y))
@@ -894,11 +892,17 @@ def _detect_cells_threshold(
 ) -> CellCountResult:
     """Detect cells using simple thresholding and connected components."""
     # Apply threshold
-    binary = image > params["threshold"] * image.max()
+    _decoded_params = _DetectCellsThresholdParamsRecord(
+        threshold=params['threshold'],
+        min_cell_area=params['min_cell_area'],
+        remove_border_cells=params['remove_border_cells'],
+        max_cell_area=params.get('max_cell_area', _MISSING_KEY_2),
+    )
+    binary = image > _decoded_params.threshold * image.max()
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=params["min_cell_area"])
-    if params["remove_border_cells"]:
+    binary = remove_small_objects(binary, min_size=_decoded_params.min_cell_area)
+    if _decoded_params.remove_border_cells:
         binary = clear_border(binary)
 
     # Label connected components
@@ -920,7 +924,7 @@ def _detect_cells_threshold(
     for i in range(len(props["label"])):
         area = props["area"][i]
         # Filter by area
-        if params["min_cell_area"] <= area <= params["max_cell_area"]:
+        if _decoded_params.min_cell_area <= area <= _decoded_params.require_max_cell_area():
             x = float(props["centroid-1"][i])  # centroid-1 is x (column)
             y = float(props["centroid-0"][i])  # centroid-0 is y (row)
             positions.append((x, y))

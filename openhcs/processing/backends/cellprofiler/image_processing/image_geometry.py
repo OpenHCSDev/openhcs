@@ -623,16 +623,57 @@ class TileStyle(Enum):
     ROW = "row"
     COLUMN = "column"
 
+    def tile_coordinates(
+        self, image_index: int, rows: int, columns: int, *, meander: bool
+    ) -> tuple[int, int]:
+        """Compute row/column montage coordinates before corner reflection."""
+        if self is TileStyle.ROW:
+            tile_i = int(image_index / columns)
+            tile_j = image_index % columns
+            if meander and tile_i % 2 == 1:
+                tile_j = columns - tile_j - 1
+            return (tile_i, tile_j)
+        tile_i = image_index % rows
+        tile_j = int(image_index / rows)
+        if meander and tile_j % 2 == 1:
+            tile_i = rows - tile_i - 1
+        return (tile_i, tile_j)
+
 
 class ResizeMethod(Enum):
     BY_FACTOR = "by_factor"
     TO_SIZE = "to_size"
+
+    def resolve_shape(
+        self,
+        input_shape: tuple[int, ...],
+        resizing_factors: tuple[float, ...],
+        specific_shape: tuple[int, ...],
+    ) -> tuple[int, ...]:
+        """Compute the resized spatial shape owned by this resize method."""
+        if self is ResizeMethod.BY_FACTOR:
+            return tuple(
+                int(np.round(axis_size * factor))
+                for axis_size, factor in zip(input_shape, resizing_factors, strict=True)
+            )
+        return specific_shape
 
 
 class InterpolationMethod(Enum):
     NEAREST_NEIGHBOR = "nearest_neighbor"
     BILINEAR = "bilinear"
     BICUBIC = "bicubic"
+
+    @property
+    def order(self) -> int:
+        """Spline interpolation order passed to skimage.transform.resize."""
+        if self is InterpolationMethod.NEAREST_NEIGHBOR:
+            return 0
+        if self is InterpolationMethod.BILINEAR:
+            return 1
+        if self is InterpolationMethod.BICUBIC:
+            return 3
+        raise TypeError(f"Unsupported Resize interpolation {self!r}.")
 
 
 class FlipMethod(Enum):
@@ -641,16 +682,52 @@ class FlipMethod(Enum):
     TOP_TO_BOTTOM = "top_to_bottom"
     BOTH = "both"
 
+    def apply(self, pixel_data: np.ndarray) -> np.ndarray:
+        """Apply the reflection declared by this flip mode."""
+        if self is FlipMethod.NONE:
+            return pixel_data
+        if self is FlipMethod.LEFT_TO_RIGHT:
+            return np.flip(pixel_data, axis=1)
+        if self is FlipMethod.TOP_TO_BOTTOM:
+            return np.flip(pixel_data, axis=0)
+        return np.flip(np.flip(pixel_data, axis=1), axis=0)
+
+
+class AlignmentDirection(Enum):
+    HORIZONTALLY = "horizontally"
+    VERTICALLY = "vertically"
+
+    def coordinate_angle(self, xdiff: int, ydiff: int) -> float:
+        """Compute counterclockwise alignment angle in degrees for a vector."""
+        if self is AlignmentDirection.VERTICALLY:
+            return float(-np.arctan2(ydiff, xdiff) * 180.0 / np.pi)
+        return float(np.arctan2(xdiff, ydiff) * 180.0 / np.pi)
+
 
 class RotateMethod(Enum):
     NONE = "none"
     ANGLE = "angle"
     COORDINATES = "coordinates"
 
-
-class AlignmentDirection(Enum):
-    HORIZONTALLY = "horizontally"
-    VERTICALLY = "vertically"
+    def angle_degrees(
+        self,
+        *,
+        rotation_angle: float,
+        first_pixel_x: int,
+        first_pixel_y: int,
+        second_pixel_x: int,
+        second_pixel_y: int,
+        alignment_direction: AlignmentDirection,
+    ) -> float:
+        """Resolve the counterclockwise rotation angle in degrees for this mode."""
+        if self is RotateMethod.NONE:
+            return 0.0
+        if self is RotateMethod.ANGLE:
+            return rotation_angle
+        return alignment_direction.coordinate_angle(
+            second_pixel_x - first_pixel_x,
+            second_pixel_y - first_pixel_y,
+        )
 
 
 FlipMethod.NONE.cellprofiler_literals = ("Do not flip",)
@@ -710,16 +787,9 @@ class TileGeometry(RowsColumnsMixin):
 
     def coordinates(self, image_index: int) -> tuple[int, int]:
         """Return row/column coordinates for one tile index."""
-        if self.tile_style == TileStyle.ROW:
-            tile_i = int(image_index / self.columns)
-            tile_j = image_index % self.columns
-            if self.meander and tile_i % 2 == 1:
-                tile_j = self.columns - tile_j - 1
-        else:
-            tile_i = image_index % self.rows
-            tile_j = int(image_index / self.rows)
-            if self.meander and tile_j % 2 == 1:
-                tile_i = self.rows - tile_i - 1
+        tile_i, tile_j = self.tile_style.tile_coordinates(
+            image_index, self.rows, self.columns, meander=self.meander
+        )
         if self.place_first.row_from_bottom:
             tile_i = self.rows - tile_i - 1
         if self.place_first.column_from_right:
@@ -744,20 +814,11 @@ class ResizeGeometry:
         specific_shape: tuple[int, ...],
         interpolation: InterpolationMethod,
     ) -> ResizeGeometry:
-        if resize_method is ResizeMethod.BY_FACTOR:
-            output_shape = tuple(
-                (
-                    int(np.round(axis_size * factor))
-                    for axis_size, factor in zip(
-                        input_shape, resizing_factors, strict=True
-                    )
-                )
-            )
-        else:
-            output_shape = specific_shape
         return cls(
-            output_shape=output_shape,
-            interpolation_order=cls.resolve_interpolation_order(interpolation),
+            output_shape=resize_method.resolve_shape(
+                input_shape, resizing_factors, specific_shape
+            ),
+            interpolation_order=interpolation.order,
         )
 
     @classmethod
@@ -776,23 +837,14 @@ class ResizeGeometry:
             specific_shape=specific_shape,
         )
         spatial_rank = len(resizing_factors)
-        if resize_method is ResizeMethod.BY_FACTOR:
-            spatial_shape = input_shape[-spatial_rank:]
-            output_spatial_shape = tuple(
-                (
-                    int(np.round(axis_size * factor))
-                    for axis_size, factor in zip(
-                        spatial_shape, resizing_factors, strict=True
-                    )
-                )
-            )
-        else:
-            output_spatial_shape = specific_shape
+        output_spatial_shape = resize_method.resolve_shape(
+            input_shape[-spatial_rank:], resizing_factors, specific_shape
+        )
         return cls(
             output_shape=trailing_spatial_target_shape(
                 input_shape, output_spatial_shape
             ),
-            interpolation_order=cls.resolve_interpolation_order(interpolation),
+            interpolation_order=interpolation.order,
         )
 
     @staticmethod
@@ -812,13 +864,7 @@ class ResizeGeometry:
 
     @staticmethod
     def resolve_interpolation_order(interpolation: InterpolationMethod) -> int:
-        if interpolation is InterpolationMethod.NEAREST_NEIGHBOR:
-            return 0
-        if interpolation is InterpolationMethod.BILINEAR:
-            return 1
-        if interpolation is InterpolationMethod.BICUBIC:
-            return 3
-        raise TypeError(f"Unsupported Resize interpolation {interpolation!r}.")
+        return interpolation.order
 
     def resize_pixels(self, pixels: Any) -> np.ndarray:
         import skimage.transform
@@ -1335,56 +1381,46 @@ def flip_and_rotate(
     from scipy.ndimage import rotate as scipy_rotate
 
     image_data = image.data
-    pixel_data = image_data.copy()
-    if flip_method != FlipMethod.NONE:
-        if flip_method == FlipMethod.LEFT_TO_RIGHT:
-            pixel_data = np.flip(pixel_data, axis=1)
-        elif flip_method == FlipMethod.TOP_TO_BOTTOM:
-            pixel_data = np.flip(pixel_data, axis=0)
-        elif flip_method == FlipMethod.BOTH:
-            pixel_data = np.flip(np.flip(pixel_data, axis=1), axis=0)
-    angle = 0.0
-    if rotate_method != RotateMethod.NONE:
-        if rotate_method == RotateMethod.ANGLE:
-            angle = rotation_angle
-        elif rotate_method == RotateMethod.COORDINATES:
-            xdiff = second_pixel_x - first_pixel_x
-            ydiff = second_pixel_y - first_pixel_y
-            if alignment_direction == AlignmentDirection.VERTICALLY:
-                angle = -np.arctan2(ydiff, xdiff) * 180.0 / np.pi
-            else:
-                angle = np.arctan2(xdiff, ydiff) * 180.0 / np.pi
-        if angle != 0.0:
-            pixel_data = scipy_rotate(pixel_data, angle, reshape=True, order=1)
-            if crop_rotated_edges:
-                crop_mask = (
-                    scipy_rotate(np.ones(image_data.shape[:2]), angle, reshape=True)
-                    > 0.5
-                )
-                half = (np.array(crop_mask.shape) // 2).astype(int)
-                quartercrop = crop_mask[half[0] :, half[1] :]
-                ci = np.cumsum(quartercrop, 0)
-                cj = np.cumsum(quartercrop, 1)
-                carea_d = ci * cj
-                carea_d[quartercrop == 0] = 0
-                quartercrop_u = crop_mask[
-                    crop_mask.shape[0] - half[0] - 1 :: -1, half[1] :
-                ]
-                ci = np.cumsum(quartercrop_u, 0)
-                cj = np.cumsum(quartercrop_u, 1)
-                carea_u = ci * cj
-                carea_u[quartercrop_u == 0] = 0
-                min_shape = min(carea_d.shape[0], carea_u.shape[0])
-                carea = carea_d[:min_shape] + carea_u[:min_shape]
-                if carea.size > 0:
-                    max_carea = np.max(carea)
-                    if max_carea > 0:
-                        max_area_idx = np.argwhere(carea == max_carea)[0] + half
-                        min_i = max(crop_mask.shape[0] - max_area_idx[0] - 1, 0)
-                        max_i = max_area_idx[0] + 1
-                        min_j = max(crop_mask.shape[1] - max_area_idx[1] - 1, 0)
-                        max_j = max_area_idx[1] + 1
-                        pixel_data = pixel_data[min_i:max_i, min_j:max_j]
+    pixel_data = flip_method.apply(image_data.copy())
+    angle = rotate_method.angle_degrees(
+        rotation_angle=rotation_angle,
+        first_pixel_x=first_pixel_x,
+        first_pixel_y=first_pixel_y,
+        second_pixel_x=second_pixel_x,
+        second_pixel_y=second_pixel_y,
+        alignment_direction=alignment_direction,
+    )
+    if angle != 0.0:
+        pixel_data = scipy_rotate(pixel_data, angle, reshape=True, order=1)
+        if crop_rotated_edges:
+            crop_mask = (
+                scipy_rotate(np.ones(image_data.shape[:2]), angle, reshape=True)
+                > 0.5
+            )
+            half = (np.array(crop_mask.shape) // 2).astype(int)
+            quartercrop = crop_mask[half[0] :, half[1] :]
+            ci = np.cumsum(quartercrop, 0)
+            cj = np.cumsum(quartercrop, 1)
+            carea_d = ci * cj
+            carea_d[quartercrop == 0] = 0
+            quartercrop_u = crop_mask[
+                crop_mask.shape[0] - half[0] - 1 :: -1, half[1] :
+            ]
+            ci = np.cumsum(quartercrop_u, 0)
+            cj = np.cumsum(quartercrop_u, 1)
+            carea_u = ci * cj
+            carea_u[quartercrop_u == 0] = 0
+            min_shape = min(carea_d.shape[0], carea_u.shape[0])
+            carea = carea_d[:min_shape] + carea_u[:min_shape]
+            if carea.size > 0:
+                max_carea = np.max(carea)
+                if max_carea > 0:
+                    max_area_idx = np.argwhere(carea == max_carea)[0] + half
+                    min_i = max(crop_mask.shape[0] - max_area_idx[0] - 1, 0)
+                    max_i = max_area_idx[0] + 1
+                    min_j = max(crop_mask.shape[1] - max_area_idx[1] - 1, 0)
+                    max_j = max_area_idx[1] + 1
+                    pixel_data = pixel_data[min_i:max_i, min_j:max_j]
     return (
         image.metadata
         .with_spatial_resize(pixel_data.shape[:2])

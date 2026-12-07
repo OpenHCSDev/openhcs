@@ -61,6 +61,7 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.core.measurements.runtime_measurements import (
     MaxValuePresence,
+    MinValuePresence,
     ObjectLabelMeasurementValues,
 )
 from openhcs.interop.cellprofiler.measurement_dialect import (
@@ -1320,7 +1321,7 @@ class FilterObjectsMeasurementLimitWindow:
     def retained_ids(self) -> list[int]:
         return list(
             self.values.ids_within_limits(
-                min_value=self.min_value,
+                min_value=MinValuePresence.from_optional(self.min_value),
                 max_value=MaxValuePresence.from_optional(self.max_value),
                 use_minimum=self.use_minimum,
                 use_maximum=self.use_maximum,

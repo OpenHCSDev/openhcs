@@ -43,6 +43,16 @@ from openhcs.runtime.viewer.viewer_contract_types import (
 import zmq
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 from zmqruntime.client import EndpointProcessGroup, endpoint_process
+
+_VIEWER_CONTROL_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (
+    zmq.ZMQError,
+    OSError,
+    TimeoutError,
+    RuntimeError,
+    ValueError,
+    TypeError,
+    KeyError,
+)
 from zmqruntime.config import NonBlankString, TransportMode, ZMQConfig
 from zmqruntime.messages import (
     ControlRequestHeader,
@@ -1531,7 +1541,7 @@ class ViewerOwnedProcess(ViewerLifecycle):
         log = logging.getLogger(type(viewer).__module__)
         try:
             alive = viewer.process_alive()
-        except Exception as error:
+        except (OSError, RuntimeError, ValueError) as error:
             log.warning(
                 "Error checking %s process status: %s",
                 viewer.viewer_process_label,
@@ -2060,7 +2070,7 @@ class ManagedViewerLifecycleMixin(
                 response.payload,
             )
             return False
-        except Exception as error:
+        except _VIEWER_CONTROL_TRANSPORT_ERRORS as error:
             logging.getLogger(type(self).__module__).warning(
                 "%s viewer failed to send %s: %s",
                 self.viewer_process_label,
@@ -2098,7 +2108,7 @@ class ManagedViewerLifecycleMixin(
                 progress = ViewerSettleProgress.from_dict(response.payload)
                 if progress_callback is not None:
                     progress_callback(progress)
-            except Exception as error:
+            except _VIEWER_CONTROL_TRANSPORT_ERRORS as error:
                 logger.warning(
                     "%s viewer settlement progress request failed: %s",
                     self.viewer_process_label,

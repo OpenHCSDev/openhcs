@@ -58,6 +58,22 @@ from openhcs.core.dataset_sources.source import (
     FormatSpecificSource,
     PreparedWorkspaceSource,
 )
+
+_PLATE_INSPECTION_ERRORS: tuple[type[Exception], ...] = (
+    AgentPathPolicyError,
+    OSError,
+    LookupError,
+    ValueError,
+    TypeError,
+    RuntimeError,
+)
+_PLATE_METADATA_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    LookupError,
+    ValueError,
+    TypeError,
+    RuntimeError,
+)
 from openhcs.core.plate.plate_image_inventory import (
     PlateFileKind,
     PlateFileInventory,
@@ -206,7 +222,7 @@ class PlateInspectionHandlerCandidateProjection:
                 for source_path in source_paths
             )
             root_dir = handler.root_dir
-        except Exception:
+        except _PLATE_METADATA_ERRORS:
             return None
 
         tested_file_count = len(source_paths)
@@ -224,13 +240,13 @@ class PlateInspectionHandlerCandidateProjection:
         metadata_diagnostic: str | None = None
         try:
             metadata_detected = bool(handler_type.detect(plate_path, filemanager))
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             metadata_diagnostic = str(exc)
         try:
             metadata_file_path = str(
                 handler.metadata_handler.find_metadata_file(plate_path)
             )
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             if metadata_diagnostic is None:
                 metadata_diagnostic = str(exc)
 
@@ -516,7 +532,7 @@ class PlateInspectionFilenameParser:
         for filename in image_files[:parse_limit]:
             try:
                 parsed = parser.parse_image_path(filename)
-            except Exception as exc:
+            except _PLATE_METADATA_ERRORS as exc:
                 failed_count += 1
                 self._append_failure(
                     failures,
@@ -986,6 +1002,33 @@ class HeldHandlerErrorPresence2(HandlerErrorPresence2):
         warnings.insert(0, AgentWarning(code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value, message='Microscope handler detection failed, but OpenHCS analysis result artifacts were found.', hint=str(self.value)))
 
 
+class HandlerErrorPresence(ABC):
+    """Presence family for handler_error in PlateInspectionService._result_only_query_files."""
+
+    def for_handler_error_result_only_query_files(self, warnings: list[AgentWarning]) -> None:
+        """Apply handler_error presence in PlateInspectionService._result_only_query_files."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: Exception | None) -> HandlerErrorPresence:
+        return AbsentHandlerErrorPresence() if value is None else HeldHandlerErrorPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentHandlerErrorPresence(HandlerErrorPresence):
+    """Absent `HandlerErrorPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldHandlerErrorPresence(HandlerErrorPresence):
+    """Held `HandlerErrorPresence` carrying its present value."""
+
+    value: Exception
+
+    def for_handler_error_result_only_query_files(self, warnings: list[AgentWarning]) -> None:
+        warnings.append(AgentWarning(code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value, message='Microscope handler detection failed, but OpenHCS analysis result artifacts were found.', hint=str(self.value)))
+
+
 class PlateInspectionService:
     """Read local plate folders through OpenHCS microscope handlers."""
 
@@ -1061,7 +1104,7 @@ class PlateInspectionService:
         filemanager = self._filemanager_factory.create()
         try:
             handler = self._create_handler(request, plate_path, filemanager)
-        except Exception as exc:
+        except _PLATE_INSPECTION_ERRORS as exc:
             return (
                 None,
                 (
@@ -1165,7 +1208,8 @@ class PlateInspectionService:
 
         query_kind = request.kind
         if (
-            query_kind is PlateFileKind.RESULT
+            query_kind is not None
+            and query_kind.is_result
             and request.detects_source_format
             and request.pattern_format is None
             and not request.component_filters
@@ -1173,14 +1217,15 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=None,
+                handler_error=AbsentHandlerErrorPresence(),
             )
             if result_only is not None and result_only.total_count:
                 return result_only
 
         filemanager = self._filemanager_factory.create()
         if (
-            query_kind is PlateFileKind.IMAGE
+            query_kind is not None
+            and query_kind.is_image
             and request.detects_source_format
             and request.pattern_format is None
             and not request.component_filters
@@ -1188,7 +1233,7 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=None,
+                handler_error=AbsentHandlerErrorPresence(),
             )
             if (
                 result_only is not None
@@ -1206,12 +1251,12 @@ class PlateInspectionService:
                 plate_path,
                 filemanager,
             )
-        except Exception as exc:
-            if query_kind in (PlateFileKind.RESULT, None):
+        except _PLATE_INSPECTION_ERRORS as exc:
+            if query_kind is None or query_kind.is_result:
                 result_only = self._result_only_query_files(
                     request=request,
                     plate_path=plate_path,
-                    handler_error=exc,
+                    handler_error=HandlerErrorPresence.from_optional(exc),
                 )
                 if result_only is not None:
                     return result_only
@@ -1432,7 +1477,7 @@ class PlateInspectionService:
                 include_array_values=request.include_array_values,
                 max_array_elements=request.max_array_elements,
             )
-        except Exception as exc:
+        except _PLATE_INSPECTION_ERRORS as exc:
             return self._sample_image_error(
                 request,
                 AgentError.from_exception(
@@ -1482,7 +1527,7 @@ class PlateInspectionService:
         *,
         request: PlateFileQueryRequest,
         plate_path: Path,
-        handler_error: Exception | None,
+        handler_error: HandlerErrorPresence,
     ) -> PlateFileQueryResult | None:
         result_inventory = PlateResultFileInventory.from_configured_output_root(
             plate_path=plate_path,
@@ -1492,17 +1537,7 @@ class PlateInspectionService:
             return None
 
         warnings: list[AgentWarning] = []
-        if handler_error is not None:
-            warnings.append(
-                AgentWarning(
-                    code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value,
-                    message=(
-                        "Microscope handler detection failed, but OpenHCS analysis "
-                        "result artifacts were found."
-                    ),
-                    hint=str(handler_error),
-                ),
-            )
+        handler_error.for_handler_error_result_only_query_files(warnings)
         if request.kind is PlateFileKind.IMAGE:
             warnings.append(
                 AgentWarning(
@@ -1542,7 +1577,7 @@ class PlateInspectionService:
                     recursive=True,
                 )
             )
-        except Exception:
+        except _PLATE_METADATA_ERRORS:
             return None
 
     @staticmethod
@@ -1612,7 +1647,7 @@ class PlateInspectionService:
 
         try:
             handler = self._create_handler(request, plate_path, filemanager)
-        except Exception as exc:
+        except _PLATE_INSPECTION_ERRORS as exc:
             result_only = self._result_only_inspection(
                 request=request,
                 available_types=available_types,
@@ -1904,7 +1939,7 @@ class PlateInspectionService:
         try:
             metadata_path = handler.metadata_handler.find_metadata_file(plate_path)
             return str(metadata_path)
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.METADATA_FILE_UNAVAILABLE.value,
@@ -1922,7 +1957,7 @@ class PlateInspectionService:
         try:
             dims = handler.metadata_handler.get_grid_dimensions(plate_path)
             return (int(dims[0]), int(dims[1]))
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.GRID_DIMENSIONS_UNAVAILABLE.value,
@@ -1939,7 +1974,7 @@ class PlateInspectionService:
     ) -> float | None:
         try:
             return float(handler.metadata_handler.get_pixel_size(plate_path))
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.PIXEL_SIZE_UNAVAILABLE.value,
@@ -1958,7 +1993,7 @@ class PlateInspectionService:
             return PlateInspectionBackendProjection.names(
                 handler.available_backends(plate_path)
             )
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.AVAILABLE_BACKENDS_UNAVAILABLE.value,
@@ -1982,7 +2017,7 @@ class PlateInspectionService:
             EndpointStartupPhase.PREPARING_CAPABILITIES,
             "Reading plate file inventory and native metadata",
         ).publish()
-        if query_kind is PlateFileKind.IMAGE:
+        def read_image_only() -> PlateFileInventory:
             image_inventory = PlateInspectionService._image_inventory(
                 handler,
                 plate_path,
@@ -2013,8 +2048,11 @@ class PlateInspectionService:
                 image_inventory,
                 PlateResultFileInventory(plate_path=plate_path, records=()),
             )
-        if query_kind is PlateFileKind.RESULT:
-            return PlateFileInventory.from_inventories(
+
+        return PlateFileKind.dispatch_inventory(
+            query_kind,
+            on_image=read_image_only,
+            on_result=lambda: PlateFileInventory.from_inventories(
                 PlateImageInventory(plate_path=plate_path, records=()),
                 self._result_file_inventory(
                     handler,
@@ -2023,20 +2061,21 @@ class PlateInspectionService:
                     warnings,
                     warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
                 ),
-            )
-        return PlateFileInventory.from_inventories(
-            PlateInspectionService._image_inventory(
-                handler,
-                plate_path,
-                filemanager,
-                warnings,
             ),
-            self._result_file_inventory(
-                handler,
-                plate_path,
-                parser,
-                warnings,
-                warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
+            on_all=lambda: PlateFileInventory.from_inventories(
+                PlateInspectionService._image_inventory(
+                    handler,
+                    plate_path,
+                    filemanager,
+                    warnings,
+                ),
+                self._result_file_inventory(
+                    handler,
+                    plate_path,
+                    parser,
+                    warnings,
+                    warn_on_recovered_listing_failure=warn_on_recovered_listing_failure,
+                ),
             ),
         )
 
@@ -2053,7 +2092,7 @@ class PlateInspectionService:
                 handler=handler,
                 filemanager=filemanager,
             )
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.IMAGE_FILE_LISTING_FAILED.value,
@@ -2087,7 +2126,7 @@ class PlateInspectionService:
             records_by_path.update(
                 (record.full_path, record) for record in handler_inventory.records
             )
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             output_inventory = PlateResultFileInventory.from_configured_output_root(
                 plate_path=plate_path,
                 path_config=self._path_planning_config(),
@@ -2190,7 +2229,7 @@ class PlateInspectionService:
     ) -> FilenameParser | None:
         try:
             return handler.parser
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             if warn:
                 warnings.append(
                     AgentWarning(
@@ -2209,7 +2248,7 @@ class PlateInspectionService:
     ) -> PlateInspectionComponentCollection:
         try:
             return self._metadata_access.collect(handler.metadata_handler, plate_path)
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.METADATA_FILE_UNAVAILABLE.value,
@@ -2233,7 +2272,7 @@ class PlateInspectionService:
                     plate_path
                 )
             )
-        except Exception as exc:
+        except _PLATE_METADATA_ERRORS as exc:
             warnings.append(
                 AgentWarning(
                     code=(

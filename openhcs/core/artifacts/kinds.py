@@ -19,6 +19,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
 from openhcs.core.payload.runtime_plane_projection import (
+    ProjectionPresence2,
     ProjectorPresence,
     RuntimeSlicePlaneAxis,
 )
@@ -92,6 +93,37 @@ class HeldSidecarRolePresence(SidecarRolePresence):
 
     def for_sidecar_role_publishes_to_main_flow(self):
         return False
+
+
+class ParameterNamePresence(ABC):
+    """Presence family for parameter_name in ObjectLabelsArtifactType.handle_runtime_value."""
+
+    @abstractmethod
+    def for_parameter_name_handle_runtime_value(self, payload, owner):
+        """Apply parameter_name presence in ObjectLabelsArtifactType.handle_runtime_value."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ParameterNamePresence:
+        return AbsentParameterNamePresence() if value is None else HeldParameterNamePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentParameterNamePresence(ParameterNamePresence):
+    """Absent `ParameterNamePresence` carrying no value."""
+
+    def for_parameter_name_handle_runtime_value(self, payload, owner):
+        return payload
+
+
+@dataclass(frozen=True)
+class HeldParameterNamePresence(ParameterNamePresence):
+    """Held `ParameterNamePresence` carrying its present value."""
+
+    value: str
+
+    def for_parameter_name_handle_runtime_value(self, payload, owner):
+        return owner.project_label_argument(payload)
 
 
 class ArtifactType(ABC, metaclass=AutoRegisterMeta):
@@ -637,7 +669,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return (value, None)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: ParameterNamePresence, RuntimeCallableArgument):
         """Dispatch behavior for runtime_value."""
         value = CellProfilerOutputRecorder.for_artifact_type(cls).runtime_input_value(spec, owner.artifact_value(edge))
         return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
@@ -651,6 +683,16 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
         """Dispatch behavior for handle_runtime_value."""
         return value
+
+    @classmethod
+    def handle_artifact_contract_inputs_2(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+        """Dispatch behavior for artifact_contract_inputs."""
+        cls.handle_handle_artifact_contract_inputs_2(inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan)
+
+    @classmethod
+    def handle_handle_artifact_contract_inputs_2(cls, inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan) -> None:
+        """Dispatch behavior for handle_artifact_contract_inputs_2."""
+        cls.handle_artifact_contract_inputs(selected_image_name_set, spec, inputs, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
 
 
 ArtifactTypeValue = type[ArtifactType] | str
@@ -1313,11 +1355,9 @@ class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
         return (None, value)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: ParameterNamePresence, RuntimeCallableArgument):
         payload = CellProfilerOutputRecorder.for_artifact_type(ObjectLabelsArtifactType).object_labels(spec, owner.artifact_value(edge))
-        if parameter_name is not None:
-            return owner.project_label_argument(payload)
-        return payload
+        return parameter_name.for_parameter_name_handle_runtime_value(payload, owner)
 
 
 class MeasurementBearingArtifactType(ArtifactType):
@@ -1335,6 +1375,10 @@ class MeasurementBearingArtifactType(ArtifactType):
         record_tables = tuple(((record, table) for axis_records in artifact_batch.records(spec.ref()).values() for record in axis_records for table in cls.measurement_tables(record, CELLPROFILER_MEASUREMENT_DIALECT)))
         shared_measurement_row_axis_domain(spec.name, tuple((table for _record, table in record_tables)), MeasurementRowAxisField.SLICE_INDEX)
         yield (spec, record_tables)
+
+    @classmethod
+    def handle_artifact_contract_inputs_2(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
+        inputs.append(spec.for_plan_type(ArtifactInputPlan))
 
 
 class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactType):
@@ -1605,6 +1649,10 @@ class RelationshipsArtifactType(ObjectLineageArtifactType):
     def handle_relationship_distance_measurements_apply(cls, declarations):
         return declarations[0].projects_parent_child_measurements()
 
+    @classmethod
+    def handle_handle_artifact_contract_inputs_2(cls, inputs, ArtifactInputPlan, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactOutputPlan) -> None:
+        inputs.append(spec.for_plan_type(ArtifactInputPlan))
+
 
 class TableArtifactType(ArtifactType):
     """Generic table artifact type."""
@@ -1673,7 +1721,7 @@ class SpatialGridArtifactType(
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> object:
         RuntimePlaneAxisValueProjection.require_axis_size(
-            plane_projection,
+            ProjectionPresence2.from_optional(plane_projection),
             output_value.slice_count,
             value_name="Runtime-slice-aligned spatial grids",
         )

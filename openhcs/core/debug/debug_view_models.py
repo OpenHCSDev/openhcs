@@ -173,6 +173,15 @@ class DebugViewTable:
     projection: str | None = None
     empty_message: str | None = None
 
+    def for_table_section_actions_widget(self, owner):
+        """Handle section.table presence for DebugInspectorWindow._section_actions_widget."""
+        if self.projection is None:
+            return None
+        table_declaration = DebugViewTableProjectionDeclarationBase.__registry__[self.projection]
+        if not table_declaration.supports_artifact_actions:
+            return None
+        return owner._artifact_actions_widget(owner.current_snapshot)
+
 
 @dataclass(frozen=True, slots=True)
 class DebugViewSection:
@@ -202,6 +211,12 @@ class DebugViewSection:
         if self.table is None:
             return ()
         return tuple((tuple((owner._bounded_cell(cell) for cell in row)) for row in self.table.rows))
+
+    def for_section_section_actions_widget(self, owner):
+        """Handle section presence for DebugInspectorWindow._section_actions_widget."""
+        if self.table is None:
+            return None
+        return self.table.for_table_section_actions_widget(owner)
 
 
 @dataclass(frozen=True, slots=True)

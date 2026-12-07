@@ -115,6 +115,42 @@ class OperandChoice(Enum):
     def from_literal(cls, value: OperandChoice | str) -> OperandChoice:
         return coerce_cellprofiler_enum(cls, value)
 
+    @property
+    def is_binary_image(self) -> bool:
+        return self is OperandChoice.BINARY_IMAGE
+
+    @property
+    def is_objects(self) -> bool:
+        return self is OperandChoice.OBJECTS
+
+    @property
+    def artifact_type(self) -> type[ArtifactType]:
+        if self is OperandChoice.BINARY_IMAGE:
+            return ImageArtifactType
+        return ObjectLabelsArtifactType
+
+    @property
+    def cellprofiler_mode_label(self) -> str:
+        if self is OperandChoice.BINARY_IMAGE:
+            return "Binary image"
+        return "Objects"
+
+    @property
+    def role_label(self) -> str:
+        if self is OperandChoice.BINARY_IMAGE:
+            return "binary image"
+        return "object"
+
+    def choose(self, *, binary_value, objects_value):
+        """Return the value owned by this operand kind."""
+        if self is OperandChoice.BINARY_IMAGE:
+            return binary_value
+        return objects_value
+
+    def next_item(self, *, binary_iter, objects_iter):
+        """Advance the iterator matching this operand kind."""
+        return next(self.choose(binary_value=binary_iter, objects_value=objects_iter))
+
 
 @dataclass(frozen=True, slots=True)
 class AreaOccupiedRow(RuntimeSliceInvariantValue):
@@ -136,9 +172,7 @@ class AreaOccupiedRow(RuntimeSliceInvariantValue):
 
     @property
     def artifact_type(self) -> type[ArtifactType]:
-        if self.operand is OperandChoice.BINARY_IMAGE:
-            return ImageArtifactType
-        return ObjectLabelsArtifactType
+        return self.operand.artifact_type
 
 
 class AreaOccupiedRowsRuntimeParameter(KeywordRuntimeParameter):
@@ -191,7 +225,7 @@ class AreaOccupiedRuntimeInputPolicy(
         runtime_kwargs: RuntimeCallableKwargs,
     ) -> CellProfilerImageRequest:
         rows = runtime_kwargs[AreaOccupiedRowsRuntimeParameter.require_parameter_name()]
-        if any(row.operand is OperandChoice.BINARY_IMAGE for row in rows):
+        if any(row.operand.is_binary_image for row in rows):
             return image_request
         return super().project_invocation_image_request(
             image_request=image_request, runtime_kwargs=runtime_kwargs,
@@ -243,10 +277,12 @@ class AreaOccupiedRuntimeInputPolicy(
         row_sources: list[ArtifactSpec] = []
         try:
             for operand in operands:
-                if operand is OperandChoice.BINARY_IMAGE:
-                    row_sources.append(next(image_inputs))
-                elif operand is OperandChoice.OBJECTS:
-                    row_sources.append(next(object_inputs))
+                row_sources.append(
+                    operand.next_item(
+                        binary_iter=image_inputs,
+                        objects_iter=object_inputs,
+                    )
+                )
         except StopIteration as exc:
             raise ValueError(
                 "MeasureImageAreaOccupied operand choices do not match declared "
@@ -480,9 +516,9 @@ class MeasureImageAreaOccupiedBinaryModule(
             setting=cls.objects_setting,
         )
         if len(binary_names) != sum(
-            operand is OperandChoice.BINARY_IMAGE for operand in operands
+            operand.is_binary_image for operand in operands
         ) or len(object_names) != sum(
-            operand is OperandChoice.OBJECTS for operand in operands
+            operand.is_objects for operand in operands
         ):
             return None
         binary_iter = iter(binary_names)
@@ -508,10 +544,9 @@ class MeasureImageAreaOccupiedBinaryModule(
             )
         )
         for operand in operands:
-            input_name = (
-                next(binary_iter)
-                if operand is OperandChoice.BINARY_IMAGE
-                else next(object_iter)
+            input_name = operand.next_item(
+                binary_iter=binary_iter,
+                objects_iter=object_iter,
             )
             records.extend(
                 cls._setting_records_for_row(
@@ -594,14 +629,12 @@ class MeasureImageAreaOccupiedBinaryModule(
         *,
         input_name: str,
     ) -> tuple[ModuleSetting, ...]:
-        binary_image_name = (
-            input_name if operand is OperandChoice.BINARY_IMAGE else "None"
-        )
-        objects_name = input_name if operand is OperandChoice.OBJECTS else "None"
+        binary_image_name = operand.choose(binary_value=input_name, objects_value="None")
+        objects_name = operand.choose(binary_value="None", objects_value=input_name)
         return (
             ModuleSetting(
                 setting_names(cls.mode_setting)[0],
-                "Binary image" if operand is OperandChoice.BINARY_IMAGE else "Objects",
+                operand.cellprofiler_mode_label,
             ),
             ModuleSetting(
                 setting_names(cls.binary_image_setting)[0], binary_image_name
@@ -618,15 +651,13 @@ class MeasureImageAreaOccupiedBinaryModule(
         binary_image_name: str | None,
         objects_name: str | None,
     ) -> str:
-        if operand is OperandChoice.BINARY_IMAGE:
-            input_name = binary_image_name
-            role = "binary image"
-        else:
-            input_name = objects_name
-            role = "object"
+        input_name = operand.choose(
+            binary_value=binary_image_name,
+            objects_value=objects_name,
+        )
         if input_name is None:
             raise ValueError(
-                f"Module {module.name}({module.module_num}) has an area-occupied row with no {role} input."
+                f"Module {module.name}({module.module_num}) has an area-occupied row with no {operand.role_label} input."
             )
         return input_name
 
@@ -639,12 +670,11 @@ class MeasureImageAreaOccupiedBinaryModule(
         input_name: str,
         block: Sequence[ModuleSetting],
     ) -> tuple[str, ...]:
-        if operand is OperandChoice.BINARY_IMAGE:
-            names = split_symbol_names(
-                block_setting_value(block, cls.binary_image_setting)
-            )
-        else:
-            names = split_symbol_names(block_setting_value(block, cls.objects_setting))
+        setting = operand.choose(
+            binary_value=cls.binary_image_setting,
+            objects_value=cls.objects_setting,
+        )
+        names = split_symbol_names(block_setting_value(block, setting))
         if not names:
             raise ValueError(
                 f"Module {module.name}({module.module_num}) has an area-occupied "
@@ -670,10 +700,9 @@ class MeasureImageAreaOccupiedBinaryModule(
         return tuple(
             cls.require_available_artifact_input(
                 module,
-                binding=(
-                    cls.binary_image_binding
-                    if row.operand is OperandChoice.BINARY_IMAGE
-                    else cls.objects_binding
+                binding=row.operand.choose(
+                    binary_value=cls.binary_image_binding,
+                    objects_value=cls.objects_binding,
                 ),
                 name=row.input_name,
                 invocation_key=invocation_key,
@@ -802,11 +831,9 @@ def measure_image_area_occupied(
         )
     binary_images = _binary_images_from_payload(
         image,
-        tuple(
-            row.input_name for row in rows if row.operand is OperandChoice.BINARY_IMAGE
-        ),
+        tuple(row.input_name for row in rows if row.operand.is_binary_image),
     )
-    expected_object_rows = sum((row.operand is OperandChoice.OBJECTS for row in rows))
+    expected_object_rows = sum(row.operand.is_objects for row in rows)
     if len(object_labels) != expected_object_rows:
         raise ValueError(
             "MeasureImageAreaOccupied object_labels count must match object rows: "
@@ -817,27 +844,24 @@ def measure_image_area_occupied(
             f"object_labels_type={type(object_labels).__name__}, "
             f"object_label_item_types={tuple(type(label).__name__ for label in object_labels)!r}."
         )
-    measurements = []
-    binary_index = 0
-    object_index = 0
+    binary_iter = iter(binary_images)
+    object_iter = iter(object_labels)
     measurement_slice_index = 0 if slice_index is None else int(slice_index)
-    for row in rows:
-        if row.operand is OperandChoice.BINARY_IMAGE:
-            measurement = BinaryAreaOccupiedRequest(
-                image=binary_images[binary_index],
+    measurements = [
+        row.operand.choose(
+            binary_value=lambda: BinaryAreaOccupiedRequest(
+                image=next(binary_iter),
                 slice_index=measurement_slice_index,
                 source_image_name=row.input_name,
-            ).measure()
-            binary_index += 1
-        else:
-            labels = object_labels[object_index]
-            measurement = ObjectLabelsAreaOccupiedRequest(
-                labels=labels,
+            ).measure(),
+            objects_value=lambda: ObjectLabelsAreaOccupiedRequest(
+                labels=next(object_iter),
                 slice_index=measurement_slice_index,
                 source_image_name=row.input_name,
-            ).measure()
-            object_index += 1
-        measurements.append(measurement)
+            ).measure(),
+        )()
+        for row in rows
+    ]
     measurement_rows = DataclassMeasurementColumnarRows(
         tuple(measurements),
         row_type=AreaOccupiedMeasurement,

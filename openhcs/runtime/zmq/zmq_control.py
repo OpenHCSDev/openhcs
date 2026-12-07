@@ -14,22 +14,26 @@ from zmqruntime.messages import MessageFields, ResponseType
 from openhcs.agent.dto.functions import (
     CustomFunctionRegistrationControlResponse,
     CustomFunctionRegistrationDestinationControlResponse,
+    CustomFunctionRegistrationDestinationRequest,
     CustomFunctionRegistrationObservationControlResponse,
+    CustomFunctionRegistrationObservationRequest,
+    CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
+    FunctionCatalogControlRequest,
     FunctionCatalogControlRequestABC,
     FunctionCatalogControlResponse,
+    FunctionCatalogPreparationCancelRequest,
     FunctionCatalogPreparationControlResponse,
     FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationStartRequest,
+    FunctionCatalogPreparationState,
     FunctionCatalogPreparationStateControlResponse,
+    FunctionCatalogPreparationStatusRequest,
+    FunctionDetailControlRequest,
     FunctionDetailControlResponse,
+    FunctionReferenceControlRequest,
     FunctionReferenceControlResponse,
-)
-
-from openhcs.agent.dto.functions import (
-FunctionCatalogPreparationCancelRequest,
-FunctionCatalogPreparationStartRequest,
-FunctionCatalogPreparationState,
-FunctionCatalogPreparationStatusRequest,
+    FunctionSearchRequest,
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.core.debug.debug_runtime import (
@@ -46,6 +50,7 @@ from openhcs.core.debug.debug_runtime import (
     FileManagerDebugSnapshotStore,
     LocalDebugSnapshotStore,
 )
+from openhcs.core.debug.debug_views import runtime_inspection_view
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactInspectionRequest,
@@ -84,6 +89,16 @@ class ZMQControlRequestContext:
         return self.function_catalog_preparation
 
 
+_CONTROL_BOUNDARY_ERRORS: tuple[type[Exception], ...] = (
+    KeyError,
+    LookupError,
+    OSError,
+    RuntimeError,
+    TypeError,
+    ValueError,
+)
+
+
 class ZMQControlMessageStrategy(ABC, metaclass=AutoRegisterMeta):
     """Registered handler for one OpenHCS control message type."""
 
@@ -91,13 +106,25 @@ class ZMQControlMessageStrategy(ABC, metaclass=AutoRegisterMeta):
 
     registry_key: ClassVar[str | None] = None
 
-    @abstractmethod
     def handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
-        """Handle one typed control message."""
+        """Handle one typed control message at the ZMQ protocol boundary."""
+
+        try:
+            return self._handle(message, context)
+        except _CONTROL_BOUNDARY_ERRORS as error:
+            return self.error_response(error)
+
+    @abstractmethod
+    def _handle(
+        self,
+        message: dict,
+        context: ZMQControlRequestContext,
+    ) -> dict:
+        """Execute one typed control message and return its wire response."""
 
     @staticmethod
     def error_response(error: Exception) -> dict:
@@ -166,59 +193,49 @@ class ZMQControlMessageRouter:
 class CompiledArtifactInspectionMessageStrategy(ZMQControlMessageStrategy):
     """Read the exact artifact plans retained by one compile artifact."""
 
-    from openhcs.core.util.artifact_inspection import CompiledArtifactInspectionRequest
-
     registry_key = CompiledArtifactInspectionRequest.wire_type
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
-
-        try:
-            request = CompiledArtifactInspectionRequest.from_dict(message)
-            record = context.compiled_artifacts.get(request.compile_artifact_id)
-            if record is None:
-                raise KeyError(
-                    f"Compile artifact {request.compile_artifact_id!r} is unavailable."
-                )
-            inspection = CompiledArtifactInspection.from_execution_bundle(
-                compile_artifact_id=record.execution_id,
-                subject_id=record.subject_id,
-                bundle=record.compilation.execution_bundle,
+        request = CompiledArtifactInspectionRequest.from_dict(message)
+        record = context.compiled_artifacts.get(request.compile_artifact_id)
+        if record is None:
+            raise KeyError(
+                f"Compile artifact {request.compile_artifact_id!r} is unavailable."
             )
-            return CompiledArtifactInspectionResponse(
-                inspection=inspection
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+        inspection = CompiledArtifactInspection.from_execution_bundle(
+            compile_artifact_id=record.execution_id,
+            subject_id=record.subject_id,
+            bundle=record.compilation.execution_bundle,
+        )
+        return CompiledArtifactInspectionResponse(
+            inspection=inspection
+        ).to_control_response()
 
 
 class FunctionCatalogMessageStrategy(ZMQControlMessageStrategy):
     """Template method for catalog requests gated by live preparation."""
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
-
-        try:
-            preparation = context.require_function_catalog_preparation()
-            future = preparation.ensure_started()
-            if not future.done():
-                snapshot = preparation.snapshot()
-                return FunctionCatalogPreparationControlResponse(
-                    status=snapshot,
-                ).to_control_response()
-            future.result()
-            return self.handle_ready(
-                message,
-                context.require_function_catalog(),
-            )
-        except Exception as error:
-            return self.error_response(error)
+        preparation = context.require_function_catalog_preparation()
+        future = preparation.ensure_started()
+        if not future.done():
+            snapshot = preparation.snapshot()
+            return FunctionCatalogPreparationControlResponse(
+                status=snapshot,
+            ).to_control_response()
+        future.result()
+        return self.handle_ready(
+            message,
+            context.require_function_catalog(),
+        )
 
     @abstractmethod
     def handle_ready(
@@ -231,8 +248,6 @@ class FunctionCatalogMessageStrategy(ZMQControlMessageStrategy):
 
 class FunctionCatalogReadMessageStrategy(FunctionCatalogMessageStrategy):
     """Project the execution endpoint's authoritative callable catalog."""
-
-    from openhcs.agent.dto.functions import FunctionCatalogControlRequest
 
     request_type = FunctionCatalogControlRequest
     registry_key = request_type.wire_type
@@ -254,8 +269,6 @@ class FunctionCatalogReadMessageStrategy(FunctionCatalogMessageStrategy):
 
 class FunctionCatalogSearchMessageStrategy(FunctionCatalogMessageStrategy):
     """Run the catalog owner's search policy at the execution endpoint."""
-
-    from openhcs.agent.dto.functions import FunctionSearchRequest
 
     request_type = FunctionSearchRequest
     registry_key = request_type.wire_type
@@ -281,8 +294,6 @@ class FunctionCatalogSearchMessageStrategy(FunctionCatalogMessageStrategy):
 class FunctionDetailReadMessageStrategy(FunctionCatalogMessageStrategy):
     """Project one callable detail from an exact endpoint catalog revision."""
 
-    from openhcs.agent.dto.functions import FunctionDetailControlRequest
-
     request_type = FunctionDetailControlRequest
     registry_key = request_type.wire_type
 
@@ -307,8 +318,6 @@ class FunctionDetailReadMessageStrategy(FunctionCatalogMessageStrategy):
 class FunctionReferenceReadMessageStrategy(FunctionCatalogMessageStrategy):
     """Transport one exact compiler reference from the catalog owner."""
 
-    from openhcs.agent.dto.functions import FunctionReferenceControlRequest
-
     request_type = FunctionReferenceControlRequest
     registry_key = request_type.wire_type
 
@@ -328,22 +337,16 @@ class FunctionReferenceReadMessageStrategy(FunctionCatalogMessageStrategy):
 class CustomFunctionRegistrationDestinationMessageStrategy(ZMQControlMessageStrategy):
     """Native store admission must not initialize/evaluate the function catalog."""
 
-    from openhcs.agent.dto.functions import CustomFunctionRegistrationDestinationRequest
-
     request_type = CustomFunctionRegistrationDestinationRequest
     registry_key = request_type.wire_type
 
-    def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-
-        try:
-            request = self.request_type.from_control_payload(message)
-            return CustomFunctionRegistrationDestinationControlResponse(
-                value=context.require_function_catalog().custom_function_registration_destination(
-                    request
-                ),
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+    def _handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
+        request = self.request_type.from_control_payload(message)
+        return CustomFunctionRegistrationDestinationControlResponse(
+            value=context.require_function_catalog().custom_function_registration_destination(
+                request
+            ),
+        ).to_control_response()
 
 
 PreparationRequestT = TypeVar(
@@ -359,17 +362,13 @@ class FunctionCatalogPreparationMessageStrategy(
 
     request_type: ClassVar[type[FunctionCatalogControlRequestABC]]
 
-    def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-
-        try:
-            request = self.request_type.from_control_payload(message)
-            return FunctionCatalogPreparationStateControlResponse(
-                value=self.preparation_state(
-                    context.require_function_catalog_preparation(), request
-                ),
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+    def _handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
+        request = self.request_type.from_control_payload(message)
+        return FunctionCatalogPreparationStateControlResponse(
+            value=self.preparation_state(
+                context.require_function_catalog_preparation(), request
+            ),
+        ).to_control_response()
 
     @abstractmethod
     def preparation_state(
@@ -383,8 +382,6 @@ class FunctionCatalogPreparationMessageStrategy(
 class StartFunctionCatalogPreparationStrategy(
     FunctionCatalogPreparationMessageStrategy[FunctionCatalogPreparationStartRequest],
 ):
-    from openhcs.agent.dto.functions import FunctionCatalogPreparationStartRequest
-
     request_type = FunctionCatalogPreparationStartRequest
     registry_key = request_type.wire_type
 
@@ -401,8 +398,6 @@ class ReadFunctionCatalogPreparationStrategy(
         FunctionCatalogPreparationStatusRequest
     ],
 ):
-    from openhcs.agent.dto.functions import FunctionCatalogPreparationStatusRequest
-
     request_type = FunctionCatalogPreparationStatusRequest
     registry_key = request_type.wire_type
 
@@ -419,8 +414,6 @@ class CancelFunctionCatalogPreparationStrategy(
         FunctionCatalogPreparationCancelRequest
     ],
 ):
-    from openhcs.agent.dto.functions import FunctionCatalogPreparationCancelRequest
-
     request_type = FunctionCatalogPreparationCancelRequest
     registry_key = request_type.wire_type
 
@@ -435,24 +428,23 @@ class CancelFunctionCatalogPreparationStrategy(
 class CustomFunctionRegistrationMessageStrategy(ZMQControlMessageStrategy):
     """Register custom source through the execution endpoint catalog owner."""
 
-    from openhcs.agent.dto.functions import CustomFunctionRegistrationRequest
-
     request_type = CustomFunctionRegistrationRequest
     registry_key = request_type.wire_type
 
-    def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-        try:
-            request = self.request_type.from_control_payload(message)
-        except Exception as error:
-            return self.error_response(error)
+    def _handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
+        request = self.request_type.from_control_payload(message)
         try:
             context.require_function_catalog_preparation().observe(
-                FunctionCatalogPreparationHandle(request.connection, request.require_server_identity())
+                FunctionCatalogPreparationHandle(
+                    request.connection, request.require_server_identity()
+                )
             ).require_ready()
             return CustomFunctionRegistrationControlResponse(
-                value=context.require_function_catalog().register_custom_function(request),
+                value=context.require_function_catalog().register_custom_function(
+                    request
+                ),
             ).to_control_response()
-        except Exception as error:
+        except _CONTROL_BOUNDARY_ERRORS as error:
             return CustomFunctionRegistrationControlResponse(
                 value=CustomFunctionRegistrationResult.uncertain(request, error),
             ).to_control_response()
@@ -461,20 +453,16 @@ class CustomFunctionRegistrationMessageStrategy(ZMQControlMessageStrategy):
 class CustomFunctionRegistrationObservationMessageStrategy(ZMQControlMessageStrategy):
     """Read canonical source proofs without catalog preparation or evaluation."""
 
-    from openhcs.agent.dto.functions import CustomFunctionRegistrationObservationRequest
-
     request_type = CustomFunctionRegistrationObservationRequest
     registry_key = request_type.wire_type
 
-    def handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
-
-        try:
-            request = self.request_type.from_control_payload(message)
-            return CustomFunctionRegistrationObservationControlResponse(
-                value=context.require_function_catalog().observe_custom_function_registration(request.handle),
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+    def _handle(self, message: dict, context: ZMQControlRequestContext) -> dict:
+        request = self.request_type.from_control_payload(message)
+        return CustomFunctionRegistrationObservationControlResponse(
+            value=context.require_function_catalog().observe_custom_function_registration(
+                request.handle
+            ),
+        ).to_control_response()
 
 
 class DebugSnapshotReadMessageStrategy(
@@ -483,49 +471,37 @@ class DebugSnapshotReadMessageStrategy(
 ):
     """Handle debug snapshot read control messages."""
 
-    from openhcs.core.debug.debug_runtime import DebugSnapshotReadRequest
-
     registry_key = DebugSnapshotReadRequest.wire_type
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-
-        try:
-            request = DebugSnapshotReadRequest.from_dict(message)
-            snapshot = self.snapshot_store_for_request(request).read_snapshot(
-                request.snapshot_id
-            )
-            return DebugSnapshotReadResponse(snapshot=snapshot).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+        request = DebugSnapshotReadRequest.from_dict(message)
+        snapshot = self.snapshot_store_for_request(request).read_snapshot(
+            request.snapshot_id
+        )
+        return DebugSnapshotReadResponse(snapshot=snapshot).to_control_response()
 
 
 class DebugWorkerCommandMessageStrategy(ZMQControlMessageStrategy):
     """Handle persistent paused-worker control messages."""
 
-    from openhcs.core.debug.debug_runtime import DebugWorkerCommandRequest
-
     registry_key = DebugWorkerCommandRequest.wire_type
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-
-        try:
-            request = DebugWorkerCommandRequest.from_dict(message)
-            worker = DebugPausedWorkerRegistry.controller_for(
-                request.debug_session_id
-            ).apply_command(request.command_type)
-            return DebugWorkerCommandResponse(worker=worker).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+        request = DebugWorkerCommandRequest.from_dict(message)
+        worker = DebugPausedWorkerRegistry.controller_for(
+            request.debug_session_id
+        ).apply_command(request.command_type)
+        return DebugWorkerCommandResponse(worker=worker).to_control_response()
 
 
 class DebugArtifactExportMessageStrategy(
@@ -534,55 +510,42 @@ class DebugArtifactExportMessageStrategy(
 ):
     """Handle debug artifact export control messages."""
 
-    from openhcs.core.debug.debug_runtime import DebugArtifactExportRequest
-
     registry_key = DebugArtifactExportRequest.wire_type
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
-
-        try:
-            request = DebugArtifactExportRequest.from_dict(message)
-            exported_path = DebugArtifactExportPlan(
-                artifact_ref=request.artifact_ref,
-                export_root=Path(request.export_root),
-                filemanager=self.artifact_filemanager(request),
-            ).export()
-            return DebugArtifactExportResponse(
-                exported_ref=str(exported_path)
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+        request = DebugArtifactExportRequest.from_dict(message)
+        exported_path = DebugArtifactExportPlan(
+            artifact_ref=request.artifact_ref,
+            export_root=Path(request.export_root),
+            filemanager=self.artifact_filemanager(request),
+        ).export()
+        return DebugArtifactExportResponse(
+            exported_ref=str(exported_path)
+        ).to_control_response()
 
 
 class DebugRuntimeInspectionMessageStrategy(ZMQControlMessageStrategy):
     """Handle paused-worker live runtime inspection requests."""
 
-    from openhcs.core.debug.debug_runtime import DebugRuntimeInspectionRequest
-
     registry_key = DebugRuntimeInspectionRequest.wire_type
 
-    def handle(
+    def _handle(
         self,
         message: dict,
         context: ZMQControlRequestContext,
     ) -> dict:
         del context
+        request = DebugRuntimeInspectionRequest.from_dict(message)
 
-        try:
-            request = DebugRuntimeInspectionRequest.from_dict(message)
-            from openhcs.core.debug.debug_views import runtime_inspection_view
-
-            controller = DebugPausedWorkerRegistry.controller_for(
-                request.debug_session_id
-            )
-            view_model = runtime_inspection_view(controller)
-            return DebugRuntimeInspectionResponse(
-                view_model=view_model
-            ).to_control_response()
-        except Exception as error:
-            return self.error_response(error)
+        controller = DebugPausedWorkerRegistry.controller_for(
+            request.debug_session_id
+        )
+        view_model = runtime_inspection_view(controller)
+        return DebugRuntimeInspectionResponse(
+            view_model=view_model
+        ).to_control_response()

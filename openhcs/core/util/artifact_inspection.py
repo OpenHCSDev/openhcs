@@ -9,7 +9,11 @@ from typing import Any, ClassVar
 from zmqruntime.messages import TypedWireMessage
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.callable.function_patterns import FunctionInvocationKey, InvocationArtifactInputEdgePlan
+from openhcs.core.callable.function_patterns import (
+    FunctionInvocationKey,
+    InvocationArtifactInputEdgePlan,
+    StepIndexStepNameMixin,
+)
 
 
 _MISSING_KEY = object()
@@ -47,14 +51,11 @@ class CompiledArtifactInvocationInspection:
         )
 
 
-@dataclass(frozen=True)
-class CompiledArtifactStepInspection:
+@dataclass(frozen=True, kw_only=True)
+class CompiledArtifactStepInspection(StepIndexStepNameMixin):
     """Compiler-owned artifact state for one context and pipeline step."""
 
     context_id: str
-    axis_id: str
-    step_index: int
-    step_name: str
     artifact_inputs: tuple[ArtifactInputPlan, ...]
     artifact_outputs: tuple[ArtifactOutputPlan, ...]
     invocations: tuple[CompiledArtifactInvocationInspection, ...]

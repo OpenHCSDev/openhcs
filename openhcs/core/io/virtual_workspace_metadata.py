@@ -18,7 +18,10 @@ from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
 from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
+from openhcs.core.axes.component_group_scope import (
+    ComponentPresence2,
+    RuntimeExecutionAxisScope,
+)
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_bindings import PrimaryPlaneRole, SourceProjectionRole
 from openhcs.core.source.source_metadata import (
@@ -798,7 +801,7 @@ class VirtualWorkspaceSourceProjectionEntries:
         return RuntimeExecutionAxisScope.from_raw(
             cls._required_text(value, "axis_id"),
             component=(
-                None if component is None else AxisFamily.active().named(str(component))
+                ComponentPresence2.from_optional(None if component is None else AxisFamily.active().named(str(component)))
             ),
             value=None if scope_value is None else str(scope_value),
             fixed_component_values=tuple(fixed_components),
