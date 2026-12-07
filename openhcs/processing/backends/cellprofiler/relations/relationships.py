@@ -80,8 +80,10 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+
+
 @dataclass(frozen=True)
 class RelateObjectsDistanceParentInputRelation(ArtifactSpecRelation):
     """Mark an object input as a repeated distance-parent role."""
@@ -820,7 +822,7 @@ class RelateObjectsDistanceAggregateFeatureSemantics(
         return feature.unqualified_feature_name
 
 
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

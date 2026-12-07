@@ -15,10 +15,8 @@ from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )
-from openhcs.processing.backends.cellprofiler._preparation import (
-    CellProfilerCallableKernelPreparation,
-)
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

@@ -26,6 +26,7 @@ import inspect
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 from openhcs.utils.numba_runtime import njit
 from python_introspect import public_names_from_objects
 from openhcs.core.memory.decorators import numpy
@@ -70,9 +71,6 @@ from openhcs.processing.backends.analysis.region_properties import (
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
-)
-from openhcs.processing.backends.cellprofiler.relationships import (
-    ObjectRelationshipBackendStrategy,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

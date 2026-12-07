@@ -26,17 +26,15 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    NativeNumpyBackend,
+from openhcs.processing.backends.cellprofiler import _median_native
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     NativeBackendProvider,
+    NativeNumpyBackend,
 )
-from openhcs.processing.backends.cellprofiler import _median_native
-from openhcs.processing.backends.cellprofiler.perf_fixtures import (
-    capture_array_fixture,
-)
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.processing.backends.processors.method_axes import ScipyBoundaryMode
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,

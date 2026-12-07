@@ -263,7 +263,7 @@ class IdentifyTertiaryObjectsModule(
         return tuple(outputs)
 
 
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     BackendProviderSelectionInput,
     CellProfilerBackendStrategyMixin,
@@ -271,15 +271,13 @@ from openhcs.processing.backends.cellprofiler._backend import (
     NativeBackendProvider,
     NumbaBackendProvider,
 )
-from openhcs.processing.backends.cellprofiler.distance_propagation_numba import (
+from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import (
     _distance_to_positive_labels_numba,
     _nearest_label_expansion_numba,
     _propagate_labels_and_distances_numba,
     _propagate_labels_and_distances_zero_image_numba,
 )
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (
     CellProfilerPlaneGeometry,
@@ -287,9 +285,7 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_geometry im
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
     MorphologyBackendStrategy,
 )
-from openhcs.processing.backends.cellprofiler.outlines import (
-    ObjectOutlineBackendStrategy,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
@@ -306,13 +302,11 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding i
     threshold_primitives,
     unit_interval_scale_for_threshold_selection,
 )
-from openhcs.processing.backends.cellprofiler.watershed import (
-    cellprofiler_legacy_watershed,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.watershed import cellprofiler_legacy_watershed
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
+from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

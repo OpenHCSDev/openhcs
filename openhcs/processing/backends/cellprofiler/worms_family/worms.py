@@ -129,18 +129,16 @@ from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     measurement_table_rows,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
-from openhcs.processing.backends.cellprofiler.distance_propagation_numba import (
-    _propagate_labels_and_distances_zero_image_numba,
-)
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ColorImageModeRenderer,
 )
-from openhcs.processing.backends.cellprofiler.worm_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _propagate_labels_and_distances_zero_image_numba
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     branchpoints,
     calculate_cumulative_lengths,
     control_points_for_label_image,
-    endpoints,
     eight_connectivity,
+    endpoints,
     rebuild_worm_from_control_points_approx,
     sample_control_points,
     skeletonize_worm_mask,

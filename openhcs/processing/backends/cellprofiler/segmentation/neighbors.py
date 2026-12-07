@@ -9,6 +9,14 @@ import time
 from typing import TYPE_CHECKING, Annotated, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    MethodKeyedStrategy,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 from openhcs.utils.numba_runtime import njit
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.object_labels.runtime_relationships import (
@@ -87,12 +95,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
-)
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
@@ -104,8 +106,6 @@ from openhcs.core.payload.runtime_image_values import PlainImagePayload
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 
@@ -688,12 +688,8 @@ def measure_object_neighbors(
     from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
         MorphologyBackendStrategy,
     )
-    from openhcs.processing.backends.cellprofiler.outlines import (
-        ObjectOutlineBackendStrategy,
-    )
-    from openhcs.processing.backends.cellprofiler.relationships import (
-        ObjectRelationshipBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
+    from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 
     profile_start = time.perf_counter()
     profile_mark = profile_start

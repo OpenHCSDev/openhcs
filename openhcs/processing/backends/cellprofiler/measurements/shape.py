@@ -37,19 +37,16 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.measurements.zernike import ShapeZernikeFeatureAuthority
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendProvider,
     CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
 )
-from openhcs.processing.backends.cellprofiler.perf_fixtures import (
-    capture_array_fixture,
-)
-from openhcs.processing.backends.cellprofiler.zernike import (
-    ShapeZernikeFeatureAuthority,
-)
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
 from openhcs.core.pipeline.function_contracts import (
     FullStackLabels,
@@ -60,7 +57,6 @@ from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.invocation import (
 CellProfilerMeasurementImage,
 )
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 class ZeroFilledShapeFeature(RuntimeMeasurementFeatureSemanticMarker):
     """Shape feature that is zero, not missing, for an empty label below the
@@ -442,9 +438,7 @@ import logging
 import time
 from types import MappingProxyType
 import numpy as np
-from openhcs.processing.backends.cellprofiler._preparation import (
-    CellProfilerCallableKernelPreparation,
-)
+from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from metaclass_registry import AutoRegisterMeta
 from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
@@ -475,7 +469,7 @@ from openhcs.processing.backends.analysis.region_properties import (
     DenseLabelRegionProperties,
     LabelRegionPropertiesBackendStrategy,
 )
-from openhcs.processing.backends.cellprofiler.label_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
     feret_diameters_from_labels,
     prepare_arccos_kernels,
     _numpy124_aquicksort_indices,
@@ -485,10 +479,8 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology impor
     MorphologyBackendStrategy,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.distance_propagation_numba import (
-    _edt_1d_numba,
-)
-from openhcs.processing.backends.cellprofiler.zernike import shape_zernike_moments
+from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
+from openhcs.processing.backends.cellprofiler.measurements.zernike import shape_zernike_moments
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

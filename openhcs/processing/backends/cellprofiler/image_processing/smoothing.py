@@ -70,7 +70,7 @@ from openhcs.core.callable.runtime_batch_contracts import (
 )
 from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProvider,
     BackendProviderInput,
     CellProfilerBackendSelection,
@@ -84,7 +84,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
+from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 
 
 class SmoothingMethod(Enum):

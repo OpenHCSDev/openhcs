@@ -9,9 +9,6 @@ from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
 )
-from openhcs.processing.backends.cellprofiler._preparation import (
-    CellProfilerCallableKernelPreparation,
-)
 import time
 from typing import TYPE_CHECKING
 from enum import Enum
@@ -49,6 +46,21 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
     NoObjectNameMeasurementRecordMixin,
 )
+from openhcs.processing.backends.cellprofiler.measurements.shape import shape_measurement_backend
+from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import (
+    ExecutedDeclumpingEvidence,
+    PrimaryObjectDiagnosticPlanes,
+    PrimaryObjectsRuntimeTuple,
+    UnexecutedDeclumpingEvidence,
+)
+from openhcs.processing.backends.cellprofiler.segmentation.watershed import cellprofiler_legacy_watershed
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+)
+from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
@@ -64,16 +76,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding i
     normalize_cellprofiler_image,
     unit_interval_scale_for_threshold_selection,
 )
-from openhcs.processing.backends.cellprofiler.perf_fixtures import capture_array_fixture
-from openhcs.processing.backends.cellprofiler.primary_object_diagnostics import (
-    ExecutedDeclumpingEvidence,
-    PrimaryObjectDiagnosticPlanes,
-    PrimaryObjectsRuntimeTuple,
-    UnexecutedDeclumpingEvidence,
-)
-from openhcs.processing.backends.cellprofiler.watershed import (
-    cellprofiler_legacy_watershed,
-)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
     CellProfilerDeclumpMethod,
     DeclumpingMaximaGeometry,
@@ -85,14 +87,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology impor
     manual_declumping_size,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.shape import shape_measurement_backend
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-)
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType

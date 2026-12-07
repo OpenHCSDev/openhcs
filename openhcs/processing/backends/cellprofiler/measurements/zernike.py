@@ -21,6 +21,16 @@ from typing import TypeAlias
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProvider,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    LegacyFastBackendProvider,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+)
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import minimum_enclosing_circle_from_labels
 from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.runtime_tabular_values import (
@@ -54,19 +64,7 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     IntensityFeature,
     ShapeDescriptorFeature,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    NativeNumpyBackend,
-    BackendProvider,
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    LegacyFastBackendProvider,
-    NativeBackendProvider,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.label_geometry import (
-    minimum_enclosing_circle_from_labels,
-)
 from openhcs.core.measurements.measurement_row_materialization import (
     ObjectMeasurementColumnarRows,
 )

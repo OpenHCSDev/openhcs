@@ -18,6 +18,16 @@ from typing import ClassVar
 
 import cv2
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    CppBackendProvider,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    OpencvBackendProvider,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 
@@ -83,16 +93,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingsBinder,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
-)
-from openhcs.processing.backends.cellprofiler._backend import (
-    NativeNumpyBackend,
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    CppBackendProvider,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-    OpencvBackendProvider,
 )
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,

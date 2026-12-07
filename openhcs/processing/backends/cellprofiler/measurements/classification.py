@@ -77,7 +77,9 @@ from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+
+
 @dataclass(frozen=True, slots=True)
 class ClassifiedImageOutput:
     """One active classified-image output owned by a single rule group."""
@@ -1288,7 +1290,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_dense_array,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

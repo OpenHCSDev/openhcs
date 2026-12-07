@@ -74,7 +74,9 @@ from openhcs.core.pipeline.function_contracts import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+
+
 def _parse_image_intensity_percentiles(value: str) -> tuple[int, ...]:
     """Parse CellProfiler's comma-delimited percentile setting."""
 
@@ -306,16 +308,14 @@ from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocation
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendSelection,
     CellProfilerBackendStrategyMixin,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     NumbaBackendProvider,
 )
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityFeatureValues,
@@ -327,12 +327,8 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     _object_intensity_scan_3d_sparse_batch_numba,
     _object_intensity_scan_numba,
 )
-from openhcs.processing.backends.cellprofiler.shape import (
-    ShapeMeasurementBackendStrategy,
-)
-from openhcs.processing.backends.cellprofiler.label_geometry import (
-    _numpy124_ordered_label_maximum_indices,
-)
+from openhcs.processing.backends.cellprofiler.measurements.shape import ShapeMeasurementBackendStrategy
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import _numpy124_ordered_label_maximum_indices
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,

@@ -20,6 +20,15 @@ from matplotlib import colormaps, colors, transforms, font_manager
 from matplotlib.backends.backend_agg import FigureCanvasAgg, RendererAgg
 from matplotlib.figure import Figure
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    BackendProviderSelectionInput,
+    CellProfilerBackendStrategyMixin,
+    MethodKeyedStrategy,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.axes.axis_declarations import TimeAxis
@@ -104,13 +113,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
     required_setting_value,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    BackendProviderSelectionInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
-)
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import (
@@ -123,8 +125,6 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPolicy):
     """TrackObjects emits object rows and image-level tracking counts together."""
 

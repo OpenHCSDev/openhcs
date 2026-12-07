@@ -73,22 +73,22 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
-)
-from openhcs.processing.backends.cellprofiler.alignment_mutual_information_offset import (
-    mutual_information_offset_numba,
-    mutual_information_offset_unmasked_numba,
-)
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.image_processing.alignment_mutual_information_offset import (
+    mutual_information_offset_numba,
+    mutual_information_offset_unmasked_numba,
+)
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 
 
 class _AlignShiftFieldRole(str, Enum):

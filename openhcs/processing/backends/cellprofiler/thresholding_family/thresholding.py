@@ -25,6 +25,23 @@ from typing import (
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    CentrosomeBackendProvider,
+    CentrosomeNumpyBackend,
+    MethodKeyedStrategy,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
+    capture_array_fixture,
+    capture_enabled,
+)
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.constants.constants import MemoryType
@@ -92,21 +109,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    CentrosomeBackendProvider,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
-from openhcs.processing.backends.cellprofiler.perf_fixtures import (
-    capture_array_fixture,
-    capture_enabled,
-)
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_diagnostics import (
     _deterministic_normal_noise,
     _threshold_diagnostics_numba,
@@ -154,10 +156,6 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
-from openhcs.processing.backends.cellprofiler._backend import CentrosomeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE = 1.3488
 SCIPY_CONSTANT_BOUNDARY_MODE = "constant"
 CELLPROFILER_THRESHOLD_SMOOTHING_TRUNCATE_SIGMAS = 4.0

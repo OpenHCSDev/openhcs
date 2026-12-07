@@ -13,6 +13,31 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.image_processing.smoothing import MaskedLinearFilterRequest
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    BackendProviderSelectionInput,
+    CellProfilerBackendStrategyMixin,
+    CentrosomeBackendProvider,
+    LegacyFastBackendProvider,
+    MethodKeyedStrategy,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+)
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
+    CellProfilerLabelHull,
+    _cellprofiler_column_envelope_vertices_numba,
+)
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
+    capture_array_fixture,
+    capture_enabled,
+)
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
+    _cellprofiler_line_points,
+    _fill_cellprofiler_line_points_numba,
+)
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.constants.constants import MemoryType
@@ -59,35 +84,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    NativeNumpyBackend,
-    BackendProviderInput,
-    BackendProviderSelectionInput,
-    CellProfilerBackendStrategyMixin,
-    CentrosomeBackendProvider,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    LegacyFastBackendProvider,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.label_geometry import (
-    CellProfilerLabelHull,
-    _cellprofiler_column_envelope_vertices_numba,
-)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
     MorphologyBackendStrategy,
-)
-from openhcs.processing.backends.cellprofiler.perf_fixtures import (
-    capture_array_fixture,
-    capture_enabled,
-)
-from openhcs.processing.backends.cellprofiler.smoothing import (
-    MaskedLinearFilterRequest,
-)
-from openhcs.processing.backends.cellprofiler.worm_geometry import (
-    _cellprofiler_line_points,
-    _fill_cellprofiler_line_points_numba,
 )
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
@@ -97,7 +96,6 @@ from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
 class IntensityChoice(Enum):
     """CellProfiler CorrectIlluminationCalculate intensity source."""
 

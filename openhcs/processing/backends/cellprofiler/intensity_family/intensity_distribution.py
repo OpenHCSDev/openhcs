@@ -16,6 +16,28 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.measurements.shape import (
+    ShapeMeasurementBackendStrategy,
+    shape_measurement_backend,
+)
+from openhcs.processing.backends.cellprofiler.measurements.zernike import (
+    IntensityZernikeFeatureAuthority,
+    IntensityZernikeMeasurementRowsRequest,
+)
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
+    SecondaryPropagationBackendStrategy,
+    secondary_propagation_backend,
+)
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendProvider,
+    CellProfilerBackendStrategyMixin,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 import scipy.sparse
@@ -91,23 +113,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendProvider,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.secondary import (
-    SecondaryPropagationBackendStrategy,
-    secondary_propagation_backend,
-)
-from openhcs.processing.backends.cellprofiler.shape import (
-    ShapeMeasurementBackendStrategy,
-    shape_measurement_backend,
-)
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
@@ -132,10 +138,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )
-from openhcs.processing.backends.cellprofiler.zernike import (
-    IntensityZernikeFeatureAuthority,
-    IntensityZernikeMeasurementRowsRequest,
-)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
@@ -145,8 +147,6 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import (
     SliceAlignedLabels,
 )
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 
 
 class IntensityDistributionHeatmapMeasurement(Enum):

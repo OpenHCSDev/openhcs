@@ -10,6 +10,10 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    MethodKeyedStrategy,
+    OpencvBackendProvider,
+)
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
@@ -32,13 +36,9 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    OpencvBackendProvider,
-)
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
 class OperationMethod(Enum):
     ENHANCE = "Enhance"
     SUPPRESS = "Suppress"

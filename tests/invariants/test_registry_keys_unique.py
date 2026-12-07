@@ -12,7 +12,7 @@ from pathlib import Path
 
 import openhcs
 from openhcs.core.config.pipeline_config import StreamingConfig
-from openhcs.processing.backends.cellprofiler.maxima import (
+from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
     ExcludeMode,
     MaximaInputStrategy,
 )
@@ -147,7 +147,7 @@ def test_two_axis_families_may_each_declare_the_same_axis_name() -> None:
 
 
 def test_mask_and_object_maxima_strategies_are_registered_under_their_own_modes() -> None:
-    from openhcs.processing.backends.cellprofiler.maxima import (
+    from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
         MaskMaximaInputStrategy,
         ObjectMaximaInputStrategy,
     )
@@ -160,9 +160,7 @@ def test_mask_and_object_maxima_strategies_are_registered_under_their_own_modes(
 
 def test_same_named_feature_templates_of_two_modules_are_both_registered() -> None:
     from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
-    from openhcs.processing.backends.cellprofiler.classification import (
-        ClassifyObjectsSingleMeasurementModule,
-    )
+    from openhcs.processing.backends.cellprofiler.measurements.classification import ClassifyObjectsSingleMeasurementModule
     from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import FlipAndRotateModule
 
     registry = FormattingMeasurementFeatureTemplate.__registry__

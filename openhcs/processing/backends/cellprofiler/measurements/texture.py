@@ -10,6 +10,15 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 
@@ -71,18 +80,9 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
     parse_cellprofiler_int,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 
 
 class MeasureTextureObjectMeasurementRowPolicy(

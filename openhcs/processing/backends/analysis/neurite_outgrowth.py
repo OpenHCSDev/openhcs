@@ -25,6 +25,20 @@ from skimage.graph import MCP_Geometric
 from skimage.measure import regionprops
 from skimage.segmentation import expand_labels
 
+from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import (
+    EnhanceMethod,
+    NeuriteMethod,
+    OperationMethod,
+    enhance_or_suppress_features,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
+from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import identify_primary_objects
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
+    SecondaryMethod,
+    identify_secondary_objects,
+    secondary_propagation_backend,
+)
 from openhcs.utils.skan_runtime import SKAN_RUNTIME
 
 from openhcs.core.artifacts.relations import (
@@ -68,20 +82,6 @@ from openhcs.core.source.source_metadata import SourceVoxelSpacing, SourceVoxelS
 from openhcs.core.materialization.options import CsvOptions, ImageFileOptions, NameByArtifactName, ROIOptions, SpatialGraphROIOptions, SWCOptions
 from openhcs.core.materialization.core import MaterializationSpec
 
-from openhcs.processing.backends.cellprofiler.feature_enhancement import (
-    EnhanceMethod,
-    NeuriteMethod,
-    OperationMethod,
-    enhance_or_suppress_features,
-)
-from openhcs.processing.backends.cellprofiler.medial_axis import medialaxis
-from openhcs.processing.backends.cellprofiler.primary_objects import identify_primary_objects
-from openhcs.processing.backends.cellprofiler.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
-from openhcs.processing.backends.cellprofiler.secondary import (
-    SecondaryMethod,
-    identify_secondary_objects,
-    secondary_propagation_backend,
-)
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdScope,

@@ -10,11 +10,11 @@ import libcst as cst
 DEFAULT_PATHS = (
     Path("openhcs/interop/cellprofiler/runtime/object_input_policies.py"),
     Path("openhcs/interop/cellprofiler/runtime/object_measurement_vectors.py"),
-    Path("openhcs/processing/backends/cellprofiler/classification.py"),
+    Path("openhcs/processing/backends/cellprofiler/measurements/classification.py"),
     Path("openhcs/processing/backends/cellprofiler/colocalization.py"),
-    Path("openhcs/processing/backends/cellprofiler/display_modules.py"),
+    Path("openhcs/processing/backends/cellprofiler/io_and_display/display_modules.py"),
     Path("openhcs/processing/backends/cellprofiler/intensity_distribution.py"),
-    Path("openhcs/processing/backends/cellprofiler/measurement_math.py"),
+    Path("openhcs/processing/backends/cellprofiler/measurements/measurement_math.py"),
     Path("openhcs/processing/backends/cellprofiler/object_filtering.py"),
 )
 

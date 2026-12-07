@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from openhcs.core.callable.processing_preparation import RegisteredNumbaKernelPreparation
 from openhcs.core.object_labels.runtime_object_labels import DenseArrayObjectLabelStorageStrategy
-from openhcs.processing.backends.cellprofiler.perf_fixtures import capture_enabled
+from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_enabled
 
 
 class CellProfilerCallableKernelPreparation(RegisteredNumbaKernelPreparation):

@@ -13,9 +13,6 @@ from enum import Enum
 from typing import TYPE_CHECKING
 import numpy as np
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
-from openhcs.processing.backends.cellprofiler._preparation import (
-    CellProfilerCallableKernelPreparation,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
@@ -85,9 +82,14 @@ from openhcs.core.pipeline.function_contracts import (
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from enum import Enum
-from openhcs.processing.backends.cellprofiler._backend import CentrosomeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    CentrosomeNumpyBackend,
+    NativeNumpyBackend,
+    NumbaNumpyDefaultBackend,
+)
+from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
+
+
 class CombineObjectsMethod(Enum):
     """Overlap policies exposed by CombineObjects settings."""
 
@@ -690,24 +692,20 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
-from openhcs.processing.backends.cellprofiler.relationships import (
-    ObjectRelationshipBackendStrategy,
-)
-from openhcs.processing.backends.cellprofiler.structuring_elements import (
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
+from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
+from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
     StructuringElementInput,
     StructuringElementSize,
     adapt_structuring_element_rank,
     build_structuring_element,
 )
-from openhcs.processing.backends.cellprofiler.worm_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     branchpoints as _branchpoints,
     endpoints as _endpoints,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendProvider,
     CellProfilerBackendStrategyMixin,
@@ -727,7 +725,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler._backend import MethodKeyedStrategy
+from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
 
 HolePredicate = Callable[[int, bool], bool]
 ConnectivityStructureBuilder = Callable[[int], np.ndarray]
@@ -6114,9 +6112,7 @@ def erode_objects(
             IDs according to the midpoint settings.
     """
     from skimage.measure import label as relabel
-    from openhcs.processing.backends.cellprofiler.structuring_elements import (
-        adapt_structuring_element_rank,
-    )
+    from openhcs.processing.backends.cellprofiler.shared.structuring_elements import adapt_structuring_element_rank
 
     total_started_at = time.perf_counter()
     source_labels = labels

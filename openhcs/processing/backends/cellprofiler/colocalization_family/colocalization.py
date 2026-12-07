@@ -120,13 +120,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    BackendProviderSelectionInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
-)
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
     UnitIntervalDenseRankSemantics,
     _cellprofiler_mean_variance_float32,
@@ -159,7 +152,16 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    BackendProviderSelectionInput,
+    CellProfilerBackendStrategyMixin,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
+
+
 @dataclass(frozen=True)
 class ColocalizationThresholdMaskGroup:
     """One saved threshold-mask group from the serialized module settings."""

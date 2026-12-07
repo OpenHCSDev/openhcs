@@ -52,23 +52,15 @@ from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
 )
-from openhcs.processing.backends.cellprofiler.feature_enhancement import (
-    enhance_or_suppress_features,
-)
+from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity import measure_image_intensity
-from openhcs.processing.backends.cellprofiler.medial_axis import medialaxis
-from openhcs.processing.backends.cellprofiler.primary_objects import (
-    identify_primary_objects,
-)
-from openhcs.processing.backends.cellprofiler.secondary import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import export_to_spreadsheet
+from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
+from openhcs.processing.backends.cellprofiler.morphology_family.skeleton import measure_object_skeleton_with_branchpoint_image
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import identify_primary_objects
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     IdentifySecondaryObjectsModule,
     identify_secondary_objects,
-)
-from openhcs.processing.backends.cellprofiler.skeleton import (
-    measure_object_skeleton_with_branchpoint_image,
-)
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
-    export_to_spreadsheet,
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
     threshold,

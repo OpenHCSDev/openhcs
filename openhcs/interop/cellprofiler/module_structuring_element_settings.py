@@ -16,9 +16,7 @@ from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enu
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
-from openhcs.processing.backends.cellprofiler.structuring_elements import (
-    StructuringElement,
-)
+from openhcs.processing.backends.cellprofiler.shared.structuring_elements import StructuringElement
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder

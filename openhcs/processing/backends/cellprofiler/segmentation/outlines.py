@@ -27,6 +27,12 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.image_processing.color import coerce_rgb_color
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    CellProfilerBackendStrategyMixin,
+    CentrosomeBackendProvider,
+    NumbaBackendProvider,
+)
 from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
@@ -48,12 +54,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 )
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
-from openhcs.processing.backends.cellprofiler._backend import (
-    CellProfilerBackendStrategyMixin,
-    CentrosomeBackendProvider,
-    NumbaBackendProvider,
-)
-from openhcs.processing.backends.cellprofiler.color import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ImageMode,
     ImageModeRenderer,
@@ -152,7 +152,7 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec, PayloadAxes
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 
 class OverlayOutlinesModule(
