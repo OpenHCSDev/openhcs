@@ -1070,7 +1070,3 @@ class PipelineOrchestrator:
         # Clear metadata cache for this orchestrator
         self.metadata_cache.clear_cache()
         logger.info(f"Cleared per-orchestrator config for dataset: {self.dataset_root}")
-
-    def cleanup_pipeline_config(self) -> None:
-        """Clean up orchestrator context when done (for backward compatibility)."""
-        self.clear_pipeline_config()
