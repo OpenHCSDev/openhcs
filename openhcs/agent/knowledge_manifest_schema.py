@@ -12,8 +12,6 @@ from enum import Enum
 from pathlib import Path
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
-
 DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH = Path(
     "docs/source/development/mcp_knowledge_base_manifest.json"
 )
@@ -49,9 +47,13 @@ class RegistryKeySkipIfNoKeyMixin:
 class ComparisonManifestPathResolverRootPathDispatchCase(
     RegistryKeySkipIfNoKeyMixin,
     ABC,
-    metaclass=AutoRegisterMeta,
 ):
     __registry__: ClassVar[dict[object, type[ComparisonManifestPathResolverRootPathDispatchCase]]] = {}
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.case is not None:
+            ComparisonManifestPathResolverRootPathDispatchCase.__registry__[cls.case] = cls
 
     @abstractmethod
     def apply(_dispatch_strategy, name, value, source_root):
