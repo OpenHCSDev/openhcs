@@ -194,7 +194,7 @@ class ImageFileSourceMetadata:
             ),
         )
 
-    def for_header_persisted_metadata(self, path: Path, payload: Any, owner: ImageFileFormat):
+    def for_header_persisted_metadata(self, path: Path, payload: object, owner: ImageFileFormat):
         """Handle header presence for ImageFileFormat.persisted_metadata."""
         if self.source_dtype is None:
             raise ValueError(f'Cannot establish saved image metadata for {path}.')

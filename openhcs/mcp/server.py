@@ -486,12 +486,18 @@ def _mcp_server_health() -> McpServerHealthResult:
         server_source_changed_since_import=bool(stale_source_paths),
         stale_source_paths=tuple(str(source_path) for source_path in stale_source_paths),
         recovery_reason=recovery.reason.name,
-        mcp_process_recovery_status_2=recovery,
+        installation_pointer_path=recovery.installation_pointer_path,
         installation_pointer_changed_since_import=(
+            recovery.installation_pointer_changed_since_import
         ),
+        installation_pointer_available=recovery.installation_pointer_available,
+        restart_required=recovery.restart_required,
+        restart_command=recovery.restart_command,
+        restart_command_is_stable=recovery.restart_command_is_stable,
         reconnect_required=recovery.reconnect_required,
         reconnect_owner=recovery.reconnect_owner,
         retry_after_reconnect=recovery.retry_after_reconnect,
+        automatic_recovery_on_reconnect=recovery.automatic_recovery_on_reconnect,
         restart_hint=recovery.hint,
     )
 
