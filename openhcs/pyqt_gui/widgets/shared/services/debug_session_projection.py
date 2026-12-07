@@ -87,31 +87,32 @@ class DebugToolbarActionProjector:
         declaration: type[PipelineDebugActionDeclarationBase],
         context: DebugSessionProjectionContext,
     ) -> DebugActionDisabledReason | None:
-        if context.target is None:
-            return DebugActionDisabledReason(
+        target_reason = context.target_disabled_reason(
+            missing_target=lambda: DebugActionDisabledReason(
                 code="debug_target_required",
                 message="Debug controls require a selected plate.",
                 hint=(
                     "Use datasets.state to select a plate, initialize it, compile it, "
                     "then read pipeline_debug_toolbar.session."
                 ),
-            )
-        if not context.target.initialized:
-            return DebugActionDisabledReason(
+            ),
+            uninitialized=lambda: DebugActionDisabledReason(
                 code="debug_initialization_required",
                 message="Debug controls require an initialized selected plate.",
                 hint=(
                     "Run the selected-plate init workflow before invoking debug controls."
                 ),
-            )
-        if not context.target.compiled:
-            return DebugActionDisabledReason(
+            ),
+            uncompiled=lambda: DebugActionDisabledReason(
                 code="debug_compile_required",
                 message="Debug controls require a compiled selected plate.",
                 hint=(
                     "Run the selected-plate compile workflow before invoking debug controls."
                 ),
-            )
+            ),
+        )
+        if target_reason is not None:
+            return target_reason
         if cls.execution_pending_without_session(context):
             return declaration.answer_enabled_during_pending_execution()
         override = declaration.availability_override(context)

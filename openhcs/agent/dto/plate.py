@@ -5,11 +5,17 @@ import dataclasses
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
+from functools import partial
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from polystore.streaming.identity import (
+    FixedStreamProducerIdentityKind,
+    StreamProducerIdentity,
+)
+from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import TransportMode
 
 from formbridge.contracts import (
@@ -21,10 +27,19 @@ from formbridge.contracts import (
 )
 from python_introspect import JsonObject, JsonValue, to_jsonable
 from openhcs.agent.dto import _dto_wire_value
+from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
+from openhcs.constants import Backend
 from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.config.pipeline_config import NapariDisplayConfig
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
+from openhcs.core.io.viewer_streaming_service import (
+    FullWindowImageStreamingRequest,
+    ImageStreamingRequest,
+    RoiStreamingRequest,
+    StreamingService,
+    StreamingViewerLifecycle,
+)
 from openhcs.core.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileKind,
@@ -136,6 +151,11 @@ class SelectedPlateFileQueryTarget(ABC, metaclass=AutoRegisterMeta):
         """Answer is_selected_row_root branch for SelectedPlateImagesRenderer.render_payload."""
         return f'--target {cls.name} '
 
+    @classmethod
+    def handle_stream_context_plate_root(cls, kind, selected_plate) -> str | None:
+        """Dispatch behavior for stream_context_plate_root."""
+        return None
+
 
 class SelectedRowRoot(SelectedPlateFileQueryTarget):
     name = "selected"
@@ -173,6 +193,16 @@ class OutputPlateRoot(SelectedPlateFileQueryTarget):
                 "relationships."
             ),
         )
+
+    @classmethod
+    def handle_stream_context_plate_root(cls, kind, selected_plate) -> str | None:
+        if not kind.is_result:
+            return None
+        selected_row = selected_plate.selected_plate or {}
+        source_root = selected_row.get('source_root')
+        if isinstance(source_root, str) and source_root:
+            return source_root
+        return selected_plate.plate_root
 
 
 class SourcePlateRoot(SelectedPlateFileQueryTarget):
@@ -599,6 +629,70 @@ class PlateFileStreamRequest(DatasetTarget):
                 else to_jsonable(self.source_receipt)
             ),
         }
+
+    def for_request_stream_files(self, owner, warnings, inventory_plate_path, context, launch_context) -> PlateFileStreamResult:
+        """Handle request presence for PlateStreamingService.stream_files."""
+        if self.context_plate_path is not None:
+            resolved_plate_path, path_errors = owner._plate_inspection_service.resolve_plate_path(self.plate_path)
+            if path_errors:
+                return PlateFileStreamResult(schema_version=SCHEMA_VERSION, plate_path=self.plate_path, requested_source_format=self.source_format, viewer_config_key=self.viewer_config_key, errors=path_errors, warnings=warnings)
+            if resolved_plate_path is None:
+                raise RuntimeError('Plate path resolution returned no path and no error.')
+            inventory_plate_path = resolved_plate_path
+        config = None
+        connection = self.connection
+        result = PlateFileStreamResult(schema_version=SCHEMA_VERSION, plate_path=str(inventory_plate_path), requested_source_format=self.source_format, detected_source_format=context.source_format, handler_class=type(context.handler).__name__, parser_class=context.for_context_stream_files(), viewer_config_key=self.viewer_config_key, connection=connection, requested_paths=self.file_paths, warnings=warnings)
+        try:
+            stream_context = replace(context, plate_path=inventory_plate_path)
+            config = owner._streaming_config(self)
+            connection = replace(self.connection, host=config.host, port=config.port, transport_mode=config.transport_mode, persistent=config.persistent)
+            result = replace(result, viewer_type=config.viewer_family.viewer_type(), connection=connection)
+            if self.result_directory is not None:
+                query_kind = self.kind
+                if (query_kind is None or not query_kind.is_result) or bool(self.component_filters):
+                    raise ValueError("Explicit result-directory streaming requires kind='result' and no acquisition-component filter.")
+                result_path = owner._plate_inspection_service.resolve_readable_path(self.result_directory)
+                owner._report_progress('Resolving retained result inventory')
+                inventory = owner._plate_inspection_service.result_directory_inventory(result_path)
+                inventory_warnings = context.warnings
+            else:
+                owner._report_progress('Resolving plate file inventory')
+                inventory, inventory_warnings = owner._plate_inspection_service.file_inventory(stream_context, kind=None if self.file_paths else self.kind)
+            resolved_records = owner._resolve_records(self, inventory)
+            image_paths, roi_paths, roi_component_metadata_by_path, skipped_records = owner._streamable_paths(resolved_records)
+            if self.result_directory is not None and image_paths and (self.source_receipt is None):
+                raise ValueError('Explicit result images require an exact source receipt; artifact filenames do not establish source identity.')
+            all_warnings = inventory_warnings
+            if skipped_records:
+                all_warnings = (*all_warnings, AgentWarning(code='plate_file_stream_skipped_records', message='Only image records and ROI result artifacts can be streamed to viewers.'))
+            if not image_paths and (not roi_paths):
+                return replace(result, resolved_records=owner._record_summaries(resolved_records), skipped_records=owner._record_summaries(skipped_records), errors=(AgentError(code='plate_file_stream_no_streamable_records', message='The resolved plate file records did not include any streamable images or ROI artifacts.'),), warnings=all_warnings)
+            read_backend = stream_context.handler.get_primary_backend(stream_context.plate_path, stream_context.filemanager)
+            if self.result_directory is not None:
+                read_backend = Backend.DISK.value
+            if self.source_receipt is None:
+                image_request_type = ImageStreamingRequest
+                source_projection = owner._inventory_source_projection(resolved_records, stream_context)
+                producer = None
+            else:
+                image_request_type = FullWindowImageStreamingRequest
+                source_projection, producer = owner._receipt_source_projection(self, resolved_records, stream_context)
+            owner._report_progress('Checking managed viewer lifecycle and readiness')
+            viewer = StreamingViewerLifecycle.get_or_create_visualizer(filemanager=stream_context.filemanager, config=config, fresh=self.fresh_viewer, ready_timeout=30.0, launch_context=launch_context)
+            owner._report_progress('Managed viewer ready; preparing selected artifacts')
+            streaming_service = StreamingService(filemanager=stream_context.filemanager, microscope_handler=stream_context.handler, plate_path=stream_context.plate_path)
+            status_messages: list[str] = []
+            record_status = partial(owner._record_stream_status, status_messages)
+            if image_paths:
+                streaming_service.stream_images(image_request_type(viewer=viewer, config=config, status_callback=record_status, error_callback=record_status, filenames=image_paths, read_backend=read_backend, source_projection=source_projection, producer=producer))
+            if roi_paths:
+                roi_producer = ViewerStreamProducer.from_identities((StreamProducerIdentity.fixed_output(FixedStreamProducerIdentityKind.MANUAL, record.key) for record in resolved_records if record.for_record_stream_files()))
+                roi_streaming_service = StreamingService(filemanager=context.filemanager, microscope_handler=context.handler, plate_path=context.plate_path)
+                roi_streaming_service.stream_rois(RoiStreamingRequest(viewer=viewer, config=config, status_callback=record_status, error_callback=record_status, roi_filenames=roi_paths, component_metadata_by_path=roi_component_metadata_by_path, producer=roi_producer, require_source_metadata=self.result_directory is not None))
+            owner._report_progress('Selected artifacts published and viewer settlement completed')
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
+            return replace(result, viewer_type=None if config is None else config.viewer_family.viewer_type(), connection=connection, errors=(owner._stream_error(exc, plate_path=self.plate_path),))
+        return replace(result, resolved_records=owner._record_summaries(resolved_records), streamed_image_paths=image_paths, streamed_roi_paths=roi_paths, skipped_records=owner._record_summaries(skipped_records), status_messages=tuple(status_messages), warnings=all_warnings)
 
 
 @dataclass(frozen=True)

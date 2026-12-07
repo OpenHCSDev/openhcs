@@ -35,6 +35,19 @@ class DebugActionDisabledReason(CodeMessageMixin):
     def as_agent_error(self) -> AgentError:
         return AgentError(code=self.code, message=self.message, hint=self.hint)
 
+    @classmethod
+    def for_missing_debug_session(
+        cls,
+        label: str,
+        *,
+        requirement: str = "an active debug session",
+    ) -> DebugActionDisabledReason:
+        return cls(
+            code="debug_session_required",
+            message=f"{label} requires {requirement}.",
+            hint=f"Run or step the compiled pipeline in debug mode before invoking {label!r}.",
+        )
+
 
 class DebugToolbarPlacement(ABC, metaclass=AutoRegisterMeta):
     """Where the debug toolbar shows an action; ``name`` is its UI-bridge spelling."""
@@ -324,34 +337,39 @@ class RunToPauseDebugAction(PipelineDebugCommandActionDeclaration):
         return None
 
 
-class RestartDebugAction(PipelineDebugCommandActionDeclaration):
+class ActiveDebugSessionRequiredMixin:
+    """Mixin for debug actions that require an active debug session."""
+
+    requires_active_debug_session = True
+
+    @classmethod
+    def answer_requires_active_debug_session(
+        cls,
+        context: DebugSessionProjectionContext,
+    ) -> DebugActionDisabledReason | None:
+        return context.active_session_disabled_reason(
+            lambda: DebugActionDisabledReason.for_missing_debug_session(cls.label)
+        )
+
+
+class RestartDebugAction(
+    ActiveDebugSessionRequiredMixin, PipelineDebugCommandActionDeclaration
+):
     identity = RestartDebugCommand
     toolbar_placement = SessionPanel
     toolbar_order = 40
     label = "Restart"
     tooltip = "Restart the current debug session"
-    requires_active_debug_session = True
-
-    @classmethod
-    def answer_requires_active_debug_session(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
-        if context.active_session is None:
-            return DebugActionDisabledReason(code='debug_session_required', message=f'{cls.label} requires an active debug session.', hint=f'Run or step the compiled pipeline in debug mode before invoking {cls.label!r}.')
-        return None
 
 
-class InspectRuntimeValuesAction(PipelineDebugAuxiliaryActionDeclaration):
+class InspectRuntimeValuesAction(
+    ActiveDebugSessionRequiredMixin, PipelineDebugAuxiliaryActionDeclaration
+):
     identity = "runtime_values"
     toolbar_placement = InspectorPanel
     toolbar_order = 10
     label = "Inspect Runtime"
     tooltip = "Inspect live runtime values for the paused debug worker"
-    requires_active_debug_session = True
-
-    @classmethod
-    def answer_requires_active_debug_session(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
-        if context.active_session is None:
-            return DebugActionDisabledReason(code='debug_session_required', message=f'{cls.label} requires an active debug session.', hint=f'Run or step the compiled pipeline in debug mode before invoking {cls.label!r}.')
-        return None
 
 
 class ChooseSourceGroupDebugAction(PipelineDebugCommandActionDeclaration):
@@ -380,9 +398,18 @@ class StopDebugSessionAction(PipelineDebugCommandActionDeclaration):
         return None
 
     @classmethod
-    def answer_requires_active_or_pending_execution(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
-        if context.active_session is None:
-            return DebugActionDisabledReason(code='debug_session_required', message=f'{cls.label} requires an active or pending debug execution.', hint=f'Run or step the compiled pipeline in debug mode before invoking {cls.label!r}.')
+    def answer_requires_active_or_pending_execution(
+        cls,
+        context: DebugSessionProjectionContext,
+    ) -> DebugActionDisabledReason | None:
+        reason = context.active_session_disabled_reason(
+            lambda: DebugActionDisabledReason.for_missing_debug_session(
+                cls.label,
+                requirement="an active or pending debug execution",
+            )
+        )
+        if reason is not None:
+            return reason
         return cls.answer_requires_active_debug_session(context)
 
 

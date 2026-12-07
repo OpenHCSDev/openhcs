@@ -692,6 +692,14 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
             return self.for_group(single_key)
         return self
 
+    @property
+    def has_materialization(self) -> bool:
+        return self.materialization is not None
+
+    @property
+    def missing_materialization(self) -> bool:
+        return self.materialization is None
+
     def for_output_compile_runtime_artifact_materialization_plans(self):
         """Handle output presence for PipelineCompiler._compile_runtime_artifact_materialization_plans."""
         return self.materialization is not None and self.materialization.participates_in_persistent_materialization() and self.materialization.participates_in_runtime_export_observation()

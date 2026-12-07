@@ -606,14 +606,9 @@ class FuncStepContractValidator:
                         f"Clause 101 Violation: Step {step.name} (index: {i}) missing from step_plans."
                     )
                 step_plan = pipeline_context.step_plans[i]
-                if step_plan.compiled_function_pattern is None:
-                    raise AssertionError(
-                        f"Clause 101 Violation: Step {step.name} (index: {i}) missing compiled_function_pattern."
-                    )
+                compiled_pattern = step_plan.require_compiled_function_pattern(step.name)
                 try:
-                    execution_scope = (
-                        step_plan.compiled_function_pattern.execution_scope
-                    )
+                    execution_scope = compiled_pattern.execution_scope
                     if execution_scope.is_plate:
                         plate_scope_started = True
                     elif plate_scope_started:

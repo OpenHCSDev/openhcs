@@ -376,21 +376,8 @@ class CellProfilerAnalystProjectionBuilder:
             partition_rows = {}
             for axis_id, tables in measurement_tables.items():
                 partition_rows[axis_id] = tuple(
-                    (
-                        (
-                            scoped.table.rows
-                            if scoped.table.subject.scope.is_run
-                            else row_projection.image_set_numbering.project_measurement_rows(
-                                scope=scoped.execution_scope, table=scoped.table
-                            )
-                        )
-                        if scoped.table.subject.scope
-                        in {
-                            MeasurementScope.SAMPLE,
-                            MeasurementScope.OBJECT,
-                            MeasurementScope.RUN,
-                        }
-                        else None
+                    scoped.table.subject.scope.project_cpa_rows(
+                        scoped, row_projection
                     )
                     for scoped in tables
                 )
@@ -781,11 +768,7 @@ class CellProfilerAnalystProjectionBuilder:
             | None
         ) = None,
     ) -> tuple[tuple[FieldSpec, ...], tuple[FieldSpec, ...]]:
-        if table.subject.scope not in {
-            MeasurementScope.SAMPLE,
-            MeasurementScope.OBJECT,
-            MeasurementScope.RUN,
-        }:
+        if not table.subject.scope.exports_to_cpa_tables:
             return image_columns, experiment_columns
         for subject, rows, columns in (
             row_projection.measurement_projections(table, scope=scope)

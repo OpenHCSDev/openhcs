@@ -264,42 +264,34 @@ def recache_function_registry():
 
 def generate_audit_table():
     """Generate audit table after successful recache."""
-    try:
-        print("\n📊 Generating audit table...")
+    print("\n📊 Generating audit table...")
 
-        # Import the audit functionality
-        from audit_function_registry import FunctionRegistryAuditor
+    # Import the audit functionality
+    from audit_function_registry import FunctionRegistryAuditor
 
-        # Create auditor and run audit
-        auditor = FunctionRegistryAuditor()
-        auditor.run_complete_audit()
+    # Create auditor and run audit
+    auditor = FunctionRegistryAuditor()
+    auditor.run_complete_audit()
 
-        # Export to CSV
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        csv_filename = f"function_registry_audit_{timestamp}.csv"
-        auditor.export_to_csv(csv_filename)
+    # Export to CSV
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    csv_filename = f"function_registry_audit_{timestamp}.csv"
+    auditor.export_to_csv(csv_filename)
 
-        print(f"📄 Audit table saved to: {csv_filename}")
-        print(f"📊 Total functions audited: {len(auditor.audit_records)}")
+    print(f"📄 Audit table saved to: {csv_filename}")
+    print(f"📊 Total functions audited: {len(auditor.audit_records)}")
 
-        # Show summary by package
-        package_counts = {}
-        for record in auditor.audit_records:
-            package = record.top_level_package
-            package_counts[package] = package_counts.get(package, 0) + 1
+    # Show summary by package
+    package_counts = {}
+    for record in auditor.audit_records:
+        package = record.top_level_package
+        package_counts[package] = package_counts.get(package, 0) + 1
 
-        print("\n📋 Summary by package:")
-        for package, count in sorted(package_counts.items()):
-            print(f"   {package}: {count} functions")
+    print("\n📋 Summary by package:")
+    for package, count in sorted(package_counts.items()):
+        print(f"   {package}: {count} functions")
 
-        return True
-
-    except Exception as e:
-        print(f"💥 Failed to generate audit table: {e}")
-        import traceback
-
-        traceback.print_exc()
-        return False
+    return True
 
 
 def main():

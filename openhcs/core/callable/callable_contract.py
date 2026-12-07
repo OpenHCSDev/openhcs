@@ -632,8 +632,12 @@ class CallableDeclaration:
 
     def for_declaration_registry_reference(self, function_metadata):
         """Handle declaration presence for FunctionReferenceTransportAuthority._registry_reference."""
-        if self.processing_contract is None and self.execution_scope.is_axis:
-            return dataclasses.replace(self, processing_contract=function_metadata.contract)
+        if self.processing_contract is None:
+            inherited = self.execution_scope.registry_processing_contract_for(
+                function_metadata.contract
+            )
+            if inherited is not None:
+                return dataclasses.replace(self, processing_contract=inherited)
         return self
 
 
@@ -708,19 +712,9 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                 f"Callable repeated return slots {self.repeated_return_slots!r} "
                 f"exceed its {len(outputs)} declared output slot(s)."
             )
-        canonical_count = 0
-        if self.execution_scope.is_plate:
-            canonical_count = min(1, len(outputs))
-        elif outputs and outputs[0].participates_in_main_flow:
-            canonical_count = 1
-            if outputs[0].artifact_type is ImageArtifactType:
-                for spec in outputs[1:]:
-                    if (
-                        not spec.participates_in_main_flow
-                        or spec.artifact_type is not ImageArtifactType
-                    ):
-                        break
-                    canonical_count += 1
+        canonical_count = self.execution_scope.canonical_return_count(
+            outputs, ImageArtifactType
+        )
         refs = tuple(spec.ref() for spec in outputs)
         object.__setattr__(
             self,

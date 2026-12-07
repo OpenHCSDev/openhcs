@@ -114,6 +114,32 @@ class FunctionStepExecutionScope(str, Enum):
 
         return self is FunctionStepExecutionScope.PLATE
 
+    def canonical_return_count(self, outputs: Sequence[object], image_artifact_type: type) -> int:
+        """Return how many leading return slots participate in canonical main-flow outputs."""
+        if self is FunctionStepExecutionScope.PLATE:
+            return min(1, len(outputs))
+        if not outputs or not outputs[0].participates_in_main_flow:
+            return 0
+        canonical_count = 1
+        if outputs[0].artifact_type is image_artifact_type:
+            for spec in outputs[1:]:
+                if (
+                    not spec.participates_in_main_flow
+                    or spec.artifact_type is not image_artifact_type
+                ):
+                    break
+                canonical_count += 1
+        return canonical_count
+
+    def registry_processing_contract_for(
+        self,
+        fallback_contract: object,
+    ) -> object | None:
+        """Return fallback registry contract when this execution scope inherits it."""
+        if self is FunctionStepExecutionScope.AXIS:
+            return fallback_contract
+        return None
+
     @classmethod
     def require_uniform(
         cls,

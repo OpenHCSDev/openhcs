@@ -23,6 +23,7 @@ from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
 from openhcs.core.dataset_sources.source import (
     DatasetSource,
+    ImagesRootDatasetSource,
     RemoteServiceSource,
 )
 from openhcs.core.dataset_sources.interfaces import (
@@ -352,7 +353,7 @@ class OMEROFilenameParser(FilenameParser):
         return well.row_label, f"{well.column_index + 1:02d}"
 
 
-class OMEROHandler(RemoteServiceSource, DatasetSource):
+class OMEROHandler(RemoteServiceSource, ImagesRootDatasetSource, DatasetSource):
     """OMERO microscope handler - uses OMERO native metadata."""
 
     source_name = "omero"
@@ -383,16 +384,6 @@ class OMEROHandler(RemoteServiceSource, DatasetSource):
         parser = OMEROFilenameParser()
         metadata_handler = OMEROMetadataHandler(filemanager)
         super().__init__(parser=parser, metadata_handler=metadata_handler)
-
-    @property
-    def root_dir(self) -> str:
-        """Root directory for OMERO virtual workspace.
-
-        Returns "Images" for path compatibility with OMERO virtual paths.
-        """
-        return "Images"
-
-
 
     @property
     def compatible_backends(self) -> list[Backend]:

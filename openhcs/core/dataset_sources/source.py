@@ -620,6 +620,14 @@ class DatasetSource(
         return self.metadata_handler.get_pixel_size(dataset_root)
 
 
+class ImagesRootDatasetSource:
+    """Mixin for dataset sources whose virtual workspace root lives under Images/."""
+
+    @property
+    def root_dir(self) -> str:
+        return "Images"
+
+
 class AutoDetectedSource(DatasetSourceChoice):
     """Select the first registered source whose detection claims the root."""
 

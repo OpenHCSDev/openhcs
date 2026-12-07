@@ -210,6 +210,18 @@ class ExecutingContext(CompiledContext):
             CompiledContext.__setattr__(self, name, value)
         object.__setattr__(self, name, value)
 
+    def require_filemanager(self) -> FileManager:
+        """Return the context's FileManager or fail loud if unbound."""
+        if self.filemanager is None:
+            raise ValueError("OpenHCS metadata requires a file manager.")
+        return self.filemanager
+
+    def require_metadata_cache(self):
+        """Return the context's metadata cache or fail loud if undeclared."""
+        if self.metadata_cache is None:
+            raise ValueError("Produced metadata requires declared component labels.")
+        return self.metadata_cache
+
     @property
     def runtime_source_workspace_projections(
         self,

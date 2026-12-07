@@ -548,13 +548,9 @@ class StreamOutputsAuthority:
                     plan.step_name,
                 )
                 continue
-            if plan.materialized_output is not None:
-                streaming_paths = [
-                    record.path_under(plan.materialized_output.output_dir)
-                    for record in produced_outputs
-                ]
-            else:
-                streaming_paths = memory_paths
+            streaming_paths = plan.streaming_paths_for(
+                produced_outputs, memory_paths
+            )
 
             streaming_payloads: list[StreamPayload] = list(
                 context.filemanager.load_batch(
@@ -727,9 +723,8 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     def contains_outputs(self, context: ExecutingContext) -> bool:
         """Return whether this declared destination has publishable outputs."""
 
-        if context.filemanager is None:
-            raise ValueError("OpenHCS metadata requires a file manager.")
-        if not context.filemanager.is_dir(self.output_dir, self.backend):
+        filemanager = context.require_filemanager()
+        if not filemanager.is_dir(self.output_dir, self.backend):
             return False
         return bool(self.stored_output_paths(context))
 
@@ -744,10 +739,8 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     ) -> VirtualWorkspaceSourceProjectionEntries:
         """Project the target's current storage state into plate metadata."""
 
-        if context.filemanager is None:
-            raise ValueError("OpenHCS metadata requires a file manager.")
-        if context.metadata_cache is None:
-            raise ValueError("Produced metadata requires declared component labels.")
+        filemanager = context.require_filemanager()
+        metadata_cache = context.require_metadata_cache()
         projection_entries = (
             None
             if produced_plan is None
@@ -758,7 +751,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         microscope_type = handler.source_name
         saved_image_paths = tuple(
             str(Path(path).relative_to(self.dataset_root))
-            for path in context.filemanager.list_image_files(
+            for path in filemanager.list_image_files(
                 str(self.output_dir), self.backend
             )
         )
@@ -770,7 +763,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             saved_image_paths=saved_image_paths,
             microscope_handler_name=microscope_type,
             source_filename_parser_name=parser.__class__.__name__,
-            component_labels=context.metadata_cache,
+            component_labels=metadata_cache,
             backend=self.backend,
             is_main=self.is_main,
             results_dir=(
@@ -792,8 +785,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
         Only write's absent step plan selects completed-directory reconciliation;
         an empty step must not reconcile other producers' in-flight images.
         """
-        if context.filemanager is None:
-            raise ValueError("OpenHCS metadata requires a file manager.")
+        filemanager = context.require_filemanager()
         target = type(self).from_plan(plan)
         if target is None or self not in replace(
             target, artifact_materializations=self.artifact_materializations,
@@ -802,7 +794,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             raise ValueError("Produced metadata plan does not own this output target.")
         records = self.produced_records(context, plan)
         payloads = (
-            context.filemanager.load_batch(
+            filemanager.load_batch(
                 [record.memory_path(plan) for record in records],
                 Backend.MEMORY.value,
             )
@@ -976,9 +968,8 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     ) -> ImagePayloadMetadata:
         """Describe one saved image through its backend or physical format."""
 
-        if context.filemanager is None:
-            raise ValueError("OpenHCS metadata requires a file manager.")
-        physical_path = context.filemanager.physical_source_path(
+        filemanager = context.require_filemanager()
+        physical_path = filemanager.physical_source_path(
             destination,
             self.backend,
             base_path=self.output_dir,
@@ -987,7 +978,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             return ImageFileFormat.require_path(physical_path).persisted_metadata(
                 Path(physical_path), payload
             )
-        native_dtype = context.filemanager.source_image_dtype(
+        native_dtype = filemanager.source_image_dtype(
             destination,
             self.backend,
             base_path=self.output_dir,

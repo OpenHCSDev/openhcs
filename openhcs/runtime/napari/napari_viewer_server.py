@@ -4981,12 +4981,14 @@ class NapariStateControlAction(NapariAppliedFrameControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        if server.viewer is None:
+        try:
+            viewer = server.require_viewer()
+        except RuntimeError as exc:
             return ViewerControlReplyPayload(
                 ViewerControlReplyHeader(
                     ViewerProtocolStatus.ERROR,
                     response_type="state_ack",
-                    message="Napari viewer is not available.",
+                    message=str(exc),
                 )
             ).to_wire_mapping()
 
@@ -4997,7 +4999,7 @@ class NapariStateControlAction(NapariAppliedFrameControlAction):
             )
         return NapariViewerStateProjection(
             server=server,
-            viewer=server.viewer,
+            viewer=viewer,
             request=request,
         ).to_wire_mapping()
 
@@ -5012,12 +5014,14 @@ class NapariPayloadsControlAction(NapariControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        if server.viewer is None:
+        try:
+            viewer = server.require_viewer()
+        except RuntimeError as exc:
             return ViewerControlReplyPayload(
                 ViewerControlReplyHeader(
                     ViewerProtocolStatus.ERROR,
                     response_type="payloads_ack",
-                    message="Napari viewer is not available.",
+                    message=str(exc),
                 )
             ).to_wire_mapping()
 
@@ -5029,7 +5033,7 @@ class NapariPayloadsControlAction(NapariControlAction):
             )
         return NapariViewerPayloadProjection(
             server=server,
-            viewer=server.viewer,
+            viewer=viewer,
             request=request,
         ).to_wire_mapping()
 
@@ -5292,8 +5296,7 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
         request = message.get(ViewerControlResponseField.PAYLOAD.value)
         acknowledgement = ViewerControlMessageType.IMAGE_INTENSITY.acknowledgement_type
         try:
-            if server.viewer is None:
-                raise RuntimeError("Napari viewer is not available.")
+            server.require_viewer()
             if not isinstance(request, ViewerImageIntensityControlOptions):
                 raise TypeError(
                     "Image intensity payload must be ViewerImageIntensityControlOptions."
@@ -5320,7 +5323,7 @@ class NapariImageIntensityControlAction(NapariMountedRouteControlAction):
                 response_type=acknowledgement,
                 message=str(exc),
             )
-            if server.viewer is not None and isinstance(
+            if server.has_viewer and isinstance(
                 request, ViewerImageIntensityControlOptions
             ):
                 try:
@@ -5346,9 +5349,8 @@ class NapariIntensityWindowControlAction(NapariMountedRouteControlAction):
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        if server.viewer is None:
-            return self._error("Napari viewer is not available.")
         try:
+            server.require_viewer()
             request = message.get(ViewerControlResponseField.PAYLOAD.value)
             if not isinstance(request, ViewerIntensityWindowControlOptions):
                 raise TypeError(
@@ -5586,16 +5588,8 @@ class NapariNavigationControlAction(
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        if server.viewer is None:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="navigation_ack",
-                    message="Napari viewer is not available.",
-                )
-            ).to_wire_mapping()
-
         try:
+            server.require_viewer()
             request = message.get(ViewerControlResponseField.PAYLOAD.value)
             if not isinstance(request, ViewerNavigationControlOptions):
                 raise TypeError(
@@ -5961,16 +5955,8 @@ class NapariLayerIsolationControlAction(NapariResidentFrameMutationControlAction
         server: NapariViewerServer,
         message: Mapping[str, object],
     ) -> dict[str, object]:
-        if server.viewer is None:
-            return ViewerControlReplyPayload(
-                ViewerControlReplyHeader(
-                    ViewerProtocolStatus.ERROR,
-                    response_type="layer_isolation_ack",
-                    message="Napari viewer is not available.",
-                )
-            ).to_wire_mapping()
-
         try:
+            server.require_viewer()
             request = message.get(ViewerControlResponseField.PAYLOAD.value)
             if not isinstance(request, ViewerLayerIsolationControlOptions):
                 raise TypeError(
@@ -6117,8 +6103,10 @@ class NapariScreenshotControlAction(
 
     @classmethod
     def snapshot_request(cls, server, message, operation_deadline: OperationDeadline):
-        if server.viewer is None:
-            raise ValueError("Napari viewer is not available.")
+        try:
+            viewer = server.require_viewer()
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from exc
 
         from pyqt_reactive.services.window_snapshot import (
             QtWindowSnapshotRequest,
@@ -6127,7 +6115,7 @@ class NapariScreenshotControlAction(
 
         capture_spec = cls.capture_spec(message)
         return QtWindowSnapshotRequest(
-            widget=server.viewer.window.qt_viewer.window(),
+            widget=viewer.window.qt_viewer.window(),
             capture=capture_spec,
             subject_id=f"{NapariViewer.wire_value}_{server.port}",
             title=server.napari_window_title,
@@ -6411,6 +6399,10 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
 
     control_actions = NapariControlAction
     viewer_display_name = "Napari"
+
+    @property
+    def has_viewer(self) -> bool:
+        return self.viewer is not None
 
     def shut_down_after_reply(self) -> None:
         logger.info("🔬 NAPARI SERVER: shutdown requested, closing viewer")

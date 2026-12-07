@@ -128,9 +128,9 @@ def _create_external_virtual_modules(all_functions: Mapping[str, FunctionMetadat
                 module.__path__ = []
             sys.modules[virtual_module] = module
             parent_name, _, child_name = virtual_module.rpartition(".")
-            parent_module = sys.modules.get(parent_name)
-            if parent_module is not None and child_name not in vars(parent_module):
-                setattr(parent_module, child_name, module)
+            created_parent: types.ModuleType | None = sys.modules.get(parent_name)
+            if created_parent is not None and child_name not in vars(created_parent):
+                setattr(created_parent, child_name, module)
             _external_projection_modules.add(virtual_module)
             created_modules.append(virtual_module)
 
@@ -143,12 +143,12 @@ def _create_external_virtual_modules(all_functions: Mapping[str, FunctionMetadat
         for virtual_module in sorted(stale_modules, reverse=True):
             module = sys.modules.pop(virtual_module, None)
             parent_name, _, child_name = virtual_module.rpartition(".")
-            parent_module = sys.modules.get(parent_name)
+            stale_parent: types.ModuleType | None = sys.modules.get(parent_name)
             if (
-                parent_module is not None
-                and vars(parent_module).get(child_name) is module
+                stale_parent is not None
+                and vars(stale_parent).get(child_name) is module
             ):
-                vars(parent_module).pop(child_name, None)
+                vars(stale_parent).pop(child_name, None)
             _external_projection_modules.discard(virtual_module)
 
         _external_projection_exports.clear()

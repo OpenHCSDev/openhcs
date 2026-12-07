@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 from abc import ABC
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, TypeVar
+
+_ReasonT = TypeVar("_ReasonT")
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.execution.execution_state import ExecutionCancelled, ExecutionCompleted, ExecutionFailed, parse_terminal_status
+from openhcs.core.execution.execution_state import (
+    ExecutionCancelled,
+    ExecutionCompleted,
+    ExecutionFailed,
+    TerminalExecutionStatus,
+    parse_terminal_status,
+)
 from openhcs.core.debug.debug_runtime import (
     DebugSession,
     DebugSnapshot,
@@ -70,6 +79,81 @@ class DebugSessionProjectionContext:
             if snapshot.snapshot_id == snapshot_id:
                 return snapshot
         return None
+
+    def matches_no_plate(self) -> bool:
+        return self.target is None
+
+    def matches_needs_initialization(self) -> bool:
+        return self.target is not None and not self.target.initialized
+
+    def matches_needs_compile(self) -> bool:
+        return (
+            self.target is not None
+            and self.target.initialized
+            and not self.target.compiled
+        )
+
+    def _target_is_compiled(self) -> bool:
+        return (
+            self.target is not None
+            and self.target.initialized
+            and self.target.compiled
+        )
+
+    def target_disabled_reason(
+        self,
+        *,
+        missing_target: Callable[[], _ReasonT],
+        uninitialized: Callable[[], _ReasonT],
+        uncompiled: Callable[[], _ReasonT],
+    ) -> _ReasonT | None:
+        if self.target is None:
+            return missing_target()
+        if not self.target.initialized:
+            return uninitialized()
+        if not self.target.compiled:
+            return uncompiled()
+        return None
+
+    def active_session_disabled_reason(
+        self,
+        make_reason: Callable[[], _ReasonT],
+    ) -> _ReasonT | None:
+        if self.active_session is None:
+            return make_reason()
+        return None
+
+    def matches_pending_execution(self) -> bool:
+        return (
+            self._target_is_compiled()
+            and self.active_session is None
+            and self.manager_execution_state.busy
+        )
+
+    def matches_active_session(self) -> bool:
+        return self._target_is_compiled() and self.active_session is not None
+
+    def matches_terminal_status(
+        self,
+        terminal_status: type[TerminalExecutionStatus],
+    ) -> bool:
+        return (
+            self.target is not None
+            and self.target.initialized
+            and self.target.compiled
+            and self.active_session is None
+            and self.terminal_summary is not None
+            and parse_terminal_status(self.terminal_summary.terminal_status)
+            is terminal_status
+        )
+
+    def matches_ready(self) -> bool:
+        return (
+            self._target_is_compiled()
+            and self.active_session is None
+            and self.terminal_summary is None
+            and not self.manager_execution_state.busy
+        )
 
     @property
     def phase(self) -> type[DebugSessionPhase]:
@@ -139,7 +223,7 @@ class NoPlateDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return context.target is None
+        return context.matches_no_plate()
 
 
 class NeedsInitializationDebugSessionPhase(DebugSessionPhase):
@@ -150,7 +234,7 @@ class NeedsInitializationDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return context.target is not None and not context.target.initialized
+        return context.matches_needs_initialization()
 
 
 class NeedsCompileDebugSessionPhase(DebugSessionPhase):
@@ -161,11 +245,7 @@ class NeedsCompileDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return (
-            context.target is not None
-            and context.target.initialized
-            and not context.target.compiled
-        )
+        return context.matches_needs_compile()
 
 
 class PendingExecutionDebugSessionPhase(DebugSessionPhase):
@@ -177,13 +257,7 @@ class PendingExecutionDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return (
-            context.target is not None
-            and context.target.initialized
-            and context.target.compiled
-            and context.active_session is None
-            and context.manager_execution_state.busy
-        )
+        return context.matches_pending_execution()
 
     @classmethod
     def handle_execution_pending_without_session(cls) -> bool:
@@ -199,12 +273,7 @@ class ActiveDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return (
-            context.target is not None
-            and context.target.initialized
-            and context.target.compiled
-            and context.active_session is not None
-        )
+        return context.matches_active_session()
 
 
 class TerminalDebugSessionPhase(DebugSessionPhase):
@@ -221,18 +290,7 @@ class TerminalDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        if (
-            context.target is None
-            or not context.target.initialized
-            or not context.target.compiled
-            or context.active_session is not None
-            or context.terminal_summary is None
-        ):
-            return False
-        return (
-            parse_terminal_status(context.terminal_summary.terminal_status)
-            is cls.require_terminal_status()
-        )
+        return context.matches_terminal_status(cls.require_terminal_status())
 
 
 class TerminalCompleteDebugSessionPhase(TerminalDebugSessionPhase):
@@ -270,11 +328,4 @@ class ReadyDebugSessionPhase(DebugSessionPhase):
 
     @classmethod
     def matches(cls, context: DebugSessionProjectionContext) -> bool:
-        return (
-            context.target is not None
-            and context.target.initialized
-            and context.target.compiled
-            and context.active_session is None
-            and context.terminal_summary is None
-            and not context.manager_execution_state.busy
-        )
+        return context.matches_ready()

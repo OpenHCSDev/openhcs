@@ -169,7 +169,7 @@ class CellProfilerMeasurementFeatureMarker(
         del dialect
         if not key.subject.scope.is_object:
             return False
-        if key.statistic != MeasurementStatistic.VALUE.value:
+        if not MeasurementStatistic.is_value_label(key.statistic):
             return False
         feature_name = normalize_runtime_identifier(key.feature_name)
         for feature in cls.feature_members(module_type):

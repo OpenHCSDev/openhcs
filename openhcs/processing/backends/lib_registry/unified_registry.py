@@ -1230,9 +1230,8 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
                 f"Skipping function '{func_name}' due to unresolvable type hints: {e}"
             )
             return False
-        except Exception:
-            # Other type hint resolution errors - be conservative and allow the function
-            # (this handles edge cases where get_type_hints fails for other reasons)
+        except (TypeError, AttributeError):
+            # Non-NameError type hint edge cases (e.g. builtins/C extensions)
             return True
 
     @abstractmethod

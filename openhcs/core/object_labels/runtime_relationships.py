@@ -950,6 +950,26 @@ class ObjectInstanceKey:
             return cls(object_id, slice_index=int(raw_slice_index))
         return cls(object_id)
 
+    @property
+    def sort_key(self) -> tuple[bool, int, int]:
+        """Deterministic sort key placing indexed planes before unindexed objects."""
+        return (self.slice_index is None, self.slice_index or -1, self.object_id)
+
+    def slice_index_tuple(self) -> tuple[int, ...]:
+        """Return this key's populated slice index as a 0- or 1-element tuple."""
+        return () if self.slice_index is None else (self.slice_index,)
+
+    @classmethod
+    def slice_indexes_of(cls, keys: Iterable[ObjectInstanceKey]) -> tuple[int, ...]:
+        """Return distinct populated slice indexes across object keys, in order."""
+        return tuple(
+            dict.fromkeys(
+                slice_index
+                for key in keys
+                for slice_index in key.slice_index_tuple()
+            )
+        )
+
     @classmethod
     def domain(
         cls, object_ids: Iterable[int], *, slice_index: int | None = None
@@ -1080,23 +1100,10 @@ class ObjectInstanceRelationship:
         ):
             children.setdefault(source_key, []).append(target_key)
         return {
-            source_key: tuple(
-                sorted(
-                    child_keys,
-                    key=lambda key: (
-                        key.slice_index is None,
-                        key.slice_index or -1,
-                        key.object_id,
-                    ),
-                )
-            )
+            source_key: tuple(sorted(child_keys, key=lambda key: key.sort_key))
             for source_key, child_keys in sorted(
                 children.items(),
-                key=lambda item: (
-                    item[0].slice_index is None,
-                    item[0].slice_index or -1,
-                    item[0].object_id,
-                ),
+                key=lambda item: item[0].sort_key,
             )
         }
 
@@ -1120,38 +1127,16 @@ class ObjectInstanceRelationship:
         if declared_key_tuple:
             merged = {key: None for key in declared_key_tuple}
             merged.update({key: None for key in keys})
-            return tuple(
-                sorted(
-                    merged,
-                    key=lambda key: (
-                        key.slice_index is None,
-                        key.slice_index or -1,
-                        key.object_id,
-                    ),
-                )
-            )
+            return tuple(sorted(merged, key=lambda key: key.sort_key))
         if object_count <= 0 and keys:
-            return tuple(
-                sorted(
-                    dict.fromkeys(keys),
-                    key=lambda key: (
-                        key.slice_index is None,
-                        key.slice_index or -1,
-                        key.object_id,
-                    ),
-                )
-            )
+            return tuple(sorted(dict.fromkeys(keys), key=lambda key: key.sort_key))
         max_object_id = max((key.object_id for key in keys), default=0)
         max_object_id = max(max_object_id, int(object_count))
         if max_object_id <= 0:
             return ()
         slice_indexes = (
             slice_count.for_slice_count_domain()
-        ) or tuple(
-            dict.fromkeys(
-                (key.slice_index for key in keys if key.slice_index is not None)
-            )
-        )
+        ) or ObjectInstanceKey.slice_indexes_of(keys)
         if not slice_indexes:
             return ObjectInstanceKey.domain(range(1, max_object_id + 1))
         return tuple(
@@ -1202,16 +1187,7 @@ class ObjectLabelInstanceDomains:
     def _ordered_keys(
         keys: Mapping[ObjectInstanceKey, None],
     ) -> tuple[ObjectInstanceKey, ...]:
-        return tuple(
-            sorted(
-                keys,
-                key=lambda key: (
-                    key.slice_index is None,
-                    key.slice_index or -1,
-                    key.object_id,
-                ),
-            )
-        )
+        return tuple(sorted(keys, key=lambda key: key.sort_key))
 
 
 def object_label_parent_child_payload(

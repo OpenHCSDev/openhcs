@@ -15,8 +15,9 @@ Doctrinal Clauses:
 from __future__ import annotations
 
 
+from collections.abc import Mapping, Sequence
 import logging
-from typing import Any, Mapping
+from openhcs.core.steps.abstract import AbstractStep
 
 
 logger = logging.getLogger(__name__)
@@ -70,8 +71,8 @@ class StepAttributeStripper:
 
     @staticmethod
     def strip_step_attributes(
-        steps: list[Any],
-        step_plans: Mapping[int, CompiledStepPlan] | None = None,
+        steps: Sequence[AbstractStep],
+        step_plans: Mapping[int, object] | None = None,
     ) -> None:
         """
         Strip all attributes from Step instances after planning.

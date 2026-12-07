@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any
@@ -154,6 +154,18 @@ class FlipMode(Enum):
         if self is FlipMode.BOTTOM:
             return bottom_intensity < top_intensity
         return False
+
+    def evaluate_flip(
+        self, sample_intensities: Callable[[], tuple[float, float] | None]
+    ) -> bool:
+        """Return whether a worm should be flipped, sampling intensities only if automatic."""
+        if self not in {FlipMode.TOP, FlipMode.BOTTOM}:
+            return False
+        intensities = sample_intensities()
+        if intensities is None:
+            return False
+        top_intensity, bottom_intensity = intensities
+        return self.should_flip(top_intensity, bottom_intensity)
 
 
 class StraightenWormsModule(
@@ -768,27 +780,28 @@ class StraightenWormsSliceRequest(ImageLabelsMixin):
         iii: np.ndarray,
         jjj: np.ndarray,
     ) -> bool:
-        if not self.flip_mode.aligns_automatically:
-            return False
-        source_y = ci_ext[iii] + ni_ext[iii] * jjj
-        source_x = cj_ext[iii] + nj_ext[iii] * jjj
-        sampled_image = scipy.ndimage.map_coordinates(
-            self.image, [source_y, source_x], order=1, mode="constant"
-        )
-        sampled_mask = scipy.ndimage.map_coordinates(
-            (self.labels == object_number).astype(np.float32),
-            [source_y, source_x],
-            order=0,
-        )
-        sampled_image = sampled_image * sampled_mask
-        halfway = len(ci_ext) // 2
-        area_top = np.sum(sampled_mask[:halfway, :])
-        area_bottom = np.sum(sampled_mask[halfway:, :])
-        if area_top <= 0 or area_bottom <= 0:
-            return False
-        top_intensity = np.sum(sampled_image[:halfway, :]) / area_top
-        bottom_intensity = np.sum(sampled_image[halfway:, :]) / area_bottom
-        return self.flip_mode.should_flip(top_intensity, bottom_intensity)
+        def _sample_intensities() -> tuple[float, float] | None:
+            source_y = ci_ext[iii] + ni_ext[iii] * jjj
+            source_x = cj_ext[iii] + nj_ext[iii] * jjj
+            sampled_image = scipy.ndimage.map_coordinates(
+                self.image, [source_y, source_x], order=1, mode="constant"
+            )
+            sampled_mask = scipy.ndimage.map_coordinates(
+                (self.labels == object_number).astype(np.float32),
+                [source_y, source_x],
+                order=0,
+            )
+            sampled_image = sampled_image * sampled_mask
+            halfway = len(ci_ext) // 2
+            area_top = np.sum(sampled_mask[:halfway, :])
+            area_bottom = np.sum(sampled_mask[halfway:, :])
+            if area_top <= 0 or area_bottom <= 0:
+                return None
+            top_intensity = np.sum(sampled_image[:halfway, :]) / area_top
+            bottom_intensity = np.sum(sampled_image[halfway:, :]) / area_bottom
+            return (float(top_intensity), float(bottom_intensity))
+
+        return self.flip_mode.evaluate_flip(_sample_intensities)
 
     def apply_placements(
         self,

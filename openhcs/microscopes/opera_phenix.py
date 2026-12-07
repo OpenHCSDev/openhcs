@@ -18,6 +18,7 @@ from openhcs.core.components.parser_metaprogramming import (
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
+from openhcs.core.dataset_sources.source import ImagesRootDatasetSource
 from openhcs.microscopes.vendor_layout import VirtualMappingSource
 from openhcs.core.dataset_sources.interfaces import (
     DiskImageFileListingMetadataHandler,
@@ -466,7 +467,7 @@ class OperaPhenixMetadataHandler(DiskImageFileListingMetadataHandler):
         return OperaPhenixXmlParser(xml_path)
 
 
-class OperaPhenixHandler(VirtualMappingSource):
+class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
     """
     DatasetSource implementation for Opera Phenix systems.
 
@@ -495,18 +496,6 @@ class OperaPhenixHandler(VirtualMappingSource):
         )
         self.metadata_handler = OperaPhenixMetadataHandler(filemanager)
         super().__init__(parser=self.parser, metadata_handler=self.metadata_handler)
-
-    @property
-    def root_dir(self) -> str:
-        """
-        Root directory for Opera Phenix virtual workspace preparation.
-
-        Returns "Images" because Opera Phenix field remapping is applied
-        to images in the Images/ subdirectory, and virtual paths include Images/ prefix.
-        """
-        return "Images"
-
-
 
     @property
     def compatible_backends(self) -> List[Backend]:

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_image_provenance import SourceImageProvenanceFields
+from openhcs.core.source.source_image_provenance import (
+    SourceImageProvenance,
+    SourceImageProvenanceFields,
+)
 
 from abc import ABC
 from abc import abstractmethod
@@ -35,10 +38,21 @@ from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 
 
+class DelegatedObjectMeasurementDomainMixin:
+    """Columnar measurement views that delegate object-domain coverage to wrapped rows."""
+
+    __slots__ = ()
+
+    @property
+    def covers_declared_object_measurement_domain(self) -> bool:
+        return self.rows.covers_declared_object_measurement_domain
+
+
 @dataclass(kw_only=True)
 class MeasurementTable(
     SourceImageProvenanceFields,
     NamedArtifactPayload,
+    DelegatedObjectMeasurementDomainMixin,
     ColumnarRows,
 ):
     """Native OpenHCS measurement table value."""
@@ -60,10 +74,6 @@ class MeasurementTable(
     @property
     def object_row_identity(self) -> MeasurementObjectRowIdentity | None:
         return self.rows.object_row_identity
-
-    @property
-    def covers_declared_object_measurement_domain(self) -> bool:
-        return self.rows.covers_declared_object_measurement_domain
 
     def iter_row_mappings(self) -> Iterable[Mapping[str, object]]:
         return self.rows.iter_row_mappings()
@@ -783,6 +793,24 @@ class MeasurementRowAxisField(str, Enum):
     @property
     def is_slice_index(self) -> bool:
         return self is MeasurementRowAxisField.SLICE_INDEX
+
+    def project_source_provenance(
+        self,
+        source_provenance: SourceImageProvenance,
+        value: object,
+    ) -> SourceImageProvenance:
+        """Apply this axis projection to source provenance when it selects a plane."""
+        if self is MeasurementRowAxisField.SLICE_INDEX:
+            return source_provenance.for_source_plane(value)
+        return source_provenance
+
+    @classmethod
+    def has_object_label_in_row(
+        cls,
+        read_field: Callable[[str], object | None],
+    ) -> bool:
+        """Return whether the row populates the object-label axis field."""
+        return read_field(cls.OBJECT_LABEL.value) is not None
 
     @classmethod
     def field_names(cls) -> frozenset[str]:
