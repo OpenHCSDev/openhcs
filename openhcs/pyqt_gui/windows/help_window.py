@@ -73,7 +73,7 @@ class KnowledgeDocumentSelection:
     ) -> KnowledgeDocumentSelection:
         return cls(
             document_id=hit.document.document_id,
-            section_id=None if hit.section is None else hit.section.section_id,
+            section_id=hit.for_hit_from_search_hit(),
         )
 
 

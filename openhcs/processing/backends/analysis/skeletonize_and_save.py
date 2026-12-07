@@ -37,14 +37,14 @@ class SkeletonizationResult:
 @numpy
 @artifact_outputs(
     ArtifactSpec(
-        "skeleton_measurements",
-        MeasurementsArtifactType,
+        name="skeleton_measurements",
+        artifact_type=MeasurementsArtifactType,
         materialization=MaterializationSpec(CsvOptions(filename_suffix="_details.csv")),
         relations=(ArtifactMeasurementSubjectRelation(),),
     ),
     ArtifactSpec(
-        "skeleton_rois",
-        ObjectLabelsArtifactType,
+        name="skeleton_rois",
+        artifact_type=ObjectLabelsArtifactType,
         materialization=MaterializationSpec(ROIOptions(min_area=1)),
     ),
 )

@@ -56,10 +56,24 @@ from zmqruntime.startup import (
 from zmqruntime.transport import TransportEndpoint
 
 from openhcs.agent.exceptions import AgentFacingErrorMixin
-from openhcs.core.util.artifact_inspection import CompiledArtifactInspection
+from openhcs.core.util.artifact_inspection import (
+    CompiledArtifactInspection,
+    CompiledArtifactInspectionRequest,
+    CompiledArtifactInspectionResponse,
+)
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.config.config_document import ConfigDocumentCodec
-from openhcs.core.debug.debug_runtime import DebugExecutionConfig
+from openhcs.core.debug.debug_runtime import (
+    DebugArtifactExportRequest,
+    DebugArtifactExportResponse,
+    DebugExecutionConfig,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
+    DebugSnapshotReadResponse,
+    DebugWorkerCommandRequest,
+    DebugWorkerCommandResponse,
+)
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
 from openhcs.core.io.pipeline_document import (
     PipelineDocument,
@@ -67,10 +81,12 @@ from openhcs.core.io.pipeline_document import (
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_dir
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.runtime_util.import_authority import (
     ImportRootEndpoint,
     OpenHCSRuntimeImportAuthority,
 )
+from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import (
     OPENHCS_ZMQ_CONFIG,
     OpenHCSZMQConfig,
@@ -87,20 +103,30 @@ from openhcs.runtime.zmq.zmq_execution_signature import (
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.functions import (
-CustomFunctionRegistrationDestination,
-CustomFunctionRegistrationDestinationRequest,
-CustomFunctionRegistrationRequest,
-CustomFunctionRegistrationResult,
-CustomFunctionRegistrationHandle,
-CustomFunctionRegistrationObservation,
-FunctionCatalogControlRequest,
-FunctionCatalogControlRequestABC,
-FunctionCatalogPage,
-FunctionCatalogPreparationState,
-FunctionDetail,
-FunctionDetailControlRequest,
-FunctionReferenceControlRequest,
-FunctionSearchRequest,
+    CustomFunctionRegistrationControlResponse,
+    CustomFunctionRegistrationDestination,
+    CustomFunctionRegistrationDestinationControlResponse,
+    CustomFunctionRegistrationDestinationRequest,
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationObservationControlResponse,
+    CustomFunctionRegistrationObservationRequest,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+    FunctionCatalogControlPayload,
+    FunctionCatalogControlRequest,
+    FunctionCatalogControlRequestABC,
+    FunctionCatalogControlResponse,
+    FunctionCatalogPage,
+    FunctionCatalogPreparationControlResponse,
+    FunctionCatalogPreparationState,
+    FunctionCatalogPreparationStateControlResponse,
+    FunctionDetail,
+    FunctionDetailControlRequest,
+    FunctionDetailControlResponse,
+    FunctionReferenceControlRequest,
+    FunctionReferenceControlResponse,
+    FunctionSearchRequest,
 )
 from openhcs.core.callable.function_reference import FunctionReference
 logger = logging.getLogger(__name__)
@@ -124,7 +150,6 @@ class ExecutionRuntimeLaunchPlan:
         """Project existing destination owners without writing or warming."""
         from metaclass_registry.cache import get_cache_file_path
 
-        from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
         log_file = get_openhcs_log_dir(create=False) / (
             f"openhcs_zmq_server_port_{endpoint.port}_{time.time_ns()}.log"
@@ -231,10 +256,6 @@ ZMQParams: TypeAlias = Mapping[str, ZMQValue]
 SubjectIdentifier: TypeAlias = str | Path
 
 
-class ExecutionSubmissionPreparationTimeoutError(TimeoutError):
-    """Raised when submission preparation expires before the execute request."""
-
-
 def _optional_subject_identifier(value: SubjectIdentifier | None) -> str | None:
     if value is None:
         return None
@@ -327,10 +348,6 @@ class OpenHCSExecutionSubmission:
         return self.identity.subject_id
 
     @property
-    def execution_subject_id(self) -> str | None:
-        return self.identity.execution_subject_id
-
-    @property
     def selected_pipeline_path(self) -> str | None:
         return self.identity.selected_pipeline_path
 
@@ -349,10 +366,6 @@ class OpenHCSExecutionSubmission:
     @property
     def compile_artifact_id(self) -> str | None:
         return self.compile_control.compile_artifact_id
-
-    @property
-    def compile_only(self) -> bool:
-        return self.compile_control.compile_only
 
     def with_config_params(
         self, config_params: ZMQParams
@@ -549,9 +562,9 @@ class ZMQExecutionRequestBuilder:
     @property
     def global_config_code(self) -> str:
         fields = self.config_projection.source_fields
-        if fields is None or fields.config_code is None:
-            raise RuntimeError("Prepared execution request has no global config source")
-        return fields.config_code
+        if fields is None:
+            raise RuntimeError('Prepared execution request has no global config source')
+        return fields.for_fields_global_config_code()
 
     @property
     def config_params(self) -> ZMQParams | None:
@@ -607,10 +620,20 @@ class ZMQConfigParamsBoundary:
         merged_params.update(updates)
         return ZMQConfigParamsBoundary(params=merged_params)
 
+    def for_config_boundary_from_task(self):
+        """Handle task.config_boundary presence for ZMQConfigProjection.from_task."""
+        return ZMQConfigParamsBoundary(deepcopy(self.params)) if self.params is not None else None
+
 
 @dataclass(frozen=True)
 class ZMQConfigSourceFields:
     config_code: str | None = None
+
+    def for_fields_global_config_code(self) -> str:
+        """Handle fields presence for ZMQExecutionRequestBuilder.global_config_code."""
+        if self.config_code is None:
+            raise RuntimeError('Prepared execution request has no global config source')
+        return self.config_code
 
 
 @dataclass(frozen=True)
@@ -627,9 +650,7 @@ class ZMQConfigProjection:
         config_source = _pycodify_config_source(task.global_pipeline_config)
         return cls(
             params_boundary=(
-                ZMQConfigParamsBoundary(deepcopy(task.config_boundary.params))
-                if task.config_boundary.params is not None
-                else None
+                task.config_boundary.for_config_boundary_from_task()
             ),
             source_fields=ZMQConfigSourceFields(config_source),
             config_sha=hashlib.sha256(config_source.encode("utf-8")).hexdigest()[:12],
@@ -709,7 +730,6 @@ class FunctionCatalogExecutionClient(
     ) -> FunctionCatalogPage:
         """Read the authoritative callable catalog from this execution endpoint."""
 
-        from openhcs.agent.dto.functions import FunctionCatalogControlResponse
 
         response = self._send_function_catalog_control_request(
             request,
@@ -724,7 +744,6 @@ class FunctionCatalogExecutionClient(
     ) -> FunctionCatalogPage:
         """Search this endpoint through the authoritative catalog ranking policy."""
 
-        from openhcs.agent.dto.functions import FunctionCatalogControlResponse
 
         response = self._send_function_catalog_control_request(request)
         return FunctionCatalogControlResponse.from_control_response(response).catalog
@@ -735,7 +754,6 @@ class FunctionCatalogExecutionClient(
     ) -> FunctionDetail:
         """Read one callable detail from an exact endpoint catalog revision."""
 
-        from openhcs.agent.dto.functions import FunctionDetailControlResponse
 
         response = self._send_function_catalog_control_request(request)
         return FunctionDetailControlResponse.from_control_response(response).detail
@@ -746,7 +764,6 @@ class FunctionCatalogExecutionClient(
     ) -> FunctionReference:
         """Read one exact compiler reference from this execution endpoint."""
 
-        from openhcs.agent.dto.functions import FunctionReferenceControlResponse
 
         response = self._send_function_catalog_control_request(request)
         return FunctionReferenceControlResponse.from_control_response(
@@ -765,9 +782,6 @@ class FunctionCatalogExecutionClient(
         reports preparation pending. A missing mutation receipt is uncertain.
         """
 
-        from openhcs.agent.dto.functions import (
-            CustomFunctionRegistrationControlResponse,
-        )
 
         response = self._send_function_catalog_exchange(
             request,
@@ -784,9 +798,6 @@ class FunctionCatalogExecutionClient(
         operation_deadline: OperationDeadline | None = None,
     ) -> CustomFunctionRegistrationDestination:
         """Require the selected endpoint's native admission contract before mutation."""
-        from openhcs.agent.dto.functions import (
-            CustomFunctionRegistrationDestinationControlResponse,
-        )
         response = self._send_function_catalog_exchange(
             request,
             operation_deadline=operation_deadline,
@@ -801,10 +812,6 @@ class FunctionCatalogExecutionClient(
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
         """One read-only exchange; never register/load the requested source."""
-        from openhcs.agent.dto.functions import (
-            CustomFunctionRegistrationObservationRequest,
-            CustomFunctionRegistrationObservationControlResponse,
-        )
         response = self._send_function_catalog_exchange(
             CustomFunctionRegistrationObservationRequest(handle),
         )
@@ -817,9 +824,6 @@ class FunctionCatalogExecutionClient(
         operation_deadline: OperationDeadline | None = None,
     ) -> FunctionCatalogPreparationState:
         """One responsive start/status/cancel exchange on an existing endpoint."""
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationStateControlResponse,
-        )
 
         response = self._send_function_catalog_exchange(
             request,
@@ -838,9 +842,6 @@ class FunctionCatalogExecutionClient(
     ) -> dict:
         """Poll read-only discovery while endpoint catalog preparation is active."""
 
-        from openhcs.agent.dto.functions import (
-            FunctionCatalogPreparationControlResponse,
-        )
 
         cancellation = cancellation or OperationCancellation()
         last_preparation_sequence: int | None = None
@@ -883,7 +884,6 @@ class FunctionCatalogExecutionClient(
         Read-only preparation polling calls this per exchange; mutations call it
         once and never enter that polling path.
         """
-        from openhcs.agent.dto.functions import FunctionCatalogControlPayload
 
         payload = FunctionCatalogControlPayload.from_request(request)
         deadline = operation_deadline or OperationDeadline.after_milliseconds(
@@ -1059,7 +1059,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     def endpoint_compatibility(self) -> EndpointApplicationCompatibility:
         """Compare the local OpenHCS declaration with the connected endpoint."""
 
-        from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 
         handshake = self.connected_endpoint
         if handshake is None:
@@ -1212,7 +1211,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
             request = build_request().to_dict()
             request_timeout_ms = deadline.remaining_milliseconds()
         except TimeoutError as exc:
-            raise ExecutionSubmissionPreparationTimeoutError(
+            raise TimeoutError(
                 "Execution submission preparation did not finish within "
                 f"{timeout_ms}ms; no execute request was sent."
             ) from exc
@@ -1229,10 +1228,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         snapshot_store_ref: str,
         snapshot_store_backend: str | None = None,
     ):
-        from openhcs.core.debug.debug_runtime import (
-            DebugSnapshotReadRequest,
-            DebugSnapshotReadResponse,
-        )
 
         if not self.is_connected() and not self.connect():
             raise RuntimeError("Failed to connect to execution server")
@@ -1253,10 +1248,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     ) -> CompiledArtifactInspection:
         """Read the compiler-owned artifact inspection projection."""
 
-        from openhcs.core.util.artifact_inspection import (
-            CompiledArtifactInspectionRequest,
-            CompiledArtifactInspectionResponse,
-        )
 
         if not self.is_connected() and not self.connect():
             raise RuntimeError("Failed to connect to execution server")
@@ -1274,7 +1265,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         debug_session_id: str,
         command_type: type[DebugCommandType],
     ):
-        from openhcs.core.debug.debug_runtime import DebugWorkerCommandRequest, DebugWorkerCommandResponse
 
         if not self.is_connected() and not self.connect():
             raise RuntimeError("Failed to connect to execution server")
@@ -1292,10 +1282,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         *,
         debug_session_id: str,
     ):
-        from openhcs.core.debug.debug_runtime import (
-            DebugRuntimeInspectionRequest,
-            DebugRuntimeInspectionResponse,
-        )
 
         if not self.is_connected() and not self.connect():
             raise RuntimeError("Failed to connect to execution server")
@@ -1314,10 +1300,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         snapshot_store_ref: str | None = None,
         snapshot_store_backend: str | None = None,
     ):
-        from openhcs.core.debug.debug_runtime import (
-            DebugArtifactExportRequest,
-            DebugArtifactExportResponse,
-        )
 
         if not self.is_connected() and not self.connect():
             raise RuntimeError("Failed to connect to execution server")

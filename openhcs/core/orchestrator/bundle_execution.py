@@ -78,7 +78,7 @@ class BundleExecutionExtras:
     EXECUTION_RECORD_KEY: ClassVar[str] = "bundle_execution_extras"
     RESULTS_SUMMARY_KEY: ClassVar[str] = "viewer_states_by_port"
 
-    viewer_states_by_port: Mapping[int, "ViewerControlResponse"]
+    viewer_states_by_port: Mapping[int, ViewerControlResponse]
     runtime_observation: RuntimeExecutionObservation = field(
         default_factory=RuntimeExecutionObservation
     )
@@ -1150,7 +1150,7 @@ def settle_viewer_state(
     *,
     progress_queue: ProgressQueue | None = None,
     progress_context: ProgressExecutionContext | None = None,
-) -> Mapping[int, "ViewerControlResponse"]:
+) -> Mapping[int, ViewerControlResponse]:
     """Drain every viewer and capture state before transient viewer shutdown.
 
     Persistence determines process ownership, not whether accepted stream work is

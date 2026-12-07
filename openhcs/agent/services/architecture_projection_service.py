@@ -20,6 +20,28 @@ from openhcs.agent.dto.architecture import (
 )
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.exceptions import AgentFacingErrorMixin
+from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
+from openhcs.core.config.pipeline_config import (
+    SourceBindingsConfig,
+    StepSourceBindingsConfig,
+)
+from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
+from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
+from openhcs.core.source.source_metadata import MetadataExtractionRule
+from openhcs.core.steps.function_step import FunctionStep
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock
+from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
+from openhcs.interop.cellprofiler.plate_workspace import (
+    CellProfilerPlateWorkspacePreparer,
+    prepare_cellprofiler_input_workspace,
+)
+from openhcs.runtime.zmq.zmq_execution_client import (
+    OpenHCSExecutionSubmission,
+    ZMQExecutionClient,
+)
+from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
+from openhcs.serialization.pycodify_formatters import FunctionStepFormatter
 
 InspectableSymbol: TypeAlias = Callable | type
 
@@ -63,11 +85,11 @@ class ArchitectureTopicProjection(ABC, metaclass=AutoRegisterMeta):
     cellprofiler_translation_notes_text: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
-    def projection_types(cls) -> tuple[type["ArchitectureTopicProjection"], ...]:
+    def projection_types(cls) -> tuple[type[ArchitectureTopicProjection], ...]:
         return tuple(cls.__registry__.values())
 
     @classmethod
-    def projection_instances(cls) -> tuple["ArchitectureTopicProjection", ...]:
+    def projection_instances(cls) -> tuple[ArchitectureTopicProjection, ...]:
         return tuple(projection_type() for projection_type in cls.projection_types())
 
     @classmethod
@@ -127,9 +149,6 @@ class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
         from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-        from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-        from openhcs.core.steps.function_step import FunctionStep
-        from openhcs.serialization.pycodify_formatters import FunctionStepFormatter
 
         return (
             InternalApiSymbolSpec(
@@ -153,13 +172,13 @@ class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "core.FunctionStepTransportAuthority",
-                "FunctionStepTransportAuthority",
+                FunctionStepTransportAuthority.__name__,
                 "Canonical callable normalization before source/process transport.",
                 FunctionStepTransportAuthority,
             ),
             InternalApiSymbolSpec(
                 "serialization.FunctionStepFormatter",
-                "FunctionStepFormatter",
+                FunctionStepFormatter.__name__,
                 "Python source rendering authority for FunctionStep declarations.",
                 FunctionStepFormatter,
             ),
@@ -190,29 +209,23 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
         from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-        from openhcs.core.steps.function_step import FunctionStep
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-        from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock
-        from openhcs.interop.cellprofiler.pipeline_import import (
-            import_cellprofiler_pipeline,
-        )
 
         return (
             InternalApiSymbolSpec(
                 "cellprofiler.CPPipeParser",
-                "CPPipeParser",
+                CPPipeParser.__name__,
                 "Parses CellProfiler .cppipe text into module records.",
                 CPPipeParser,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.ModuleBlock",
-                "ModuleBlock",
+                ModuleBlock.__name__,
                 "Ordered CellProfiler module and setting record consumed by translation.",
                 ModuleBlock,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.CellProfilerModule",
-                "CellProfilerModule",
+                CellProfilerModule.__name__,
                 "Nominal declaration registry for CellProfiler module semantics.",
                 CellProfilerModule,
             ),
@@ -252,20 +265,11 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
     )
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-        from openhcs.core.source.source_metadata import MetadataExtractionRule
-        from openhcs.core.config.pipeline_config import SourceBindingsConfig, StepSourceBindingsConfig
-        from openhcs.core.source.source_binding_workspace import (
-            SourceBindingWorkspaceProjector,
-        )
-        from openhcs.interop.cellprofiler.plate_workspace import (
-            CellProfilerPlateWorkspacePreparer,
-            prepare_cellprofiler_input_workspace,
-        )
 
         return (
             InternalApiSymbolSpec(
                 "source.MetadataExtractionRule",
-                "MetadataExtractionRule",
+                MetadataExtractionRule.__name__,
                 "Declarative filename/metadata extraction rule.",
                 MetadataExtractionRule,
             ),
@@ -283,13 +287,13 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingWorkspaceProjector",
-                "SourceBindingWorkspaceProjector",
+                SourceBindingWorkspaceProjector.__name__,
                 "Projects resolved source bindings into an OpenHCS workspace.",
                 SourceBindingWorkspaceProjector,
             ),
             InternalApiSymbolSpec(
                 "cellprofiler.CellProfilerPlateWorkspacePreparer",
-                "CellProfilerPlateWorkspacePreparer",
+                CellProfilerPlateWorkspacePreparer.__name__,
                 "CellProfiler folder-to-workspace preparation authority.",
                 CellProfilerPlateWorkspacePreparer,
             ),
@@ -316,42 +320,35 @@ class ExecutionRuntimeArchitectureTopic(ArchitectureTopicProjection):
     )
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-        from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-        from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-        from openhcs.runtime.zmq.zmq_execution_client import (
-            OpenHCSExecutionSubmission,
-            ZMQExecutionClient,
-        )
-        from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
 
         return (
             InternalApiSymbolSpec(
                 "core.PipelineOrchestrator",
-                "PipelineOrchestrator",
+                PipelineOrchestrator.__name__,
                 "Core compile/execution coordinator; exposed to agents only through handles.",
                 PipelineOrchestrator,
             ),
             InternalApiSymbolSpec(
                 "core.FunctionStepTransportAuthority",
-                "FunctionStepTransportAuthority",
+                FunctionStepTransportAuthority.__name__,
                 "Normalizes pipeline definitions before execution transport.",
                 FunctionStepTransportAuthority,
             ),
             InternalApiSymbolSpec(
                 "runtime.OpenHCSExecutionSubmission",
-                "OpenHCSExecutionSubmission",
+                OpenHCSExecutionSubmission.__name__,
                 "Client-side nominal ZMQ execution payload.",
                 OpenHCSExecutionSubmission,
             ),
             InternalApiSymbolSpec(
                 "runtime.ZMQExecutionRequestPayload",
-                "ZMQExecutionRequestPayload",
+                ZMQExecutionRequestPayload.__name__,
                 "Server-side normalized execution request payload.",
                 ZMQExecutionRequestPayload,
             ),
             InternalApiSymbolSpec(
                 "runtime.ZMQExecutionClient",
-                "ZMQExecutionClient",
+                ZMQExecutionClient.__name__,
                 "ZMQ client for compile/run submissions.",
                 ZMQExecutionClient,
             ),

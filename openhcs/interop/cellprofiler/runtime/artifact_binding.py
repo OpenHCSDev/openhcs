@@ -1,7 +1,6 @@
 """Runtime artifact binding authorities for CellProfiler modules."""
 
 from __future__ import annotations
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -36,13 +35,7 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from openhcs.core.payload.runtime_slice_alignment import (
-    RuntimeSliceAlignedValues,
-)
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_plane_alignment import (
-    SourcePlaneIdentitySequenceAlignment,
-)
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
@@ -127,9 +120,7 @@ class RuntimeInputBindingRequest:
     def parameter_input_edges(self) -> tuple[InvocationArtifactInputEdgePlan, ...]:
         """Return compiled input edges that bind exact callable parameters."""
 
-        return tuple(
-            edge for edge in self.input_edges if edge.spec.parameter_name is not None
-        )
+        return tuple(edge for edge in self.input_edges if edge.spec.binds_callable_parameter())
 
     @property
     def object_inputs(self) -> tuple[ArtifactSpec, ...]:
@@ -315,15 +306,13 @@ class RuntimeInputBindingRequest:
         source_plan = self.adapter.request.source_binding_plan
         source_binding = source_plan.binding_for_artifact_ref(spec.ref())
         source_artifact_binding = (
-            source_binding
-            if edge.storage_plan is None
-            else None
+            edge.for_edge_artifact_value(source_binding)
         )
         primary_projection = (
             edge.main_flow_projection if source_artifact_binding is None else None
         )
         runtime_edge = (
-            edge if edge.storage_plan is not None and primary_projection is None else None
+            edge.for_edge_artifact_value_2(primary_projection)
         )
         authority_count = sum(
             (
@@ -463,12 +452,7 @@ class RuntimeInputBindingRequest:
         plane_index = self.relationship_runtime_slice_index()
         if plane_index is None:
             return relationship
-        if isinstance(relationship, RuntimeSliceAlignedValues):
-            plane_count = self.adapter.runtime_slice_axis_size()
-            if plane_count is None:
-                plane_count = relationship.payload.slice_count
-            return relationship.value_for_aligned_slice(plane_index, plane_count)
-        return relationship.project_runtime_slice(plane_index)
+        return relationship.handle_current_plane_relationship_for(self, plane_index)
 
     def relationship_runtime_slice_index(self) -> int | None:
         """Return the relationship row slice index for true runtime-slice groups."""
@@ -497,81 +481,7 @@ class RuntimeInputBindingRequest:
         from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
 
         spec = edge.spec
-        if spec.artifact_type is ObjectLabelsArtifactType:
-            payload = CellProfilerOutputRecorder.for_artifact_type(
-                ObjectLabelsArtifactType
-            ).object_labels(
-                spec, self.artifact_value(edge)
-            )
-            if parameter_name is not None:
-                return self.project_label_argument(payload)
-            return payload
-        value = CellProfilerOutputRecorder.for_artifact_type(
-            spec.artifact_type
-        ).runtime_input_value(spec, self.artifact_value(edge))
-        if spec.artifact_type is not ImageArtifactType:
-            return value
-        if not spec.stack_broadcast_sources():
-            return value
-        (broadcast_source_ref,) = spec.stack_broadcast_sources()
-        broadcast_source = self.stack_broadcast_source_value(broadcast_source_ref)
-        slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
-        if slice_count is None:
-            return value
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            self.adapter,
-            RuntimeSlicePlaneAxis,
-            (),
-        )
-        if (
-            runtime_projection is not None
-            and runtime_projection.selects_one_plane
-            and runtime_projection.axis_size == slice_count
-        ):
-            return cast(
-                RuntimeCallableArgument,
-                RuntimeSliceProjection.value_for_slice(value, runtime_projection),
-            )
-        source_slice_count = RuntimeSliceProjection.slice_count_from_values(
-            (broadcast_source,)
-        )
-        if source_slice_count == slice_count:
-            return value
-        if source_slice_count is None and slice_count == 1:
-            return cast(
-                RuntimeCallableArgument,
-                RuntimeSliceProjection.value_for_singleton_slice(
-                    value,
-                    source_description=(
-                        f"{self.module_name} stack-broadcast input {spec.ref()!r}"
-                    ),
-                ),
-            )
-        identity_policy = self.adapter.request.source_binding_plan.image_set_identity_policy()
-        image_axis = broadcast_source.metadata.source_provenance.image_set_axis(identity_policy)
-        value_axis = value.metadata.source_provenance.image_set_axis(
-            identity_policy
-        )
-        selected_indices = SourcePlaneIdentitySequenceAlignment(
-            image_axis,
-            value_axis,
-        ).target_indexes_for_image_planes()
-        if selected_indices is None or len(selected_indices) != 1:
-            raise ValueError(
-                f"{self.module_name} stack-broadcast input {spec.ref()!r} cannot "
-                f"align to its declared source {broadcast_source_ref!r}."
-            )
-        return cast(
-            RuntimeCallableArgument,
-            RuntimeSliceProjection.value_for_slice(
-                value,
-                RuntimePlaneAxisValueProjection.from_selected_plane(
-                    axis=RuntimeSlicePlaneAxis,
-                    plane_index=selected_indices[0],
-                    axis_size=slice_count,
-                ),
-            ),
-        )
+        return spec.artifact_type.handle_runtime_value(spec, edge, self, CellProfilerOutputRecorder, parameter_name, RuntimeCallableArgument)
 
     def runtime_value_for_spec(
         self,
@@ -614,7 +524,7 @@ class RuntimeInputBindingRequest:
                 bound[parameter_name] = values[0]
             elif len(values) > 1:
                 if any(
-                    edge.spec.artifact_type is not ImageArtifactType for edge in edges
+                    edge.spec.artifact_type.handle_bind_parameters() for edge in edges
                 ):
                     raise TypeError(
                         f"{self.module_name} scalar runtime input "

@@ -15,8 +15,12 @@ from openhcs.core.artifacts.plans import (
     ArtifactOutputPlan,
     ArtifactPlan,
 )
+from openhcs.core.artifacts.relations import ArtifactSidecarSourceRelation
 from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 from openhcs.core.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.source.source_bindings import resolve_source_file
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_setting_literal,
@@ -394,6 +398,39 @@ class SettingToKeywordBinding:
     def bound_parameter_name(self) -> str | None:
         """Return the runtime keyword owned by this setting declaration."""
         return self.require_parameter_name()
+
+    def for_binding_artifact_inputs_for_binding(self, names, step_context: ArtifactDeclarationStepContext, owner, module: ModuleBlock, invocation_key: FunctionInvocationKey) -> tuple[ArtifactSpec, ...]:
+        """Handle binding presence for CellProfilerModuleArtifactContracts.artifact_inputs_for_binding."""
+        if self.sidecar_role is not None:
+            resolved_sidecars = []
+            for name in names:
+                source = step_context.available_artifacts.require_by_name_and_artifact_type(name, self.require_artifact_type())
+                matching_sidecars = ArtifactSpecCollection((spec for spec, relation in step_context.available_artifacts.relation_refs(ArtifactSidecarSourceRelation) if spec.sidecar_role is self.sidecar_role if relation.source == source.ref())).unique(conflict_context='artifact sidecar input')
+                if len(matching_sidecars) != 1:
+                    raise ValueError(f'Module {module.name} requires exactly one {self.sidecar_role.name} sidecar for {source.ref()!r}, got {tuple((spec.ref() for spec in matching_sidecars))!r}.')
+                resolved_sidecars.append(owner.bind_artifact_input(self, matching_sidecars[0]))
+            return tuple(resolved_sidecars)
+        return tuple((owner.require_available_artifact_input(module, binding=self, name=name, invocation_key=invocation_key, step_context=step_context) for name in names))
+
+    def for_binding_available_artifact_input_specs(self, producer_specs, main_flow_specs, step_context: ArtifactDeclarationStepContext, artifact_type) -> tuple[ArtifactSpec, ...]:
+        """Handle binding presence for CellProfilerModuleArtifactContracts._available_artifact_input_specs."""
+        if self.sidecar_role is None:
+            candidates = producer_specs if self.runtime_parameter_name is not None else main_flow_specs
+            return tuple((spec for spec in candidates if spec.sidecar_role is None))
+        sidecar_specs = ArtifactSpecCollection((producer.spec for producer in step_context.available_artifact_producers if producer.spec.artifact_type is artifact_type if producer.spec.sidecar_role is self.sidecar_role)).unique(conflict_context='scoped artifact sidecar input')
+        return tuple((ArtifactSpec.input(relation.source.name, relation.source.artifact_type) for spec in sidecar_specs for relation in spec.relations if isinstance(relation, ArtifactSidecarSourceRelation)))
+
+    def for_binding_bind_settings(self, value, binder: SettingsBinder):
+        """Handle binding presence for MeasureGranularityModule.bind_settings."""
+        return binder.parse_value(setting_names(self.setting_name)[0], value) if self.parse is None else self.parse(value)
+
+    def for_binding_bind_threshold_settings(self, setting_name, value, binder: SettingsBinder):
+        """Handle binding presence for ThresholdSettingsModule.bind_threshold_settings."""
+        return binder.parse_value(setting_name, value) if self.parse is None else self.parse(value)
+
+    def for_binding_topology_parameter_value(self, values):
+        """Handle binding presence for FilterObjectsModule.topology_parameter_value."""
+        return values[0] if self.parse is None else self.parse(values[0])
 
 
 @dataclass(frozen=True, slots=True)

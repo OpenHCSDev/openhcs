@@ -6,6 +6,7 @@ GPU-accelerated MST construction using parallel Borůvka's algorithm.
 from __future__ import annotations
 
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from openhcs.utils.import_utils import optional_import_placeholder
@@ -69,6 +70,14 @@ def _validate_mst_inputs(
         max_node = max(max_from, max_to)
         if max_node >= num_nodes:
             raise ValueError(f"Node index {max_node} exceeds num_nodes {num_nodes}")
+
+
+@dataclass(frozen=True)
+class _BuildMstGpuBoruvkaEdgeRecord:
+    from_: object
+    to: object
+    dx: object
+    dy: object
 
 
 def build_mst_gpu_boruvka(
@@ -202,8 +211,14 @@ def build_mst_gpu_boruvka(
 
         # Debug: Print first few edges
         if i < 3:
+            _decoded_edge = _BuildMstGpuBoruvkaEdgeRecord(
+                from_=edge['from'],
+                to=edge['to'],
+                dx=edge['dx'],
+                dy=edge['dy'],
+            )
             print(
-                f"  Edge {i}: {edge['from']} -> {edge['to']}, dx={edge['dx']:.3f}, dy={edge['dy']:.3f}"
+                f"  Edge {i}: {_decoded_edge.from_} -> {_decoded_edge.to}, dx={_decoded_edge.dx:.3f}, dy={_decoded_edge.dy:.3f}"
             )
 
     return {"edges": selected_edges}

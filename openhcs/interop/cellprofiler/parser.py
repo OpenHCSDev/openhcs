@@ -115,6 +115,14 @@ class ModuleBlock:
         )
 
 
+@dataclass(frozen=True)
+class _CPPipeParserParseImagePlaneDetailsValuesRecord:
+    URL: object = None
+    Series: object = None
+    Index: object = None
+    Channel: object = None
+
+
 class CPPipeParser:
     """
     Parser for CellProfiler .cppipe pipeline files.
@@ -366,15 +374,21 @@ class CPPipeParser:
                     name: (value.strip() or None)
                     for name, value in zip(header, row, strict=False)
                 }
-                uri = values.get("URL")
+                _decoded_values = _CPPipeParserParseImagePlaneDetailsValuesRecord(
+                    URL=values.get('URL'),
+                    Series=values.get('Series'),
+                    Index=values.get('Index'),
+                    Channel=values.get('Channel'),
+                )
+                uri = _decoded_values.URL
                 if not uri:
                     continue
                 plane_sources.append(
                     ImagePlaneSource(
                         uri=uri,
-                        series=values.get("Series"),
-                        index=values.get("Index"),
-                        colour_sample=values.get("Channel"),
+                        series=_decoded_values.Series,
+                        index=_decoded_values.Index,
+                        colour_sample=_decoded_values.Channel,
                     )
                 )
                 if len(plane_sources) == expected_count:

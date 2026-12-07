@@ -20,14 +20,14 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
 )
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.processing.backends.analysis.neurite_outgrowth import (
+from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress
+
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     MetaXpressOutgrowthSettings,
     NeuriteIllumination,
-    neurite_outgrowth_metaxpress,
 )
-
 from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import (
     LooseOperaPhenixNeuriteInputs,
     SemanticImageSource,

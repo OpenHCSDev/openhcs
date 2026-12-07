@@ -30,6 +30,10 @@ from openhcs.authoring.session.live_measurements import (
     LiveMeasurementTableEntry,
 )
 from openhcs.pyqt_gui.config import ProgressUIConfig
+from openhcs.pyqt_gui.widgets.image_browser import (
+    ImageBrowserWidget,
+    OrchestratorDataset,
+)
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 
@@ -292,10 +296,6 @@ class LiveMeasurementsWindow(QDialog):
         if self._orchestrator is None or self._image_browser_tab_index is None:
             return
 
-        from openhcs.pyqt_gui.widgets.image_browser import (
-            ImageBrowserWidget,
-            OrchestratorDataset,
-        )
 
         image_browser = ImageBrowserWidget(
             OrchestratorDataset(

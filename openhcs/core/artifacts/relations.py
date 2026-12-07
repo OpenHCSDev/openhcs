@@ -223,13 +223,18 @@ class ArtifactSourceContextSourceRelation(ArtifactSpecRelation, ABC):
         return self.source
 
 
-class ArtifactGroupScopeSourceRelation(ArtifactSourceContextSourceRelation, ABC):
-    """Target artifact inherits group scope from a declared source artifact."""
+class GroupScopeSourceMixin:
+    """Shared group_scope_source declarations."""
 
     def group_scope_source(self) -> ArtifactSpecRef:
-        """Return this relation's declared group-scope source."""
-
         return self.source
+
+
+class ArtifactGroupScopeSourceRelation(
+    GroupScopeSourceMixin,
+    ArtifactSourceContextSourceRelation,
+):
+    """Target artifact inherits group scope from a declared source artifact."""
 
 
 class GroupLineageSourceRelation(ArtifactGroupScopeSourceRelation):
@@ -288,7 +293,10 @@ class InputStackBroadcastSourceRelation(ArtifactSourceContextSourceRelation):
         return self.source
 
 
-class AssembledStackGroupLineageSourceRelation(ArtifactSpecRelation):
+class AssembledStackGroupLineageSourceRelation(
+    GroupScopeSourceMixin,
+    ArtifactSpecRelation,
+):
     """Declare one contributor to an assembled stack output's group scope.
 
     The runtime projected-image payload owns exact source-plane context. This
@@ -297,11 +305,6 @@ class AssembledStackGroupLineageSourceRelation(ArtifactSpecRelation):
     """
 
     relation_key: ClassVar[str] = "assembled_stack_group_lineage_source"
-
-    def group_scope_source(self) -> ArtifactSpecRef:
-        """Return one compiled main-flow contributor to the output group."""
-
-        return self.source
 
 
 class MaterializationSourceIdentityRelation(ArtifactSpecRelation):

@@ -78,7 +78,10 @@ from openhcs.core.source.source_matching import (
     source_metadata_value,
     with_source_component_metadata,
 )
-from openhcs.core.source.source_bindings import FromPipelineStart, SOURCE_BINDING_ALIAS_METADATA_FIELD, PrimaryPlaneRole
+from openhcs.core.source.source_bindings import (
+    FromPipelineStart,
+    SOURCE_BINDING_ALIAS_METADATA_FIELD,
+)
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -689,9 +692,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             raw_slices = SourceFileUniverse(
                 tuple(full_file_paths),
                 (
-                    Backend.MEMORY
-                    if isinstance(plan.main_input_dependency, StepOutputInput)
-                    else Backend(plan.read_backend)
+                    plan.main_input_dependency.handle_load_input_stack(plan)
                 ),
             ).load_images(context.filemanager, zarr_config=plan.zarr_config)
             if source_projection is not None or not producer_matching_files:
@@ -753,35 +754,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         matching_files: list[str],
     ) -> list[str]:
         """Constrain grouped executions to files from the current component."""
-        if (
-            isinstance(self.execution_plan.main_input_dependency, StepOutputInput)
-            or self.compiled_group.runtime_domain
-            is RuntimeInvocationDomain.ARTIFACT_MANAGED
-        ):
-            return matching_files
-        if self.main_flow_source_binding_plan.has_primary_content:
-            return matching_files
-
-        group_component = self.execution_plan.execution_group_scope.component
-        component_value = self.component_value
-        if group_component is None or component_value is None:
-            return matching_files
-
-        parser = self.context.microscope_handler.parser
-        filtered = self.context.runtime_pattern_discovery_cache.files_for_component(
-            parser,
-            matching_files,
-            group_component,
-
-            component_value,
-        )
-        if not filtered:
-            raise ValueError(
-                f"Pattern group {self.pattern_repr} for {group_component}="
-                f"{component_value!r} matched files, but none carried the "
-                f"expected grouped component. Matched files: {matching_files}"
-            )
-        return filtered
+        return self.execution_plan.main_input_dependency.handle_filter_matching_files_for_group(matching_files, self)
 
     def _filter_matching_files_for_source_bindings(
         self,
@@ -789,49 +762,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
     ) -> list[str]:
         """Constrain the loaded main stack to declared image source bindings."""
 
-        if (
-            isinstance(self.execution_plan.main_input_dependency, StepOutputInput)
-        ):
-            return matching_files
-
-        source_binding_plan = self.main_flow_source_binding_plan
-        if not source_binding_plan.has_primary_content:
-            return matching_files
-        bindings = tuple(
-            binding
-            for binding in source_binding_plan.bindings
-            if binding.projection_role is PrimaryPlaneRole
-        )
-        if not bindings:
-            return matching_files
-        selector_bindings = SourceBindingCandidateMatcher.selector_bindings(bindings)
-
-        source_context = self._source_binding_candidate_context()
-        if (
-            not selector_bindings
-            and not source_context.source_projections_by_virtual_path
-        ):
-            return matching_files
-        compatible = list(
-            SourceBindingMatchedImageSet.from_plan(
-                bindings=bindings,
-                match_plan=source_binding_plan.match_plan,
-                source_context=source_context,
-                identity_policy=(self.context.source_image_set_identity_policy),
-            ).expand(
-                matching_files,
-                source_universe=self._source_binding_load_universe(),
-            )
-        )
-        if compatible:
-            return compatible
-
-        raise ValueError(
-            f"Source-bound step {self.execution_plan.step_name!r} resolved no files for "
-            f"image bindings {[binding.alias for binding in bindings]!r} in pattern "
-            f"{self.pattern_repr}. Matched files before source filtering: "
-            f"{matching_files!r}."
-        )
+        return self.execution_plan.main_input_dependency.handle_filter_matching_files_for_source_bindings(matching_files, self, SourceBindingCandidateMatcher, SourceBindingMatchedImageSet)
 
     def _source_binding_load_universe(self) -> tuple[str, ...]:
         """Return loadable files available for source image-set expansion."""
@@ -1627,18 +1558,11 @@ class FunctionCoreExecutor:
             active_output_plans=active_outputs,
         ).items():
             if (
-                edge.main_flow_projection is not None
-                and declared_source_bindings.declares_artifact_ref(edge.spec.ref())
-                and not active_source_bindings.declares_artifact_ref(edge.spec.ref())
+                edge.for_edge_from_group_invocation(declared_source_bindings, active_source_bindings)
             ):
                 if not invocation.adapter_manages_artifact_inputs:
                     continue
-                if edge.storage_plan is not None:
-                    raise ValueError(
-                        f"Stored primary input {edge.spec.ref()!r} is not represented "
-                        "by this main-flow payload; its producer cannot substitute "
-                        "for the current payload epoch."
-                    )
+                edge.for_edge_from_group_invocation_2()
                 edge = replace(edge, main_flow_projection=None)
             inputs[edge_key] = edge
         return cls(
@@ -1692,52 +1616,9 @@ class FunctionCoreExecutor:
         cohort; independently changed request declarations must still match them.
         """
         binding = request.source_binding_plan.binding_for_artifact_ref(edge.spec.ref())
-        if (
-            binding is None
-            or self.invocation.key.position != 0
-            or not self.group_data.execution_plan.main_input_dependency
-            .uses_pipeline_start_anchors()
-            or binding.origin is not FromPipelineStart
-            or request.context is not self.group_data.context
-        ):
+        if binding is None or self.invocation.key.position != 0:
             return None
-        ref = edge.spec.ref()
-        if (
-            self.artifact_inputs.get(edge.key) is not edge
-            or request.artifact_inputs.get(edge.key) is not edge
-            or edge.storage_plan is not None
-            or edge.main_flow_projection is None
-            or self.group_data.main_flow_source_binding_plan.binding_for_artifact_ref(ref)
-            != binding
-        ):
-            return None
-        payload = self.invocation.convert_input(
-            self.group_data.main_data_stack, self.source_memory_type,
-        )
-        if edge.main_flow_projection is MainFlowInputProjection.DECLARED_SOURCE_IMAGE:
-            payload = payload.project_declared_source(ref.name)
-        elif edge.main_flow_projection is not MainFlowInputProjection.COMPLETE_PAYLOAD:
-            return None
-        metadata = payload.metadata
-        if (
-            not metadata.persists_whole_image()
-            and metadata.plane_axis.one_plane_per_source_binding
-        ):
-            # A remaining binding axis does not prove this source's ordered
-            # physical members. Resolve it through its declared origin owner.
-            return None
-        member_count = RuntimeSliceProjection.slice_count_from_values((payload,))
-        payload = SourceUniverseRequest.admit_source_artifact_cohort(
-            payload,
-            source_binding_plan=request.source_binding_plan,
-            member_count=member_count if member_count is not None else 1,
-        )
-        projection = RuntimePlaneAxisValueProjection.from_projector(
-            request.plane_projection, RuntimeSlicePlaneAxis, (),
-        )
-        if projection is not None and projection.selects_one_plane:
-            payload = RuntimeSliceProjection.value_for_slice(payload, projection)
-        return payload
+        return self.group_data.execution_plan.main_input_dependency.answer_uses_pipeline_start_anchors(binding, request, self, edge, SourceUniverseRequest)
 
     def declared_source_payload(
         self,
@@ -1759,11 +1640,7 @@ class FunctionCoreExecutor:
             if request is None else request.source_binding_plan
         )
         source_binding = source_binding_plan.binding_for_artifact_ref(source_ref)
-        main_flow_edges = tuple(
-            edge
-            for edge in self.artifact_inputs.values()
-            if edge.spec.ref() == source_ref and edge.main_flow_projection is not None
-        )
+        main_flow_edges = tuple(edge for edge in self.artifact_inputs.values() if edge.spec.ref() == source_ref if edge.for_edge_declared_source_payload())
         uses_main_flow = bool(
             stored_payload is None and source_binding is None and main_flow_edges
         )

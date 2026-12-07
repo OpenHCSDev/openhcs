@@ -10,7 +10,6 @@ from openhcs.agent.capabilities import agent_capabilities
 from python_introspect import JsonValue
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
-    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
     ViewerWindowImageSampleRequest,
     ViewerWindowIntensityWindowRequest,
     ViewerWindowLayerIsolationRequest,
@@ -24,6 +23,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateRequest,
     ViewerWindowValidationRequest,
 )
+from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     SingleToolCommandSpec,
@@ -130,9 +130,7 @@ class ViewerPayloadsCommandSpec(CapabilityBackedCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-                if connection_args.timeout_ms is None
-                else connection_args.timeout_ms
+                connection_args.for_connection_args_calls_from_args()
             ),
             route_key=args.route_key,
             axis_indices=axis_indices_wire_argument(
@@ -185,9 +183,7 @@ class SnapshotViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-                if connection_args.timeout_ms is None
-                else connection_args.timeout_ms
+                connection_args.for_connection_args_tool_arguments()
             ),
             output_dir_path=args.output_dir_path,
             capture_scope=args.capture_scope,
@@ -257,9 +253,7 @@ class ViewerStateCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-                if connection_args.timeout_ms is None
-                else connection_args.timeout_ms
+                connection_args.for_connection_args_tool_arguments_2()
             ),
             route_key=args.route_key,
             include_component_values=args.include_component_values,
@@ -364,9 +358,7 @@ class ValidateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments()
             ),
             route_key=args.route_key,
             expected_layer_count=args.expected_layer_count,
@@ -442,9 +434,7 @@ class ViewerRoisCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_2()
             ),
             route_key=route_key,
             axis_indices=axis_indices_tool_argument(
@@ -536,9 +526,7 @@ class SampleViewerImageCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_3()
             ),
             route_key=viewer_route_key_argument(
                 args,
@@ -653,9 +641,7 @@ class NavigateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_4()
             ),
             route_key=required_viewer_route_key_argument(
                 args,
@@ -724,9 +710,7 @@ class IsolateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_5()
             ),
             visible_route_keys=viewer_visible_route_keys_argument(args),
             selected_route_key=args.selected_route_key,
@@ -784,9 +768,7 @@ class ViewerIntensityWindowCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_6()
             ),
             route_key=required_viewer_route_key_argument(
                 args,
@@ -846,9 +828,7 @@ class SetViewerViewportCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.timeout_ms
-                if connection.timeout_ms is not None
-                else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+                connection.for_connection_tool_arguments_7()
             ),
             presentation=presentation,
         )

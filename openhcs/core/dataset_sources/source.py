@@ -22,7 +22,7 @@ from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import AnnotationChoices
 
-from openhcs.constants.constants import Backend
+from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS, Backend
 from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
@@ -58,7 +58,7 @@ class SourceSelectionRole(ABC):
         return cls.allows_declared_source_override and not projects_bindings
 
     @classmethod
-    def require_registered_source(cls) -> type["DatasetSource"]:
+    def require_registered_source(cls) -> type[DatasetSource]:
         """The one registered source carrying this role."""
         matches = tuple(
             source_type
@@ -143,7 +143,7 @@ class DatasetSourceChoice(ABC):
     auto_detected: ClassVar[bool] = False
 
     @staticmethod
-    def iter_choices() -> Iterator[type["DatasetSourceChoice"]]:
+    def iter_choices() -> Iterator[type[DatasetSourceChoice]]:
         """Detection first, then every registered source in registry order.
 
         Lazy, so decoding detection's spelling discovers no registered source.
@@ -155,11 +155,11 @@ class DatasetSourceChoice(ABC):
         yield from DatasetSource.__registry__.values()
 
     @staticmethod
-    def choices() -> tuple[type["DatasetSourceChoice"], ...]:
+    def choices() -> tuple[type[DatasetSourceChoice], ...]:
         return tuple(DatasetSourceChoice.iter_choices())
 
     @staticmethod
-    def named(name: str) -> type["DatasetSourceChoice"]:
+    def named(name: str) -> type[DatasetSourceChoice]:
         """Decode one boundary spelling."""
 
         for choice in DatasetSourceChoice.iter_choices():
@@ -171,7 +171,7 @@ class DatasetSourceChoice(ABC):
         )
 
     @classmethod
-    def coerce(cls, value: object) -> type["DatasetSourceChoice"]:
+    def coerce(cls, value: object) -> type[DatasetSourceChoice]:
         """Accept a choice class or its boundary spelling."""
 
         if isinstance(value, str):
@@ -226,6 +226,16 @@ class DatasetSourceChoice(ABC):
         source.dataset_root = root
         return source
 
+    @classmethod
+    def handle_candidates(cls, BroadStoreSource, selected_handler: DatasetSource, plate_path: Path, max_files_to_parse: int, FormatSpecificSource, DatasetSource, owner, filemanager):
+        """Dispatch behavior for candidates."""
+        return ()
+
+    @classmethod
+    def handle_for_handler_2(cls, ingestion_owner):
+        """Dispatch behavior for for_handler."""
+        return f'initialize with explicit source_format={ingestion_owner!r}'
+
 
 # ---------------------------------------------------------------------------
 # The source family
@@ -271,7 +281,7 @@ class DatasetSource(
         root: Path,
         filemanager: FileManager,
         source_bindings: SourceBindingsConfig | None,
-    ) -> type["DatasetSource"]:
+    ) -> type[DatasetSource]:
         del root, filemanager, source_bindings
         return cls
 
@@ -290,7 +300,7 @@ class DatasetSource(
         cls,
         dataset_root: Path,
         filemanager: FileManager,
-        source_bindings_config: Optional["SourceBindingsConfig"] = None,
+        source_bindings_config: Optional[SourceBindingsConfig] = None,
     ) -> bool:
         """Detect this source through its metadata handler's metadata file.
 
@@ -306,7 +316,7 @@ class DatasetSource(
         return True
 
     @classmethod
-    def detection_order(cls) -> tuple[type["DatasetSource"], ...]:
+    def detection_order(cls) -> tuple[type[DatasetSource], ...]:
         """Prepared workspaces first, then metadata detectors, own detectors, stores."""
 
         prepared = PreparedWorkspaceSource.require_registered_source()
@@ -333,7 +343,7 @@ class DatasetSource(
         root: Path,
         filemanager: FileManager,
         source_bindings: SourceBindingsConfig | None,
-    ) -> type["DatasetSource"] | None:
+    ) -> type[DatasetSource] | None:
         """The first source in detection order that claims ``root``."""
 
         for source_type in cls.detection_order():
@@ -349,7 +359,7 @@ class DatasetSource(
         *,
         filemanager: FileManager,
         pattern_format: Optional[str] = None,
-        source_bindings_config: Optional["SourceBindingsConfig"] = None,
+        source_bindings_config: Optional[SourceBindingsConfig] = None,
     ) -> DatasetSource:
         """Construct this source from factory inputs."""
         del source_bindings_config
@@ -361,7 +371,7 @@ class DatasetSource(
 
         return False
 
-    def source_bindings_still_required(self) -> Optional["SourceBindingsConfig"]:
+    def source_bindings_still_required(self) -> Optional[SourceBindingsConfig]:
         """Declarations still required to select from a retained source set."""
         return None
 
@@ -506,7 +516,6 @@ class DatasetSource(
         axes: Iterable[type[Axis]],
     ) -> dict[type[Axis], list[str]]:
         """Values of ``axes`` found by parsing the dataset's image filenames once."""
-        from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS
 
         values: dict[type[Axis], set[object]] = {axis: set() for axis in axes}
         backend = self.get_primary_backend(input_dir, filemanager)
@@ -632,6 +641,29 @@ class AutoDetectedSource(DatasetSourceChoice):
         if source_bindings is None or source_bindings.is_empty:
             raise ValueError(f"Could not detect a dataset source in {root}.")
         return DeclaredFileSource.require_registered_source()
+
+    @classmethod
+    def handle_candidates(cls, BroadStoreSource, selected_handler: DatasetSource, plate_path: Path, max_files_to_parse: int, FormatSpecificSource, DatasetSource, owner, filemanager):
+        if type(selected_handler).source_selection_role() is not BroadStoreSource:
+            return ()
+        try:
+            source_paths = tuple((str(path) for path in selected_handler.metadata_handler.physical_source_paths(plate_path)[:max_files_to_parse]))
+        except Exception:
+            return ()
+        if not source_paths:
+            return ()
+        candidates = []
+        for handler_type in DatasetSource.__registry__.values():
+            if handler_type.source_selection_role() is not FormatSpecificSource:
+                continue
+            candidate = owner._candidate(handler_type=handler_type, source_paths=source_paths, plate_path=plate_path, filemanager=filemanager)
+            if candidate is not None:
+                candidates.append(candidate)
+        return tuple(candidates)
+
+    @classmethod
+    def handle_for_handler_2(cls, ingestion_owner):
+        return 'initialize with auto-detection'
 
 
 class _RegisteredChoices(Sequence):

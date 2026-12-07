@@ -33,7 +33,7 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "state_name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["SubjectRuntimeState"]]] = {}
+    __registry__: ClassVar[dict[str, type[SubjectRuntimeState]]] = {}
 
     state_name: ClassVar[str | None] = None
     is_terminal: ClassVar[bool] = False
@@ -56,7 +56,7 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
         cls,
         *,
         generic_percent: float,
-        axis_progress: Tuple["AxisRuntimeProjection", ...],
+        axis_progress: Tuple[AxisRuntimeProjection, ...],
     ) -> float:
         del axis_progress
         return generic_percent
@@ -76,7 +76,7 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def counted_declarations(
         cls,
-    ) -> Tuple[type["SubjectRuntimeState"], ...]:
+    ) -> Tuple[type[SubjectRuntimeState], ...]:
         return tuple(
             sorted(
                 (
@@ -101,6 +101,26 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
         del state
         return False
 
+    @classmethod
+    def handle_accepts_server_lifecycle_state(cls) -> bool:
+        """Dispatch behavior for accepts_server_lifecycle_state."""
+        return False
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_2(cls) -> bool:
+        """Dispatch behavior for accepts_server_lifecycle_state."""
+        return False
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_3(cls) -> bool:
+        """Dispatch behavior for accepts_server_lifecycle_state."""
+        return False
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_4(cls) -> bool:
+        """Dispatch behavior for accepts_server_lifecycle_state."""
+        return False
+
 
 class TerminalSubjectRuntimeState:
     """Trait for subject runtime states that close the current execution."""
@@ -113,11 +133,7 @@ class PendingSubjectRuntimeState:
 
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state in (
-            QueuedSubjectRuntimeState,
-            CompilingSubjectRuntimeState,
-            ExecutingSubjectRuntimeState,
-        )
+        return state.handle_accepts_server_lifecycle_state()
 
 
 class IdleSubjectRuntimeState(PendingSubjectRuntimeState, SubjectRuntimeState):
@@ -137,25 +153,40 @@ class QueuedSubjectRuntimeState(
     @classmethod
     def formatted_status_for_subject(cls, subject: SubjectRuntimeProjection) -> str:
         status = super().formatted_status_for_subject(subject)
-        if subject.queue_position is None:
-            return status
-        return f"{status} (q#{subject.queue_position})"
+        return subject.for_subject_formatted_status_for_subject(status)
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state(cls) -> bool:
+        return True
 
 
-class CompilingSubjectRuntimeState(SubjectRuntimeState):
+class IsActiveHandleAcceptsServerLifecycleStateMixin:
+    """Shared is_active, handle_accepts_server_lifecycle_state, handle_accepts_server_lifecycle_state_2 declarations."""
+
+    is_active = True
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_2(cls) -> bool:
+        return True
+
+
+class CompilingSubjectRuntimeState(
+    IsActiveHandleAcceptsServerLifecycleStateMixin,
+    SubjectRuntimeState,
+):
     state_name = "compiling"
     default_stream = CompileProgressStream
     status_label = "⏳ Compiling"
     count_label = "⏳ {count} compiling"
     count_sort_order = 10
-    is_active = True
 
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state in (
-            CompilingSubjectRuntimeState,
-            ExecutingSubjectRuntimeState,
-        )
+        return state.handle_accepts_server_lifecycle_state_2()
 
 
 class CompiledSubjectRuntimeState(SubjectRuntimeState):
@@ -167,20 +198,30 @@ class CompiledSubjectRuntimeState(SubjectRuntimeState):
 
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state is ExecutingSubjectRuntimeState
+        return state.handle_accepts_server_lifecycle_state_3()
 
 
-class ExecutingSubjectRuntimeState(SubjectRuntimeState):
+class ExecutingSubjectRuntimeState(
+    IsActiveHandleAcceptsServerLifecycleStateMixin,
+    SubjectRuntimeState,
+):
     state_name = "executing"
     default_stream = PipelineProgressStream
     status_label = "⚙️ Executing"
     count_label = "⚙️ {count} executing"
     count_sort_order = 20
-    is_active = True
 
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state is ExecutingSubjectRuntimeState
+        return state.handle_accepts_server_lifecycle_state_4()
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_3(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_accepts_server_lifecycle_state_4(cls) -> bool:
+        return True
 
 
 class CompleteSubjectRuntimeState(
@@ -220,7 +261,7 @@ class FailedSubjectRuntimeState(
         cls,
         *,
         generic_percent: float,
-        axis_progress: Tuple["AxisRuntimeProjection", ...],
+        axis_progress: Tuple[AxisRuntimeProjection, ...],
     ) -> float:
         if generic_percent > 0.0 or not axis_progress:
             return generic_percent
@@ -325,16 +366,18 @@ class SubjectRuntimeProjection:
         return self.state.is_terminal
 
     @property
-    def is_active(self) -> bool:
-        return self.state.is_active
-
-    @property
     def status_label(self) -> str:
         return self.state.status_label_for_subject(self)
 
     @property
     def formatted_status(self) -> str:
         return self.state.formatted_status_for_subject(self)
+
+    def for_subject_formatted_status_for_subject(self, status) -> str:
+        """Handle subject presence for QueuedSubjectRuntimeState.formatted_status_for_subject."""
+        if self.queue_position is None:
+            return status
+        return f'{status} (q#{self.queue_position})'
 
 
 @dataclass
@@ -396,7 +439,7 @@ class ExecutionRuntimeProjection:
     def has_active_work(self) -> bool:
         """Whether any latest subject projection represents live work."""
 
-        return any(subject.is_active for subject in self.by_subject_latest.values())
+        return any(subject.state.is_active for subject in self.by_subject_latest.values())
 
     def add_subject(self, subject_projection: SubjectRuntimeProjection) -> None:
         self.subjects.append(subject_projection)
@@ -543,7 +586,7 @@ class _OpenHCSProjectionAdapter(
         events: Sequence[ProgressEvent],
     ) -> type[SubjectRuntimeState]:
         if any(
-            event.worker_assignments is not None or event.phase is QueuedProgressPhase
+            event.for_event_state_idle_from_events()
             for event in events
         ):
             return QueuedSubjectRuntimeState

@@ -19,6 +19,9 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 from objectstate.object_state import ObjectStateRegistry
+from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
+from openhcs.pyqt_gui.config import save_ui_config_sync
+from openhcs.resources.brand import BrandAsset, brand_asset_path
 from packaging.version import InvalidVersion, Version
 from PySide6.QtCore import QByteArray, QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
@@ -37,7 +40,7 @@ from openhcs.desktop.deployment import (
 )
 from openhcs.desktop.installation import DESKTOP_INSTALL_PROFILE
 from openhcs.mcp.bootstrap import MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
-from openhcs.desktop.update_worker import DesktopUpdatePlan
+from openhcs.desktop.update_worker import DesktopUpdatePlan, DesktopUpdateProgressTheme
 from openhcs.authoring.session.dataset_document import (
     AllDatasetDocumentScope,
     apply_dataset_document,
@@ -75,11 +78,31 @@ class DesktopUpdateCheckOrigin(ABC):
     quiet: ClassVar[bool]
     """Only an available update is shown; "up to date" and failures are logged."""
 
+    @classmethod
+    def answer_quiet(cls, failure: DesktopUpdateCheckFailure, owner, logger) -> None:
+        """Answer quiet branch on openhcs.desktop.update.DesktopUpdateCheckOrigin."""
+        logger.warning('Startup OpenHCS update check failed: %s', failure.message)
+
+    @classmethod
+    def handle_on_update_check_completed(cls, owner, update) -> None:
+        """Dispatch behavior for _on_update_check_completed."""
+        pass
+
 
 class ExplicitUpdateCheck(DesktopUpdateCheckOrigin):
     """The user asked for the check."""
 
     quiet = False
+
+    @classmethod
+    def answer_quiet(cls, failure: DesktopUpdateCheckFailure, owner, logger) -> None:
+        owner.status_message.emit('OpenHCS update check failed')
+        owner.desktop_update_presenter.show_warning(f'OpenHCS could not check the official release service.\n\n{failure.message}')
+
+    @classmethod
+    def handle_on_update_check_completed(cls, owner, update) -> None:
+        owner.status_message.emit('OpenHCS is up to date')
+        owner.desktop_update_presenter.show_up_to_date(update)
 
 
 class StartupUpdateCheck(DesktopUpdateCheckOrigin):
@@ -178,10 +201,8 @@ class DesktopRuntimeEnvironment:
     """Validated installed virtual environment that owns the running GUI."""
 
     python_executable: Path
-    worker_python_executable: Path
+    desktop_restart_environment: DesktopRestartEnvironment
     environment_root: Path
-    restart_executable: Path
-    restart_arguments: tuple[str, ...]
     installation_pointer: Path | None = None
 
     @staticmethod
@@ -302,7 +323,7 @@ class DesktopRuntimeEnvironment:
             ) from exc
         return DesktopUpdatePlan(
             update_executable=str(context.uv_executable),
-            base_python_executable=str(self.worker_python_executable),
+            base_python_executable=str(self.desktop_restart_environment.worker_python_executable),
             previous_environment=str(self.environment_root),
             candidate_environment=str(candidate.root),
             candidate_python_executable=str(candidate.python_executable),
@@ -436,7 +457,6 @@ class DesktopRestartSession:
 
     @classmethod
     def pending(cls) -> DesktopRestartSession:
-        from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
 
         return cls(get_openhcs_cache_dir() / "desktop-updates" / "pending")
 
@@ -471,11 +491,6 @@ class DesktopRestartSession:
     ) -> DesktopRestartSession:
         from objectstate.object_state import ObjectStateRegistry
 
-        from openhcs.pyqt_gui.config import save_ui_config_sync
-        from openhcs.desktop.update_worker import (
-            DesktopUpdateProgressTheme,
-        )
-        from openhcs.resources.brand import BrandAsset, brand_asset_path
 
         cls.require_capture_allowed(main_window)
         context = render_dataset_document(
@@ -755,6 +770,15 @@ def _native_installer_suffix(system_name: str) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class _ParseLatestReleasePayloadRecord:
+    draft: object = None
+    prerelease: object = None
+    tag_name: object = None
+    html_url: object = None
+    assets: object = None
+
+
 def parse_latest_release(
     payload: object,
     *,
@@ -765,11 +789,18 @@ def parse_latest_release(
 
     if not isinstance(payload, dict):
         raise DesktopUpdateError("The release service returned an invalid response.")
-    if payload.get("draft") is not False or payload.get("prerelease") is not False:
+    _decoded_payload = _ParseLatestReleasePayloadRecord(
+        draft=payload.get('draft'),
+        prerelease=payload.get('prerelease'),
+        tag_name=payload.get('tag_name'),
+        html_url=payload.get('html_url'),
+        assets=payload.get('assets'),
+    )
+    if _decoded_payload.draft is not False or _decoded_payload.prerelease is not False:
         raise DesktopUpdateError("The release service did not return a stable release.")
 
-    tag_name = payload.get("tag_name")
-    release_url = payload.get("html_url")
+    tag_name = _decoded_payload.tag_name
+    release_url = _decoded_payload.html_url
     if not isinstance(tag_name, str) or not tag_name:
         raise DesktopUpdateError("The latest release has no valid version tag.")
     if not isinstance(release_url, str) or not _is_official_release_url(release_url):
@@ -786,7 +817,7 @@ def parse_latest_release(
     handoff_url = release_url
     has_native_installer = False
     suffix = _native_installer_suffix(system_name)
-    assets = payload.get("assets")
+    assets = _decoded_payload.assets
     if suffix is not None and isinstance(assets, list):
         matching_urls = []
         for asset in assets:
@@ -939,7 +970,7 @@ class DesktopUpdateService(QObject):
             "--update-plan-file",
             str(session.update_plan_document),
             "--restart-executable",
-            str(runtime.restart_executable),
+            str(runtime.desktop_restart_environment.restart_executable),
             "--progress-theme-file",
             str(session.progress_theme_document),
             "--progress-brand-file",
@@ -948,7 +979,7 @@ class DesktopUpdateService(QObject):
             str(session.update_error_document),
             f"--restore-option={UPDATE_SESSION_ARGUMENT}",
         ]
-        for argument in runtime.restart_arguments:
+        for argument in runtime.desktop_restart_environment.restart_arguments:
             arguments.append(f"--restart-argument={argument}")
         background_spec = BackgroundProcessLaunchPolicy.current().resolve()
         detached_spec = BackgroundProcessLaunchPolicy.current(detached=True).resolve()
@@ -965,7 +996,7 @@ class DesktopUpdateService(QObject):
         try:
             worker_executable = BackgroundProcessLaunchPolicy.current(
                 detached=True
-            ).python_executable(str(runtime.worker_python_executable))
+            ).python_executable(str(runtime.desktop_restart_environment.worker_python_executable))
             subprocess.Popen(
                 [worker_executable, "-I", *arguments],
                 close_fds=True,

@@ -23,6 +23,7 @@ from openhcs.core.axes.alias_property import AliasProperty
 import numpy as np
 
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.runtime_measurements import (
@@ -36,7 +37,6 @@ from openhcs.core.measurements.runtime_measurements import (
     measurement_axis_integer_value,
 )
 from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
     MeasurementObjectRowIdentity,
     measurement_row_mapping,
 )
@@ -173,7 +173,7 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
     declares_row_value: ClassVar[bool] = False
 
     @classmethod
-    def declared_value_types(cls) -> tuple[type["MeasurementRowDeclaredValue"], ...]:
+    def declared_value_types(cls) -> tuple[type[MeasurementRowDeclaredValue], ...]:
         """Return registered concrete row-value declarations."""
         return tuple(
             dict.fromkeys(
@@ -190,7 +190,7 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
         row: Mapping[str, object],
         *,
         normalized_fields: Mapping[str, str] | None = None,
-    ) -> Mapping[type["MeasurementRowDeclaredValue"], object | None]:
+    ) -> Mapping[type[MeasurementRowDeclaredValue], object | None]:
         """Return every declared row value keyed by its declaration type."""
         return MappingProxyType(
             {

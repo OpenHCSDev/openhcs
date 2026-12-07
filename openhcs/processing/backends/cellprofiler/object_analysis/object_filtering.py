@@ -7,6 +7,7 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
+from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     child_count_feature_child_name,
@@ -26,6 +27,7 @@ import inspect
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 from openhcs.utils.numba_runtime import njit
 from python_introspect import public_names_from_objects
 from openhcs.core.memory.decorators import numpy
@@ -70,9 +72,6 @@ from openhcs.processing.backends.analysis.region_properties import (
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
-)
-from openhcs.processing.backends.cellprofiler.relationships import (
-    ObjectRelationshipBackendStrategy,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -416,6 +415,12 @@ class FilterObjectsRuntimeInputPlan:
             )
         return tuple(tables_by_identity.values())
 
+    def for_plan_bind_runtime_inputs(self, bound, request: RuntimeInputBindingRequest) -> None:
+        """Handle plan presence for FilterObjectsInputPolicy.bind_runtime_inputs."""
+        if self.enclosing_spec is not None:
+            parameter_name = _FilterEnclosingLabelsRuntimeParameter.require_parameter_name()
+            bound[parameter_name] = request.label_argument_for(self.enclosing_spec, parameter_name)
+
 
 class FilterObjectsInputPolicy(
     ObjectLabelsInputBindingMixin,
@@ -461,13 +466,7 @@ class FilterObjectsInputPolicy(
             ),
             measurement_features=len(plan.measurement_features),
         )
-        if plan.enclosing_spec is not None:
-            parameter_name = (
-                _FilterEnclosingLabelsRuntimeParameter.require_parameter_name()
-            )
-            bound[parameter_name] = request.label_argument_for(
-                plan.enclosing_spec, parameter_name
-            )
+        plan.for_plan_bind_runtime_inputs(bound, request)
         if plan.measurement_relationship_specs:
             bound[
                 _FilterParentChildRelationshipsRuntimeParameter.require_parameter_name()
@@ -642,7 +641,7 @@ class FilterObjectsModule(
                 f"{setting_names(binding.setting_name)[0]!r}."
             )
         if values:
-            return values[0] if binding.parse is None else binding.parse(values[0])
+            return binding.for_binding_topology_parameter_value(values)
         parameter_name = binding.require_parameter_name()
         parameter = inspect.signature(cls.require_callable()).parameters[parameter_name]
         if parameter.default is inspect.Parameter.empty:
@@ -758,7 +757,7 @@ class FilterObjectsModule(
 
         @classmethod
         def from_block(
-            cls, module: ModuleBlock, block: Sequence["ModuleSetting"]
+            cls, module: ModuleBlock, block: Sequence[ModuleSetting]
         ) -> FilterObjectsModule.MeasurementRule:
             return cls(
                 feature_name=block_setting_value(
@@ -795,7 +794,7 @@ class FilterObjectsModule(
     class Plan(ObjectPair):
         """Complete typed FilterObjects artifact and runtime plan."""
 
-        additional_rows: tuple["FilterObjectsModule.AdditionalObjectRow", ...]
+        additional_rows: tuple[FilterObjectsModule.AdditionalObjectRow, ...]
         enclosing_object_name: str | None
         per_object_assignment: str
         removed_object_name: str | None
@@ -813,7 +812,7 @@ class FilterObjectsModule(
             return tuple(dict.fromkeys(ordered_names))
 
         @property
-        def object_pairs(self) -> tuple["FilterObjectsModule.ObjectPair", ...]:
+        def object_pairs(self) -> tuple[FilterObjectsModule.ObjectPair, ...]:
             return (self, *self.additional_rows)
 
         def identity_kwargs(self) -> RuntimeCallableKwargs:
@@ -915,6 +914,11 @@ class FilterObjectsModule(
                 *relationship_outputs,
             )
 
+        def for_plan_plan(self, module: ModuleBlock, filter_method) -> None:
+            """Handle plan presence for FilterObjectsModule.plan."""
+            if self.enclosing_object_name is None:
+                raise ValueError(f'Module {module.name}({module.module_num}) uses {filter_method.value!r} filtering without an enclosing object input.')
+
     @classmethod
     def _filter_kwargs(cls, module: ModuleBlock) -> RuntimeCallableKwargs:
         """Return absorbed-function kwargs for a typed FilterObjects plan."""
@@ -965,10 +969,6 @@ class FilterObjectsModule(
     ):
         """Reconstruct interleaved measurement-limit rows from public tuples."""
 
-        from openhcs.interop.cellprofiler.cellprofiler_literals import (
-            cellprofiler_setting_literal,
-        )
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         existing_names = cls._normalized_record_setting_names(existing_records)
         rule_setting_names = {
@@ -1043,15 +1043,8 @@ class FilterObjectsModule(
         cls.SymbolRequirement(plan.output_object_name, cls.output_setting).validate(
             module
         )
-        if (
-            filter_method.requires_enclosing_object
-            and plan.enclosing_object_name is None
-        ):
-            raise ValueError(
-                f"Module {module.name}({module.module_num}) uses "
-                f"{filter_method.value!r} filtering without an "
-                "enclosing object input."
-            )
+        if filter_method.requires_enclosing_object:
+            plan.for_plan_plan(module, filter_method)
         return plan
 
     @classmethod
@@ -1066,7 +1059,7 @@ class FilterObjectsModule(
     @classmethod
     def additional_rows(
         cls, module: ModuleBlock
-    ) -> tuple["FilterObjectsModule.AdditionalObjectRow", ...]:
+    ) -> tuple[FilterObjectsModule.AdditionalObjectRow, ...]:
         """Return ordered additional relabel rows from parsed settings."""
         row_count = cls.additional_object_count(module)
         input_names = setting_values(module, cls.additional_input_setting)
@@ -1090,7 +1083,7 @@ class FilterObjectsModule(
     @classmethod
     def measurement_rules(
         cls, module: ModuleBlock
-    ) -> tuple["FilterObjectsModule.MeasurementRule", ...]:
+    ) -> tuple[FilterObjectsModule.MeasurementRule, ...]:
         """Return ordered measurement limit rules from parsed settings."""
         if module.iter_settings():
             blocks = repeating_setting_blocks(
@@ -1497,6 +1490,12 @@ class FilterObjectsSelectionRequest:
             return
         raise ValueError("FilterObjects measurement rule kwargs must align by row.")
 
+    def for_request_require_enclosing_labels(self) -> np.ndarray:
+        """Handle request presence for require_enclosing_labels."""
+        if self.enclosing_labels is not None:
+            return self.enclosing_labels
+        raise ValueError('FilterObjects per-object filtering requires enclosing object labels.')
+
 
 @dataclass(frozen=True, slots=True)
 class FilterSelectionKey:
@@ -1522,6 +1521,13 @@ class FilterSelectionKey:
         if mode is FilterMode.BORDER:
             return cls(mode)
         return cls(mode, method)
+
+    def for_selection_key_indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
+        """Handle selection_key presence for PerObjectFilterSelectionStrategy.indexes_to_keep."""
+        if self.method is None:
+            raise TypeError('PerObjectFilterSelectionStrategy must define method.')
+        values = request.first_measurement_values().dense_label_indexed(max_label=int(request.labels.max()) if request.labels.size else 0)
+        return PerObjectAssignmentStrategy.for_assignment(request.per_object_assignment).indexes_to_keep(PerObjectAssignmentRequest(child_labels=request.labels, enclosing_labels=require_enclosing_labels(request), measurement_values=values, child_count=request.num_objects_pre, keep_max=self.method is FilterMethod.MAXIMAL_PER_OBJECT))
 
 
 class FilterSelectionStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -1630,22 +1636,9 @@ class PerObjectFilterSelectionStrategy(FilterSelectionStrategy):
 
     def indexes_to_keep(self, request: FilterObjectsSelectionRequest) -> list[int]:
         selection_key = type(self).selection_key
-        if selection_key is None or selection_key.method is None:
-            raise TypeError("PerObjectFilterSelectionStrategy must define method.")
-        values = request.first_measurement_values().dense_label_indexed(
-            max_label=int(request.labels.max()) if request.labels.size else 0
-        )
-        return PerObjectAssignmentStrategy.for_assignment(
-            request.per_object_assignment
-        ).indexes_to_keep(
-            PerObjectAssignmentRequest(
-                child_labels=request.labels,
-                enclosing_labels=require_enclosing_labels(request),
-                measurement_values=values,
-                child_count=request.num_objects_pre,
-                keep_max=selection_key.method is FilterMethod.MAXIMAL_PER_OBJECT,
-            )
-        )
+        if selection_key is None:
+            raise TypeError('PerObjectFilterSelectionStrategy must define method.')
+        return selection_key.for_selection_key_indexes_to_keep(request)
 
 
 class MinimalPerObjectFilterSelectionStrategy(PerObjectFilterSelectionStrategy):
@@ -1836,11 +1829,7 @@ def keep_one_object(
 
 
 def require_enclosing_labels(request: FilterObjectsSelectionRequest) -> np.ndarray:
-    if request.enclosing_labels is not None:
-        return request.enclosing_labels
-    raise ValueError(
-        "FilterObjects per-object filtering requires enclosing object labels."
-    )
+    return request.for_request_require_enclosing_labels()
 
 
 def best_child_indexes_both_parents(
@@ -2396,7 +2385,7 @@ __all__ = public_names_from_objects(
     FilterObjectsSelectionRequest,
     FilterObjectsStats,
     FilterSelectionStrategy,
-    "FilterSelectionKey",
+    FilterSelectionKey.__name__,
     PerObjectAssignment,
     PerObjectAssignmentRequest,
     PerObjectAssignmentStrategy,

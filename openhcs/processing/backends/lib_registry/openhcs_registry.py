@@ -25,6 +25,7 @@ from weakref import WeakKeyDictionary
 
 import numpy as np
 from metaclass_registry import LazyDiscoveryDict, import_module_preserving_root_logging
+import openhcs.processing
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
@@ -45,6 +46,7 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionCanonicalLookup,
+    CustomFunctionRuntimeRegistry,
 )
 
 logger = logging.getLogger(__name__)
@@ -751,9 +753,6 @@ class OpenHCSRegistry(
         if not self.MODULES_TO_SCAN:
             return functions
 
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
 
         for metadata in CustomFunctionRuntimeRegistry.metadata_by_name().values():
             if _catalog_memory_types(metadata.func) is None:
@@ -774,7 +773,6 @@ class OpenHCSRegistry(
 
     def get_library_object(self):
         """Return OpenHCS processing module."""
-        import openhcs.processing
 
         return openhcs.processing
 
@@ -985,9 +983,6 @@ class OpenHCSRegistry(
     ) -> FunctionMetadata | None:
         """Project one explicitly decorated OpenHCS declaration locally."""
 
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
 
         custom_metadata = CustomFunctionRuntimeRegistry.metadata_for_callable(func)
         if custom_metadata is not None:

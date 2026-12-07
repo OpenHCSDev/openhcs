@@ -94,7 +94,7 @@ class ZarrComponentAxisProjection(AxisRoleKeyedStrategyMixin, ABC):
     axis_role: ClassVar[ZarrBatchAxisRole] = ZarrBatchAxisRole.ARRAY
 
     @classmethod
-    def ordered_types(cls) -> tuple[type["ZarrComponentAxisProjection"], ...]:
+    def ordered_types(cls) -> tuple[type[ZarrComponentAxisProjection], ...]:
         """Return declared storage axes in NGFF-valid order."""
 
         return tuple(

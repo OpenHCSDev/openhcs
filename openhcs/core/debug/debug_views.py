@@ -30,9 +30,7 @@ class SummaryDebugViewSection(AvailableEmptySection, DebugViewSectionDeclaration
             (
                 "timing_seconds",
                 (
-                    ""
-                    if snapshot.timing_seconds is None
-                    else f"{snapshot.timing_seconds:.6f}"
+                    snapshot.for_snapshot_text_for_snapshot()
                 ),
             ),
         )
@@ -41,6 +39,10 @@ class SummaryDebugViewSection(AvailableEmptySection, DebugViewSectionDeclaration
     @classmethod
     def show_empty_snapshot_section(cls) -> bool:
         return True
+
+    @classmethod
+    def answer_show_empty_snapshot_section(cls, section):
+        return section
 
 
 class SourcesDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationBase):
@@ -178,9 +180,7 @@ class TimingDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationB
 
     @classmethod
     def text_for_snapshot(cls, snapshot: DebugSnapshot) -> str | None:
-        if snapshot.timing_seconds is None:
-            return None
-        return f"{snapshot.timing_seconds:.6f}s"
+        return snapshot.for_snapshot_text_for_snapshot_2()
 
 
 class ErrorDebugViewSection(ReportedEmptySection, DebugViewSectionDeclarationBase):

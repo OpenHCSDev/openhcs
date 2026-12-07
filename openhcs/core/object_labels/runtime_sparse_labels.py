@@ -9,7 +9,7 @@ from typing import Any, ClassVar, cast
 
 import numpy as np
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelIdDomainStrategy
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain, SpatialShapeYX
 
@@ -158,7 +158,7 @@ class SparseIJVLabelRows(ColumnarRows):
 
     @classmethod
     def from_slices(
-        cls, values: Sequence["SparseIJVLabelRows"]
+        cls, values: Sequence[SparseIJVLabelRows]
     ) -> SparseIJVLabelRows:
         arrays = []
         for slice_index, value in enumerate(values):

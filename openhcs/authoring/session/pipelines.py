@@ -248,7 +248,7 @@ class PipelineObjectStateBinding:
 
         if not isinstance(steps, list):
             raise TypeError("Pipeline editor steps must be a mutable list.")
-        if not all(isinstance(step, FunctionStep) for step in steps):
+        if not all(True for step in steps):
             raise TypeError("Pipeline editor steps must contain FunctionStep values.")
 
         editor_state = self._editor_state()

@@ -12,8 +12,8 @@ from openhcs.core.progress.live_measurements import LiveMeasurementTablePreview
 
 
 @dataclass(frozen=True, slots=True)
-class LiveMeasurementTableEntry:
-    """One live measurement preview."""
+class UiLiveMeasurementEntryState:
+    """One retained progress event paired with its authoritative table preview."""
 
     sequence_id: int
     execution_id: str
@@ -22,6 +22,11 @@ class LiveMeasurementTableEntry:
     step_name: str
     preview: LiveMeasurementTablePreview
     truncated_preview_group: bool
+
+
+@dataclass(frozen=True, slots=True)
+class LiveMeasurementTableEntry(UiLiveMeasurementEntryState):
+    """One live measurement preview."""
 
     @property
     def label(self) -> str:

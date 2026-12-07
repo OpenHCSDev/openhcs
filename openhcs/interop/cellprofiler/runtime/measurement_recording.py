@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 from abc import ABC
 from collections.abc import Mapping
@@ -22,9 +25,6 @@ from typing import (
     get_type_hints,
 )
 
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementRowAxisField,
@@ -46,7 +46,7 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.payload.runtime_image_values import as_runtime_value
 
-from openhcs.core.artifacts.specs import ArtifactSpec
+from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
 CellProfilerResultMeasurementRows,
 )
@@ -88,11 +88,7 @@ class CellProfilerMeasurementTableModule(ABC):
             rows,
             source_image_name=source_image_name,
         )
-        if (
-            cls.clear_source_when_rows_declare_object_name()
-            and cls.rows_only_declare_object_name(rows)
-        ):
-            source_image_name = None
+        source_image_name = cls.answer_clear_source_when_rows_declare_object_name(rows, source_image_name)
         return cls.build_measurement_table(
             name=request.spec.name,
             rows=rows,
@@ -205,7 +201,7 @@ class CellProfilerMeasurementTableModule(ABC):
     @classmethod
     def measurement_row_projection_types(
         cls,
-    ) -> tuple[type["CellProfilerResultMeasurementRows"], ...]:
+    ) -> tuple[type[CellProfilerResultMeasurementRows], ...]:
         from openhcs.interop.cellprofiler.runtime.measurement_rows import (
             CellProfilerResultMeasurementRows,
         )
@@ -309,6 +305,13 @@ class CellProfilerMeasurementTableModule(ABC):
     def clear_source_when_rows_declare_object_name(cls) -> bool:
         """Return whether row-owned object measurements clear table source context."""
         return True
+
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        """Answer clear_source_when_rows_declare_object_name branch on openhcs.interop.cellprofiler.runtime.measurement_recording.CellProfilerMeasurementTableModule."""
+        if cls.rows_only_declare_object_name(rows):
+            source_image_name = None
+        return source_image_name
 
 
 class MeasurementFeatureRecord(RuntimeSliceIdentityProjectableValue):
@@ -660,6 +663,10 @@ class CurrentPayloadMeasurementRecordMixin(PayloadOnlyMeasurementRecordMixin):
         """Current-payload measurements keep payload provenance for row-owned data."""
         return False
 
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        return source_image_name
+
 
 class ProducedImageMeasurementRecordMixin(CellProfilerMeasurementTableModule):
     """Uses a declared image output as measurement source."""
@@ -668,15 +675,8 @@ class ProducedImageMeasurementRecordMixin(CellProfilerMeasurementTableModule):
     def primary_image_output_spec(
         cls, request: CellProfilerOutputRecordRequest
     ) -> ArtifactSpec | None:
-        from openhcs.core.artifacts.kinds import ImageArtifactType
 
-        image_specs = tuple(
-            spec
-            for spec in request.callable_contract.artifact_outputs.of_artifact_type(
-                ImageArtifactType
-            )
-            if spec.sidecar_role is None
-        )
+        image_specs = tuple(spec for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType) if spec.for_spec_primary_image_output_spec())
         if not image_specs:
             return None
         if len(image_specs) == 1:
@@ -730,20 +730,9 @@ class DeclaredImageOutputPayloadMeasurementRecordMixin(
     def measurement_record_source_metadata(
         cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
     ) -> ImagePayloadMetadata:
-        from openhcs.core.artifacts.kinds import ImageArtifactType
-        from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-        from openhcs.core.source.source_plane_alignment import (
-            SourcePlaneIdentitySequenceAlignment,
-        )
 
         del rows
-        image_output_specs = tuple(
-            spec
-            for spec in request.callable_contract.artifact_outputs.of_artifact_type(
-                ImageArtifactType
-            )
-            if spec.sidecar_role is None
-        )
+        image_output_specs = tuple(spec for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType) if spec.for_spec_measurement_record_source_metadata())
         if not image_output_specs:
             raise ValueError(
                 f"{cls.__name__} requires at least one declared image output."
@@ -815,7 +804,6 @@ class SourceQualifiedInputPayloadMeasurementRecordMixin(
     def measurement_record_source_metadata(
         cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
     ) -> ImagePayloadMetadata:
-        from openhcs.core.artifacts.specs import ArtifactSpecCollection
 
         source_names = cls.measurement_record_source_names(rows)
         if not source_names:
@@ -840,3 +828,7 @@ class SourceQualifiedInputPayloadMeasurementRecordMixin(
     def clear_source_when_rows_declare_object_name(cls) -> bool:
         """Source-qualified object rows keep their declared provenance."""
         return False
+
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        return source_image_name

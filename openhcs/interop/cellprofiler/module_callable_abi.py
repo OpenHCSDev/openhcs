@@ -23,6 +23,8 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.pipeline.annotation_checks import (
     annotation_accepts_runtime_type,
     annotation_produces_runtime_type,
@@ -30,7 +32,10 @@ from openhcs.core.pipeline.annotation_checks import (
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.axes.axis_declarations import Axis
 
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.aligned_image_payload import (
+    AlignedImageStack,
+    ImagePayloadExecutionMode,
+)
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,
@@ -66,9 +71,6 @@ def _callable_return_slot_variants(annotation: Any) -> tuple[tuple[Any, ...], ..
         slots = get_args(annotation)
         return () if Ellipsis in slots else (slots,)
     if isinstance(annotation, type):
-        from openhcs.core.payload.runtime_output_matching import (
-            RuntimeOutputBundle,
-        )
 
         if issubclass(annotation, RuntimeOutputBundle):
             bundle_return = get_type_hints(annotation.as_runtime_tuple).get(
@@ -173,11 +175,7 @@ class CellProfilerModuleCallableABI:
         image_inputs = ArtifactSpecCollection(declared_inputs).of_artifact_type(
             ImageArtifactType
         )
-        return tuple(
-            spec
-            for spec in image_inputs
-            if spec.parameter_name is None and not spec.stack_broadcast_sources()
-        )
+        return tuple(spec for spec in image_inputs if spec.for_spec_primary_image_inputs())
 
     @classmethod
     def invocation_domain_inputs(
@@ -264,7 +262,6 @@ class CellProfilerModuleCallableABI:
     ) -> None:
         """Validate one raw callable ABI against its callable artifact declarations."""
 
-        from openhcs.core.payload.aligned_image_payload import AlignedImageStack
 
         module_name = contract.module_name
         if not isinstance(module_name, str) or not module_name:
@@ -346,7 +343,6 @@ class CellProfilerModuleCallableABI:
             if spec is not None and spec.artifact_type is MeasurementsArtifactType
         )
         if measurement_slot_indices:
-            from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
             measurement_variants = tuple(
                 slots
@@ -404,3 +400,9 @@ class CellProfilerModuleCallableABI:
                 f"{[spec.name for spec in object_inputs]}, but no nominal input "
                 "binding policy has been declared for this CellProfiler module."
             )
+
+    @classmethod
+    def _runtime_input_kwargs(cls, owner, adapter: CellProfilerRuntimeAdapter, kwargs: RuntimeCallableKwargs, current_image: RuntimeCallableArgument, primary_image: RuntimeCallableArgument | None) -> dict[str, RuntimeCallableArgument]:
+        if not owner.callable_contract.artifact_inputs:
+            return {}
+        return cls.bind_runtime_inputs(RuntimeInputBindingRequest(adapter=adapter, kwargs=kwargs, current_image=cls.binding_current_image(current_image=current_image, primary_image=primary_image)))

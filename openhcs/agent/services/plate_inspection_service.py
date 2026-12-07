@@ -49,7 +49,14 @@ from openhcs.authoring.session.operations.datasets import InitializeDatasets
 from openhcs.agent.ui_bridge_identities import DatasetListCodeDocumentIdentity
 from openhcs.constants.constants import Backend
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
-from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
+from openhcs.core.dataset_sources.source import (
+    AutoDetectedSource,
+    BroadStoreSource,
+    DatasetSourceChoice,
+    DeclaredFileSource,
+    FormatSpecificSource,
+    PreparedWorkspaceSource,
+)
 from openhcs.core.plate.plate_image_inventory import (
     PlateFileKind,
     PlateFileInventory,
@@ -68,10 +75,11 @@ from openhcs.core.components.parser_metaprogramming import (
 )
 from openhcs.core.dataset_sources.source import DatasetSource
 from openhcs.core.dataset_sources.interfaces import (
+    AnalysisResultDirectory,
     FilenameParser,
+    FilenameParserCapability,
     MetadataComponentValueSet,
     MetadataHandler,
-    FilenameParserCapability,
 )
 
 if TYPE_CHECKING:
@@ -138,12 +146,16 @@ class PlateInspectionContext:
     def source_format(self) -> str:
         return self.handler.source_name
 
+    def for_context_stream_files(self):
+        """Handle context presence for PlateStreamingService.stream_files."""
+        return None if self.parser is None else type(self.parser).__name__
+
 
 class PlateInspectionBackendProjection:
     """Project backend declarations to stable string names."""
 
     @staticmethod
-    def names(backends: Sequence["Backend"]) -> tuple[str, ...]:
+    def names(backends: Sequence[Backend]) -> tuple[str, ...]:
         return tuple(backend.value for backend in backends)
 
 
@@ -160,48 +172,8 @@ class PlateInspectionHandlerCandidateProjection:
         filemanager: FileManager,
         max_files_to_parse: int,
     ) -> tuple[PlateInspectionHandlerCandidate, ...]:
-        from openhcs.core.dataset_sources.source import (
-            BroadStoreSource,
-            DatasetSource,
-            FormatSpecificSource,
-        )
 
-        if DatasetSourceChoice.named(requested_source_format) is not AutoDetectedSource:
-            return ()
-        if (
-            type(selected_handler).source_selection_role()
-            is not BroadStoreSource
-        ):
-            return ()
-
-        try:
-            source_paths = tuple(
-                str(path)
-                for path in selected_handler.metadata_handler.physical_source_paths(
-                    plate_path
-                )[:max_files_to_parse]
-            )
-        except Exception:
-            return ()
-        if not source_paths:
-            return ()
-
-        candidates: list[PlateInspectionHandlerCandidate] = []
-        for handler_type in DatasetSource.__registry__.values():
-            if (
-                handler_type.source_selection_role()
-                is not FormatSpecificSource
-            ):
-                continue
-            candidate = cls._candidate(
-                handler_type=handler_type,
-                source_paths=source_paths,
-                plate_path=plate_path,
-                filemanager=filemanager,
-            )
-            if candidate is not None:
-                candidates.append(candidate)
-        return tuple(candidates)
+        return DatasetSourceChoice.named(requested_source_format).handle_candidates(BroadStoreSource, selected_handler, plate_path, max_files_to_parse, FormatSpecificSource, DatasetSource, cls, filemanager)
 
     @staticmethod
     def supports_explicit_incomplete_export(
@@ -209,7 +181,6 @@ class PlateInspectionHandlerCandidateProjection:
     ) -> bool:
         """Project the candidate handler's declaration-owned subset policy."""
 
-        from openhcs.core.dataset_sources.source import DatasetSource
 
         return DatasetSource.__registry__[
             candidate.source_format
@@ -218,7 +189,7 @@ class PlateInspectionHandlerCandidateProjection:
     @staticmethod
     def _candidate(
         *,
-        handler_type: type["DatasetSource"],
+        handler_type: type[DatasetSource],
         source_paths: tuple[str, ...],
         plate_path: Path,
         filemanager: FileManager,
@@ -465,7 +436,7 @@ class PlateInspectionMetadataComponentProjection:
             tuple(
                 PlateInspectionComponentEntrySet.metadata(
                     component,
-                    component_values.values_for(component),
+                    component_values._component_values.value_for(component),
                 )
                 for component in AxisFamily.active().axes
             )
@@ -733,7 +704,6 @@ class PlateInspectionWorkspacePreparationPolicy:
         self,
         source_format: str | None,
     ) -> PlateInspectionWorkspacePreparation:
-        from openhcs.core.dataset_sources.source import PreparedWorkspaceSource
 
         if (
             source_format
@@ -774,7 +744,6 @@ class PlateInspectionWorkflowAdvicePolicy:
         format_specific_candidates: tuple[PlateInspectionHandlerCandidate, ...] = (),
         requested_source_format: str = AutoDetectedSource.source_name,
     ) -> PlateInspectionWorkflowAdvice:
-        from openhcs.core.dataset_sources.source import DeclaredFileSource
 
         ingestion_owner = handler.source_name
         projects_bindings = type(handler).projects_declared_source_bindings()
@@ -872,9 +841,7 @@ class PlateInspectionWorkflowAdvicePolicy:
             )
             selection_message = type(handler).source_selection_guidance()
             initialization_message = (
-                f"initialize with explicit source_format={ingestion_owner!r}"
-                if DatasetSourceChoice.named(requested_source_format) is not AutoDetectedSource
-                else "initialize with auto-detection"
+                DatasetSourceChoice.named(requested_source_format).handle_for_handler_2(ingestion_owner)
             )
             message = (
                 f"Keep the detected {ingestion_owner} handler as the ingestion "
@@ -1277,7 +1244,6 @@ class PlateInspectionService:
 
     def result_directory_inventory(self, directory: Path) -> PlateFileInventory:
         """Admit persisted files once for both inspection and viewer reopening."""
-        from openhcs.core.dataset_sources.interfaces import AnalysisResultDirectory
 
         result_path = self._path_policy.assert_readable(directory)
         if not result_path.is_dir():
@@ -1318,9 +1284,7 @@ class PlateInspectionService:
             schema_version=SCHEMA_VERSION,
             plate_path=str(plate_path),
             result_directory=(
-                str(file_inventory.plate_path)
-                if request.result_directory is not None
-                else None
+                request.for_request_query_files_from_inventory(file_inventory)
             ),
             requested_source_format=request.source_format,
             detected_source_format=detected_source_format,
@@ -1858,7 +1822,6 @@ class PlateInspectionService:
 
     @staticmethod
     def _available_handler_types() -> tuple[str, ...]:
-        from openhcs.core.dataset_sources.source import DatasetSource
 
         return tuple(sorted(DatasetSource.__registry__))
 
@@ -1868,7 +1831,6 @@ class PlateInspectionService:
         plate_path: Path,
         filemanager: FileManager,
     ) -> DatasetSource:
-        from openhcs.core.dataset_sources.source import DatasetSourceChoice
 
         EndpointStartupStatus(
             EndpointStartupPhase.PREPARING_CAPABILITIES,

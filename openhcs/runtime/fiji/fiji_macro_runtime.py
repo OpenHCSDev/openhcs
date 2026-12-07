@@ -6,9 +6,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 import numpy as np
+from openhcs.core.config.pipeline_config import FijiStreamingConfig
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerControlMessageRequest,
@@ -17,8 +18,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
 )
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
-if TYPE_CHECKING:
-    from openhcs.core.config.pipeline_config import FijiStreamingConfig
 @dataclass(frozen=True, slots=True)
 class FijiMacroExecutionRequest:
     """Exact file-group and variable ABI for one managed ImageJ macro run."""

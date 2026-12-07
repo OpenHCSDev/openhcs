@@ -11,6 +11,7 @@ from collections.abc import Callable
 from types import ModuleType
 from typing import Any
 
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.processing.backends.lib_registry.openhcs_registry import (
     OpenHCSFunctionCatalogModule,
 )
@@ -28,9 +29,6 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
         if not isinstance(value, ModuleType):
             return value
 
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
 
         module_type = CellProfilerModule.for_backend_function_name(name)
         if module_type is not None:
@@ -39,9 +37,6 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
 
     @staticmethod
     def declared_function_names() -> tuple[str, ...]:
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
 
         return tuple(
             dict.fromkeys(
@@ -56,9 +51,6 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
         return tuple(sorted(self.declared_function_names()))
 
     def openhcs_registry_functions(self) -> tuple[Callable[..., Any], ...]:
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
 
         return tuple(
             module_type.require_callable(function_name)
@@ -67,9 +59,6 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
         )
 
     def __getattr__(self, name: str) -> Any:
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
 
         module_type = CellProfilerModule.for_backend_function_name(name)
         if module_type is None:

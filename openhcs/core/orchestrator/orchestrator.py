@@ -1071,6 +1071,13 @@ class PipelineOrchestrator:
         self.metadata_cache.clear_cache()
         logger.info(f"Cleared per-orchestrator config for dataset: {self.dataset_root}")
 
-    def cleanup_pipeline_config(self) -> None:
-        """Clean up orchestrator context when done (for backward compatibility)."""
-        self.clear_pipeline_config()
+    def for_orchestrator_dataset_pipeline_request(self, scope_id: str) -> None:
+        """Handle orchestrator presence for dataset_pipeline_request."""
+        if self.dataset_root is None:
+            raise RuntimeError(f'PipelineOrchestrator for {scope_id!r} has no execution root.')
+
+    def for_orchestrator_dataset_pipeline_request_2(self, pipeline_path):
+        """Handle orchestrator presence for dataset_pipeline_request."""
+        if self.selected_pipeline_path is not None:
+            return str(self.selected_pipeline_path)
+        return pipeline_path

@@ -21,7 +21,6 @@ from PySide6.QtCore import QObject, Signal
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.session import SessionOperationResult
 from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.datasets import PromptedOperation
 from openhcs.authoring.session.session import Renderer, Session
 from openhcs.pyqt_gui.widgets.shared.services.qt_widget_edit_commit import (
     commit_focused_widget_edits,
@@ -38,7 +37,7 @@ class QtSessionEventRelay(QObject):
 
     def __init__(self, session: Session, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self._unsubscribe = session.subscribe(self.published.emit)
+        self._unsubscribe = session.event_log.subscribe(self.published.emit)
 
     def close(self) -> None:
         self._unsubscribe()
@@ -47,7 +46,7 @@ class QtSessionEventRelay(QObject):
 class SessionOperationButtons:
     """Manager buttons bound to ``SESSION_VIEW.operations``."""
 
-    SESSION_VIEW: ClassVar[type["SessionView"]]
+    SESSION_VIEW: ClassVar[type[SessionView]]
     session: Session
 
     def __init_subclass__(cls, **kwargs) -> None:
@@ -64,11 +63,7 @@ class SessionOperationButtons:
         raise NotImplementedError
 
     def request_for(self, operation: type[SessionOperation]) -> object | None:
-        if issubclass(operation, PromptedOperation):
-            return self.session.renderer.prompt(operation)
-        return operation.request_for_selection(
-            self.session, self.selection_scope_ids()
-        )
+        return operation.handle_request_for(self)
 
     def handle_button_action(self, operation_id: str) -> None:
         commit_focused_widget_edits()
@@ -93,13 +88,20 @@ class SessionOperationButtons:
             button.setToolTip(operation.tooltip)
 
 
-class OperationPresenter(ABC, metaclass=AutoRegisterMeta):
-    """How the desktop GUI presents one renderer operation."""
+class RegistryKeySkipIfNoKeyMixin15:
+    """Shared __registry_key__, __skip_if_no_key__, operation declarations."""
 
     __registry_key__ = "operation"
     __skip_if_no_key__ = True
-
     operation: ClassVar[type[SessionOperation] | None] = None
+
+
+class OperationPresenter(
+    RegistryKeySkipIfNoKeyMixin15,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
+    """How the desktop GUI presents one renderer operation."""
 
     @abstractmethod
     def present(self, renderer: GuiRenderer, request: object) -> None: ...
@@ -113,13 +115,8 @@ class OperationPresenter(ABC, metaclass=AutoRegisterMeta):
         return None
 
 
-class RequestPrompter(ABC, metaclass=AutoRegisterMeta):
+class RequestPrompter(RegistryKeySkipIfNoKeyMixin15, ABC, metaclass=AutoRegisterMeta):
     """How the desktop GUI asks its user for one prompted operation's request."""
-
-    __registry_key__ = "operation"
-    __skip_if_no_key__ = True
-
-    operation: ClassVar[type[SessionOperation] | None] = None
 
     @abstractmethod
     def prompt(self, renderer: GuiRenderer) -> object | None:

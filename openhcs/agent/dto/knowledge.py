@@ -67,14 +67,6 @@ class KnowledgeBaseSectionSummary:
     level: int
     span: KnowledgeBaseSourceSpan
 
-    @property
-    def start_line(self) -> int:
-        return self.span.start_line
-
-    @property
-    def end_line(self) -> int:
-        return self.span.end_line
-
     def with_span(self, span: KnowledgeBaseSourceSpan) -> Self:
         return replace(
             self,
@@ -97,6 +89,12 @@ class KnowledgeBaseDocumentTarget:
             if section.section_id == self.section_id:
                 return section
         return None
+
+    def for_target_render_knowledge_targets(self, target_id):
+        """Handle target presence for AgentAuthoringContextService.render_knowledge_targets."""
+        if self.section_id is not None:
+            return f'{target_id}#{self.section_id}'
+        return target_id
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,8 +178,15 @@ class KnowledgeBaseDocumentRequest(AgentCliRequest):
 
     def as_tool_arguments(self) -> JsonObject:
         return {
-            "document_id": self.target.document_id,
-            "section_id": self.target.section_id,
+            **{
+                field.name: getattr(
+                    self.target,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    KnowledgeBaseDocumentTarget
+                )
+            },
             "max_chars": self.bounds.max_chars,
         }
 
@@ -258,6 +263,13 @@ class KnowledgeBaseDocument(AgentResultEnvelope):
     truncated: bool = False
     max_chars: int = 12_000
 
+    def for_payload_render_payload(self, lines, owner) -> None:
+        """Handle payload presence for KnowledgeDocumentRenderer.render_payload."""
+        if self.selected_section_id is not None:
+            lines.append(f'Selected section: {self.selected_section_id}')
+        elif self.sections:
+            lines.extend(owner._section_hint_lines(self.sections))
+
 
 @dataclass(frozen=True, slots=True)
 class KnowledgeBaseSearchHit:
@@ -267,6 +279,10 @@ class KnowledgeBaseSearchHit:
     snippet: str
     score: int = 0
     matched_terms: tuple[str, ...] = ()
+
+    def for_hit_from_search_hit(self):
+        """Handle hit presence for KnowledgeDocumentSelection.from_search_hit."""
+        return None if self.section is None else self.section.section_id
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

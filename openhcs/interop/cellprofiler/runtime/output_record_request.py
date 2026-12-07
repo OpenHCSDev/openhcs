@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
@@ -122,20 +121,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
     ) -> RuntimeCallableArgument:
         """Return one artifact from its exact declared input/output role."""
 
-        if spec.require_plan_type() is ArtifactInputPlan:
-            return self.artifact_input_value(self.exact_input_edge(spec))
-        declared_output = self.callable_contract.artifact_outputs.by_ref(spec.ref())
-        if declared_output is not None:
-            if declared_output != spec:
-                raise ValueError(
-                    f"Callable {self.callable_contract.function_name!r} declared "
-                    f"output {spec.ref()!r} differs from its requested declaration."
-                )
-            return self.artifact_output_value(declared_output)
-        raise ValueError(
-            f"Callable {self.callable_contract.function_name!r} artifact "
-            f"{spec.ref()!r} is not declared by this compiled invocation."
-        )
+        return spec.require_plan_type().handle_declared_artifact_value(self, spec)
 
     def exact_input_edge(
         self,

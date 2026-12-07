@@ -136,30 +136,12 @@ class ResultPreviewPresentation:
     def lines(cls, preview: PlateInspectionResultFilePreview | None) -> list[str]:
         if preview is None:
             return []
-        if preview.omitted_reason is not None:
-            return [f"  preview omitted: {preview.omitted_reason}"]
-        if preview.roi_count is not None:
-            return cls._roi_lines(preview)
-        csv_lines = cls._csv_lines(preview)
-        if csv_lines:
-            return csv_lines
-        if not preview.text_lines:
-            return []
-        visible_lines = preview.text_lines[: cls.MAX_TEXT_PREVIEW_LINES]
-        lines = [f"  preview: {cls.bounded(line)}" for line in visible_lines]
-        if preview.truncated or len(preview.text_lines) > len(visible_lines):
-            lines.append("  preview: ...")
-        return lines
+        return preview.for_preview_lines_2(cls)
 
     @classmethod
     def _roi_lines(cls, preview: PlateInspectionResultFilePreview) -> list[str]:
         member_text = (
-            f"members={preview.roi_member_count} "
-            f"duplicate_members={preview.roi_duplicate_member_count} "
-            if preview.roi_member_count is not None
-            and preview.roi_duplicate_member_count is not None
-            and preview.roi_duplicate_member_count > 0
-            else ""
+            preview.for_preview_roi_lines()
         )
         lines = [
             f"  roi preview: count={preview.roi_count} {member_text}"
@@ -286,7 +268,7 @@ class PlateImageSampleRenderer(McpDevOutputRenderer):
                 f"dtype={cls.text(sample.dtype)} "
                 f"min={cls.text(sample.minimum)} "
                 f"max={cls.text(sample.maximum)} "
-                f"mean={'<none>' if sample.mean is None else f'{sample.mean:.3f}'}"
+                f"mean={sample.for_sample_render_payload()}"
             ),
             (
                 "Sample: "
@@ -792,15 +774,7 @@ class PlateFileStreamRenderer(McpDevOutputRenderer):
         lines.extend(
             cls._bounded_lines("Status", payload.status_messages, cls.MAX_STATUS_LINES)
         )
-        if connection.port is not None:
-            viewer_options = cls._viewer_command_options(connection)
-            lines.append("Next:")
-            lines.append(
-                f"- validate-viewer {viewer_options} --require-nonzero-payloads"
-            )
-            lines.append(f"- viewer-state {viewer_options}")
-            if payload.streamed_roi_paths:
-                lines.append(f"- viewer-rois {viewer_options} --limit 5")
+        connection.for_connection_render_payload(payload, cls, lines)
         return "\n".join(lines)
 
     @classmethod
@@ -823,8 +797,7 @@ class PlateFileStreamRenderer(McpDevOutputRenderer):
         parts = [f"--port {connection.port}"]
         if connection.host not in ("", "localhost"):
             parts.append(f"--host {connection.host}")
-        if connection.transport_mode is not None:
-            parts.append(f"--transport-mode {cls.text(connection.transport_mode)}")
+        connection.for_connection_viewer_command_options(parts, cls)
         return " ".join(parts)
 
 
@@ -874,9 +847,7 @@ class SelectedPlateImagesRenderer(SelectedPlateRenderer):
             lines.append("Inspection: <none>")
             return "\n".join(lines)
         target_prefix = (
-            ""
-            if payload.target.is_selected_row_root
-            else f"--target {payload.target.name} "
+            payload.target.for_is_selected_row_root_render_payload_2()
         )
         lines.append(
             PlateInspectionRenderer.inspection_text(
@@ -908,15 +879,7 @@ class SelectedPlateFilesRenderer(SelectedPlateRenderer):
             return "\n".join(lines)
         lines.append(PlateFileQueryRenderer.render_payload(query, options))
         row = cls.selected_row(payload)
-        if (
-            payload.target.is_selected_row_root
-            and query.total_count == 0
-            and row is not None
-            and row.output_root
-            and query.plate_path == row.root
-        ):
-            lines.append(f"Related output: {row.output_root}")
-            lines.append("Next: selected-plate-files --target output --kind result")
+        payload.target.for_is_selected_row_root_render_payload(row, query, lines)
         return "\n".join(lines)
 
 

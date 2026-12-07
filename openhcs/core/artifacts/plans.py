@@ -8,6 +8,8 @@ or the invocation's main image flow (``MainFlowTarget``).
 from __future__ import annotations
 
 
+import hashlib
+import json
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
@@ -87,6 +89,10 @@ class ArtifactSpecRef:
         """Return this artifact identity under another compiled plan role."""
 
         return replace(self, plan_type=require_plan_type(plan_type))
+
+    def handle_ref_of(self) -> ArtifactSpecRef:
+        """Dispatch behavior for _ref_of."""
+        return self
 
 
 class DeclaredRelations:
@@ -380,12 +386,7 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
 
     def require_single_group_key(self) -> str | None:
         """Return the only artifact group key, failing for ambiguous groups."""
-        if self.group_scope.names_several_keys:
-            raise RuntimeError(
-                f"Artifact plan '{self.name}' requires one group key, got "
-                f"{self.group_scope.keys!r}."
-            )
-        return self.group_scope.single_key()
+        return self.group_scope.require_single_group_key(self)
 
     def ref(self) -> ArtifactSpecRef:
         """Return this compiled plan's scope-free declaration identity."""
@@ -453,6 +454,38 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
                 paths_by_group={group_key: group_path},
             ),
         )
+
+    def for_output_plan_from_artifact_plan(self):
+        """Handle output_plan presence for DebugArtifactIdentity.from_artifact_plan."""
+        return None if self.producer_step_index is None else str(self.producer_step_index)
+
+    @classmethod
+    def handle_declared_artifact_value(cls, owner, spec):
+        """Dispatch behavior for declared_artifact_value."""
+        declared_output = owner.callable_contract.artifact_outputs.by_ref(spec.ref())
+        if declared_output is not None:
+            if declared_output != spec:
+                raise ValueError(f'Callable {owner.callable_contract.function_name!r} declared output {spec.ref()!r} differs from its requested declaration.')
+            return owner.artifact_output_value(declared_output)
+        raise ValueError(f'Callable {owner.callable_contract.function_name!r} artifact {spec.ref()!r} is not declared by this compiled invocation.')
+
+    @classmethod
+    def handle_for_plan_type(cls, owner):
+        """Dispatch behavior for for_plan_type."""
+        return None
+
+    def handle_from_artifact_plan(self):
+        """Dispatch behavior for from_artifact_plan."""
+        return None
+
+    @classmethod
+    def handle_merged_identity_value(cls, binding):
+        """Dispatch behavior for merged_identity_value."""
+        return False
+
+    def handle_settings_digest_for_plan(self) -> str | None:
+        """Dispatch behavior for settings_digest_for_plan."""
+        return None
 
 
 @dataclass(frozen=True)
@@ -628,6 +661,20 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
             return self.for_group(single_key)
         return self
 
+    def for_output_compile_runtime_artifact_materialization_plans(self):
+        """Handle output presence for PipelineCompiler._compile_runtime_artifact_materialization_plans."""
+        return self.materialization is not None and self.materialization.participates_in_persistent_materialization() and self.materialization.participates_in_runtime_export_observation()
+
+    def handle_from_artifact_plan(self):
+        return self
+
+    def handle_settings_digest_for_plan(self) -> str | None:
+        materialization = self.materialization
+        if materialization is None:
+            return None
+        payload = json.dumps({'materialization': repr(materialization)}, sort_keys=True)
+        return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
 
 @dataclass(frozen=True)
 class ArtifactInputPlan(ArtifactPlan):
@@ -688,6 +735,22 @@ class ArtifactInputPlan(ArtifactPlan):
         if group_path is not None:
             return group_path
         return self.path
+
+    def for_storage_plan_invocation_input_edge(self, source_bindings, available_artifacts, owner, input_spec):
+        """Handle storage_plan presence for PathPlannerArtifactStage.invocation_input_edge."""
+        return () if self.source_step_id is not None else owner.source_binding_component_domains((input_spec,), source_bindings, available_artifacts)
+
+    @classmethod
+    def handle_declared_artifact_value(cls, owner, spec):
+        return owner.artifact_input_value(owner.exact_input_edge(spec))
+
+    @classmethod
+    def handle_for_plan_type(cls, owner):
+        return owner.parameter_name
+
+    @classmethod
+    def handle_merged_identity_value(cls, binding):
+        return binding.preserves_artifact_input_occurrence_partitions()
 
 
 def grouped_artifact_path(

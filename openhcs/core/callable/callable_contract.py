@@ -41,6 +41,7 @@ from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
 )
+from openhcs.core.config.pipeline_config import runtime_config_parameter
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageSliceContext,
     ImagePayloadExecutionMode,
@@ -186,7 +187,7 @@ class CallableSignature(inspect.Signature):
         )
 
     @property
-    def declared_path_parameters(self) -> Mapping[str, "DatasetPathDeclaration"]:
+    def declared_path_parameters(self) -> Mapping[str, DatasetPathDeclaration]:
         return self._declared_path_parameters
 
 
@@ -629,6 +630,12 @@ class CallableDeclaration:
                 self.prepared_runtime_signature
             )
 
+    def for_declaration_registry_reference(self, function_metadata):
+        """Handle declaration presence for FunctionReferenceTransportAuthority._registry_reference."""
+        if self.processing_contract is None and self.execution_scope is FunctionStepExecutionScope.AXIS:
+            return dataclasses.replace(self, processing_contract=function_metadata.contract)
+        return self
+
 
 @dataclass(frozen=True, kw_only=True)
 class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
@@ -639,7 +646,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
     signature, kwarg validation and the positional return ABI.
     """
 
-    func: Callable[..., object] | "FunctionReference"
+    func: Callable[..., object] | FunctionReference
     function_name: str
     module_name: str | None
     runtime_batch_executors: Mapping[RuntimeBatchExecutionDomain, Callable] | None = (
@@ -743,7 +750,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
 
     def __reduce__(
         self,
-    ) -> tuple[Callable[..., "CallableContract"], tuple[Any, ...]]:
+    ) -> tuple[Callable[..., CallableContract], tuple[Any, ...]]:
         """Serialize immutable mapping-backed executors across worker queues."""
         executors = (
             None if self.runtime_batch_executors is None
@@ -758,7 +765,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
     @classmethod
     def from_callable(
         cls,
-        func: Callable[..., object] | "FunctionReference",
+        func: Callable[..., object] | FunctionReference,
     ) -> CallableContract:
         """Build a contract from callable attributes once at compiler boundary."""
         from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchCallableFamily
@@ -1019,7 +1026,6 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
     def config_bound_parameters(self) -> tuple[inspect.Parameter, ...]:
         """PipelineConfig-owned parameters declared by the callable signature."""
 
-        from openhcs.core.config.pipeline_config import runtime_config_parameter
 
         signature = self.canonical_signature
         return tuple(
@@ -1065,7 +1071,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
         return frozenset(names)
 
     @property
-    def declared_path_parameters(self) -> Mapping[str, "DatasetPathDeclaration"]:
+    def declared_path_parameters(self) -> Mapping[str, DatasetPathDeclaration]:
         """Plate-relative path declarations owned by the semantic ABI."""
         return CallableSignature.from_signature(
             self.canonical_signature
@@ -1074,11 +1080,11 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
     def declared_path_values(
         self,
         kwargs: Mapping[str, object],
-    ) -> Mapping[str, tuple["DatasetPathDeclaration", object]]:
+    ) -> Mapping[str, tuple[DatasetPathDeclaration, object]]:
         """Return authored or signature-default values for declared paths."""
 
         signature = self.canonical_signature
-        values: dict[str, tuple["DatasetPathDeclaration", object]] = {}
+        values: dict[str, tuple[DatasetPathDeclaration, object]] = {}
         for parameter_name, declaration in self.declared_path_parameters.items():
             value = kwargs.get(parameter_name, signature.parameters[parameter_name].default)
             if parameter_name not in kwargs and value is inspect.Parameter.empty:
@@ -1487,7 +1493,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                 )
                 and not special_input_parameter_accepts_sequence(parameter)
                 and any(
-                    spec.artifact_type is not ImageArtifactType for spec in bound_specs
+                    spec.artifact_type.handle_validate_artifact_input_parameter_bindings() for spec in bound_specs
                 )
             ):
                 raise ValueError(
@@ -1496,11 +1502,21 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                     f"{tuple(spec.ref() for spec in bound_specs)!r}."
                 )
 
+    def for_contract_contract_of(self):
+        """Handle contract presence for CallableProjection.contract_of."""
+        if self.prepared_canonical_signature is None:
+            return self.with_prepared_signature()
+        return self
+
+    def for_contract_runtime_contract_summary(self):
+        """Handle contract presence for _runtime_contract_summary."""
+        return None if self.processing_contract is None else self.processing_contract.key
+
 
 def _rebuild_callable_contract(
     contract_type: type[CallableContract],
     declaration_values: dict[str, Any],
-    func: Callable[..., object] | "FunctionReference",
+    func: Callable[..., object] | FunctionReference,
     function_name: str,
     module_name: str | None,
     executors: dict[object, object] | None,
@@ -2027,8 +2043,7 @@ class CallableProjection:
 
     def contract_of(self, resolved: Any) -> CallableContract:
         contract = CallableContract.from_callable(resolved)
-        if contract.prepared_canonical_signature is None:
-            contract = contract.with_prepared_signature()
+        contract = contract.for_contract_contract_of()
         return dataclasses.replace(
             contract, func=self.func, function_name=self.name,
             module_name=self.module_name,
@@ -2174,11 +2189,7 @@ def _artifact_input_parameter_names(
     """Return unique artifact-fed parameter names in declaration order."""
 
     return tuple(
-        dict.fromkeys(
-            spec.parameter_name
-            for spec in artifact_inputs
-            if spec.parameter_name is not None
-        )
+        dict.fromkeys(_item for spec in artifact_inputs for _item in spec.for_spec_artifact_input_parameter_names())
     )
 
 

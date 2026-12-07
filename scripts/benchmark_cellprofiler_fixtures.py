@@ -60,9 +60,7 @@ def _benchmark_threshold_diagnostics(path: Path, repeats: int) -> tuple[float, f
 
 
 def _benchmark_ipo_fill_after(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     fixture = np.load(path)
     morphology = MorphologyBackendStrategy.for_memory_type()
@@ -74,7 +72,7 @@ def _benchmark_ipo_fill_after(path: Path, repeats: int) -> tuple[float, float]:
 
 
 def _benchmark_ipo_declump_smooth(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
         CellProfilerDeclumpMethod,
         MorphologyBackendStrategy,
     )
@@ -99,9 +97,7 @@ def _benchmark_ipo_declump_smooth(path: Path, repeats: int) -> tuple[float, floa
 
 
 def _benchmark_ipo_declump_seed_points(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-        MorphologyBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
 
     fixture = np.load(path)
     morphology = MorphologyBackendStrategy.for_memory_type()
@@ -121,9 +117,7 @@ def _benchmark_ipo_declump_seed_points(path: Path, repeats: int) -> tuple[float,
 
 
 def _benchmark_ipo_watershed_execute(path: Path, repeats: int) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.watershed import (
-        cellprofiler_legacy_watershed,
-    )
+    from openhcs.processing.backends.cellprofiler.segmentation.watershed import cellprofiler_legacy_watershed
 
     fixture = np.load(path)
     connectivity = np.ones((3, 3), dtype=bool)
@@ -143,9 +137,7 @@ def _benchmark_rank_median_compact_domain(
     path: Path,
     repeats: int,
 ) -> tuple[float, float]:
-    from openhcs.processing.backends.cellprofiler.illumination import (
-        NativeNumpyRankMedianSmoothingBackendStrategy,
-    )
+    from openhcs.processing.backends.cellprofiler.enhancement.illumination import NativeNumpyRankMedianSmoothingBackendStrategy
 
     fixture = np.load(path)
     strategy = NativeNumpyRankMedianSmoothingBackendStrategy()

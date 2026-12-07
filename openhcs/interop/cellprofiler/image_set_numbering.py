@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CellProfilerMeasurementDialect,
 )
@@ -53,26 +54,10 @@ class CellProfilerImageSetNumbering:
         paths: Sequence[str],
     ) -> None:
         """Bind actual exporter numbering to its relative bundle paths."""
-        from openhcs.core.context.step_execution_observation import StepExecutionObservation
 
         # Direct rendering has no active execution observer. Actual FunctionSteps
         # retain their derived export ownership until materialization completes.
-        if context.runtime_step_outputs is None:
-            return
-        numbers: dict[str, list[int]] = {}
-        for (axis_id, _source_identity), number in self._numbers.items():
-            numbers.setdefault(axis_id, []).append(number)
-        by_axis = MappingProxyType(
-            {axis_id: tuple(values) for axis_id, values in numbers.items()}
-        )
-        context.record_runtime_step_outputs(
-            StepExecutionObservation(
-                MappingProxyType({}),
-                sample_numbers_by_export_path=MappingProxyType(
-                    {Path(path): by_axis for path in paths}
-                ),
-            )
-        )
+        context.for_context_observe_export_paths(self, StepExecutionObservation, paths)
 
     def for_source_slices(
         self,

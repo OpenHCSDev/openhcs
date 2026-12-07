@@ -13,7 +13,11 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.aligned_image_payload import AlignedImageStack, ImageOutputBundle
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue, ObjectLabelVariantData, object_label_dense_array, object_label_project_plane
+from openhcs.core.object_labels.runtime_object_labels import (
+    ObjectLabelValue,
+    ObjectLabelVariantData,
+    object_label_dense_array,
+)
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileTimer
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
@@ -266,21 +270,7 @@ class MeasurementImageLabelAlignmentRequest:
                 )
             return labels
         if isinstance(image, AlignedImageStack):
-            if isinstance(image, ImageOutputBundle):
-                return labels
-            if len(image.slices) == 1 and (
-                label_payload is None or label_payload.declared_plane_count() is None
-            ):
-                return labels
-            if (
-                label_payload is None
-                or label_payload.runtime_slice_plane_count() != len(image.slices)
-            ):
-                raise ValueError(
-                    "AlignedImageStack measurement images require labels with a "
-                    "declared plane-scoped runtime-slice axis."
-                )
-            return labels
+            return image.handle_labels_for_image_2(labels, label_payload)
         image_domain_adapter = measurement_image_source_spatial_adapter(image)
         if image_domain_adapter is None:
             return labels
@@ -325,13 +315,7 @@ class MeasurementImageLabelAlignmentRequest:
                 source_description="Payload-scoped object-label measurement image",
             )
         aligned_labels = (
-            self.labels_for_image(
-                image,
-                request.labels,
-                label_payload=label_payload,
-            )
-            if request.reference_domain.labels_follow_image
-            else request.labels
+            request.reference_domain.for_labels_follow_image_with_aligned_source(image, self, request, label_payload)
         )
         self.validate_alignment(
             image,
@@ -358,27 +342,7 @@ class MeasurementImageLabelAlignmentRequest:
                 return request.image
             return label_payload.measurement_reference_image()
         domain = label_payload.object_label_domain()
-        if domain.scope.ids_per_plane and label_payload.plane_axis.unstacked:
-            raise ValueError(
-                "Object-label reference alignment has no behavior declared for "
-                f"scope={domain.scope!r}, plane_axis={label_payload.plane_axis!r}."
-            )
-        label_domain_adapter = SourceSpatialDomainAdapter.for_value(label_payload)
-        if label_domain_adapter is None:
-            raise TypeError(
-                "Object-label reference alignment requires a SourceSpatialDomainAdapter "
-                f"for {type(label_payload).__name__}."
-            )
-        image_domain_adapter = measurement_image_source_spatial_adapter(request.image)
-        if image_domain_adapter is None:
-            raise TypeError(
-                "Object-label reference alignment requires an image source domain "
-                "adapter."
-            )
-        return request.image.with_pixels(label_domain_adapter.extract_source_array(
-                request.image_array,
-                spatial_axes_yx=image_domain_adapter.spatial_axes_yx,
-            ),)
+        return domain.scope.for_ids_per_plane_object_label_reference_image(label_payload, request, measurement_image_source_spatial_adapter)
 
     @classmethod
     def validate_alignment(
@@ -409,35 +373,7 @@ class MeasurementImageLabelAlignmentRequest:
     ) -> None:
         """Validate explicitly aligned image and label slices pairwise."""
         slice_count = len(image.slices)
-        if isinstance(image, ImageOutputBundle):
-            label_slices = (labels,) * slice_count
-        elif isinstance(labels, RuntimeSliceAlignedValueSet):
-            if labels.slice_count != slice_count:
-                raise ValueError(
-                    "Runtime-slice-aligned labels must match the aligned image "
-                    f"count: {labels.slice_count} != {slice_count}."
-                )
-            label_slices = labels.values
-        else:
-            if (
-                label_payload is None
-                or label_payload.runtime_slice_plane_count() != slice_count
-            ):
-                raise ValueError(
-                    "AlignedImageStack measurement images require labels with a "
-                    "declared plane-scoped runtime-slice axis."
-                )
-            label_slices = tuple(
-                label_payload.with_projected_plane(
-                    object_label_project_plane(
-                        label_payload.labels,
-                        index,
-                        plane_count=slice_count,
-                    ),
-                    index,
-                )
-                for index in range(slice_count)
-            )
+        label_slices = image.handle_validate_aligned_stack(slice_count, labels, label_payload)
         for image_slice, label_slice in zip(
             image.slices,
             label_slices,
@@ -485,6 +421,46 @@ class MeasurementImageLabelAlignmentRequest:
                 f"label source aliases={None if label_payload is None else label_payload.source_aliases!r}."
             )
 
+    def for_request_from_request(self, owner: type[PreparedMeasurementObjectLabels]) -> PreparedMeasurementObjectLabels:
+        """Handle request presence for PreparedMeasurementObjectLabels.from_request."""
+        if self.label_payload is None:
+            raise TypeError('Measurement object-label preparation requires label_payload.')
+        profile_enabled = RuntimeProfileLogger.enabled()
+        source_payload = self.label_payload
+        source_projection_timer = RuntimeProfileTimer.start()
+        source_projected_request = self.with_source_projected_labels()
+        source_projected_labels = source_projected_request.labels
+        source_projection_payload = source_projected_request.label_payload
+        if source_projection_payload is None:
+            raise TypeError('Measurement object-label source projection lost label_payload.')
+        if profile_enabled:
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_projection', source_projection_timer.elapsed(), reference_domain=self.reference_domain.name, source_type=type(self.image).__name__, labels_type=type(self.labels).__name__, source_aliases=self.source_aliases)
+        source_context_timer = RuntimeProfileTimer.start()
+        source_projected_payload = owner.source_context_payload(source_projected_request, source_projection_payload, source_projected_labels)
+        if profile_enabled:
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_context', source_context_timer.elapsed(), reference_domain=self.reference_domain.name, payload_reused=source_projected_payload is source_payload)
+        image_request = replace(source_projected_request, labels=source_projected_labels, label_payload=source_projected_payload)
+        image_align_timer = RuntimeProfileTimer.start()
+        if self.align_image_to_labels:
+            aligned_request = image_request._with_aligned_source()
+            aligned_image = aligned_request.image
+            aligned_source = aligned_request.source
+        else:
+            aligned_image = self.image
+            aligned_source = image_request.source.with_alignment_image(aligned_image)
+        if profile_enabled:
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_image_alignment', image_align_timer.elapsed(), reference_domain=self.reference_domain.name, align_image_to_labels=self.align_image_to_labels, aligned_type=type(aligned_image).__name__)
+        label_align_timer = RuntimeProfileTimer.start()
+        aligned_measurement_labels = self.reference_domain.for_labels_follow_image_from_request(self, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload)
+        measurement_labels = object_label_dense_array(aligned_measurement_labels) if isinstance(aligned_measurement_labels, ObjectLabelValue) else aligned_measurement_labels
+        if profile_enabled:
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_label_alignment', label_align_timer.elapsed(), reference_domain=self.reference_domain.name, labels_reused=aligned_measurement_labels is source_projected_labels)
+        completion_timer = RuntimeProfileTimer.start()
+        completion_payload = source_projected_payload.with_measurement_labels(measurement_labels)
+        if profile_enabled:
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_completion_payload', completion_timer.elapsed(), reference_domain=self.reference_domain.name, payload_reused=completion_payload is source_projected_payload)
+        return owner(request=self, source_payload=source_payload, source_projected_payload=source_projected_payload, source_projected_labels=source_projected_labels, aligned_source=aligned_source, measurement_labels=measurement_labels, completion_payload=completion_payload)
+
 
 @dataclass(frozen=True)
 class PreparedMeasurementObjectLabels:
@@ -528,111 +504,7 @@ class PreparedMeasurementObjectLabels:
         request: MeasurementImageLabelAlignmentRequest,
     ) -> PreparedMeasurementObjectLabels:
         """Prepare image, dense labels, and completion payload in one pass."""
-        if request.label_payload is None:
-            raise TypeError(
-                "Measurement object-label preparation requires label_payload."
-            )
-        profile_enabled = RuntimeProfileLogger.enabled()
-        source_payload = request.label_payload
-        source_projection_timer = RuntimeProfileTimer.start()
-        source_projected_request = request.with_source_projected_labels()
-        source_projected_labels = source_projected_request.labels
-        source_projection_payload = source_projected_request.label_payload
-        if source_projection_payload is None:
-            raise TypeError(
-                "Measurement object-label source projection lost label_payload."
-            )
-        if profile_enabled:
-            RuntimeProfileLogger.log(
-                logger,
-                "measurement_object_labels_source_projection",
-                source_projection_timer.elapsed(),
-                reference_domain=request.reference_domain.name,
-                source_type=type(request.image).__name__,
-                labels_type=type(request.labels).__name__,
-                source_aliases=request.source_aliases,
-            )
-        source_context_timer = RuntimeProfileTimer.start()
-        source_projected_payload = cls.source_context_payload(
-            source_projected_request,
-            source_projection_payload,
-            source_projected_labels,
-        )
-        if profile_enabled:
-            RuntimeProfileLogger.log(
-                logger,
-                "measurement_object_labels_source_context",
-                source_context_timer.elapsed(),
-                reference_domain=request.reference_domain.name,
-                payload_reused=source_projected_payload is source_payload,
-            )
-        image_request = replace(
-            source_projected_request,
-            labels=source_projected_labels,
-            label_payload=source_projected_payload,
-        )
-        image_align_timer = RuntimeProfileTimer.start()
-        if request.align_image_to_labels:
-            aligned_request = image_request._with_aligned_source()
-            aligned_image = aligned_request.image
-            aligned_source = aligned_request.source
-        else:
-            aligned_image = request.image
-            aligned_source = image_request.source.with_alignment_image(aligned_image)
-        if profile_enabled:
-            RuntimeProfileLogger.log(
-                logger,
-                "measurement_object_labels_image_alignment",
-                image_align_timer.elapsed(),
-                reference_domain=request.reference_domain.name,
-                align_image_to_labels=request.align_image_to_labels,
-                aligned_type=type(aligned_image).__name__,
-            )
-        label_align_timer = RuntimeProfileTimer.start()
-        aligned_measurement_labels = (
-            aligned_request.labels
-            if request.align_image_to_labels
-            and request.reference_domain.labels_follow_image
-            else image_request.labels_for_image(
-                aligned_image,
-                source_projected_labels,
-                label_payload=source_projected_payload,
-            )
-        )
-        measurement_labels = (
-            object_label_dense_array(aligned_measurement_labels)
-            if isinstance(aligned_measurement_labels, ObjectLabelValue)
-            else aligned_measurement_labels
-        )
-        if profile_enabled:
-            RuntimeProfileLogger.log(
-                logger,
-                "measurement_object_labels_label_alignment",
-                label_align_timer.elapsed(),
-                reference_domain=request.reference_domain.name,
-                labels_reused=aligned_measurement_labels is source_projected_labels,
-            )
-        completion_timer = RuntimeProfileTimer.start()
-        completion_payload = source_projected_payload.with_measurement_labels(
-            measurement_labels
-        )
-        if profile_enabled:
-            RuntimeProfileLogger.log(
-                logger,
-                "measurement_object_labels_completion_payload",
-                completion_timer.elapsed(),
-                reference_domain=request.reference_domain.name,
-                payload_reused=completion_payload is source_projected_payload,
-            )
-        return cls(
-            request=request,
-            source_payload=source_payload,
-            source_projected_payload=source_projected_payload,
-            source_projected_labels=source_projected_labels,
-            aligned_source=aligned_source,
-            measurement_labels=measurement_labels,
-            completion_payload=completion_payload,
-        )
+        return request.for_request_from_request(cls)
 
     @staticmethod
     def source_context_payload(
@@ -739,6 +611,16 @@ class MeasurementImageReferenceDomain(ABC, metaclass=AutoRegisterMeta):
     ) -> tuple[MeasurementImageLabelAlignmentRequest, RuntimeArrayData | AlignedImageStack]:
         """Return the request projected for this domain and its reference image."""
 
+    @classmethod
+    def for_labels_follow_image_from_request(cls, request: MeasurementImageLabelAlignmentRequest, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload):
+        """Answer labels_follow_image branch for PreparedMeasurementObjectLabels.from_request."""
+        return aligned_request.labels if request.align_image_to_labels else image_request.labels_for_image(aligned_image, source_projected_labels, label_payload=source_projected_payload)
+
+    @classmethod
+    def for_labels_follow_image_with_aligned_source(cls, image, owner: MeasurementImageLabelAlignmentRequest, request, label_payload):
+        """Answer labels_follow_image branch for MeasurementImageLabelAlignmentRequest._with_aligned_source."""
+        return owner.labels_for_image(image, request.labels, label_payload=label_payload)
+
 
 class SourceImageReference(MeasurementImageReferenceDomain):
     """The source image owns the shape; labels follow it."""
@@ -763,3 +645,11 @@ class ObjectLabelsReference(MeasurementImageReferenceDomain):
     @classmethod
     def reference_image(cls, request):
         return request, request.object_label_reference_image()
+
+    @classmethod
+    def for_labels_follow_image_from_request(cls, request: MeasurementImageLabelAlignmentRequest, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload):
+        return image_request.labels_for_image(aligned_image, source_projected_labels, label_payload=source_projected_payload)
+
+    @classmethod
+    def for_labels_follow_image_with_aligned_source(cls, image, owner: MeasurementImageLabelAlignmentRequest, request, label_payload):
+        return request.labels

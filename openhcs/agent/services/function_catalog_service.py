@@ -63,11 +63,19 @@ from openhcs.core.artifacts.kinds import (
     RelationshipsArtifactType,
 )
 from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.invocation_artifacts import PipelineInvocationContractProviderAuthority
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import setting_names
 from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
-from openhcs.core.callable.function_reference import FunctionReference
+from openhcs.core.callable.function_reference import (
+    FunctionReference,
+    FunctionReferenceTransportAuthority,
+)
+from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from openhcs.processing.func_registry import synchronize_custom_function_sources
+
 MAX_FUNCTION_DETAIL_DOC_CHARS = 50000
 
 
@@ -509,9 +517,6 @@ class ParameterDocumentationPolicy:
     def agent_parameter_names(
         self, func: Callable, contract: CallableContract | None = None
     ) -> tuple[str, ...]:
-        from openhcs.core.callable.invocation_artifacts import (
-            PipelineInvocationContractProviderAuthority,
-        )
 
         contract = contract or CallableContract.from_callable(func)
         sig = inspect.signature(func)
@@ -727,9 +732,6 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
 
     def projections_current(self) -> bool:
         """Derive readiness from the original registry and cached public views."""
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
 
         with self._state_lock:
             metadata = self._projection_metadata
@@ -813,7 +815,6 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
         from formbridge.contracts import AgentWarning
-        from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
 
         handle.require_current_owner()
         published = CustomFunctionRuntimeRegistry.published_sources_for_content(
@@ -848,8 +849,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         return CustomFunctionRegistrationDestination(
             storage_dir=str(storage_dir),
             source_file_path=(
-                str(manager_type.source_path_for_name(storage_dir, request.function_name))
-                if request.function_name is not None else None
+                request.for_request_custom_function_registration_destination(storage_dir, manager_type)
             ),
         )
 
@@ -1086,7 +1086,6 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
     def reference(self, function_id: str) -> FunctionReference:
         """Return the exact compiler reference owned by one catalog declaration."""
 
-        from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
 
         return FunctionReferenceTransportAuthority.function_reference(
             self._metadata(function_id).func
@@ -1149,9 +1148,6 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         status_callback: Callable[[str], None] | None = None,
         cancellation: OperationCancellation | None = None,
     ) -> dict[str, FunctionMetadata]:
-        from openhcs.processing.func_registry import (
-            synchronize_custom_function_sources,
-        )
 
         synchronize_custom_function_sources()
         return RegistryService.get_all_functions_with_metadata(
@@ -1302,8 +1298,7 @@ def _runtime_contract_summary(
     return FunctionRuntimeContractSummary(
         callable_kind=callable_kind,
         processing_contract=(
-            None if contract.processing_contract is None
-            else contract.processing_contract.key
+            contract.for_contract_runtime_contract_summary()
         ),
         runtime_bound_parameters=contract.runtime_bound_parameter_names,
         required_axis_roles=tuple(
@@ -1328,7 +1323,7 @@ def _artifact_spec(spec: ArtifactSpec) -> FunctionArtifactSpec:
         name=spec.name,
         kind=spec.artifact_type.value,
         required=spec.required,
-        sidecar_role=None if spec.sidecar_role is None else spec.sidecar_role.name,
+        sidecar_role=spec.for_spec_artifact_spec(),
         materialization_uses_source_identity_filename=spec.materialization_uses_source_identity_filename(),
         viewer_streaming=spec.viewer_streaming.name,
     )
@@ -1368,7 +1363,6 @@ def _cellprofiler_artifact_binding_summary(
 
 
 def _cellprofiler_module_type(contract: CallableContract):
-    from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
     return CellProfilerModule.for_callable_contract(contract)
 

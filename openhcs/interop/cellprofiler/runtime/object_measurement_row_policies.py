@@ -15,10 +15,8 @@ from openhcs.core.measurements.measurement_row_materialization import (
     measurement_row_object_name,
     measurement_row_source_image_name,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
@@ -127,7 +125,6 @@ class CellProfilerObjectMeasurementRowPolicy(
         rows: ColumnarRows,
     ) -> ColumnarRows:
         """Complete raw table rows over the module's declared object domain."""
-        from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 
         object_inputs = ArtifactSpecCollection(
             request.callable_contract.artifact_inputs.specs
@@ -192,9 +189,7 @@ class CellProfilerObjectMeasurementRowPolicy(
         label_payload: RuntimeCallableArgument,
     ) -> MeasurementObjectRowIdentity:
         """Return row identity for the concrete rows emitted by a module."""
-        if rows.object_row_identity is not None:
-            return rows.object_row_identity
-        return self.object_identity_for_label_payload(label_payload)
+        return rows.for_rows_object_identity_for_rows(label_payload, self)
 
     def row_identity_axis_fields(
         self,

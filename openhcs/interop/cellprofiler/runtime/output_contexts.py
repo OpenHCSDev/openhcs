@@ -30,6 +30,11 @@ class CellProfilerObjectLabelOutputSourceContext:
             return SourceVoxelSpacing()
         return self.parent_image_payload.metadata.source_voxel_spacing
 
+    def for_source_context_record(self, object_labels, request: CellProfilerOutputRecordRequest) -> None:
+        """Handle source_context presence for ObjectLabelsOutputRecorder.record."""
+        if self.source_payload is not None:
+            object_labels.validate_source_alignment(request.spec.name)
+
 
 class InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin(
     ABC,

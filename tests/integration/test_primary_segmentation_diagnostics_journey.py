@@ -33,10 +33,8 @@ def test_real_registered_ipo_returns_same_run_stage_pixels(mode):
     from openhcs.core.config.pipeline_config import DtypeConfig
     from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
     from openhcs.processing.backends.cellprofiler.morphology_family.morphology import FillHolesOption
-    from openhcs.processing.backends.cellprofiler.primary_object_diagnostics import (
-        PrimaryObjectDiagnosticPlanes,
-    )
-    from openhcs.processing.backends.cellprofiler.primary_objects import (
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
         UnclumpMethod,
         WatershedMethod,
     )
@@ -144,16 +142,14 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         METADATA_CONFIG,
         VirtualWorkspaceSourceProjectionEntries,
     )
-    from openhcs.processing.backends.cellprofiler.primary_object_diagnostics import (
-        PrimaryObjectDiagnosticPlanes,
-    )
-    from openhcs.processing.backends.cellprofiler.primary_objects import (
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
+    from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
         IdentifyPrimaryObjectsModule,
         UnclumpMethod,
         WatershedMethod,
         identify_primary_objects,
     )
-    from openhcs.processing.backends.cellprofiler.secondary import (
+    from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
         IdentifySecondaryObjectsModule,
         SecondaryMethod,
         identify_secondary_objects,

@@ -16,14 +16,16 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta, register_once
 
 from openhcs.agent.capabilities import (
-    CapabilityCliProjection,
     AgentCapabilityDeclaration,
     get_agent_capability,
     get_capability_registry,
-    require_agent_type_contract,
 )
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest
 from python_introspect import JsonValue
+from openhcs.agent.capability_transport import (
+    CapabilityCliProjection,
+    require_agent_type_contract,
+)
 from openhcs.agent.dto.execution import (
     RuntimeServerConnectionToolRequest,
 )
@@ -61,7 +63,7 @@ from openhcs.mcp.dev_client_rendering import (
 class McpDevCommandSpec(ABC, metaclass=AutoRegisterMeta):
     """Nominal parser, execution, and rendering owner for one MCP dev command."""
 
-    __registry__: ClassVar[dict[str, type["McpDevCommandSpec"]]] = {}
+    __registry__: ClassVar[dict[str, type[McpDevCommandSpec]]] = {}
     __registry_key__ = "command"
     __key_extractor__ = mcp_dev_command_key
     __skip_if_no_key__ = True
@@ -76,7 +78,7 @@ class McpDevCommandSpec(ABC, metaclass=AutoRegisterMeta):
     )
 
     @classmethod
-    def all_specs(cls) -> tuple["McpDevCommandSpec", ...]:
+    def all_specs(cls) -> tuple[McpDevCommandSpec, ...]:
         explicit_specs = tuple(
             command_spec_type() for command_spec_type in cls.__registry__.values()
         )
@@ -255,7 +257,7 @@ class CapabilityBackedCommandSpec(McpDevCommandSpec):
 
     capability: ClassVar[type[AgentCapabilityDeclaration]]
     __capability_registry__: ClassVar[
-        dict[type[AgentCapabilityDeclaration], type["CapabilityBackedCommandSpec"]]
+        dict[type[AgentCapabilityDeclaration], type[CapabilityBackedCommandSpec]]
     ] = {}
 
     def __init_subclass__(cls, **kwargs: JsonValue) -> None:
@@ -594,12 +596,7 @@ def generated_mcp_dev_command_specs() -> tuple[CapabilityBackedCommandSpec, ...]
     explicit_capabilities = frozenset(
         CapabilityBackedCommandSpec.__capability_registry__
     )
-    return tuple(
-        GeneratedCapabilityCommandSpec(capability)
-        for capability in get_capability_registry().capabilities
-        if capability.cli_command is not None
-        and capability not in explicit_capabilities
-    )
+    return tuple(GeneratedCapabilityCommandSpec(capability) for capability in get_capability_registry().capabilities if capability.for_capability_generated_mcp_dev_command_specs(explicit_capabilities))
 
 
 def generated_mcp_dev_command_spec_for_name(

@@ -1,6 +1,7 @@
 """Intensity-distribution backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from metaclass_registry.caches import ProcessLocalBoundedCache
@@ -16,6 +17,29 @@ from types import MappingProxyType
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.measurements.shape import (
+    ShapeMeasurementBackendStrategy,
+    shape_measurement_backend,
+)
+from openhcs.processing.backends.cellprofiler.measurements.zernike import (
+    IntensityZernikeFeatureAuthority,
+    IntensityZernikeMeasurementRowsRequest,
+    SourceImageNameSliceIndexMixin,
+)
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
+    SecondaryPropagationBackendStrategy,
+    secondary_propagation_backend,
+)
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendProvider,
+    CellProfilerBackendStrategyMixin,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 import scipy.sparse
@@ -53,10 +77,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     object_label_dense_array,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
@@ -91,23 +112,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendProvider,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.secondary import (
-    SecondaryPropagationBackendStrategy,
-    secondary_propagation_backend,
-)
-from openhcs.processing.backends.cellprofiler.shape import (
-    ShapeMeasurementBackendStrategy,
-    shape_measurement_backend,
-)
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
@@ -132,10 +137,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )
-from openhcs.processing.backends.cellprofiler.zernike import (
-    IntensityZernikeFeatureAuthority,
-    IntensityZernikeMeasurementRowsRequest,
-)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
@@ -145,8 +146,6 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import (
     SliceAlignedLabels,
 )
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 
 
 class IntensityDistributionHeatmapMeasurement(Enum):
@@ -172,9 +171,7 @@ class IntensityDistributionHeatmapGroup:
 
     source_image_name: str
     object_name: str
-    bin_count: int
-    wants_scaled: bool
-    maximum_radius: int
+    intensity_distribution_bin_group: IntensityDistributionBinGroup
     measurement: IntensityDistributionHeatmapMeasurement
     colormap: str
     save_display: bool
@@ -191,7 +188,7 @@ class IntensityDistributionHeatmapGroup:
                     f"IntensityDistributionHeatmapGroup.{field_name} must be a "
                     "normalized non-empty string."
                 )
-        if self.bin_count <= 0:
+        if self.intensity_distribution_bin_group.bin_count <= 0:
             raise ValueError(
                 "Intensity-distribution heatmap bin_count must be positive."
             )
@@ -248,15 +245,15 @@ class IntensityDistributionSettingSchema(Enum):
 
 
 @dataclass(frozen=True)
-class IntensityDistributionHeatmapSourceRelation(SourceStackLineageSourceRelation):
+class IntensityDistributionHeatmapSourceRelation(
+    IntensityDistributionBinGroup,
+    SourceStackLineageSourceRelation,
+):
     """Declare the exact source and rendering semantics for one heatmap."""
 
     relation_key: ClassVar[str] = "intensity_distribution_heatmap_source"
     target_artifact_type = ImageArtifactType
 
-    bin_count: int
-    wants_scaled: bool
-    maximum_radius: int
     measurement: IntensityDistributionHeatmapMeasurement
     colormap: str
 
@@ -656,9 +653,7 @@ class MeasureObjectIntensityDistributionModule(
                 IntensityDistributionHeatmapGroup(
                     source_image_name=source_name,
                     object_name=object_name,
-                    bin_count=bin_group.bin_count,
-                    wants_scaled=bin_group.wants_scaled,
-                    maximum_radius=bin_group.maximum_radius,
+                    intensity_distribution_bin_group=bin_group,
                     measurement=measurement,
                     colormap=block_setting_value(
                         block,
@@ -744,9 +739,9 @@ class MeasureObjectIntensityDistributionModule(
         return (
             IntensityDistributionHeatmapSourceRelation(
                 source=source.ref(),
-                bin_count=group.bin_count,
-                wants_scaled=group.wants_scaled,
-                maximum_radius=group.maximum_radius,
+                bin_count=group.intensity_distribution_bin_group.bin_count,
+                wants_scaled=group.intensity_distribution_bin_group.wants_scaled,
+                maximum_radius=group.intensity_distribution_bin_group.maximum_radius,
                 measurement=group.measurement,
                 colormap=group.colormap,
             ),
@@ -846,7 +841,7 @@ class MeasureObjectIntensityDistributionModule(
                     ModuleSetting(cls.heatmap_image_setting, group.source_image_name),
                     ModuleSetting(cls.heatmap_object_setting, group.object_name),
                     ModuleSetting(
-                        cls.bin_count_setting.canonical, str(group.bin_count)
+                        cls.bin_count_setting.canonical, str(group.intensity_distribution_bin_group.bin_count)
                     ),
                     ModuleSetting(
                         cls.heatmap_measurement_setting,
@@ -917,9 +912,7 @@ class MeasureObjectIntensityDistributionModule(
                     group=IntensityDistributionHeatmapGroup(
                         source_image_name=source_spec.name,
                         object_name=object_spec.name,
-                        bin_count=source_relation.bin_count,
-                        wants_scaled=source_relation.wants_scaled,
-                        maximum_radius=source_relation.maximum_radius,
+                        intensity_distribution_bin_group=source_relation,
                         measurement=source_relation.measurement,
                         colormap=source_relation.colormap,
                         save_display=True,
@@ -1008,24 +1001,27 @@ class RadialDistributionArrays:
         )
 
 
-@dataclass(frozen=True)
-class RadialCenterDistanceFields:
+@dataclass(frozen=True, kw_only=True)
+class CenterLabelsCentersIMixin:
+    """Shared center_labels, centers_i, centers_j declarations."""
+
+    center_labels: np.ndarray
+    centers_i: np.ndarray
+    centers_j: np.ndarray
+
+
+@dataclass(frozen=True, kw_only=True)
+class RadialCenterDistanceFields(CenterLabelsCentersIMixin):
     """CellProfiler center-propagation fields for radial measurements."""
 
     d_from_center: np.ndarray
-    center_labels: np.ndarray
-    centers_i: np.ndarray
-    centers_j: np.ndarray
 
 
-@dataclass(frozen=True)
-class RadialCenterPropagationRequest:
+@dataclass(frozen=True, kw_only=True)
+class RadialCenterPropagationRequest(CenterLabelsCentersIMixin):
     """Nearest-center propagation for radial intensity-distribution geometry."""
 
     object_labels: np.ndarray
-    center_labels: np.ndarray
-    centers_i: np.ndarray
-    centers_j: np.ndarray
     propagation_backend: SecondaryPropagationBackendStrategy
 
     def fields(self) -> tuple[np.ndarray, np.ndarray]:
@@ -1196,14 +1192,22 @@ class RadialLabelGeometry:
     center_fields: RadialCenterDistanceFields
 
 
-@dataclass(frozen=True)
-class IntensityDistributionSliceInput:
-    """One aligned 2D image/label slice."""
+@dataclass(frozen=True, kw_only=True)
+class ImageLabelsMixin:
+    """Shared image, labels, slice_index declarations."""
+
+    __slots__ = ()
 
     image: np.ndarray
-    image_mask: np.ndarray | None
     labels: np.ndarray
     slice_index: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class IntensityDistributionSliceInput(ImageLabelsMixin):
+    """One aligned 2D image/label slice."""
+
+    image_mask: np.ndarray | None
     object_domain: tuple[int, ...]
 
     @classmethod
@@ -1259,17 +1263,14 @@ class IntensityDistributionSliceInput:
         )
 
 
-@dataclass(frozen=True)
-class RadialDistributionMeasureRequest:
+@dataclass(frozen=True, kw_only=True)
+class RadialDistributionMeasureRequest(CenterLabelsCentersIMixin):
     """Complete per-plane radial-distribution measurement request."""
 
     image: np.ndarray
     labels: np.ndarray
     d_to_edge: np.ndarray
     d_from_center: np.ndarray
-    center_labels: np.ndarray
-    centers_i: np.ndarray
-    centers_j: np.ndarray
     bin_count: int
     wants_scaled: bool
     maximum_radius: int
@@ -1446,19 +1447,19 @@ class IntensityDistributionMeasurementRequest:
         return measurements
 
 
-@dataclass(slots=True)
-class ObjectIntensityDistributionMeasurementColumnarRows(ObjectMeasurementColumnarRows):
+@dataclass(slots=True, kw_only=True)
+class ObjectIntensityDistributionMeasurementColumnarRows(
+    SourceImageNameSliceIndexMixin,
+    ObjectMeasurementColumnarRows,
+):
     """Columnar radial intensity-distribution rows."""
 
     object_row_identity = MeasurementObjectRowIdentity.LABEL_ID
 
     radial_arrays: RadialDistributionArrays
     object_ids: tuple[int, ...]
-    source_image_name: str
     bin_count: int
-    slice_index: int | None = None
     _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
-    _fields: tuple[FieldSpec, ...] = field(init=False, repr=False, compare=False)
 
     @classmethod
     def empty(
@@ -1867,6 +1868,10 @@ class RadialDistributionBackendStrategy(
         )
         RadialLabelGeometryCache.process_cache().store_value(cache_key, geometry)
         return geometry
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NativeNumpyRadialDistributionBackendStrategy(NativeNumpyBackend, RadialDistributionBackendStrategy):
@@ -2555,9 +2560,9 @@ def _intensity_distribution_heatmap(
     radial_arrays = radial_backend.measure_self_centered(
         slice_input.image,
         labels,
-        bin_count=group.bin_count,
-        wants_scaled=group.wants_scaled,
-        maximum_radius=group.maximum_radius,
+        bin_count=group.intensity_distribution_bin_group.bin_count,
+        wants_scaled=group.intensity_distribution_bin_group.wants_scaled,
+        maximum_radius=group.intensity_distribution_bin_group.maximum_radius,
     )
     heatmap = np.zeros(labels.shape, dtype=float)
     if labels.size and int(labels.max()) > 0:
@@ -2565,17 +2570,17 @@ def _intensity_distribution_heatmap(
         center_fields = geometry.center_fields
         valid = (labels > 0) & (center_fields.center_labels > 0)
         normalized_distance = np.zeros(labels.shape, dtype=float)
-        if group.wants_scaled:
+        if group.intensity_distribution_bin_group.wants_scaled:
             total_distance = center_fields.d_from_center + geometry.d_to_edge
             normalized_distance[valid] = center_fields.d_from_center[valid] / (
                 total_distance[valid] + 0.001
             )
         else:
             normalized_distance[valid] = (
-                center_fields.d_from_center[valid] / group.maximum_radius
+                center_fields.d_from_center[valid] / group.intensity_distribution_bin_group.maximum_radius
             )
-        bin_indices = (normalized_distance * group.bin_count).astype(int)
-        bin_indices[bin_indices > group.bin_count] = group.bin_count
+        bin_indices = (normalized_distance * group.intensity_distribution_bin_group.bin_count).astype(int)
+        bin_indices[bin_indices > group.intensity_distribution_bin_group.bin_count] = group.intensity_distribution_bin_group.bin_count
         object_indices = labels - 1
         renderable = (
             valid

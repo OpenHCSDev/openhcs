@@ -15,6 +15,14 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListWidgetIdentity,
     ZmqServerManagerWindowIdentity,
 )
+from openhcs.pyqt_gui.widgets.image_browser import (
+    ImageBrowserWidget,
+    NoDataset,
+    OrchestratorDataset,
+)
+from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
+from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
+from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
 
 
 class _ManagedChildCleanupWindow(QDialog):
@@ -36,7 +44,6 @@ class PlateManagerWindow(_ManagedChildCleanupWindow):
         self.setModal(False)
         self.resize(600, 400)
 
-        from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 
         layout = QVBoxLayout(self)
         self.widget = PlateManagerWidget(
@@ -59,7 +66,6 @@ class PipelineEditorWindow(QDialog):
         self.setModal(False)
         self.resize(800, 600)
 
-        from openhcs.pyqt_gui.widgets.pipeline_editor import PipelineEditorWidget
 
         layout = QVBoxLayout(self)
         self.widget = PipelineEditorWidget(
@@ -79,7 +85,6 @@ class ImageBrowserWindow(_ManagedChildCleanupWindow):
         self.setModal(False)
         self.resize(900, 600)
 
-        from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget, NoDataset
 
         layout = QVBoxLayout(self)
         self.widget = ImageBrowserWidget(
@@ -119,7 +124,6 @@ class ImageBrowserWindow(_ManagedChildCleanupWindow):
     def _update_orchestrator(self, plate_widget):
         orchestrator = plate_widget._get_current_orchestrator()
         if orchestrator:
-            from openhcs.pyqt_gui.widgets.image_browser import OrchestratorDataset
 
             self.widget.set_dataset(OrchestratorDataset.scoped_to_dataset(orchestrator))
 
@@ -157,9 +161,6 @@ class ZMQServerManagerWindow(_ManagedChildCleanupWindow):
 
         from PySide6.QtWidgets import QVBoxLayout
 
-        from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import (
-            ZMQServerManagerWidget,
-        )
 
         layout = QVBoxLayout(self)
 

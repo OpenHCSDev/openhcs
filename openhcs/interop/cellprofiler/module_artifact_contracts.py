@@ -24,6 +24,10 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.callable.callable_contract import CallableContract, CallableProjection
 from openhcs.core.callable.function_patterns import DEFAULT_GROUP_KEY, FunctionInvocationKey, NormalizedFunctionItem
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from openhcs.core.pipeline.artifact_planning import (
+    ArtifactGraph,
+    artifact_producers_for_outputs,
+)
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
@@ -53,11 +57,11 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     @classmethod
     def finalize_module_blocks_for_invocation(
         cls,
-        blocks: tuple["ModuleBlock", ...],
+        blocks: tuple[ModuleBlock, ...],
         *,
         invocation: NormalizedFunctionItem,
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple["ModuleBlock", ...]:
+    ) -> tuple[ModuleBlock, ...]:
         """Apply module-owned transformations after generic reconstruction."""
 
         del cls, invocation, step_context
@@ -154,10 +158,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     ) -> ArtifactDeclarationStepContext:
         """Advance declaration state using this module's main-flow semantics."""
 
-        from openhcs.core.pipeline.artifact_planning import (
-            ArtifactGraph,
-            artifact_producers_for_outputs,
-        )
 
         main_flow_artifacts = step_context.main_flow_artifacts
         published_main_flow_outputs = cls.main_flow_output_specs(
@@ -267,7 +267,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         module: ModuleBlock,
         invocation_key: FunctionInvocationKey,
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple[tuple["ModuleSetting", ...], ...]:
+    ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Reconstruct missing input identities from the scoped artifact context."""
 
         bindings = cls.artifact_input_bindings_for_reconstruction(
@@ -275,7 +275,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
             invocation_key=invocation_key,
             step_context=step_context,
         )
-        groups: tuple[tuple["ModuleSetting", ...], ...] = ((),)
+        groups: tuple[tuple[ModuleSetting, ...], ...] = ((),)
         for domain_key in dict.fromkeys(
             binding.artifact_input_domain_key() for binding in bindings
         ):
@@ -319,7 +319,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         invocation_key: FunctionInvocationKey,
         bindings: tuple[SettingToKeywordBinding, ...],
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple[tuple["ModuleSetting", ...], ...]:
+    ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Derive one artifact kind's missing setting rows from current flow."""
 
         from openhcs.interop.cellprofiler.parser import ModuleSetting
@@ -461,9 +461,9 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
 
     @staticmethod
     def _combine_artifact_input_record_groups(
-        earlier: tuple[tuple["ModuleSetting", ...], ...],
-        later: tuple[tuple["ModuleSetting", ...], ...],
-    ) -> tuple[tuple["ModuleSetting", ...], ...]:
+        earlier: tuple[tuple[ModuleSetting, ...], ...],
+        later: tuple[tuple[ModuleSetting, ...], ...],
+    ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Compose independent input-row alternatives in declaration order."""
 
         return tuple((*left, *right) for left in earlier for right in later)
@@ -490,29 +490,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
             or None in producer.groups
             or invocation_key.group_key in producer.groups
         )
-        if binding.sidecar_role is None:
-            candidates = (
-                producer_specs
-                if binding.runtime_parameter_name is not None
-                else main_flow_specs
-            )
-            return tuple(spec for spec in candidates if spec.sidecar_role is None)
-
-        sidecar_specs = ArtifactSpecCollection(
-            producer.spec
-            for producer in step_context.available_artifact_producers
-            if producer.spec.artifact_type is artifact_type
-            if producer.spec.sidecar_role is binding.sidecar_role
-        ).unique(conflict_context="scoped artifact sidecar input")
-        return tuple(
-            ArtifactSpec.input(
-                relation.source.name,
-                relation.source.artifact_type,
-            )
-            for spec in sidecar_specs
-            for relation in spec.relations
-            if isinstance(relation, ArtifactSidecarSourceRelation)
-        )
+        return binding.for_binding_available_artifact_input_specs(producer_specs, main_flow_specs, step_context, artifact_type)
 
     @classmethod
     def _available_artifact_producers_for_input(
@@ -520,7 +498,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         spec: ArtifactSpec,
         *,
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple["ArtifactProducer", ...]:
+    ) -> tuple[ArtifactProducer, ...]:
         """Return producers owning this exact artifact identity."""
 
         del cls
@@ -537,9 +515,9 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         *,
         invocation: NormalizedFunctionItem,
         block_position: int,
-        existing_records: tuple["ModuleSetting", ...],
+        existing_records: tuple[ModuleSetting, ...],
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple["ModuleSetting", ...]:
+    ) -> tuple[ModuleSetting, ...]:
         """Derive missing output identities from canonical output bindings."""
 
         module = cls._module_block_from_setting_records(existing_records)
@@ -548,7 +526,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
             invocation_key=invocation.key,
             plan_type=ArtifactOutputPlan,
         )
-        derived: tuple["ModuleSetting", ...] = ()
+        derived: tuple[ModuleSetting, ...] = ()
         for artifact_type in dict.fromkeys(
             binding.require_artifact_type() for binding in bindings
         ):
@@ -573,9 +551,9 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         bindings: tuple[SettingToKeywordBinding, ...],
         artifact_type: type[ArtifactType],
         block_position: int,
-        existing_records: tuple["ModuleSetting", ...],
+        existing_records: tuple[ModuleSetting, ...],
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple["ModuleSetting", ...]:
+    ) -> tuple[ModuleSetting, ...]:
         """Derive defaults for one MRO owner's declared output settings."""
 
         from openhcs.interop.cellprofiler.parser import ModuleSetting
@@ -612,7 +590,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     @classmethod
     def _module_block_from_setting_records(
         cls,
-        records: tuple["ModuleSetting", ...],
+        records: tuple[ModuleSetting, ...],
     ) -> ModuleBlock:
         """Build the transient module value shared by declaration algorithms."""
 
@@ -669,7 +647,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
 
     @staticmethod
     def _normalized_record_setting_names(
-        records: Iterable["ModuleSetting"],
+        records: Iterable[ModuleSetting],
     ) -> frozenset[str]:
         return frozenset(
             normalize_cellprofiler_setting_name(record.name) for record in records
@@ -692,9 +670,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
                 "measurement artifact identity."
             )
         step_name = (
-            cls.require_module_name()
-            if step_context.step_name is None
-            else step_context.step_name
+            step_context.for_step_context_measurement_artifact_name(cls)
         )
         return f"{step_name}_{module.module_num}_measurements"
 
@@ -746,49 +722,12 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
                     f"rows select conflicting artifacts {declared_names!r}."
                 )
             names = (name,)
-        if binding.sidecar_role is not None:
-            resolved_sidecars = []
-            for name in names:
-                source = (
-                    step_context.available_artifacts.require_by_name_and_artifact_type(
-                        name,
-                        binding.require_artifact_type(),
-                    )
-                )
-                matching_sidecars = ArtifactSpecCollection(
-                    spec
-                    for spec, relation in step_context.available_artifacts.relation_refs(
-                        ArtifactSidecarSourceRelation
-                    )
-                    if spec.sidecar_role is binding.sidecar_role
-                    if relation.source == source.ref()
-                ).unique(conflict_context="artifact sidecar input")
-                if len(matching_sidecars) != 1:
-                    raise ValueError(
-                        f"Module {module.name} requires exactly one "
-                        f"{binding.sidecar_role.name} sidecar for {source.ref()!r}, "
-                        f"got {tuple(spec.ref() for spec in matching_sidecars)!r}."
-                    )
-                resolved_sidecars.append(
-                    cls.bind_artifact_input(binding, matching_sidecars[0])
-                )
-            return tuple(resolved_sidecars)
-
-        return tuple(
-            cls.require_available_artifact_input(
-                module,
-                binding=binding,
-                name=name,
-                invocation_key=invocation_key,
-                step_context=step_context,
-            )
-            for name in names
-        )
+        return binding.for_binding_artifact_inputs_for_binding(names, step_context, cls, module, invocation_key)
 
     @classmethod
     def artifact_input_occurrences_for_binding(
         cls,
-        modules: Iterable["ModuleBlock"],
+        modules: Iterable[ModuleBlock],
         *,
         binding: SettingToKeywordBinding,
         invocation_key: FunctionInvocationKey,

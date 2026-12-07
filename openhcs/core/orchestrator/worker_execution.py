@@ -161,8 +161,18 @@ class WorkerExecutorResources(ABC):
         """Release resources owned by the orchestrator process for this mode."""
 
 
+class ContextsSnapshotMixin:
+    """Shared contexts_snapshot declarations."""
+
+    def contexts_snapshot(
+        self,
+        execution_bundle: CompiledExecutionBundle,
+    ) -> Dict[str, CompiledContext]:
+        return dict(execution_bundle.runtime_contexts)
+
+
 @dataclass(frozen=True)
-class InlineWorkerExecutorResources(WorkerExecutorResources):
+class InlineWorkerExecutorResources(ContextsSnapshotMixin, WorkerExecutorResources):
     """In-process single-lane execution resources."""
 
     cancellation: ExecutionCancellationSignal
@@ -170,12 +180,6 @@ class InlineWorkerExecutorResources(WorkerExecutorResources):
     @property
     def uses_fork_inherited_contexts(self) -> bool:
         return False
-
-    def contexts_snapshot(
-        self,
-        execution_bundle: CompiledExecutionBundle,
-    ) -> Dict[str, CompiledContext]:
-        return dict(execution_bundle.runtime_contexts)
 
     def run_worker_lanes(
         self,
@@ -194,7 +198,10 @@ class InlineWorkerExecutorResources(WorkerExecutorResources):
 
 
 @dataclass(frozen=True)
-class ForkInheritedWorkerExecutorResources(WorkerExecutorResources):
+class ForkInheritedWorkerExecutorResources(
+    ContextsSnapshotMixin,
+    WorkerExecutorResources,
+):
     """Fork-inherited runtime context execution resources."""
 
     _runner: ForkInheritedWorkerLaneRunner = field(repr=False, compare=False)
@@ -263,12 +270,6 @@ class ForkInheritedWorkerExecutorResources(WorkerExecutorResources):
     @property
     def uses_fork_inherited_contexts(self) -> bool:
         return True
-
-    def contexts_snapshot(
-        self,
-        execution_bundle: CompiledExecutionBundle,
-    ) -> Dict[str, CompiledContext]:
-        return dict(execution_bundle.runtime_contexts)
 
     def install_execution_bundle(
         self, execution_bundle: CompiledExecutionBundle
@@ -385,14 +386,11 @@ class ProcessWorkerExecutorResources(PooledWorkerExecutorResources):
 
 
 @dataclass(frozen=True)
-class ThreadedWorkerExecutorResources(PooledWorkerExecutorResources):
+class ThreadedWorkerExecutorResources(
+    ContextsSnapshotMixin,
+    PooledWorkerExecutorResources,
+):
     """Thread workers share the prepared in-process execution graph."""
-
-    def contexts_snapshot(
-        self,
-        execution_bundle: CompiledExecutionBundle,
-    ) -> Dict[str, CompiledContext]:
-        return dict(execution_bundle.runtime_contexts)
 
 
 class WorkerExecutorFactory:
@@ -1437,12 +1435,7 @@ def _execute_single_axis_static(
     # original retention contract. Ordinary execution can retire dead inputs
     # only after the step's output/progress consumers have completed.
     release_consumed = (
-        runtime_observation_mode is not MergeAllRuntimeRecords
-        and isinstance(lane_context.debug_execution_policy, NoOpDebugExecutionPolicy)
-        and not any(
-            plan.visualize or plan.streaming_configs
-            for plan in context.step_plans.values()
-        )
+        runtime_observation_mode.handle_execute_single_axis_static(lane_context, context)
     )
     checkpoint_refs = (
         frozenset(

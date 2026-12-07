@@ -6,6 +6,7 @@ Listed in ``Microscopy.config_modules``: the kernel config adds every
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
@@ -129,6 +130,15 @@ class PlateMetadataConfig(GlobalConfigSection, AnnotatedDataclassValidationMixin
     def to_metadata_dict(self, results_dir_name: str, well_count: int) -> dict[str, str]:
         """Build MetaXpress-compatible metadata, filling defaults from context."""
         return {
+            **{
+                field.name: getattr(
+                    self,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    PlateMetadataConfig
+                )
+            },
             "barcode": self.barcode or f"OpenHCS-{results_dir_name}",
             "plate_name": self.plate_name or results_dir_name,
             "plate_id": self.plate_id or str(hash(results_dir_name) % 100000),
@@ -136,7 +146,6 @@ class PlateMetadataConfig(GlobalConfigSection, AnnotatedDataclassValidationMixin
                 f"Consolidated analysis results from OpenHCS pipeline: "
                 f"{well_count} wells analyzed"
             ),
-            "acquisition_user": self.acquisition_user,
             "z_step": str(self.z_step),
         }
 

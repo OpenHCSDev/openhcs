@@ -18,6 +18,21 @@ class ExecutionConnectionSpec(EndpointConnectionSpec):
 
         return project_dataclass(ExecutionConnectionSpec, self)
 
+    def for_connection_render_payload(self, payload, owner, lines) -> None:
+        """Handle connection presence for PlateFileStreamRenderer.render_payload."""
+        if self.port is not None:
+            viewer_options = owner._viewer_command_options(self)
+            lines.append('Next:')
+            lines.append(f'- validate-viewer {viewer_options} --require-nonzero-payloads')
+            lines.append(f'- viewer-state {viewer_options}')
+            if payload.streamed_roi_paths:
+                lines.append(f'- viewer-rois {viewer_options} --limit 5')
+
+    def for_connection_viewer_command_options(self, parts, owner) -> None:
+        """Handle connection presence for PlateFileStreamRenderer._viewer_command_options."""
+        if self.transport_mode is not None:
+            parts.append(f'--transport-mode {owner.text(self.transport_mode)}')
+
 
 @dataclass(frozen=True, kw_only=True)
 class ExecutionConnectionFields(EndpointConnectionFields):

@@ -28,7 +28,7 @@ class DatasetScope:
 
     scope_id: str
     root: Path
-    kind: type["DatasetScopeKind"]
+    kind: type[DatasetScopeKind]
     pipeline_path: Path | None = None
     execution_root: Path | None = None
     """A separately prepared root the dataset executes on (none: its root)."""

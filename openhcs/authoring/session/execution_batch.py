@@ -40,6 +40,11 @@ class ExecutionBatchMember:
     def without_execution(self) -> ExecutionBatchMember:
         return replace(self, execution_id=None)
 
+    def for_member_terminal_items(self, plate_path):
+        """Handle member presence for ExecutionBatchRuntime.terminal_items."""
+        if self.terminal_status is not None:
+            yield (plate_path, self.terminal_status)
+
 
 class ExecutionBatchRuntime:
     """Sole mutable authority for one manager execution batch."""
@@ -104,11 +109,7 @@ class ExecutionBatchRuntime:
     def terminal_items(self) -> tuple[tuple[str, TerminalExecutionStatus], ...]:
         """Project terminal outcomes in stable batch order."""
 
-        return tuple(
-            (plate_path, member.terminal_status)
-            for plate_path, member in self._members_by_plate.items()
-            if member.terminal_status is not None
-        )
+        return tuple(_item for plate_path, member in self._members_by_plate.items() for _item in member.for_member_terminal_items(plate_path))
 
     def retire_execution(self, plate_path: str) -> str | None:
         """Retire one runtime identity while preserving its batch outcome."""
@@ -136,7 +137,7 @@ class ExecutionBatchRuntime:
         completed = sum(
             1 for status in statuses if status is ExecutionCompleted
         )
-        failed = sum(1 for status in statuses if status.counts_as_failed)
+        failed = sum(status.answer_counts_as_failed() for status in statuses)
         return completed, failed
 
     def cancellable_plates(self) -> tuple[str, ...]:

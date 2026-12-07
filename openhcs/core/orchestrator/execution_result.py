@@ -140,6 +140,11 @@ class RuntimeObservationMode(ABC):
     ) -> tuple[StoredRuntimeValue, ...]:
         """Keep records consumed by the selected parent-side execution route."""
 
+    @classmethod
+    def handle_execute_single_axis_static(cls, lane_context, context):
+        """Dispatch behavior for _execute_single_axis_static."""
+        return lane_context.debug_execution_policy.handle_handle_execute_single_axis_static(context)
+
 
 class MergeAllRuntimeRecords(RuntimeObservationMode):
     """Return every worker record to the parent.
@@ -150,6 +155,10 @@ class MergeAllRuntimeRecords(RuntimeObservationMode):
     @staticmethod
     def retain_records(records, context):
         return records
+
+    @classmethod
+    def handle_execute_single_axis_static(cls, lane_context, context):
+        return False
 
 
 class MergeDatasetInputRecords(RuntimeObservationMode):

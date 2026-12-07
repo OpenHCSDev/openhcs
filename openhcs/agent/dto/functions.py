@@ -18,11 +18,13 @@ from zmqruntime.startup import EndpointStartupStatus
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentDataclassCliRequest, AgentResultEnvelope
+from openhcs.agent.dto.config import DefaultReprRequiredMixin
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.callable.function_reference import FunctionReference
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.processing.custom_functions.source_namespace import CustomFunctionSource
 
 DEFAULT_FUNCTION_DETAIL_DOC_CHARS = 6_000
@@ -268,7 +270,6 @@ class CustomFunctionRegistrationRequest(FunctionCatalogControlRequestABC):
 
     def admitted(self, policy: AgentPathPolicy) -> Self:
         """Admit the exact destination before endpoint dispatch or source evaluation."""
-        from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
         self.connection.require_port("Custom function registration")
         if self.persist:
@@ -310,6 +311,10 @@ class CustomFunctionRegistrationDestinationRequest(FunctionCatalogControlRequest
     function_name: str | None = None
     wire_type = "openhcs_custom_function_registration_destination"
 
+    def for_request_custom_function_registration_destination(self, storage_dir, manager_type):
+        """Handle request presence for FunctionCatalogService.custom_function_registration_destination."""
+        return str(manager_type.source_path_for_name(storage_dir, self.function_name)) if self.function_name is not None else None
+
 
 @dataclass(frozen=True, slots=True)
 class CustomFunctionRegistrationObservationRequest(FunctionCatalogControlRequestABC):
@@ -327,7 +332,6 @@ class CustomFunctionRegistrationDestination:
         """Reject a different native store before sending executable source."""
         if not request.persist:
             return
-        from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
         expected_root = Path(request.storage_dir).expanduser()
         expected_file = CustomFunctionManager.source_path_for_name(
@@ -442,17 +446,14 @@ class FunctionCatalogEntry(FunctionIdentity, ImportPathRef):
         )
 
 
-@dataclass(frozen=True, slots=True)
-class FunctionParameterSpec:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FunctionParameterSpec(DefaultReprRequiredMixin):
     name: str
     annotation: str | None
-    default_repr: str | None
-    required: bool
     supplied_by: type[FunctionParameterSource] = SuppliedByAgent
     description: str | None = None
     enum_import_path: str | None = None
     enum_members: tuple[str, ...] = ()
-    enum_values: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not (
@@ -463,6 +464,11 @@ class FunctionParameterSpec:
                 "FunctionParameterSpec.supplied_by requires a "
                 f"FunctionParameterSource class, got {self.supplied_by!r}."
             )
+
+    def for_parameter_active_kwarg_context_lines(self, pieces) -> None:
+        """Handle parameter presence for _active_kwarg_context_lines."""
+        if self.default_repr is not None:
+            pieces.append(f'default={self.default_repr}')
 
 
 @dataclass(frozen=True, slots=True)
@@ -524,6 +530,10 @@ class FunctionDetail:
     doc_truncated: bool = False
     doc_chars: int = 0
     max_doc_chars: int | None = None
+
+    def for_payload_render_payload_3(self):
+        """Handle payload presence for FunctionDetailRenderer.render_payload."""
+        return () if self.runtime_contract is None else self.runtime_contract.artifact_outputs
 
 
 @dataclass(frozen=True, slots=True)

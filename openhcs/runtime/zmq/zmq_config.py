@@ -52,10 +52,6 @@ def use_private_socket_root() -> Path:
     return root
 
 
-class SocketPathTooLongError(ValueError):
-    """An IPC socket path that no server can bind."""
-
-
 def require_bindable_address(url: str) -> None:
     """Refuse an IPC address the operating system cannot bind.
 
@@ -65,7 +61,7 @@ def require_bindable_address(url: str) -> None:
 
     scheme, _, path = url.partition("://")
     if scheme == "ipc" and len(os.fsencode(path)) > zmq.IPC_PATH_MAX_LEN:
-        raise SocketPathTooLongError(
+        raise ValueError(
             f"Socket path {path} is {len(os.fsencode(path))} bytes; the limit "
             f"is {zmq.IPC_PATH_MAX_LEN}. Set {SOCKET_ROOT_ENV} to a shorter "
             "directory (a private server takes its directory from TMPDIR)."

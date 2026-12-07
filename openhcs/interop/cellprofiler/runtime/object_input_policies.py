@@ -152,7 +152,7 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
 
     smaller_label_kwarg: ClassVar[str] = "primary_labels"
     larger_label_kwarg: ClassVar[str] = "secondary_labels"
-    larger_objects_binding: ClassVar["SettingToKeywordBinding"]
+    larger_objects_binding: ClassVar[SettingToKeywordBinding]
 
     @classmethod
     def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
@@ -199,7 +199,7 @@ class LabelsObjectInputPolicy(SingleObjectLabelInputPolicy):
     """Bind one object-label input to the conventional labels kwarg."""
 
     label_kwarg = "labels"
-    input_objects_binding: ClassVar["SettingToKeywordBinding"]
+    input_objects_binding: ClassVar[SettingToKeywordBinding]
 
     @classmethod
     def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:

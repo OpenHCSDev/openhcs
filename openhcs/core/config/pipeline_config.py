@@ -42,6 +42,7 @@ from zmqruntime.viewer_protocol import ViewerWireValue
 from zmqruntime.transport import get_default_transport_mode
 
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.vfs_protocol import PlateOutputDirectory, PlateOutputFile
@@ -65,7 +66,6 @@ from openhcs.runtime.viewer.viewer_display import (
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 from openhcs.core.source.source_bindings import (
     CompiledSourceBindingPlan,
     ImagePlaneSource,
@@ -1104,6 +1104,11 @@ class PathPlanningConfig(PartitionFilterConfig):
     checkpoint directory; those are owned by their respective declarations.
     """
 
+    @classmethod
+    def for_config_build_output_path(cls):
+        """Handle config presence for PathPlannerPathAuthority.build_output_path."""
+        return None if cls.global_output_folder is None else str(cls.global_output_folder)
+
 
 @abbreviation("step_pf")
 @global_pipeline_config(always_viewable_fields=["partition_filter"])
@@ -1222,7 +1227,7 @@ class StreamingConfig(StreamingDefaults, ABC, metaclass=StreamingConfigMeta):
     type-specific attribute names.
     """
 
-    __registry__: ClassVar[dict[type[ViewerFamily], type["StreamingConfig"]]]
+    __registry__: ClassVar[dict[type[ViewerFamily], type[StreamingConfig]]]
     __registry_key__ = "viewer_family"
     viewer_family: ClassVar[type[ViewerFamily]]
     show_preview_without_partition_filter: ClassVar[bool] = True

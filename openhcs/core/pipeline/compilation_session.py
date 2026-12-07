@@ -12,7 +12,6 @@ from openhcs.core.callable.callable_declarations import FunctionStepExecutionSco
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.function_patterns import normalize_prepared_function_pattern
 from openhcs.core.callable.invocation_artifacts import InvocationContractProvider, ArtifactDeclarationStepContext, callable_contract_artifact_declarations, PipelineInvocationContractProviderAuthority
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
@@ -43,9 +42,7 @@ class CompilationDatasetScope:
 
     @classmethod
     def from_context(cls, context: CompilingContext) -> CompilationDatasetScope:
-        if context.dataset_root is None:
-            raise ValueError("Compilation plate scope requires context.dataset_root.")
-        return cls(Path(context.dataset_root))
+        return context.for_context_from_context(cls)
 
     @classmethod
     def from_path(cls, dataset_root: Path | str | None) -> CompilationDatasetScope:
@@ -192,14 +189,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
         context = ArtifactDeclarationStepContext.empty()
         for index, step in enumerate(self.steps):
             group_by = (
-                FuncStepContractValidator.normalized_group_by(
-                    step.processing_config.group_by,
-                    step.processing_config.variable_components,
-                    step.name,
-                    step.func,
-                )
-                if isinstance(step, FunctionStep)
-                else Ungrouped
+                step.handle_admit_artifact_graphs(FuncStepContractValidator)
             )
             context = replace(
                 context, step_name=step.name, step_index=index
@@ -211,14 +201,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             )
             contexts.append(context)
             graph = (
-                extract_artifact_declarations(
-                    step.func,
-                    declaration_provider=self.declaration_provider,
-                    invocation_contract_provider=provider,
-                    step_context=context,
-                )
-                if isinstance(step, FunctionStep)
-                else ArtifactGraph.empty()
+                step.handle_admit_artifact_graphs_2(provider, context, self, ArtifactGraph, extract_artifact_declarations)
             )
             graph.validate_invocation_declarations()
             previous = graphs[-1] if graphs else None
@@ -227,9 +210,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
                 step,
                 index,
                 execution_scope=FunctionStepExecutionScope.require_uniform(
-                    () if graph.pattern is None else (
-                        item.contract for item in graph.pattern.iter_items()
-                    )
+                    graph.for_graph_admit_artifact_graphs()
                 ),
                 source_bindings=step.source_bindings,
                 context=context,
@@ -308,28 +289,9 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             zip(self.artifact_graphs, self.artifact_contexts)
         ):
             pattern = graph.pattern
-            if (
-                pattern is None
-                or not pattern.is_grouped
-                or context.group_by is Ungrouped
-            ):
+            if pattern is None or not pattern.is_grouped:
                 continue
-            if FunctionStepExecutionScope.require_uniform(
-                item.contract for item in pattern.iter_items()
-            ) is FunctionStepExecutionScope.PLATE:
-                continue
-            result = validator.validate_dict_pattern_keys(
-                pattern,
-                context.group_by,
-                context.step_name,
-                orchestrator,
-                resolved_config=global_config,
-            )
-            if not result.is_valid:
-                raise ValueError(
-                    f"FunctionStep {context.step_name!r} (index: {index}) failed "
-                    f"compile-time contract validation: {result.error_message}"
-                )
+            context.group_by.handle_validate_source_group_domains(pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope)
 
     def __call__(
         self,
@@ -369,9 +331,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             "steps",
             tuple(
                 (
-                    step.with_function_spec(normalize_prepared_function_pattern(step.func or []))
-                    if isinstance(step, FunctionStep)
-                    else step
+                    step.handle_post_init_13()
                 )
                 for step in self.steps
             ),

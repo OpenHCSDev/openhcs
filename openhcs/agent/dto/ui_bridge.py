@@ -16,6 +16,7 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
+from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
@@ -33,9 +34,6 @@ from formbridge.bridge.dto import (
     UiMutationRequestToken,
     UiMutationRequestTokenCarrier,
     UiStateSurfaceEnvelope,
-)
-from openhcs.core.progress.live_measurements import (
-    LiveMeasurementTablePreview,
 )
 
 
@@ -63,18 +61,9 @@ class UiPlateManagerState(
     manager_execution_state: str
     rows: tuple[DatasetRowState, ...]
 
-
-@dataclass(frozen=True, slots=True)
-class UiLiveMeasurementEntryState:
-    """One retained progress event paired with its authoritative table preview."""
-
-    sequence_id: int
-    execution_id: str
-    subject_id: str
-    axis_id: str
-    step_name: str
-    preview: LiveMeasurementTablePreview
-    truncated_preview_group: bool
+    def for_state_changed_by(self, owner) -> bool:
+        """Handle state presence for WorkflowPollBaseline.changed_by."""
+        return self.current_revision_token is not None and self.current_revision_token != owner.revision_token or self.object_state_token != owner.object_state_token
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,16 +83,25 @@ class UiLiveMeasurementsState(
     entries: tuple[UiLiveMeasurementEntryState, ...]
 
 
+@dataclass(frozen=True)
+class ObjectStateTokenCurrentPlateScopeIdMixin:
+    """Shared object_state_token, current_plate_scope_id, pipeline_scope_id declarations."""
+
+    __slots__ = ()
+
+    object_state_token: int
+    current_plate_scope_id: str | None
+    pipeline_scope_id: str | None
+
+
 @dataclass(frozen=True, slots=True)
 class UiPipelineEditorState(
+    ObjectStateTokenCurrentPlateScopeIdMixin,
     UiStateSurfaceEnvelope,
     UiCodeDocumentCurrentRevision,
     UiCurrentSnapshotState,
     SelectedScopeIdsCarrier,
 ):
-    object_state_token: int
-    current_plate_scope_id: str | None
-    pipeline_scope_id: str | None
     steps: tuple[PipelineStepState, ...]
 
 
@@ -117,6 +115,41 @@ class UiDebugActionState(SelectedScopeIdsCarrier):
     confirmation_required: bool
     requires_active_debug_session: bool
     disabled_error: AgentError | None = None
+
+    def for_action_action_line(self):
+        """Handle action presence for PipelineDebugSessionStateSurfaceRenderer._action_line."""
+        return '' if self.disabled_error is None else f' disabled={self.disabled_error.code}'
+
+    def for_action_overview_sections(self) -> bool:
+        """Handle action presence for PipelineDebugSessionStateSurfaceProvider.overview_sections."""
+        return False
+
+    def for_action_revision_token(self):
+        """Handle action presence for PipelineDebugSessionStateSurfaceProvider._revision_token."""
+        return None if self.disabled_error is None else self.disabled_error.code
+
+    @classmethod
+    def classified(cls, action_id: str, label: str, placement: str, enabled: bool, side_effects: tuple[str, ...], confirmation_required: bool, requires_active_debug_session: bool, disabled_error: AgentError | None = None, *, selection_mode: str | None = None, selected_scope_ids: tuple[str, ...] = ()) -> UiDebugActionState:
+        return (
+            ForActionOverviewSectionsUiDebugActionState(action_id=action_id, label=label, placement=placement, enabled=enabled, side_effects=side_effects, confirmation_required=confirmation_required, requires_active_debug_session=requires_active_debug_session, disabled_error=disabled_error, selection_mode=selection_mode, selected_scope_ids=selected_scope_ids)
+            if disabled_error is not None
+            else cls(action_id=action_id, label=label, placement=placement, enabled=enabled, side_effects=side_effects, confirmation_required=confirmation_required, requires_active_debug_session=requires_active_debug_session, disabled_error=disabled_error, selection_mode=selection_mode, selected_scope_ids=selected_scope_ids)
+        )
+
+    def when_for_action_overview_sections(self):
+        """Handle for_action_overview_sections branch on UiDebugActionState."""
+        return ()
+
+
+@dataclass(frozen=True, slots=True)
+class ForActionOverviewSectionsUiDebugActionState(UiDebugActionState):
+    """UiDebugActionState subtype where for_action_overview_sections holds."""
+
+    def for_action_overview_sections(self) -> bool:
+        return True
+
+    def when_for_action_overview_sections(self):
+        return (self,)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +176,13 @@ class UiDebugTerminalSummaryState:
     callable_name: str | None
     cursor: UiDebugCursorState | None
     completed_at_unix: float | None
+
+    def for_summary_terminal_summary_detail(self, parts) -> None:
+        """Handle summary presence for PipelineDebugSessionStateSurfaceProvider._terminal_summary_detail."""
+        if self.step_name is not None:
+            parts.append(f'step={self.step_name}')
+        if self.callable_name is not None:
+            parts.append(f'callable={self.callable_name}')
 
 
 @dataclass(frozen=True)
@@ -180,14 +220,12 @@ class UiDebugRuntimeFrameState(
 
 @dataclass(frozen=True, slots=True)
 class UiPipelineDebugSessionState(
+    ObjectStateTokenCurrentPlateScopeIdMixin,
     UiStateSurfaceEnvelope,
     UiCodeDocumentCurrentRevision,
     UiCurrentSnapshotState,
     SelectedScopeIdsCarrier,
 ):
-    object_state_token: int
-    current_plate_scope_id: str | None
-    pipeline_scope_id: str | None
     manager_execution_state: str
     initialized: bool
     compiled: bool

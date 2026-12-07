@@ -143,7 +143,6 @@ class ZMQClientService:
         persistent: bool | None = None,
         timeout: float | None = None,
     ) -> ZMQExecutionClient | None:
-        from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
         config = self.config
         existing_session = self._session
@@ -215,7 +214,6 @@ class ZMQClientService:
 
         from zmqruntime import EndpointShutdownMode
 
-        from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
         loop = asyncio.get_running_loop()
         async with self._client_ownership():

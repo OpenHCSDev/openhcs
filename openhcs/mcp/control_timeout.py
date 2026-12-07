@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_TIMEOUT_MS
+from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 
 MIN_MCP_CONTROL_TIMEOUT_MS = 1
 

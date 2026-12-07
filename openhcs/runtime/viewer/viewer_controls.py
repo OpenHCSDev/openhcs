@@ -375,6 +375,25 @@ class ViewerPayloadControlOptions:
         if value < 0:
             raise ValueError(f"Viewer payload {field_name} must be nonnegative.")
 
+    def for_controls_array_value_sample(self, data: np.ndarray, image_metadata: ImagePayloadMetadata | None, removed_leading_axes: int, source_data: np.ndarray | None):
+        """Handle controls presence for NapariViewerPayloadProjection.array_value_sample."""
+        if self.array_slices is None:
+            return (data, {'slice_ranges': tuple(((0, int(axis_size)) for axis_size in data.shape))})
+        axes = self.sample_axis_indices(data, image_metadata, data if source_data is None else source_data, removed_leading_axes)
+        if len(self.array_slices) > data.ndim:
+            sample = data.reshape((1,))[0:0] if data.ndim == 0 else data[tuple((slice(0, 0) for _ in data.shape))]
+            return (sample, {'slice_ranges': (), 'requested_slice_ranges': self.array_slices, 'omitted_reason': 'slice_rank_exceeds_array_rank'})
+        bounds_by_axis = dict(zip(axes, self.array_slices, strict=True))
+        slices: list[slice] = []
+        applied_ranges: list[tuple[int, int]] = []
+        for axis_index, axis_size in enumerate(data.shape):
+            start, stop = bounds_by_axis.get(axis_index, (0, int(axis_size)))
+            bounded_start = min(start, int(axis_size))
+            bounded_stop = min(stop, int(axis_size))
+            slices.append(slice(bounded_start, bounded_stop))
+            applied_ranges.append((bounded_start, bounded_stop))
+        return (data[tuple(slices)], {'slice_ranges': tuple(applied_ranges), 'requested_slice_ranges': self.array_slices})
+
 
 @dataclass(frozen=True, kw_only=True)
 class ViewerImageSpatialSampleControls(ViewerPayloadControlOptions):
@@ -656,6 +675,10 @@ class ViewerRegionControlOptions(ViewerFeatureMeasurementControlOptions):
         if self.background_sigma < 0:
             raise ValueError("Measurement background_sigma must be nonnegative.")
 
+    def for_request_region(self):
+        """Handle request presence for NativeImageMeasurement.region."""
+        return (self.vertices_yx,) if self.background_vertices_yx is None else (self.vertices_yx, self.background_vertices_yx)
+
 
 @dataclass(frozen=True)
 class ViewerMeasurementCoordinates:
@@ -879,6 +902,15 @@ class ViewerNavigationControlOptions:
             data_index=data_index,
             display_axes=display_axes,
         )
+
+    def for_request_apply_prepared(self, layer, server, refresh_overlay: bool) -> None:
+        """Handle request presence for NapariNavigationControlAction.apply_prepared."""
+        if self.data_index is not None:
+            server.result_selection_controller.select(layer, self.data_index)
+        if refresh_overlay:
+            server.display_pipeline.dimension_label_overlay.refresh()
+        if self.data_index is not None:
+            server.raise_result_selection_surface()
 
 
 @dataclass(frozen=True, kw_only=True)

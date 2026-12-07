@@ -52,6 +52,11 @@ class DatasetStage(ABC):
             {"after_sequence": started_sequence, "timeout_seconds": 0.0},
         )
 
+    @classmethod
+    def handle_run_source(cls, wait_for_run: bool):
+        """Dispatch behavior for run_source."""
+        return False
+
 
 class InitializeStage(DatasetStage):
     capability = agent_capabilities.initialize_datasets
@@ -95,6 +100,10 @@ class RunStage(DatasetStage):
     @classmethod
     async def explain_failure(cls, journey: SessionJourney, started_sequence: int) -> None:
         """A finished run's error is on its dataset row."""
+
+    @classmethod
+    def handle_run_source(cls, wait_for_run: bool):
+        return not wait_for_run
 
 
 @dataclass(slots=True)
@@ -203,7 +212,7 @@ class SessionJourney:
             started = await self.call(stage.capability, {"scope_ids": [scope_id]})
             if _rejected(started):
                 return
-            if stage is RunStage and not wait_for_run:
+            if stage.handle_run_source(wait_for_run):
                 return
             started_sequence = started.first_decoded_payload().event_sequence
             row = await self.wait_for(

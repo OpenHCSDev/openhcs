@@ -194,6 +194,13 @@ class ImageFileSourceMetadata:
             ),
         )
 
+    def for_header_persisted_metadata(self, path: Path, owner: ImageFileFormat):
+        """Handle header presence for ImageFileFormat.persisted_metadata."""
+        if self.source_dtype is None:
+            raise ValueError(f'Cannot establish saved image metadata for {path}.')
+        payload = ImagePayload.of(payload)
+        return self.project_image_metadata(payload.metadata, values_preserved=owner.preserves_pixel_values(payload.data.dtype))
+
 
 @dataclass(frozen=True, slots=True)
 class ImageFileRevision:
@@ -239,12 +246,21 @@ class ImageFileRevision:
         return md5(content, usedforsecurity=False).hexdigest()
 
 
-class ImageFileFormat(CompilerPreparedAutoRegisterFamily, metaclass=AutoRegisterMeta):
-    """Nominal owner of image-file source and serialization semantics."""
+class RegistryKeySkipIfNoKeyMixin11:
+    """Shared __registry_key__, __skip_if_no_key__, format_key declarations."""
 
     __registry_key__ = "format_key"
     __skip_if_no_key__ = True
     format_key: ClassVar[str | None] = None
+
+
+class ImageFileFormat(
+    RegistryKeySkipIfNoKeyMixin11,
+    CompilerPreparedAutoRegisterFamily,
+    metaclass=AutoRegisterMeta,
+):
+    """Nominal owner of image-file source and serialization semantics."""
+
     suffixes: ClassVar[tuple[str, ...]] = ()
     browser_file_format: ClassVar[type[ResultFileFormat]] = TiffResultFile
 
@@ -405,15 +421,7 @@ class ImageFileFormat(CompilerPreparedAutoRegisterFamily, metaclass=AutoRegister
     def persisted_metadata(self, path: Path, payload: Any) -> ImagePayloadMetadata:
         """Describe saved native pixels while retaining their semantic lineage."""
         header = self.source_metadata(path)
-        if header.source_dtype is None:
-            raise ValueError(f"Cannot establish saved image metadata for {path}.")
-        payload = ImagePayload.of(payload)
-        return header.project_image_metadata(
-            payload.metadata,
-            values_preserved=self.preserves_pixel_values(
-                payload.data.dtype
-            ),
-        )
+        return header.for_header_persisted_metadata(path, self)
 
     def requires_plane_store_decoder(self, path: Path) -> bool:
         """Return whether embedded metadata requires a richer plane decoder."""

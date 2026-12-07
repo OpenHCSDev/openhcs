@@ -12,6 +12,7 @@ from typing import Any
 
 from zmqruntime.messages import ExecuteRequest, MessageFields
 
+from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
@@ -164,7 +165,6 @@ class ZMQAuxiliaryExecutionParams:
     def _debug_config_from_transport(
         config_params: Mapping[str, Any],
     ) -> DebugExecutionConfig | None:
-        from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 
         payload = config_params.get(DebugExecutionConfig.CONFIG_PARAMS_KEY)
         if payload is None:
@@ -308,10 +308,6 @@ class ZMQExecutionRequestPayload:
         return self.identity.selected_pipeline_path
 
     @property
-    def config_params(self) -> dict | None:
-        return self.config_transport.config_params
-
-    @property
     def config_code(self) -> str | None:
         return self.config_transport.config_code
 
@@ -325,22 +321,21 @@ class ZMQExecutionRequestPayload:
 
     @property
     def request_signature(self) -> str:
-        return self.signature_for_config_params(self.config_params)
+        return self.signature_for_config_params(self.config_transport.config_params)
 
     @property
     def compilation_signature(self) -> str:
         return self.signature_for_config_params(
-            ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_params)
+            ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_transport.config_params)
         )
 
     @property
     def debug_replay_signature(self) -> str:
-        from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 
         return self.signature_for_config_params(
             DebugExecutionConfig.compatibility_config_params(
                 ZMQAuxiliaryExecutionParams.compilation_config_params(
-                    self.config_params
+                    self.config_transport.config_params
                 )
             )
         )
@@ -357,3 +352,10 @@ class ZMQExecutionRequestPayload:
         )
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    def for_request_payload_resolve_request_config(self, pipeline_config: PipelineConfig) -> OpenHCSExecutionConfigBundle:
+        """Handle request_payload presence for ZMQExecutionServer._resolve_request_config."""
+        if self.config_code is not None:
+            global_config = ConfigDocumentCodec.from_source(self.config_code, expected_config_type=GlobalPipelineConfig)
+            return OpenHCSExecutionConfigBundle(global_pipeline=global_config, pipeline=pipeline_config)
+        raise ValueError('config_code is required for execution config resolution')

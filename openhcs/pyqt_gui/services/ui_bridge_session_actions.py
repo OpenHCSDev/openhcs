@@ -16,7 +16,6 @@ from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiActionIdentity, UiActionInvokeRequest, UiActionSummary
 from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.operations.datasets import PromptedOperation
 from openhcs.authoring.session.session import Session
 from formbridge.bridge.contracts import (
     UiActionDispatch,
@@ -83,9 +82,7 @@ class SessionOperationActionProvider(UiActionProviderABC):
         operation = self._operation(request.action_id)
         commit_focused_widget_edits()
         session_request = (
-            self._session.renderer.prompt(operation)
-            if issubclass(operation, PromptedOperation)
-            else operation.request_for_selection(self._session, self._selection())
+            operation.handle_dispatch(self)
         )
         if session_request is None:
             return UiActionDispatch(

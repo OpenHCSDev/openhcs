@@ -59,8 +59,8 @@ class RuntimeAdapterRequest:
     callable_contract: CallableContract | None = None
     source_payload: object | None = None
     artifact_inputs: Mapping[
-        "InvocationArtifactInputProjectionKey",
-        "InvocationArtifactInputEdgePlan",
+        InvocationArtifactInputProjectionKey,
+        InvocationArtifactInputEdgePlan,
     ] = field(default_factory=dict)
     artifact_outputs: Mapping[ArtifactSpecRef, ArtifactOutputPlan] = field(
         default_factory=dict

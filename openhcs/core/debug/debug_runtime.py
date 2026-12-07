@@ -8,6 +8,7 @@ import shutil
 import time
 import traceback
 import threading
+import dataclasses
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -20,6 +21,7 @@ from python_introspect import dataclass_from_mapping, project_dataclass, to_json
 from zmqruntime.messages import ResponseType, TypedWireMessage, WireView
 import numpy as np
 
+from openhcs.authoring.session.events import StatusReported
 from openhcs.core.artifacts.plans import (
     ArtifactOutputPlan,
     ArtifactPlan,
@@ -48,6 +50,15 @@ from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.progress.types import ProgressExecutionContext
 
 
+class RegistryKeySkipIfNoKeyMixin2:
+    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
+
+    __registry_key__ = "name"
+    __skip_if_no_key__ = True
+    name: ClassVar[str | None] = None
+    title: ClassVar[str]
+
+
 class DebugCommandType(ABC, metaclass=AutoRegisterMeta):
     """One user-facing debug/test-mode command; each command is a subclass.
 
@@ -57,22 +68,37 @@ class DebugCommandType(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugCommandType"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugCommandType]]] = {}
 
     name: ClassVar[str | None] = None
 
     @classmethod
-    def apply_to_worker(cls, controller: "DebugPausedWorkerController") -> None:
+    def apply_to_worker(cls, controller: DebugPausedWorkerController) -> None:
         """Leave the worker paused at its current boundary."""
 
         controller.pause()
+
+    @classmethod
+    def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
+        """Dispatch behavior for _replay_cursor."""
+        return cls.handle_handle_replay_cursor(displayed, scope_id, owner)
+
+    @classmethod
+    def handle_run_debug(cls, scope_id: str, owner) -> None:
+        """Dispatch behavior for run_debug."""
+        pass
+
+    @classmethod
+    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
+        """Dispatch behavior for handle_replay_cursor."""
+        return None
 
 
 class AdvancesOneDebugBoundary:
     """Trait for debug commands that release exactly one boundary."""
 
     @classmethod
-    def apply_to_worker(cls, controller: "DebugPausedWorkerController") -> None:
+    def apply_to_worker(cls, controller: DebugPausedWorkerController) -> None:
         controller.release_one_boundary()
 
 
@@ -83,12 +109,21 @@ class ToggleDebugCommand(DebugCommandType):
 class StepDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
     name = "step"
 
+    @classmethod
+    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
+        if displayed is not None and displayed.cursor is not None:
+            return displayed.cursor
+        summary = owner.editor.session.debug_terminal_summaries.get(scope_id)
+        if summary is not None:
+            return summary.cursor
+        return super().handle_handle_replay_cursor(displayed, scope_id, owner)
+
 
 class RunDebugCommand(DebugCommandType):
     name = "run"
 
     @classmethod
-    def apply_to_worker(cls, controller: "DebugPausedWorkerController") -> None:
+    def apply_to_worker(cls, controller: DebugPausedWorkerController) -> None:
         controller.run_continuously()
 
 
@@ -98,6 +133,12 @@ class RunToPauseDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
 
 class RestartDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
     name = "restart"
+
+    @classmethod
+    def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
+        if displayed is not None and displayed.dirty_from_cursor is not None:
+            return displayed.dirty_from_cursor
+        return super().handle_replay_cursor(displayed, scope_id, owner)
 
 
 class ChooseSourceGroupDebugCommand(DebugCommandType):
@@ -112,8 +153,12 @@ class StopDebugCommand(DebugCommandType):
     name = "stop"
 
     @classmethod
-    def apply_to_worker(cls, controller: "DebugPausedWorkerController") -> None:
+    def apply_to_worker(cls, controller: DebugPausedWorkerController) -> None:
         controller.stop()
+
+    @classmethod
+    def handle_run_debug(cls, scope_id: str, owner) -> None:
+        owner.debug_sessions.pop(scope_id, None)
 
 
 class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
@@ -124,7 +169,7 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugBoundary"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugBoundary]]] = {}
 
     name: ClassVar[str | None] = None
     progress_status: ClassVar[type[ProgressStatus]]
@@ -147,6 +192,16 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
     def validate_exception(cls, exception: BaseException | None) -> None:
         if exception is not None:
             raise ValueError(f"{cls.name!r} debug events cannot carry an exception.")
+
+    @classmethod
+    def handle_should_stop_after_invocation(cls, owner: StepDebugInvocationExecutionStrategy) -> bool:
+        """Dispatch behavior for should_stop_after_invocation."""
+        return False
+
+    @classmethod
+    def handle_wait_at_boundary(cls, owner: DebugPausedWorkerController, event: DebugEvent) -> None:
+        """Dispatch behavior for wait_at_boundary."""
+        pass
 
 
 class ReportsOutputArtifactsDebugBoundary:
@@ -176,6 +231,28 @@ class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBou
     name = "after_invocation"
     progress_status = SuccessProgressStatus
 
+    @classmethod
+    def handle_should_stop_after_invocation(cls, owner: StepDebugInvocationExecutionStrategy) -> bool:
+        owner._executed_invocations += 1
+        return owner._executed_invocations >= 1
+
+    @classmethod
+    def handle_wait_at_boundary(cls, owner: DebugPausedWorkerController, event: DebugEvent) -> None:
+        with owner._condition:
+            owner._cursor = event.cursor
+            if owner._continuous:
+                owner._state = RunningDebugWorker
+                return
+            if owner._step_permits > 0:
+                owner._step_permits -= 1
+                owner._state = RunningDebugWorker
+                return
+            owner._state = PausedDebugWorker
+            while owner._state.handle_handle_wait_at_boundary():
+                owner._condition.wait()
+            if owner._state is StoppedDebugWorker:
+                raise DebugWorkerStopped('Persistent debug worker was stopped.')
+
 
 class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary):
     name = "exception"
@@ -192,9 +269,14 @@ class DebugWorkerState(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugWorkerState"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugWorkerState]]] = {}
 
     name: ClassVar[str | None] = None
+
+    @classmethod
+    def handle_handle_wait_at_boundary(cls) -> bool:
+        """Dispatch behavior for handle_wait_at_boundary."""
+        return False
 
 
 class RunningDebugWorker(DebugWorkerState):
@@ -203,6 +285,10 @@ class RunningDebugWorker(DebugWorkerState):
 
 class PausedDebugWorker(DebugWorkerState):
     name = "paused"
+
+    @classmethod
+    def handle_handle_wait_at_boundary(cls) -> bool:
+        return True
 
 
 class StoppedDebugWorker(DebugWorkerState):
@@ -220,8 +306,8 @@ class DebugPausedWorkerStatus:
     @classmethod
     def from_controller(
         cls,
-        controller: "DebugPausedWorkerController",
-    ) -> "DebugPausedWorkerStatus":
+        controller: DebugPausedWorkerController,
+    ) -> DebugPausedWorkerStatus:
         return cls(
             debug_session_id=controller.debug_session_id,
             state=controller._state,
@@ -234,7 +320,7 @@ class DebugReplayMode(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "name"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugReplayMode"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugReplayMode]]] = {}
 
     name: ClassVar[str | None] = None
     retains_compile_artifact: ClassVar[bool] = True
@@ -242,7 +328,7 @@ class DebugReplayMode(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def pause_controller_for(
         cls, debug_session_id: str
-    ) -> "DebugPausedWorkerController | None":
+    ) -> DebugPausedWorkerController | None:
         return None
 
     @classmethod
@@ -256,8 +342,8 @@ class DebugReplayMode(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def adjusted_runtime_environment(
         cls,
-        runtime_environment: "CompiledRuntimeEnvironmentPlan",
-    ) -> "CompiledRuntimeEnvironmentPlan":
+        runtime_environment: CompiledRuntimeEnvironmentPlan,
+    ) -> CompiledRuntimeEnvironmentPlan:
         return runtime_environment
 
 
@@ -276,7 +362,7 @@ class PersistentPausedWorkerReplay(DebugReplayMode):
     @classmethod
     def pause_controller_for(
         cls, debug_session_id: str
-    ) -> "DebugPausedWorkerController | None":
+    ) -> DebugPausedWorkerController | None:
         return DebugPausedWorkerRegistry.controller_for(debug_session_id)
 
     @classmethod
@@ -290,8 +376,8 @@ class PersistentPausedWorkerReplay(DebugReplayMode):
     @classmethod
     def adjusted_runtime_environment(
         cls,
-        runtime_environment: "CompiledRuntimeEnvironmentPlan",
-    ) -> "CompiledRuntimeEnvironmentPlan":
+        runtime_environment: CompiledRuntimeEnvironmentPlan,
+    ) -> CompiledRuntimeEnvironmentPlan:
         return runtime_environment.with_execution_shape(
             use_threading=True,
             configured_num_workers=1,
@@ -324,7 +410,7 @@ class DebugCursor:
         step_scope_id: str | None,
         invocation: CompiledFunctionInvocation,
         pattern_group_identity: str | None = None,
-    ) -> "DebugCursor":
+    ) -> DebugCursor:
         return cls(
             step_index=step_index,
             step_scope_id=step_scope_id,
@@ -366,6 +452,10 @@ class DebugCursor:
             )
         )
 
+    def for_cursor_from_context(self):
+        """Handle cursor presence for DebugSessionPanelText.from_context."""
+        return f'step {self.step_index}' if self.step_scope_id is None else f'step {self.step_index} / {self.step_scope_id}'
+
 
 @dataclass(frozen=True)
 class DebugArtifactRef:
@@ -379,7 +469,7 @@ class DebugArtifactRef:
     preview_ref: str | None = None
     shape: tuple[int, ...] | None = None
     dtype: str | None = None
-    identity: "DebugArtifactIdentity | None" = None
+    identity: DebugArtifactIdentity | None = None
     content_digest: str | None = None
 
     def __post_init__(self) -> None:
@@ -395,7 +485,7 @@ class DebugArtifactRef:
         *,
         plan: ArtifactPlan,
         cursor: DebugCursor,
-    ) -> "DebugArtifactRef":
+    ) -> DebugArtifactRef:
         """Build a metadata-only debug reference from a compiled artifact plan."""
 
         return cls(
@@ -414,7 +504,7 @@ class DebugArtifactRef:
         plan: ArtifactPlan,
         cursor: DebugCursor,
         value: object,
-    ) -> "DebugArtifactRef":
+    ) -> DebugArtifactRef:
         """Build a reference carrying shape facts from one bound artifact value."""
 
         if isinstance(value, RuntimeArrayPayload):
@@ -430,8 +520,102 @@ class DebugArtifactRef:
             dtype=dtype,
         )
 
-    def with_content_digest(self, digest: str | None) -> "DebugArtifactRef":
+    def with_content_digest(self, digest: str | None) -> DebugArtifactRef:
         return replace(self, content_digest=digest)
+
+    def for_artifact_ref_artifact_available(self, owner: DebugArtifactHydrationContext) -> bool:
+        """Handle artifact_ref presence for DebugArtifactHydrationContext.artifact_available."""
+        if self.storage_backend is not None and owner.filemanager is not None:
+            try:
+                return owner.filemanager.exists(self.storage_ref, self.storage_backend)
+            except Exception:
+                return False
+        return Path(self.storage_ref).exists()
+
+    def for_artifact_ref_content_digest(self, owner: DebugArtifactHydrationContext) -> str | None:
+        """Handle artifact_ref presence for DebugArtifactHydrationContext.content_digest."""
+        if self.storage_backend is not None and owner.filemanager is not None:
+            vfs_digest = owner._vfs_content_digest(self)
+            if vfs_digest is not None:
+                return vfs_digest
+        return owner._local_content_digest(self.storage_ref)
+
+    def for_artifact_ref_content_matches(self, owner: DebugArtifactHydrationContext) -> bool:
+        """Handle artifact_ref presence for DebugArtifactHydrationContext.content_matches."""
+        if self.content_digest is None:
+            return True
+        return owner.content_digest(self) == self.content_digest
+
+    def for_artifact_ref_matching_snapshot_ref(self, owner: DebugWarmReplayArtifactReusePlan) -> DebugArtifactRef | None:
+        """Handle artifact_ref presence for DebugWarmReplayArtifactReusePlan._matching_snapshot_ref."""
+        if self.identity is None:
+            return None
+        for snapshot_id in reversed(owner.snapshot_store.list_snapshot_ids()):
+            snapshot = owner.snapshot_store.read_snapshot(snapshot_id)
+            for candidate in snapshot.output_artifact_refs:
+                if (_found := candidate.for_candidate_for_artifact_ref_matching_snapshot_ref(self)) is not None:
+                    return _found
+        return None
+
+    def for_artifact_ref_ref_with_content_digest(self, owner: DebugArtifactHydrationContext) -> DebugArtifactRef:
+        """Handle artifact_ref presence for DebugArtifactHydrationContext.ref_with_content_digest."""
+        if self.content_digest is not None:
+            return self
+        return self.with_content_digest(owner.content_digest(self))
+
+    def for_artifact_ref_vfs_content_digest(self, owner: DebugArtifactHydrationContext) -> str | None:
+        """Handle artifact_ref presence for DebugArtifactHydrationContext._vfs_content_digest."""
+        if self.storage_backend is None:
+            return None
+        if not owner.filemanager.exists(self.storage_ref, self.storage_backend):
+            return None
+        if owner.filemanager.is_dir(self.storage_ref, self.storage_backend):
+            source_root = Path(self.storage_ref)
+            digest = hashlib.sha256()
+            for source_file in owner.filemanager.list_files(self.storage_ref, self.storage_backend, recursive=True):
+                relative_path = str(Path(source_file).relative_to(source_root))
+                digest.update(relative_path.encode('utf-8'))
+                payload = owner.filemanager.load(source_file, self.storage_backend)
+                digest.update(owner._payload_digest_bytes(payload))
+            return digest.hexdigest()
+        payload = owner.filemanager.load(self.storage_ref, self.storage_backend)
+        return hashlib.sha256(owner._payload_digest_bytes(payload)).hexdigest()
+
+    def for_destination_ref_hydrate(self, source_ref: DebugArtifactRef, owner: DebugArtifactHydrationContext):
+        """Handle destination_ref presence for DebugArtifactHydrationContext.hydrate."""
+        if self.storage_backend is not None:
+            return owner.for_owner_for_destination_ref_hydrate(source_ref, self)
+        return None
+
+    def for_ref_with_debug_ref(self):
+        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
+        return '' if self.shape is None else f' shape={self.shape}'
+
+    def for_ref_with_debug_ref_2(self):
+        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
+        return '' if self.dtype is None else f' dtype={self.dtype}'
+
+    def for_ref_with_debug_ref_3(self):
+        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
+        return '' if self.storage_backend is None else f'{self.storage_backend}:'
+
+    def for_ref_with_debug_snapshot(self, row):
+        """Handle ref presence for ArtifactPlanViewModel.with_debug_snapshot."""
+        return row.with_debug_ref(self) if self.identity is not None and self.identity == DebugArtifactIdentity.from_artifact_plan(row.plan) else row
+
+    def for_candidate_for_artifact_ref_matching_snapshot_ref(self, caller: DebugArtifactRef):
+        """Handle candidate presence for DebugArtifactRef.for_artifact_ref_matching_snapshot_ref."""
+        if self.identity is not None and caller.identity == self.identity and (self.storage_ref != caller.storage_ref):
+            return self
+        return None
+
+    def for_source_ref_hydrate(self, owner: DebugArtifactHydrationContext, destination_ref: DebugArtifactRef) -> bool:
+        """Handle source_ref presence for DebugArtifactHydrationContext.hydrate."""
+        if self.storage_backend is not None and (_found := destination_ref.for_destination_ref_hydrate(self, owner)) is not None:
+            return _found
+        if not owner.content_matches(self):
+            return False
+        return owner._hydrate_local_artifact(source_ref=self.storage_ref, destination_ref=destination_ref.storage_ref)
 
 
 @dataclass(frozen=True)
@@ -447,16 +631,14 @@ class DebugArtifactIdentity:
     settings_digest: str | None = None
 
     @classmethod
-    def from_artifact_plan(cls, plan: ArtifactPlan) -> "DebugArtifactIdentity":
-        output_plan = plan if isinstance(plan, ArtifactOutputPlan) else None
+    def from_artifact_plan(cls, plan: ArtifactPlan) -> DebugArtifactIdentity:
+        output_plan = plan.handle_from_artifact_plan()
         return cls(
             name=plan.name,
             kind=plan.artifact_type,
             group_keys=plan.group_scope.keys,
             producer_step_index=(
-                None
-                if output_plan is None or output_plan.producer_step_index is None
-                else str(output_plan.producer_step_index)
+                None if output_plan is None else output_plan.for_output_plan_from_artifact_plan()
             ),
             producer_step_scope_id=(
                 None if output_plan is None else output_plan.producer_step_scope_id
@@ -469,18 +651,7 @@ class DebugArtifactIdentity:
 
     @staticmethod
     def settings_digest_for_plan(plan: ArtifactPlan) -> str | None:
-        if not isinstance(plan, ArtifactOutputPlan):
-            return None
-        materialization = plan.materialization
-        if materialization is None:
-            return None
-        payload = json.dumps(
-            {
-                "materialization": repr(materialization),
-            },
-            sort_keys=True,
-        )
-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        return plan.handle_settings_digest_for_plan()
 
 @dataclass(frozen=True)
 class DebugArtifactRefProjection:
@@ -495,7 +666,7 @@ class DebugArtifactRefProjection:
         artifact_plans: Mapping[ArtifactSpecRef, ArtifactPlan],
         cursor: DebugCursor,
         artifact_values: Mapping[ArtifactSpecRef, object] | None = None,
-    ) -> "DebugArtifactRefProjection":
+    ) -> DebugArtifactRefProjection:
         ArtifactPlan.require_exact_map(
             artifact_plans,
             boundary="Debug artifact plan",
@@ -561,7 +732,7 @@ class DebugInvocationParameter:
         name: str,
         value: Any,
         plane_projector: RuntimePlaneAxisProjector | None = None,
-    ) -> "DebugInvocationParameter":
+    ) -> DebugInvocationParameter:
         """Project one bound call value without materializing or repr-ing payloads."""
 
         value_type = f"{type(value).__module__}.{type(value).__qualname__}"
@@ -607,7 +778,7 @@ class DebugInvocationParameter:
         kwargs: Mapping[str, Any],
         *,
         plane_projector: RuntimePlaneAxisProjector | None = None,
-    ) -> tuple["DebugInvocationParameter", ...]:
+    ) -> tuple[DebugInvocationParameter, ...]:
         return tuple(
             cls.from_value(
                 name=str(name),
@@ -647,6 +818,16 @@ class DebugSnapshot(DebugBoundaryState):
 
     snapshot_id: str
     source_paths: tuple[str, ...] = ()
+
+    def for_snapshot_text_for_snapshot(self):
+        """Handle snapshot presence for SummaryDebugViewSection.text_for_snapshot."""
+        return '' if self.timing_seconds is None else f'{self.timing_seconds:.6f}'
+
+    def for_snapshot_text_for_snapshot_2(self) -> str | None:
+        """Handle snapshot presence for TimingDebugViewSection.text_for_snapshot."""
+        if self.timing_seconds is None:
+            return None
+        return f'{self.timing_seconds:.6f}s'
 
 
 @dataclass(frozen=True)
@@ -825,7 +1006,7 @@ class DebugWarmReplayArtifactReusePlan:
     """Nominal validation/hydration plan for skipped warm-replay outputs."""
 
     artifact_refs: tuple[DebugArtifactRef, ...]
-    snapshot_store: "DebugSnapshotStore | None" = None
+    snapshot_store: DebugSnapshotStore | None = None
 
     @classmethod
     def from_artifact_plans(
@@ -833,8 +1014,8 @@ class DebugWarmReplayArtifactReusePlan:
         *,
         artifact_plans: Mapping[ArtifactSpecRef, ArtifactPlan],
         cursor: DebugCursor,
-        snapshot_store: "DebugSnapshotStore | None" = None,
-    ) -> "DebugWarmReplayArtifactReusePlan":
+        snapshot_store: DebugSnapshotStore | None = None,
+    ) -> DebugWarmReplayArtifactReusePlan:
         return cls(
             artifact_refs=DebugArtifactRefProjection.from_artifact_plans(
                 artifact_plans=artifact_plans,
@@ -870,7 +1051,7 @@ class DebugWarmReplayArtifactReusePlan:
 
     def _prepare_ref(
         self,
-        hydration_context: "DebugArtifactHydrationContext",
+        hydration_context: DebugArtifactHydrationContext,
         artifact_ref: DebugArtifactRef,
     ) -> DebugWarmReplayArtifactAvailability:
         if hydration_context.artifact_available(artifact_ref):
@@ -891,18 +1072,9 @@ class DebugWarmReplayArtifactReusePlan:
         self,
         artifact_ref: DebugArtifactRef,
     ) -> DebugArtifactRef | None:
-        if self.snapshot_store is None or artifact_ref.identity is None:
+        if self.snapshot_store is None:
             return None
-        for snapshot_id in reversed(self.snapshot_store.list_snapshot_ids()):
-            snapshot = self.snapshot_store.read_snapshot(snapshot_id)
-            for candidate in snapshot.output_artifact_refs:
-                if (
-                    candidate.identity is not None
-                    and artifact_ref.identity == candidate.identity
-                    and candidate.storage_ref != artifact_ref.storage_ref
-                ):
-                    return candidate
-        return None
+        return artifact_ref.for_artifact_ref_matching_snapshot_ref(self)
 
 
 @dataclass(frozen=True)
@@ -915,38 +1087,24 @@ class DebugArtifactHydrationContext:
     def from_execution_context(
         cls,
         context: object,
-    ) -> "DebugArtifactHydrationContext":
+    ) -> DebugArtifactHydrationContext:
         if isinstance(context, DebugExecutionContext):
             return cls(filemanager=context.filemanager)
         return cls()
 
     def artifact_available(self, artifact_ref: DebugArtifactRef) -> bool:
-        if artifact_ref.storage_backend is not None and self.filemanager is not None:
-            try:
-                return self.filemanager.exists(
-                    artifact_ref.storage_ref,
-                    artifact_ref.storage_backend,
-                )
-            except Exception:
-                return False
-        return Path(artifact_ref.storage_ref).exists()
+        return artifact_ref.for_artifact_ref_artifact_available(self)
 
     def content_digest(self, artifact_ref: DebugArtifactRef) -> str | None:
-        if artifact_ref.storage_backend is not None and self.filemanager is not None:
-            vfs_digest = self._vfs_content_digest(artifact_ref)
-            if vfs_digest is not None:
-                return vfs_digest
-        return self._local_content_digest(artifact_ref.storage_ref)
+        return artifact_ref.for_artifact_ref_content_digest(self)
 
     def content_matches(self, artifact_ref: DebugArtifactRef) -> bool:
-        if artifact_ref.content_digest is None:
-            return True
-        return self.content_digest(artifact_ref) == artifact_ref.content_digest
+        return artifact_ref.for_artifact_ref_content_matches(self)
 
     def snapshot_with_content_digests(
         self,
-        snapshot: "DebugSnapshot",
-    ) -> "DebugSnapshot":
+        snapshot: DebugSnapshot,
+    ) -> DebugSnapshot:
         return DebugSnapshot(
             snapshot_id=snapshot.snapshot_id,
             cursor=snapshot.cursor,
@@ -980,9 +1138,7 @@ class DebugArtifactHydrationContext:
         self,
         artifact_ref: DebugArtifactRef,
     ) -> DebugArtifactRef:
-        if artifact_ref.content_digest is not None:
-            return artifact_ref
-        return artifact_ref.with_content_digest(self.content_digest(artifact_ref))
+        return artifact_ref.for_artifact_ref_ref_with_content_digest(self)
 
     def hydrate(
         self,
@@ -990,23 +1146,7 @@ class DebugArtifactHydrationContext:
         source_ref: DebugArtifactRef,
         destination_ref: DebugArtifactRef,
     ) -> bool:
-        if (
-            source_ref.storage_backend is not None
-            and destination_ref.storage_backend is not None
-            and self.filemanager is not None
-            and self.content_matches(source_ref)
-            and self._hydrate_vfs_artifact(
-                source_ref=source_ref,
-                destination_ref=destination_ref,
-            )
-        ):
-            return True
-        if not self.content_matches(source_ref):
-            return False
-        return self._hydrate_local_artifact(
-            source_ref=source_ref.storage_ref,
-            destination_ref=destination_ref.storage_ref,
-        )
+        return source_ref.for_source_ref_hydrate(self, destination_ref)
 
     def _hydrate_vfs_artifact(
         self,
@@ -1082,34 +1222,9 @@ class DebugArtifactHydrationContext:
         return True
 
     def _vfs_content_digest(self, artifact_ref: DebugArtifactRef) -> str | None:
-        if self.filemanager is None or artifact_ref.storage_backend is None:
+        if self.filemanager is None:
             return None
-        if not self.filemanager.exists(
-            artifact_ref.storage_ref, artifact_ref.storage_backend
-        ):
-            return None
-        if self.filemanager.is_dir(
-            artifact_ref.storage_ref, artifact_ref.storage_backend
-        ):
-            source_root = Path(artifact_ref.storage_ref)
-            digest = hashlib.sha256()
-            for source_file in self.filemanager.list_files(
-                artifact_ref.storage_ref,
-                artifact_ref.storage_backend,
-                recursive=True,
-            ):
-                relative_path = str(Path(source_file).relative_to(source_root))
-                digest.update(relative_path.encode("utf-8"))
-                payload = self.filemanager.load(
-                    source_file, artifact_ref.storage_backend
-                )
-                digest.update(self._payload_digest_bytes(payload))
-            return digest.hexdigest()
-        payload = self.filemanager.load(
-            artifact_ref.storage_ref,
-            artifact_ref.storage_backend,
-        )
-        return hashlib.sha256(self._payload_digest_bytes(payload)).hexdigest()
+        return artifact_ref.for_artifact_ref_vfs_content_digest(self)
 
     @staticmethod
     def _local_content_digest(storage_ref: str) -> str | None:
@@ -1133,6 +1248,12 @@ class DebugArtifactHydrationContext:
         if isinstance(payload, str):
             return payload.encode("utf-8")
         return json.dumps(payload, sort_keys=True, default=repr).encode("utf-8")
+
+    def for_owner_for_destination_ref_hydrate(self, source_ref: DebugArtifactRef, caller: DebugArtifactRef):
+        """Handle owner presence for DebugArtifactRef.for_destination_ref_hydrate."""
+        if self.filemanager is not None and self.content_matches(source_ref) and self._hydrate_vfs_artifact(source_ref=source_ref, destination_ref=caller):
+            return True
+        return None
 
 
 @dataclass(frozen=True)
@@ -1175,7 +1296,7 @@ class DebugEvent(DebugBoundaryState):
         exception: BaseException | None = None,
         timing_seconds: float | None = None,
         invocation_parameters: tuple[DebugInvocationParameter, ...] = (),
-    ) -> "DebugEvent":
+    ) -> DebugEvent:
         event_type.validate_exception(exception)
         reported_output_artifacts = event_type.reported_output_refs(output_artifacts)
         event_ref_projection = event_type.event_artifact_projection(
@@ -1230,7 +1351,7 @@ class DebugProgressContext(ProgressContextPayload):
         snapshot_id: str | None = None,
         snapshot_store_ref: str | None = None,
         snapshot_store_backend: str | None = None,
-    ) -> "DebugProgressContext":
+    ) -> DebugProgressContext:
         if not debug_session_id:
             raise ValueError("debug_session_id cannot be empty.")
         return cls(
@@ -1243,15 +1364,21 @@ class DebugProgressContext(ProgressContextPayload):
         )
 
 
-@dataclass(frozen=True)
-class DebugProgressEventRequest(DebugSessionRequest):
+@dataclass(frozen=True, kw_only=True)
+class SnapshotIdSnapshotStoreRefMixin:
+    """Shared snapshot_id, snapshot_store_ref, snapshot_store_backend declarations."""
+
+    snapshot_id: str | None = None
+    snapshot_store_ref: str | None = None
+    snapshot_store_backend: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugProgressEventRequest(SnapshotIdSnapshotStoreRefMixin, DebugSessionRequest):
     """Request for one lightweight ProgressEvent announcing debug state."""
 
     debug_event: DebugEvent
     progress_context: ProgressExecutionContext
-    snapshot_id: str | None = None
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
     completed: int = 0
     total: int = 1
     percent: float = 0.0
@@ -1260,8 +1387,18 @@ class DebugProgressEventRequest(DebugSessionRequest):
     def required_non_empty_values(self) -> tuple[tuple[str, str | None], ...]:
         return (
             ("debug_session_id", self.debug_session_id),
-            ("execution_id", self.progress_context.execution_id),
-            ("subject_id", self.progress_context.subject_id),
+            *(
+                (
+                    field.name,
+                    getattr(
+                        self.progress_context,
+                        field.name,
+                    )
+                )
+                for field in dataclasses.fields(
+                    ProgressExecutionContext
+                )
+            ),
         )
 
     def debug_progress_context(self) -> DebugProgressContext:
@@ -1310,7 +1447,7 @@ class DebugPausedWorkerController:
         with self._condition:
             return DebugPausedWorkerStatus.from_controller(self)
 
-    def bind_context(self, context: "DebugExecutionContext") -> None:
+    def bind_context(self, context: DebugExecutionContext) -> None:
         with self._condition:
             self._context = context
 
@@ -1349,22 +1486,7 @@ class DebugPausedWorkerController:
         self._condition.notify_all()
 
     def wait_at_boundary(self, event: DebugEvent) -> None:
-        if event.event_type is not AfterInvocationDebugBoundary:
-            return
-        with self._condition:
-            self._cursor = event.cursor
-            if self._continuous:
-                self._state = RunningDebugWorker
-                return
-            if self._step_permits > 0:
-                self._step_permits -= 1
-                self._state = RunningDebugWorker
-                return
-            self._state = PausedDebugWorker
-            while self._state is PausedDebugWorker:
-                self._condition.wait()
-            if self._state is StoppedDebugWorker:
-                raise DebugWorkerStopped("Persistent debug worker was stopped.")
+        event.event_type.handle_wait_at_boundary(self, event)
 
 
 class DebugWorkerStopped(RuntimeError):
@@ -1394,17 +1516,23 @@ class DebugPausedWorkerRegistry:
             cls._controllers.pop(debug_session_id, None)
 
 
-@dataclass(frozen=True)
-class DebugSession:
-    """Controller identity for one short-lived debug/test-mode execution."""
+@dataclass(frozen=True, kw_only=True)
+class DebugSessionIdAxisIdMixin:
+    """Shared debug_session_id, axis_id, command_type declarations."""
 
     debug_session_id: str
-    execution_id: str | None = None
-    subject_id: str | None = None
     axis_id: str | None = None
     command_type: type[DebugCommandType] | None = None
-    selected_source_group: str | None = None
     cursor: DebugCursor | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugSession(DebugSessionIdAxisIdMixin):
+    """Controller identity for one short-lived debug/test-mode execution."""
+
+    execution_id: str | None = None
+    subject_id: str | None = None
+    selected_source_group: str | None = None
     breakpoints: tuple[DebugCursor, ...] = ()
     snapshot_store_ref: str | None = None
     snapshot_store_backend: str | None = None
@@ -1418,7 +1546,7 @@ class DebugSession:
         subject_id: str | None = None,
         axis_id: str | None = None,
         command_type: type[DebugCommandType] | None = None,
-    ) -> "DebugSession":
+    ) -> DebugSession:
         return cls(
             debug_session_id=str(uuid4()),
             execution_id=execution_id,
@@ -1427,7 +1555,7 @@ class DebugSession:
             command_type=command_type,
         )
 
-    def with_command(self, command_type: type[DebugCommandType]) -> "DebugSession":
+    def with_command(self, command_type: type[DebugCommandType]) -> DebugSession:
         return replace(self, command_type=command_type)
 
     def with_snapshot_store(
@@ -1436,7 +1564,7 @@ class DebugSession:
         snapshot_store_ref: str | None,
         snapshot_store_backend: str | None,
         axis_id: str | None = None,
-    ) -> "DebugSession":
+    ) -> DebugSession:
         return replace(
             self,
             axis_id=self.axis_id if axis_id is None else axis_id,
@@ -1444,28 +1572,32 @@ class DebugSession:
             snapshot_store_backend=snapshot_store_backend,
         )
 
-    def with_cursor(self, cursor: DebugCursor) -> "DebugSession":
+    def with_cursor(self, cursor: DebugCursor) -> DebugSession:
         return replace(self, cursor=cursor)
 
-    def mark_dirty_from_cursor(self) -> "DebugSession":
+    def mark_dirty_from_cursor(self) -> DebugSession:
         if self.cursor is None:
             return self
         return replace(self, dirty_from_cursor=self.cursor)
 
+    def for_session_from_session(self, owner: type[DebugTerminalSummary], terminal_status: str, completed_at_unix: float | None):
+        """Handle session presence for DebugTerminalSummary.from_session."""
+        if self.subject_id is None:
+            raise ValueError('DebugTerminalSummary requires session.subject_id.')
+        return project_dataclass(owner, self, terminal_status=terminal_status, completed_at_unix=completed_at_unix)
 
-@dataclass(frozen=True)
-class DebugTerminalSummary:
+    def for_sessions_scope_id_pipeline_changed(self, owner) -> None:
+        """Handle sessions[scope_id] presence for Session.pipeline_changed."""
+        if self.dirty_from_cursor is not None:
+            owner.publish(StatusReported('Debug snapshots downstream of the current cursor are dirty.'))
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRefMixin):
     """Terminal UI/debug summary for one completed debug session."""
 
-    debug_session_id: str
     subject_id: str
     terminal_status: str
-    cursor: DebugCursor | None = None
-    command_type: type[DebugCommandType] | None = None
-    axis_id: str | None = None
-    snapshot_id: str | None = None
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
     step_name: str | None = None
     callable_name: str | None = None
     completed_at_unix: float | None = None
@@ -1477,15 +1609,8 @@ class DebugTerminalSummary:
         *,
         terminal_status: str,
         completed_at_unix: float | None = None,
-    ) -> "DebugTerminalSummary":
-        if session.subject_id is None:
-            raise ValueError("DebugTerminalSummary requires session.subject_id.")
-        return project_dataclass(
-            cls,
-            session,
-            terminal_status=terminal_status,
-            completed_at_unix=completed_at_unix,
-        )
+    ) -> DebugTerminalSummary:
+        return session.for_session_from_session(cls, terminal_status, completed_at_unix)
 
     def with_snapshot(
         self,
@@ -1494,7 +1619,7 @@ class DebugTerminalSummary:
         snapshot_id: str | None,
         snapshot_store_ref: str | None,
         snapshot_store_backend: str | None,
-    ) -> "DebugTerminalSummary":
+    ) -> DebugTerminalSummary:
         summary = replace(
             self,
             snapshot_id=snapshot_id,
@@ -1564,17 +1689,34 @@ class DebugExecutionConfig:
         return normalized
 
     @classmethod
-    def from_payload(cls, payload: Mapping[str, Any]) -> "DebugExecutionConfig":
+    def from_payload(cls, payload: Mapping[str, Any]) -> DebugExecutionConfig:
         return dataclass_from_mapping(cls, payload)
 
 
-class DebugInvocationExecutionStrategy(ABC, metaclass=AutoRegisterMeta):
+class SkipIfNoKeyShouldSkipInvocationMixin:
+    """Shared __skip_if_no_key__, should_skip_invocation, should_stop_after_invocation declarations."""
+
+    __skip_if_no_key__ = True
+
+    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
+        del cursor
+        return False
+
+    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
+        del event
+        return False
+
+
+class DebugInvocationExecutionStrategy(
+    SkipIfNoKeyShouldSkipInvocationMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Command-specific invocation execution window for bounded debug runs."""
 
     __registry_key__ = "command_type"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[
-        dict[type[DebugCommandType], type["DebugInvocationExecutionStrategy"]]
+        dict[type[DebugCommandType], type[DebugInvocationExecutionStrategy]]
     ] = {}
 
     command_type: ClassVar[type[DebugCommandType] | None] = None
@@ -1586,20 +1728,12 @@ class DebugInvocationExecutionStrategy(ABC, metaclass=AutoRegisterMeta):
     def for_config(
         cls,
         config: DebugExecutionConfig,
-    ) -> "DebugInvocationExecutionStrategy":
+    ) -> DebugInvocationExecutionStrategy:
         strategy_type = cls.__registry__.get(
             config.command_type,
             NeverStopDebugInvocationExecutionStrategy,
         )
         return strategy_type(config)
-
-    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
-        del cursor
-        return False
-
-    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
-        del event
-        return False
 
 
 class NeverStopDebugInvocationExecutionStrategy(DebugInvocationExecutionStrategy):
@@ -1626,10 +1760,7 @@ class StepDebugInvocationExecutionStrategy(DebugInvocationExecutionStrategy):
         return True
 
     def should_stop_after_invocation(self, event: DebugEvent) -> bool:
-        if event.event_type is not AfterInvocationDebugBoundary:
-            return False
-        self._executed_invocations += 1
-        return self._executed_invocations >= 1
+        return event.event_type.handle_should_stop_after_invocation(self)
 
 
 class DebugStepStopStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -1638,7 +1769,7 @@ class DebugStepStopStrategy(ABC, metaclass=AutoRegisterMeta):
     __registry_key__ = "command_type"
     __skip_if_no_key__ = True
     __registry__: ClassVar[
-        dict[type[DebugCommandType], type["DebugStepStopStrategy"]]
+        dict[type[DebugCommandType], type[DebugStepStopStrategy]]
     ] = {}
 
     command_type: ClassVar[type[DebugCommandType] | None] = None
@@ -1650,7 +1781,7 @@ class DebugStepStopStrategy(ABC, metaclass=AutoRegisterMeta):
     def for_config(
         cls,
         config: DebugExecutionConfig,
-    ) -> "DebugStepStopStrategy":
+    ) -> DebugStepStopStrategy:
         strategy_type = cls.__registry__.get(
             config.command_type,
             NeverStopDebugStepStrategy,
@@ -1719,7 +1850,7 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "policy_kind"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugExecutionPolicy"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugExecutionPolicy]]] = {}
 
     policy_kind: ClassVar[str | None] = None
 
@@ -1727,7 +1858,7 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
     def from_config_params(
         cls,
         config_params: Mapping[str, Any] | None,
-    ) -> "DebugExecutionPolicy":
+    ) -> DebugExecutionPolicy:
         payload = (
             None
             if not config_params
@@ -1741,7 +1872,7 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
     def from_config(
         cls,
         config: DebugExecutionConfig | None,
-    ) -> "DebugExecutionPolicy":
+    ) -> DebugExecutionPolicy:
         if config is None:
             return NoOpDebugExecutionPolicy()
         return ProgressDebugExecutionPolicy(config)
@@ -1797,11 +1928,15 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
 
     def compiled_runtime_environment(
         self,
-        runtime_environment: "CompiledRuntimeEnvironmentPlan",
-    ) -> "CompiledRuntimeEnvironmentPlan":
+        runtime_environment: CompiledRuntimeEnvironmentPlan,
+    ) -> CompiledRuntimeEnvironmentPlan:
         """Return the runtime environment plan selected by this policy."""
 
         return runtime_environment
+
+    def handle_handle_execute_single_axis_static(self, context):
+        """Dispatch behavior for handle_execute_single_axis_static."""
+        return False
 
 
 class DebugExecutionContext(ABC):
@@ -1814,16 +1949,16 @@ class DebugExecutionContext(ABC):
 
     @property
     @abstractmethod
-    def debug_event_sink(self) -> "DebugEventSink":
+    def debug_event_sink(self) -> DebugEventSink:
         """Return the debug sink installed for the active execution."""
 
     @abstractmethod
-    def install_debug_event_sink(self, debug_event_sink: "DebugEventSink") -> None:
+    def install_debug_event_sink(self, debug_event_sink: DebugEventSink) -> None:
         """Install the debug sink selected for this execution context."""
 
     @property
     @abstractmethod
-    def runtime_value_store(self) -> "RuntimeValueStore":
+    def runtime_value_store(self) -> RuntimeValueStore:
         """Return the RuntimeValueStore owned by the active execution context."""
 
 
@@ -1839,10 +1974,7 @@ class DebugSinkInstallRequest:
             raise TypeError(
                 "DebugSinkInstallRequest.context must implement DebugExecutionContext."
             )
-        for field_name, value in (
-            ("execution_id", self.progress_context.execution_id),
-            ("subject_id", self.progress_context.subject_id),
-        ):
+        for field_name, value in tuple((field.name, getattr(self.progress_context, field.name)) for field in dataclasses.fields(ProgressExecutionContext)):
             if not value:
                 raise ValueError(f"{field_name} cannot be empty.")
 
@@ -1863,6 +1995,9 @@ class NoOpDebugExecutionPolicy(DebugExecutionPolicy):
         available_axis_ids: tuple[str, ...],
     ) -> list[str]:
         return list(available_axis_ids)
+
+    def handle_handle_execute_single_axis_static(self, context):
+        return not any((plan.visualize or plan.streaming_configs for plan in context.step_plans.values()))
 
 
 @dataclass(frozen=True)
@@ -1957,14 +2092,14 @@ class ProgressDebugExecutionPolicy(DebugExecutionPolicy):
 
     def compiled_runtime_environment(
         self,
-        runtime_environment: "CompiledRuntimeEnvironmentPlan",
-    ) -> "CompiledRuntimeEnvironmentPlan":
+        runtime_environment: CompiledRuntimeEnvironmentPlan,
+    ) -> CompiledRuntimeEnvironmentPlan:
         return self.config.replay_mode.adjusted_runtime_environment(runtime_environment)
 
     def snapshot_store_for_context(
         self,
         context: DebugExecutionContext,
-    ) -> "DebugSnapshotStore":
+    ) -> DebugSnapshotStore:
         if self.config.snapshot_store_ref is None:
             raise RuntimeError(
                 "snapshot_store_ref is required for debug snapshot storage."
@@ -1982,17 +2117,16 @@ class ProgressDebugExecutionPolicy(DebugExecutionPolicy):
         )
 
 
-class DebugEventSink(metaclass=AutoRegisterMeta):
+class DebugEventSink(SkipIfNoKeyShouldSkipInvocationMixin, metaclass=AutoRegisterMeta):
     """Runtime sink for debug/test-mode events."""
 
     __registry_key__ = "sink_kind"
-    __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugEventSink"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugEventSink]]] = {}
 
     sink_kind: ClassVar[str | None] = None
 
     @classmethod
-    def registered_types(cls) -> tuple[type["DebugEventSink"], ...]:
+    def registered_types(cls) -> tuple[type[DebugEventSink], ...]:
         return tuple(cls.__registry__.values())
 
     def record(self, event: DebugEvent) -> None:
@@ -2001,14 +2135,6 @@ class DebugEventSink(metaclass=AutoRegisterMeta):
     def captures_invocation_events(self) -> bool:
         """Return whether invocation debug events need to be constructed."""
         return True
-
-    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
-        del cursor
-        return False
-
-    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
-        del event
-        return False
 
 
 class NoOpDebugEventSink(DebugEventSink):
@@ -2094,7 +2220,7 @@ class LocalSnapshotProgressDebugEventSink(DebugEventSink):
         debug_session_id: str,
         progress_context: ProgressExecutionContext,
         emit_progress: Callable[[ProgressEvent], None],
-        snapshot_store: "DebugSnapshotStore",
+        snapshot_store: DebugSnapshotStore,
         snapshot_store_ref: str,
         snapshot_store_backend: str | None = None,
         invocation_strategy: DebugInvocationExecutionStrategy | None = None,
@@ -2151,13 +2277,13 @@ class DebugSnapshotStore(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "store_kind"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["DebugSnapshotStore"]]] = {}
+    __registry__: ClassVar[dict[str, type[DebugSnapshotStore]]] = {}
 
     store_kind: ClassVar[str | None] = None
     debug_session_id: str
 
     @classmethod
-    def registered_types(cls) -> tuple[type["DebugSnapshotStore"], ...]:
+    def registered_types(cls) -> tuple[type[DebugSnapshotStore], ...]:
         return tuple(cls.__registry__.values())
 
     @abstractmethod
@@ -2201,7 +2327,7 @@ class LocalDebugSnapshotStore(DebugSnapshotStore):
         *,
         root_path: str | Path,
         session: DebugSession,
-    ) -> "LocalDebugSnapshotStore":
+    ) -> LocalDebugSnapshotStore:
         return cls(root_path=Path(root_path), debug_session_id=session.debug_session_id)
 
     @property

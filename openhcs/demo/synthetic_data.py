@@ -25,7 +25,7 @@ Usage:
 """
 
 from datetime import datetime
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional, Tuple, List, Dict, Any
 
@@ -45,6 +45,37 @@ from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.domains.microscopy.axes import Microscopy
+
+
+_MISSING_KEY = object()
+
+@dataclass(frozen=True)
+class _SyntheticMicroscopyGeneratorInitWParamsRecord:
+    num_cells: object
+    cell_size_range: object
+    cell_intensity_range: object
+
+
+@dataclass(frozen=True)
+class _SyntheticMicroscopyGeneratorGenerateCellImageCellRecord:
+    intensity: object
+    size: object
+    eccentricity: object
+    y: object
+    x: object
+    rotation: object
+
+
+@dataclass(frozen=True)
+class _SyntheticMicroscopyGeneratorGenerateCellImageWParamsRecord(
+    _SyntheticMicroscopyGeneratorInitWParamsRecord,
+):
+    noise_level: object = _MISSING_KEY
+
+    def require_noise_level(self) -> object:
+        if self.noise_level is _MISSING_KEY:
+            raise KeyError('noise_level')
+        return self.noise_level
 
 
 class SyntheticMicroscopyGenerator:
@@ -320,11 +351,14 @@ class SyntheticMicroscopyGenerator:
 
             # Get wavelength-specific parameters or use defaults
             w_params = self.wavelength_params.get(wavelength_idx, {})
-            w_num_cells = w_params.get("num_cells", self.num_cells)
-            w_cell_size_range = w_params.get("cell_size_range", self.cell_size_range)
-            w_cell_intensity_range = w_params.get(
-                "cell_intensity_range", self.cell_intensity_range
+            _decoded_w_params = _SyntheticMicroscopyGeneratorInitWParamsRecord(
+                num_cells=w_params.get('num_cells', self.num_cells),
+                cell_size_range=w_params.get('cell_size_range', self.cell_size_range),
+                cell_intensity_range=w_params.get('cell_intensity_range', self.cell_intensity_range),
             )
+            w_num_cells = _decoded_w_params.num_cells
+            w_cell_size_range = _decoded_w_params.cell_size_range
+            w_cell_intensity_range = _decoded_w_params.cell_intensity_range
 
             self.wavelength_specific_params.append(
                 {
@@ -357,13 +391,17 @@ class SyntheticMicroscopyGenerator:
         w_params = self.wavelength_params.get(wavelength_idx, {})
 
         # Generate cells for this well and wavelength if not already generated
+        _decoded_w_params = _SyntheticMicroscopyGeneratorGenerateCellImageWParamsRecord(
+            num_cells=w_params.get('num_cells', self.num_cells),
+            cell_size_range=w_params.get('cell_size_range', self.cell_size_range),
+            cell_intensity_range=w_params.get('cell_intensity_range', self.cell_intensity_range),
+            noise_level=w_params.get('noise_level', _MISSING_KEY),
+        )
         if key not in self.cell_params:
             # Get parameters for cell generation
-            w_num_cells = w_params.get("num_cells", self.num_cells)
-            w_cell_size_range = w_params.get("cell_size_range", self.cell_size_range)
-            w_cell_intensity_range = w_params.get(
-                "cell_intensity_range", self.cell_intensity_range
-            )
+            w_num_cells = _decoded_w_params.num_cells
+            w_cell_size_range = _decoded_w_params.cell_size_range
+            w_cell_intensity_range = _decoded_w_params.cell_intensity_range
 
             # Generate cells for this wavelength
             cells = []
@@ -424,19 +462,27 @@ class SyntheticMicroscopyGenerator:
             # Adjust intensity based on Z level (cells are brightest at focus)
             # Keep cells visible even when out of focus (minimum 30% intensity)
             intensity_factor = 0.3 + 0.7 * z_factor  # Range from 0.3 to 1.0
-            intensity = cell["intensity"] * intensity_factor
+            _decoded_cell = _SyntheticMicroscopyGeneratorGenerateCellImageCellRecord(
+                intensity=cell['intensity'],
+                size=cell['size'],
+                eccentricity=cell['eccentricity'],
+                y=cell['y'],
+                x=cell['x'],
+                rotation=cell['rotation'],
+            )
+            intensity = _decoded_cell.intensity * intensity_factor
 
             # Calculate ellipse parameters
-            a = cell["size"]
-            b = cell["size"] * (1 - cell["eccentricity"])
+            a = _decoded_cell.size
+            b = _decoded_cell.size * (1 - _decoded_cell.eccentricity)
 
             # Generate ellipse coordinates
             rr, cc = draw.ellipse(
-                cell["y"],
-                cell["x"],
+                _decoded_cell.y,
+                _decoded_cell.x,
                 b,
                 a,
-                rotation=cell["rotation"],
+                rotation=_decoded_cell.rotation,
                 shape=self.image_shape,
             )
 
@@ -464,7 +510,7 @@ class SyntheticMicroscopyGenerator:
         image = np.clip(image, 0, 65535).astype(np.uint16)
 
         # Use wavelength-specific noise level if provided (add noise AFTER blur)
-        w_noise_level = w_params.get("noise_level", self.noise_level)
+        w_noise_level = (_decoded_w_params.noise_level if _decoded_w_params.noise_level is not _MISSING_KEY else self.noise_level)
         if w_noise_level > 0:
             noise = self._random.normal(0, w_noise_level, self.image_shape)
             image = image.astype(np.float64) + noise

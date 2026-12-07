@@ -120,11 +120,11 @@ class RuntimePatternDiscoveryCache:
     ] = field(default_factory=dict)
 
     filename_metadata: dict[
-        tuple["FilenameParser", tuple[Hashable, ...], str],
+        tuple[FilenameParser, tuple[Hashable, ...], str],
         FilenameParseResult | None,
     ] = field(default_factory=dict)
     filenames_by_component: dict[
-        tuple["FilenameParser", tuple[Hashable, ...], type[Axis], str], set[str],
+        tuple[FilenameParser, tuple[Hashable, ...], type[Axis], str], set[str],
     ] = field(default_factory=dict)
 
     def metadata_for_filename(

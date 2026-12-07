@@ -19,6 +19,12 @@ from typing import Any
 
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.execution import ExecutionConnectionSpec
+from openhcs.agent.dto.viewer import (
+    ViewerEndpointDiscoveryResult,
+    ViewerWindowStateRequest,
+)
+from openhcs.agent.services.viewer_window_service import ZMQViewerWindowGateway
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 _VIEWER_SOCKET_PATTERN = re.compile(r"^openhcs-zmq-(\d+)\.sock$")
@@ -91,9 +97,6 @@ def _probe_control_endpoint(port: int) -> dict[str, Any]:
     declaration.
     """
 
-    from openhcs.agent.dto.execution import ExecutionConnectionSpec
-    from openhcs.agent.dto.viewer import ViewerWindowStateRequest
-    from openhcs.agent.services.viewer_window_service import ZMQViewerWindowGateway
 
     request = ViewerWindowStateRequest.from_fields(
         connection=ExecutionConnectionSpec(
@@ -206,7 +209,6 @@ class ViewerEndpointDiscoveryService:
     """Sweep authority for live viewer endpoints in the local IPC directory."""
 
     def sweep(self) -> ViewerEndpointDiscoveryResult:
-        from openhcs.agent.dto.viewer import ViewerEndpointDiscoveryResult
         from python_introspect import to_jsonable
 
         endpoints = tuple(record.as_dict() for record in discover_viewer_endpoints())

@@ -24,8 +24,8 @@ class RuntimeSourceResolutionSnapshot:
 
     projection: VirtualWorkspaceSourceProjection
     context: SourcePatternResolutionContext
-    path_resolutions: Mapping[str, "SourceCandidatePathResolution"]
-    component_values: Mapping[str, tuple[Mapping["type[Axis]", str], ...]]
+    path_resolutions: Mapping[str, SourceCandidatePathResolution]
+    component_values: Mapping[str, tuple[Mapping[type[Axis], str], ...]]
 
     def context_for_matching(self) -> SourcePatternResolutionContext:
         """Expose this admitted epoch through the existing matching context."""
@@ -33,7 +33,7 @@ class RuntimeSourceResolutionSnapshot:
 
     def matching_candidates_for_source_identities(
         self,
-        identities: Sequence["SourceImageIdentity"],
+        identities: Sequence[SourceImageIdentity],
         candidates: Sequence[str],
     ) -> tuple[tuple[str, ...], ...]:
         """Join captured paths and correlated component records in query order."""
@@ -169,7 +169,7 @@ class RuntimeSourceBindingContextCache:
     ] = field(default_factory=dict)
     runtime_universe_state_by_request_identity: dict[
         tuple[int, tuple[str, ...], object, int | None],
-        "SourceUniverseRuntimeState",
+        SourceUniverseRuntimeState,
     ] = field(default_factory=dict)
     source_resolution_snapshots: dict[
         tuple[int, int, tuple[Hashable, ...], tuple[MetadataExtractionRule, ...]],

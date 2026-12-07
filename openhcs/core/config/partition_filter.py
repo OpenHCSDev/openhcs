@@ -32,7 +32,7 @@ class PartitionFilter(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "spelled_as"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[type, type["PartitionFilter"]]] = {}
+    __registry__: ClassVar[dict[type, type[PartitionFilter]]] = {}
 
     spelled_as: ClassVar[type | None] = None
 

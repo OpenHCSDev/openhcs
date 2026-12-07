@@ -32,7 +32,7 @@ class StepExecutionObservation:
     )
 
     source_projection_entries_by_target: Mapping[
-        "OpenHCSMetadataTarget", "VirtualWorkspaceSourceProjectionEntries"
+        OpenHCSMetadataTarget, VirtualWorkspaceSourceProjectionEntries
     ] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -68,7 +68,7 @@ class StepExecutionObservation:
 
     @classmethod
     def combine(
-        cls, observations: Iterable["StepExecutionObservation"]
+        cls, observations: Iterable[StepExecutionObservation]
     ) -> StepExecutionObservation:
         from openhcs.core.util.post_execute import PostExecuteHook
 

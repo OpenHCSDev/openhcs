@@ -7,6 +7,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from openhcs.constants.constants import Backend
+from openhcs.core.callable.function_patterns import (
+    InvocationArtifactInputEdgePlan,
+    MainFlowInputProjection,
+    RuntimeInvocationDomain,
+)
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from openhcs.core.source.source_bindings import FromPipelineStart, PrimaryPlaneRole
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,12 +57,64 @@ class StepInputDependency(ABC):
 
         return input_dir
 
+    def answer_is_resolved(self, producer_index) -> StepInputDependency:
+        """Answer is_resolved branch on openhcs.core.util.step_dependencies.StepInputDependency."""
+        return self
+
+    def answer_uses_pipeline_start_anchors(self, binding, request, owner, edge: InvocationArtifactInputEdgePlan, SourceUniverseRequest):
+        """Answer uses_pipeline_start_anchors branch on openhcs.core.util.step_dependencies.StepInputDependency."""
+        return None
+
+    def handle_detect_patterns(self, source_projection, plan, source_files):
+        """Dispatch behavior for _detect_patterns."""
+        return source_files
+
+    def handle_filter_matching_files_for_group(self, matching_files: list[str], owner) -> list[str]:
+        """Dispatch behavior for _filter_matching_files_for_group."""
+        if owner.compiled_group.runtime_domain is RuntimeInvocationDomain.ARTIFACT_MANAGED:
+            return matching_files
+        if owner.main_flow_source_binding_plan.has_primary_content:
+            return matching_files
+        group_component = owner.execution_plan.execution_group_scope.component
+        component_value = owner.component_value
+        if group_component is None or component_value is None:
+            return matching_files
+        parser = owner.context.microscope_handler.parser
+        filtered = owner.context.runtime_pattern_discovery_cache.files_for_component(parser, matching_files, group_component, component_value)
+        if not filtered:
+            raise ValueError(f'Pattern group {owner.pattern_repr} for {group_component}={component_value!r} matched files, but none carried the expected grouped component. Matched files: {matching_files}')
+        return filtered
+
+    def handle_filter_matching_files_for_source_bindings(self, matching_files: list[str], owner, SourceBindingCandidateMatcher, SourceBindingMatchedImageSet) -> list[str]:
+        """Dispatch behavior for _filter_matching_files_for_source_bindings."""
+        source_binding_plan = owner.main_flow_source_binding_plan
+        if not source_binding_plan.has_primary_content:
+            return matching_files
+        bindings = tuple((binding for binding in source_binding_plan.bindings if binding.projection_role is PrimaryPlaneRole))
+        if not bindings:
+            return matching_files
+        selector_bindings = SourceBindingCandidateMatcher.selector_bindings(bindings)
+        source_context = owner._source_binding_candidate_context()
+        if not selector_bindings and (not source_context.source_projections_by_virtual_path):
+            return matching_files
+        compatible = list(SourceBindingMatchedImageSet.from_plan(bindings=bindings, match_plan=source_binding_plan.match_plan, source_context=source_context, identity_policy=owner.context.source_image_set_identity_policy).expand(matching_files, source_universe=owner._source_binding_load_universe()))
+        if compatible:
+            return compatible
+        raise ValueError(f'Source-bound step {owner.execution_plan.step_name!r} resolved no files for image bindings {[binding.alias for binding in bindings]!r} in pattern {owner.pattern_repr}. Matched files before source filtering: {matching_files!r}.')
+
+    def handle_load_input_stack(self, plan):
+        """Dispatch behavior for load_input_stack."""
+        return Backend(plan.read_backend)
+
 
 @dataclass(frozen=True, slots=True)
 class UnresolvedStepInput(StepInputDependency):
     """Not yet resolved by compilation."""
 
     is_resolved = False
+
+    def answer_is_resolved(self, producer_index) -> StepInputDependency:
+        raise RuntimeError(f'Main-flow-preserving step {producer_index} has no resolved main-input dependency.')
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +144,19 @@ class PipelineStartInput(StepInputDependency):
     def default_output_dir(self, planner: PathPlanner, input_dir: Path) -> Path:
         return planner.paths.build_output_path()
 
+    def answer_uses_pipeline_start_anchors(self, binding, request, owner, edge: InvocationArtifactInputEdgePlan, SourceUniverseRequest):
+        if binding.origin is not FromPipelineStart or request.context is not owner.group_data.context:
+            return None
+        ref = edge.spec.ref()
+        if owner.artifact_inputs.get(edge.key) is not edge or request.artifact_inputs.get(edge.key) is not edge:
+            return None
+        return edge.for_edge_answer_uses_pipeline_start_anchors(binding, ref, owner, SourceUniverseRequest, request)
+
+    def handle_detect_patterns(self, source_projection, plan, source_files):
+        if source_projection is not None:
+            source_files = source_projection.pipeline_start_files(axis_id=plan.axis_id)
+        return source_files
+
 
 @dataclass(frozen=True, slots=True)
 class StepOutputInput(StepInputDependency):
@@ -96,3 +174,12 @@ class StepOutputInput(StepInputDependency):
 
     def default_input_dir(self, planner: PathPlanner) -> Path:
         return Path(planner.plans[self.source_step_index].output_dir)
+
+    def handle_filter_matching_files_for_group(self, matching_files: list[str], owner) -> list[str]:
+        return matching_files
+
+    def handle_filter_matching_files_for_source_bindings(self, matching_files: list[str], owner, SourceBindingCandidateMatcher, SourceBindingMatchedImageSet) -> list[str]:
+        return matching_files
+
+    def handle_load_input_stack(self, plan):
+        return Backend.MEMORY

@@ -52,7 +52,6 @@ from openhcs.mcp.dev_client_core import (
     McpDevToolBatchResponse,
     McpDevToolCall,
     McpDevToolResult,
-    PollCompleted,
     PollFailed,
     PollTimedOut,
     WorkflowPollBaseline,
@@ -83,6 +82,10 @@ from openhcs.mcp.dev_client_core import (
     workflow_result_operation_id,
     workflow_result_target_scope_ids,
     workflow_result_was_accepted,
+)
+from openhcs.mcp.dev_client_renderers.ui_bridge import (
+    PlateManagerStateSurfaceRenderer,
+    UiSmokeRenderer,
 )
 from openhcs.mcp.dev_client_rendering import (
     JsonWidgetTree,
@@ -430,15 +433,12 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         status = terminal_status or PollTimedOut
         return (
             status,
-            status is PollCompleted,
+            status.handle_poll_workflow_state(),
             poll_count,
             transient_poll_error_count,
         )
 
     def render_compact(self, response, args: argparse.Namespace) -> str:
-        from openhcs.mcp.dev_client_renderers.ui_bridge import (
-            PlateManagerStateSurfaceRenderer,
-        )
 
         response = McpDevToolBatchResponse.for_rendering(response)
         summary = next(
@@ -484,9 +484,6 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         )
         if result is None or result.has_errors():
             return ()
-        from openhcs.mcp.dev_client_renderers.ui_bridge import (
-            PlateManagerStateSurfaceRenderer,
-        )
 
         # The selected workflow targets PlateManager, whose state renderer
         # decodes the document body into its declared state record.
@@ -767,9 +764,7 @@ class WidgetTreeCommandSpec(CapabilityBackedCommandSpec):
                 True
                 if args.actionable_only
                 else (
-                    False
-                    if WidgetTreeOutputFormat.named(args.output).shows_whole_tree
-                    else not args.include_non_actionable
+                    WidgetTreeOutputFormat.named(args.output).answer_shows_whole_tree(args)
                 )
             ),
             include_tree=(
@@ -1144,7 +1139,6 @@ class UiSmokeCommandSpec(UiBridgeCommandSpec):
         )
 
     def render_compact(self, response, args: argparse.Namespace) -> str:
-        from openhcs.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
 
         del args
         return UiSmokeRenderer.render(response)

@@ -25,6 +25,7 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ControlMessageType
 
+import openhcs
 from openhcs.agent.capabilities import AgentCapabilityDeclaration, agent_capabilities
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.agent.dto.plate import (
@@ -505,7 +506,6 @@ def _shutdown_owned_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
 
 
 def _assert_installed_import(forbidden_root: Path | None) -> str:
-    import openhcs
 
     package_path = Path(openhcs.__file__).resolve()
     if forbidden_root is not None and package_path.is_relative_to(
@@ -620,9 +620,7 @@ def run_installed_demo(
             f"Portable neurite execution produced no materialized output: {output_root}"
         )
     viewer_type = (
-        None
-        if viewer_payload is None or viewer_payload.viewer is None
-        else viewer_payload.viewer.viewer_type.value
+        None if viewer_payload is None else viewer_payload.for_viewer_payload_run_installed_demo()
     )
     result = InstalledDemoResult(
         openhcs_version=distribution("openhcs").version,

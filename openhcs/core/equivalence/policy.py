@@ -163,13 +163,6 @@ class RuntimeEquivalencePolicy(RuntimePolicyNonNegativeFieldValidationMixin):
             "measurement_feature_name_mode",
             (
                 self.measurement_feature_name_mode
-                if isinstance(
-                    self.measurement_feature_name_mode,
-                    RuntimeMeasurementFeatureNameMode,
-                )
-                else RuntimeMeasurementFeatureNameMode(
-                    self.measurement_feature_name_mode
-                )
             ),
         )
         if not isinstance(self.measurement_dialect, MeasurementDialect):
@@ -183,11 +176,6 @@ class RuntimeEquivalencePolicy(RuntimePolicyNonNegativeFieldValidationMixin):
             tuple(
                 (
                     tolerance
-                    if isinstance(
-                        tolerance,
-                        RuntimeMeasurementFeatureNumericTolerance,
-                    )
-                    else RuntimeMeasurementFeatureNumericTolerance(**tolerance)
                 )
                 for tolerance in self.feature_numeric_tolerances
             ),
@@ -209,8 +197,10 @@ class RuntimeEquivalencePolicy(RuntimePolicyNonNegativeFieldValidationMixin):
         return tuple(
             (
                 tolerance
-                if isinstance(tolerance, RuntimeMeasurementFeatureNumericTolerance)
-                else RuntimeMeasurementFeatureNumericTolerance(**tolerance)
             )
             for tolerance in (*self.feature_numeric_tolerances, *provided)
         )
+
+    def handle_object_measurement_feature_requires_sparse_boundary_object_count_stability(self, RuntimeEquivalencePolicy):
+        """Dispatch behavior for object_measurement_feature_requires_sparse_boundary_object_count_stability."""
+        return self

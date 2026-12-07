@@ -60,7 +60,7 @@ class CellProfilerSourceIdentityMixin:
         """Return whether this record names a CellProfiler source-image surface."""
         return self.source_image_name is not None or bool(self.source_aliases)
 
-    def source_image_pairs(self) -> tuple["CellProfilerSourceImagePair", ...]:
+    def source_image_pairs(self) -> tuple[CellProfilerSourceImagePair, ...]:
         """Return ordered pairwise source invocations for composed image payloads."""
         return tuple(
             CellProfilerSourceImagePair.from_parts(
@@ -113,7 +113,7 @@ class CellProfilerSourceIdentityMixin:
     @classmethod
     def shared_source_image_name(
         cls,
-        sources: tuple["CellProfilerSourceIdentityMixin", ...],
+        sources: tuple[CellProfilerSourceIdentityMixin, ...],
     ) -> str | None:
         """Return table-level source identity only when all sources share one."""
         return CommonRuntimeValue.from_values(
@@ -123,7 +123,7 @@ class CellProfilerSourceIdentityMixin:
     @classmethod
     def shared_source_payload(
         cls,
-        sources: tuple["CellProfilerSourceIdentityMixin", ...],
+        sources: tuple[CellProfilerSourceIdentityMixin, ...],
     ) -> RuntimeCallableArgument | None:
         """Return a table-level source payload only for one shared provenance."""
         if not sources:
@@ -132,14 +132,12 @@ class CellProfilerSourceIdentityMixin:
             source.payload.metadata.source_provenance.equality_identity
             for source in sources
         )
-        if CommonRuntimeValue.from_values(provenances).single is None:
-            return None
-        return sources[0].payload
+        return CommonRuntimeValue.from_values(provenances).for_from_values_provenances_shared_source_payload(sources)
 
     @classmethod
     def composed_source_metadata(
         cls,
-        sources: tuple["CellProfilerSourceIdentityMixin", ...],
+        sources: tuple[CellProfilerSourceIdentityMixin, ...],
         *,
         mode: type[RuntimePlaneAxis] | None = None,
     ) -> ImagePayloadMetadata | None:
@@ -185,7 +183,7 @@ class CellProfilerSourceIdentityMixin:
     @classmethod
     def aligned_source_metadata(
         cls,
-        sources: tuple["CellProfilerSourceIdentityMixin", ...],
+        sources: tuple[CellProfilerSourceIdentityMixin, ...],
     ) -> ImagePayloadMetadata:
         """Compose measured images as contributors on their shared slice axis.
 
@@ -224,7 +222,7 @@ class CellProfilerSourceIdentityMixin:
     @classmethod
     def source_metadata_composition_mode(
         cls,
-        sources: tuple["CellProfilerSourceIdentityMixin", ...],
+        sources: tuple[CellProfilerSourceIdentityMixin, ...],
     ) -> type[RuntimePlaneAxis]:
         """Return the source-axis topology owned by this source class."""
         del sources
@@ -417,7 +415,7 @@ class CellProfilerMeasurementImage(
     @classmethod
     def source_metadata_composition_mode(
         cls,
-        sources: tuple["CellProfilerMeasurementImage", ...],
+        sources: tuple[CellProfilerMeasurementImage, ...],
     ) -> type[RuntimePlaneAxis]:
         """Return source metadata topology declared by measurement reference domains."""
         if all(source.reference_domain.bundles_source_metadata for source in sources):

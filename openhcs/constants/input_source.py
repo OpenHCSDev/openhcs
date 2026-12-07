@@ -34,12 +34,21 @@ class InputSource(ABC, metaclass=AutoRegisterMeta):
     reads_pipeline_start: ClassVar[bool]
     """The step reads the pipeline-start main flow, not the previous step's."""
 
+    @classmethod
+    def handle_lower_module_batch(cls) -> bool:
+        """Dispatch behavior for _lower_module_batch."""
+        return False
+
 
 class ReadPreviousStep(InputSource):
     """Standard chaining: the previous step's main-flow result."""
 
     name = "previous"
     reads_pipeline_start = False
+
+    @classmethod
+    def handle_lower_module_batch(cls) -> bool:
+        return True
 
 
 class ReadPipelineStart(InputSource):

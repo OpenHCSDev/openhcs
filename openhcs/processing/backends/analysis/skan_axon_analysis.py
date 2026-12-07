@@ -711,53 +711,6 @@ def _create_output_array_2d(slice_image, slice_binary, slice_skeleton, output_mo
         raise ValueError(f"Unknown output_mode: {output_mode}")
 
 
-def _create_output_array(
-    image_stack, binary_stack, skeleton_stack, branch_data, output_mode
-):
-    """Generate output array based on specified mode (legacy function, kept for compatibility)."""
-
-    if output_mode == OutputMode.SKELETON:
-        # Return binary skeleton
-        return skeleton_stack.astype(np.uint8) * 255
-
-    elif output_mode == OutputMode.SKELETON_OVERLAY:
-        # Overlay skeleton on original image
-        output = image_stack.copy()
-        # Highlight skeleton pixels with maximum intensity
-        if skeleton_stack.any():
-            output[skeleton_stack] = image_stack.max()
-        return output
-
-    elif output_mode == OutputMode.ORIGINAL:
-        # Return original unchanged
-        return image_stack.copy()
-
-    elif output_mode == OutputMode.COMPOSITE:
-        # Side-by-side: original | binary | skeleton
-        z, y, x = image_stack.shape
-        composite = np.zeros((z, y, x * 3), dtype=image_stack.dtype)
-
-        # Original image
-        composite[:, :, :x] = image_stack
-
-        # Binary segmentation (scaled to match original intensity range)
-        binary_scaled = (binary_stack.astype(np.float32) * image_stack.max()).astype(
-            image_stack.dtype
-        )
-        composite[:, :, x : 2 * x] = binary_scaled
-
-        # Skeleton (scaled to match original intensity range)
-        skeleton_scaled = (
-            skeleton_stack.astype(np.float32) * image_stack.max()
-        ).astype(image_stack.dtype)
-        composite[:, :, 2 * x : 3 * x] = skeleton_scaled
-
-        return composite
-
-    else:
-        raise ValueError(f"Unknown output_mode: {output_mode}")
-
-
 def _compile_analysis_summary(
     branch_data,
     skeleton_stack,

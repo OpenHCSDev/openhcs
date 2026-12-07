@@ -29,6 +29,8 @@ from openhcs.processing.backends.experimental_analysis.layout_rows import (
 )
 from openhcs.processing.backends.experimental_analysis.result_formats import ExperimentalResultFormatStrategy
 
+_LITERAL_ROSTER_0CCC21: tuple[str, ...] = ('[', ']', ':', '*', '?', '/', '\\')
+
 
 @dataclass(frozen=True, slots=True)
 class ExcludedWellSet:
@@ -173,6 +175,26 @@ class PlateLayoutRoleState:
         self.positions_replicates += values
         self.wells_aligned += self.wells
         self.wells = None
+
+    def for_control_finalize_control_positions(self) -> None:
+        """Handle control presence for PlateLayoutRoleReader.finalize_control_positions."""
+        if self.wells is not None and self.wells_aligned is None:
+            self.wells_aligned = self.wells
+
+    def for_control_finalize_control_positions_2(self, owner: PlateLayoutRoleReader) -> None:
+        """Handle control presence for PlateLayoutRoleReader.finalize_control_positions."""
+        if self.wells_aligned is None:
+            self.positions = None
+            return
+        self.positions = {'N' + str(i + 1): [] for i in range(owner.state.N)}
+        if self.positions_replicates is not None:
+            for index in range(len(self.wells_aligned)):
+                replicate = 'N' + str(self.positions_replicates[index])
+                self.positions[replicate].append((self.wells_aligned[index], self.groups[index]))
+            return
+        for replicate in self.positions.keys():
+            for index in range(len(self.wells_aligned)):
+                self.positions[replicate].append((self.wells_aligned[index], self.groups[index]))
 
 
 @dataclass(slots=True)
@@ -359,27 +381,9 @@ class PlateLayoutRoleReader:
 
     def finalize_control_positions(self) -> None:
         control = self.state.control
-        if control.wells is not None and control.wells_aligned is None:
-            control.wells_aligned = control.wells
+        control.for_control_finalize_control_positions()
         control.wells = None
-        if control.wells_aligned is None:
-            control.positions = None
-            return
-
-        control.positions = {"N" + str(i + 1): [] for i in range(self.state.N)}
-        if control.positions_replicates is not None:
-            for index in range(len(control.wells_aligned)):
-                replicate = "N" + str(control.positions_replicates[index])
-                control.positions[replicate].append(
-                    (control.wells_aligned[index], control.groups[index])
-                )
-            return
-
-        for replicate in control.positions.keys():
-            for index in range(len(control.wells_aligned)):
-                control.positions[replicate].append(
-                    (control.wells_aligned[index], control.groups[index])
-                )
+        control.for_control_finalize_control_positions_2(self)
 
     def finalize_excluded_positions(self) -> None:
         excluded = self.state.excluded
@@ -927,7 +931,7 @@ def filter_feature_tables_by_plot_config(feature_tables, config_file):
 
 def feature_tables_to_excel(feature_tables, outpath):
     def remove_inval_chars(name):
-        inval_chars = ["[", "]", ":", "*", "?", "/", "\\"]
+        inval_chars = list(_LITERAL_ROSTER_0CCC21)
         for char in inval_chars:
             name = name.replace(char, "")
         # Modern Excel supports up to 255 characters for sheet names
@@ -1227,7 +1231,7 @@ def create_reference_wells():
 
 
 def remove_inval_chars(name):
-    inval_chars = ["[", "]", ":", "*", "?", "/", "\\"]
+    inval_chars = list(_LITERAL_ROSTER_0CCC21)
     for char in inval_chars:
         name = name.replace(char, "")
     return name

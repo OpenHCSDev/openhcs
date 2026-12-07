@@ -671,13 +671,21 @@ def _parse_flip_coordinate_pair(value: str) -> tuple[int, int]:
     return (int(float(parts[0])), int(float(parts[1])))
 
 
-@dataclass(frozen=True, slots=True)
-class TileSettings:
+@dataclass(frozen=True, kw_only=True)
+class RowsColumnsMixin:
+    """Shared rows, columns, tile_style declarations."""
+
+    __slots__ = ()
+
     rows: int
     columns: int
-    place_first: PlaceFirst
     tile_style: TileStyle
+    place_first: PlaceFirst
     meander: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TileSettings(RowsColumnsMixin):
     auto_rows: bool
     auto_columns: bool
 
@@ -694,14 +702,8 @@ class TileSettings:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class TileGeometry:
-    rows: int
-    columns: int
-    tile_style: TileStyle
-    place_first: PlaceFirst
-    meander: bool
-
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TileGeometry(RowsColumnsMixin):
     @property
     def tile_count(self) -> int:
         return self.rows * self.columns

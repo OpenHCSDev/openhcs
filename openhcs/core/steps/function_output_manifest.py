@@ -14,7 +14,7 @@ from openhcs.core.source.source_path_identity import (
     source_path_identity,
     source_path_relative_to,
 )
-from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
+from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
 from openhcs.core.source.source_metadata import DurableSourceMetadata
@@ -196,7 +196,7 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
         artifact_kind = self.producer_identity.artifact_kind
         if artifact_kind is None:
             return True
-        return ArtifactType.coerce(artifact_kind) is ImageArtifactType
+        return ArtifactType.coerce(artifact_kind).handle_is_image_payload()
 
     @classmethod
     def from_output(
@@ -261,6 +261,10 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
             output_path=source_path_identity(str(path)).as_posix(),
             relative_output_path=source_path_identity(str(path)).name,
         )
+
+    def for_record_source_binding_members(self):
+        """Handle record presence for ProducedPathRecordIndex.source_binding_members."""
+        return self.component_values if self.image_metadata is None else self.source_metadata_for_projection(self.image_metadata, self.output_path)
 
 
 @dataclass(slots=True)
@@ -699,11 +703,7 @@ class ProducedPathRecordIndex:
             source_paths_by_virtual_path={},
             source_metadata_by_path={
                 record.output_path: (
-                    record.component_values
-                    if record.image_metadata is None
-                    else record.source_metadata_for_projection(
-                        record.image_metadata, record.output_path
-                    )
+                    record.for_record_source_binding_members()
                 )
                 for record in self.records
             },

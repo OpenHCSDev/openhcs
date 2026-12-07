@@ -6,11 +6,18 @@ Functions for rebuilding tile positions from minimum spanning tree.
 from __future__ import annotations
 
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
+    _BuildMstGpuBoruvkaEdgeRecord,
+    build_mst_gpu_boruvka,
+)
 from openhcs.utils.import_utils import optional_import_placeholder
 
 # For type checking only
+_MISSING_KEY = object()
+
 if TYPE_CHECKING:
     import cupy as cp
 
@@ -22,6 +29,23 @@ def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
     """Validate that the input is a CuPy array."""
     if not isinstance(array, cp.ndarray):
         raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
+
+
+@dataclass(frozen=True)
+class _RebuildPositionsFromMstGpuNeighborInfoRecord:
+    to: object
+    dx: object = _MISSING_KEY
+    dy: object = _MISSING_KEY
+
+    def require_dx(self) -> object:
+        if self.dx is _MISSING_KEY:
+            raise KeyError('dx')
+        return self.dx
+
+    def require_dy(self) -> object:
+        if self.dy is _MISSING_KEY:
+            raise KeyError('dy')
+        return self.dy
 
 
 def rebuild_positions_from_mst_gpu(
@@ -69,10 +93,16 @@ def rebuild_positions_from_mst_gpu(
     # Build adjacency list for efficient traversal
     adjacency = [[] for _ in range(num_tiles)]
     for edge in edges:
-        from_idx = edge["from"]
-        to_idx = edge["to"]
-        dx = edge["dx"]
-        dy = edge["dy"]
+        _decoded_edge = _BuildMstGpuBoruvkaEdgeRecord(
+            from_=edge['from'],
+            to=edge['to'],
+            dx=edge['dx'],
+            dy=edge['dy'],
+        )
+        from_idx = _decoded_edge.from_
+        to_idx = _decoded_edge.to
+        dx = _decoded_edge.dx
+        dy = _decoded_edge.dy
 
         # Add bidirectional edges
         adjacency[from_idx].append({"to": to_idx, "dx": dx, "dy": dy})
@@ -87,12 +117,17 @@ def rebuild_positions_from_mst_gpu(
 
         # Process all neighbors
         for neighbor_info in adjacency[current_tile]:
-            neighbor_tile = neighbor_info["to"]
+            _decoded_neighbor_info = _RebuildPositionsFromMstGpuNeighborInfoRecord(
+                to=neighbor_info['to'],
+                dx=neighbor_info.get('dx', _MISSING_KEY),
+                dy=neighbor_info.get('dy', _MISSING_KEY),
+            )
+            neighbor_tile = _decoded_neighbor_info.to
 
             if not visited[neighbor_tile]:
                 # Calculate neighbor position
-                dx = neighbor_info["dx"]
-                dy = neighbor_info["dy"]
+                dx = _decoded_neighbor_info.require_dx()
+                dy = _decoded_neighbor_info.require_dy()
                 neighbor_pos = current_pos + cp.array([dx, dy])
 
                 new_positions[neighbor_tile] = neighbor_pos
@@ -124,7 +159,6 @@ def build_mst_gpu(
 
     This is a wrapper that imports and calls the Borůvka implementation.
     """
-    from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 
     return build_mst_gpu_boruvka(
         connection_from,

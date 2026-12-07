@@ -119,7 +119,7 @@ class SourceSpatialDomain(metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def for_rank(cls, spatial_rank: int) -> type["SourceSpatialDomain"]:
+    def for_rank(cls, spatial_rank: int) -> type[SourceSpatialDomain]:
         """Return the declared spatial domain of one rank."""
         owner = cls.__registry__.get(spatial_rank)
         if owner is None:
@@ -254,7 +254,7 @@ class SourceSpatialDomain(metaclass=AutoRegisterMeta):
     @classmethod
     def common_from_domains(
         cls,
-        domains: Iterable["SourceSpatialDomain"],
+        domains: Iterable[SourceSpatialDomain],
         *,
         expand_varying_domains: bool = False,
         fill_value: FillValue = 0,
@@ -301,7 +301,7 @@ class SourceSpatialDomain(metaclass=AutoRegisterMeta):
 
     @staticmethod
     def domains_have_varying_complete_placement(
-        domains: tuple["SourceSpatialDomain", ...],
+        domains: tuple[SourceSpatialDomain, ...],
     ) -> bool:
         if len(domains) <= 1:
             return False
@@ -442,6 +442,10 @@ class SourceSpatialDomain(metaclass=AutoRegisterMeta):
             value_name=self.value_name,
         )
 
+    def for_domain_admitted_plane(self):
+        """Handle domain presence for NapariFeatureMeasurementControlAction._admitted_plane."""
+        return self.origin_yx if self.origin_yx is not None else (0, 0)
+
 
 @dataclass(frozen=True, slots=True)
 class VolumeSourceSpatialDomain(SourceSpatialDomain):
@@ -466,11 +470,7 @@ class VolumeSourceSpatialDomain(SourceSpatialDomain):
 
     def normalized(self) -> Self:
         domain = super(VolumeSourceSpatialDomain, self).normalized()
-        if domain.source_depth is not None and domain.source_depth <= 0:
-            raise ValueError("Intrinsic source volume depth must be positive.")
-        if domain.origin_z is not None and domain.origin_z < 0:
-            raise ValueError("Intrinsic source volume origin must be nonnegative.")
-        return domain
+        return domain.for_domain_normalized()
 
     def with_source_cohort(
         self,
@@ -533,6 +533,14 @@ class VolumeSourceSpatialDomain(SourceSpatialDomain):
             ).single,
         )
 
+    def for_domain_normalized(self):
+        """Handle domain presence for VolumeSourceSpatialDomain.normalized."""
+        if self.source_depth is not None and self.source_depth <= 0:
+            raise ValueError('Intrinsic source volume depth must be positive.')
+        if self.origin_z is not None and self.origin_z < 0:
+            raise ValueError('Intrinsic source volume origin must be nonnegative.')
+        return self
+
 
 class UnplacedSpatialDomainMixin:
     """A spatial domain below rank two: it names its axes and has no planar placement."""
@@ -585,7 +593,7 @@ class SourceSpatialDomainAlias(Generic[SourceSpatialAliasValueT]):
     def __get__(
         self,
         instance: SourceSpatialDomainFields | None,
-        _owner: type["SourceSpatialDomainFields"],
+        _owner: type[SourceSpatialDomainFields],
     ) -> SourceSpatialAliasValueT | Self:
         if instance is None:
             return self
@@ -718,7 +726,7 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def common_payload_domain(
         cls,
-        adapters: tuple["SourceSpatialDomainAdapter", ...],
+        adapters: tuple[SourceSpatialDomainAdapter, ...],
     ) -> SourceSpatialPayloadDomain | None:
         """Return the shared native payload domain, if every adapter agrees."""
         return CommonRuntimeValue.from_values(
@@ -728,7 +736,7 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def common_source_shape_yx(
         cls,
-        adapters: tuple["SourceSpatialDomainAdapter", ...],
+        adapters: tuple[SourceSpatialDomainAdapter, ...],
     ) -> tuple[int, int] | None:
         """Return the shared source XY shape, if every declared source agrees."""
         return CommonRuntimeValue.from_values(
@@ -739,7 +747,7 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def common_source_domain(
         cls,
-        adapters: tuple["SourceSpatialDomainAdapter", ...],
+        adapters: tuple[SourceSpatialDomainAdapter, ...],
         *,
         value_name: str,
         fill_value: FillValue = 0,
@@ -761,7 +769,7 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def requires_source_domain_alignment(
         cls,
-        adapters: tuple["SourceSpatialDomainAdapter", ...],
+        adapters: tuple[SourceSpatialDomainAdapter, ...],
     ) -> bool:
         """Return whether payloads must be expanded before joint execution."""
         source_shape = cls.common_source_shape_yx(adapters)
@@ -783,7 +791,7 @@ class SourceSpatialDomainAdapter(ABC):
     def aligned_values(
         cls,
         values: tuple[Any, ...],
-    ) -> tuple[tuple[Any, ...], tuple["SourceSpatialDomainAdapter", ...]]:
+    ) -> tuple[tuple[Any, ...], tuple[SourceSpatialDomainAdapter, ...]]:
         """Materialize nominal values into one exact source-spatial geometry."""
 
         adapters: list[SourceSpatialDomainAdapter] = []

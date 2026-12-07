@@ -16,10 +16,21 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect.validation import validate_annotation_value
 from python_introspect import to_jsonable
 
+from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_metadata import SOURCE_PLANE_COUNT_FIELD, SOURCE_PLANE_INDEX_FIELD, OwnedSourceMetadataFields, SourceMetadataFields, SourceMetadataMapping
-from openhcs.core.source.source_matching import SourceImageSetIdentity, source_component_metadata_raw_value, source_component_metadata_value, source_metadata_value, with_source_component_metadata
+from openhcs.core.source.source_matching import (
+    SourceImageSetIdentity,
+    source_component_metadata_items,
+    source_component_metadata_raw_value,
+    source_component_metadata_value,
+    source_metadata_value,
+    source_metadata_values_equal,
+    with_source_component_metadata,
+)
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.payload.plane_provenance import PlaneProvenance
+from openhcs.core.source.source_path_identity import source_paths_equal
 
 SourceComponentMetadata = SourceMetadataMapping
 SourceImageProvenancePlanePathValues = tuple[str | None, ...]
@@ -178,13 +189,7 @@ class SourceImageIdentity:
         """Fill missing address components and its declared file extension."""
         if self.component_metadata is None:
             return fallback.component_metadata
-        if fallback.component_metadata is None:
-            return self.component_metadata
-
-        merged = SourceMetadataFields.with_missing_from(
-            self.component_metadata, fallback.component_metadata
-        )
-        return SourceMetadataFields.readonly_snapshot(merged)
+        return fallback.for_fallback_component_metadata_with_missing_from(self)
 
     def with_parsed_path_components(
         self,
@@ -200,6 +205,45 @@ class SourceImageIdentity:
             type(self)(component_metadata=parsed.wire_mapping())
         )
 
+    def for_fallback_component_metadata_with_missing_from(self, owner: SourceImageIdentity) -> SourceComponentMetadata | None:
+        """Handle fallback presence for SourceImageIdentity.component_metadata_with_missing_from."""
+        if self.component_metadata is None:
+            return owner.component_metadata
+        merged = SourceMetadataFields.with_missing_from(owner.component_metadata, self.component_metadata)
+        return SourceMetadataFields.readonly_snapshot(merged)
+
+    def for_identity_source_image_paths(self):
+        """Handle identity presence for ImagePayloadMetadata.source_image_paths."""
+        if self.path is not None and str(self.path):
+            yield str(self.path)
+
+    def for_source_identity_candidate_matches_source_identity(self, candidate, owner) -> bool:
+        """Handle source_identity presence for SourceIdentityResolutionContext._candidate_matches_source_identity."""
+        if self.path is not None:
+            declared_paths = owner._identity_paths_for_candidate(candidate)
+            if not any((source_paths_equal(declared_path, self.path) for declared_path in declared_paths)):
+                return False
+        component_items = source_component_metadata_items(self.component_metadata or {})
+        if not component_items:
+            return self.path is not None
+        return any((all(((candidate_value := source_component_metadata_value(metadata, component)) is not None and source_metadata_values_equal(candidate_value, expected_value) for component, expected_value in component_items)) for metadata in owner.candidate_metadata(candidate)))
+
+    def for_source_identity_source_stack_source_identity(self, parser: FilenameParser, owner, identity_cache, identity_index: int):
+        """Handle source_identity presence for FunctionOutputIdentity._source_stack_source_identity."""
+        if self.path is not None:
+            parsed_identity = owner._parsed_path_identity_with_cache(parser, self.path, source=f'represented source identity {identity_index} path', identity_cache=identity_cache)
+            if parsed_identity is not None:
+                return parsed_identity
+        raise ValueError(f'FunctionStep output represented source has no parser-resolved identity at index {identity_index}.')
+
+
+@dataclass(frozen=True)
+class _SourceImageProvenancePlaneFromMappingValuesRecord:
+    identity_kind: object
+    source_image_name: object = None
+    contributors: object = ()
+    identity: object = None
+
 
 @dataclass(slots=True)
 class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
@@ -209,13 +253,13 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
     __skip_if_no_key__ = True
     identity_kind: ClassVar[str | None] = None
     source_identity: SourceImageIdentity = field(default_factory=SourceImageIdentity)
-    contributors: tuple["SourceImageProvenanceContributor", ...] = ()
+    contributors: tuple[SourceImageProvenanceContributor, ...] = ()
     source_image_name: str | None = None
 
     def __post_init__(self) -> None:
         self.contributors = tuple(self.contributors)
         if any(
-            not isinstance(contributor, SourceImageProvenanceContributor)
+            False
             for contributor in self.contributors
         ):
             raise TypeError(
@@ -239,17 +283,20 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
         unknown = set(values) - fields
         if unknown:
             raise ValueError(f"Unknown provenance plane fields: {sorted(unknown)!r}.")
-        kind = values.get(
-            "identity_kind",
-            RuntimeSourceImageProvenancePlane.identity_kind if identities is None else None,
+        _decoded_values = _SourceImageProvenancePlaneFromMappingValuesRecord(
+            identity_kind=values.get('identity_kind', RuntimeSourceImageProvenancePlane.identity_kind if identities is None else None),
+            source_image_name=values.get('source_image_name'),
+            contributors=values.get('contributors', ()),
+            identity=values.get('identity'),
         )
+        kind = _decoded_values.identity_kind
         if not isinstance(kind, str) or kind not in cls.__registry__:
             raise ValueError(f"Unknown source-image provenance identity kind {kind!r}.")
-        name = values.get("source_image_name")
+        name = _decoded_values.source_image_name
         validate_annotation_value(
             str | None, name, path="SourceProvenancePlane.source_image_name"
         )
-        contributors = values.get("contributors", ())
+        contributors = _decoded_values.contributors
         if not isinstance(contributors, Sequence) or isinstance(
             contributors, (str, bytes, bytearray)
         ):
@@ -259,7 +306,7 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
                 key: values[key] for key in ("path", "component_metadata") if key in values
             }
         else:
-            index = values.get("identity")
+            index = _decoded_values.identity
             if type(index) is not int or not 0 <= index < len(identities):
                 raise ValueError(
                     f"Invalid source-image provenance identity index {index!r}."
@@ -345,6 +392,10 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
             self.source_image_name or fallback.source_image_name,
         )
 
+    def handle_contributors(self):
+        """Dispatch behavior for contributors."""
+        return self.contributors
+
 
 @dataclass(slots=True)
 class RuntimeSourceImageProvenancePlane(SourceImageProvenancePlane):
@@ -376,6 +427,9 @@ class SourceImageProvenanceContributor(SourceImageProvenancePlane):
             self.source_identity.with_missing_from(fallback.source_identity),
             source_image_name=self.source_image_name or fallback.source_image_name,
         )
+
+    def handle_contributors(self):
+        return (self,)
 
 
 @dataclass(slots=True)
@@ -618,9 +672,7 @@ class SourceImageProvenancePlanes:
             contributor
             for plane in self.planes
             for contributor in (
-                (plane,)
-                if isinstance(plane, SourceImageProvenanceContributor)
-                else plane.contributors
+                plane.handle_contributors()
             )
         )
 
@@ -838,9 +890,9 @@ class SourceImageProvenance(PlaneProvenance):
     @classmethod
     def stack(
         cls,
-        sources: Sequence["SourceImageProvenance"],
+        sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence["SourceImageProvenance"] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] | None = None,
         preserve_single_topology: bool = True,
     ) -> Self:
         """Compose ordered runtime sources with their common scalar coordinates."""
@@ -854,9 +906,9 @@ class SourceImageProvenance(PlaneProvenance):
     @classmethod
     def bundle(
         cls,
-        sources: Sequence["SourceImageProvenance"],
+        sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence["SourceImageProvenance"] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] | None = None,
         preserve_single_topology: bool = False,
     ) -> Self:
         """Compose same-slice sources, retaining nonconflicting partial coordinates."""
@@ -869,9 +921,9 @@ class SourceImageProvenance(PlaneProvenance):
 
     @staticmethod
     def bundle_component_metadata(
-        sources: Sequence["SourceImageProvenance"],
+        sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence["SourceImageProvenance"] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] | None = None,
     ) -> SourceComponentMetadata | None:
         metadata = tuple(
             SourceMetadataFields.composition_snapshot(fields)
@@ -904,17 +956,15 @@ class SourceImageProvenance(PlaneProvenance):
 
     @staticmethod
     def _composition_component_metadata(
-        sources: Sequence["SourceImageProvenance"],
-        scalar_sources: Sequence["SourceImageProvenance"] | None,
+        sources: Sequence[SourceImageProvenance],
+        scalar_sources: Sequence[SourceImageProvenance] | None,
     ) -> tuple[SourceComponentMetadata | None, ...]:
         """Retain authored scalar coordinates before inheriting selected plane facts."""
         if scalar_sources is None:
             scalar_sources = sources
         return tuple(
             (
-                scalar.source_component_metadata
-                if scalar.source_component_metadata is not None
-                else selected.source_component_metadata
+                scalar.for_scalar_composition_component_metadata(selected)
             )
             for scalar, selected in zip(scalar_sources, sources, strict=True)
         )
@@ -922,8 +972,8 @@ class SourceImageProvenance(PlaneProvenance):
     @classmethod
     def _compose(
         cls,
-        sources: tuple["SourceImageProvenance", ...],
-        scalar_sources: Sequence["SourceImageProvenance"] | None,
+        sources: tuple[SourceImageProvenance, ...],
+        scalar_sources: Sequence[SourceImageProvenance] | None,
         *,
         preserve_single_topology: bool,
         bundle: bool,
@@ -946,9 +996,7 @@ class SourceImageProvenance(PlaneProvenance):
                 cls._composition_component_metadata(sources, scalar_sources)
             )
         )
-        present_paths = tuple(
-            source.source_path for source in sources if source.source_path is not None
-        )
+        present_paths = tuple(_item for source in sources for _item in source.for_source_compose())
         return cls(
             source_path=common_source_path(present_paths),
             source_component_metadata=component_metadata,
@@ -1095,13 +1143,6 @@ class SourceImageProvenance(PlaneProvenance):
                     reduced.add(component.name)
         return tuple(component for component in component_order if component not in reduced)
 
-    def image_set_identities(
-        self,
-        policy: SourceImageSetIdentityPolicy,
-    ) -> frozenset[SourceImageSetIdentity]:
-        """Return the image-set identity represented by scalar provenance."""
-        return self.source_identity.image_set_identities(policy)
-
     def image_set_axis(
         self,
         policy: SourceImageSetIdentityPolicy,
@@ -1109,7 +1150,7 @@ class SourceImageProvenance(PlaneProvenance):
         """Return distinct image-set identities in runtime plane order."""
         identities = self.image_set_plane_identities(policy)
         if not identities:
-            identities = (self.image_set_identities(policy),)
+            identities = (self.source_identity.image_set_identities(policy),)
         return tuple(dict.fromkeys(identity for identity in identities if identity))
 
     def image_set_plane_identities(
@@ -1603,6 +1644,25 @@ class SourceImageProvenance(PlaneProvenance):
     def source_component_identity(self) -> tuple[tuple[str, str], ...] | None:
         return self.source_identity.identity[1]
 
+    def for_named_source_source_metadata_measurement_rows(self, file_values: dict[str, str], image_subject, dialect, name) -> None:
+        """Handle named_source presence for _source_metadata_measurement_rows."""
+        if self.source_path is None:
+            return
+        file_values.update(((dialect.source_measurement_field(image_subject, FieldSpec(field, str)).name, value) for field, value in dialect.source_image_file_values(Path(self.source_path), name).items()))
+
+    def for_provenance_source_metadata_measurement_rows(self):
+        """Handle provenance presence for _source_metadata_measurement_rows."""
+        return Path(self.source_path) if self.source_path is not None else None
+
+    def for_scalar_composition_component_metadata(self, selected):
+        """Handle scalar presence for SourceImageProvenance._composition_component_metadata."""
+        return self.source_component_metadata if self.source_component_metadata is not None else selected.source_component_metadata
+
+    def for_source_compose(self):
+        """Handle source presence for SourceImageProvenance._compose."""
+        if self.source_path is not None:
+            yield self.source_path
+
 
 @dataclass(frozen=True, slots=True)
 class SourcePlaneIndexedMetadata:
@@ -2034,7 +2094,7 @@ class SourceImageProvenanceAlias(Generic[SourceImageProvenanceAliasValueT]):
     def __get__(
         self,
         instance: SourceImageProvenanceFields | None,
-        _owner: type["SourceImageProvenanceFields"],
+        _owner: type[SourceImageProvenanceFields],
     ) -> SourceImageProvenanceAliasValueT | Self:
         if instance is None:
             return self

@@ -303,12 +303,7 @@ def _parsed_pipeline_declaration(
             continue
         module_type = CellProfilerModule.require_module(module.name)
         module_type.validate_pipeline_import(module)
-        if not module_type.emits_function_step():
-            continue
-        executable_modules.extend(
-            (module_type, block)
-            for block in module_type.invocation_module_blocks(module)
-        )
+        module_type.answer_emits_function_step(executable_modules, module)
 
     pipeline_processing = _pipeline_processing_config(
         executable_modules,
@@ -680,8 +675,7 @@ def _public_kwargs_for_target(
             return None
         values = tuple(unit.identity_kwargs[parameter_name] for unit in selected_units)
         if not binding.repeated or (
-            binding.require_artifact_plan_type() is ArtifactInputPlan
-            and binding.preserves_artifact_input_occurrence_partitions()
+            binding.require_artifact_plan_type().handle_merged_identity_value(binding)
         ):
             return (
                 values[0] if all(value == values[0] for value in values[1:]) else None
@@ -961,7 +955,7 @@ def _lower_module_batch(
     ) == Counter(source_group_keys)
     has_unscoped_single_invocation = len(units) == 1 and not lineage_keys[0]
     follows_previous_main_flow = (
-        len(units) == 1 and processing_config.input_source is ReadPreviousStep
+        len(units) == 1 and processing_config.input_source.handle_lower_module_batch()
     )
     public_pattern: FunctionPatternSyntax | None = None
     lowered_units = units

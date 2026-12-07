@@ -447,7 +447,7 @@ class ObjectStateFieldHelpService:
     def _callable_references(
         cls,
         value: JsonValue | None,
-    ) -> tuple["_CallableValueReference", ...]:
+    ) -> tuple[_CallableValueReference, ...]:
         references: list[_CallableValueReference] = []
         cls._collect_callable_references(value, references)
         return tuple(references)
@@ -456,7 +456,7 @@ class ObjectStateFieldHelpService:
     def _collect_callable_references(
         cls,
         value: JsonValue | None,
-        references: list["_CallableValueReference"],
+        references: list[_CallableValueReference],
     ) -> None:
         if isinstance(value, Mapping):
             callable_reference = _CallableValueReference.from_mapping(value)
@@ -515,6 +515,13 @@ class ObjectStateFieldHelpService:
         )
 
 
+@dataclass(frozen=True)
+class _CallableValueReferenceFromMappingValueRecord:
+    kind: object = None
+    import_path: object = None
+    name: object = None
+
+
 @dataclass(frozen=True, slots=True)
 class _CallableValueReference:
     import_path: str
@@ -531,10 +538,15 @@ class _CallableValueReference:
         cls,
         value: Mapping[object, object],
     ) -> _CallableValueReference | None:
-        if value.get("kind") != "callable":
+        _decoded_value = _CallableValueReferenceFromMappingValueRecord(
+            kind=value.get('kind'),
+            import_path=value.get('import_path'),
+            name=value.get('name'),
+        )
+        if _decoded_value.kind != "callable":
             return None
-        import_path = value.get("import_path")
-        name = value.get("name")
+        import_path = _decoded_value.import_path
+        name = _decoded_value.name
         if not isinstance(import_path, str) or not isinstance(name, str):
             return None
         return cls(import_path=import_path, name=name)
@@ -628,8 +640,7 @@ def _active_kwarg_context_lines(
         pieces = [name]
         if parameter.annotation:
             pieces.append(f"type={parameter.annotation}")
-        if parameter.default_repr is not None:
-            pieces.append(f"default={parameter.default_repr}")
+        parameter.for_parameter_active_kwarg_context_lines(pieces)
         if parameter.required:
             pieces.append("required=True")
         if parameter.description:

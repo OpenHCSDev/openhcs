@@ -8,14 +8,16 @@ from __future__ import annotations
 
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.runtime_array_values import is_array_payload
 from openhcs.core.payload.runtime_tabular_values import is_table_payload
+from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 
 
@@ -120,6 +122,38 @@ class ArtifactMaterializationPayload(ABC):
             if qualifier is None
             else identity.with_filename_qualifier(qualifier)
         )
+
+    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
+        """Bind table identity and destinations from this one materialization."""
+        return None
+
+    def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
+        """Answer participates_in_runtime_export_observation branch for RuntimeExportExpectation.from_output_specs."""
+        return ()
+
+    def for_participates_in_runtime_export_observation_observation(self, outputs):
+        """Answer participates_in_runtime_export_observation branch for MaterializedRuntimeArtifact.observation."""
+        return ()
+
+    def for_participates_in_runtime_export_observation_post_init(self, spec) -> None:
+        """Answer participates_in_runtime_export_observation branch for RuntimeExportExpectation.__post_init__."""
+        raise TypeError(f'RuntimeExportExpectation.output_specs must contain pipeline-declared exports; {spec.name!r} is terminal persistence.')
+
+    def for_participates_in_runtime_export_observation_reused_observation(self, outputs):
+        """Answer participates_in_runtime_export_observation branch for RuntimeArtifactMaterialization.reused_observation."""
+        return ()
+
+    def for_participates_in_persistent_materialization_backend_kwargs(self, persistent_backend_kwargs):
+        """Answer participates_in_persistent_materialization branch for ArtifactMaterializationTargetPlan.backend_kwargs."""
+        return persistent_backend_kwargs
+
+    def for_participates_in_persistent_materialization_materialize_outputs(self, persistent_backend_kwargs):
+        """Answer participates_in_persistent_materialization branch for ArtifactMaterializationTargetPlan.materialize_outputs."""
+        return persistent_backend_kwargs
+
+    def for_participates_in_persistent_materialization_reused_observation(self, owner, outputs, backend, RuntimeArtifactAddress, RuntimeArtifactLocation):
+        """Answer participates_in_persistent_materialization branch for RuntimeArtifactMaterialization.reused_observation."""
+        return {RuntimeArtifactAddress.from_record(owner.record): tuple((RuntimeArtifactLocation(path=output.path, backend=backend) for output in outputs))}
 
 
 @dataclass(frozen=True)

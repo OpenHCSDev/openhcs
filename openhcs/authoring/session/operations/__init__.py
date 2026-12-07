@@ -21,50 +21,50 @@ from openhcs.authoring.session.session import Operation, Session
 _SESSION_OPERATIONS = LazyDiscoveryDict(enable_cache=False)
 
 
+class SkipIfNoKeyLabelMixin:
+    """Shared __skip_if_no_key__, label, tooltip declarations."""
+
+    __skip_if_no_key__ = True
+    label: ClassVar[str]
+    tooltip: ClassVar[str]
+    confirmation_required: ClassVar[bool] = True
+
+
 class SessionOperation(
+    SkipIfNoKeyLabelMixin,
     Operation,
     metaclass=AutoRegisterMeta,
-    registry_config=RegistryConfig(
-        registry_dict=_SESSION_OPERATIONS,
-        key_attribute="operation_id",
-        skip_if_no_key=True,
-        registry_name="session operation",
-        discovery_package=__name__,
-    ),
+    registry_config=RegistryConfig(registry_dict=_SESSION_OPERATIONS, key_attribute='operation_id', skip_if_no_key=True, registry_name='session operation', discovery_package=__name__),
 ):
     """One thing a client can ask the session to do."""
 
     __registry__ = _SESSION_OPERATIONS
     __registry_key__ = "operation_id"
-    __skip_if_no_key__ = True
 
     operation_id: ClassVar[str | None] = None
     """Boundary id: the UI-bridge action id and the MCP tool's suffix."""
-    label: ClassVar[str]
-    tooltip: ClassVar[str]
     description: ClassVar[str]
     request: ClassVar[type] = NoArgumentsRequest
     result: ClassVar[type] = SessionOperationResult
     side_effects: ClassVar[tuple[str, ...]] = ()
     warnings: ClassVar[tuple[AgentWarning, ...]] = ()
     """Caveats every result of this operation carries."""
-    confirmation_required: ClassVar[bool] = True
     selection_mode: ClassVar[str] = "selected"
     """How a renderer fills ``scope_ids``: from the "selected" or "current" rows."""
 
     @classmethod
-    def all(cls) -> tuple[type["SessionOperation"], ...]:
+    def all(cls) -> tuple[type[SessionOperation], ...]:
         return tuple(cls.__registry__.values())
 
     @classmethod
-    def named(cls, operation_id: str) -> type["SessionOperation"]:
+    def named(cls, operation_id: str) -> type[SessionOperation]:
         try:
             return cls.__registry__[operation_id]
         except KeyError:
             raise ValueError(f"Unknown session operation: {operation_id!r}") from None
 
     @classmethod
-    def resolved(cls, session: Session) -> type["SessionOperation"]:
+    def resolved(cls, session: Session) -> type[SessionOperation]:
         """The operation a button bound to this one runs now (default: itself)."""
 
         del session
@@ -149,6 +149,16 @@ class SessionOperation(
             event_sequence=session.event_log.last_sequence,
             errors=(error,),
         )
+
+    @classmethod
+    def handle_dispatch(cls, owner):
+        """Dispatch behavior for dispatch."""
+        return cls.request_for_selection(owner._session, owner._selection())
+
+    @classmethod
+    def handle_request_for(cls, owner) -> object | None:
+        """Dispatch behavior for request_for."""
+        return cls.request_for_selection(owner.session, owner.selection_scope_ids())
 
 
 class HeadlessOperation(SessionOperation):

@@ -44,7 +44,10 @@ from openhcs.core.steps.stream_component_semantics import (
 )
 from openhcs.runtime.viewer.viewer_protocol import (
     ManagedViewerLifecycleMixin,
+    ViewerConnectedExternal,
+    ViewerGraphicalSessionUnavailableError,
     ViewerLaunchContext,
+    ViewerProcessLaunchReuseCheck,
 )
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import StreamingConfig
@@ -104,6 +107,10 @@ class ImageStreamingRequest(ViewerStreamingContext):
         if shape_yx is None:
             raise ValueError("Streamed image requires declared spatial Y/X axes.")
         metadata.source_spatial_domain.require_image_window(shape_yx)
+
+    def for_request_stream_images(self, owner: StreamingService):
+        """Handle request presence for StreamingService.stream_images."""
+        return owner.source.source_workspace_projection() if self.source_projection is None else self.source_projection
 
 
 @dataclass(frozen=True)
@@ -196,12 +203,6 @@ class StreamingViewerLifecycle:
         from zmqruntime import ViewerStateManager, get_or_create_viewer
         from zmqruntime.queue_tracker import GlobalQueueTrackerRegistry
 
-        from openhcs.runtime.viewer.viewer_protocol import (
-            ViewerConnectedExternal,
-            ViewerGraphicalSessionUnavailableError,
-            ViewerLaunchContext,
-            ViewerProcessLaunchReuseCheck,
-        )
 
         resolved_launch_context = (
             launch_context or ViewerLaunchContext.inherited_graphical_session()
@@ -260,7 +261,6 @@ class StreamingViewerLifecycle:
         transport_config: ZMQConfig,
         launch_context: ViewerLaunchContext,
     ) -> ManagedViewerLifecycleMixin:
-        from openhcs.runtime.viewer.viewer_protocol import ManagedViewerLifecycleMixin
 
         viewer = config.create_visualizer(
             filemanager,
@@ -475,22 +475,9 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
                 filename, str(Path(self.plate_path) / filename)
             )
         )
-        if projection is None or projection.image_metadata is None:
-            raise ValueError(
-                "Explicit image projection requires a metadata-bearing source."
-            )
-        metadata = projection.image_metadata
-        shape = tuple(image.data.shape)
-        if (
-            len(shape) != 3
-            or metadata.plane_axis.unstacked
-            or shape[0] != metadata.source_plane_metadata_count
-            or metadata.source_spatial_domain.origin_yx != (0, 0)
-            or tuple(shape[-2:]) != metadata.source_spatial_domain.source_shape_yx
-        ):
-            raise ValueError(
-                "Loaded image window conflicts with its explicit source binding."
-            )
+        if projection is None:
+            raise ValueError('Explicit image projection requires a metadata-bearing source.')
+        projection.for_projection_require_projected_image_window(image)
 
     def image_source_metadata_items(
         self,
@@ -654,9 +641,7 @@ class StreamingService:
         num_chunks = (total_images + CHUNK_SIZE - 1) // CHUNK_SIZE
         logger.info(f"Streaming {total_images} images in {num_chunks} chunks")
         source_projection = (
-            self.source.source_workspace_projection()
-            if request.source_projection is None
-            else request.source_projection
+            request.for_request_stream_images(self)
         )
         all_metadata_by_path = self.source.image_component_metadata_by_path(
             list(request.filenames), source_projection

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler._granularity_native import (
     sample_order_one_grid,
 )
@@ -8,20 +9,20 @@ from openhcs.processing.backends.cellprofiler._granularity_native import (
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
 )
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
-from openhcs.processing.backends.cellprofiler.granularity import (
-    GranularityImageSeriesCache,
+from openhcs.core.config.pipeline_config import DtypeConfig
+from openhcs.processing.backends.cellprofiler.measurements.granularity import (
     GRANULARITY_SPECTRUM_LENGTH,
+    CppGranularityReconstructionBackendStrategy,
+    GranularityImageSeriesCache,
     GranularityImageSeriesRequest,
     GranularitySamplingGrid,
     GranularitySpectrumDescriptor,
     GranularitySpectrumDescriptorDeclaration,
+    ImageGranularityMeasurementRows,
     MeasureGranularityModule,
-    CppGranularityReconstructionBackendStrategy,
     NativeGranularityReconstructionBackendStrategy,
     NumbaGranularityReconstructionBackendStrategy,
     ObjectGranularityMeasurementRows,
-    ImageGranularityMeasurementRows,
     OpenCVGranularityReconstructionBackendStrategy,
     background_corrected_pixels,
     granularity_grey_erosion,
@@ -29,7 +30,6 @@ from openhcs.processing.backends.cellprofiler.granularity import (
     granularity_reconstruction_series,
     measure_granularity_objects,
 )
-from openhcs.core.config.pipeline_config import DtypeConfig
 
 
 @pytest.mark.parametrize(

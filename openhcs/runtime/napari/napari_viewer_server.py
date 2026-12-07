@@ -6,6 +6,7 @@ visualization of tensors during pipeline execution.
 """
 from __future__ import annotations
 
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
 import logging
@@ -26,7 +27,7 @@ from itertools import product
 from math import ceil
 from numbers import Integral
 from types import MappingProxyType
-from typing import TYPE_CHECKING, ClassVar, Generic, Sequence, TypeAlias, TypeVar, cast
+from typing import ClassVar, Generic, Sequence, TypeAlias, TypeVar, cast
 
 import numpy as np
 import zmq
@@ -73,6 +74,14 @@ from zmqruntime.viewer_protocol import (
 from openhcs.core.axes.axis_declarations import PartitionAxis, StackAxis
 from openhcs.agent.dto.viewer import (
     ViewerWindowDescriptor, ViewerWindowLayerRetirementRequest,
+)
+from openhcs.napari_roi_manager import QRoiManager
+from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.runtime.viewer.viewer_component_coordinates import (
+    ComponentMap,
+    ComponentValue,
+    ViewerComponentCoordinates,
+    ViewerComponentMetadataPayload,
 )
 from openhcs.runtime.viewer.viewer_snapshot import (
     ViewerWindowSnapshotFailureReply,
@@ -126,15 +135,11 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     VisualMetadataField,
 )
 from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentMap,
-    ComponentValue,
     ComponentValues,
     ViewerBatchPayloadFields,
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
-    ViewerComponentCoordinates,
     ViewerComponentLayout,
-    ViewerComponentMetadataPayload,
     ViewerComponentNameMetadata,
     ViewerComponentValueDomainPayload,
     ViewerDisplayBatchContext,
@@ -197,9 +202,6 @@ from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.payload_axes import PayloadAxes
-
-if TYPE_CHECKING:
-    from openhcs.napari_roi_manager import QRoiManager
 
 # Optional napari import - this module should only be imported if napari is available
 try:
@@ -509,7 +511,6 @@ class NapariAcceptedControlRequest:
         """Admit one host-local budget; Qt never decodes or restarts it."""
         from python_introspect import validate_annotated_dataclass
         from zmqruntime.messages import MessageFields
-        from openhcs.agent.dto.viewer import ViewerWindowControlRequest
 
         deadline = ControlRequestHeader.admit_observation(message)
         accepted = dict(message)
@@ -518,8 +519,7 @@ class NapariAcceptedControlRequest:
         payload = accepted.get(ViewerControlResponseField.PAYLOAD.value)
         if isinstance(payload, ViewerWindowControlRequest):
             validate_annotated_dataclass(payload)
-            if payload.operation_deadline is not None:
-                raise ValueError("A control payload cannot carry a sender-host deadline.")
+            payload.for_payload_from_wire_mapping()
             accepted[ViewerControlResponseField.PAYLOAD.value] = replace(
                 payload, operation_deadline=deadline,
             )
@@ -829,6 +829,12 @@ class NapariImagePayload(NapariStreamLayerContext):
             ViewerWireField.DATA
         )
 
+    def for_payload_image_data(self) -> np.ndarray:
+        """Handle payload presence for NapariPayloadDataLoader._image_data."""
+        if self.direct_data is not None:
+            return np.array(self.direct_data, dtype=self.dtype).reshape(self.image_shape)
+        raise ValueError('No image data in message')
+
 
 _ACK_ERROR = ViewerProtocolStatus.ERROR.value
 _ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
@@ -898,11 +904,7 @@ class NapariPayloadDataLoader:
     def _image_data(self, payload: NapariImagePayload) -> np.ndarray:
         if payload.shm_name:
             return self._shared_memory_image(payload)
-        if payload.direct_data is not None:
-            return np.array(payload.direct_data, dtype=payload.dtype).reshape(
-                payload.image_shape
-            )
-        raise ValueError("No image data in message")
+        return payload.for_payload_image_data()
 
     def _shared_memory_image(self, payload: NapariImagePayload) -> np.ndarray:
         try:
@@ -2765,8 +2767,7 @@ class NapariLayerDisplayPipeline:
             ):
                 return settlement.progress()
             settlement = self.server.layer_route_state.begin_settlement()
-            if settlement.active_route is None:
-                self._schedule_next_settlement_update(settlement)
+            settlement.for_settlement_settlement_progress(self)
             return settlement.progress()
 
     def _schedule_next_settlement_update(
@@ -3832,6 +3833,7 @@ class NapariResultSelectionController:
                         ViewerNavigationControlOptions.from_overrides(
                             route_key=route_key,
                             axis_indices=axis_indices,
+                            data_index=data_index,
                         ),
                     )
                     self.server.viewer.dims.current_step = viewer_step
@@ -4012,13 +4014,7 @@ def _install_result_selection_toolbar(
     group_color_button.clicked.connect(choose_group_color)
     controller.connect_selection_observer(sync_group_color)
     surface.subscriptions.callback(controller.disconnect_selection_observer, sync_group_color)
-    if controller.server.viewer is not None:
-        surface.connect_event(
-            controller.server.viewer.layers.selection.events.active, sync_layer_color
-        )
-        surface.connect_event(
-            controller.server.viewer.layers.selection.events.active, sync_group_color
-        )
+    controller.server.for_server_install_result_selection_toolbar(sync_layer_color, sync_group_color, surface)
     toolbar.addWidget(label)
     toolbar.addWidget(thickness)
     toolbar.addWidget(color_button)
@@ -4174,9 +4170,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         if not controls.include_component_values:
             return ()
         aggregate_axis_bindings = (
-            dimension_state.presentation.aggregate_axis_bindings
-            if dimension_state.presentation is not None
-            else NapariAggregateAxisBindingSet()
+            dimension_state.for_dimension_state_component_values_for()
         )
         return tuple(
             aggregate_axis_bindings.item_scalar_components(item)
@@ -4195,9 +4189,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         if not controls.include_payload_summaries:
             return ()
         aggregate_axis_bindings = (
-            dimension_state.presentation.aggregate_axis_bindings
-            if dimension_state.presentation is not None
-            else NapariAggregateAxisBindingSet()
+            dimension_state.for_dimension_state_payload_summaries_for()
         )
         return tuple(
             self.payload_summary(
@@ -4670,18 +4662,7 @@ class NapariViewerPayloadProjection(
         dimension_state: NapariDimensionLayerState,
         semantic_axis_indices: Mapping[str, int],
     ) -> bool:
-        if dimension_state.presentation is None:
-            if semantic_axis_indices:
-                raise ValueError(
-                    "Napari payload axis_indices require a route with semantic "
-                    "axis presentation."
-                )
-            return True
-        return dimension_state.presentation.route_local_component_indices_match(
-            axis_indices,
-            semantic_axis_indices,
-            context="Napari payload axis_indices",
-        )
+        return dimension_state.for_dimension_state_semantic_axis_indices_match(semantic_axis_indices, axis_indices)
 
     @staticmethod
     def aggregate_index_tuples(
@@ -4809,40 +4790,7 @@ class NapariViewerPayloadProjection(
     ) -> tuple[np.ndarray, dict[str, NapariWireValue]]:
         """Original bounded sampler; controls declare axes, metadata owns layout."""
         controls = self.request.controls
-        if controls.array_slices is None:
-            return data, {
-                "slice_ranges": tuple((0, int(axis_size)) for axis_size in data.shape)
-            }
-        axes = controls.sample_axis_indices(
-            data,
-            image_metadata,
-            data if source_data is None else source_data,
-            removed_leading_axes,
-        )
-        if len(controls.array_slices) > data.ndim:
-            sample = (
-                data.reshape((1,))[0:0]
-                if data.ndim == 0
-                else data[tuple(slice(0, 0) for _ in data.shape)]
-            )
-            return sample, {
-                "slice_ranges": (),
-                "requested_slice_ranges": controls.array_slices,
-                "omitted_reason": "slice_rank_exceeds_array_rank",
-            }
-        bounds_by_axis = dict(zip(axes, controls.array_slices, strict=True))
-        slices: list[slice] = []
-        applied_ranges: list[tuple[int, int]] = []
-        for axis_index, axis_size in enumerate(data.shape):
-            start, stop = bounds_by_axis.get(axis_index, (0, int(axis_size)))
-            bounded_start = min(start, int(axis_size))
-            bounded_stop = min(stop, int(axis_size))
-            slices.append(slice(bounded_start, bounded_stop))
-            applied_ranges.append((bounded_start, bounded_stop))
-        return data[tuple(slices)], {
-            "slice_ranges": tuple(applied_ranges),
-            "requested_slice_ranges": controls.array_slices,
-        }
+        return controls.for_controls_array_value_sample(data, image_metadata, removed_leading_axes, source_data)
 
     def shape_payloads(
         self,
@@ -5080,93 +5028,7 @@ class NapariFeatureMeasurementControlAction(
         server: NapariViewerServer,
         request: ViewerFeatureMeasurementControlOptions,
     ) -> tuple[NativeImageMeasurement, ViewerMeasurementCoordinates]:
-        if server.viewer is None or server.viewer.dims.ndisplay != 2:
-            raise ValueError("Measurement requires an available 2D viewer.")
-        if set(server.viewer.dims.displayed) != set(
-            range(server.viewer.dims.ndim - 2, server.viewer.dims.ndim)
-        ):
-            raise ValueError("Measurement requires the native YX spatial display axes.")
-        layer = self._mounted_layer(server, request.route_key)
-        if not isinstance(layer, napari.layers.Image) or layer.rgb or layer.multiscale:
-            raise TypeError(
-                "Measurement route must mount one scalar, non-multiscale Image."
-            )
-        if server.layer_route_state.pending_update_for(request.route_key) is not None:
-            raise ValueError(
-                "Measurement route has pending data; settle before measuring."
-            )
-        items = server.component_groups.existing_items_for(request.route_key)
-        if not items or len(items) > 128:
-            raise ValueError(
-                "Measurement requires a bounded route with 1..128 original items."
-            )
-        if any(
-            item.address.stream_layer_data_type is not StreamingDataType.IMAGE
-            for item in items
-        ):
-            raise TypeError("Measurement requires original image payloads.")
-        state = server.layer_route_state.dimension_state_for(request.route_key)
-        presentation = state.presentation
-        if presentation is not None:
-            if set(request.axis_indices) != set(
-                presentation.route_local_component_axes
-            ):
-                raise ValueError(
-                    f"Measurement requires exact route-local axes {presentation.route_local_component_axes!r}."
-                )
-            combinations = 1
-            for binding in presentation.aggregate_axis_bindings.bindings:
-                combinations *= binding.extent
-            if combinations * len(items) > 128:
-                raise ValueError(
-                    "Measurement routed plane selection exceeds128 records before slicing."
-                )
-        records = self.matched_image_records(items, state, request)
-        if len(records) != 1:
-            raise ValueError(
-                "Measurement coordinates must select exactly one original plane, not sparse padding or ambiguous records."
-            )
-        item, data, components, indices, aggregate_indices = records[0]
-        domain = item.image_metadata.source_spatial_domain
-        if not isinstance(data, np.ndarray) or data.ndim != 2:
-            raise ValueError(
-                "Measurement requires a native scalar 2D plane; unbound stack/color dimensions are unsupported."
-            )
-        domain.require_image_window(data.shape)
-        origin = domain.origin_yx if domain.origin_yx is not None else (0, 0)
-        labels = presentation.axis_labels if presentation is not None else ("y", "x")
-        local_indices = (
-            presentation.route_local_component_indices(
-                indices, context="Measurement coordinates"
-            )
-            if presentation is not None
-            else {}
-        )
-        prefix = tuple(float(local_indices.get(axis, 0)) for axis in labels[:-2])
-        if layer.ndim != len(prefix) + 2:
-            raise ValueError(
-                "Measurement image rank disagrees with declared native axes."
-            )
-
-        def world(point: tuple[float, float]) -> tuple[float, ...]:
-            return tuple(layer.data_to_world((*prefix, *point)))
-
-        coordinates = ViewerMeasurementCoordinates(
-            route_key=request.route_key,
-            source_path=item.address.path,
-            producer=item.producer,
-            components=components,
-            axis_indices=dict(request.axis_indices),
-            aggregate_axis_indices=aggregate_indices,
-            layer_axis_labels=labels,
-            source_domain=ViewerSourceSpatialDomainPayload(
-                origin_yx=domain.origin_yx, source_shape_yx=domain.source_shape_yx
-            ),
-            source_spacing=item.image_metadata.source_voxel_spacing,
-            native_transform=NapariNativeLayerTransformInspection(layer).snapshot(),
-            world_units=tuple(str(unit) for unit in layer.units),
-        )
-        return NativeImageMeasurement(data, origin, world), coordinates
+        return server.for_server_admitted_plane(self, request)
 
 
 class NapariPolylineMeasurementControlAction(
@@ -5547,6 +5409,16 @@ class NapariPreparedNavigation:
             or self.request.data_index is not None
         )
 
+    def for_prepared_apply_prepared(self, server, request, layer) -> None:
+        """Handle prepared presence for NapariNavigationControlAction.apply_prepared."""
+        if self.viewer_order is not None:
+            server.viewer.dims.ndisplay = 2
+            server.viewer.dims.order = self.viewer_order
+        if request.visible is not None:
+            layer.visible = request.visible
+        if self.viewer_step is not None:
+            server.viewer.dims.current_step = self.viewer_step
+
 
 class NapariNavigationControlAction(
     NapariResidentFrameMutationControlAction, NapariMountedRouteControlAction,
@@ -5783,29 +5655,14 @@ class NapariNavigationControlAction(
     ) -> None:
         layer = prepared.layer
         request = prepared.request
-        if prepared.viewer_order is not None:
-            server.viewer.dims.ndisplay = 2
-            server.viewer.dims.order = prepared.viewer_order
-        if request.visible is not None:
-            layer.visible = request.visible
-        if prepared.viewer_step is not None:
-            server.viewer.dims.current_step = prepared.viewer_step
+        prepared.for_prepared_apply_prepared(server, request, layer)
         if request.selected is True:
             server.viewer.layers.selection.active = layer
         elif (
             request.selected is False and server.viewer.layers.selection.active is layer
         ):
             server.viewer.layers.selection.active = None
-        if request.data_index is not None:
-            server.result_selection_controller.select(
-                layer,
-                request.data_index,
-            )
-
-        if refresh_overlay:
-            server.display_pipeline.dimension_label_overlay.refresh()
-        if request.data_index is not None:
-            server.raise_result_selection_surface()
+        request.for_request_apply_prepared(layer, server, refresh_overlay)
 
     def result_element_axis_indices(
         self,
@@ -6523,7 +6380,6 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         if self.viewer is None:
             raise RuntimeError("Napari viewer is not available.")
         if self.result_selection_surface is None:
-            from openhcs.napari_roi_manager import QRoiManager
 
             manager = QRoiManager(self.viewer)
             dock = self.viewer.window.add_dock_widget(
@@ -6834,6 +6690,63 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
                 exc_info=True,
             )
             self.send_ack(payload.transfer, status=_ACK_ERROR, error=str(e))
+
+    def for_server_install_result_selection_toolbar(self, sync_layer_color, sync_group_color, surface: NapariResultSelectionSurface) -> None:
+        """Handle controller.server presence for _install_result_selection_toolbar."""
+        if self.viewer is not None:
+            surface.connect_event(self.viewer.layers.selection.events.active, sync_layer_color)
+            surface.connect_event(self.viewer.layers.selection.events.active, sync_group_color)
+
+    def for_server_server(self) -> NapariViewerServer:
+        """Handle server presence for OpenHCSOrthogonalWidget.server."""
+        if self.viewer is None:
+            raise RuntimeError('The managed OpenHCS viewer is no longer available.')
+        return self
+
+    def for_server_admitted_plane(self, owner: NapariFeatureMeasurementControlAction, request: ViewerFeatureMeasurementControlOptions) -> tuple[NativeImageMeasurement, ViewerMeasurementCoordinates]:
+        """Handle server presence for NapariFeatureMeasurementControlAction._admitted_plane."""
+        if self.viewer is None or self.viewer.dims.ndisplay != 2:
+            raise ValueError('Measurement requires an available 2D viewer.')
+        if set(self.viewer.dims.displayed) != set(range(self.viewer.dims.ndim - 2, self.viewer.dims.ndim)):
+            raise ValueError('Measurement requires the native YX spatial display axes.')
+        layer = owner._mounted_layer(self, request.route_key)
+        if not isinstance(layer, napari.layers.Image) or layer.rgb or layer.multiscale:
+            raise TypeError('Measurement route must mount one scalar, non-multiscale Image.')
+        if self.layer_route_state.pending_update_for(request.route_key) is not None:
+            raise ValueError('Measurement route has pending data; settle before measuring.')
+        items = self.component_groups.existing_items_for(request.route_key)
+        if not items or len(items) > 128:
+            raise ValueError('Measurement requires a bounded route with 1..128 original items.')
+        if any((item.address.stream_layer_data_type is not StreamingDataType.IMAGE for item in items)):
+            raise TypeError('Measurement requires original image payloads.')
+        state = self.layer_route_state.dimension_state_for(request.route_key)
+        presentation = state.presentation
+        if presentation is not None:
+            if set(request.axis_indices) != set(presentation.route_local_component_axes):
+                raise ValueError(f'Measurement requires exact route-local axes {presentation.route_local_component_axes!r}.')
+            combinations = 1
+            for binding in presentation.aggregate_axis_bindings.bindings:
+                combinations *= binding.extent
+            if combinations * len(items) > 128:
+                raise ValueError('Measurement routed plane selection exceeds128 records before slicing.')
+        records = owner.matched_image_records(items, state, request)
+        if len(records) != 1:
+            raise ValueError('Measurement coordinates must select exactly one original plane, not sparse padding or ambiguous records.')
+        item, data, components, indices, aggregate_indices = records[0]
+        domain = item.image_metadata.source_spatial_domain
+        if not isinstance(data, np.ndarray) or data.ndim != 2:
+            raise ValueError('Measurement requires a native scalar 2D plane; unbound stack/color dimensions are unsupported.')
+        domain.require_image_window(data.shape)
+        origin = domain.for_domain_admitted_plane()
+        labels = presentation.axis_labels if presentation is not None else ('y', 'x')
+        local_indices = presentation.route_local_component_indices(indices, context='Measurement coordinates') if presentation is not None else {}
+        prefix = tuple((float(local_indices.get(axis, 0)) for axis in labels[:-2]))
+        if layer.ndim != len(prefix) + 2:
+            raise ValueError('Measurement image rank disagrees with declared native axes.')
+        def world(point: tuple[float, float]) -> tuple[float, ...]:
+            return tuple(layer.data_to_world((*prefix, *point)))
+        coordinates = ViewerMeasurementCoordinates(route_key=request.route_key, source_path=item.address.path, producer=item.producer, components=components, axis_indices=dict(request.axis_indices), aggregate_axis_indices=aggregate_indices, layer_axis_labels=labels, source_domain=ViewerSourceSpatialDomainPayload(origin_yx=domain.origin_yx, source_shape_yx=domain.source_shape_yx), source_spacing=item.image_metadata.source_voxel_spacing, native_transform=NapariNativeLayerTransformInspection(layer).snapshot(), world_units=tuple((str(unit) for unit in layer.units)))
+        return (NativeImageMeasurement(data, origin, world), coordinates)
             # Don't re-raise - continue processing other messages instead of crashing
 
 
@@ -6862,7 +6775,6 @@ def run_napari_viewer_process(
         listen_host: Explicit TCP bind interface; defaults to local-only
     """
     import polystore
-    from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 
     logger.warning(
         "Viewer import provenance: server=%s; openhcs_root=%s; polystore=%s",

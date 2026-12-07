@@ -20,6 +20,7 @@ from formbridge.contracts import (
     AgentWarning,
 )
 from python_introspect import JsonObject, JsonValue, to_jsonable
+from openhcs.agent.dto import _dto_wire_value
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.config.pipeline_config import NapariDisplayConfig
@@ -30,6 +31,7 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileKindSelection,
 )
 from openhcs.core.config.streaming_config_declarations import NapariViewer, ViewerType
+from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
@@ -124,6 +126,16 @@ class SelectedPlateFileQueryTarget(ABC, metaclass=AutoRegisterMeta):
     ) -> tuple[str | None, AgentError | None]:
         """Return the plate root this target reads from one selected row."""
 
+    @classmethod
+    def for_is_selected_row_root_render_payload(cls, row, query, lines) -> None:
+        """Answer is_selected_row_root branch for SelectedPlateFilesRenderer.render_payload."""
+        pass
+
+    @classmethod
+    def for_is_selected_row_root_render_payload_2(cls):
+        """Answer is_selected_row_root branch for SelectedPlateImagesRenderer.render_payload."""
+        return f'--target {cls.name} '
+
 
 class SelectedRowRoot(SelectedPlateFileQueryTarget):
     name = "selected"
@@ -132,6 +144,16 @@ class SelectedRowRoot(SelectedPlateFileQueryTarget):
     @classmethod
     def plate_root(cls, selected_row, plate_root, state_surface_id):
         return plate_root, None
+
+    @classmethod
+    def for_is_selected_row_root_render_payload(cls, row, query, lines) -> None:
+        if query.total_count == 0 and row is not None and row.output_root and (query.plate_path == row.root):
+            lines.append(f'Related output: {row.output_root}')
+            lines.append('Next: selected-plate-files --target output --kind result')
+
+    @classmethod
+    def for_is_selected_row_root_render_payload_2(cls):
+        return ''
 
 
 class OutputPlateRoot(SelectedPlateFileQueryTarget):
@@ -272,8 +294,8 @@ class SelectedPlateFileFilterOptions(SelectedPlateTargetOptions):
 
 
 @dataclass(frozen=True)
-class PlateInspectionBounds:
-    """Payload bounds for potentially large plate folder inspections."""
+class MaxSampleFilesMaxComponentValuesMixin:
+    """Shared max_sample_files, max_component_values, max_parse_failure_samples declarations."""
 
     max_sample_files: int = PlateInspectionDefaults.DEFAULT_MAX_SAMPLE_FILES
     max_component_values: int = PlateInspectionDefaults.DEFAULT_MAX_COMPONENT_VALUES
@@ -281,6 +303,11 @@ class PlateInspectionBounds:
         PlateInspectionDefaults.DEFAULT_MAX_PARSE_FAILURE_SAMPLES
     )
     max_files_to_parse: int = PlateInspectionDefaults.DEFAULT_MAX_FILES_TO_PARSE
+
+
+@dataclass(frozen=True)
+class PlateInspectionBounds(MaxSampleFilesMaxComponentValuesMixin):
+    """Payload bounds for potentially large plate folder inspections."""
 
     def tool_arguments(self) -> dict[str, JsonValue]:
         return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
@@ -480,6 +507,10 @@ class PlateFileQueryRequest(DatasetTarget):
             "max_preview_bytes": self.max_preview_bytes,
         }
 
+    def for_request_query_files_from_inventory(self, file_inventory: PlateFileInventory):
+        """Handle request presence for PlateInspectionService._query_files_from_inventory."""
+        return str(file_inventory.plate_path) if self.result_directory is not None else None
+
 
 @dataclass(frozen=True)
 class PlateFileStreamRequest(DatasetTarget):
@@ -571,15 +602,11 @@ class PlateFileStreamRequest(DatasetTarget):
 
 
 @dataclass(frozen=True)
-class SelectedPlateImageInspectionRequest(SelectedPlateTargetOptions):
+class SelectedPlateImageInspectionRequest(
+    MaxSampleFilesMaxComponentValuesMixin,
+    SelectedPlateTargetOptions,
+):
     """Inspect images for the plate currently selected in the UI."""
-
-    max_sample_files: int = PlateInspectionDefaults.DEFAULT_MAX_SAMPLE_FILES
-    max_component_values: int = PlateInspectionDefaults.DEFAULT_MAX_COMPONENT_VALUES
-    max_parse_failure_samples: int = (
-        PlateInspectionDefaults.DEFAULT_MAX_PARSE_FAILURE_SAMPLES
-    )
-    max_files_to_parse: int = PlateInspectionDefaults.DEFAULT_MAX_FILES_TO_PARSE
 
     @classmethod
     def from_fields(
@@ -608,10 +635,15 @@ class SelectedPlateImageInspectionRequest(SelectedPlateTargetOptions):
     def as_tool_arguments(self) -> dict[str, JsonValue]:
         return {
             **self._target_tool_arguments(),
-            "max_sample_files": self.max_sample_files,
-            "max_component_values": self.max_component_values,
-            "max_parse_failure_samples": self.max_parse_failure_samples,
-            "max_files_to_parse": self.max_files_to_parse,
+            **{
+                field.name: getattr(
+                    self,
+                    field.name,
+                )
+                for field in dataclasses.fields(
+                    MaxSampleFilesMaxComponentValuesMixin
+                )
+            },
         }
 
     def to_plate_path_inspection_request(
@@ -972,7 +1004,6 @@ class SyntheticPlateGenerationRequest:
         )
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
-        from openhcs.agent.dto import _dto_wire_value
         return {f.name: _dto_wire_value(getattr(self, f.name)) for f in dataclasses.fields(self)}
 
 
@@ -1007,14 +1038,20 @@ class PlateInspectionImageRecordSummary:
     metadata: JsonObject = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
-class PlateInspectionImageFileSummary:
-    """Bounded image-file listing summary."""
+@dataclass(frozen=True, kw_only=True)
+class CountSampledFilesMixin:
+    """Shared count, sampled_files, truncated_file_count declarations."""
 
     count: int = 0
     sampled_files: tuple[str, ...] = ()
-    sampled_records: tuple[PlateInspectionImageRecordSummary, ...] = ()
     truncated_file_count: int = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateInspectionImageFileSummary(CountSampledFilesMixin):
+    """Bounded image-file listing summary."""
+
+    sampled_records: tuple[PlateInspectionImageRecordSummary, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1045,6 +1082,27 @@ class PlateInspectionResultFilePreview:
     truncated: bool = False
     omitted_reason: str | None = None
 
+    def for_preview_lines_2(self, owner) -> list[str]:
+        """Handle preview presence for ResultPreviewPresentation.lines."""
+        if self.omitted_reason is not None:
+            return [f'  preview omitted: {self.omitted_reason}']
+        if self.roi_count is not None:
+            return owner._roi_lines(self)
+        csv_lines = owner._csv_lines(self)
+        if csv_lines:
+            return csv_lines
+        if not self.text_lines:
+            return []
+        visible_lines = self.text_lines[:owner.MAX_TEXT_PREVIEW_LINES]
+        lines = [f'  preview: {owner.bounded(line)}' for line in visible_lines]
+        if self.truncated or len(self.text_lines) > len(visible_lines):
+            lines.append('  preview: ...')
+        return lines
+
+    def for_preview_roi_lines(self):
+        """Handle preview presence for ResultPreviewPresentation._roi_lines."""
+        return f'members={self.roi_member_count} duplicate_members={self.roi_duplicate_member_count} ' if self.roi_member_count is not None and self.roi_duplicate_member_count is not None and (self.roi_duplicate_member_count > 0) else ''
+
 
 @dataclass(frozen=True)
 class PlateFileQueryRecordSummary:
@@ -1063,15 +1121,21 @@ class PlateFileQueryRecordSummary:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileQueryResult(AgentResultEnvelope):
-    """Bounded plate file query result."""
+class PlatePathRequestedSourceFormatMixin:
+    """Shared plate_path, requested_source_format, detected_source_format declarations."""
 
     plate_path: str
-    result_directory: str | None = None
     requested_source_format: str
     detected_source_format: str | None = None
     handler_class: str | None = None
     parser_class: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateFileQueryResult(PlatePathRequestedSourceFormatMixin, AgentResultEnvelope):
+    """Bounded plate file query result."""
+
+    result_directory: str | None = None
     total_count: int = 0
     returned_count: int = 0
     offset: int = 0
@@ -1083,14 +1147,9 @@ class PlateFileQueryResult(AgentResultEnvelope):
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileStreamResult(AgentResultEnvelope):
+class PlateFileStreamResult(PlatePathRequestedSourceFormatMixin, AgentResultEnvelope):
     """Result from streaming plate inventory files to a live viewer."""
 
-    plate_path: str
-    requested_source_format: str
-    detected_source_format: str | None = None
-    handler_class: str | None = None
-    parser_class: str | None = None
     viewer_config_key: str = ""
     viewer_type: ViewerType | None = None
     connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
@@ -1126,15 +1185,12 @@ class SyntheticPlateGenerationResult(AgentResultEnvelope):
     include_all_components: bool = True
 
 
-@dataclass(frozen=True)
-class PlateInspectionResultFileSummary:
+@dataclass(frozen=True, kw_only=True)
+class PlateInspectionResultFileSummary(CountSampledFilesMixin):
     """Bounded result-artifact listing summary."""
 
-    count: int = 0
     scanned_file_count: int = 0
-    sampled_files: tuple[str, ...] = ()
     sampled_records: tuple[PlateInspectionResultFileRecordSummary, ...] = ()
-    truncated_file_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -1208,17 +1264,15 @@ class PlateInspectionWorkflowAdvice:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlatePathInspectionResult(AgentResultEnvelope):
+class PlatePathInspectionResult(
+    PlatePathRequestedSourceFormatMixin,
+    AgentResultEnvelope,
+):
     """Read-only plate-folder inspection result."""
 
-    plate_path: str
-    requested_source_format: str
     status: PlateInspectionStatus = PlateInspectionStatus.ERROR
     confidence: PlateInspectionConfidence = PlateInspectionConfidence.NONE
     available_source_formats: tuple[str, ...] = ()
-    detected_source_format: str | None = None
-    handler_class: str | None = None
-    parser_class: str | None = None
     metadata_handler_class: str | None = None
     root_dir: str | None = None
     compatible_backends: tuple[str, ...] = ()
@@ -1274,6 +1328,10 @@ class PlateImageSampleResult(AgentResultEnvelope):
     sample_included: bool = False
     sample_values: JsonValue = ()
     sample_omitted_reason: str | None = None
+
+    def for_sample_render_payload(self):
+        """Handle sample presence for PlateImageSampleRenderer.render_payload."""
+        return '<none>' if self.mean is None else f'{self.mean:.3f}'
 
 
 @dataclass(frozen=True, kw_only=True)

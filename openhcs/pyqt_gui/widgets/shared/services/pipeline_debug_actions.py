@@ -11,6 +11,7 @@ from metaclass_registry import AutoRegisterMeta
 from formbridge.contracts import AgentError
 from python_introspect import to_jsonable
 
+from openhcs.authoring.session.operations import SkipIfNoKeyLabelMixin
 from openhcs.core.debug.debug_runtime import DebugCommand, DebugCommandType
 from openhcs.core.debug.debug_runtime import (
     ChooseSourceGroupDebugCommand,
@@ -24,13 +25,12 @@ from openhcs.core.debug.debug_runtime import (
 )
 
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
-@dataclass(frozen=True, slots=True)
-class DebugActionDisabledReason:
-    """Agent/UI facing disabled reason for one debug action."""
+from openhcs.mcp.dev_client_core import CodeMessageMixin
 
-    code: str
-    message: str
-    hint: str
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DebugActionDisabledReason(CodeMessageMixin):
+    """Agent/UI facing disabled reason for one debug action."""
 
     def as_agent_error(self) -> AgentError:
         return AgentError(code=self.code, message=self.message, hint=self.hint)
@@ -55,10 +55,15 @@ class DebugToolbarPlacement(ABC, metaclass=AutoRegisterMeta):
 
         return tuple(
             sorted(
-                (placement for placement in cls.__registry__.values() if placement.shown),
+                (_item for placement in cls.__registry__.values() for _item in placement.answer_shown()),
                 key=lambda placement: placement.panel_order,
             )
         )
+
+    @classmethod
+    def answer_shown(cls):
+        """Answer shown branch on openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.DebugToolbarPlacement."""
+        return (cls,)
 
 
 class PrimaryPanel(DebugToolbarPlacement):
@@ -82,6 +87,10 @@ class OffToolbar(DebugToolbarPlacement):
     name = "hidden"
     shown = False
 
+    @classmethod
+    def answer_shown(cls):
+        return ()
+
 
 class DebugActionWorkflow(ABC):
     """What a debug action runs through in the editor: a debug command, or a runtime inspection."""
@@ -103,7 +112,11 @@ class DebugActionSignals(ABC):
     def request_runtime_inspection(self) -> None: ...
 
 
-class PipelineDebugActionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
+class PipelineDebugActionDeclarationBase(
+    SkipIfNoKeyLabelMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Single semantic owner for one PipelineEditor debug action."""
 
     __registry__: ClassVar[
@@ -113,16 +126,12 @@ class PipelineDebugActionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         ]
     ] = {}
     __registry_key__ = "identity"
-    __skip_if_no_key__ = True
 
     identity: ClassVar[type[DebugCommandType] | str | None] = None
     """The debug command this action sends, or an auxiliary action's id."""
     toolbar_placement: ClassVar[type[DebugToolbarPlacement]] = OffToolbar
     toolbar_order: ClassVar[int] = 0
-    label: ClassVar[str]
-    tooltip: ClassVar[str]
     side_effects: ClassVar[tuple[str, ...]] = ("starts_or_controls_debug_execution",)
-    confirmation_required: ClassVar[bool] = True
     requires_active_debug_session: ClassVar[bool] = False
     requires_active_or_pending_execution: ClassVar[bool] = False
     enabled_during_pending_execution: ClassVar[bool] = False
@@ -211,6 +220,16 @@ class PipelineDebugActionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     def emit_from(cls, signals: DebugActionSignals) -> None:
         """Emit this action through the toolbar's signals."""
 
+    @classmethod
+    def answer_requires_active_debug_session(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
+        """Answer requires_active_debug_session branch on openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.PipelineDebugActionDeclarationBase."""
+        return None
+
+    @classmethod
+    def answer_enabled_during_pending_execution(cls) -> DebugActionDisabledReason | None:
+        """Answer enabled_during_pending_execution branch on openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions.PipelineDebugActionDeclarationBase."""
+        return DebugActionDisabledReason(code='debug_execution_pending', message='A debug execution is queued or running, but no paused debug session is available yet.', hint='Poll pipeline_debug_toolbar.session and datasets.state; use Stop debug session if the queued execution is stuck.')
+
 
 class PipelineDebugCommandActionDeclaration(PipelineDebugActionDeclarationBase):
     """Debug action backed by a core DebugCommandType."""
@@ -265,12 +284,7 @@ class StartOrContinueDebugAction(PipelineDebugCommandActionDeclaration):
 
     @classmethod
     def label_for(cls, context: DebugSessionProjectionContext) -> str:
-        if context.active_session is not None:
-            return "Continue"
-        target = context.target
-        if target is not None and target.initialized and target.compiled:
-            return "Start Debug"
-        return cls.label
+        return context.for_context_label_for(cls)
 
 
 class StepDebugAction(PipelineDebugCommandActionDeclaration):
@@ -313,6 +327,12 @@ class RestartDebugAction(PipelineDebugCommandActionDeclaration):
     tooltip = "Restart the current debug session"
     requires_active_debug_session = True
 
+    @classmethod
+    def answer_requires_active_debug_session(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
+        if context.active_session is None:
+            return DebugActionDisabledReason(code='debug_session_required', message=f'{cls.label} requires an active debug session.', hint=f'Run or step the compiled pipeline in debug mode before invoking {cls.label!r}.')
+        return None
+
 
 class InspectRuntimeValuesAction(PipelineDebugAuxiliaryActionDeclaration):
     identity = "runtime_values"
@@ -321,6 +341,12 @@ class InspectRuntimeValuesAction(PipelineDebugAuxiliaryActionDeclaration):
     label = "Inspect Runtime"
     tooltip = "Inspect live runtime values for the paused debug worker"
     requires_active_debug_session = True
+
+    @classmethod
+    def answer_requires_active_debug_session(cls, context: DebugSessionProjectionContext) -> DebugActionDisabledReason | None:
+        if context.active_session is None:
+            return DebugActionDisabledReason(code='debug_session_required', message=f'{cls.label} requires an active debug session.', hint=f'Run or step the compiled pipeline in debug mode before invoking {cls.label!r}.')
+        return None
 
 
 class ChooseSourceGroupDebugAction(PipelineDebugCommandActionDeclaration):
@@ -343,6 +369,10 @@ class StopDebugSessionAction(PipelineDebugCommandActionDeclaration):
     @classmethod
     def invoke(cls, workflow: DebugActionWorkflow) -> None:
         workflow.stop_command()
+
+    @classmethod
+    def answer_enabled_during_pending_execution(cls) -> DebugActionDisabledReason | None:
+        return None
 
 
 class RandomSourceGroupDebugAction(PipelineDebugCommandActionDeclaration):

@@ -183,9 +183,7 @@ class PipelineDebugToolbarActionProvider(UiActionProviderABC):
                     model.action_id,
                     model.enabled,
                     (
-                        None
-                        if model.disabled_reason is None
-                        else model.disabled_reason.code
+                        model.for_model_selection_revision_token()
                     ),
                     model.target_scope_ids,
                 )
@@ -246,9 +244,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
 
     def overview_sections(self) -> tuple[UiLiveOverviewSection, ...]:
         state = self._state()
-        disabled_actions = tuple(
-            action for action in state.actions if action.disabled_error is not None
-        )
+        disabled_actions = tuple(_item for action in state.actions for _item in action.when_for_action_overview_sections())
         items = []
         if state.terminal_summary is not None:
             items.append(
@@ -352,10 +348,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             f"plate={summary.plate_scope_id}",
             f"command={summary.command_type}",
         ]
-        if summary.step_name is not None:
-            parts.append(f"step={summary.step_name}")
-        if summary.callable_name is not None:
-            parts.append(f"callable={summary.callable_name}")
+        summary.for_summary_terminal_summary_detail(parts)
         return " ".join(parts)
 
     @staticmethod
@@ -372,7 +365,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
 
     @classmethod
     def _action_state(cls, model: DebugActionRenderModel) -> UiDebugActionState:
-        return UiDebugActionState(
+        return UiDebugActionState.classified(
             action_id=model.action_id,
             label=model.label,
             placement=model.placement.name,
@@ -381,9 +374,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             confirmation_required=model.confirmation_required,
             requires_active_debug_session=model.requires_active_debug_session,
             disabled_error=(
-                None
-                if model.disabled_reason is None
-                else model.disabled_reason.as_agent_error()
+                model.for_model_action_state()
             ),
             selected_scope_ids=model.target_scope_ids,
         )
@@ -432,13 +423,13 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     ) -> UiDebugRuntimeFrameState | None:
         if frame is None:
             return None
-        identity = frame.progress_identity
+        identity = frame.record.progress_identity
         context = frame.record.context
         cursor_state = cls._cursor_state(frame.cursor, None)
         if cursor_state is None:
             raise ValueError("Debug runtime frame cursor projection is required.")
         return UiDebugRuntimeFrameState(
-            debug_session_id=frame.record.session_id,
+            debug_session_id=frame.record.context.debug_session_id,
             snapshot_store_ref=context.snapshot_store_ref,
             snapshot_store_backend=context.snapshot_store_backend,
             progress_identity=UiProgressIdentityState(
@@ -470,7 +461,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             (
                 action.action_id,
                 action.enabled,
-                None if action.disabled_error is None else action.disabled_error.code,
+                action.for_action_revision_token(),
                 action.selected_scope_ids,
             )
             for action in state.actions

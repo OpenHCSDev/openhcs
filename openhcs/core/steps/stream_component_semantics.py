@@ -28,19 +28,22 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
+from openhcs.runtime.viewer.viewer_component_coordinates import (
+    ComponentValue,
+    ViewerComponentValueParser,
+)
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes, ViewerSlotFamily
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
 
 from openhcs.core.source.source_image_provenance import SourceComponentMetadata
 from openhcs.core.source.source_matching import (
+    RegistryKeySkipIfNoKeyMixin3,
     source_component_metadata_raw_value,
     source_metadata_value,
 )
 from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValue,
     ViewerComponentMetadataNormalizer,
-    ViewerComponentValueParser,
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
     ViewerComponentLayout,
@@ -622,12 +625,12 @@ class StreamMetadataRootAuthority:
 
 
 @dataclass(frozen=True)
-class StreamComponentDomainProvider(ABC, metaclass=AutoRegisterMeta):
+class StreamComponentDomainProvider(
+    RegistryKeySkipIfNoKeyMixin3,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Nominal provider for declared stream component values and display names."""
-
-    __registry_key__ = "registry_key"
-    __skip_if_no_key__ = True
-    registry_key: ClassVar[str | None] = None
 
     component: str
     metadata_roots: tuple[StreamMetadataRoot, ...]

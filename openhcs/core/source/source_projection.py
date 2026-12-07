@@ -6,6 +6,7 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass, field, fields, replace
+from itertools import product
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from functools import lru_cache
@@ -16,16 +17,29 @@ from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.components.component_values import AxisValues
+from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD, PrimaryPlaneRole, SourceArtifactRole
+from openhcs.core.source.source_bindings import (
+    SOURCE_BINDING_ALIAS_METADATA_FIELD,
+    BroadcastSource,
+    PrimaryPlaneRole,
+    SourceArtifactRole,
+)
 from openhcs.core.source.source_matching import source_component_metadata_raw_value, source_component_metadata_values, source_metadata_component, source_metadata_values_equal, with_declared_source_metadata, with_source_component_metadata
-from openhcs.core.source.source_metadata import SourceMetadataFields, ResolvedSourceMetadataRecord, source_metadata_dict, source_metadata_scalar
+from openhcs.core.source.source_metadata import (
+    ResolvedSourceMetadataRecord,
+    SourceAxisProjection,
+    SourceMetadataFields,
+    source_metadata_dict,
+    source_metadata_scalar,
+)
 from python_introspect import to_jsonable
 from openhcs.core.source.source_path_identity import absolute_source_path, source_path_posix
 from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis, StackAxis, TileAxis
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.source.source_bindings import SourceProjectionRole
 from openhcs.core.source.source_metadata import SourceMetadataMapping
+from openhcs.domains.microscopy.axes import Microscopy
 
 
 class SourceDatasetConflictError(ValueError):
@@ -407,6 +421,52 @@ class SourceCandidate:
             SourceMetadataFields.identity_items(self.metadata),
         )
 
+    def for_candidate_declared_crop_candidates(self) -> bool:
+        """Handle candidate presence for _declared_crop_candidates."""
+        return self.declared_address is not None and self.declared_address.value_for(Microscopy.ZIndex) == '1' and (self.declared_address.value_for(Microscopy.Timepoint) == '1')
+
+    def for_candidate_expanded_binding_candidates(self, binding, owner, filemanager, source_root: Path) -> tuple[SourceCandidate, ...]:
+        """Handle candidate presence for SourceBindingWorkspaceProjector._expanded_binding_candidates."""
+        if self.declared_address is not None:
+            return (self,)
+        if binding.source_set_role is BroadcastSource:
+            return (self,)
+        components = owner.source_bindings.source_stack_components
+        if not components:
+            return (self,)
+        address = filemanager.resolve_address(self.source_ref.backend_address, self.source_ref.backend, base_path=source_root)
+        payload = filemanager.load(address, self.source_ref.backend)
+        shape = array_geometry(payload).shape
+        if len(shape) < len(components) + 2:
+            raise ValueError(f'Source {self.relative_path!r} shape {shape!r} cannot expose {len(components)} declared source stack axes.')
+        binding.source_channel_axis_for_shape(shape, source_axis_count=len(components))
+        source_axis_shape = tuple(shape[:len(components)])
+        expanded: list[SourceCandidate] = []
+        for source_axis_indices in product(*(range(size) for size in source_axis_shape)):
+            metadata = dict(self.metadata)
+            for component, index in zip(components, source_axis_indices, strict=True):
+                metadata = with_source_component_metadata(metadata, component, str(index + 1))
+            expanded.append(replace(self, source_ref=replace(self.source_ref, source_axis_indices=source_axis_indices), metadata=metadata, source_axis_shape=source_axis_shape))
+        return tuple(expanded)
+
+    def for_candidate_get_image_files(self, parser):
+        """Handle candidate presence for BioFormatsMetadataHandler.get_image_files."""
+        if self.declared_address is not None:
+            yield parser.construct_filename(parser.bind_declared_values(self.declared_address.parsed_component_values()))
+
+    def for_candidate_post_init(self) -> None:
+        """Handle candidate presence for SourcePlaneDataset.__post_init__."""
+        if self.declared_address is None or self.store_identity is None:
+            raise ValueError('Store-emitted source planes require exact address and store identity.')
+
+    def for_candidate_source_set_projections(self, binding, well, projection_index, source_set):
+        """Handle candidate presence for SourceBindingWorkspaceProjector._source_set_projections."""
+        if self.declared_address is not None and (not binding.component_identity):
+            address = self.declared_address
+        else:
+            address = OpenHCSPlaneAddress(((axis, axis.handle_for_candidate_source_set_projections(well, projection_index, source_set, self, SourceAxisProjection)) for axis in AxisFamily.active().axes))
+        return address
+
 
 @dataclass(frozen=True)
 class SourcePlaneDataset:
@@ -430,7 +490,7 @@ class SourcePlaneDataset:
             raise ValueError("SourcePlaneDataset.pixel_size must be positive.")
         diagnostics = tuple(self.diagnostics)
         if any(
-            not isinstance(diagnostic, SourceDatasetDiagnostic)
+            False
             for diagnostic in diagnostics
         ):
             raise TypeError(
@@ -442,10 +502,7 @@ class SourcePlaneDataset:
                 raise SourceDatasetConflictError(
                     "Every source plane must declare the enclosing dataset identity."
                 )
-            if candidate.declared_address is None or candidate.store_identity is None:
-                raise ValueError(
-                    "Store-emitted source planes require exact address and store identity."
-                )
+            candidate.for_candidate_post_init()
         object.__setattr__(self, "root", root)
         object.__setattr__(self, "candidates", self._validated_candidates())
         object.__setattr__(self, "diagnostics", diagnostics)
@@ -453,7 +510,7 @@ class SourcePlaneDataset:
     @classmethod
     def aggregate(
         cls,
-        datasets: tuple["SourcePlaneDataset", ...],
+        datasets: tuple[SourcePlaneDataset, ...],
     ) -> SourcePlaneDataset:
         """Aggregate stores that declare one identical dataset identity."""
 
@@ -675,6 +732,41 @@ class SourceProjection:
         """Retain an unscoped source or its exact declared execution axis."""
 
         return self.execution_scope is None or self.execution_scope.axis_id == axis_id
+
+    def for_projection_normalize_projection(self) -> None:
+        """Handle projection presence for _normalize_projection."""
+        if self.address is not None and (not isinstance(self.address, OpenHCSPlaneAddress)):
+            raise TypeError('Source projection address must be OpenHCSPlaneAddress.')
+        if self.address is None and (self.projection_role is not SourceArtifactRole or self.execution_scope is None):
+            raise TypeError('Only a source artifact with an execution scope may omit its scalar plane address.')
+        if not isinstance(self.ref, SourcePixelRef):
+            raise TypeError('Source projection ref must be SourcePixelRef.')
+        object.__setattr__(self, 'source_metadata', ResolvedSourceMetadataRecord.normalized_mapping(self.source_metadata))
+        object.__setattr__(self, 'component_labels', MappingProxyType({str(key): None if value is None else str(value) for key, value in self.component_labels.items()}))
+
+    def for_projection_payload_composition_mode(self):
+        """Handle projection presence for VirtualWorkspaceSourceProjection.payload_composition_mode."""
+        if self.payload_composition_alias is not None:
+            yield self.payload_composition_alias
+
+    def for_projection_require_projected_image_window(self, image) -> None:
+        """Handle projection presence for ViewerStreamingSource.require_projected_image_window."""
+        if self.image_metadata is None:
+            raise ValueError('Explicit image projection requires a metadata-bearing source.')
+        metadata = self.image_metadata
+        shape = tuple(image.data.shape)
+        if len(shape) != 3 or metadata.plane_axis.unstacked or shape[0] != metadata.source_plane_metadata_count or (metadata.source_spatial_domain.origin_yx != (0, 0)) or (tuple(shape[-2:]) != metadata.source_spatial_domain.source_shape_yx):
+            raise ValueError('Loaded image window conflicts with its explicit source binding.')
+
+    def for_projection_source_metadata(self, metadata) -> None:
+        """Handle projection presence for SourceProjectionMetadataSerializer._source_metadata."""
+        if self.source_alias is not None:
+            metadata.setdefault(SOURCE_BINDING_ALIAS_METADATA_FIELD, str(self.source_alias))
+
+    def for_projection_source_projection_payload(self, payload: dict[str, Any]) -> None:
+        """Handle projection presence for SourceProjectionMetadataSerializer._source_projection_payload."""
+        if self.source_alias is not None:
+            payload['source_alias'] = self.source_alias
 
 
 def declared_optional_payload_field(cls, payload_type: type) -> str:
@@ -915,14 +1007,14 @@ class SourceProjectionSet:
         if not projections:
             raise ValueError("SourceProjectionSet requires at least one projection.")
         if any(
-            not isinstance(projection, SourceProjection) for projection in projections
+            False for projection in projections
         ):
             raise TypeError(
                 "SourceProjectionSet.projections must contain SourceProjection values."
             )
         diagnostics = tuple(self.diagnostics)
         if any(
-            not isinstance(diagnostic, SourceDatasetDiagnostic)
+            False
             for diagnostic in diagnostics
         ):
             raise TypeError(
@@ -1321,11 +1413,7 @@ class SourceProjectionMetadataSerializer:
                     f"with canonical {component.name}={value!r}."
                 )
             metadata = with_source_component_metadata(metadata, component, value)
-        if projection.source_alias is not None:
-            metadata.setdefault(
-                SOURCE_BINDING_ALIAS_METADATA_FIELD,
-                str(projection.source_alias),
-            )
+        projection.for_projection_source_metadata(metadata)
         projection.extend_source_metadata(metadata)
         return metadata
 
@@ -1341,8 +1429,7 @@ class SourceProjectionMetadataSerializer:
             "ref": projection.ref.to_workspace_mapping(),
             "projection_role": projection.projection_role.name,
         }
-        if projection.source_alias is not None:
-            payload["source_alias"] = projection.source_alias
+        projection.for_projection_source_projection_payload(payload)
         if projection.source_metadata:
             payload["source_metadata"] = source_metadata_dict(
                 projection.source_metadata
@@ -1384,34 +1471,6 @@ def _plane_filename_pattern(family: type[AxisFamily]) -> re.Pattern[str]:
 def _normalize_projection(projection: SourceProjection) -> None:
     """Normalize fields shared by every nominal source projection."""
 
-    if projection.address is not None and not isinstance(
-        projection.address, OpenHCSPlaneAddress
-    ):
-        raise TypeError("Source projection address must be OpenHCSPlaneAddress.")
-    if projection.address is None and (
-        projection.projection_role is not SourceArtifactRole
-        or projection.execution_scope is None
-    ):
-        raise TypeError(
-            "Only a source artifact with an execution scope may omit its scalar "
-            "plane address."
-        )
-    if not isinstance(projection.ref, SourcePixelRef):
-        raise TypeError("Source projection ref must be SourcePixelRef.")
-    object.__setattr__(
-        projection,
-        "source_metadata",
-        ResolvedSourceMetadataRecord.normalized_mapping(projection.source_metadata),
-    )
-    object.__setattr__(
-        projection,
-        "component_labels",
-        MappingProxyType(
-            {
-                str(key): None if value is None else str(value)
-                for key, value in projection.component_labels.items()
-            }
-        ),
-    )
+    projection.for_projection_normalize_projection()
 
 

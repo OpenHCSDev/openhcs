@@ -207,14 +207,22 @@ class IntensityColocalizationMetrics:
         return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
 
 
-@dataclass(frozen=True, slots=True)
-class AreaFilterRequest:
-    """Parallel per-object measurements filtered by cell area bounds."""
+@dataclass(frozen=True)
+class PositionsAreasMixin:
+    """Shared positions, areas, intensities declarations."""
+
+    __slots__ = ()
 
     positions: list[tuple[float, float]]
     areas: list[float]
     intensities: list[float]
     confidences: list[float]
+
+
+@dataclass(frozen=True, slots=True)
+class AreaFilterRequest(PositionsAreasMixin):
+    """Parallel per-object measurements filtered by cell area bounds."""
+
     min_area: float
     max_area: float
 
@@ -240,13 +248,8 @@ class AreaFilterRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class AreaFilterResult:
+class AreaFilterResult(PositionsAreasMixin):
     """Area-filtered measurement vectors for detected cell candidates."""
-
-    positions: list[tuple[float, float]]
-    areas: list[float]
-    intensities: list[float]
-    confidences: list[float]
 
     def as_measurement_args(
         self,

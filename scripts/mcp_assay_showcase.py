@@ -627,7 +627,7 @@ from openhcs.processing.backends.processors.numpy_processor import (
     NumpyStackProjectionMethod,
     create_projection,
 )
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
     export_to_spreadsheet,
 )"""
         ),
@@ -701,10 +701,10 @@ def _nuclear_morphology_source(plate_path: Path, output_path: Path) -> str:
     DetectionMethod,
     count_cells_single_channel,
 )
-from openhcs.processing.backends.cellprofiler.shape import (
+from openhcs.processing.backends.cellprofiler.measurements.shape import (
     measure_object_size_shape,
 )
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
     export_to_spreadsheet,
 )"""
         ),
@@ -746,11 +746,11 @@ def _spatial_neighbors_source(plate_path: Path, output_path: Path) -> str:
     DetectionMethod,
     count_cells_single_channel,
 )
-from openhcs.processing.backends.cellprofiler.neighbors import (
+from openhcs.processing.backends.cellprofiler.segmentation.neighbors import (
     DistanceMethod,
     measure_object_neighbors,
 )
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
     export_to_spreadsheet,
 )"""
         ),
@@ -801,7 +801,7 @@ def _radial_intensity_distribution_source(plate_path: Path, output_path: Path) -
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution import (
     measure_object_intensity_distribution,
 )
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
     export_to_spreadsheet,
 )"""
         ),
@@ -844,7 +844,7 @@ def _foreground_skeleton_topology_source(plate_path: Path, output_path: Path) ->
             """import (
     skeletonize_and_save,
 )
-from openhcs.processing.backends.cellprofiler.spreadsheet_export import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import (
     export_to_spreadsheet,
 )"""
         ),

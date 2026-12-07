@@ -104,11 +104,33 @@ class AxisRole(ABC):
 
     cardinality: ClassVar[type[Cardinality]] = Many
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        """Dispatch behavior for _declared_roles."""
+        pass
+
 
 class PartitionAxis(AxisRole):
     """The parallel axis: one worker lane, filter target and reduction key per value."""
 
     cardinality = ExactlyOne
+
+    @classmethod
+    def handle_canonical_component_value(cls, value) -> str | int:
+        return str(value)
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+    @classmethod
+    def handle_value_text_for_component(cls, owner) -> str | None:
+        return owner.axis_id
+
+    @classmethod
+    def handle_for_candidate_source_set_projections(cls, well, projection_index, source_set, owner, SourceAxisProjection):
+        return well
 
 
 class StackAxis(AxisRole):
@@ -116,27 +138,65 @@ class StackAxis(AxisRole):
 
     cardinality = AtMostOne
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+    @classmethod
+    def handle_execution_mode_2(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_resolve_function(cls) -> bool:
+        return True
+
 
 class ColourAxis(AxisRole):
     """Spectral or channel axis."""
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
 
 
 class TileAxis(AxisRole):
     """Spatial tiles or fields that together cover one partition."""
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
 
 class TimeAxis(AxisRole):
     """Acquisition time."""
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
 
 class DefaultVariable(AxisRole):
     """Axes a step assembles along when it declares no variable axes."""
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
 
 
 class DefaultGroupBy(AxisRole):
     """The axis a step groups by when it declares no grouping."""
 
     cardinality = AtMostOne
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
 
 
 class GridAddressed(AxisRole):
@@ -179,6 +239,17 @@ class GridAddressed(AxisRole):
         except ValueError:
             return None
 
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+    @classmethod
+    def handle_validate_declaration(cls) -> None:
+        undeclared = [member for member in ('default_grid', 'grid_coordinates', 'grid_position', 'row_label') if not any((member in base.__dict__ for base in cls.__mro__ if base is not GridAddressed))]
+        if undeclared:
+            raise TypeError(f"Grid axis {cls.__qualname__} must declare {', '.join(undeclared)}.")
+
 
 class AxisValueKind(ABC):
     """How an axis spells its values. Every axis carries exactly one kind."""
@@ -192,6 +263,11 @@ class AxisValueKind(ABC):
     @abstractmethod
     def normalize_value(cls, value: object) -> str:
         """Canonical text for one axis value."""
+
+    @classmethod
+    def handle_normalize_value(cls, value: object) -> object:
+        """Dispatch behavior for normalize_value."""
+        return value
 
 
 class LabelValued(AxisValueKind):
@@ -220,6 +296,14 @@ class OrdinalValued(AxisValueKind):
     def normalize_value(cls, value: object) -> str:
         text = str(value)
         return str(int(text)) if text.isdecimal() else text
+
+    @classmethod
+    def handle_normalize_value(cls, value: object) -> object:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped and stripped.lstrip('+-').isdigit():
+                return int(stripped)
+        return super().handle_normalize_value(value)
 
 
 # ---------------------------------------------------------------------------
@@ -311,6 +395,15 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
     def grouping_axes(cls) -> tuple[type[Axis], ...]:
         """The axes whose values partition an assembled value (empty: none)."""
 
+    @classmethod
+    def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:
+        """Dispatch behavior for validate_source_group_domains."""
+        if FunctionStepExecutionScope.require_uniform((item.contract for item in pattern.iter_items())) is FunctionStepExecutionScope.PLATE:
+            return
+        result = validator.validate_dict_pattern_keys(pattern, cls, context.step_name, orchestrator, resolved_config=global_config)
+        if not result.is_valid:
+            raise ValueError(f'FunctionStep {context.step_name!r} (index: {index}) failed compile-time contract validation: {result.error_message}')
+
 
 @to_jsonable.register(AxisDeclarationMeta)
 def _boundary_name(declaration: type[GroupingDeclaration]) -> str:
@@ -354,16 +447,7 @@ class Axis(GroupingDeclaration):
                 f"Axis {cls.__qualname__} must carry exactly one AxisValueKind; "
                 f"found {[kind.__name__ for kind in kinds]}."
             )
-        if issubclass(cls, GridAddressed):
-            undeclared = [
-                member
-                for member in ("default_grid", "grid_coordinates", "grid_position", "row_label")
-                if not any(member in base.__dict__ for base in cls.__mro__ if base is not GridAddressed)
-            ]
-            if undeclared:
-                raise TypeError(
-                    f"Grid axis {cls.__qualname__} must declare {', '.join(undeclared)}."
-                )
+        cls.handle_validate_declaration()
         if "metadata_aliases" not in cls.__dict__:
             cls.metadata_aliases = (cls.name,)
         if "metadata_collection_field" not in cls.__dict__:
@@ -401,6 +485,53 @@ class Axis(GroupingDeclaration):
             text = f"{int(text):0{cls.filename_padding}d}"
         return f"{cls.filename_prefix}{text}"
 
+    @classmethod
+    def for_component_source_stack_identity_component_values(cls):
+        """Handle component presence for FunctionOutputIdentity._source_stack_identity_component_values."""
+        if cls.name is not None:
+            yield cls.name
+
+    @classmethod
+    def handle_canonical_component_value(cls, value) -> str | int:
+        """Dispatch behavior for canonical_component_value."""
+        value_text = str(value)
+        return int(value_text) if value_text.isdecimal() else value_text
+
+    @classmethod
+    def handle_execution_mode_2(cls) -> bool:
+        """Dispatch behavior for execution_mode."""
+        return False
+
+    @classmethod
+    def handle_resolve_function(cls) -> bool:
+        """Dispatch behavior for resolve_function."""
+        return False
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+    @classmethod
+    def handle_validate_declaration(cls) -> None:
+        """Dispatch behavior for _validate_declaration."""
+        pass
+
+    @classmethod
+    def handle_value_text_for_component(cls, owner) -> str | None:
+        """Dispatch behavior for value_text_for_component."""
+        if owner.component == cls:
+            return owner.value_text
+        for fixed_component, fixed_value in owner.fixed_component_values:
+            if fixed_component is cls:
+                return fixed_value
+        return None
+
+    @classmethod
+    def handle_for_candidate_source_set_projections(cls, well, projection_index, source_set, owner, SourceAxisProjection):
+        """Dispatch behavior for for_candidate_source_set_projections."""
+        return SourceAxisProjection.project_bound(cls, set_metadata=source_set.metadata, set_index=source_set.index, candidate_metadata=owner.metadata, candidate_index=projection_index)
+
 
 
 class Ungrouped(GroupingDeclaration):
@@ -411,6 +542,10 @@ class Ungrouped(GroupingDeclaration):
     @classmethod
     def grouping_axes(cls) -> tuple[type[Axis], ...]:
         return ()
+
+    @classmethod
+    def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:
+        pass
 
 
 def is_axis(value: object) -> TypeGuard[type[Axis]]:
@@ -725,13 +860,8 @@ def _declared_roles(axes: tuple[type[Axis], ...]) -> tuple[type[AxisRole], ...]:
     roles: list[type[AxisRole]] = []
     for axis in axes:
         for base in axis.__mro__:
-            if (
-                isinstance(base, type)
-                and issubclass(base, AxisRole)
-                and base is not AxisRole
-                and base not in roles
-            ):
-                roles.append(base)
+            if isinstance(base, type) and issubclass(base, AxisRole):
+                base.handle_declared_roles(roles)
     return tuple(roles)
 
 

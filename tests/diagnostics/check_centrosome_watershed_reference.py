@@ -12,8 +12,8 @@ import sys
 
 import numpy as np
 
-from openhcs.processing.backends.cellprofiler._backend import CellProfilerBackendProvider
-from openhcs.processing.backends.cellprofiler.watershed import cellprofiler_legacy_watershed
+from openhcs.processing.backends.cellprofiler.segmentation.watershed import cellprofiler_legacy_watershed
+from openhcs.processing.backends.cellprofiler.shared._backend import CellProfilerBackendProvider
 
 
 def assert_reference_parity(

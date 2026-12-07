@@ -240,9 +240,7 @@ def prepare_cellprofiler_input_workspace(
         )
 
     workspace_root = (
-        request.workspace_root
-        if request.workspace_root is not None
-        else preparer.source_workspace_root(cppipe_path)
+        request.for_request_prepare_cellprofiler_input_workspace(cppipe_path, preparer)
     )
     pipeline_steps = None
     pipeline_config = None
@@ -253,12 +251,7 @@ def prepare_cellprofiler_input_workspace(
             cppipe_path,
             source_root=plate_root,
         )
-        if request.generated_source_path is not None:
-            filemanager.save(
-                FunctionStepTransportAuthority.source_from_pipeline(pipeline_steps),
-                request.generated_source_path,
-                Backend.DISK.value,
-            )
+        request.for_request_prepare_cellprofiler_input_workspace_2(filemanager, pipeline_steps)
     except ValueError as exc:
         import_error = PipelineImportDiagnostic(
             pipeline_path=cppipe_path,

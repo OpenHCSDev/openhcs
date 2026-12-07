@@ -319,12 +319,9 @@ class ArtifactGraph:
 
         producer_index = step_index - 1
         if previous_preserves_input_main_flow:
-            if previous_dependency is None or not previous_dependency.is_resolved:
-                raise RuntimeError(
-                    f"Main-flow-preserving step {producer_index} has no resolved "
-                    "main-input dependency."
-                )
-            return previous_dependency
+            if previous_dependency is None:
+                raise RuntimeError(f'Main-flow-preserving step {producer_index} has no resolved main-input dependency.')
+            return previous_dependency.answer_is_resolved(producer_index)
 
         producer_scope_id = step_scope_ids[producer_index]
         return StepOutputInput(
@@ -635,6 +632,10 @@ class ArtifactGraph:
             if value not in unique:
                 unique.append(value)
         return tuple(unique)
+
+    def for_graph_admit_artifact_graphs(self):
+        """Handle graph presence for ResolvedPipelineDefinition._admit_artifact_graphs."""
+        return () if self.pattern is None else (item.contract for item in self.pattern.iter_items())
 
 
 def extract_artifact_declarations(

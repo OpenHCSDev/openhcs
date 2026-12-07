@@ -71,7 +71,7 @@ class FunctionOutputIdentityCache:
 
     parsed_path_identities: dict[
         FunctionOutputParsedPathIdentityCacheKey,
-        "FunctionOutputIdentity | None",
+        FunctionOutputIdentity | None,
     ] = field(default_factory=dict)
     filenames_by_identity: dict[
         FunctionOutputFilenameCacheKey,
@@ -79,7 +79,7 @@ class FunctionOutputIdentityCache:
     ] = field(default_factory=dict)
     metadata_identities: dict[
         FunctionOutputMetadataIdentityCacheKey,
-        "FunctionOutputIdentity | None",
+        FunctionOutputIdentity | None,
     ] = field(default_factory=dict)
 
 
@@ -96,6 +96,25 @@ class FunctionOutputPathRequest:
     identity_cache: FunctionOutputIdentityCache = field(
         default_factory=FunctionOutputIdentityCache
     )
+
+    def for_request_input_aligned_identity(self, owner: type[FunctionOutputIdentity]) -> FunctionOutputIdentity:
+        """Handle request presence for FunctionOutputIdentity._input_aligned_identity."""
+        if self.input_path is None:
+            raise ValueError('FunctionStep output payload has no component identity and no input path is available for input-aligned output identity.')
+        parsed_identity = owner._parsed_path_identity_with_cache(self.parser, self.input_path, source='input-aligned parsed filename', identity_cache=self.identity_cache)
+        if parsed_identity is None:
+            raise ValueError(f'FunctionStep output payload has no component identity and the input path cannot be parsed: {self.input_path!r}.')
+        return parsed_identity
+
+    def for_request_input_aligned_payload_identity(self, identity: FunctionOutputIdentity, owner: type[FunctionOutputIdentity]) -> FunctionOutputIdentity:
+        """Handle request presence for FunctionOutputIdentity._input_aligned_payload_identity."""
+        if self.input_path is None:
+            return identity
+        parsed_identity = owner._parsed_path_identity_with_cache(self.parser, self.input_path, source='input-aligned parsed filename', identity_cache=self.identity_cache)
+        if parsed_identity is None:
+            return identity
+        split_component_values = owner._source_stack_identity_component_values(self.variable_components)
+        return identity.for_identity_input_aligned_payload_identity(self, split_component_values, parsed_identity, owner)
 
 
 @dataclass(frozen=True)
@@ -389,13 +408,7 @@ class FunctionOutputIdentity:
             identity_cache=request.identity_cache,
         )
         if payload_identity is not None:
-            if payload_identity.extension is None:
-                raise ValueError(
-                    "FunctionStep output payload carries component identity but "
-                    "no source path or extension. Refusing to borrow an input "
-                    "extension for a semantic payload identity."
-                )
-            return cls._input_aligned_payload_identity(request, payload_identity)
+            return payload_identity.for_payload_identity_from_request(request, cls)
         return cls._input_aligned_identity(request)
 
     @classmethod
@@ -443,11 +456,7 @@ class FunctionOutputIdentity:
     def _source_stack_identity_component_values(
         variable_components: Sequence[type[Axis]],
     ) -> frozenset[str]:
-        return frozenset(
-            component.name
-            for component in variable_components
-            if component.name is not None
-        )
+        return frozenset(_item for component in variable_components for _item in component.for_component_source_stack_identity_component_values())
 
     @classmethod
     def _identity_from_metadata_with_cache(
@@ -705,32 +714,7 @@ class FunctionOutputIdentity:
         candidates: tuple[tuple[str | None, str], ...],
         identity_cache: FunctionOutputIdentityCache,
     ) -> FunctionOutputIdentity:
-        if identity.extension is not None and all(
-            component.name in identity.component_values for component in AxisFamily.active().axes
-        ):
-            return identity
-        for path, source in candidates:
-            if path is None:
-                continue
-            parsed_identity = cls._parsed_path_identity_with_cache(
-                parser,
-                path,
-                source=source,
-                identity_cache=identity_cache,
-            )
-            if parsed_identity is None:
-                continue
-            component_values = dict(parsed_identity.component_values)
-            component_values.update(identity.component_values)
-            return FunctionOutputIdentity(
-                component_values=component_values,
-                extension=cls._first_extension(
-                    identity.extension,
-                    parsed_identity.extension,
-                ),
-                source=f"{identity.source} over {parsed_identity.source}",
-            )
-        return identity
+        return identity.for_identity_complete_identity_from_paths(candidates, parser, cls, identity_cache)
 
     @classmethod
     def _parsed_path_identity_with_cache(
@@ -858,19 +842,7 @@ class FunctionOutputIdentity:
                 ),
                 identity_cache,
             )
-        if source_identity.path is not None:
-            parsed_identity = cls._parsed_path_identity_with_cache(
-                parser,
-                source_identity.path,
-                source=f"represented source identity {identity_index} path",
-                identity_cache=identity_cache,
-            )
-            if parsed_identity is not None:
-                return parsed_identity
-        raise ValueError(
-            "FunctionStep output represented source has no parser-resolved "
-            f"identity at index {identity_index}."
-        )
+        return source_identity.for_source_identity_source_stack_source_identity(parser, cls, identity_cache, identity_index)
 
     @classmethod
     def _source_stack_semantic_component_values(
@@ -950,11 +922,7 @@ class FunctionOutputIdentity:
             if fallback_extension is not None:
                 return fallback_extension
 
-        extensions = tuple(
-            identity.extension
-            for identity in plane_identities
-            if identity.extension is not None
-        )
+        extensions = tuple(_item for identity in plane_identities for _item in identity.for_identity_source_stack_extension())
         if not extensions:
             return None
         extension = extensions[0]
@@ -971,23 +939,7 @@ class FunctionOutputIdentity:
         cls,
         request: FunctionOutputPathRequest,
     ) -> FunctionOutputIdentity:
-        if request.input_path is None:
-            raise ValueError(
-                "FunctionStep output payload has no component identity and no "
-                "input path is available for input-aligned output identity."
-            )
-        parsed_identity = cls._parsed_path_identity_with_cache(
-            request.parser,
-            request.input_path,
-            source="input-aligned parsed filename",
-            identity_cache=request.identity_cache,
-        )
-        if parsed_identity is None:
-            raise ValueError(
-                "FunctionStep output payload has no component identity and the "
-                f"input path cannot be parsed: {request.input_path!r}."
-            )
-        return parsed_identity
+        return request.for_request_input_aligned_identity(cls)
 
     @classmethod
     def _input_aligned_payload_identity(
@@ -996,69 +948,7 @@ class FunctionOutputIdentity:
         identity: FunctionOutputIdentity,
     ) -> FunctionOutputIdentity:
         """Complete unresolved payload identity from the aligned input filename."""
-        if request.input_path is None:
-            return identity
-        parsed_identity = cls._parsed_path_identity_with_cache(
-            request.parser,
-            request.input_path,
-            source="input-aligned parsed filename",
-            identity_cache=request.identity_cache,
-        )
-        if parsed_identity is None:
-            return identity
-        split_component_values = cls._source_stack_identity_component_values(
-            request.variable_components,
-        )
-        if identity.filename_component_values is not None:
-            component_values = dict(identity.component_values)
-            if request.input_aligned_output:
-                # Alignment resolves this step's split axes, not coordinates
-                # collapsed upstream and retained only in a storage filename.
-                for component_name in (
-                    split_component_values & parsed_identity.component_values.keys()
-                ):
-                    component_values.setdefault(
-                        component_name,
-                        parsed_identity.component_values[component_name],
-                    )
-            else:
-                for component_name in split_component_values:
-                    component_values.pop(component_name, None)
-            filename_component_values = dict(parsed_identity.component_values)
-            for (
-                component_name,
-                component_value,
-            ) in identity.filename_component_values.items():
-                if (
-                    request.input_aligned_output
-                    and component_name in split_component_values
-                ):
-                    continue
-                filename_component_values[component_name] = component_value
-            # Positional alignment fills unresolved storage coordinates; it
-            # cannot rename a component already identified by the payload.
-            filename_component_values.update(component_values)
-            return replace(
-                identity,
-                component_values=component_values,
-                extension=cls._first_extension(
-                    identity.extension,
-                    parsed_identity.extension,
-                ),
-                filename_component_values=filename_component_values,
-            )
-
-        component_values = dict(parsed_identity.component_values)
-        component_values.update(identity.component_values)
-        return replace(
-            identity,
-            component_values=component_values,
-            extension=cls._first_extension(
-                identity.extension,
-                parsed_identity.extension,
-            ),
-            filename_component_values=dict(component_values),
-        )
+        return request.for_request_input_aligned_payload_identity(identity, cls)
 
     @classmethod
     def _identity_from_metadata(
@@ -1076,3 +966,50 @@ class FunctionOutputIdentity:
             extension=extension,
             source=source,
         )
+
+    def for_identity_complete_identity_from_paths(self, candidates: tuple[tuple[str | None, str], ...], parser: FilenameParser, owner: type[FunctionOutputIdentity], identity_cache: FunctionOutputIdentityCache) -> FunctionOutputIdentity:
+        """Handle identity presence for FunctionOutputIdentity._complete_identity_from_paths."""
+        if self.extension is not None and all((component.name in self.component_values for component in AxisFamily.active().axes)):
+            return self
+        for path, source in candidates:
+            if path is None:
+                continue
+            parsed_identity = owner._parsed_path_identity_with_cache(parser, path, source=source, identity_cache=identity_cache)
+            if parsed_identity is None:
+                continue
+            component_values = dict(parsed_identity.component_values)
+            component_values.update(self.component_values)
+            return FunctionOutputIdentity(component_values=component_values, extension=owner._first_extension(self.extension, parsed_identity.extension), source=f'{self.source} over {parsed_identity.source}')
+        return self
+
+    def for_identity_input_aligned_payload_identity(self, request: FunctionOutputPathRequest, split_component_values, parsed_identity, owner: type[FunctionOutputIdentity]) -> FunctionOutputIdentity:
+        """Handle identity presence for FunctionOutputIdentity._input_aligned_payload_identity."""
+        if self.filename_component_values is not None:
+            component_values = dict(self.component_values)
+            if request.input_aligned_output:
+                for component_name in split_component_values & parsed_identity.component_values.keys():
+                    component_values.setdefault(component_name, parsed_identity.component_values[component_name])
+            else:
+                for component_name in split_component_values:
+                    component_values.pop(component_name, None)
+            filename_component_values = dict(parsed_identity.component_values)
+            for component_name, component_value in self.filename_component_values.items():
+                if request.input_aligned_output and component_name in split_component_values:
+                    continue
+                filename_component_values[component_name] = component_value
+            filename_component_values.update(component_values)
+            return replace(self, component_values=component_values, extension=owner._first_extension(self.extension, parsed_identity.extension), filename_component_values=filename_component_values)
+        component_values = dict(parsed_identity.component_values)
+        component_values.update(self.component_values)
+        return replace(self, component_values=component_values, extension=owner._first_extension(self.extension, parsed_identity.extension), filename_component_values=dict(component_values))
+
+    def for_identity_source_stack_extension(self):
+        """Handle identity presence for FunctionOutputIdentity._source_stack_extension."""
+        if self.extension is not None:
+            yield self.extension
+
+    def for_payload_identity_from_request(self, request: FunctionOutputPathRequest, owner: type[FunctionOutputIdentity]) -> FunctionOutputIdentity:
+        """Handle payload_identity presence for FunctionOutputIdentity.from_request."""
+        if self.extension is None:
+            raise ValueError('FunctionStep output payload carries component identity but no source path or extension. Refusing to borrow an input extension for a semantic payload identity.')
+        return owner._input_aligned_payload_identity(request, self)

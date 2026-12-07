@@ -1006,31 +1006,7 @@ class SourceIdentityResolutionContext(SourcePatternResolutionContext):
 
         if not source_identity.addressable:
             return False
-        if source_identity.path is not None:
-            declared_paths = self._identity_paths_for_candidate(candidate)
-            if not any(
-                source_paths_equal(declared_path, source_identity.path)
-                for declared_path in declared_paths
-            ):
-                return False
-        component_items = source_component_metadata_items(
-            source_identity.component_metadata or {}
-        )
-        if not component_items:
-            return source_identity.path is not None
-        return any(
-            all(
-                (
-                    candidate_value := source_component_metadata_value(
-                        metadata, component
-                    )
-                )
-                is not None
-                and source_metadata_values_equal(candidate_value, expected_value)
-                for component, expected_value in component_items
-            )
-            for metadata in self.candidate_metadata(candidate)
-        )
+        return source_identity.for_source_identity_candidate_matches_source_identity(candidate, self)
 
     def _identity_paths_for_candidate(
         self,
@@ -1717,7 +1693,7 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def registered_request_types(cls) -> tuple[type["SourceUniverseRequest"], ...]:
+    def registered_request_types(cls) -> tuple[type[SourceUniverseRequest], ...]:
         """Return registered concrete runtime plan request classes."""
         request_types: list[type[SourceUniverseRequest]] = []
         for request_type in cls.__registry__.values():

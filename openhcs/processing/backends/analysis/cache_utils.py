@@ -8,10 +8,13 @@ for use by pyclesperanto, CuPy, and other external library registries.
 import json
 import logging
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Any, Callable
 
 from openhcs.core.util.xdg_paths import get_cache_file_path
+
+_MISSING_KEY = object()
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +82,18 @@ def save_library_metadata(
         logger.warning(f"Failed to save {library_name} metadata cache: {e}")
 
 
+@dataclass(frozen=True)
+class _LoadLibraryMetadataCacheDataRecord:
+    functions: object
+    library_version: object = _MISSING_KEY
+    timestamp: object = 0
+
+    def require_library_version(self) -> object:
+        if self.library_version is _MISSING_KEY:
+            raise KeyError('library_version')
+        return self.library_version
+
+
 def load_library_metadata(
     library_name: str, get_version_func: Callable[[], str], max_age_days: int = 7
 ) -> Optional[Dict[str, Dict[str, Any]]]:
@@ -114,7 +129,12 @@ def load_library_metadata(
         except Exception:
             current_version = "unknown"
 
-        cached_version = cache_data.get("library_version", "unknown")
+        _decoded_cache_data = _LoadLibraryMetadataCacheDataRecord(
+            functions=cache_data.get('functions'),
+            library_version=cache_data.get('library_version', 'unknown'),
+            timestamp=cache_data.get('timestamp', 0),
+        )
+        cached_version = _decoded_cache_data.library_version
         if cached_version != current_version:
             logger.info(
                 f"{library_name} version changed ({cached_version} → {current_version}) - will rebuild cache"
@@ -122,7 +142,7 @@ def load_library_metadata(
             return None
 
         # Check cache age
-        cache_timestamp = cache_data.get("timestamp", 0)
+        cache_timestamp = _decoded_cache_data.timestamp
         cache_age_days = (time.time() - cache_timestamp) / (24 * 3600)
         if cache_age_days > max_age_days:
             logger.info(
@@ -130,7 +150,7 @@ def load_library_metadata(
             )
             return None
 
-        functions = cache_data["functions"]
+        functions = _decoded_cache_data.functions
         logger.info(
             f"Loaded valid {library_name} metadata cache: {len(functions)} functions"
         )
@@ -276,10 +296,15 @@ def get_cache_status(library_name: str) -> Dict[str, Any]:
                 cache_data = json.load(f)
 
             if "functions" in cache_data:
-                status["function_count"] = len(cache_data["functions"])
-                status["library_version"] = cache_data.get("library_version")
+                _decoded_cache_data = _LoadLibraryMetadataCacheDataRecord(
+                    functions=cache_data['functions'],
+                    library_version=cache_data.get('library_version'),
+                    timestamp=cache_data.get('timestamp', 0),
+                )
+                status["function_count"] = len(_decoded_cache_data.functions)
+                status["library_version"] = _decoded_cache_data.library_version
 
-                cache_timestamp = cache_data.get("timestamp", 0)
+                cache_timestamp = _decoded_cache_data.timestamp
                 if cache_timestamp:
                     status["cache_age_days"] = (time.time() - cache_timestamp) / (
                         24 * 3600

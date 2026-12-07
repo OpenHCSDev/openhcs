@@ -32,13 +32,21 @@ class DxfMaskingMode(Enum):
     NAN_OUT = "nan_out"
 
 
-@dataclass(frozen=True, slots=True)
-class DXFMaskStackProjection:
-    """Registration view of a 3D or 4D image stack."""
+@dataclass(frozen=True)
+class ZHeightMixin:
+    """Shared z, height, width declarations."""
+
+    __slots__ = ()
 
     z: int
     height: int
     width: int
+
+
+@dataclass(frozen=True, slots=True)
+class DXFMaskStackProjection(ZHeightMixin):
+    """Registration view of a 3D or 4D image stack."""
+
     registration_stack: object
 
     @classmethod

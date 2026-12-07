@@ -19,7 +19,7 @@ import csv
 import logging
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from io import StringIO
 from pathlib import Path
@@ -64,13 +64,20 @@ class AnalysisTableRecord:
             )
 
 
-@dataclass(frozen=True, slots=True)
-class MaterializedAnalysisTableFile:
-    """One materialized table with execution-owned biological identity."""
+@dataclass(frozen=True)
+class PathWellIdMixin:
+    """Shared path, well_id, analysis_type declarations."""
+
+    __slots__ = ()
 
     path: Path
     well_id: str
     analysis_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class MaterializedAnalysisTableFile(PathWellIdMixin):
+    """One materialized table with execution-owned biological identity."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "path", Path(self.path))
@@ -83,12 +90,9 @@ class MaterializedAnalysisTableFile:
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimeAnalysisTableOutput:
+class RuntimeAnalysisTableOutput(PathWellIdMixin):
     """One runtime-owned CSV output with biological identity and content."""
 
-    path: Path
-    well_id: str
-    analysis_type: str
     csv_content: str
 
     def __post_init__(self) -> None:
@@ -176,11 +180,10 @@ class FilenameParserWellResolver(AnalysisWellResolver):
 class AutoDetectFilenameParserWellResolver(AnalysisWellResolver):
     """Resolve wells using the registered OpenHCS filename parser family."""
 
-    parser_types: tuple[type["FilenameParser"], ...]
+    parser_types: tuple[type[FilenameParser], ...]
 
     @classmethod
     def from_registered_parsers(cls) -> AutoDetectFilenameParserWellResolver:
-        from openhcs.core.dataset_sources.interfaces import FilenameParser
 
         return cls(tuple(FilenameParser.__registry__.values()))
 
@@ -207,6 +210,28 @@ class ConfiguredWellListResolver(AnalysisWellResolver):
             if candidate_well.lower() in filename_lower:
                 return candidate_well
         return None
+
+
+class RecordForFileResult(ABC):
+    """Presence family returned by CsvAnalysisTableSource._record_for_file."""
+
+    def __iter__(self) -> Iterator[AnalysisTableRecord]:
+        return iter(())
+
+
+@dataclass(frozen=True)
+class AbsentRecordForFileResult(RecordForFileResult):
+    """Absent `RecordForFileResult` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldRecordForFileResult(RecordForFileResult):
+    """Held `RecordForFileResult` carrying its present value."""
+
+    value: AnalysisTableRecord
+
+    def __iter__(self) -> Iterator[AnalysisTableRecord]:
+        yield self.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,22 +276,20 @@ class CsvAnalysisTableSource(AnalysisTableSource):
     def _record_for_file(
         self,
         file_path: Path,
-    ) -> tuple[AnalysisTableRecord, ...]:
+    ) -> RecordForFileResult:
         well_id = self.well_resolver.well_id_for(file_path.name)
         if well_id is None:
             logger.warning(
                 "Could not resolve well component from filename %s, skipping",
                 file_path.name,
             )
-            return ()
-        return (
-            AnalysisTableRecord(
+            return AbsentRecordForFileResult()
+        return HeldRecordForFileResult(AnalysisTableRecord(
                 well_id=well_id,
                 analysis_type=extract_analysis_type(file_path.name, well_id),
                 table=pd.read_csv(file_path),
                 source_name=str(file_path),
-            ),
-        )
+            ))
 
 
 @dataclass(frozen=True, slots=True)

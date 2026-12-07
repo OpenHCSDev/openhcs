@@ -13,6 +13,7 @@ from polystore.metadata_writer import resolve_subdirectory_path
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source import DatasetSource
+from openhcs.core.io.virtual_workspace_metadata import FIELDS
 from openhcs.domains.microscopy.axes import Microscopy
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,6 @@ class VirtualMappingSource(DatasetSource):
         """Rename mapped files to their padded vendor spelling with a Z index."""
         from polystore.exceptions import MetadataNotFoundError
 
-        from openhcs.core.io.virtual_workspace_metadata import FIELDS
 
         metadata = OpenHCSMetadataHandler(filemanager)._load_metadata_dict(dataset_root)
         if FIELDS.SUBDIRECTORIES not in metadata:

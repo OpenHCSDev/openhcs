@@ -29,6 +29,7 @@ from formbridge.bridge.dto import (
     UiLiveOverviewSection,
     UiLiveOverviewSeverity,
 )
+from openhcs.agent.services.viewer_endpoint_discovery import discover_viewer_endpoints
 from openhcs.agent.ui_bridge_identities import ZmqServerManagerWindowIdentity
 from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.progress.registry import registry
@@ -69,9 +70,6 @@ class ZMQServerManagerWidget(UiLiveOverviewWidget, ZMQServerBrowserWidgetABC):
 
         import threading
 
-        from openhcs.agent.services.viewer_endpoint_discovery import (
-            discover_viewer_endpoints,
-        )
 
         def _sweep() -> None:
             try:

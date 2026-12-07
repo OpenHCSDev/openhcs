@@ -1,6 +1,7 @@
 """Colocalization backends for CellProfiler-compatible measurements."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -39,7 +40,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ObjectMeasurementColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
-from python_introspect import public_names_from_objects
 from openhcs.core.callable.runtime_batch_contracts import (
     RuntimeBatchInvocationRequest,
     measurement_image_batch_executor,
@@ -53,9 +53,6 @@ from openhcs.core.object_labels.runtime_object_label_aggregation import DenseObj
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_dense_array,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -88,9 +85,6 @@ from openhcs.interop.cellprofiler.runtime.invocation import (
     CellProfilerMeasurementImage,
     CellProfilerSourceImagePair,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
-    PreparedObjectMeasurementInvocation,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     NoObjectNameMeasurementRecordMixin,
 )
@@ -103,10 +97,14 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     LabelsObjectInputPolicy,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
+from openhcs.core.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+)
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     block_setting_value,
+    is_blank_symbol_name,
     normalized_symbol_name,
     optional_setting_value,
     repeating_setting_blocks,
@@ -119,13 +117,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     cellprofiler_enum_setting_parser,
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
-)
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    BackendProviderSelectionInput,
-    CellProfilerBackendStrategyMixin,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
 )
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes import (
     UnitIntervalDenseRankSemantics,
@@ -159,7 +150,16 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    BackendProviderSelectionInput,
+    CellProfilerBackendStrategyMixin,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
+
+
 @dataclass(frozen=True)
 class ColocalizationThresholdMaskGroup:
     """One saved threshold-mask group from the serialized module settings."""
@@ -186,6 +186,17 @@ class ColocalizationThresholdMaskGroup:
                 "ColocalizationThresholdMaskGroup.object_name must be None or a "
                 "normalized non-empty string."
             )
+
+    def for_group_active_artifact_bindings(self) -> bool:
+        """Handle group presence for MeasureColocalizationModule.active_artifact_bindings."""
+        return self.object_name is not None
+
+    def for_group_artifact_output_relations(self, artifact_inputs: ArtifactSpecCollection, object_relation: tuple[ArtifactSpecRelation, ...]):
+        """Handle group presence for MeasureColocalizationModule.artifact_output_relations."""
+        if self.object_name is not None:
+            object_source = artifact_inputs.require_by_name_and_artifact_type(self.object_name, ObjectLabelsArtifactType)
+            return (ColocalizationThresholdMaskObjectRelation(source=object_source.ref()),)
+        return object_relation
 
 
 ColocalizationThresholdMaskGroupsInput = Annotated[
@@ -225,13 +236,27 @@ class ColocalizationThresholdMaskRuntimeOutput(RuntimeSliceIndexedValue):
 
     def project_runtime_slice(
         self, slice_index: int
-    ) -> "ColocalizationThresholdMaskRuntimeOutput":
+    ) -> ColocalizationThresholdMaskRuntimeOutput:
         """Project the optional object-label domain through its declared axis."""
         if self.object_labels is None:
             return self
         return replace(
             self, object_labels=self.object_labels.for_runtime_slice(slice_index)
         )
+
+    def for_request_colocalization_threshold_mask(self, threshold_fraction, output, valid_mask, pixels) -> None:
+        """Handle request presence for _colocalization_threshold_mask."""
+        if self.object_labels is None:
+            threshold = threshold_fraction * float(np.max(pixels[valid_mask]))
+            output[valid_mask] = pixels[valid_mask] > threshold
+        else:
+            labels = object_label_dense_array(self.object_labels, dtype=np.int32)
+            if labels.shape != pixels.shape:
+                raise ValueError(f'MeasureColocalization saved-mask object labels must match the source image plane: {labels.shape!r} != {pixels.shape!r}.')
+            for object_id in np.unique(labels[valid_mask & (labels > 0)]):
+                object_mask = valid_mask & (labels == object_id)
+                threshold = threshold_fraction * float(np.max(pixels[object_mask]))
+                output[object_mask] = pixels[object_mask] >= threshold
 
 
 class _ColocalizationThresholdMaskOutputsRuntimeParameter(KeywordRuntimeParameter):
@@ -524,7 +549,7 @@ class MeasureColocalizationModule(
 
     @classmethod
     def shared_object_measurement_runtime_kwargs(
-        cls, adapter: "CellProfilerRuntimeAdapter"
+        cls, adapter: CellProfilerRuntimeAdapter
     ) -> RuntimeCallableKwargs:
         """Share exact Costes image-pair thresholds across object sets in one step."""
         del cls
@@ -711,9 +736,8 @@ class MeasureColocalizationModule(
 
     @classmethod
     def ignored_settings_for(
-        cls, module: "ModuleBlock"
-    ) -> tuple[str | "SettingNameFamily", ...]:
-        from openhcs.interop.cellprofiler.setting_names import is_blank_symbol_name
+        cls, module: ModuleBlock
+    ) -> tuple[str | SettingNameFamily, ...]:
 
         ignored = tuple(cls.ignored_settings)
         value = cls.setting_value(module, cls.object_gate_setting, include_blank=True)
@@ -943,7 +967,7 @@ class MeasureColocalizationModule(
         if module is None:
             return bindings
         groups = cls.threshold_mask_groups(module)
-        uses_objects = any(group.object_name is not None for group in groups)
+        uses_objects = any(group.for_group_active_artifact_bindings() for group in groups)
         if uses_objects and cls.save_mask_object_binding not in bindings:
             bindings = (*bindings, cls.save_mask_object_binding)
         return tuple(
@@ -989,14 +1013,7 @@ class MeasureColocalizationModule(
             ImageArtifactType,
         )
         object_relation: tuple[ArtifactSpecRelation, ...] = ()
-        if group.object_name is not None:
-            object_source = artifact_inputs.require_by_name_and_artifact_type(
-                group.object_name,
-                ObjectLabelsArtifactType,
-            )
-            object_relation = (
-                ColocalizationThresholdMaskObjectRelation(source=object_source.ref()),
-            )
+        object_relation = group.for_group_artifact_output_relations(artifact_inputs, object_relation)
         return (
             ColocalizationThresholdMaskSourceRelation(
                 source=source.ref(),
@@ -1090,10 +1107,10 @@ class MeasureColocalizationModule(
     @classmethod
     def bind_settings(
         cls,
-        module: "ModuleBlock",
+        module: ModuleBlock,
         *,
-        binder: "SettingsBinder",
-    ) -> "BoundModuleSettings":
+        binder: SettingsBinder,
+    ) -> BoundModuleSettings:
         bound = cls._bind_declared_settings(module, binder=binder)
         kwargs = dict(bound.kwargs)
         unmapped_kwargs = dict(bound.unmapped_kwargs)
@@ -1246,6 +1263,10 @@ class MeasureColocalizationModule(
             setting_records=records,
         )
 
+    @classmethod
+    def _runtime_input_kwargs(cls, owner, adapter: CellProfilerRuntimeAdapter, kwargs: RuntimeCallableKwargs, current_image: RuntimeCallableArgument, primary_image: RuntimeCallableArgument | None) -> dict[str, RuntimeCallableArgument]:
+        return cls.bind_runtime_inputs(RuntimeInputBindingRequest(adapter=adapter, kwargs=kwargs, current_image=cls.binding_current_image(current_image=current_image, primary_image=primary_image)))
+
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
@@ -1291,6 +1312,10 @@ class ColocalizationCostesBackendStrategy(
         self, first_pixels: np.ndarray, second_pixels: np.ndarray
     ) -> tuple[float, float, float]:
         """Return Pearson correlation plus forward/reverse regression slopes."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyColocalizationCostesBackendStrategy(
@@ -1556,7 +1581,7 @@ class ColocalizationCostesThresholds:
     @classmethod
     def from_thresholds(
         cls, first: float, second: float
-    ) -> "ColocalizationCostesThresholds":
+    ) -> ColocalizationCostesThresholds:
         return cls(first=float(first), second=float(second))
 
 
@@ -1591,7 +1616,7 @@ class ColocalizationObjectLabelCacheKey:
         *,
         measurement_shape: tuple[int, ...] | None,
         slice_index: int = 0,
-    ) -> "ColocalizationObjectLabelCacheKey":
+    ) -> ColocalizationObjectLabelCacheKey:
         label_identity = (
             label_payload.object_label_dense_projection_identity()
             if isinstance(label_payload, ObjectLabelValue)
@@ -1673,7 +1698,7 @@ class ColocalizationImagePairContext:
     @classmethod
     def from_request(
         cls, image: object, *, channel_1: int, channel_2: int
-    ) -> "ColocalizationImagePairContext":
+    ) -> ColocalizationImagePairContext:
         image = ImagePayload.of(image)
         image_data = cls.measurement_pixels(image)
         image_float = np.asarray(image_data, dtype=np.float32)
@@ -1738,7 +1763,7 @@ class ColocalizationObjectLabelContext:
         pair_valid_mask: np.ndarray | None,
         measurement_shape: tuple[int, ...] | None = None,
         slice_index: int = 0,
-    ) -> "ColocalizationObjectLabelContext":
+    ) -> ColocalizationObjectLabelContext:
         return cls.from_dense_labels(
             object_label_dense_array(labels, dtype=np.int32),
             pair_valid_mask=pair_valid_mask,
@@ -1754,7 +1779,7 @@ class ColocalizationObjectLabelContext:
         pair_valid_mask: np.ndarray | None,
         measurement_shape: tuple[int, ...] | None = None,
         slice_index: int = 0,
-    ) -> "ColocalizationObjectLabelContext":
+    ) -> ColocalizationObjectLabelContext:
         """Build reductions from an already-resolved dense label array."""
         label_array = np.asarray(label_array, dtype=np.int32)
         if label_array.ndim != 2:
@@ -1797,13 +1822,19 @@ class ColocalizationObjectLabelContext:
 
 
 @dataclass(frozen=True)
-class ObjectColocalizationRequestContext:
-    """Resolved object-colocalization request state shared by all metric stages."""
+class ImageImageDataMixin:
+    """Shared image, image_data, channel_1 declarations."""
 
     image: object
     image_data: np.ndarray
     channel_1: int
     channel_2: int
+
+
+@dataclass(frozen=True)
+class ObjectColocalizationRequestContext(ImageImageDataMixin):
+    """Resolved object-colocalization request state shared by all metric stages."""
+
     image_pair: ColocalizationImagePairContext
     labels: ColocalizationObjectLabelContext
     options: ColocalizationMeasurementOptions
@@ -1838,7 +1869,7 @@ class ObjectColocalizationBaseStage:
     @classmethod
     def from_context(
         cls, context: ObjectColocalizationRequestContext
-    ) -> "ObjectColocalizationBaseStage":
+    ) -> ObjectColocalizationBaseStage:
         labels = context.labels
         first_pixels = context.image_pair.first_image[labels.object_mask]
         second_pixels = context.image_pair.second_image[labels.object_mask]
@@ -1977,7 +2008,7 @@ class ObjectColocalizationMetricArrays:
     costes_threshold_2: np.ndarray
 
     @classmethod
-    def empty(cls, max_label: int) -> "ObjectColocalizationMetricArrays":
+    def empty(cls, max_label: int) -> ObjectColocalizationMetricArrays:
         axis_field_names = MeasurementRowAxisField.field_names()
         return cls(
             **{
@@ -1991,7 +2022,7 @@ class ObjectColocalizationMetricArrays:
 
     def rows_for(
         self, label_range: np.ndarray, *, slice_index: int = 0
-    ) -> "ObjectColocalizationColumnarMeasurements":
+    ) -> ObjectColocalizationColumnarMeasurements:
         return ObjectColocalizationColumnarMeasurements(
             object_labels=np.asarray(label_range, dtype=np.int32),
             metrics=self,
@@ -2022,8 +2053,25 @@ class ObjectColocalizationMetricArrays:
         )
 
 
-@dataclass(frozen=True)
-class ObjectColocalizationColumnarMeasurements(ObjectMeasurementColumnarRows):
+@dataclass(frozen=True, kw_only=True)
+class SliceIndexColumnsMixin:
+    """Shared slice_index, _columns, columns declarations."""
+
+    __slots__ = ()
+
+    slice_index: int = 0
+    _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
+
+    @property
+    def columns(self) -> Mapping[str, np.ndarray]:
+        return self._columns
+
+
+@dataclass(frozen=True, kw_only=True)
+class ObjectColocalizationColumnarMeasurements(
+    SliceIndexColumnsMixin,
+    ObjectMeasurementColumnarRows,
+):
     """Columnar object-colocalization rows preserving direct row iteration."""
 
     fields: ClassVar[tuple[FieldSpec, ...]] = FieldSpec.from_dataclass_type(
@@ -2031,8 +2079,6 @@ class ObjectColocalizationColumnarMeasurements(ObjectMeasurementColumnarRows):
     )
     object_labels: np.ndarray
     metrics: ObjectColocalizationMetricArrays
-    slice_index: int = 0
-    _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         columns = self.metrics.columns_for(
@@ -2045,10 +2091,6 @@ class ObjectColocalizationColumnarMeasurements(ObjectMeasurementColumnarRows):
             columns,
         )
         self.validate_fields()
-
-    @property
-    def columns(self) -> Mapping[str, np.ndarray]:
-        return self._columns
 
     def __len__(self) -> int:
         return len(self.object_labels)
@@ -2090,7 +2132,7 @@ class ObjectColocalizationThresholdStage:
         context: ObjectColocalizationRequestContext,
         base: ObjectColocalizationBaseStage,
         costes_thresholds: ColocalizationCostesThresholds | None,
-    ) -> "ObjectColocalizationThresholdStage":
+    ) -> ObjectColocalizationThresholdStage:
         max_label = context.labels.max_label
         options = context.options
         threshold_metrics_requested = any(
@@ -2936,20 +2978,7 @@ def _colocalization_threshold_mask(
     output = np.zeros(pixels.shape, dtype=bool)
     if np.any(valid_mask):
         threshold_fraction = float(request.group.threshold_percent) / 100.0
-        if request.object_labels is None:
-            threshold = threshold_fraction * float(np.max(pixels[valid_mask]))
-            output[valid_mask] = pixels[valid_mask] > threshold
-        else:
-            labels = object_label_dense_array(request.object_labels, dtype=np.int32)
-            if labels.shape != pixels.shape:
-                raise ValueError(
-                    "MeasureColocalization saved-mask object labels must match the "
-                    f"source image plane: {labels.shape!r} != {pixels.shape!r}."
-                )
-            for object_id in np.unique(labels[valid_mask & (labels > 0)]):
-                object_mask = valid_mask & (labels == object_id)
-                threshold = threshold_fraction * float(np.max(pixels[object_mask]))
-                output[object_mask] = pixels[object_mask] >= threshold
+        request.for_request_colocalization_threshold_mask(threshold_fraction, output, valid_mask, pixels)
     return _colocalization_source_plane_output(
         image,
         image_data,
@@ -2984,13 +3013,19 @@ def _colocalization_source_plane_output(
 
 
 @dataclass(frozen=True)
-class ColocalizationCostesThresholdRequest:
+class _ColocalizationCostesThresholdRequestFromBatchRequestKwargsRecord:
+    costes_method: object
+    do_costes: object = True
+    channel_1: object = 0
+    channel_2: object = 1
+    scale_max: object = None
+    costes_backend_provider: object = None
+
+
+@dataclass(frozen=True)
+class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
     """Resolved inputs needed to compute one image-pair Costes threshold."""
 
-    image: object
-    image_data: np.ndarray
-    channel_1: int
-    channel_2: int
     method: CostesMethod
     scale_max: int
     backend_provider: BackendProviderInput | None
@@ -3020,7 +3055,7 @@ class ColocalizationCostesThresholdRequest:
     @classmethod
     def from_object_context(
         cls, context: ObjectColocalizationRequestContext
-    ) -> "ColocalizationCostesThresholdRequest":
+    ) -> ColocalizationCostesThresholdRequest:
         """Use the object call's already-selected full image-pair pixels."""
         return cls(
             image=context.image,
@@ -3067,28 +3102,36 @@ class ColocalizationCostesThresholdRequest:
         cls,
         request: RuntimeBatchInvocationRequest,
         image_pair_context: ColocalizationImagePairContext | None = None,
-    ) -> "ColocalizationCostesThresholdRequest | None":
+    ) -> ColocalizationCostesThresholdRequest | None:
         """Build a Costes request from runtime invocation metadata."""
         kwargs = request.kwargs
-        if not bool(kwargs.get("do_costes", True)):
+        _decoded_kwargs = _ColocalizationCostesThresholdRequestFromBatchRequestKwargsRecord(
+            costes_method=kwargs.get('costes_method', CostesMethod.FASTER),
+            do_costes=kwargs.get('do_costes', True),
+            channel_1=kwargs.get('channel_1', 0),
+            channel_2=kwargs.get('channel_2', 1),
+            scale_max=kwargs.get('scale_max'),
+            costes_backend_provider=kwargs.get('costes_backend_provider'),
+        )
+        if not bool(_decoded_kwargs.do_costes):
             return None
         image_data = (
             image_pair_context.image_data
             if image_pair_context is not None
             else request.image.data
         )
-        channel_1 = int(kwargs.get("channel_1", 0))
-        channel_2 = int(kwargs.get("channel_2", 1))
+        channel_1 = int(_decoded_kwargs.channel_1)
+        channel_2 = int(_decoded_kwargs.channel_2)
         return cls(
             image=request.image,
             image_data=image_data,
             channel_1=channel_1,
             channel_2=channel_2,
-            method=CostesMethod(kwargs.get("costes_method", CostesMethod.FASTER)),
+            method=CostesMethod(_decoded_kwargs.costes_method),
             scale_max=cls.scale_max_for_image_pair(
-                request.image, image_data, channel_1, channel_2, kwargs.get("scale_max")
+                request.image, image_data, channel_1, channel_2, _decoded_kwargs.scale_max
             ),
-            backend_provider=kwargs.get("costes_backend_provider"),
+            backend_provider=_decoded_kwargs.costes_backend_provider,
             image_pair_context=image_pair_context,
         )
 
@@ -3180,9 +3223,7 @@ class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):
             )
         dense_label_array = object_label_dense_array(label_payload, dtype=np.int32)
         label_identity_payload = (
-            request.completion_label_payload
-            if isinstance(request, PreparedObjectMeasurementInvocation)
-            else label_payload
+            request.handle_object_label_context(label_payload)
         )
         measurement_shape = tuple(image_pair_context.first_image.shape)
         key = ColocalizationObjectLabelCacheKey.from_dense_label_payload(
@@ -3338,27 +3379,3 @@ def _divide_measurements(numerator: object, denominator: object) -> np.ndarray:
         return numerator_array / denominator_array
 
 
-__all__ = public_names_from_objects(
-    ColocalizationCostesBackendStrategy,
-    ColocalizationCostesThresholdBatch,
-    ColocalizationCostesThresholdRequest,
-    ColocalizationCostesThresholds,
-    ColocalizationImagePairContext,
-    ColocalizationMeasurementOptions,
-    ColocalizationMeasurementSchema,
-    ColocalizationMeasurements,
-    ColocalizationObjectLabelContext,
-    CostesMethod,
-    NumbaNumpyColocalizationCostesBackendStrategy,
-    ObjectColocalizationMeasurements,
-    ObjectColocalizationColumnarMeasurements,
-    UnitIntervalDenseRankSemantics,
-    costes_above_threshold_mask,
-    costes_backend,
-    measure_colocalization,
-    measure_colocalization_objects,
-    measure_colocalization_objects_batch,
-    object_colocalization_base_reductions,
-    object_colocalization_threshold_reductions,
-    thresholded_colocalization_metrics,
-)

@@ -53,13 +53,13 @@ from openhcs.agent.capabilities import (
     LocalCapabilitySurfaceProfile,
     agent_capability_declarations,
     get_capability_registry,
-    require_agent_type_contract,
 )
 from formbridge.contracts import (
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,
     AgentError,
 )
+from openhcs.agent.capability_transport import require_agent_type_contract
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution import (
     ExecutionConnectionSpec,
@@ -70,9 +70,10 @@ from openhcs.agent.dto.mcp import (
     McpToolErrorResult,
 )
 from formbridge.bridge.dto import UiBridgeConnectionRequest, UiBridgeConnectionSpec
-from openhcs.agent.dto.viewer import ViewerWindowControlRequest
+from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
+from openhcs.authoring.session.session import DispatcherThread
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
@@ -127,12 +128,7 @@ def _request_parameter_annotation(
         AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY
     )
     if producer_output_contract is not None:
-        producer_names = tuple(
-            declaration.name
-            for declaration in agent_capability_declarations()
-            if declaration.output_contract is producer_output_contract
-            and declaration.name is not None
-        )
+        producer_names = tuple(_item for declaration in agent_capability_declarations() if declaration.output_contract is producer_output_contract for _item in declaration.for_declaration_request_parameter_annotation())
         if len(producer_names) != 1:
             raise TypeError(
                 f"{request_type.__name__}.{parameter_name} requires exactly one "
@@ -212,6 +208,12 @@ class McpSourceSnapshot:
             mtime_ns=stat_result.st_mtime_ns,
         )
 
+    def for_snapshot_required_mcp_source_mtime_ns(self, source_path: Path) -> int:
+        """Handle snapshot presence for _required_mcp_source_mtime_ns."""
+        if self.mtime_ns is None:
+            raise RuntimeError(f'MCP source path is missing at import: {source_path}')
+        return self.mtime_ns
+
 
 def _source_path_for_type(source_type: type) -> Path:
     source_file = getsourcefile(source_type)
@@ -261,9 +263,7 @@ MCP_SERVER_OPENHCS_VERSION = openhcs_package.__version__
 
 def _required_mcp_source_mtime_ns(source_path: Path) -> int:
     snapshot = MCP_SERVER_IMPORT_SOURCE_SNAPSHOTS[source_path]
-    if snapshot.mtime_ns is None:
-        raise RuntimeError(f"MCP source path is missing at import: {source_path}")
-    return snapshot.mtime_ns
+    return snapshot.for_snapshot_required_mcp_source_mtime_ns(source_path)
 
 
 MCP_SERVER_IMPORT_MTIME_NS = _required_mcp_source_mtime_ns(MCP_SERVER_SOURCE_PATH)
@@ -486,18 +486,12 @@ def _mcp_server_health() -> McpServerHealthResult:
         server_source_changed_since_import=bool(stale_source_paths),
         stale_source_paths=tuple(str(source_path) for source_path in stale_source_paths),
         recovery_reason=recovery.reason.name,
-        installation_pointer_path=recovery.installation_pointer_path,
+        mcp_process_recovery_status_2=recovery,
         installation_pointer_changed_since_import=(
-            recovery.installation_pointer_changed_since_import
         ),
-        installation_pointer_available=recovery.installation_pointer_available,
-        restart_required=recovery.restart_required,
-        restart_command=recovery.restart_command,
-        restart_command_is_stable=recovery.restart_command_is_stable,
         reconnect_required=recovery.reconnect_required,
         reconnect_owner=recovery.reconnect_owner,
         retry_after_reconnect=recovery.retry_after_reconnect,
-        automatic_recovery_on_reconnect=(recovery.automatic_recovery_on_reconnect),
         restart_hint=recovery.hint,
     )
 
@@ -676,7 +670,6 @@ def build_server(
     if isinstance(ctx, OpenHCSAgentContext):
         # The session runs ObjectState work on the transport's main thread;
         # test doubles that carry only some services have no session.
-        from openhcs.authoring.session.session import DispatcherThread
 
         ctx.bind_main_thread(DispatcherThread(dispatcher))
     capability_surface_selection = AgentCapabilitySurfaceSelection(

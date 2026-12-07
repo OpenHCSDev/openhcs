@@ -28,7 +28,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
 
     __registry_key__ = "wire_value"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ViewerFamily"]]]
+    __registry__: ClassVar[dict[str, type[ViewerFamily]]]
 
     wire_value: ClassVar[str | None] = None
     backend: ClassVar[Backend]
@@ -53,7 +53,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     @abstractmethod
-    def visualizer_type(cls) -> type["ExecutionVisualizerABC"]:
+    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
         """Load this viewer's lifecycle implementation."""
 
     @classmethod
@@ -69,11 +69,11 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def families(cls) -> tuple[type["ViewerFamily"], ...]:
+    def families(cls) -> tuple[type[ViewerFamily], ...]:
         return tuple(ViewerFamily.__registry__.values())
 
     @classmethod
-    def named(cls, wire_value: object) -> type["ViewerFamily"]:
+    def named(cls, wire_value: object) -> type[ViewerFamily]:
         """Decode one viewer wire name (a ``ViewerType`` member or its value)."""
 
         key = wire_value.value if isinstance(wire_value, Enum) else wire_value
@@ -85,7 +85,7 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
         return ViewerFamily.__registry__[key]
 
     @classmethod
-    def for_config_key(cls, config_key: str) -> type["ViewerFamily"]:
+    def for_config_key(cls, config_key: str) -> type[ViewerFamily]:
         """Decode an ObjectState streaming-config field key."""
 
         for family in cls.families():
@@ -106,7 +106,7 @@ class NapariViewer(ViewerFamily):
     display_settings = NapariDisplaySettings
 
     @classmethod
-    def visualizer_type(cls) -> type["ExecutionVisualizerABC"]:
+    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
         from openhcs.runtime.napari.napari_stream_visualizer import NapariStreamVisualizer
 
         return NapariStreamVisualizer
@@ -118,7 +118,7 @@ class FijiViewer(ViewerFamily):
     display_settings = FijiDisplaySettings
 
     @classmethod
-    def visualizer_type(cls) -> type["ExecutionVisualizerABC"]:
+    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
         from openhcs.runtime.fiji.fiji_stream_visualizer import FijiStreamVisualizer
 
         return FijiStreamVisualizer

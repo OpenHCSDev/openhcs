@@ -18,6 +18,11 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
+from openhcs.core.materialization.outputs import (
+    MaterializationValue,
+    RawBackendKwargs,
+    SavedMaterializationOutputs,
+)
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, RuntimeArtifactLocation, RuntimeValueStore
 from openhcs.core.source.source_image_provenance import (
@@ -39,12 +44,17 @@ from openhcs.core.steps.stream_component_semantics import (
     StreamComponentMessageExtraAuthority,
     StreamSourceComponentMetadataItems,
 )
-from openhcs.core.materialization.core import BackendKwargsAuthority, MaterializationSpec, SavedMaterializationOutputs, RawBackendKwargs, ViewerStreamBackendCallKwargs, materialization_outputs, prepare_materialization
+from openhcs.core.materialization.core import (
+    BackendKwargsAuthority,
+    MaterializationSpec,
+    ViewerStreamBackendCallKwargs,
+    materialization_outputs,
+    prepare_materialization,
+)
 from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis
 from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.artifact_store.runtime_stores import StoredRuntimeValue
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.materialization.core import MaterializationValue
 
 logger = logging.getLogger(__name__)
 
@@ -124,9 +134,7 @@ class ArtifactMaterializationTargetPlan(ABC, metaclass=AutoRegisterMeta):
             )
             backends = [
                 *(
-                    persistent_backend_kwargs
-                    if materialization.spec.participates_in_persistent_materialization()
-                    else ()
+                    materialization.spec.for_participates_in_persistent_materialization_materialize_outputs(persistent_backend_kwargs)
                 ),
                 *self.streamable_viewer_surfaces(
                     filemanager=filemanager,
@@ -242,9 +250,7 @@ class ArtifactMaterializationTargetPlan(ABC, metaclass=AutoRegisterMeta):
     ) -> BackendKwargs:
         result: BackendKwargs = {}
         persistent_backend_kwargs = (
-            persistent_backend_kwargs
-            if materialization.spec.participates_in_persistent_materialization()
-            else {}
+            materialization.spec.for_participates_in_persistent_materialization_backend_kwargs(persistent_backend_kwargs)
         )
         for backend, kwargs in persistent_backend_kwargs.items():
             values = dict(kwargs)
@@ -356,122 +362,7 @@ def actual_materialization_records(
     """Return actually produced memory records for one planned artifact output."""
     artifact_type = output_plan.artifact_type
 
-    if not output_plan.group_scope.has_compiled_keys:
-        dynamic_records = tuple(
-            record
-            for record in store.find(
-                name=output_plan.name,
-                artifact_type=output_plan.artifact_type,
-                axis_id=plan.axis_id,
-            )
-            if record.key.scope.value_text is not None
-            and record.location.backend == Backend.MEMORY.value
-            and store.get(record.key).location == record.location
-        )
-        if dynamic_records:
-            record_sort_items = []
-            dynamic_group_keys = tuple(
-                dict.fromkeys(
-                    str(record.key.scope.value_text) for record in dynamic_records
-                )
-            )
-            group_order = {
-                group_key: index
-                for index, group_key in enumerate(sorted(dynamic_group_keys))
-            }
-            for group_key in dynamic_group_keys:
-                records_for_group = tuple(
-                    record
-                    for record in dynamic_records
-                    if str(record.key.scope.value_text) == group_key
-                )
-                for record in artifact_type.reduce_materialization_scopes(
-                    records=records_for_group,
-                    output_plan=output_plan,
-                    group_key=group_key,
-                ):
-                    record_sort_items.append((group_order[group_key], record))
-            return artifact_type.reduce_materialization_records(
-                records=tuple(
-                    record
-                    for _, record in sorted(
-                        record_sort_items,
-                        key=lambda item: item[0],
-                    )
-                ),
-                output_plan=output_plan,
-            )
-
-    group_order = {
-        group_key: index
-        for index, group_key in enumerate(output_plan.group_scope.keys)
-    }
-    record_sort_items = []
-    missing_group_keys = []
-    for group_key in output_plan.group_scope.keys:
-        records = tuple(
-            record
-            for record in store.find(
-                name=output_plan.name,
-                artifact_type=output_plan.artifact_type,
-                axis_id=plan.axis_id,
-                group_key=group_key,
-                match_group=True,
-            )
-            if record.location.backend == Backend.MEMORY.value
-            and store.get(record.key).location == record.location
-        )
-        if not records:
-            missing_group_keys.append(group_key)
-            continue
-        for record in artifact_type.reduce_materialization_scopes(
-            records=records,
-            output_plan=output_plan,
-            group_key=group_key,
-        ):
-            record_sort_items.append((group_order[group_key], record))
-
-    if missing_group_keys and not record_sort_items:
-        candidates = tuple(
-            store.find(
-                name=output_plan.name,
-                artifact_type=output_plan.artifact_type,
-                axis_id=plan.axis_id,
-            )
-        )
-        candidate_locations = tuple(
-            (
-                candidate.key.scope.value_text,
-                candidate.location.backend,
-                candidate.location.path,
-            )
-            for candidate in candidates
-        )
-        identity_records = tuple(
-            candidate
-            for candidate in candidates
-            if candidate.key.scope.value_text is None
-            and candidate.location.backend == Backend.MEMORY.value
-            and store.get(candidate.key).location == candidate.location
-        )
-        if identity_records:
-            return artifact_type.reduce_materialization_records(
-                records=identity_records,
-                output_plan=output_plan,
-            )
-        raise RuntimeError(
-            f"Missing RuntimeValueStore record for planned artifact materialization "
-            f"'{output_plan.name}' ({output_plan.artifact_type.value}) on axis "
-            f"'{plan.axis_id}' groups {tuple(missing_group_keys)!r}. "
-            f"Candidate same-name records: "
-            f"{candidate_locations!r}."
-        )
-    return artifact_type.reduce_materialization_records(
-        records=tuple(
-            record for _, record in sorted(record_sort_items, key=lambda item: item[0])
-        ),
-        output_plan=output_plan,
-    )
+    return output_plan.group_scope.for_has_compiled_keys_actual_materialization_records(artifact_type, output_plan, store, plan)
 
 
 @dataclass(frozen=True)
@@ -976,19 +867,10 @@ class RuntimeArtifactMaterialization:
         backend = target.require_persistent_backend()
         outputs = self.outputs(plan, context)
         locations = (
-            {
-                RuntimeArtifactAddress.from_record(self.record): tuple(
-                    RuntimeArtifactLocation(path=output.path, backend=backend)
-                    for output in outputs
-                )
-            }
-            if self.spec.participates_in_persistent_materialization()
-            else {}
+            self.spec.for_participates_in_persistent_materialization_reused_observation(self, outputs, backend, RuntimeArtifactAddress, RuntimeArtifactLocation)
         )
         paths = (
-            tuple(Path(output.path) for output in outputs)
-            if self.spec.participates_in_runtime_export_observation()
-            else ()
+            self.spec.for_participates_in_runtime_export_observation_reused_observation(outputs)
         )
         return StepExecutionObservation(
             MappingProxyType(locations),
@@ -1189,9 +1071,7 @@ class MaterializedRuntimeArtifact(SavedMaterializationOutputs):
             for output in outputs
         )
         paths = (
-            tuple(Path(output.path) for output in outputs)
-            if self.materialization.spec.participates_in_runtime_export_observation()
-            else ()
+            self.materialization.spec.for_participates_in_runtime_export_observation_observation(outputs)
         )
         return StepExecutionObservation(
             MappingProxyType({address: locations}),

@@ -14,7 +14,7 @@ from zmqruntime.config import PositiveInteger
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
 
 RuntimeObservationExportScopeName = Enum(
-    "ZMQRuntimeObservationExportScope",
+    ZMQRuntimeObservationExportScope.__name__,
     [(name.upper(), name) for name in ZMQRuntimeObservationExportScope.__registry__],
     type=str,
     module=__name__,
@@ -171,6 +171,12 @@ class DatasetRowState:
     @property
     def has_terminal_status(self) -> bool:
         return self.terminal_status is not None
+
+    def for_row_overview_sections(self):
+        """Handle row presence for PlateManagerStateSurfaceProvider.overview_sections."""
+        if self.queue_position is not None:
+            return 1
+        return 0
 
 
 @dataclass(frozen=True, slots=True)

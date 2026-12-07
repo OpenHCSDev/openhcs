@@ -21,6 +21,7 @@ from typing import ClassVar
 from uuid import uuid4
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
+from openhcs.gui_startup import STARTUP_HANDOFF_EVENT_ENVIRONMENT
 from packaging.utils import canonicalize_name
 
 from openhcs import __version__ as OPENHCS_VERSION
@@ -164,6 +165,11 @@ class DesktopDeploymentReport:
     deferred_paths: tuple[str, ...] = ()
     skill_sync: tuple[ClientSkillSyncResult, ...] = ()
     skill_sync_error: str | None = None
+
+    def for_report_main(self) -> None:
+        """Handle report presence for main."""
+        if self.skill_sync_error is not None:
+            print(f'WARNING: analysis skills were not refreshed: {self.skill_sync_error}. Desktop integration remains published.', file=sys.stderr)
 
 
 @dataclass(frozen=True, slots=True)
@@ -488,7 +494,6 @@ class WindowsDesktopDeployment(DesktopDeployment):
     ) -> str:
         """Render the packaged WinExe from desktop and IPC authorities."""
 
-        from openhcs.gui_startup import STARTUP_HANDOFF_EVENT_ENVIRONMENT
 
         source = (files("openhcs.resources.windows") / "OpenHCSLauncher.cs").read_text(
             encoding="utf-8"
@@ -1160,19 +1165,9 @@ def main(argv: list[str] | None = None) -> int:
     report = refresh_installer_managed_desktop(
         pointer, refresh_skills=not arguments.skip_skill_sync
     )
-    if report.skill_sync_error is not None:
-        print(
-            f"WARNING: analysis skills were not refreshed: {report.skill_sync_error}. "
-            "Desktop integration remains published.",
-            file=sys.stderr,
-        )
+    report.for_report_main()
     for result in report.skill_sync:
-        if result.error is not None:
-            print(
-                f"WARNING: {result.target_id} analysis skills were not refreshed: "
-                f"{result.error} Desktop integration remains published.",
-                file=sys.stderr,
-            )
+        result.for_result_main()
     if arguments.json:
         from python_introspect import to_jsonable
 

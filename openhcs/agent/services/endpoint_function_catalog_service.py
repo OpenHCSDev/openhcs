@@ -36,12 +36,14 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.function_catalog_service import FunctionCatalogServiceABC
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.runtime.zmq.zmq_execution_client import (
-FunctionCatalogExecutionClient,
-ZMQExecutionClient,
+    FunctionCatalogEndpointUnavailableError,
+    FunctionCatalogExecutionClient,
+    ZMQExecutionClient,
 )
 logger = logging.getLogger(__name__)
 
@@ -75,6 +77,10 @@ class FunctionCatalogEndpointRevision:
 
     endpoint: OpenHCSZMQConfig
     revision: str
+
+    def handle_state_revision(self) -> str:
+        """Dispatch behavior for _state_revision."""
+        return self.revision
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +120,9 @@ class FunctionCatalogProjection:
         """Complete endpoint configuration plus server-owned catalog revision."""
 
         return FunctionCatalogEndpointRevision(self.endpoint, self.page.revision)
+
+    def handle_state_revision(self) -> str:
+        return self.page.revision
 
 
 FunctionCatalogEndpointState = (
@@ -212,7 +221,6 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         self._closed = False
 
     def _new_client(self, config: OpenHCSZMQConfig) -> ZMQExecutionClient:
-        from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
         return ZMQExecutionClient(config=config)
 
@@ -418,9 +426,6 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
     ) -> CustomFunctionRegistrationResult:
         """Register source at the endpoint and project ephemeral source locally."""
 
-        from openhcs.runtime.zmq.zmq_execution_client import (
-            FunctionCatalogEndpointUnavailableError,
-        )
 
         request = request.admitted(self._path_policy)
         endpoint = self._endpoint_for_connection(request.connection)
@@ -493,7 +498,6 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
         if handle.persist:
-            from openhcs.processing.custom_functions.manager import CustomFunctionManager
             source = handle.require_named_source()
             self._path_policy.assert_readable_location(CustomFunctionManager.source_path_for_name(
                 handle.require_storage_dir(), source.function_name,
@@ -601,9 +605,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
 
     @staticmethod
     def _state_revision(state: FunctionCatalogEndpointState) -> str:
-        if isinstance(state, FunctionCatalogProjection):
-            return state.page.revision
-        return state.revision
+        return state.handle_state_revision()
 
     def _entry(self, function_id: str) -> FunctionCatalogEntry:
         projection = self.projection

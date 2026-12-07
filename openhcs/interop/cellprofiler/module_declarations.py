@@ -21,6 +21,7 @@ from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
     FunctionStepExecutionScope,
 )
+from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.constants.input_source import InputSource, ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.specs import ArtifactSpec
@@ -35,6 +36,7 @@ from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     ArtifactInputPlan,
 )
+from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.interop.cellprofiler.module_artifact_contracts import (
     CellProfilerModuleArtifactContracts,
 )
@@ -98,7 +100,7 @@ def _module_lookup_key(name: str) -> str:
     return normalize_cellprofiler_setting_name(name)
 
 
-def _declared_lookup_keys(module_type: type["CellProfilerModule"]) -> frozenset[str]:
+def _declared_lookup_keys(module_type: type[CellProfilerModule]) -> frozenset[str]:
     return frozenset(
         (
             _module_lookup_key(name)
@@ -107,7 +109,7 @@ def _declared_lookup_keys(module_type: type["CellProfilerModule"]) -> frozenset[
     )
 
 
-def _validate_unique_module_names(module_type: type["CellProfilerModule"]) -> None:
+def _validate_unique_module_names(module_type: type[CellProfilerModule]) -> None:
     declared_keys = _declared_lookup_keys(module_type)
     declared_functions = module_type.declared_function_names()
     duplicate_functions = tuple(
@@ -193,10 +195,10 @@ class CellProfilerModule(
 
     @staticmethod
     def number_step_invocation_blocks(
-        invocation_blocks: tuple[tuple["ModuleBlock", ...], ...],
+        invocation_blocks: tuple[tuple[ModuleBlock, ...], ...],
         *,
         first_module_num: int,
-    ) -> tuple[tuple[tuple["ModuleBlock", ...], ...], int]:
+    ) -> tuple[tuple[tuple[ModuleBlock, ...], ...], int]:
         """Number known logical module-block tuples within one FunctionStep.
 
         Each outer tuple is already one declared logical module occurrence. Public
@@ -254,7 +256,7 @@ class CellProfilerModule(
     def public_invocation_module_identity(
         cls,
         invocation: NormalizedFunctionItem,
-        blocks: tuple["ModuleBlock", ...],
+        blocks: tuple[ModuleBlock, ...],
     ) -> object:
         """Return one public invocation's declaration-owned logical module identity."""
 
@@ -286,11 +288,11 @@ class CellProfilerModule(
     def number_public_step_invocation_blocks(
         cls,
         invocations: tuple[
-            tuple["NormalizedFunctionItem", tuple["ModuleBlock", ...]], ...
+            tuple[NormalizedFunctionItem, tuple[ModuleBlock, ...]], ...
         ],
         *,
         first_module_num: int,
-    ) -> tuple[tuple[tuple["ModuleBlock", ...], ...], int]:
+    ) -> tuple[tuple[tuple[ModuleBlock, ...], ...], int]:
         """Number public invocations from nominal module and repeated-row identity."""
 
         logical_identities: list[object] = []
@@ -419,11 +421,10 @@ class CellProfilerModule(
     @classmethod
     def source_bindings_for_modules(
         cls,
-        modules: Iterable["ModuleBlock"],
+        modules: Iterable[ModuleBlock],
         config: SourceBindingsConfig,
     ) -> SourceBindingsConfig:
         """Fold enabled modules into one public source-binding configuration."""
-        from openhcs.core.config.pipeline_config import SourceBindingsConfig
 
         if not isinstance(config, SourceBindingsConfig):
             raise TypeError(
@@ -465,7 +466,7 @@ class CellProfilerModule(
     def for_callable_import_identity(
         cls,
         identity: CallableImportIdentity,
-    ) -> type["CellProfilerModule"] | None:
+    ) -> type[CellProfilerModule] | None:
         """Return the module owning one complete callable import identity."""
 
         if not isinstance(identity, CallableImportIdentity):
@@ -495,7 +496,7 @@ class CellProfilerModule(
     def for_callable_contract(
         cls,
         contract: CallableContract,
-    ) -> type["CellProfilerModule"] | None:
+    ) -> type[CellProfilerModule] | None:
         """Resolve and validate the CellProfiler owner of a callable contract."""
 
         if not isinstance(contract, CallableContract):
@@ -524,7 +525,7 @@ class CellProfilerModule(
     def require_callable_contract_owner(
         cls,
         contract: CallableContract,
-    ) -> type["CellProfilerModule"]:
+    ) -> type[CellProfilerModule]:
         """Return the exact CellProfiler owner of ``contract`` or fail."""
 
         module_type = cls.for_callable_contract(contract)
@@ -537,7 +538,7 @@ class CellProfilerModule(
         return module_type
 
     @classmethod
-    def require_module(cls, module_name: str) -> type["CellProfilerModule"]:
+    def require_module(cls, module_name: str) -> type[CellProfilerModule]:
         """Return the registered declaration for ``module_name`` or fail."""
         module_type = cls.for_module(module_name)
         if module_type is None:
@@ -647,7 +648,7 @@ class CellProfilerModule(
         help_target.__doc__ = "\n".join(lines)
 
     @classmethod
-    def for_module(cls, module_name: str) -> type["CellProfilerModule"] | None:
+    def for_module(cls, module_name: str) -> type[CellProfilerModule] | None:
         """Return the registered module class for a canonical name or alias."""
         lookup_key = _module_lookup_key(module_name)
         matches = cls.discover_source_declarations(
@@ -659,7 +660,7 @@ class CellProfilerModule(
     @classmethod
     def invocation_module_blocks(
         cls, module: ModuleBlock
-    ) -> tuple["ModuleBlock", ...]:
+    ) -> tuple[ModuleBlock, ...]:
         """Return module-owned public invocation blocks for one parsed module."""
         return (module,)
 
@@ -669,7 +670,7 @@ class CellProfilerModule(
         *,
         invocation: NormalizedFunctionItem,
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple[tuple["ModuleBlock", ...], tuple[str, ...]]:
+    ) -> tuple[tuple[ModuleBlock, ...], tuple[str, ...]]:
         """Enumerate exact transient setting blocks for one public invocation.
 
         An empty block tuple means the scoped artifact context cannot satisfy the
@@ -694,7 +695,7 @@ class CellProfilerModule(
         signature = inspect.signature(raw_callable)
         explicit_kwargs = invocation.kwargs_dict
         declared_bindings = cls.declared_setting_bindings()
-        records_by_position: list[tuple["ModuleSetting", ...]] = [
+        records_by_position: list[tuple[ModuleSetting, ...]] = [
             () for _binding in declared_bindings
         ]
         consumed_identity_kwargs: list[str] = []
@@ -862,7 +863,7 @@ class CellProfilerModule(
         cls,
         *,
         invocation: NormalizedFunctionItem,
-        numbered_module_blocks: tuple["ModuleBlock", ...],
+        numbered_module_blocks: tuple[ModuleBlock, ...],
         consumed_kwarg_names: tuple[str, ...],
         step_context: ArtifactDeclarationStepContext,
     ) -> tuple[CallableContract, tuple[str, ...]]:
@@ -1012,6 +1013,26 @@ class CellProfilerModule(
             for spec in callable_contract.artifact_inputs
             if spec.parameter_name is None
         )
+
+    @classmethod
+    def answer_emits_function_step(cls, executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]], module) -> None:
+        """Answer emits_function_step branch on openhcs.interop.cellprofiler.module_declarations.CellProfilerModule."""
+        executable_modules.extend(((cls, block) for block in cls.invocation_module_blocks(module)))
+
+    @classmethod
+    def handle_feature_has_location_semantics(cls, feature_name: str) -> bool:
+        parts = tuple((part for part in normalize_runtime_identifier(feature_name).split('_') if part))
+        suffixes = tuple((parts[len(prefix):] for prefix in cls.measurement_category_prefixes if len(parts) > len(prefix) and parts[:len(prefix)] == prefix))
+        for feature_type in cls.measurement_feature_types():
+            for feature in feature_type:
+                family = tuple((part for part in feature.feature_family().split('_') if part))
+                if any((suffix[:len(family)] == family for suffix in suffixes)) and any((issubclass(marker, ObjectLocationFeatureMarker) for marker in feature.semantic_markers)):
+                    return True
+        return False
+
+    @classmethod
+    def handle_measurement_projections(cls):
+        return cls.database_measurement_field_projection()
 
 
 class ValidatedHighConfidenceModule:

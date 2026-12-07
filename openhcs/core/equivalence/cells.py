@@ -23,6 +23,8 @@ from openhcs.core.equivalence.arrays import (
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 
+_NAN_NAN_NAN_ROSTER: tuple[str, ...] = ('nan', '+nan', '-nan')
+
 
 class RuntimeCellValueKind(str, Enum):
     """Canonical scalar families used for exported table comparison."""
@@ -45,8 +47,6 @@ class RuntimeCellSignature:
             "kind",
             (
                 self.kind
-                if isinstance(self.kind, RuntimeCellValueKind)
-                else RuntimeCellValueKind(self.kind)
             ),
         )
 
@@ -367,7 +367,7 @@ def runtime_measurement_cell_is_present(value: object) -> bool:
         return False
     if isinstance(value, str):
         text = value.strip()
-        return bool(text) and text.lower() not in ("nan", "+nan", "-nan")
+        return bool(text) and text.lower() not in _NAN_NAN_NAN_ROSTER
     if isinstance(value, (bool, int)):
         return True
     if isinstance(value, float):
@@ -380,7 +380,7 @@ def runtime_measurement_cell_is_present(value: object) -> bool:
     text = str(value).strip()
     if not text:
         return False
-    return text.lower() not in ("nan", "+nan", "-nan")
+    return text.lower() not in _NAN_NAN_NAN_ROSTER
 
 
 def runtime_measurement_value_is_present(value: object) -> bool:

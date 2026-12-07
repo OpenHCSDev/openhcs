@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from openhcs.core.debug.debug_session_projection import (
     DebugSessionPhase,
     DebugSessionProjectionContext,
-    PendingExecutionDebugSessionPhase,
 )
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
     DebugActionDisabledReason,
@@ -32,6 +31,14 @@ class DebugActionRenderModel:
     confirmation_required: bool
     requires_active_debug_session: bool
     target_scope_ids: tuple[str, ...]
+
+    def for_model_action_state(self):
+        """Handle model presence for PipelineDebugSessionStateSurfaceProvider._action_state."""
+        return None if self.disabled_reason is None else self.disabled_reason.as_agent_error()
+
+    def for_model_selection_revision_token(self):
+        """Handle model presence for PipelineDebugToolbarActionProvider._selection_revision_token."""
+        return None if self.disabled_reason is None else self.disabled_reason.code
 
 
 class DebugToolbarActionProjector:
@@ -77,9 +84,7 @@ class DebugToolbarActionProjector:
     def target_scope_ids(
         cls, context: DebugSessionProjectionContext
     ) -> tuple[str, ...]:
-        if context.target is None:
-            return ()
-        return (context.target.pipeline_scope_id,)
+        return context.for_context_target_scope_ids()
 
     @classmethod
     def disabled_reason(
@@ -113,19 +118,7 @@ class DebugToolbarActionProjector:
                 ),
             )
         if cls.execution_pending_without_session(context):
-            if declaration.enabled_during_pending_execution:
-                return None
-            return DebugActionDisabledReason(
-                code="debug_execution_pending",
-                message=(
-                    "A debug execution is queued or running, but no paused debug "
-                    "session is available yet."
-                ),
-                hint=(
-                    "Poll pipeline_debug_toolbar.session and datasets.state; "
-                    "use Stop debug session if the queued execution is stuck."
-                ),
-            )
+            return declaration.answer_enabled_during_pending_execution()
         override = declaration.availability_override(context)
         if override is not None:
             return override
@@ -141,23 +134,14 @@ class DebugToolbarActionProjector:
                     f"{declaration.label!r}."
                 ),
             )
-        if declaration.requires_active_debug_session and context.active_session is None:
-            return DebugActionDisabledReason(
-                code="debug_session_required",
-                message=f"{declaration.label} requires an active debug session.",
-                hint=(
-                    "Run or step the compiled pipeline in debug mode before invoking "
-                    f"{declaration.label!r}."
-                ),
-            )
-        return None
+        return declaration.answer_requires_active_debug_session(context)
 
     @classmethod
     def execution_pending_without_session(
         cls,
         context: DebugSessionProjectionContext,
     ) -> bool:
-        return context.phase is PendingExecutionDebugSessionPhase
+        return context.phase.handle_execution_pending_without_session()
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +162,8 @@ class DebugSessionPanelText:
         if active_session is not None:
             cursor = active_session.cursor
             command_type = active_session.command_type
-        elif context.terminal_summary is not None:
-            cursor = context.terminal_summary.cursor
-            command_type = context.terminal_summary.command_type
+        else:
+            command_type, cursor = context.for_context_from_context_3(command_type, cursor)
 
         command_text = "" if command_type is None else f" / {command_type.name}"
         if cursor is None:
@@ -189,9 +172,7 @@ class DebugSessionPanelText:
                 detail=f"{phase_declaration.detail}{command_text}",
             )
         step_text = (
-            f"step {cursor.step_index}"
-            if cursor.step_scope_id is None
-            else f"step {cursor.step_index} / {cursor.step_scope_id}"
+            cursor.for_cursor_from_context()
         )
         detail = " / ".join(
             part

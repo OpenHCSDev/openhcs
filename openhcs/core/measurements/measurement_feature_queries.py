@@ -22,7 +22,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     measurement_row_object_name,
     measurement_row_source_image_name,
     measurement_rows,
-    measurement_table_axis_values,
 )
 from metaclass_registry.caches import BoundedCache
 from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
@@ -237,18 +236,7 @@ class ColumnarMeasurementTableSchema:
 
     def object_names(self, table: MeasurementTable) -> tuple[str, ...]:
         """Derive current subjects from table ownership and admitted row columns."""
-        if table.subject.object_name is not None:
-            return (table.subject.object_name,)
-        return tuple(
-            dict.fromkeys(
-                name
-                for value in (
-                    () if self.object_name_values is None else self.object_name_values
-                )
-                for name in (str(value).strip(),)
-                if name
-            )
-        )
+        return table.subject.for_subject_object_names(self)
 
     def feature_names(self, table: MeasurementTable) -> frozenset[str]:
         """Derive current declared features without a parallel semantics carrier."""
@@ -259,8 +247,7 @@ class ColumnarMeasurementTableSchema:
                 if value not in (None, "")
             )
         excluded = set(MeasurementRowAxisField.field_names())
-        if table.subject.object_id_field is not None:
-            excluded.add(table.subject.object_id_field)
+        table.subject.for_subject_feature_names(excluded)
         return frozenset(name for name in self.columns if name not in excluded)
 
     @classmethod
@@ -301,12 +288,7 @@ class ColumnarMeasurementTableSchema:
             )
         )
         if not selected and query_object is not None:
-            selected = tuple(
-                (table, schema)
-                for table, schema in schemas
-                if table.subject.object_id_field is not None
-                and not schema.object_names(table)
-            )
+            selected = tuple((table, schema) for table, schema in schemas if table.subject.for_subject_tables_for_object_feature(table, schema))
         return tuple(
             table
             for table, schema in selected
@@ -393,14 +375,14 @@ class ColumnarMeasurementTableSchema:
     def feature_value_indexes(
         self,
         table: MeasurementTable,
-        queries: Mapping[str, "MeasurementFeatureQuery"],
+        queries: Mapping[str, MeasurementFeatureQuery],
         query_object_names_by_feature: Mapping[str, Mapping[str | None, str | None]],
         *,
-        index_type: type["MeasurementFeatureValueIndex"],
+        index_type: type[MeasurementFeatureValueIndex],
         row_masks: Mapping[int | None, Any | None] | None = None,
         measurement_value_qualifier: Callable[[object], bool] | None = None,
     ) -> Iterator[
-        tuple[str, dict[int | None, dict[str | None, "MeasurementFeatureValueIndex"]]]
+        tuple[str, dict[int | None, dict[str | None, MeasurementFeatureValueIndex]]]
     ]:
         """Project one admitted table epoch into feature/object/axis indexes.
 
@@ -491,13 +473,13 @@ class ColumnarMeasurementTableSchema:
     def non_absent_feature_value_indexes(
         self,
         table: MeasurementTable,
-        queries: Mapping[str, "MeasurementFeatureQuery"],
+        queries: Mapping[str, MeasurementFeatureQuery],
         query_object_names_by_feature: Mapping[str, Mapping[str | None, str | None]],
         *,
-        index_type: type["MeasurementFeatureValueIndex"],
+        index_type: type[MeasurementFeatureValueIndex],
         row_masks: Mapping[int | None, Any | None] | None = None,
     ) -> Iterator[
-        tuple[str, dict[int | None, dict[str | None, "MeasurementFeatureValueIndex"]]]
+        tuple[str, dict[int | None, dict[str | None, MeasurementFeatureValueIndex]]]
     ]:
         """Index the literal grammar's physical cells, including present NaNs.
 
@@ -579,9 +561,9 @@ class ColumnarMeasurementTableSchema:
         values: Any,
         projections: Mapping[int | None, Any | None],
         query_object_names: Mapping[str | None, str | None],
-        index_type: type["MeasurementFeatureValueIndex"],
+        index_type: type[MeasurementFeatureValueIndex],
         object_labels_by_row: dict[int, int | None],
-    ) -> dict[int | None, dict[str | None, "MeasurementFeatureValueIndex"]]:
+    ) -> dict[int | None, dict[str | None, MeasurementFeatureValueIndex]]:
         source_mask = self.source_mask(query.source_candidates)
         feature_mask = self.feature_mask(query.field_candidates)
         mask = np.ones(len(row_indices), dtype=bool)
@@ -787,24 +769,16 @@ class MeasurementFeatureQuery:
             row_count = "unknown"
             object_match_count = "unknown"
             axis_values = ()
-            if isinstance(table.rows, ColumnarRows):
-                schema = ColumnarMeasurementTableSchema.from_table(table)
-                feature_column = schema.matching_feature_column(self)
-                row_count = str(table.rows.row_count())
-                query_object_name = self.query_object_name
-                object_mask = None
-                if query_object_name is not None and table.subject.object_name is None:
-                    object_mask = schema.object_mask(query_object_name)
-                if object_mask is not None:
-                    object_match_count = str(int(object_mask.sum()))
-                axis_values = tuple(
-                    sorted(
-                        measurement_table_axis_values(
-                            table,
-                            MeasurementRowAxisField.SLICE_INDEX,
-                        )
-                    )
-                )
+            schema = ColumnarMeasurementTableSchema.from_table(table)
+            feature_column = schema.matching_feature_column(self)
+            row_count = str(table.rows.row_count())
+            query_object_name = self.query_object_name
+            object_mask = None
+            if query_object_name is not None:
+                object_mask = table.subject.for_subject_table_summaries(query_object_name, schema, object_mask)
+            if object_mask is not None:
+                object_match_count = str(int(object_mask.sum()))
+            axis_values = tuple(sorted(measurement_table_axis_values(table, MeasurementRowAxisField.SLICE_INDEX)))
             summaries.append(
                 f"{table.name}/object={_diagnostic_value(table.subject.object_name)}/"
                 f"source={_diagnostic_value(table.source_image_name)}/"
@@ -893,6 +867,16 @@ class MeasurementFeatureQuery:
             or row_object_name is None
             or row_object_name == query_object_name
         )
+
+    def for_query_from_rows(self, row_mapping, row, object_id_field: str | None, index) -> None:
+        """Handle query presence for MeasurementFeatureValueIndex.from_rows."""
+        if self.query_object_name is not None and MeasurementRowOwnership.rows_declare_source_image(row_mapping) and (not measurement_row_has_object_identity(row_mapping)):
+            return
+        value = self.row_value(row)
+        if value is None:
+            return
+        object_label = measurement_object_label(row_mapping, object_id_field=object_id_field)
+        index.add(object_label, value)
 
 
 @dataclass(frozen=True)
@@ -1044,7 +1028,7 @@ class MeasurementObjectFeatureVectorBatchQuery:
     @staticmethod
     def empty_indexes(
         object_names: tuple[str, ...],
-    ) -> dict[str, "MeasurementFeatureValueIndex"]:
+    ) -> dict[str, MeasurementFeatureValueIndex]:
         """Return empty mutable feature indexes keyed by object name."""
         return {
             object_name: MeasurementFeatureValueIndex() for object_name in object_names
@@ -1052,8 +1036,8 @@ class MeasurementObjectFeatureVectorBatchQuery:
 
     @staticmethod
     def merge_indexes(
-        target: dict[str, "MeasurementFeatureValueIndex"],
-        source: Mapping[str, "MeasurementFeatureValueIndex"],
+        target: dict[str, MeasurementFeatureValueIndex],
+        source: Mapping[str, MeasurementFeatureValueIndex],
     ) -> None:
         """Merge object feature indexes in place."""
         for object_name, object_index in source.items():
@@ -1180,7 +1164,7 @@ class MeasurementFeatureValueIndex:
         *,
         row_mask: Any | None = None,
         measurement_value_qualifier: Callable[[object], bool] | None = None,
-    ) -> dict[str | None, "MeasurementFeatureValueIndex"] | None:
+    ) -> dict[str | None, MeasurementFeatureValueIndex] | None:
         """Return one feature through the shared table batch projection."""
         if not query.table_source_matches_feature(table):
             return {result_name: cls() for result_name in query_object_names_by_result}
@@ -1207,20 +1191,7 @@ class MeasurementFeatureValueIndex:
         index = cls()
         for row in rows:
             row_mapping = measurement_row_mapping(row)
-            if (
-                query.query_object_name is not None
-                and MeasurementRowOwnership.rows_declare_source_image(row_mapping)
-                and not measurement_row_has_object_identity(row_mapping)
-            ):
-                continue
-            value = query.row_value(row)
-            if value is None:
-                continue
-            object_label = measurement_object_label(
-                row_mapping,
-                object_id_field=object_id_field,
-            )
-            index.add(object_label, value)
+            query.for_query_from_rows(row_mapping, row, object_id_field, index)
         return index
 
     @property

@@ -18,7 +18,7 @@ from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.discovery import domain_registry_config
-from openhcs.core.materialization.core import Output
+from openhcs.core.materialization.outputs import Output
 
 
 HookObservations = Mapping[str, object]
@@ -73,7 +73,7 @@ class PostExecuteHook(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def run(
         self,
-        executed_contexts: Mapping[str, "ExecutingContext"],
+        executed_contexts: Mapping[str, ExecutingContext],
         observation: object | None,
     ) -> None:
         """Do this hook's work after every partition succeeded."""

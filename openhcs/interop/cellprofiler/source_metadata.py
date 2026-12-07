@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import cast
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 
 _NO_STATIC_DEFAULT = object()

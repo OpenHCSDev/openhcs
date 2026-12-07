@@ -11,6 +11,8 @@ This is a convenience wrapper around the launch script.
 import sys
 import logging
 
+from openhcs.gui_startup import main as startup_main
+
 # CRITICAL: Check for SILENT mode BEFORE any other imports
 # This must be at MODULE LEVEL to run before launch.py is imported
 if "--log-level" in sys.argv:
@@ -24,7 +26,6 @@ if "--log-level" in sys.argv:
 
 def main():
     """Main entry point with graceful error handling for missing GUI dependencies."""
-    from openhcs.gui_startup import main as startup_main
 
     return startup_main()
 

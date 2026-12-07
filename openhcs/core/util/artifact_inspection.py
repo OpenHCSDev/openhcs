@@ -12,6 +12,8 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_patterns import FunctionInvocationKey, InvocationArtifactInputEdgePlan
 
 
+_MISSING_KEY = object()
+
 @dataclass(frozen=True)
 class CompiledArtifactInvocationInspection:
     """Exact artifact contracts and plans for one compiled invocation."""
@@ -139,6 +141,18 @@ class CompiledArtifactInspectionRequest(TypedWireMessage):
 
 
 @dataclass(frozen=True)
+class _CompiledArtifactInspectionResponseFromControlResponsePayloadRecord:
+    status: object = None
+    error: object = None
+    inspection: object = _MISSING_KEY
+
+    def require_inspection(self) -> object:
+        if self.inspection is _MISSING_KEY:
+            raise KeyError('inspection')
+        return self.inspection
+
+
+@dataclass(frozen=True)
 class CompiledArtifactInspectionResponse:
     """Control response carrying the compiler-owned inspection projection."""
 
@@ -152,9 +166,14 @@ class CompiledArtifactInspectionResponse:
         cls,
         payload: Mapping[str, Any],
     ) -> CompiledArtifactInspectionResponse:
-        if payload.get("status") != "ok":
-            raise RuntimeError(str(payload.get("error") or payload))
-        inspection = payload["inspection"]
+        _decoded_payload = _CompiledArtifactInspectionResponseFromControlResponsePayloadRecord(
+            status=payload.get('status'),
+            error=payload.get('error'),
+            inspection=payload.get('inspection', _MISSING_KEY),
+        )
+        if _decoded_payload.status != "ok":
+            raise RuntimeError(str(_decoded_payload.error or payload))
+        inspection = _decoded_payload.require_inspection()
         if not isinstance(inspection, CompiledArtifactInspection):
             raise TypeError(
                 "Compiled artifact inspection response requires "

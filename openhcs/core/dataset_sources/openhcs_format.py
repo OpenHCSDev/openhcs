@@ -900,7 +900,7 @@ class OpenHCSMetadata:
         def serialized_values(
             component: type[Axis],
         ) -> Optional[Dict[str, str | None]]:
-            values = component_values.values_for(component)
+            values = component_values._component_values.value_for(component)
             return None if values is None else dict(values)
 
         return cls(
@@ -1048,6 +1048,16 @@ class OpenHCSMetadataGenerationRequest:
     grid_dimensions: tuple[int, int] | None = None
     pixel_size: float | None = None
 
+    def for_request_extract_metadata_from_disk_state(self, context, handler):
+        """Handle request presence for OpenHCSMetadataGenerator._extract_metadata_from_disk_state."""
+        if self.grid_dimensions is None:
+            grid_dimensions = handler.metadata_handler.get_metadata_grid_dimensions(context.input_dir)
+            pixel_size = handler.metadata_handler.get_metadata_pixel_size(context.input_dir)
+        else:
+            grid_dimensions = self.grid_dimensions
+            pixel_size = self.pixel_size
+        return (grid_dimensions, pixel_size)
+
 
 class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
     """
@@ -1171,16 +1181,7 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
                 results_path.name
             )  # Just the directory name, not full path
 
-        if request.grid_dimensions is None:
-            grid_dimensions = handler.metadata_handler.get_metadata_grid_dimensions(
-                context.input_dir
-            )
-            pixel_size = handler.metadata_handler.get_metadata_pixel_size(
-                context.input_dir
-            )
-        else:
-            grid_dimensions = request.grid_dimensions
-            pixel_size = request.pixel_size
+        grid_dimensions, pixel_size = request.for_request_extract_metadata_from_disk_state(context, handler)
 
         # CRITICAL: Extract component metadata from actual output files by parsing filenames
         # This ensures metadata reflects what was actually written, not the original input

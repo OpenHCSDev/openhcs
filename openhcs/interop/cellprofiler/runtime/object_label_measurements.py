@@ -91,6 +91,25 @@ class RuntimeRelationshipPlaneRecord:
     relationship: ObjectRelationship
     plane_index: int | None = None
 
+    def for_plane_record_relationship_slice_indices(self, slice_index: int, relationship, owner: RelationshipChildCountLabelMeasurement) -> tuple[int, ...]:
+        """Handle plane_record presence for RelationshipChildCountLabelMeasurement.relationship_slice_indices."""
+        if self.plane_index is not None:
+            if self.plane_index != slice_index:
+                return ()
+            return tuple((self.plane_index for _source_id in relationship.payload.source_ids))
+        relationship_slice_indices = tuple(relationship.payload.slice_indices)
+        if relationship.payload.slice_count is None:
+            if owner.label_plane_count != 1 or relationship_slice_indices:
+                raise ValueError('Relationship records aligned to multiple label planes must declare slice_count and slice_indices.')
+            return tuple((0 for _source_id in relationship.payload.source_ids))
+        if relationship.payload.slice_count != owner.label_plane_count:
+            raise ValueError(f'Relationship declares {relationship.payload.slice_count} slices for {owner.label_plane_count} label planes.')
+        if relationship_slice_indices:
+            return relationship_slice_indices
+        if relationship.payload.source_ids and relationship.payload.slice_count != 1:
+            raise ValueError('Non-empty multi-slice relationships require one slice_index per pair.')
+        return tuple((0 for _source_id in relationship.payload.source_ids))
+
 
 @dataclass(frozen=True, slots=True)
 class RelationshipPlaneProjectionResolution:
@@ -107,41 +126,7 @@ class RelationshipPlaneProjectionResolution:
         label_plane_count: int,
     ) -> RelationshipPlaneProjectionResolution:
         """Project an explicitly composed relationship value onto label planes."""
-        if isinstance(value, ObjectRelationship):
-            return cls(
-                records=(
-                    RuntimeRelationshipPlaneRecord(
-                        value,
-                    ),
-                )
-            )
-        if value.slice_count != label_plane_count:
-            raise ValueError(
-                f"Relationship input {relationship_name!r} carries "
-                f"{value.slice_count} runtime slices for {label_plane_count} "
-                "label planes."
-            )
-        projected_records: list[RuntimeRelationshipPlaneRecord] = []
-        for plane_index, relationship in enumerate(value.slices):
-            if relationship.payload.slice_count not in (None, 1):
-                raise ValueError(
-                    "Slice-aligned relationship records must be payload-local, got "
-                    f"slice_count={relationship.payload.slice_count!r}."
-                )
-            if relationship.payload.slice_indices and any(
-                slice_index != 0 for slice_index in relationship.payload.slice_indices
-            ):
-                raise ValueError(
-                    "Slice-aligned relationship records must use payload-local "
-                    "slice_index 0."
-                )
-            projected_records.append(
-                RuntimeRelationshipPlaneRecord(
-                    relationship,
-                    plane_index=plane_index,
-                )
-            )
-        return cls(records=tuple(projected_records))
+        return value.handle_from_value_2(cls, label_plane_count, relationship_name, RuntimeRelationshipPlaneRecord)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -368,30 +353,4 @@ class RelationshipChildCountLabelMeasurement(ObjectLabelMeasurementSliceRequest)
         slice_index: int,
     ) -> tuple[int, ...]:
         relationship = plane_record.relationship
-        if plane_record.plane_index is not None:
-            if plane_record.plane_index != slice_index:
-                return ()
-            return tuple(
-                plane_record.plane_index
-                for _source_id in relationship.payload.source_ids
-            )
-        relationship_slice_indices = tuple(relationship.payload.slice_indices)
-        if relationship.payload.slice_count is None:
-            if self.label_plane_count != 1 or relationship_slice_indices:
-                raise ValueError(
-                    "Relationship records aligned to multiple label planes must "
-                    "declare slice_count and slice_indices."
-                )
-            return tuple(0 for _source_id in relationship.payload.source_ids)
-        if relationship.payload.slice_count != self.label_plane_count:
-            raise ValueError(
-                f"Relationship declares {relationship.payload.slice_count} slices for "
-                f"{self.label_plane_count} label planes."
-            )
-        if relationship_slice_indices:
-            return relationship_slice_indices
-        if relationship.payload.source_ids and relationship.payload.slice_count != 1:
-            raise ValueError(
-                "Non-empty multi-slice relationships require one slice_index per pair."
-            )
-        return tuple(0 for _source_id in relationship.payload.source_ids)
+        return plane_record.for_plane_record_relationship_slice_indices(slice_index, relationship, self)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -9,6 +10,8 @@ from typing import Any, ClassVar
 
 from metaclass_registry.caches import IdentityBoundProcessCache
 from python_introspect import RuntimeParameterDeclarationABC
+
+from openhcs.core.payload.aligned_image_payload import compose_aligned_image_payload
 
 
 
@@ -26,10 +29,7 @@ class CallableImportIdentity:
     function_name: str
 
     def __post_init__(self) -> None:
-        for field_name, value in (
-            ("module_name", self.module_name),
-            ("function_name", self.function_name),
-        ):
+        for field_name, value in tuple((field.name, getattr(self, field.name)) for field in dataclasses.fields(CallableImportIdentity)):
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(
                     f"CallableImportIdentity.{field_name} must be a non-empty string."
@@ -109,7 +109,7 @@ class FunctionStepExecutionScope(str, Enum):
     @classmethod
     def require_uniform(
         cls,
-        contracts: Iterable["CallableContract"],
+        contracts: Iterable[CallableContract],
     ) -> FunctionStepExecutionScope:
         """Return the one execution scope shared by all callable contracts."""
         scopes = tuple(contract.execution_scope for contract in contracts)
@@ -146,7 +146,6 @@ class ImagePayloadConsumption(str, Enum):
     ) -> ImagePayloadComposition:
         """Admit primary sources to the original alignment/bundle algorithm."""
 
-        from openhcs.core.payload.aligned_image_payload import compose_aligned_image_payload
 
         return compose_aligned_image_payload(
             owner_name,

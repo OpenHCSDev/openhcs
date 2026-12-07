@@ -78,7 +78,7 @@ def object_measurement_runtime_inputs(
     RuntimeCallableArgument,
     RuntimeCallableArgument,
     ImagePayloadExecutionMode,
-    tuple["CellProfilerRuntimeProfileEvent", ...],
+    tuple[CellProfilerRuntimeProfileEvent, ...],
     float,
     float,
 ]:
@@ -203,6 +203,18 @@ class PreparedObjectMeasurementInvocation(RuntimeBatchInvocationRequest):
     invocation: ObjectMeasurementInvocation
     completion_label_payload: RuntimeCallableArgument
 
+    def handle_object_intensity_prepared_labels_for_batch_group(self, ObjectIntensityMeasurementContext, ObjectIntensityPreparedLabels):
+        context = ObjectIntensityMeasurementContext.from_runtime_request(self)
+        labels = self.completion_label_payload
+        if not isinstance(labels, ObjectLabelValue):
+            return None
+        if labels.plane_axis.one_plane_per_source_binding:
+            return None
+        return ObjectIntensityPreparedLabels.from_measurement(image=self.image.data, labels=labels, slice_index=context.slice_index)
+
+    def handle_object_label_context(self, label_payload):
+        return self.completion_label_payload
+
 
 def object_label_stage_event(
     stage: str,
@@ -260,7 +272,7 @@ class CellProfilerRuntimeProfiler:
 
     def record_events(
         self,
-        events: Sequence["CellProfilerRuntimeProfileEvent"],
+        events: Sequence[CellProfilerRuntimeProfileEvent],
     ) -> None:
         for event in events:
             self.record(event.name, event.elapsed, **dict(event.fields))
@@ -273,8 +285,8 @@ class ObjectMeasurementOutputRecorder:
     callable_contract: CallableContract
     measurement_output_plan: ArtifactOutputPlan
     row_policy: CellProfilerObjectMeasurementRowPolicy
-    module_type: type["CellProfilerModule"]
-    measurement_images: tuple["CellProfilerMeasurementImage", ...]
+    module_type: type[CellProfilerModule]
+    measurement_images: tuple[CellProfilerMeasurementImage, ...]
     object_inputs: tuple[ArtifactSpec, ...]
     image_measurement_rows: list[ColumnarRows]
     columnar_rows: list[ColumnarRows]

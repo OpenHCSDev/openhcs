@@ -110,6 +110,14 @@ class RuntimeBatchInvocationRequest(RuntimeImageExecutionContext):
             return None
         return self.execution_mode.batch_request(self)
 
+    def handle_object_intensity_prepared_labels_for_batch_group(self, ObjectIntensityMeasurementContext, ObjectIntensityPreparedLabels):
+        """Dispatch behavior for _object_intensity_prepared_labels_for_batch_group."""
+        return None
+
+    def handle_object_label_context(self, label_payload):
+        """Dispatch behavior for object_label_context."""
+        return label_payload
+
 
 class RuntimeBatchExecutionDomain(str, Enum):
     """Nominal domains where one callable can batch equivalent invocations."""
@@ -180,6 +188,11 @@ class RuntimeArtifactPartitionBatchRequest:
             runtime_context=runtime_context,
             map_partition_invocations=map_partition_invocations,
         )
+
+    def for_request_partitioned_spreadsheet_export(self, image_numbers, bundle) -> None:
+        """Handle request presence for _partitioned_spreadsheet_export."""
+        if self.runtime_context is not None:
+            image_numbers.observe_export_paths(self.runtime_context, tuple(bundle))
 
 
 _BATCH_EXECUTORS_ATTRIBUTE = "__openhcs_runtime_batch_executors__"

@@ -28,7 +28,6 @@ class ZMQOrchestratorEnvironmentRequest(ZMQExecutionIdentity):
     debug_execution_config: DebugExecutionConfig | None
 
     def prepare(self) -> ZMQOrchestratorEnvironment:
-        from openhcs.core.debug.debug_runtime import DebugExecutionPolicy
 
         reset_memory_backend()
 

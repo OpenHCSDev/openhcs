@@ -44,12 +44,27 @@ from openhcs.core.callable.callable_contract import (
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig, SourceBindingsConfig
+from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
+from openhcs.core.measurements.measurement_row_materialization import (
+    ConcatenatedColumnarRows,
+    MeasurementProjectedColumnarRows,
+    MeasurementRowsAxisProjection,
+    MeasurementSparseColumnarRows,
+    is_structural_missing_measurement_cell,
+    wide_measurement_feature_columns,
+)
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationshipDeclaration
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
     MeasurementScope,
     RuntimeMeasurementFeature,
+)
+from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
+from openhcs.interop.cellprofiler.measurement_lookup import (
+    CellProfilerMeasurementFeature,
+    ObjectCountFeatureName,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
@@ -57,6 +72,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
+    optional_setting_value,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     MeasurementFeatureSettingBinding,
@@ -72,6 +88,8 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     CellProfilerObjectLocationMeasurementRows,
+    LabelDimensionObjectLocationMeasurementRows,
+    ObjectLocationMeasurementRows,
 )
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableKwargs,
@@ -79,6 +97,7 @@ from openhcs.core.steps.function_runtime import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
+    coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
@@ -206,6 +225,10 @@ class NonExecutableCellProfilerModule(CellProfilerModule, ABC):
     def emits_function_step(cls) -> bool:
         return False
 
+    @classmethod
+    def answer_emits_function_step(cls, executable_modules: list[tuple[type[CellProfilerModule], ModuleBlock]], module) -> None:
+        pass
+
 
 class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule, ABC):
     """Nominal root for setup modules that only contribute source declarations."""
@@ -264,9 +287,6 @@ class ObjectArtifactOutputModule(
         cls,
     ) -> type[CellProfilerObjectLocationMeasurementRows]:
         """Declare the native segmentation location-measurement owner."""
-        from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-            ObjectLocationMeasurementRows,
-        )
 
         return ObjectLocationMeasurementRows
 
@@ -349,7 +369,7 @@ class ObjectArtifactOutputModule(
             spec for spec in resolved_outputs if spec.ref() not in main_flow_refs
         )
         if any(
-            spec.artifact_type is ObjectLabelsArtifactType for spec in main_flow_outputs
+            spec.artifact_type.handle_finalize_artifact_contract_outputs() for spec in main_flow_outputs
         ):
             return (*main_flow_outputs, *artifact_outputs)
         first_object_index = next(
@@ -385,16 +405,6 @@ class ObjectArtifactOutputModule(
         request: CellProfilerOutputRecordRequest,
     ) -> ColumnarRows:
         """Emit canonical count and location rows for declared object outputs."""
-        from openhcs.core.measurements.measurement_row_materialization import (
-            ConcatenatedColumnarRows,
-            MeasurementProjectedColumnarRows,
-            MeasurementRowsAxisProjection,
-        )
-        from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-        from openhcs.core.payload.runtime_tabular_values import FieldSpec
-        from openhcs.interop.cellprofiler.measurement_lookup import (
-            ObjectCountFeatureName,
-        )
 
         row_batches = []
         for object_spec in cls.measurement_object_output_specs_for_request(request):
@@ -429,10 +439,7 @@ class ObjectArtifactOutputModule(
         row_batches.append(super().measurement_record_rows(request))
         rows = ConcatenatedColumnarRows(tuple(row_batches))
         plane_projection = request.adapter.request.plane_projection
-        if plane_projection.selects_one_plane:
-            rows = MeasurementRowsAxisProjection.from_rows(
-                rows
-            ).project_runtime_slice_index(plane_projection.plane_index)
+        rows = plane_projection.answer_selects_one_plane(rows, MeasurementRowsAxisProjection)
         return rows
 
     @classmethod
@@ -442,9 +449,6 @@ class ObjectArtifactOutputModule(
         rows: ColumnarRows,
     ) -> ColumnarRows:
         """Object outputs derive measurements from labels, not backend summaries."""
-        from openhcs.core.measurements.measurement_row_materialization import (
-            MeasurementSparseColumnarRows,
-        )
 
         object_outputs = cls.measurement_object_output_specs_for_request(request)
         return super().complete_table_measurement_rows(
@@ -487,9 +491,6 @@ class LabelDimensionObjectArtifactOutputModule(ObjectArtifactOutputModule):
     def object_location_measurement_row_type(
         cls,
     ) -> type[CellProfilerObjectLocationMeasurementRows]:
-        from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-            LabelDimensionObjectLocationMeasurementRows,
-        )
 
         return LabelDimensionObjectLocationMeasurementRows
 
@@ -520,18 +521,9 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
     ) -> tuple[str, ...]:
         """Return ordered feature names that require prior measurement rows."""
 
-        from openhcs.interop.cellprofiler.measurement_lookup import (
-            CellProfilerMeasurementFeature,
-        )
 
         return tuple(
-            dict.fromkeys(
-                feature_name
-                for binding in cls.measurement_feature_setting_bindings()
-                for feature_name in binding.feature_names(module)
-                for feature in (CellProfilerMeasurementFeature.parse(feature_name),)
-                if feature is not None and feature.kind.needs_prior_measurement_rows
-            )
+            dict.fromkeys(_item for binding in cls.measurement_feature_setting_bindings() for feature_name in binding.feature_names(module) for feature in (CellProfilerMeasurementFeature.parse(feature_name),) if feature is not None for _item in feature.kind.answer_needs_prior_measurement_rows(feature_name))
         )
 
     @classmethod
@@ -544,13 +536,6 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
     ) -> tuple[frozenset[ArtifactSpecRef], frozenset[ArtifactSpecRef]]:
         """Return object and source refs constraining one selected feature."""
 
-        from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
-        from openhcs.interop.cellprofiler.measurement_dialect import (
-            CELLPROFILER_MEASUREMENT_DIALECT,
-        )
-        from openhcs.interop.cellprofiler.measurement_lookup import (
-            CellProfilerMeasurementFeature,
-        )
 
         object_refs = {
             spec.for_plan_type(ArtifactInputPlan).ref()
@@ -564,27 +549,13 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
                 dialect=CELLPROFILER_MEASUREMENT_DIALECT,
             ).source_candidates
         )
-        feature_object_names = frozenset(
-            feature.object_name
-            for feature in (CellProfilerMeasurementFeature.parse(feature_name),)
-            if feature is not None and feature.object_name is not None
-        )
+        feature_object_names = frozenset(_item for feature in (CellProfilerMeasurementFeature.parse(feature_name),) if feature is not None for _item in feature.for_feature_prior_measurement_lineage_refs())
         source_refs: set[ArtifactSpecRef] = set()
         for spec in (
             *step_context.available_artifacts.specs,
             *step_context.main_flow_artifacts.specs,
         ):
-            if spec.artifact_type is MeasurementsArtifactType:
-                continue
-            normalized_name = normalize_runtime_identifier(spec.name)
-            ref = spec.for_plan_type(ArtifactInputPlan).ref()
-            if spec.name in feature_object_names:
-                object_refs.add(ref)
-            if (
-                normalized_name in source_aliases
-                or normalized_name.replace("_", "") in source_aliases
-            ):
-                source_refs.add(ref)
+            spec.artifact_type.handle_prior_measurement_lineage_refs(spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan)
         return frozenset(object_refs), frozenset(source_refs)
 
     @classmethod
@@ -625,21 +596,7 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
                 direct_inputs=direct_inputs,
                 step_context=step_context,
             )
-            feature_matches = tuple(
-                producer
-                for producer in step_context.available_artifact_producers
-                if producer.spec.plan_type is ArtifactOutputPlan
-                and producer.spec.artifact_type is MeasurementsArtifactType
-                and producer.spec.measurement_feature_owner is not None
-                and producer.spec.measurement_feature_owner.owns_measurement_feature_name(
-                    feature_name
-                )
-                and cls.prior_measurement_matches_lineage(
-                    producer.spec,
-                    object_refs=object_refs,
-                    source_refs=source_refs,
-                )
-            )
+            feature_matches = tuple(producer for producer in step_context.available_artifact_producers if producer.spec.plan_type is ArtifactOutputPlan and producer.spec.artifact_type is MeasurementsArtifactType if producer.spec.for_spec_prior_measurement_artifact_inputs(feature_name, cls, object_refs, source_refs))
             if not feature_matches:
                 raise ValueError(
                     f"{cls.__name__} cannot resolve prior measurement feature "
@@ -885,13 +842,6 @@ class SourceQualifiedWideMeasurementRowsModule(
         """Project wide raw fields to exact source-qualified CP features."""
         from types import MappingProxyType
 
-        from openhcs.core.measurements.measurement_row_materialization import (
-            MeasurementProjectedColumnarRows,
-            is_structural_missing_measurement_cell,
-            wide_measurement_feature_columns,
-        )
-        from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-        from openhcs.core.payload.runtime_tabular_values import ColumnarRows, FieldSpec
 
         if not isinstance(rows, ColumnarRows):
             raise TypeError(
@@ -1033,9 +983,6 @@ class ParentChildLineageArtifactOutputModule(
         """Relationship rows replace the internal relationship summary carrier."""
 
         del rows
-        from openhcs.core.measurements.measurement_row_materialization import (
-            MeasurementSparseColumnarRows,
-        )
 
         return super().complete_table_measurement_rows(
             request,
@@ -1358,11 +1305,11 @@ class ObjectMeasurementInputModule(
     @classmethod
     def finalize_module_blocks_for_invocation(
         cls,
-        blocks: tuple["ModuleBlock", ...],
+        blocks: tuple[ModuleBlock, ...],
         *,
         invocation: NormalizedFunctionItem,
         step_context: ArtifactDeclarationStepContext,
-    ) -> tuple["ModuleBlock", ...]:
+    ) -> tuple[ModuleBlock, ...]:
         """Require selection intent before reconstructing multiple object subjects."""
 
         blocks = super().finalize_module_blocks_for_invocation(
@@ -1402,7 +1349,7 @@ class ScopedMeasurementModule(
     """Module declaration parent for CellProfiler modules with target-scope settings."""
 
     measurement_scope_binding: ClassVar[SettingToKeywordBinding]
-    measurement_scope_default: ClassVar["CellProfilerMeasurementTargetScope"]
+    measurement_scope_default: ClassVar[CellProfilerMeasurementTargetScope]
 
     @classmethod
     def object_measurement_invocation_kwargs(
@@ -1413,10 +1360,6 @@ class ScopedMeasurementModule(
     ) -> RuntimeCallableKwargs:
         """Emit image-scope rows once while measuring every declared object set."""
 
-        from openhcs.interop.cellprofiler.measurement_scope import (
-            CellProfilerMeasurementTargetScope,
-            coerce_cellprofiler_measurement_target_scope,
-        )
 
         parameter_name = cls.measurement_scope_binding.require_parameter_name()
         scope = coerce_cellprofiler_measurement_target_scope(
@@ -1445,10 +1388,6 @@ class ScopedMeasurementModule(
     ) -> CellProfilerMeasurementTargetScope:
         """Return the declaration-owned typed scope from the parsed setting."""
 
-        from openhcs.interop.cellprofiler.measurement_scope import (
-            coerce_cellprofiler_measurement_target_scope,
-        )
-        from openhcs.interop.cellprofiler.setting_names import optional_setting_value
 
         raw_value = optional_setting_value(
             module, cls.measurement_scope_binding.setting_name

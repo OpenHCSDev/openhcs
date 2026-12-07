@@ -659,17 +659,3 @@ def _compile_hmm_analysis_results(
         "graphml": graphml,
         "edges": edges,
     }
-
-
-# Legacy file-based processing function (kept for reference)
-def process_file_legacy(filename, input_folder, output_folder, **kwargs):
-    """
-    Legacy file-based processing function.
-
-    This is kept for reference but should not be used in OpenHCS.
-    Use trace_neurites_rrs_alva() instead for array-in/array-out processing.
-    """
-    raise NotImplementedError(
-        "Legacy file-based processing not supported in OpenHCS. "
-        "Use trace_neurites_rrs_alva() for array-in/array-out processing."
-    )

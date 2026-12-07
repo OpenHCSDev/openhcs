@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from abc import ABC
 from enum import Enum
-from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+
+from openhcs.core.artifacts.sidecars import RegistryKeySkipIfNoKeyMixin6
 
 
 class ObjectLabelRepresentation(str, Enum):
@@ -14,14 +15,14 @@ class ObjectLabelRepresentation(str, Enum):
     SPARSE_IJV = "sparse_ijv"
 
 
-class ObjectLabelVariant(ABC, metaclass=AutoRegisterMeta):
+class ObjectLabelVariant(RegistryKeySkipIfNoKeyMixin6, ABC, metaclass=AutoRegisterMeta):
     """A named label array carried beside an object set's final labels.
 
     The kernel declares only the final labels; a domain declares further
     variants (for example labels before editing) as subclasses.
     """
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-
-    name: ClassVar[str]
+    @classmethod
+    def handle_variant_labels(cls, owner):
+        """Dispatch behavior for variant_labels."""
+        return owner.variants.get(cls)

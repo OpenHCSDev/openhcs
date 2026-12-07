@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Tuple
 
 import networkx as nx
@@ -24,6 +25,7 @@ from openhcs.processing.backends.pos_gen.ashlar_config import (
     AshlarAlignmentConfig,
     AshlarPositionRequest,
 )
+from openhcs.processing.backends.pos_gen.mist.boruvka_mst import build_mst_gpu_boruvka
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,
 )
@@ -339,6 +341,13 @@ def ashlar_crop_gpu(img, offset, shape):
 
     img = img[start[0] : end[0], start[1] : end[1]]
     return img
+
+
+@dataclass(frozen=True)
+class _ArrayEdgeAlignerGPUBuildSpanningTreeEdgeRecord:
+    from_: object
+    to: object
+    quality: object = None
 
 
 class ArrayEdgeAlignerGPU:
@@ -667,9 +676,6 @@ class ArrayEdgeAlignerGPU:
     def build_spanning_tree(self):
         """Build minimum spanning tree using GPU Boruvka algorithm."""
         # Import the Boruvka MST implementation
-        from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
-            build_mst_gpu_boruvka,
-        )
 
         # Convert cache to Boruvka format
         valid_edges = [
@@ -720,9 +726,14 @@ class ArrayEdgeAlignerGPU:
             self.spanning_tree.add_nodes_from(range(num_nodes))
 
             for edge in mst_result["edges"]:
-                t1, t2 = edge["from"], edge["to"]
+                _decoded_edge = _ArrayEdgeAlignerGPUBuildSpanningTreeEdgeRecord(
+                    from_=edge['from'],
+                    to=edge['to'],
+                    quality=edge.get('quality'),
+                )
+                t1, t2 = _decoded_edge.from_, _decoded_edge.to
                 # Reconstruct error from quality
-                error = -edge["quality"] if "quality" in edge else 0.0
+                error = -_decoded_edge.quality if "quality" in edge else 0.0
                 self.spanning_tree.add_edge(t1, t2, weight=error)
 
         except Exception as e:

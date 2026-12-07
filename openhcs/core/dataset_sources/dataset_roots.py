@@ -55,7 +55,7 @@ class DatasetRootRule(ABC, metaclass=AutoRegisterMeta):
         return dataset_root.parent
 
     @staticmethod
-    def for_dataset(dataset_id: str) -> type["DatasetRootRule"]:
+    def for_dataset(dataset_id: str) -> type[DatasetRootRule]:
         """The domain rule that claims ``dataset_id``, else the local-directory rule."""
         claimants = tuple(
             rule
@@ -69,6 +69,11 @@ class DatasetRootRule(ABC, metaclass=AutoRegisterMeta):
             )
         return claimants[0] if claimants else LocalDirectoryRoot
 
+    @classmethod
+    def handle_add_output_dataset(cls, output_root) -> None:
+        """Dispatch behavior for _add_output_dataset."""
+        pass
+
 
 class LocalDirectoryRoot(DatasetRootRule):
     """A dataset that is a local directory path."""
@@ -79,6 +84,13 @@ class LocalDirectoryRoot(DatasetRootRule):
     def claims(cls, dataset_id: str) -> bool:
         del dataset_id
         return True
+
+    @classmethod
+    def handle_add_output_dataset(cls, output_root) -> None:
+        path = Path(output_root)
+        path.mkdir(parents=True, exist_ok=True)
+        if not path.is_dir():
+            raise RuntimeError(f'Output dataset is not a directory: {output_root}')
 
 
 __all__ = ["DatasetRootRule", "LocalDirectoryRoot"]

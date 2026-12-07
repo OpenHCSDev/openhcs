@@ -55,14 +55,8 @@ class ProgressRegistry:
     def get_events(self, execution_id: str) -> list[ProgressEvent]:
         return self._event_registry.get_events(execution_id)
 
-    def get_latest_event(self, execution_id: str) -> Optional[ProgressEvent]:
-        return self._event_registry.get_latest_event(execution_id)
-
     def add_listener(self, listener) -> None:
         self._event_registry.add_listener(listener)
-
-    def remove_listener(self, listener) -> bool:
-        return self._event_registry.remove_listener(listener)
 
     def clear_listeners(self) -> None:
         self._event_registry.clear_listeners()
@@ -79,12 +73,6 @@ class ProgressRegistry:
     ) -> SubscriptionABC:
         return self._event_registry.subscribe_mutations(listener)
 
-    def remove_mutation_listener(
-        self,
-        listener: Callable[[EventRegistryMutation[ProgressEvent]], None],
-    ) -> bool:
-        return self._event_registry.remove_mutation_listener(listener)
-
     def clear_mutation_listeners(self) -> None:
         self._event_registry.clear_mutation_listeners()
 
@@ -99,9 +87,6 @@ class ProgressRegistry:
 
     def get_execution_ids(self) -> list[str]:
         return self._event_registry.get_execution_ids()
-
-    def get_event_count(self, execution_id: str) -> int:
-        return self._event_registry.get_event_count(execution_id)
 
 
 def registry() -> ProgressRegistry:

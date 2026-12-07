@@ -67,7 +67,7 @@ class ArtifactDeclarationStepContext:
     main_flow_artifacts: ArtifactSpecCollection = field(
         default_factory=lambda: ArtifactSpecCollection(())
     )
-    available_artifact_producers: tuple["ArtifactProducer", ...] = ()
+    available_artifact_producers: tuple[ArtifactProducer, ...] = ()
 
     @classmethod
     def empty(cls) -> ArtifactDeclarationStepContext:
@@ -232,6 +232,10 @@ class ArtifactDeclarationStepContext:
                 *graph.producers,
             ),
         )
+
+    def for_step_context_measurement_artifact_name(self, owner):
+        """Handle step_context presence for CellProfilerModuleArtifactContracts.measurement_artifact_name."""
+        return owner.require_module_name() if self.step_name is None else self.step_name
 
 
 def callable_contract_artifact_declarations(

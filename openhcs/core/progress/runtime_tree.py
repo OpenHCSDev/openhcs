@@ -16,7 +16,6 @@ from metaclass_registry.strategies import (
 )
 from openhcs.core.progress.types import (
     CompileProgressStream,
-    InitProgressStream,
     PipelineProgressStream,
     StepProgressStream,
 )
@@ -35,13 +34,20 @@ class RuntimeTreeNodeIdentity:
     step_index: int | None = None
     step_name: str | None = None
 
+    def for_identity_label_for(self) -> str:
+        """Handle identity presence for StepProgressTreeNode.label_for."""
+        if self.step_index is None:
+            return self.step_name or self.node_id
+        step_name = self.step_name or f'Step {self.step_index + 1}'
+        return f'🔧 {self.step_index + 1} - {step_name}'
+
 
 class RuntimeTreeNodeDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     """Semantic declaration for one runtime/progress tree node kind."""
 
     __registry_key__ = "node_kind"
     __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["RuntimeTreeNodeDeclarationBase"]]] = {}
+    __registry__: ClassVar[dict[str, type[RuntimeTreeNodeDeclarationBase]]] = {}
 
     node_kind: ClassVar[str | None] = None
     sort_order: ClassVar[int] = 0
@@ -53,7 +59,7 @@ class RuntimeTreeNodeDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         return cls.node_kind
 
     @classmethod
-    def for_node_kind(cls, node_kind: str) -> type["RuntimeTreeNodeDeclarationBase"]:
+    def for_node_kind(cls, node_kind: str) -> type[RuntimeTreeNodeDeclarationBase]:
         return cls.__registry__[node_kind]
 
     @classmethod
@@ -149,10 +155,7 @@ class StepProgressTreeNode(
 
     @classmethod
     def label_for(cls, identity: RuntimeTreeNodeIdentity) -> str:
-        if identity.step_index is None:
-            return identity.step_name or identity.node_id
-        step_name = identity.step_name or f"Step {identity.step_index + 1}"
-        return f"🔧 {identity.step_index + 1} - {step_name}"
+        return identity.for_identity_label_for()
 
 
 class CompilationProgressTreeNode(
@@ -179,7 +182,7 @@ class RuntimeTreeNode:
     execution_id: str | None = None
     runtime_state: type[SubjectRuntimeState] | None = None
     percent: float = 0.0
-    children: List["RuntimeTreeNode"] = field(default_factory=list)
+    children: List[RuntimeTreeNode] = field(default_factory=list)
     declaration: type[RuntimeTreeNodeDeclarationBase] | None = field(
         default=None,
         repr=False,
@@ -207,7 +210,7 @@ class RuntimeTreeNode:
         execution_id: str | None = None,
         runtime_state: type[SubjectRuntimeState] | None = None,
         percent: float = 0.0,
-        children: Optional[List["RuntimeTreeNode"]] = None,
+        children: Optional[List[RuntimeTreeNode]] = None,
     ) -> RuntimeTreeNode:
         return cls(
             node_id=identity.node_id,
@@ -264,15 +267,7 @@ class RuntimeExecutionTopology:
             for event in sorted(events, key=lambda candidate: candidate.timestamp):
                 key = (execution_id, event.subject_id)
                 events_by_subject[key].append(event)
-                if event.partition_values is not None:
-                    known_partition_values[key] = tuple(event.partition_values)
-                if event.worker_assignments is not None:
-                    worker_assignments[key] = {
-                        worker_slot: tuple(axis_ids)
-                        for worker_slot, axis_ids in event.worker_assignments.items()
-                    }
-                if event.step_names is not None:
-                    step_name_sequences[key] = tuple(event.step_names)
+                event.for_event_from_events(known_partition_values, key, worker_assignments, step_name_sequences)
 
         step_names: dict[tuple[str, str, str], dict[int, str]] = {}
         for key, assignments in worker_assignments.items():
@@ -293,20 +288,7 @@ class RuntimeExecutionTopology:
             if assignments is None:
                 continue
             for event in events:
-                if event.worker_slot is None:
-                    continue
-                if event.worker_slot not in assignments:
-                    raise ValueError(
-                        f"Unknown worker slot '{event.worker_slot}' for subject "
-                        f"'{event.subject_id}'"
-                    )
-                expected = sorted(assignments[event.worker_slot])
-                actual = sorted(event.owned_partition_values or ())
-                if actual != expected:
-                    raise ValueError(
-                        f"Worker claim mismatch for slot '{event.worker_slot}': "
-                        f"expected={expected}, got={actual}"
-                    )
+                event.for_event_from_events_2(assignments)
 
         return cls(
             worker_assignments=worker_assignments,
@@ -388,6 +370,24 @@ class RuntimeTreeEventStatusContext:
     active_state: type[SubjectRuntimeState]
     success_state: type[SubjectRuntimeState]
 
+    def for_context_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Handle context presence for ActiveEventStatus.status_percent_state."""
+        if self.event is None:
+            raise ValueError('Active event status requires a progress event.')
+        return (self.active_status, self.event.percent, self.active_state)
+
+    def for_context_status_percent_state_2(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Handle context presence for FailedEventStatus.status_percent_state."""
+        if self.event is None:
+            raise ValueError('Failed event status requires a progress event.')
+        return ('❌ Failed', self.event.percent, FailedSubjectRuntimeState)
+
+    def for_context_status_percent_state_3(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Handle context presence for SuccessTerminalEventStatus.status_percent_state."""
+        if self.event is None:
+            raise ValueError('Success event status requires a progress event.')
+        return (self.success_status, self.event.percent, self.success_state)
+
 
 class RuntimeTreeEventStatusStrategy(
     MostDerivedContextStrategyMixin[RuntimeTreeEventStatusContext],
@@ -411,9 +411,7 @@ class ActiveEventStatus(
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        if context.event is None:
-            raise ValueError("Active event status requires a progress event.")
-        return context.active_status, context.event.percent, context.active_state
+        return context.for_context_status_percent_state()
 
 
 class MissingEventStatus(ActiveEventStatus):
@@ -439,9 +437,7 @@ class FailedEventStatus(ActiveEventStatus):
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        if context.event is None:
-            raise ValueError("Failed event status requires a progress event.")
-        return "❌ Failed", context.event.percent, FailedSubjectRuntimeState
+        return context.for_context_status_percent_state_2()
 
 
 class SuccessTerminalEventStatus(ActiveEventStatus):
@@ -454,14 +450,24 @@ class SuccessTerminalEventStatus(ActiveEventStatus):
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        if context.event is None:
-            raise ValueError("Success event status requires a progress event.")
-        return context.success_status, context.event.percent, context.success_state
+        return context.for_context_status_percent_state_3()
 
 
 @dataclass(frozen=True)
 class RuntimeTreeStepStatusContext:
     step_event: ProgressEvent | None
+
+    def for_context_step_name_status_percent(self) -> tuple[str, str, float]:
+        """Handle context presence for ActiveStepStatus.step_name_status_percent."""
+        if self.step_event is None:
+            raise ValueError('Active step status requires a progress event.')
+        return (self.step_event.step_name, f'{self.step_event.completed}/{self.step_event.total} groups', self.step_event.percent)
+
+    def for_context_step_name_status_percent_2(self) -> tuple[str, str, float]:
+        """Handle context presence for FailedStepStatus.step_name_status_percent."""
+        if self.step_event is None:
+            raise ValueError('Failed step status requires a progress event.')
+        return (self.step_event.step_name, '❌ Failed', self.step_event.percent)
 
 
 class RuntimeTreeStepStatusStrategy(
@@ -507,13 +513,7 @@ class ActiveStepStatus(MissingStepStatus):
         fallback_step_name: str,
     ) -> tuple[str, str, float]:
         del fallback_step_name
-        if context.step_event is None:
-            raise ValueError("Active step status requires a progress event.")
-        return (
-            context.step_event.step_name,
-            f"{context.step_event.completed}/{context.step_event.total} groups",
-            context.step_event.percent,
-        )
+        return context.for_context_step_name_status_percent()
 
 
 class FailedStepStatus(ActiveStepStatus):
@@ -529,9 +529,7 @@ class FailedStepStatus(ActiveStepStatus):
         fallback_step_name: str,
     ) -> tuple[str, str, float]:
         del fallback_step_name
-        if context.step_event is None:
-            raise ValueError("Failed step status requires a progress event.")
-        return context.step_event.step_name, "❌ Failed", context.step_event.percent
+        return context.for_context_step_name_status_percent_2()
 
 
 @dataclass(frozen=True)
@@ -548,7 +546,7 @@ class RuntimeTreeExecutionModeContext:
     @property
     def has_compile_event(self) -> bool:
         return any(
-            event.stream is CompileProgressStream
+            event.stream.handle_has_compile_event()
             for event in self.events
         )
 
@@ -897,7 +895,7 @@ class RuntimeTreeProjectionBuilder:
 
         worker_nodes: List[RuntimeTreeNode] = []
         execution_started = any(
-            event.stream is InitProgressStream for event in events
+            event.stream.handle_build_worker_children() for event in events
         )
         for worker_slot, axis_ids in sorted(assignments.items()):
             partition_nodes = [

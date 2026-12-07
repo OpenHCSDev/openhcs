@@ -35,6 +35,7 @@ from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
+    setting_name_matches,
     setting_names,
     setting_values,
     split_symbol_names,
@@ -337,7 +338,6 @@ class ImageMathModule(
 
     @staticmethod
     def _setting_record_values(records, setting) -> tuple[str, ...]:
-        from openhcs.interop.cellprofiler.setting_names import setting_name_matches
 
         return tuple(
             str(record.value)
@@ -426,15 +426,23 @@ def meaningful_image_math_mask(mask: ImageMathMask) -> ImageMathMask:
     return mask
 
 
-class ImageMathOperationStrategy(
-    EnumKeyedStrategyMixin[MathOperation], ABC, metaclass=AutoRegisterMeta
-):
-    """Nominal owner for ImageMath operation arity, literals, and execution."""
+class RegistryKeyEnumMemberAttrMixin:
+    """Shared __registry_key__, __enum_member_attr__, operation declarations."""
 
     __registry_key__ = "operation_label"
     __enum_member_attr__ = "operation"
     operation: ClassVar[MathOperation | None] = None
     operation_label: ClassVar[str | None] = None
+
+
+class ImageMathOperationStrategy(
+    RegistryKeyEnumMemberAttrMixin,
+    EnumKeyedStrategyMixin[MathOperation],
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
+    """Nominal owner for ImageMath operation arity, literals, and execution."""
+
     single_image: ClassVar[bool] = False
     binary_output: ClassVar[bool] = False
 
@@ -454,8 +462,7 @@ class ImageMathOperationStrategy(
     ) -> np.ndarray:
         if self.single_image:
             output = image.astype(np.float64, copy=True)
-            if not self.binary_output and factors[0] != 1.0:
-                output *= factors[0]
+            output = self.for_binary_output_prepare_initial_output(factors, output)
             return output
         return pixel_data[0]
 
@@ -467,6 +474,34 @@ class ImageMathOperationStrategy(
         factors: tuple[float, ...],
     ) -> np.ndarray:
         """Apply this ImageMath operation to prepared operands."""
+
+    def for_binary_output_image_math(self, factor, pixel):
+        """Answer binary_output branch for image_math."""
+        if factor != 1.0:
+            pixel = pixel * factor
+        return pixel
+
+    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
+        """Answer binary_output branch for image_math."""
+        if exponent != 1.0:
+            output_pixel_data = output_pixel_data ** exponent
+        if after_factor != 1.0:
+            output_pixel_data = output_pixel_data * after_factor
+        if addend != 0.0:
+            output_pixel_data = output_pixel_data + addend
+        if truncate_low:
+            output_pixel_data[output_pixel_data < 0] = 0
+        if truncate_high:
+            output_pixel_data[output_pixel_data > 1] = 1
+        if replace_nan:
+            output_pixel_data[np.isnan(output_pixel_data)] = 0
+        return output_pixel_data
+
+    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
+        """Answer binary_output branch for ImageMathOperationStrategy.prepare_initial_output."""
+        if factors[0] != 1.0:
+            output *= factors[0]
+        return output
 
 
 class PairwiseNumpyImageMathOperationStrategy(ImageMathOperationStrategy):
@@ -640,20 +675,6 @@ class LogTransformImageMathOperationStrategy(ImageMathOperationStrategy):
         return np.log2(output_pixel_data + 1)
 
 
-class LegacyLogTransformImageMathOperationStrategy(ImageMathOperationStrategy):
-    operation = MathOperation.LOG_TRANSFORM_LEGACY
-    single_image = True
-
-    def apply(
-        self,
-        output_pixel_data: np.ndarray,
-        pixel_data: list[np.ndarray],
-        factors: tuple[float, ...],
-    ) -> np.ndarray:
-        del pixel_data, factors
-        return np.log2(output_pixel_data)
-
-
 class NoOpImageMathOperationStrategy(ImageMathOperationStrategy):
     operation = MathOperation.NONE
     single_image = True
@@ -668,10 +689,27 @@ class NoOpImageMathOperationStrategy(ImageMathOperationStrategy):
         return output_pixel_data
 
 
-class LogicalReductionImageMathOperationStrategy(ImageMathOperationStrategy):
-    """Template for binary ImageMath operations that reduce logical operands."""
+class BinaryOutputForBinaryOutputImageMathMixin:
+    """Shared binary_output, for_binary_output_image_math, for_binary_output_image_math_2 declarations."""
 
     binary_output = True
+
+    def for_binary_output_image_math(self, factor, pixel):
+        return pixel
+
+    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
+        return output_pixel_data
+
+    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
+        return output
+
+
+class LogicalReductionImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
+    """Template for binary ImageMath operations that reduce logical operands."""
+
     logical_operator: ClassVar[ImageMathBinaryOperator]
 
     def apply(
@@ -696,10 +734,12 @@ class AndImageMathOperationStrategy(LogicalReductionImageMathOperationStrategy):
     logical_operator = np.logical_and
 
 
-class NotImageMathOperationStrategy(ImageMathOperationStrategy):
+class NotImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.NOT
     single_image = True
-    binary_output = True
 
     def apply(
         self,
@@ -711,9 +751,11 @@ class NotImageMathOperationStrategy(ImageMathOperationStrategy):
         return np.logical_not(output_pixel_data).astype(np.float64)
 
 
-class EqualsImageMathOperationStrategy(ImageMathOperationStrategy):
+class EqualsImageMathOperationStrategy(
+    BinaryOutputForBinaryOutputImageMathMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.EQUALS
-    binary_output = True
 
     def apply(
         self,
@@ -919,8 +961,7 @@ def image_math(
     for index in range(operand_count):
         pixel = prepared_operands.operand_pixel(index).astype(np.float64)
         factor = prepared_operands.factors[index]
-        if not operation_strategy.binary_output and factor != 1.0:
-            pixel = pixel * factor
+        pixel = operation_strategy.for_binary_output_image_math(factor, pixel)
         pixel_data.append(pixel)
     output_pixel_data = operation_strategy.apply(
         operation_strategy.prepare_initial_output(
@@ -931,19 +972,7 @@ def image_math(
         pixel_data,
         prepared_operands.factors,
     )
-    if not operation_strategy.binary_output:
-        if exponent != 1.0:
-            output_pixel_data = output_pixel_data**exponent
-        if after_factor != 1.0:
-            output_pixel_data = output_pixel_data * after_factor
-        if addend != 0.0:
-            output_pixel_data = output_pixel_data + addend
-        if truncate_low:
-            output_pixel_data[output_pixel_data < 0] = 0
-        if truncate_high:
-            output_pixel_data[output_pixel_data > 1] = 1
-        if replace_nan:
-            output_pixel_data[np.isnan(output_pixel_data)] = 0
+    output_pixel_data = operation_strategy.for_binary_output_image_math_2(exponent, output_pixel_data, after_factor, addend, truncate_low, truncate_high, replace_nan)
     output_mask = mask_policy.output_mask(prepared_operands.operand_masks)
     output_metadata = prepared_operands.output_metadata()
     output_pixel_data = mask_policy.apply_output_mask(

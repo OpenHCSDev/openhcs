@@ -1232,21 +1232,7 @@ class CellProfilerModuleExecutor:
         module_type: type[CellProfilerModule],
         primary_image: RuntimeCallableArgument | None = None,
     ) -> dict[str, RuntimeCallableArgument]:
-        if (
-            not self.callable_contract.artifact_inputs
-            and not module_type.binds_without_declared_inputs
-        ):
-            return {}
-        return module_type.bind_runtime_inputs(
-            RuntimeInputBindingRequest(
-                adapter=adapter,
-                kwargs=kwargs,
-                current_image=module_type.binding_current_image(
-                    current_image=current_image,
-                    primary_image=primary_image,
-                ),
-            )
-        )
+        return module_type._runtime_input_kwargs(self, adapter, kwargs, current_image, primary_image)
 
     def _image_request(
         self,
@@ -1331,9 +1317,7 @@ class CellProfilerModuleExecutor:
             edge = input_binding.input_edge_for_spec(spec)
             scope = adapter.request.execution_scope
             if (
-                scope is not None
-                and edge.storage_plan is None
-                and adapter.request.source_binding_plan.declares_artifact_ref(spec.ref())
+                scope is not None and edge.for_edge_image_request(spec, adapter)
             ):
                 value = edge.resolve_unstored_payload(
                     scope, current_runtime_payload,

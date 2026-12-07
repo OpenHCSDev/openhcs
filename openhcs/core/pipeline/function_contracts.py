@@ -7,7 +7,6 @@ import inspect
 from typing import (
     Any,
     Callable,
-    ClassVar,
     TypeVar,
     get_type_hints,
 )
@@ -19,7 +18,10 @@ from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
 )
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.aligned_image_payload import (
+    FullStackExecution,
+    RegistryKeySkipIfNoKeyMixin7,
+)
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import SpecialArtifactType
@@ -95,13 +97,12 @@ def resolved_callable_parameter(
     return parameter.replace(annotation=annotation)
 
 
-class ObjectLabelInputExecutionMode(ABC, metaclass=AutoRegisterMeta):
+class ObjectLabelInputExecutionMode(
+    RegistryKeySkipIfNoKeyMixin7,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """How a callable consumes object-label special-input domains."""
-
-    __registry_key__ = "key"
-    __skip_if_no_key__ = True
-
-    key: ClassVar[str | None] = None
 
     @classmethod
     def preserves_full_stack(cls, *, image_stack_required: bool) -> bool:
@@ -309,11 +310,7 @@ def artifact_inputs(*input_specs: str | ArtifactSpec) -> Callable[[F], F]:
         vars(func)[FunctionContractAttribute.artifact_inputs] = artifact_specs
         add_parameter_exclusions(
             func,
-            tuple(
-                spec.parameter_name
-                for spec in artifact_specs
-                if spec.parameter_name is not None
-            ),
+            tuple(_item for spec in artifact_specs for _item in spec.for_spec_decorator()),
         )
         return func
 

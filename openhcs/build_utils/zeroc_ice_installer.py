@@ -18,8 +18,13 @@ import platform
 import urllib.request
 import urllib.error
 import subprocess
+from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional
+from typing import ClassVar, Optional
+
+from metaclass_registry import AutoRegisterMeta
+
+from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
 
 # ZeroC-Ice wheel URL configuration
 ZEROC_ICE_BASE_URL = "https://downloads.openmicroscopy.org/ice/"
@@ -39,6 +44,39 @@ def get_python_version() -> str:
     return f"{sys.version_info.major}.{sys.version_info.minor}"
 
 
+class GetPlatformDispatchCase(
+    RegistryKeySkipIfNoKeyMixin,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
+    __registry__: ClassVar[dict[object, type["GetPlatformDispatchCase"]]] = {}
+
+    @abstractmethod
+    def apply(_dispatch_strategy):
+        raise NotImplementedError
+
+
+class WindowsGetPlatformDispatchCase(GetPlatformDispatchCase):
+    case = 'windows'
+
+    def apply(_dispatch_strategy):
+        return 'windows'
+
+
+class DarwinGetPlatformDispatchCase(GetPlatformDispatchCase):
+    case = 'darwin'
+
+    def apply(_dispatch_strategy):
+        return 'macos'
+
+
+class LinuxGetPlatformDispatchCase(GetPlatformDispatchCase):
+    case = 'linux'
+
+    def apply(_dispatch_strategy):
+        return 'linux'
+
+
 def get_platform() -> str:
     """
     Get current platform identifier.
@@ -50,14 +88,10 @@ def get_platform() -> str:
         RuntimeError: If the platform is not supported
     """
     system = platform.system().lower()
-    if system == "windows":
-        return "windows"
-    elif system == "darwin":
-        return "macos"
-    elif system == "linux":
-        return "linux"
-    else:
-        raise RuntimeError(f"Unsupported platform: {system}")
+    _dispatch_case_type = GetPlatformDispatchCase.__registry__.get(system)
+    if _dispatch_case_type is None:
+        raise RuntimeError(f'Unsupported platform: {system}')
+    return _dispatch_case_type().apply()
 
 
 def get_wheel_url(python_version: str, platform_name: str) -> str:

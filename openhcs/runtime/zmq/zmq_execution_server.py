@@ -23,6 +23,9 @@ from zmqruntime.messages import (
 )
 from zmqruntime.startup import EndpointStartupStatusCallback
 
+import openhcs.processing.func_registry as func_registry_module
+from openhcs.agent.services.function_catalog_service import FunctionCatalogService
+from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from objectstate.object_state import ObjectState
@@ -30,12 +33,14 @@ from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.dataset_sources.discovery import discover_domain_registries
 from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
+from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.orchestrator.worker_execution import PreparedForkWorkerLaneRunner
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.progress.types import ProgressEvent, ProgressExecutionContext
 from openhcs.core.artifact_store.runtime_execution_validation import runtime_output_roots
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
+from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.runtime_util.import_authority import ImportRootEndpoint
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_compilation import (
@@ -84,45 +89,13 @@ class ZMQExecutionContext:
         return self.request_payload.subject_id
 
     @property
-    def execution_subject_id(self) -> str | None:
-        return self.request_payload.execution_subject_id
-
-    @property
-    def config_params(self) -> dict | None:
-        return self.request_payload.config_params
-
-    @property
     def auxiliary_params(self) -> ZMQAuxiliaryExecutionParams:
         return ZMQAuxiliaryExecutionParams.from_transport(
-            self.request_payload.config_params
+            self.request_payload.config_transport.config_params
         )
 
-    @property
-    def compile_only(self) -> bool:
-        return self.request_payload.compile_only
-
-    @property
-    def compile_artifact_id(self) -> str | None:
-        return self.request_payload.compile_artifact_id
-
-    @property
-    def request_signature(self) -> str:
-        return self.request_payload.request_signature
-
-    @property
-    def compilation_signature(self) -> str:
-        return self.request_payload.compilation_signature
-
-    @property
-    def debug_replay_signature(self) -> str:
-        return self.request_payload.debug_replay_signature
-
-    @property
-    def pipeline_sha(self) -> str:
-        return self.request_payload.pipeline_sha
-
     def validate_compile_request(self) -> None:
-        if self.compile_only and self.compile_artifact_id:
+        if self.request_payload.compile_only and self.request_payload.compile_artifact_id:
             raise ValueError("compile_only and compile_artifact_id cannot both be set")
 
     def progress_context(self) -> ProgressExecutionContext:
@@ -130,18 +103,21 @@ class ZMQExecutionContext:
             execution_id=self.execution_id, subject_id=self.subject_id
         )
 
+    def for_request_context_execute_with_orchestrator(self, owner: ZMQExecutionServer):
+        """Handle request_context presence for ZMQExecutionServer._execute_with_orchestrator."""
+        return owner._compiled_artifacts[self.request_payload.compile_artifact_id].compilation.execution_bundle if self.request_payload.compile_artifact_id is not None else None
+
+    def for_request_context_resolve_compilation(self, owner: ZMQExecutionServer) -> None:
+        """Handle request_context presence for ZMQExecutionServer._resolve_compilation."""
+        if self.request_payload.compile_artifact_id is not None:
+            owner._cleanup_compiled_artifacts()
+
 
 class FunctionCatalogExecutionServer(ExecutionServer):
     """Own catalogue preparation across physical endpoint start and stop."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from openhcs.agent.services.function_catalog_service import (
-            FunctionCatalogService,
-        )
-        from openhcs.runtime.runtime_util.function_catalog_preparation import (
-            FunctionCatalogPreparation,
-        )
 
         self._function_catalog = FunctionCatalogService()
         self._function_catalog_preparation = FunctionCatalogPreparation(
@@ -420,7 +396,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                     "Re-run compilation before execution."
                 )
             auxiliary = ZMQAuxiliaryExecutionParams.from_transport(
-                request_payload.config_params
+                request_payload.config_transport.config_params
             )
             retain = self._retain_compile_artifact(auxiliary.debug_execution_config)
             artifact.require_compatible_request(
@@ -443,7 +419,6 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                 )
             )
 
-        import openhcs.processing.func_registry as func_registry_module
 
         if func_registry_module.pipeline_source_requires_import_projection(
             request_payload.pipeline_code
@@ -481,11 +456,11 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             "[%s] Request received: subject=%s compile_only=%s artifact_id=%s step_count=%d pipeline_sha=%s request_sig=%s",
             execution_id,
             request_context.subject_id,
-            request_context.compile_only,
-            request_context.compile_artifact_id,
+            request_context.request_payload.compile_only,
+            request_context.request_payload.compile_artifact_id,
             len(request_context.pipeline_steps),
-            request_context.pipeline_sha,
-            request_context.request_signature[:12],
+            request_context.request_payload.pipeline_sha,
+            request_context.request_payload.request_signature[:12],
         )
 
         try:
@@ -502,16 +477,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         request_payload: ZMQExecutionRequestPayload,
         pipeline_config: PipelineConfig,
     ) -> OpenHCSExecutionConfigBundle:
-        if request_payload.config_code is not None:
-            global_config = ConfigDocumentCodec.from_source(
-                request_payload.config_code,
-                expected_config_type=GlobalPipelineConfig,
-            )
-            return OpenHCSExecutionConfigBundle(
-                global_pipeline=global_config,
-                pipeline=pipeline_config,
-            )
-        raise ValueError("config_code is required for execution config resolution")
+        return request_payload.for_request_payload_resolve_request_config(pipeline_config)
 
     def _execute_with_orchestrator(
         self,
@@ -521,7 +487,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         environment = ZMQOrchestratorEnvironmentRequest(
             execution_id=request_context.execution_id,
             subject_id=request_context.subject_id,
-            execution_subject_id=request_context.execution_subject_id,
+            execution_subject_id=request_context.request_payload.execution_subject_id,
             selected_pipeline_path=request_context.request_payload.selected_pipeline_path,
             debug_execution_config=auxiliary_params.debug_execution_config,
         ).prepare()
@@ -542,15 +508,11 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             self._emit_compile_started(
                 progress_emitter,
                 request_context.pipeline_steps,
-                request_context.compile_artifact_id,
+                request_context.request_payload.compile_artifact_id,
             )
             self._ensure_request_global_config_context(request_context)
             execution_bundle = (
-                self._compiled_artifacts[
-                    request_context.compile_artifact_id
-                ].compilation.execution_bundle
-                if request_context.compile_artifact_id is not None
-                else None
+                request_context.for_request_context_execute_with_orchestrator(self)
             )
             resolved_config = None
             if execution_bundle is None:
@@ -581,7 +543,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                 progress_emitter,
                 request_context.pipeline_steps,
                 partition_values,
-                request_context.compile_artifact_id,
+                request_context.request_payload.compile_artifact_id,
             )
             compilation = self._resolve_compilation(
                 request_context=request_context,
@@ -607,7 +569,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         except Exception as error:
             self._emit_compile_failure(
                 progress_emitter=progress_emitter,
-                compile_artifact_id=request_context.compile_artifact_id,
+                compile_artifact_id=request_context.request_payload.compile_artifact_id,
                 compilation_resolved=compilation_resolved,
                 partition_values=partition_values,
                 error=error,
@@ -644,7 +606,6 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
     ):
         from pathlib import Path
 
-        from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
         if execution_bundle is None:
             if resolved_config is None:
@@ -691,7 +652,6 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         *,
         execution_bundle: CompiledExecutionBundle | None = None,
     ) -> list[str]:
-        from openhcs.core.axes.axis_declarations import AxisFamily
 
         if axis_filter is not None:
             return list(axis_filter)
@@ -730,8 +690,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         progress_emitter: ZMQProgressEmitter,
         resolved_config: GlobalPipelineConfig | None,
     ):
-        if request_context.compile_artifact_id is not None:
-            self._cleanup_compiled_artifacts()
+        request_context.for_request_context_resolve_compilation(self)
         return ZMQCompilationRequest(
             execution_id=request_context.execution_id,
             subject_id=request_context.subject_id,
@@ -739,9 +698,9 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             orchestrator=orchestrator,
             resolved_config=resolved_config,
             partition_values=partition_values,
-            compile_artifact_id=request_context.compile_artifact_id,
-            compilation_signature=request_context.compilation_signature,
-            debug_replay_signature=request_context.debug_replay_signature,
+            compile_artifact_id=request_context.request_payload.compile_artifact_id,
+            compilation_signature=request_context.request_payload.compilation_signature,
+            debug_replay_signature=request_context.request_payload.debug_replay_signature,
             retain_compile_artifact=self._retain_compile_artifact(
                 debug_execution_config
             ),
@@ -779,7 +738,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         progress_context: ProgressExecutionContext,
         debug_execution_policy,
     ):
-        if request_context.compile_only:
+        if request_context.request_payload.compile_only:
             return self._store_compile_artifact(
                 request_context=request_context,
                 compilation=compilation,
@@ -857,8 +816,8 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             ZMQCompileArtifactRecord(
                 execution_id=request_context.execution_id,
                 subject_id=request_context.subject_id,
-                compilation_signature=request_context.compilation_signature,
-                debug_replay_signature=request_context.debug_replay_signature,
+                compilation_signature=request_context.request_payload.compilation_signature,
+                debug_replay_signature=request_context.request_payload.debug_replay_signature,
                 compilation=compilation,
                 configs=request_context.configs,
             )
@@ -867,7 +826,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             "[%s] Compilation-only request completed and artifact stored (artifact_id=%s sig=%s)",
             request_context.execution_id,
             request_context.execution_id,
-            request_context.compilation_signature[:12],
+            request_context.request_payload.compilation_signature[:12],
         )
         self._set_compile_status("compiled success")
         return compilation.execution_bundle.runtime_contexts

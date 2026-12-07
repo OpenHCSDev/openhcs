@@ -69,13 +69,13 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity import 
     MeasureObjectIntensityModule,
     measure_object_intensity,
 )
-from openhcs.processing.backends.cellprofiler.primary_objects import (
+from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
     IdentifyPrimaryObjectsModule,
     UnclumpMethod,
     WatershedMethod,
     identify_primary_objects,
 )
-from openhcs.processing.backends.cellprofiler.secondary import (
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     IdentifySecondaryObjectsModule,
     SecondaryMethod,
     identify_secondary_objects,
@@ -361,8 +361,9 @@ def test_photometry_carrier_preserves_raw_aliases_and_produced_pixels(
 
 
 def test_label_only_measurement_keeps_stored_cohort(tmp_path):
-    from openhcs.processing.backends.cellprofiler.shape import (
-        MeasureObjectSizeShapeModule, measure_object_size_shape,
+    from openhcs.processing.backends.cellprofiler.measurements.shape import (
+        MeasureObjectSizeShapeModule,
+        measure_object_size_shape,
     )
     _write_plate(tmp_path)
     document = _document()

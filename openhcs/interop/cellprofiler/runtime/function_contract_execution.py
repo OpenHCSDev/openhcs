@@ -111,21 +111,7 @@ class CellProfilerContractCall(ContractCall):
         return projected_image, projected_kwargs
 
     def validate_full_stack_kwargs(self, contract, kwargs):
-        if not contract.whole_stack_only:
-            return
-        aligned_names = tuple(
-            name
-            for name, value in kwargs.items()
-            if isinstance(value, RuntimeSliceAlignedValues)
-        )
-        if aligned_names:
-            raise ValueError(
-                f"{self._owner} has whole-stack contract {contract.key!r} but "
-                f"received runtime-slice-aligned kwargs {list(aligned_names)}. "
-                "Whole-stack callables consume whole-stack values; bind "
-                "object-label special inputs as dense stack arrays or use a "
-                "plane-local processing contract."
-            )
+        contract.validate_full_stack_kwargs(kwargs, self)
 
     def stack_reduction_output(self, result):
         result_2d = ImagePayload.of(result)

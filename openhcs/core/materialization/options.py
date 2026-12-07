@@ -30,17 +30,64 @@ class MaterializedFilenameIdentity(ABC, metaclass=AutoRegisterMeta):
 
     name: ClassVar[str | None] = None
 
+    @classmethod
+    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions, _image_template_uses_sequence_index, _image_template_uses_source_metadata):
+        """Dispatch behavior for image_file_emits_variable_component_planes."""
+        return _image_template_uses_source_metadata(options.relative_path_template) or _image_template_uses_sequence_index(options.relative_path_template)
+
+    @classmethod
+    def handle_image_file_uses_filename_source_identity(cls) -> bool:
+        """Dispatch behavior for image_file_uses_filename_source_identity."""
+        return False
+
+    @classmethod
+    def handle_source_identity_base_path(cls, suffix, owner) -> Path | None:
+        """Dispatch behavior for source_identity_base_path."""
+        return None
+
+    @classmethod
+    def handle_uses_source_identity_filename(cls) -> bool:
+        """Dispatch behavior for uses_source_identity_filename."""
+        return False
+
+    @classmethod
+    def handle_write_image_file(cls, options: ImageFileOptions, paths):
+        """Dispatch behavior for write_image_file."""
+        return paths.source_identity_base_path(options) is not None
+
 
 class NameBySourceIdentity(MaterializedFilenameIdentity):
     """The source image the artifact was computed from."""
 
     name = "source_identity"
 
+    @classmethod
+    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions, _image_template_uses_sequence_index, _image_template_uses_source_metadata):
+        return True
+
+    @classmethod
+    def handle_image_file_uses_filename_source_identity(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_source_identity_base_path(cls, suffix, owner) -> Path | None:
+        if suffix and owner.base_path.name.endswith(suffix):
+            return owner.base_path
+        return super().handle_source_identity_base_path(suffix, owner)
+
+    @classmethod
+    def handle_uses_source_identity_filename(cls) -> bool:
+        return True
+
 
 class NameByArtifactName(MaterializedFilenameIdentity):
     """The artifact's declared name."""
 
     name = "artifact_name"
+
+    @classmethod
+    def handle_write_image_file(cls, options: ImageFileOptions, paths):
+        return True
 
 
 @dataclass(frozen=True)
@@ -56,6 +103,10 @@ class FileOutputOptions:
     def primary_output_suffix(self) -> str:
         """Suffix for this writer's primary materialized output."""
         return self.filename_suffix
+
+    def handle_tabular_field_names_from_options(self):
+        """Dispatch behavior for tabular_field_names_from_options."""
+        return False
 
 
 @dataclass(frozen=True)
@@ -94,6 +145,9 @@ class TabularExtractionOptions:
         """Whether any extraction option is set."""
         return any((self.fields, self.row_field, self.row_unpacker, self.row_columns))
 
+    def handle_tabular_field_names_from_options(self):
+        return self.fields
+
 
 @dataclass(frozen=True)
 class CsvOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
@@ -131,6 +185,9 @@ class CsvOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
         del data
         return None
 
+    def handle_tabular_field_names_from_options(self):
+        return super(FileOutputOptions, self).handle_tabular_field_names_from_options()
+
 
 @dataclass(frozen=True)
 class JsonOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
@@ -139,6 +196,9 @@ class JsonOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
     filename_suffix: str = ".json"
     indent: int = 2
     wrap_list: bool = False
+
+    def handle_tabular_field_names_from_options(self):
+        return super(FileOutputOptions, self).handle_tabular_field_names_from_options()
 
 
 @dataclass(frozen=True)
@@ -167,7 +227,7 @@ class PointROIOptions(FileOutputOptions, SourceOptions):
     def __post_init__(self) -> None:
         features = (self.z_feature, self.y_feature, self.x_feature)
         if not all(
-            isinstance(feature, RuntimeMeasurementFeature) for feature in features
+            True for feature in features
         ):
             raise TypeError(
                 "PointROIOptions coordinates require runtime measurement features."

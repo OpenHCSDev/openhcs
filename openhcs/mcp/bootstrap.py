@@ -11,10 +11,20 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
+from openhcs.agent.capabilities import (
+    DesktopLocalCapabilitySurfaceProfile,
+    LocalCapabilitySurfaceProfile,
+)
+from openhcs.mcp.execution import McpMainThreadDispatcher
+from openhcs.mcp.socket import (
+    MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT,
+    McpSocketTransport,
+    mcp_dev_socket_path,
+)
+from openhcs.mcp.stdio import McpStdioTransport
+
 if TYPE_CHECKING:
     from mcp.server.fastmcp import FastMCP
-    from openhcs.agent.capabilities import LocalCapabilitySurfaceProfile
-    from openhcs.mcp.execution import McpMainThreadDispatcher
 
 
 MCP_BOOTSTRAP_SCHEMA_VERSION = "openhcs.mcp.bootstrap.v1"
@@ -199,7 +209,6 @@ def run_bootstrapped_server(
             idle_exit_seconds=idle_exit_seconds,
         )
         return
-    from openhcs.mcp.stdio import McpStdioTransport
 
     with McpStdioTransport.reserve_process_stdio() as stdio_transport:
         try:
@@ -225,11 +234,6 @@ def _run_resident_socket_server(
 ) -> None:
     """Build the server once and keep serving sessions on a unix socket."""
 
-    from openhcs.mcp.socket import (
-        MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT,
-        McpSocketTransport,
-        mcp_dev_socket_path,
-    )
 
     surface_name = (
         capability_surface_profile.name
@@ -265,10 +269,6 @@ def _run_resident_socket_server(
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    from openhcs.agent.capabilities import (
-        DesktopLocalCapabilitySurfaceProfile,
-        LocalCapabilitySurfaceProfile,
-    )
 
     parser = argparse.ArgumentParser(description="Run the OpenHCS MCP stdio server.")
     parser.add_argument(
@@ -309,7 +309,6 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    from openhcs.agent.capabilities import LocalCapabilitySurfaceProfile
 
     disabled_level = logging.root.manager.disable
     try:

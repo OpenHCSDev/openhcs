@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Optional
 
 from objectstate import ScopeKey
+
 from openhcs.core.steps.function_step import FunctionStep
 from formbridge.services.function_navigation import (
     FUNCTION_FIELD_ROOT,
@@ -54,7 +56,7 @@ class StepEditorScope:
 
     @property
     def is_function_scope(self) -> bool:
-        return self.child_scope_id is not None
+        return False
 
     @property
     def window_scope_id(self) -> str:
@@ -83,7 +85,7 @@ class StepEditorScope:
 
         step_token_index, step_token = step_ref
         child_segments = segments[step_token_index + 1 :]
-        return cls(
+        return cls.classified(
             scope_id=scope_id,
             plate_scope=ScopeKey.of(*segments[:step_token_index]),
             step_scope_id=ScopeKey.of(*segments[: step_token_index + 1]),
@@ -118,6 +120,49 @@ class StepEditorScope:
             step_token = FunctionStepScopeToken.from_segment(segment)
             if step_token is not None and index > 0:
                 return index, step_token
+        return None
+
+    @classmethod
+    def classified(cls, scope_id: str, plate_scope: str, step_scope_id: str, step_token: FunctionStepScopeToken, child_scope_id: str | None) -> StepEditorScope:
+        return (
+            IsFunctionScopeStepEditorScope(scope_id=scope_id, plate_scope=plate_scope, step_scope_id=step_scope_id, step_token=step_token, child_scope_id=child_scope_id)
+            if child_scope_id is not None
+            else cls(scope_id=scope_id, plate_scope=plate_scope, step_scope_id=step_scope_id, step_token=step_token, child_scope_id=child_scope_id)
+        )
+
+    def when_is_function_scope(self, object_state, ObjectStateRegistry, owner) -> Optional[FunctionStep]:
+        """Handle is_function_scope branch on StepEditorScope."""
+        if object_state is not None:
+            if isinstance(object_state.object_instance, FunctionStep):
+                return object_state.object_instance
+            return None
+        step_state = ObjectStateRegistry.get_by_scope(self.step_scope_id)
+        if step_state is not None and isinstance(step_state.object_instance, FunctionStep):
+            return step_state.object_instance
+        return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
+
+    def function_scope_parts(self) -> tuple[str, str] | None:
+        """Return (step_scope_id, function_token) when this scope targets a direct function."""
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class IsFunctionScopeStepEditorScope(StepEditorScope):
+    """StepEditorScope subtype where is_function_scope holds."""
+
+    @property
+    def is_function_scope(self) -> bool:
+        return True
+
+    def when_is_function_scope(self, object_state, ObjectStateRegistry, owner) -> Optional[FunctionStep]:
+        step_state = ObjectStateRegistry.get_by_scope(self.step_scope_id)
+        if step_state is not None and isinstance(step_state.object_instance, FunctionStep):
+            return step_state.object_instance
+        return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
+
+    def function_scope_parts(self) -> tuple[str, str] | None:
+        if ScopeKey(self.child_scope_id).depth == 1:
+            return (self.step_scope_id, self.child_scope_id)
         return None
 
 

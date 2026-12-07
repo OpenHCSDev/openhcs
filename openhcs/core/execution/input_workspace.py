@@ -7,6 +7,9 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from openhcs.authoring.session.events import StatusReported
+from openhcs.constants import Backend
+from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
@@ -52,6 +55,15 @@ class InputWorkspacePreparationRequest:
                 "generated_source_path",
                 Path(self.generated_source_path),
             )
+
+    def for_request_prepare_cellprofiler_input_workspace(self, cppipe_path, preparer):
+        """Handle request presence for prepare_cellprofiler_input_workspace."""
+        return self.workspace_root if self.workspace_root is not None else preparer.source_workspace_root(cppipe_path)
+
+    def for_request_prepare_cellprofiler_input_workspace_2(self, filemanager, pipeline_steps) -> None:
+        """Handle request presence for prepare_cellprofiler_input_workspace."""
+        if self.generated_source_path is not None:
+            filemanager.save(FunctionStepTransportAuthority.source_from_pipeline(pipeline_steps), self.generated_source_path, Backend.DISK.value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +118,13 @@ class InputWorkspacePreparationResult:
                 "SourceBindingWorkspaceMaterialization, got "
                 f"{type(self.materialization).__name__}."
             )
+
+    def for_workspace_import_workspace_pipeline_2(self, owner, scope_id: str) -> None:
+        """Handle workspace presence for Session.import_workspace_pipeline."""
+        if self.pipeline_config is not None:
+            owner.apply_dataset_configs({scope_id: self.pipeline_config})
+        if self.pipeline_import_error is not None:
+            owner.publish(StatusReported(f'Source workspace initialized; pipeline import failed: {self.pipeline_import_error.message}'))
 
 
 def mirror_input_workspace(source_root: Path, workspace_root: Path) -> Path:

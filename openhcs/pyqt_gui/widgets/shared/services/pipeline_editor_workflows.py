@@ -19,7 +19,10 @@ from openhcs.core.debug.debug_runtime import (
     FileManagerDebugSnapshotStore,
 )
 from openhcs.core.debug.debug_view_models import DebugViewModel
-from openhcs.core.callable.function_patterns import normalize_function_pattern
+from openhcs.core.callable.function_patterns import (
+    FunctionNameGroupKeyMixin,
+    normalize_function_pattern,
+)
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
@@ -27,24 +30,17 @@ from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
     PipelineDebugActionDeclarationBase,
 )
 from openhcs.pyqt_gui.windows.debug_inspector_window import DebugInspectorWindow
-from openhcs.core.debug.debug_runtime import (
-    RestartDebugCommand,
-    RunDebugCommand,
-    StepDebugCommand,
-)
+from openhcs.core.debug.debug_runtime import RunDebugCommand
 
 logger = logging.getLogger(__name__)
 
 TimeTravelDirtyStates: TypeAlias = Iterable[tuple[str, ObjectState]]
 
 
-@dataclass(frozen=True, slots=True)
-class FunctionPatternInvocationBadge:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FunctionPatternInvocationBadge(FunctionNameGroupKeyMixin):
     """GUI badge for one invocation in a FunctionStep function pattern."""
 
-    group_key: str
-    position: int
-    function_name: str
     is_current_cursor: bool = False
     is_dirty_replay_start: bool = False
 
@@ -248,19 +244,7 @@ class PipelineEditorDebugWorkflow(DebugActionWorkflow):
     def _replay_cursor(self, command_type: type[DebugCommandType]) -> DebugCursor | None:
         scope_id = self.editor.current_plate
         displayed = self.editor.session.displayed_debug_session(scope_id)
-        if (
-            command_type is RestartDebugCommand
-            and displayed is not None
-            and displayed.dirty_from_cursor is not None
-        ):
-            return displayed.dirty_from_cursor
-        if command_type is StepDebugCommand:
-            if displayed is not None and displayed.cursor is not None:
-                return displayed.cursor
-            summary = self.editor.session.debug_terminal_summaries.get(scope_id)
-            if summary is not None:
-                return summary.cursor
-        return None
+        return command_type.handle_replay_cursor(displayed, scope_id, self)
 
     def stop_command(self) -> None:
         self.editor.session.stop_execution(True)

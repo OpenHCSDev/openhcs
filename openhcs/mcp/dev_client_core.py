@@ -60,23 +60,36 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
     UiSelectedPlateWorkflowResult,
 )
+from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from openhcs.agent.path_policy import AgentPathPolicy
 from formbridge.runtime_platform import AgentRuntimePlatform
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
+from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.execution.execution_state import (
     ManagerExecutionState,
 )
 from openhcs.core.execution.native_threading import native_thread_count_environment_keys
 from openhcs.core.plate.plate_file_inventory import ALL_PLATE_FILE_KINDS
-from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
+from openhcs.mcp.bootstrap import (
+    MCP_SERVE_TRANSPORT_ARGUMENT,
+    MCP_SERVE_TRANSPORT_SOCKET,
+    MCP_SOCKET_PATH_ARGUMENT,
+    MCP_VERBOSE_ENVIRONMENT_VARIABLE,
+)
 from openhcs.mcp.control_timeout import (
     McpControlTimeoutPolicy,
     McpUiBridgeTimeoutPolicy,
     McpViewerTimeoutPolicy,
 )
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
+from openhcs.mcp.socket import (
+    MCP_SOCKET_SESSION_LOG_FILE_NAME,
+    mcp_dev_socket_path,
+    probe_socket_alive,
+    wait_for_socket,
+)
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.utils.environment import BOOL_TRUE_STRINGS, OpenHCSProcessEnvironment
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
@@ -189,9 +202,27 @@ class WorkflowPollSummaryStatus(ABC, metaclass=AutoRegisterMeta):
 
     name: ClassVar[str | None] = None
 
+    @classmethod
+    def handle_mcp_error(cls) -> bool:
+        """Dispatch behavior for mcp_error."""
+        return True
+
+    @classmethod
+    def handle_poll_workflow_state(cls) -> bool:
+        """Dispatch behavior for _poll_workflow_state."""
+        return False
+
 
 class PollCompleted(WorkflowPollSummaryStatus):
     name = "completed"
+
+    @classmethod
+    def handle_mcp_error(cls) -> bool:
+        return False
+
+    @classmethod
+    def handle_poll_workflow_state(cls) -> bool:
+        return True
 
 
 class PollFailed(WorkflowPollSummaryStatus):
@@ -385,16 +416,24 @@ class McpDevTransportCause:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class McpDevTransportFailure:
-    """Structured dev-client transport failure reported as JSON."""
+@dataclass(frozen=True, kw_only=True)
+class CodeMessageMixin:
+    """Shared code, message, hint declarations."""
+
+    __slots__ = ()
 
     code: str
+    message: str
+    hint: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class McpDevTransportFailure(CodeMessageMixin):
+    """Structured dev-client transport failure reported as JSON."""
+
     phase: McpDevClientPhase
     exception_type: str
-    message: str
     causes: tuple[McpDevTransportCause, ...]
-    hint: str
     server_stderr_tail: str | None = None
 
     @classmethod
@@ -561,12 +600,6 @@ class WorkflowStatePollPolicy:
             raise TypeError(f"{workflow!r} is not a dataset workflow step.")
         return cls(operation=operation)
 
-    def terminal_for_row(self, row: DatasetRowState) -> bool:
-        return self.operation.terminal_for_row(row)
-
-    def failed_for_row(self, row: DatasetRowState) -> bool:
-        return self.operation.failed_for_row(row)
-
     def can_evaluate(
         self,
         result: McpDevToolResult,
@@ -598,7 +631,7 @@ class WorkflowPollSummary:
 
     @property
     def mcp_error(self) -> bool:
-        return self.status is not PollCompleted
+        return self.status.handle_mcp_error()
 
     def as_payload(self) -> dict[str, JsonValue]:
         payload: dict[str, JsonValue] = {
@@ -649,10 +682,7 @@ class WorkflowPollBaseline:
         state = plate_manager_state(result)
         if state is None:
             return False
-        return (
-            state.current_revision_token is not None
-            and state.current_revision_token != self.revision_token
-        ) or state.object_state_token != self.object_state_token
+        return state.for_state_changed_by(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -812,6 +842,46 @@ class ViewerConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRec
         if self.timeout_ms is not None:
             payload["timeout_ms"] = self.timeout_ms
         return payload
+
+    def for_connection_args_calls_from_args(self):
+        """Handle connection_args presence for ViewerPayloadsCommandSpec.calls_from_args."""
+        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
+
+    def for_connection_args_tool_arguments(self):
+        """Handle connection_args presence for SnapshotViewerCommandSpec.tool_arguments."""
+        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
+
+    def for_connection_args_tool_arguments_2(self):
+        """Handle connection_args presence for ViewerStateCommandSpec.tool_arguments."""
+        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
+
+    def for_connection_tool_arguments(self):
+        """Handle connection presence for ValidateViewerCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_2(self):
+        """Handle connection presence for ViewerRoisCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_3(self):
+        """Handle connection presence for SampleViewerImageCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_4(self):
+        """Handle connection presence for NavigateViewerCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_5(self):
+        """Handle connection presence for IsolateViewerCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_6(self):
+        """Handle connection presence for ViewerIntensityWindowCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+
+    def for_connection_tool_arguments_7(self):
+        """Handle connection presence for SetViewerViewportCommandSpec.tool_arguments."""
+        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 
 
 @dataclass(frozen=True, slots=True)
@@ -1001,7 +1071,6 @@ def add_component_filter_option(parser: argparse.ArgumentParser) -> None:
 def component_filter_argument(args: argparse.Namespace) -> dict[str, list[str]]:
     """Read ``--filter`` assignments into the request's component_filters."""
 
-    from openhcs.core.axes.component_filters import ComponentFilters
 
     return ComponentFilters.from_assignments(args.component_filters).as_mapping()
 
@@ -1188,6 +1257,14 @@ def _transport_failure_leaf_causes(
     return (exception,)
 
 
+@dataclass(frozen=True)
+class _McpDevStdioSessionRequestResponseRecord:
+    method: object = None
+    id: object = None
+    error: object = None
+    result: object = None
+
+
 class McpDevStdioSession:
     """Minimal MCP JSON-RPC stdio transport reusable across dev-client commands."""
 
@@ -1343,17 +1420,23 @@ class McpDevStdioSession:
         async with asyncio.timeout(timeout_seconds) as inactivity:
             while True:
                 response = await self.read_message(timeout_seconds=timeout_seconds)
-                if response.get("method") == McpWireMethod.PROGRESS.value:
+                _decoded_response = _McpDevStdioSessionRequestResponseRecord(
+                    method=response.get('method'),
+                    id=response.get('id'),
+                    error=response.get('error'),
+                    result=response.get('result'),
+                )
+                if _decoded_response.method == McpWireMethod.PROGRESS.value:
                     notification = ProgressNotification.model_validate(response)
                     if notification.params.progressToken == request_id:
                         self.record_progress_notification(notification)
                         inactivity.reschedule(loop.time() + timeout_seconds)
-                if response.get("id") != request_id:
+                if _decoded_response.id != request_id:
                     continue
-                error = response.get("error")
+                error = _decoded_response.error
                 if isinstance(error, Mapping):
                     raise McpDevJsonRpcError(method, error)
-                result = response.get("result")
+                result = _decoded_response.result
                 if not isinstance(result, Mapping):
                     raise McpDevProtocolError(
                         f"MCP {method.value} response did not contain an object result."
@@ -1518,7 +1601,6 @@ class McpDevTransportAuthority:
     def daemon_enabled(cls) -> bool:
         """Return whether the daemon environment variable opts in."""
 
-        from openhcs.utils.environment import BOOL_TRUE_STRINGS
 
         return os.getenv(cls.daemon_environment_variable, "").strip().lower() in BOOL_TRUE_STRINGS
 
@@ -1562,11 +1644,6 @@ class McpDevTransportAuthority:
     ) -> tuple[str, ...]:
         """Project one server spec to resident-server process arguments."""
 
-        from openhcs.mcp.bootstrap import (
-            MCP_SERVE_TRANSPORT_ARGUMENT,
-            MCP_SERVE_TRANSPORT_SOCKET,
-            MCP_SOCKET_PATH_ARGUMENT,
-        )
 
         return (
             *server_spec.process_args(),
@@ -1589,7 +1666,6 @@ class McpDevTransportAuthority:
         startup failure stays diagnosable after the client returns.
         """
 
-        from openhcs.mcp.socket import MCP_SOCKET_SESSION_LOG_FILE_NAME
 
         socket_path.parent.mkdir(parents=True, exist_ok=True)
         log_file = open(socket_path.parent / MCP_SOCKET_SESSION_LOG_FILE_NAME, "ab")
@@ -1626,11 +1702,6 @@ async def open_mcp_dev_session(
     per-command stdio session without changing any protocol behavior.
     """
 
-    from openhcs.mcp.socket import (
-        mcp_dev_socket_path,
-        probe_socket_alive,
-        wait_for_socket,
-    )
 
     def _default_stdio_session() -> McpDevStdioSession:
         return McpDevStdioSession(server_spec, server_stderr)
@@ -1718,33 +1789,53 @@ def captured_server_stderr_tail(
     return stderr_text[-max_chars:]
 
 
+@dataclass(frozen=True)
+class _McpToolMetadataFromWireToolRecord:
+    name: object = None
+    description: object = None
+    inputSchema: object = None
+    title: object = None
+    annotations: object = None
+    outputSchema: object = None
+    _meta: object = None
+
+
 def mcp_tool_metadata_from_wire(
     tool: Mapping[str, JsonValue],
 ) -> McpDevToolMetadata:
     """Project one MCP tools/list record into the dev-client response DTO."""
-    name = tool.get("name")
+    _decoded_tool = _McpToolMetadataFromWireToolRecord(
+        name=tool.get('name'),
+        description=tool.get('description'),
+        inputSchema=tool.get('inputSchema'),
+        title=tool.get('title'),
+        annotations=tool.get('annotations'),
+        outputSchema=tool.get('outputSchema'),
+        _meta=tool.get('_meta'),
+    )
+    name = _decoded_tool.name
     if not isinstance(name, str):
         raise McpDevProtocolError("MCP tool metadata did not contain a string name.")
-    description = tool.get("description")
+    description = _decoded_tool.description
     if description is not None and not isinstance(description, str):
         raise McpDevProtocolError(
             "MCP tool metadata description was neither a string nor null."
         )
-    input_schema = tool.get("inputSchema")
+    input_schema = _decoded_tool.inputSchema
     if not isinstance(input_schema, Mapping):
         raise McpDevProtocolError(
             "MCP tool metadata did not contain an object inputSchema."
         )
-    title = tool.get("title")
+    title = _decoded_tool.title
     if title is not None and not isinstance(title, str):
         raise McpDevProtocolError("MCP tool metadata title was not a string or null.")
-    annotations = tool.get("annotations")
+    annotations = _decoded_tool.annotations
     if annotations is not None and not isinstance(annotations, Mapping):
         raise McpDevProtocolError("MCP tool annotations were not an object or null.")
-    output_schema = tool.get("outputSchema")
+    output_schema = _decoded_tool.outputSchema
     if output_schema is not None and not isinstance(output_schema, Mapping):
         raise McpDevProtocolError("MCP tool outputSchema was not an object or null.")
-    meta = tool.get("_meta")
+    meta = _decoded_tool._meta
     if meta is not None and not isinstance(meta, Mapping):
         raise McpDevProtocolError("MCP tool _meta was not an object or null.")
     return McpDevToolMetadata(
@@ -2351,7 +2442,7 @@ def workflow_poll_has_reached_terminal_state(
     if not rows:
         return False
 
-    return all(policy.terminal_for_row(row) for row in rows)
+    return all(policy.operation.terminal_for_row(row) for row in rows)
 
 
 def workflow_poll_terminal_status(
@@ -2368,9 +2459,9 @@ def workflow_poll_terminal_status(
     )
     if not rows:
         return None
-    if any(policy.failed_for_row(row) for row in rows):
+    if any(policy.operation.failed_for_row(row) for row in rows):
         return PollFailed
-    if all(policy.terminal_for_row(row) for row in rows):
+    if all(policy.operation.terminal_for_row(row) for row in rows):
         return PollCompleted
     return None
 

@@ -162,15 +162,7 @@ class BioFormatsMetadataHandler(MetadataHandler):
     ) -> list[str]:
         del all_subdirs
         parser = BioFormatsFilenameParser()
-        return [
-            parser.construct_filename(
-                parser.bind_declared_values(
-                    candidate.declared_address.parsed_component_values()
-                )
-            )
-            for candidate in self.source_dataset(dataset_root).candidates
-            if candidate.declared_address is not None
-        ]
+        return [_item for candidate in self.source_dataset(dataset_root).candidates for _item in candidate.for_candidate_get_image_files(parser)]
 
 
 class BioFormatsHandler(BroadStoreSource, DatasetSource):

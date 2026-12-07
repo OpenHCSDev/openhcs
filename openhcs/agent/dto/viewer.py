@@ -5,7 +5,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from dataclasses import fields as dataclass_fields
 from typing import Annotated, ClassVar, Self, cast
 
 from metaclass_registry import AutoRegisterMeta
@@ -40,13 +39,19 @@ from formbridge.contracts import (
     AgentError,
     AgentResourceRef,
     AgentResultEnvelope,
+    AgentWarning,
 )
 from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from openhcs.agent.dto.viewer_window_control_request import (
+    VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
+    ViewerWindowControlRequest,
+)
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerImageSpatialSampleControls,
     ViewerMeasurementCoordinates,
@@ -82,8 +87,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT = 5000
-
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowDescriptor:
@@ -104,70 +107,10 @@ class ViewerWindowDescriptor:
             title=title,
         )
 
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowControlRequest(ExecutionConnectionFields):
-    """Shared control-message request fields for running viewer windows."""
-
-    timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-    include_response: bool = True
-    operation_deadline: OperationDeadline | None = field(default=None, repr=False)
-
-    def start_operation(self) -> Self:
-        from dataclasses import replace
-
-        return replace(self, operation_deadline=self.control_deadline())
-
-    def control_deadline(self) -> OperationDeadline:
-        return self.operation_deadline or OperationDeadline.after_milliseconds(
-            self.timeout_ms, operation="viewer control request",
-        )
-
-    @classmethod
-    def factory_injected_field_names(cls) -> frozenset[str]:
-        connection_field_names = frozenset(
-            field.name for field in dataclass_fields(ExecutionConnectionFields)
-        )
-        timeout_field_names = frozenset(
-            field.name
-            for field in dataclass_fields(cls)
-            if field.default == VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-        )
-        return connection_field_names | timeout_field_names
-
-    @staticmethod
-    def axis_indices_from_fields(
-        value: tuple[int, ...] | list[int] | dict[str, int] | None,
-    ) -> tuple[int, ...] | dict[str, int] | None:
-        if value is None or isinstance(value, dict):
-            return value
-        if isinstance(value, tuple):
-            return value
-        return tuple(value)
-
-    @staticmethod
-    def axis_indices_to_tool_value(
-        value: tuple[int, ...] | dict[str, int] | None,
-    ) -> list[int] | dict[str, int] | None:
-        if isinstance(value, tuple):
-            return list(value)
-        return value
-
-    @staticmethod
-    def labels_from_fields(
-        value: tuple[str, ...] | list[str],
-    ) -> tuple[str, ...]:
-        return tuple(value)
-
-    def connection_tool_arguments(self) -> dict[str, JsonValue]:
-        payload: dict[str, JsonValue] = {"host": self.connection.host}
-        if self.connection.port is not None:
-            payload["port"] = self.connection.port
-        if self.connection.transport_mode is not None:
-            payload["transport_mode"] = self.connection.transport_mode_value()
-        if self.timeout_ms != VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT:
-            payload["timeout_ms"] = self.timeout_ms
-        return payload
+    def for_payload_from_wire_mapping(self) -> None:
+        """Handle payload presence for NapariAcceptedControlRequest.from_wire_mapping."""
+        if self.operation_deadline is not None:
+            raise ValueError('A control payload cannot carry a sender-host deadline.')
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -869,6 +812,21 @@ class ViewerWindowImageSampleRequest(ViewerWindowControlRequest):
             ),
         )
 
+    def for_request_sample_image(self, auto_selected_route_key, image_layer_route_keys, local_warnings: list[AgentWarning], local_errors: list[AgentError], result, resolved_route_key, route_selection_failed):
+        """Handle request presence for ViewerWindowService.sample_image."""
+        if self.route_key is None:
+            if len(image_layer_route_keys) == 1:
+                auto_selected_route_key = image_layer_route_keys[0]
+                resolved_route_key = auto_selected_route_key
+                local_warnings.append(AgentWarning(code='viewer_image_route_auto_selected', message='No route_key was supplied; MCP selected the only viewer layer containing image payloads.', hint=f'Pass route_key={auto_selected_route_key!r} to make future sampling explicit.'))
+            elif len(image_layer_route_keys) > 1:
+                local_errors.append(AgentError(code='viewer_image_route_ambiguous', message='No route_key was supplied and the viewer contains multiple layers with image payloads.', hint='Pass one of candidate_image_route_keys as route_key.'))
+                route_selection_failed = True
+            elif not result.errors:
+                local_errors.append(AgentError(code='viewer_image_layer_unavailable', message='Viewer payload query returned no image payload records.', hint='Use openhcs_get_viewer_window_state or openhcs_get_viewer_window_payloads to inspect available layers, or stream an image layer first.'))
+                route_selection_failed = True
+        return (auto_selected_route_key, resolved_route_key, route_selection_failed)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowRoiSummaryRequest(ViewerWindowControlRequest):
@@ -1016,6 +974,10 @@ class ViewerWindowValidationRequest(ViewerWindowControlRequest):
     def require_nonzero_payloads(self) -> bool:
         return self.validation_policy.require_nonzero_payloads
 
+    def for_request_validation_summary(self, state: ViewerWindowStateResult) -> bool:
+        """Handle request presence for ViewerWindowValidationAuthority.validation_summary."""
+        return self.expected_layer_count is None or state.layer_count == self.expected_layer_count
+
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowProbeResult(AgentResultEnvelope, ExecutionConnectionFields):
@@ -1067,18 +1029,19 @@ class ViewerWindowLayerState(ViewerWindowLayerDescriptor):
     selected_data_indices: tuple[int, ...] = ()
 
 
-class ViewerWindowErrorResultFactory(ABC, metaclass=AutoRegisterMeta):
+class ViewerWindowErrorResultFactory(
+    RegistryKeySkipIfNoKeyMixin3,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Nominal constructor contract for viewer results with standard errors."""
 
-    __registry_key__ = "registry_key"
-    __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type["ViewerWindowErrorResultFactory"]]] = {}
-    registry_key: ClassVar[str | None] = None
+    __registry__: ClassVar[dict[str, type[ViewerWindowErrorResultFactory]]] = {}
 
     @classmethod
     def registered_result_types(
         cls,
-    ) -> tuple[type["ViewerWindowErrorResultFactory"], ...]:
+    ) -> tuple[type[ViewerWindowErrorResultFactory], ...]:
         return tuple(cls.__registry__.values())
 
     @classmethod
@@ -1218,7 +1181,7 @@ class ViewerWindowStateResult(
 
     def image_payload_binding_for(
         self, path: str
-    ) -> tuple["ViewerWindowPayloadRecord", StreamProducerIdentity]:
+    ) -> tuple[ViewerWindowPayloadRecord, StreamProducerIdentity]:
         """Admit one exact, fully observed image binding for presentation replay.
 
         A state resource establishes a historical binding, not the identity of a
@@ -1440,7 +1403,7 @@ class ViewerWindowNavigationResult(
     current_step: tuple[int, ...] = ()
     axis_labels: tuple[str, ...] = ()
     native_dimensions: ViewerNativeDimensions | None = None
-    available_layers: tuple["ViewerWindowLayerVisibilityRecord", ...] = ()
+    available_layers: tuple[ViewerWindowLayerVisibilityRecord, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1554,14 +1517,22 @@ class ViewerWindowIntensityWindowResult(
         )
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageSampleResult(AgentResultEnvelope):
+@dataclass(frozen=True, kw_only=True)
+class ObservedRouteKeyMixin:
+    """Shared observed, route_key, axis_indices declarations."""
+
+    __slots__ = ()
+
     observed: bool
     route_key: str | None = None
+    axis_indices: tuple[int, ...] | dict[str, int] | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ViewerWindowImageSampleResult(ObservedRouteKeyMixin, AgentResultEnvelope):
     requested_route_key: str | None = None
     auto_selected_route_key: str | None = None
     candidate_image_route_keys: tuple[str, ...] = ()
-    axis_indices: tuple[int, ...] | dict[str, int] | None = None
     array_slices: tuple[tuple[int, int], tuple[int, int]] = ((0, 0), (0, 0))
     record_count: int = 0
     returned_record_count: int = 0
@@ -1622,10 +1593,7 @@ class ViewerWindowRoiPayloadSummary(ViewerWindowLayerPayloadAssociation):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowRoiSummaryResult(AgentResultEnvelope):
-    observed: bool
-    route_key: str | None = None
-    axis_indices: tuple[int, ...] | dict[str, int] | None = None
+class ViewerWindowRoiSummaryResult(ObservedRouteKeyMixin, AgentResultEnvelope):
     layer_count: int = 0
     payload_record_count: int = 0
     payload_type_counts: dict[str, int] = field(default_factory=dict)
@@ -1708,6 +1676,10 @@ class ViewerWindowValidationSummaryResult(
     @property
     def require_nonzero_payloads(self) -> bool:
         return self.validation_policy.require_nonzero_payloads
+
+    def for_viewer_payload_run_installed_demo(self):
+        """Handle viewer_payload presence for run_installed_demo."""
+        return None if self.viewer is None else self.viewer.viewer_type.value
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

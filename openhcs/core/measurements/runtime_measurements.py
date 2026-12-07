@@ -366,6 +366,16 @@ class RuntimeMeasurementFeatureOwner(ABC):
     def owns_primary_measurement_feature_name(cls, feature_name: str) -> bool:
         """Return whether this owner canonically emits the raw feature name."""
 
+    @classmethod
+    def handle_feature_has_location_semantics(cls, feature_name: str) -> bool:
+        """Dispatch behavior for _feature_has_location_semantics."""
+        return False
+
+    @classmethod
+    def handle_measurement_projections(cls):
+        """Dispatch behavior for measurement_projections."""
+        return None
+
 
 class ObjectShapeDescriptorFeatureMarker(RuntimeMeasurementFeatureSemanticMarker):
     """Generic marker for object shape-descriptor measurement features."""
@@ -386,8 +396,8 @@ class RuntimeMeasurementFeatureDeclaration(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def require_registered(
         cls,
-        declaration_type: type["RuntimeMeasurementFeatureDeclaration"],
-    ) -> type["RuntimeMeasurementFeatureDeclaration"]:
+        declaration_type: type[RuntimeMeasurementFeatureDeclaration],
+    ) -> type[RuntimeMeasurementFeatureDeclaration]:
         """Return a declaration registered with the dynamic-feature authority."""
         if not isinstance(declaration_type, type) or not issubclass(
             declaration_type,
@@ -407,7 +417,7 @@ class RuntimeMeasurementFeatureDeclaration(ABC, metaclass=AutoRegisterMeta):
     def matching_declarations(
         cls,
         feature_name: str,
-    ) -> tuple[tuple[type["RuntimeMeasurementFeatureDeclaration"], object], ...]:
+    ) -> tuple[tuple[type[RuntimeMeasurementFeatureDeclaration], object], ...]:
         """Return registered declarations that parse ``feature_name`` exactly."""
         return tuple(
             (declaration_type, identity)
@@ -518,7 +528,7 @@ class RuntimeMeasurementIndexedDescriptorDeclaration(
     def require_registered(
         cls,
         declaration_type: type[RuntimeMeasurementFeatureDeclaration],
-    ) -> type["RuntimeMeasurementIndexedDescriptorDeclaration"]:
+    ) -> type[RuntimeMeasurementIndexedDescriptorDeclaration]:
         """Return a registered indexed-descriptor declaration type."""
         registered = super().require_registered(declaration_type)
         if not cls.is_declaration_type(registered):
@@ -533,7 +543,7 @@ class RuntimeMeasurementIndexedDescriptorDeclaration(
         cls,
         feature_name: str,
     ) -> tuple[
-        tuple[type["RuntimeMeasurementIndexedDescriptorDeclaration"], object], ...
+        tuple[type[RuntimeMeasurementIndexedDescriptorDeclaration], object], ...
     ]:
         """Return indexed declarations that parse ``feature_name`` exactly."""
         return tuple(
@@ -727,7 +737,7 @@ class MeasurementRowAxisField(str, Enum):
         )
 
     @classmethod
-    def object_id_fields(cls) -> tuple["MeasurementRowAxisField", ...]:
+    def object_id_fields(cls) -> tuple[MeasurementRowAxisField, ...]:
         """Return axis fields that can identify an object row."""
         return (
             cls.OBJECT_LABEL,
@@ -753,7 +763,7 @@ class MeasurementRowAxisField(str, Enum):
         )
 
     @classmethod
-    def object_ownership_fields(cls) -> tuple["MeasurementRowAxisField", ...]:
+    def object_ownership_fields(cls) -> tuple[MeasurementRowAxisField, ...]:
         """Return row-axis fields that declare row ownership."""
         return (cls.OBJECT_NAME, cls.SOURCE_IMAGE_NAME)
 
@@ -763,7 +773,7 @@ class MeasurementRowAxisField(str, Enum):
         return tuple(field.value for field in cls.object_ownership_fields())
 
     @classmethod
-    def feature_name_fields(cls) -> tuple["MeasurementRowAxisField", ...]:
+    def feature_name_fields(cls) -> tuple[MeasurementRowAxisField, ...]:
         """Return axis fields that name long-form measurement features."""
         return (cls.FEATURE_NAME, cls.MEASUREMENT_NAME, cls.OUTPUT_NAME)
 
@@ -795,7 +805,7 @@ class MeasurementRowValueField(str, Enum):
     MEAN_VALUE = "mean_value"
 
     @classmethod
-    def fields(cls) -> tuple["MeasurementRowValueField", ...]:
+    def fields(cls) -> tuple[MeasurementRowValueField, ...]:
         """Return scalar measurement value fields in semantic priority order."""
         return (cls.RESULT_VALUE, cls.MEASUREMENT_VALUE, cls.VALUE, cls.MEAN_VALUE)
 
@@ -1148,6 +1158,59 @@ class MeasurementSubject:
                 self.id_field or "",
             )
         )
+
+    def for_subject_build(self, settings) -> bool:
+        """Handle table.subject presence for CellProfilerAnalystProjectionBuilder.build."""
+        return self.object_name is not None and settings.exports_object(self.object_name)
+
+    def for_subject_collect_image_aggregates(self) -> None:
+        """Handle subject presence for CellProfilerAnalystProjectionBuilder._collect_image_aggregates."""
+        if self.object_name is None:
+            raise ValueError('CPA object aggregate requires an object subject.')
+
+    def for_subject_collect_partition(self) -> None:
+        """Handle subject presence for CellProfilerAnalystProjectionBuilder._collect_partition."""
+        if self.object_name is None:
+            raise ValueError('CPA object table requires an object subject.')
+
+    def for_subject_feature_names(self, excluded) -> None:
+        """Handle table.subject presence for ColumnarMeasurementTableSchema.feature_names."""
+        if self.object_id_field is not None:
+            excluded.add(self.object_id_field)
+
+    def for_subject_measurement_subject_name(self, table: MeasurementTable) -> str:
+        """Handle subject presence for _measurement_subject_name."""
+        if self.name is None:
+            raise ValueError(f'Object measurement table {table.name!r} has no subject.')
+        return self.name
+
+    def for_subject_measurement_table_may_declare_object_name(self, table: MeasurementTable) -> bool:
+        """Handle table.subject presence for _measurement_table_may_declare_object_name."""
+        if self.object_name is not None:
+            return True
+        return any((field.name == MeasurementRowAxisField.OBJECT_NAME.value for field in table.rows.fields))
+
+    def for_subject_object_names(self, owner) -> tuple[str, ...]:
+        """Handle table.subject presence for ColumnarMeasurementTableSchema.object_names."""
+        if self.object_name is not None:
+            return (self.object_name,)
+        return tuple(dict.fromkeys((name for value in (() if owner.object_name_values is None else owner.object_name_values) for name in (str(value).strip(),) if name)))
+
+    def for_subject_required_table_subject_name(self, table) -> str:
+        """Handle subject presence for _required_table_subject_name."""
+        if self.name is None:
+            raise ValueError(f'Projected table {table.table_name!r} requires a named subject.')
+        return self.name
+
+    def for_subject_tables_for_object_feature(self, table, schema) -> bool:
+        """Handle table.subject presence for ColumnarMeasurementTableSchema.tables_for_object_feature."""
+        return self.object_id_field is not None and (not schema.object_names(table))
+
+    def for_subject_table_summaries(self, query_object_name, schema, object_mask):
+        """Handle table.subject presence for MeasurementFeatureQuery.table_summaries."""
+        if self.object_name is None:
+            return schema.object_mask(query_object_name)
+        return object_mask
 
 
 @dataclass(frozen=True)

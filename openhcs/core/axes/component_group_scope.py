@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from collections.abc import Hashable, Iterable, Mapping, Sequence
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
+from openhcs.constants.constants import Backend
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_matching import SourceAxisMetadataScope, SourceImageSetIdentity
 from openhcs.core.source.source_metadata import SourceMetadataFields, SourceMetadataScalar
@@ -220,6 +222,51 @@ class ComponentGroupScope(ABC):
         """Propagate this source scope through one consumer invocation."""
         return consumer_scope
 
+    def for_execution_scope_default_source_bound_anchor_patterns(self, target_key, bindings):
+        """Handle execution_scope presence for FunctionStepExecutor.default_source_bound_anchor_patterns."""
+        return self.component is not None and target_key is not None and bindings.requires_cross_group_candidate_resolution(self.component, str(target_key))
+
+    def for_names_several_keys_validate_axis_projection(self, artifact_ref, component) -> None:
+        """Answer names_several_keys branch for ArtifactInputProjectionPlan.validate_axis_projection."""
+        pass
+
+    def for_scope_group_scope_text(self):
+        """Handle scope presence for ArtifactPlanViewRow.group_scope_text."""
+        return '' if self.component is None else self.component.name
+
+    def require_single_group_key(self, owner) -> str | None:
+        """Return the only artifact group key, failing for ambiguous groups."""
+        return self.single_key()
+
+    def for_has_compiled_keys_actual_materialization_records(self, artifact_type, output_plan, store, plan):
+        """Answer has_compiled_keys branch for actual_materialization_records."""
+        group_order = {group_key: index for index, group_key in enumerate(self.keys)}
+        record_sort_items = []
+        missing_group_keys = []
+        for group_key in self.keys:
+            records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id, group_key=group_key, match_group=True) if record.location.backend == Backend.MEMORY.value and store.get(record.key).location == record.location))
+            if not records:
+                missing_group_keys.append(group_key)
+                continue
+            for record in artifact_type.reduce_materialization_scopes(records=records, output_plan=output_plan, group_key=group_key):
+                record_sort_items.append((group_order[group_key], record))
+        if missing_group_keys and (not record_sort_items):
+            candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
+            candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
+            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            if identity_records:
+                return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
+            raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
+        return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+
+    def for_has_compiled_keys_all_records(self, store, owner, storage_plan, RuntimeArtifactQuery):
+        """Answer has_compiled_keys branch for RuntimeArtifactInput.all_records."""
+        return tuple((record for group_key in self.keys for record in owner._records(store, self, group_key)))
+
+    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
+        """Build the runtime-store query for one compiled artifact input."""
+        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
+
 
 @dataclass(frozen=True, slots=True)
 class UngroupedScope(ComponentGroupScope):
@@ -343,6 +390,53 @@ class DynamicGroupScope(GroupedScope):
         value = semantic_source_metadata_value(metadata, component.name)
         return None if value is None else str(value)
 
+    def for_has_compiled_keys_actual_materialization_records(self, artifact_type, output_plan, store, plan):
+        dynamic_records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id) if record.key.scope.for_scope_actual_materialization_records(record, store)))
+        if dynamic_records:
+            record_sort_items = []
+            dynamic_group_keys = tuple(dict.fromkeys((str(record.key.scope.value_text) for record in dynamic_records)))
+            group_order = {group_key: index for index, group_key in enumerate(sorted(dynamic_group_keys))}
+            for group_key in dynamic_group_keys:
+                records_for_group = tuple((record for record in dynamic_records if str(record.key.scope.value_text) == group_key))
+                for record in artifact_type.reduce_materialization_scopes(records=records_for_group, output_plan=output_plan, group_key=group_key):
+                    record_sort_items.append((group_order[group_key], record))
+            return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+        group_order = {group_key: index for index, group_key in enumerate(self.keys)}
+        record_sort_items = []
+        missing_group_keys = []
+        for group_key in self.keys:
+            records = tuple((record for record in store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id, group_key=group_key, match_group=True) if record.location.backend == Backend.MEMORY.value and store.get(record.key).location == record.location))
+            if not records:
+                missing_group_keys.append(group_key)
+                continue
+            for record in artifact_type.reduce_materialization_scopes(records=records, output_plan=output_plan, group_key=group_key):
+                record_sort_items.append((group_order[group_key], record))
+        if missing_group_keys and (not record_sort_items):
+            candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
+            candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
+            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            if identity_records:
+                return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
+            raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
+        return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
+
+    def for_has_compiled_keys_all_records(self, store, owner, storage_plan, RuntimeArtifactQuery):
+        records = tuple((record for record in store.find_matching(RuntimeArtifactQuery.from_input_plan(storage_plan, axis_id=owner.axis_scope.axis_id, backend=owner.backend)) if owner._matches_execution_scope(record)))
+        if not records:
+            raise RuntimeError(f'Missing dynamic grouped artifact input {storage_plan.name!r} ({storage_plan.artifact_type.value}) on axis {owner.axis_scope.axis_id!r} for producer component {self.component.name!r}.')
+        records_by_group = OrderedDict()
+        for record in records:
+            group_key = record.key.scope.value_text
+            if group_key is None:
+                raise RuntimeError(f'Dynamic grouped artifact input {storage_plan.name!r} has a producer record without a concrete component value.')
+            records_by_group.setdefault(group_key, []).append(record)
+        return tuple((record for group_key, group_records in records_by_group.items() for record in owner._validate_selected_records(tuple(group_records), self, group_key)))
+
+    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
+        if group_key is None:
+            return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactDynamicComponentTarget(input_plan, backend))
+        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
+
 
 @dataclass(frozen=True, slots=True)
 class StaticGroupScope(GroupedScope):
@@ -398,6 +492,12 @@ class StaticGroupScope(GroupedScope):
     def keys_excluded_by(self, keys):
         return set(self.keys).isdisjoint(keys)
 
+    def for_names_several_keys_validate_axis_projection(self, artifact_ref, component) -> None:
+        raise ValueError(f'Artifact input {artifact_ref!r} projection for component {component.name!r} is not a single exact coordinate: {self!r}.')
+
+    def require_single_group_key(self, owner) -> str | None:
+        raise RuntimeError(f"Artifact plan '{owner.name}' requires one group key, got {self.keys!r}.")
+
 
 @dataclass(frozen=True, slots=True, init=False)
 class SingleKeyScope(StaticGroupScope):
@@ -425,6 +525,12 @@ class SingleKeyScope(StaticGroupScope):
 
     def shared_invocation_scope(self):
         return self
+
+    def for_names_several_keys_validate_axis_projection(self, artifact_ref, component) -> None:
+        pass
+
+    def require_single_group_key(self, owner) -> str | None:
+        return self.single_key()
 
 
 @dataclass(frozen=True, slots=True)
@@ -476,7 +582,7 @@ class RuntimeExecutionAxisScope:
             fixed_component_values,
             group_component=resolved_component,
         )
-        return cls(
+        return cls.classified(
             axis_id=str(axis_id),
             component=resolved_component,
             value=canonical_value,
@@ -584,14 +690,7 @@ class RuntimeExecutionAxisScope:
         if component is None:
             return None
         resolved_component = AxisFamily.active().require(component)
-        if issubclass(resolved_component, PartitionAxis):
-            return self.axis_id
-        if self.component == resolved_component:
-            return self.value_text
-        for fixed_component, fixed_value in self.fixed_component_values:
-            if fixed_component is resolved_component:
-                return fixed_value
-        return None
+        return resolved_component.handle_value_text_for_component(self)
 
     @property
     def has_fixed_components(self) -> bool:
@@ -747,7 +846,7 @@ class RuntimeExecutionAxisScope:
 
     @property
     def has_value(self) -> bool:
-        return self.component is not None
+        return False
 
     @property
     def group_scope(self) -> ComponentGroupScope:
@@ -819,35 +918,48 @@ class RuntimeExecutionAxisScope:
         plane belongs to the runtime scope.
         """
 
-        if not self.has_value or not component_metadata:
-            return None
+        return None
 
-
-        component_name = self.require_component_name()
-        values = tuple(
-            (
-                None
-                if metadata is None
-                else semantic_source_metadata_value(metadata, component_name)
-            )
-            for metadata in component_metadata
+    @classmethod
+    def classified(cls, axis_id: str, component: type[Axis] | None = None, value: SourceMetadataScalar = None, fixed_component_values: RuntimeFixedComponentValues = ()) -> RuntimeExecutionAxisScope:
+        return (
+            HasValueRuntimeExecutionAxisScope(axis_id=axis_id, component=component, value=value, fixed_component_values=fixed_component_values)
+            if component is not None
+            else cls(axis_id=axis_id, component=component, value=value, fixed_component_values=fixed_component_values)
         )
-        present_values = tuple(value for value in values if value is not None)
+
+
+@dataclass(frozen=True, slots=True)
+class HasValueRuntimeExecutionAxisScope(RuntimeExecutionAxisScope):
+    """RuntimeExecutionAxisScope subtype where has_value holds."""
+
+    @property
+    def has_value(self) -> bool:
+        return True
+
+    def matching_component_plane_indices(
+        self,
+        component_metadata: Sequence[Mapping[str, object] | None],
+    ) -> tuple[int, ...] | None:
+        if not component_metadata:
+            return None
+        component_name = self.require_component_name()
+        values = tuple((None if metadata is None else semantic_source_metadata_value(metadata, component_name) for metadata in component_metadata))
+        present_values = tuple((value for value in values if value is not None))
         if not present_values:
             return None
         if len(present_values) != len(values):
-            raise RuntimeError(
-                "Runtime payload plane metadata only partially declares component "
-                f"{component_name!r}: {values!r}."
-            )
-
-        component_scope = SourceAxisMetadataScope.from_component_values(
-            ((component_name, self.require_value_text()),)
-        )
+            raise RuntimeError(f'Runtime payload plane metadata only partially declares component {component_name!r}: {values!r}.')
+        component_scope = SourceAxisMetadataScope.from_component_values(((component_name, self.require_value_text()),))
         matching_indices = component_scope.matching_indices(component_metadata)
         if not matching_indices:
-            raise RuntimeError(
-                "Runtime payload plane metadata has no plane for execution scope "
-                f"{component_name}={self.require_value_text()!r}: {values!r}."
-            )
+            raise RuntimeError(f'Runtime payload plane metadata has no plane for execution scope {component_name}={self.require_value_text()!r}: {values!r}.')
         return matching_indices
+
+    def for_scope_actual_materialization_records(self, record, store) -> bool:
+        """Handle record.key.scope presence for actual_materialization_records."""
+        return self.value_text is not None and record.location.backend == Backend.MEMORY.value and (store.get(record.key).location == record.location)
+
+    def for_scope_actual_materialization_records_2(self, candidate, store) -> bool:
+        """Handle candidate.key.scope presence for actual_materialization_records."""
+        return self.value_text is None and candidate.location.backend == Backend.MEMORY.value and (store.get(candidate.key).location == candidate.location)

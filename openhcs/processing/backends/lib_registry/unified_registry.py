@@ -58,11 +58,19 @@ from python_introspect import (
 )
 
 from openhcs.constants import MemoryType
+from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.callable_declarations import (
+    CallableImportIdentity,
+    FunctionStepExecutionScope,
+)
+from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.processing_contracts import (
     ContractProbe,
     LibraryContractCall,
     ProcessingContract,
 )
+from openhcs.core.config.pipeline_config import runtime_config_parameter
 from openhcs.core.payload.runtime_array_values import is_array_payload
 from openhcs.core.payload.runtime_output_matching import runtime_output_tuple
 from openhcs.core.util.xdg_paths import get_cache_file_path
@@ -181,7 +189,6 @@ class FunctionMetadata:
     def import_identity(self):
         """Return the registry-owned public import identity."""
 
-        from openhcs.core.callable.callable_declarations import CallableImportIdentity
 
         declared = inspect.unwrap(self.func)
         return CallableImportIdentity(
@@ -213,6 +220,15 @@ class FunctionMetadata:
             Registry name string (e.g., "openhcs", "skimage", "cupy", "pyclesperanto")
         """
         return self.registry.library_name
+
+
+@dataclass(frozen=True)
+class _LibraryRegistryBaseLoadFromCacheCacheDataRecord:
+    cache_version: object = None
+    library_version: object = 'unknown'
+    discovery_signature: object = None
+    timestamp: object = 0
+    functions: object = None
 
 
 class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
@@ -268,7 +284,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
     FLOAT_DTYPE: Any  # Library-specific float32 type (np.float32, cp.float32, etc.)
 
     @classmethod
-    def loaded_registry_types(cls) -> tuple[type["LibraryRegistryBase"], ...]:
+    def loaded_registry_types(cls) -> tuple[type[LibraryRegistryBase], ...]:
         """Return registry owners already declared in this process."""
 
         return tuple(dict.values(cls.__registry__))
@@ -404,9 +420,6 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
             set_signature_analysis_target,
         )
 
-        from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-        from openhcs.core.callable.callable_contract import CallableContract
-        from openhcs.core.config.pipeline_config import runtime_config_parameter
 
         callable_contract = CallableContract.from_callable(func)
         if callable_contract.execution_scope is FunctionStepExecutionScope.PLATE:
@@ -598,7 +611,6 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
 
         # The registry wrapper owns the exact declared or runtime-classified contract.
         from openhcs.core.callable.callable_contract import attach_callable_contract_metadata
-        from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 
         processing_contract_key = FunctionContractAttribute.processing_contract
         vars(wrapper)[processing_contract_key] = contract
@@ -732,14 +744,21 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         if "functions" not in cache_data:
             return None
 
-        if cache_data.get("cache_version") != self.CACHE_FORMAT_VERSION:
+        _decoded_cache_data = _LibraryRegistryBaseLoadFromCacheCacheDataRecord(
+            cache_version=cache_data.get('cache_version'),
+            library_version=cache_data.get('library_version', 'unknown'),
+            discovery_signature=cache_data.get('discovery_signature'),
+            timestamp=cache_data.get('timestamp', 0),
+            functions=cache_data.get('functions'),
+        )
+        if _decoded_cache_data.cache_version != self.CACHE_FORMAT_VERSION:
             logger.info(
                 "%s function cache format changed - cache invalid",
                 self.library_name,
             )
             return None
 
-        cached_version = cache_data.get("library_version", "unknown")
+        cached_version = _decoded_cache_data.library_version
         current_version = self.get_library_version()
         if cached_version != current_version:
             logger.info(
@@ -747,24 +766,24 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
             )
             return None
 
-        cached_signature = cache_data.get("discovery_signature")
+        cached_signature = _decoded_cache_data.discovery_signature
         current_signature = self.get_discovery_signature()
         if cached_signature != current_signature:
             logger.info(f"{self.library_name} discovery inputs changed - cache invalid")
             return None
 
-        cache_timestamp = cache_data.get("timestamp", 0)
+        cache_timestamp = _decoded_cache_data.timestamp
         cache_age_days = (time.time() - cache_timestamp) / (24 * 3600)
         if cache_age_days > 7:
             logger.debug(f"Cache is {cache_age_days:.1f} days old - rebuilding")
             return None
 
         logger.debug(
-            f"📂 LOAD FROM CACHE: Loading {len(cache_data['functions'])} functions for {self.library_name}"
+            f"📂 LOAD FROM CACHE: Loading {len(_decoded_cache_data.functions)} functions for {self.library_name}"
         )
 
         functions = {}
-        for func_name, cached_data in cache_data["functions"].items():
+        for func_name, cached_data in _decoded_cache_data.functions.items():
             original_name = cached_data.get("original_name", func_name)
             try:
                 func = self._get_function_by_name(
@@ -950,7 +969,6 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
     @staticmethod
     def probe_spatial_rank() -> int:
         """Spatial rank of the active axis family's payloads."""
-        from openhcs.core.axes.axis_declarations import AxisFamily
 
         return AxisFamily.active().payload_spatial_rank
 

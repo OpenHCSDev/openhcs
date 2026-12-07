@@ -55,6 +55,7 @@ from formbridge.bridge.identities import (
     UiLiveOverviewStateSurfaceIdentityDeclaration,
     UiStateSurfaceIdentityDeclarationBase,
 )
+from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_rendering import (
     CatalogRenderOptions,
     CodeDocumentRenderOptions,
@@ -62,6 +63,7 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderOptions,
     UiActionCatalogRenderOptions,
     WidgetTreeRenderOptions,
+    diagnostic_lines,
 )
 
 
@@ -136,8 +138,6 @@ class UiSmokeRenderer:
 
     @classmethod
     def render(cls, response) -> str:
-        from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
-        from openhcs.mcp.dev_client_rendering import diagnostic_lines
 
         decoded = McpDevToolBatchResponse.for_rendering(response)
         if decoded.errors:
@@ -164,7 +164,7 @@ class UiSmokeRenderer:
                 "Health: missing"
                 if health is None
                 else f"Health: status={health.status} "
-                f"restart_required={health.restart_required} "
+                f"restart_required={health.mcp_process_recovery_status_2.restart_required} "
                 f"stale_paths={len(health.stale_source_paths)}",
                 UiBridgeStatusRenderer.unavailable_summary
                 if status is None
@@ -224,7 +224,7 @@ class UiStateSurfaceStateRenderer(McpDevOutputRenderer):
     surface_identity: ClassVar[type[UiStateSurfaceIdentityDeclarationBase]]
 
     @classmethod
-    def for_surface_id(cls, surface_id: str) -> type["UiStateSurfaceStateRenderer"] | None:
+    def for_surface_id(cls, surface_id: str) -> type[UiStateSurfaceStateRenderer] | None:
         return next(
             (
                 renderer
@@ -472,9 +472,7 @@ class PipelineDebugSessionStateSurfaceRenderer(UiStateSurfaceStateRenderer):
     @classmethod
     def _action_line(cls, action: UiDebugActionState) -> str:
         disabled = (
-            ""
-            if action.disabled_error is None
-            else f" disabled={action.disabled_error.code}"
+            action.for_action_action_line()
         )
         return (
             f"- {action.action_id}: enabled={action.enabled} "
@@ -790,13 +788,7 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
     def _selected_actions(
         payload: UiActionCatalog, options: UiActionCatalogRenderOptions
     ) -> tuple[UiActionSummary, ...]:
-        if options.widget_id is None:
-            return payload.actions
-        return tuple(
-            action
-            for action in payload.actions
-            if action.identity.widget_id == options.widget_id
-        )
+        return options.for_options_selected_actions(payload)
 
     @classmethod
     def presented_warnings(
@@ -804,22 +796,7 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
     ) -> tuple[AgentWarning, ...]:
         """For one widget, only the warnings that mention it or its actions."""
         warnings = super().presented_warnings(payload, options)
-        if options.widget_id is None:
-            return warnings
-        terms = {options.widget_id.lower()}
-        for action in cls._selected_actions(payload, options):
-            terms.update(
-                (action.identity.widget_id.lower(), action.identity.action_id.lower())
-            )
-        terms.discard("")
-        return tuple(
-            warning
-            for warning in warnings
-            if any(
-                term in f"{warning.code} {warning.message} {warning.hint or ''}".lower()
-                for term in terms
-            )
-        )
+        return options.for_options_presented_warnings(warnings, payload, cls)
 
     @classmethod
     def _disabled_hint_lines(cls, actions: tuple[UiActionSummary, ...]) -> list[str]:

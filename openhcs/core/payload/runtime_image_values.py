@@ -838,10 +838,10 @@ class ImagePayloadMetadata(
     @classmethod
     def compose(
         cls,
-        payloads: Sequence["ImagePayload"],
+        payloads: Sequence[ImagePayload],
         *,
         mode: type[RuntimePlaneAxis] = RuntimeSlicePlaneAxis,
-        source_metadata: Sequence["ImagePayloadMetadata"] | None = None,
+        source_metadata: Sequence[ImagePayloadMetadata] | None = None,
     ) -> ImagePayloadMetadata:
         """Compose metadata for payloads assembled on a new leading axis."""
         return _ImagePayloadMetadataComposer(
@@ -891,10 +891,7 @@ class ImagePayloadMetadata(
         projected = projection.project_source_provenance(
             self, self.source_provenance.with_runtime_planes_as_contributors()
         )
-        if self.plane_axis.one_plane_per_runtime_slice:
-            projected.source_spatial_domain = (
-                projected.source_spatial_domain.for_intrinsic_plane()
-            )
+        self.plane_axis.for_one_plane_per_runtime_slice_without_leading_plane_axis(projected)
         projected.plane_axis = NoPlaneAxis
         projected.axes = axes
         projected.source_plane_intensity_scales = ()
@@ -928,11 +925,7 @@ class ImagePayloadMetadata(
     def source_image_paths(self) -> tuple[str, ...]:
         """Return paths from exact source identities represented by this payload."""
         return tuple(
-            dict.fromkeys(
-                str(identity.path)
-                for identity in self.source_provenance.represented_source_identities
-                if identity.path is not None and str(identity.path)
-            )
+            dict.fromkeys(_item for identity in self.source_provenance.represented_source_identities for _item in identity.for_identity_source_image_paths())
         )
 
     @property
@@ -946,7 +939,7 @@ class ImagePayloadMetadata(
             len(self.source_plane_unit_interval_intensity_scales),
         )
 
-    def source_metadata_by_payload(self) -> tuple["ImagePayloadMetadata", ...]:
+    def source_metadata_by_payload(self) -> tuple[ImagePayloadMetadata, ...]:
         """Return one scalar metadata record per represented source plane."""
         if (
             self.source_plane_metadata_count == 1
@@ -1319,6 +1312,10 @@ class ImagePayloadMetadata(
             physical_border_edges_yx=(True, True, True, True),
         )
 
+    def for_metadata_composed_unit_interval_intensity(self) -> bool:
+        """Handle metadata presence for _ImagePayloadMetadataComposer.composed_unit_interval_intensity."""
+        return self.unit_interval_intensity is not None
+
 
 class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyPlacedValue, DebugValueFactProvider):
     """A tensor payload: pixels with their metadata, mask and declared axes.
@@ -1399,8 +1396,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         if metadata.plane_axis.leads_data:
             payload_shape = tuple(int(axis_size) for axis_size in self.shape)
             if plane_projector is not None and (
-                metadata.plane_axis.one_plane_per_runtime_slice
-                or not isinstance(plane_projector, RuntimePlaneProjection)
+                metadata.plane_axis.for_one_plane_per_runtime_slice_debug_value_facts(plane_projector)
             ):
                 projection = RuntimePlaneAxisValueProjection.from_projector(
                     plane_projector,
@@ -1562,7 +1558,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
 
     def main_output_slices(
         self, unstack: Callable[[Any], tuple[Any, ...]],
-    ) -> tuple[tuple["ImagePayload", Any], ...]:
+    ) -> tuple[tuple[ImagePayload, Any], ...]:
         """Split a main-flow output into published slices, each with its context.
 
         ``unstack`` splits raw pixels along the leading axis in the plan's
@@ -1698,9 +1694,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     # -- RuntimeSliceProjectableValue -------------------------------------
 
     def runtime_slice_count(self) -> int | None:
-        if self.metadata.plane_axis.one_plane_per_runtime_slice:
-            return self._leading_plane_count()
-        return None
+        return self.metadata.plane_axis.for_one_plane_per_runtime_slice_runtime_slice_count_3(self)
 
     def _leading_plane_count(self) -> int:
         geometry = self.geometry
@@ -1815,7 +1809,7 @@ class ImagePayloadSourceSpatialDomainAdapter(SourceSpatialDomainAdapter):
     def source_domain_adapters(
         cls,
         payloads: tuple[RuntimeArrayData, ...],
-    ) -> tuple["ImagePayloadSourceSpatialDomainAdapter", ...]:
+    ) -> tuple[ImagePayloadSourceSpatialDomainAdapter, ...]:
         adapters: list[ImagePayloadSourceSpatialDomainAdapter] = []
         for payload in payloads:
             adapter = SourceSpatialDomainAdapter.for_value(payload)
@@ -2310,18 +2304,7 @@ class ImagePayloadSliceProjector:
         if self.mask is None:
             return None
         mask_array = np.asarray(self.mask)
-        if (
-            self.metadata.plane_axis.one_plane_per_source_binding
-            and slice_metadata.mask_domain(data_slice).accepts(mask_array.shape)
-        ):
-            candidate = mask_array
-        else:
-            if mask_array.ndim == 0 or plane_index >= mask_array.shape[0]:
-                raise ValueError(
-                    "Image payload mask does not carry the requested declared "
-                    f"slice index {plane_index}; got shape {mask_array.shape!r}."
-                )
-            candidate = mask_array[plane_index]
+        candidate = self.metadata.plane_axis.for_one_plane_per_source_binding_mask_for_projected_slice(plane_index, mask_array, data_slice, slice_metadata)
         if slice_metadata.mask_domain(data_slice).accepts(
             array_geometry(candidate).shape
         ):
@@ -2354,7 +2337,7 @@ def unstack_image_payload_context(
 class _ImagePayloadMetadataComposer:
     """Stateful implementation for composing image metadata on a leading axis."""
 
-    payloads: tuple["ImagePayload", ...]
+    payloads: tuple[ImagePayload, ...]
     mode: type[RuntimePlaneAxis] = RuntimeSlicePlaneAxis
     source_metadata_override: Sequence[ImagePayloadMetadata] | None = None
     metadata_type: type[ImagePayloadMetadata] = ImagePayloadMetadata
@@ -2453,10 +2436,7 @@ class _ImagePayloadMetadataComposer:
     ) -> ImageUnitIntervalIntensityMetadata | None:
         """Compose only unit-interval proof state authored by an input payload."""
 
-        if not any(
-            metadata.unit_interval_intensity is not None
-            for metadata in metadata_records
-        ):
+        if not any(metadata.for_metadata_composed_unit_interval_intensity() for metadata in metadata_records):
             return None
         return ImageUnitIntervalIntensityMetadata(
             source_plane_scales=tuple(
@@ -2587,12 +2567,7 @@ class ImageMaskDomain:
     @property
     def shared_spatial_mask_shape(self) -> tuple[int, ...] | None:
         """Return a mask domain shared by declared source-binding planes."""
-        if (
-            self.plane_axis.one_plane_per_source_binding
-            and self.placement_axes is not None
-        ):
-            return tuple(self.data_shape[axis] for axis in self.placement_axes)
-        return None
+        return self.plane_axis.shared_spatial_mask_shape(self)
 
     @property
     def undeclared_shape(self) -> tuple[int, ...] | None:

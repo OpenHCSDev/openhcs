@@ -71,7 +71,7 @@ class ArtifactPlanViewRow:
         if self.plan is None:
             return ""
         scope = self.plan.group_scope
-        component = "" if scope.component is None else scope.component.name
+        component = scope.for_scope_group_scope_text()
         keys = ", ".join("default" if key is None else key for key in scope.keys)
         return keys if not component else f"{component}: {keys}"
 
@@ -85,18 +85,26 @@ class ArtifactPlanViewRow:
         return replace(
             self,
             runtime_location=f"{address.location.backend}:{address.location.path}",
-            value_type="" if address.value_type is None else address.value_type,
+            value_type=address.for_address_with_runtime_address(),
         )
 
     def with_debug_ref(self, ref: DebugArtifactRef) -> ArtifactPlanViewRow:
-        shape = "" if ref.shape is None else f" shape={ref.shape}"
-        dtype = "" if ref.dtype is None else f" dtype={ref.dtype}"
-        backend = "" if ref.storage_backend is None else f"{ref.storage_backend}:"
+        shape = ref.for_ref_with_debug_ref()
+        dtype = ref.for_ref_with_debug_ref_2()
+        backend = ref.for_ref_with_debug_ref_3()
         return replace(
             self,
             runtime_location=f"{backend}{ref.storage_ref}",
             value_type=f"{shape}{dtype}".strip(),
         )
+
+    def for_row_with_runtime_notification(self, address):
+        """Handle row presence for ArtifactPlanViewModel.with_runtime_notification."""
+        return self.with_runtime_address(address) if self.plan is not None and RuntimeValueStore.address_matches_plan(address, self.plan, axis_id=self.axis_id) else self
+
+    def for_row_with_debug_snapshot(self, ref, snapshot: DebugSnapshot):
+        """Handle row presence for ArtifactPlanViewModel.with_debug_snapshot."""
+        return ref.for_ref_with_debug_snapshot(self) if self.plan is not None and self.axis_id == snapshot.axis_id else self
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,8 +145,7 @@ class ArtifactPlanViewModel:
         claimed_plans: list[ArtifactPlan] = []
         for invocation in step.invocations:
             for edge in invocation.input_edges:
-                if edge.storage_plan is not None:
-                    claimed_plans.append(edge.storage_plan)
+                edge.for_edge_rows_for_step(claimed_plans)
                 rows.append(
                     ArtifactPlanViewRow(
                         context_id=step.context_id,
@@ -186,14 +193,7 @@ class ArtifactPlanViewModel:
         for address in notification.payload.addresses:
             rows = tuple(
                 (
-                    row.with_runtime_address(address)
-                    if row.plan is not None
-                    and RuntimeValueStore.address_matches_plan(
-                        address,
-                        row.plan,
-                        axis_id=row.axis_id,
-                    )
-                    else row
+                    row.for_row_with_runtime_notification(address)
                 )
                 for row in rows
             )
@@ -213,14 +213,7 @@ class ArtifactPlanViewModel:
         for ref in refs:
             rows = tuple(
                 (
-                    row.with_debug_ref(ref)
-                    if row.plan is not None
-                    and row.axis_id == snapshot.axis_id
-                    and ref.identity is not None
-                    and ref.identity == DebugArtifactIdentity.from_artifact_plan(
-                        row.plan
-                    )
-                    else row
+                    row.for_row_with_debug_snapshot(ref, snapshot)
                 )
                 for row in rows
             )

@@ -56,10 +56,12 @@ from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadata
 from openhcs.microscopes.bioformats_adapter import BIOFORMATS_MANIFEST_FILENAME
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
     NEURONAL_CELL_BODIES_OUTPUT,
+    count_neuronal_cell_bodies_metaxpress,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     NeuriteIllumination,
-    count_neuronal_cell_bodies_metaxpress,
 )
 from openhcs.processing.backends.analysis.skan_axon_analysis import (
     SKELETON_VISUALIZATIONS_OUTPUT,
@@ -282,17 +284,7 @@ def _declared_crop_candidates(
 
     selected: list[SourceCandidate] = []
     for channel_label in selection.ordered_channel_labels:
-        matches = tuple(
-            candidate
-            for candidate in dataset.candidates
-            if candidate.component_labels.get(Microscopy.Site.name)
-            == selection.site_label
-            and candidate.component_labels.get(Microscopy.Channel.name)
-            == channel_label
-            and candidate.declared_address is not None
-            and candidate.declared_address.value_for(Microscopy.ZIndex) == "1"
-            and candidate.declared_address.value_for(Microscopy.Timepoint) == "1"
-        )
+        matches = tuple(candidate for candidate in dataset.candidates if candidate.component_labels.get(Microscopy.Site.name) == selection.site_label and candidate.component_labels.get(Microscopy.Channel.name) == channel_label if candidate.for_candidate_declared_crop_candidates())
         if len(matches) != 1:
             raise ValueError(
                 f"Expected exactly one {channel_label!r} plane in "

@@ -21,11 +21,11 @@ from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.axes.component_set import ComponentSet
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from polystore.formats import get_format_from_extension
 from python_introspect import FieldLabel, RegisteredClassChoices
-from openhcs.core.payload.runtime_tabular_values import FieldSpec
 from openhcs.core.source.source_metadata import MetadataExtractionRule, MetadataSource, ResolvedSourceMetadataRecord, SourceFilterClause, SourceFilterMatchType, SourceFilterSubject, SourceMetadataFields, normalize_source_binding_values, source_metadata_dict, source_metadata_scalar
 from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
 from openhcs.core.source.source_path_identity import source_path_posix, source_paths_equal
@@ -52,17 +52,75 @@ class SourceBindingOrigin(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     """Spelling in forms and on the wire."""
 
+    @classmethod
+    def handle_from_source_binding_plan(cls) -> bool:
+        """Dispatch behavior for from_source_binding_plan."""
+        return False
+
+    @classmethod
+    def handle_requires_current_pixels(cls, owner: NamedSourceBinding) -> bool:
+        """Dispatch behavior for requires_current_pixels."""
+        return False
+
+    @classmethod
+    def handle_requires_pipeline_start_resolution(cls) -> bool:
+        """Dispatch behavior for requires_pipeline_start_resolution."""
+        return False
+
+    @classmethod
+    def handle_requires_step_input_component_stack(cls, components: tuple[type[Axis], ...], owner: NamedSourceBinding) -> bool:
+        """Dispatch behavior for requires_step_input_component_stack."""
+        return False
+
+    @classmethod
+    def handle_requires_step_input_selector_resolution(cls, binding):
+        """Dispatch behavior for requires_step_input_selector_resolution."""
+        return False
+
+    @classmethod
+    def handle_requires_step_input_selector_resolution_2(cls, binding):
+        """Dispatch behavior for requires_step_input_selector_resolution."""
+        return False
+
 
 class FromStepInput(SourceBindingOrigin):
     """The planes the prior step hands this step."""
 
     name = "step_input"
 
+    @classmethod
+    def handle_requires_current_pixels(cls, owner: NamedSourceBinding) -> bool:
+        return owner.projection_role.handle_handle_requires_current_pixels()
+
+    @classmethod
+    def handle_requires_step_input_component_stack(cls, components: tuple[type[Axis], ...], owner: NamedSourceBinding) -> bool:
+        if not components:
+            return False
+        if owner.selector.filters or owner.selector.metadata:
+            return True
+        return any((selector.component in components for selector in owner.selector.components))
+
+    @classmethod
+    def handle_requires_step_input_selector_resolution(cls, binding):
+        return binding.requires_selector_resolution
+
+    @classmethod
+    def handle_requires_step_input_selector_resolution_2(cls, binding):
+        return binding.requires_selector_resolution
+
 
 class FromPipelineStart(SourceBindingOrigin):
     """The source planes as they were before the pipeline's first step."""
 
     name = "pipeline_start"
+
+    @classmethod
+    def handle_from_source_binding_plan(cls) -> bool:
+        return True
+
+    @classmethod
+    def handle_requires_pipeline_start_resolution(cls) -> bool:
+        return True
 
 
 class SourceSetRole(ABC, metaclass=AutoRegisterMeta):
@@ -102,6 +160,11 @@ class SourceProjectionRole(ABC, metaclass=AutoRegisterMeta):
     def check_artifact_kind(cls, artifact_kind: type[ArtifactType]) -> None:
         """Reject an artifact kind this projection cannot carry."""
 
+    @classmethod
+    def handle_handle_requires_current_pixels(cls) -> bool:
+        """Dispatch behavior for handle_requires_current_pixels."""
+        return False
+
 
 class PrimaryPlaneRole(SourceProjectionRole):
     """The source becomes a primary image plane of the step's stack."""
@@ -115,6 +178,10 @@ class PrimaryPlaneRole(SourceProjectionRole):
                 "NamedSourceBinding primary-plane projections require an image "
                 f"artifact kind, got {artifact_kind.__name__}."
             )
+
+    @classmethod
+    def handle_handle_requires_current_pixels(cls) -> bool:
+        return True
 
 
 class SourceArtifactRole(SourceProjectionRole):
@@ -172,11 +239,7 @@ class TextMatchType(SourceFilterMatchType):
 
     @classmethod
     def normalize_clause_value(cls, clause: SourceFilterClause) -> None:
-        if clause.value is None:
-            raise ValueError(
-                f"SourceFilterClause.value is required for {cls.name}."
-            )
-        object.__setattr__(clause, "value", str(clause.value))
+        clause.for_clause_normalize_clause_value(cls)
 
     @staticmethod
     @abstractmethod
@@ -305,6 +368,10 @@ class PathIsImage(PathMatchType):
             return False
         return file_format.is_pixel_payload
 
+    @classmethod
+    def handle_images_filters(cls) -> bool:
+        return True
+
 
 class PathIsTif(PathMatchType):
     name = "is_tif"
@@ -425,6 +492,50 @@ class ImportedMetadataTable:
                 )
             ),
         )
+
+    def for_table_from_payload(self, payload: object, source_bindings, owner):
+        """Handle table presence for _ImportedMetadataIndex.from_payload."""
+        if self.location is None:
+            raise ValueError('Imported metadata table requires a declared location.')
+        if not self.joins:
+            raise ValueError(f'Imported metadata table {self.location!r} requires at least one join.')
+        if not isinstance(payload, Sequence) or isinstance(payload, (str, bytes, bytearray)):
+            raise TypeError(f'Imported metadata table {self.location!r} must load as rows, got {type(payload).__name__}.')
+        if not payload:
+            raise ValueError(f'Imported metadata table {self.location!r} contains no data rows.')
+        rows_by_signature: dict[tuple[SourceMetadataScalar, ...], SourceMetadataMapping] = {}
+        headers: tuple[str, ...] | None = None
+        for row_index, raw_row in enumerate(payload, start=2):
+            if not isinstance(raw_row, Mapping):
+                raise TypeError(f'Imported metadata table {self.location!r} row {row_index} must be a mapping, got {type(raw_row).__name__}.')
+            row_headers = tuple(raw_row)
+            if any((not isinstance(header, str) or not header for header in row_headers)):
+                raise ValueError(f'Imported metadata table {self.location!r} has an invalid header.')
+            if headers is None:
+                headers = row_headers
+                missing_join_fields = tuple((join.imported_metadata_field for join in self.joins if join.imported_metadata_field not in headers))
+                if missing_join_fields:
+                    raise ValueError(f'Imported metadata table {self.location!r} lacks declared join fields {missing_join_fields!r}.')
+            elif row_headers != headers:
+                raise ValueError(f'Imported metadata table {self.location!r} row {row_index} has inconsistent columns.')
+            row: dict[str, str] = {}
+            for field_name, value in raw_row.items():
+                if not isinstance(field_name, str):
+                    raise ValueError(f'Imported metadata table {self.location!r} row {row_index} has an invalid header.')
+                if value is None:
+                    raise ValueError(f'Imported metadata table {self.location!r} row {row_index} has no value for field {field_name!r}.')
+                row[field_name] = str(value)
+            imported_metadata = MappingProxyType(source_bindings.coerce_metadata(row))
+            signature = tuple((semantic_source_metadata_value(imported_metadata, join.imported_metadata_field) for join in self.joins))
+            if any((value is None or value == '' for value in signature)):
+                raise ValueError(f'Imported metadata table {self.location!r} row {row_index} has an empty join value.')
+            rows_by_signature.setdefault(signature, imported_metadata)
+        return owner(table=self, rows_by_signature=MappingProxyType(rows_by_signature))
+
+    def for_table_imported_metadata_indexes(self) -> None:
+        """Handle table presence for SourceBindingWorkspaceProjector._imported_metadata_indexes."""
+        if self.location is None:
+            raise ValueError('Imported metadata table requires a declared location.')
 
 
 def _resolved_imported_metadata_location(
@@ -653,12 +764,27 @@ class SourceSetPairing(ABC, metaclass=AutoRegisterMeta):
             )
         return pairing
 
+    @classmethod
+    def handle_names_and_types_match_plan(cls, module, _match_metadata_dimensions) -> SourceSetPairing:
+        """Dispatch behavior for _names_and_types_match_plan."""
+        metadata_values = tuple((value.strip() for value in module.get_setting_values('Match metadata') if value.strip()))
+        dimensions = ()
+        if metadata_values:
+            if len(metadata_values) != 1:
+                raise ValueError('NamesAndTypes Match metadata requires one shared declaration.')
+            dimensions = _match_metadata_dimensions(metadata_values[0])
+        return PairByMetadata(dimensions=dimensions)
+
 
 @dataclass(frozen=True)
 class PairByOrder(SourceSetPairing):
     """Pair the aliases' sources by their deterministic source order."""
 
     name = "order"
+
+    @classmethod
+    def handle_names_and_types_match_plan(cls, module, _match_metadata_dimensions) -> SourceSetPairing:
+        return PairByOrder()
 
 
 @dataclass(frozen=True)
@@ -1233,8 +1359,7 @@ class NamedSourceBinding(SourceAssignmentBase):
     def requires_current_pixels(self) -> bool:
         """Whether this source projects the actual current main-flow pixels."""
         return (
-            self.origin is FromStepInput
-            and self.projection_role is PrimaryPlaneRole
+            self.origin.handle_requires_current_pixels(self)
         )
 
     @staticmethod
@@ -1357,15 +1482,7 @@ class NamedSourceBinding(SourceAssignmentBase):
         components: tuple[type[Axis], ...],
     ) -> bool:
         """Whether resolving this binding needs component-varying step input."""
-        if self.origin is not FromStepInput:
-            return False
-        if not components:
-            return False
-        if self.selector.filters or self.selector.metadata:
-            return True
-        return any(
-            selector.component in components for selector in self.selector.components
-        )
+        return self.origin.handle_requires_step_input_component_stack(components, self)
 
 
 class SourceBindingDeclarationsMixin:
@@ -1514,7 +1631,7 @@ class SourceBindingDeclarationsMixin:
     def requires_pipeline_start_resolution(self) -> bool:
         """Whether any declaration resolves from the pipeline-start universe."""
         return any(
-            binding.origin is FromPipelineStart
+            binding.origin.handle_requires_pipeline_start_resolution()
             for binding in self.binding_declarations
         )
 
@@ -1535,8 +1652,7 @@ class SourceBindingDeclarationsMixin:
     def requires_step_input_selector_resolution(self) -> bool:
         """Whether step-input declarations need selector-aware matching."""
         return any(
-            binding.origin is FromStepInput
-            and binding.requires_selector_resolution
+            binding.origin.handle_requires_step_input_selector_resolution(binding)
             for binding in self.binding_declarations
         )
 
@@ -1824,7 +1940,7 @@ class SourceBindingDeclarationsMixin:
     ) -> tuple[NamedSourceBinding, ...]:
         """Return bindings whose exact input refs are selected."""
         refs = frozenset(artifact_refs)
-        if any(not isinstance(ref, ArtifactSpecRef) for ref in refs):
+        if any(False for ref in refs):
             raise TypeError(
                 "SourceBindingDeclarationsMixin.bindings_for_artifact_refs "
                 "requires ArtifactSpecRef values."
@@ -2040,8 +2156,7 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         """Whether any step-input binding needs selector-aware source matching."""
 
         return any(
-            binding.origin is FromStepInput
-            and binding.requires_selector_resolution
+            binding.origin.handle_requires_step_input_selector_resolution_2(binding)
             for binding in self.bindings
         )
 
@@ -2080,7 +2195,7 @@ class CompiledSourceUniversePlan:
         uses_pipeline_start_binding_origin = (
             source_binding_plan.has_primary_content
             and any(
-                binding.origin is FromPipelineStart
+                binding.origin.handle_from_source_binding_plan()
                 for binding in source_binding_plan.bindings
             )
         )

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from pycodify import SourceDocument
 
+import openhcs.serialization.pycodify_formatters
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.steps.function_step import FunctionStep
 
@@ -56,7 +57,6 @@ class FunctionStepDocumentCodec:
     ) -> str:
         """Render a validated FunctionStep document as reviewable Python source."""
 
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
 
         return cls.from_value(document.step).to_source(
             header=cls.HEADER,

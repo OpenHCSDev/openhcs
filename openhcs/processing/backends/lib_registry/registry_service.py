@@ -27,11 +27,19 @@ from zmqruntime import OperationCancellation
 from zmqruntime.client import endpoint_process
 
 from openhcs.core.callable.callable_contract import CallableProjection
-from openhcs.core.callable.function_reference import ResolvedRegistryFunction
+from openhcs.core.callable.function_reference import (
+    FunctionReferenceTransportAuthority,
+    ResolvedRegistryFunction,
+)
 from openhcs.core.callable.processing_preparation import (
     CallablePreparation,
     PreparationCacheBatch,
 )
+from openhcs.processing.backends.lib_registry.openhcs_registry import (
+    _CatalogDeclarationSourceSelection,
+    _parsed_source,
+)
+from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
@@ -60,7 +68,7 @@ class RegistryService:
     _metadata_cache: Optional[Dict[str, FunctionMetadata]] = None
     _registry_instances: tuple[LibraryRegistryBase, ...] | None = None
     _resolved_reference_callables: Dict[
-        tuple[str, "CallableImportIdentity", str | None], ResolvedRegistryFunction
+        tuple[str, CallableImportIdentity, str | None], ResolvedRegistryFunction
     ] = {}
     _registry_inventory_lock = threading.RLock()
     _startup_heap_prepared = False
@@ -75,9 +83,6 @@ class RegistryService:
         Catalog and custom-source locks follow the existing inventory-first
         order; retirement needs only the source lifecycle lock.
         """
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
 
         with cls._registry_inventory_lock, CustomFunctionRuntimeRegistry.lifecycle():
             if cls._startup_heap_prepared:
@@ -95,9 +100,6 @@ class RegistryService:
         lock. Do not acquire the inventory lock here and reverse its order.
         Ordinary GC remains enabled throughout both lifecycle operations.
         """
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
 
         with CustomFunctionRuntimeRegistry.lifecycle():
             if cls._startup_heap_frozen:
@@ -115,10 +117,6 @@ class RegistryService:
         import importlib.abc
         import importlib.util
 
-        from openhcs.processing.backends.lib_registry.openhcs_registry import (
-            _CatalogDeclarationSourceSelection,
-            _parsed_source,
-        )
 
         def eligible(module_name: str) -> bool:
             spec = importlib.util.find_spec(module_name)
@@ -515,9 +513,6 @@ class RegistryService:
                 f"Function registry {reference.registry_name!r} is unavailable."
             ) from exc
 
-        from openhcs.core.callable.function_reference import (
-            FunctionReferenceTransportAuthority,
-        )
 
         declared = FunctionReferenceTransportAuthority.importable_function(
             reference.original_module,

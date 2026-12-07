@@ -136,10 +136,7 @@ class KnowledgeDocumentRenderer(McpDevOutputRenderer):
             f"path={cls.text(None if document is None else document.source_path)} "
             f"sections={len(payload.sections)} max_chars={payload.max_chars}"
         ]
-        if payload.selected_section_id is not None:
-            lines.append(f"Selected section: {payload.selected_section_id}")
-        elif payload.sections:
-            lines.extend(cls._section_hint_lines(payload.sections))
+        payload.for_payload_render_payload(lines, cls)
         lines.append("Content:")
         lines.append(payload.content)
         if payload.truncated:
@@ -207,9 +204,7 @@ class InternalSymbolPresentation(McpDevOutputRenderer):
     @classmethod
     def source_text(cls, symbol: InternalApiSymbol) -> str:
         source = cls.text(symbol.source_path)
-        if symbol.line_number is None:
-            return source
-        return f"{source}:{symbol.line_number}"
+        return symbol.for_symbol_source_text(source)
 
 
 class ArchitectureTopicRenderer(InternalSymbolPresentation):
@@ -270,8 +265,7 @@ class InternalSymbolRenderer(InternalSymbolPresentation):
             lines.append(f"Signature: {payload.signature}")
         if payload.role:
             lines.append(f"Role: {payload.role}")
-        if payload.doc_summary is not None:
-            lines.append(f"Doc: {payload.doc_summary}")
+        payload.for_payload_render_payload_2(lines)
         return "\n".join(lines)
 
 
@@ -388,9 +382,7 @@ class FunctionDetailRenderer(McpDevOutputRenderer):
             if issubclass(parameter.supplied_by, SuppliedAtRuntime)
         )
         artifact_outputs = (
-            ()
-            if payload.runtime_contract is None
-            else payload.runtime_contract.artifact_outputs
+            payload.for_payload_render_payload_3()
         )
         lines = [
             f"Function: id={entry.function_id} name={entry.name} library={entry.library}",

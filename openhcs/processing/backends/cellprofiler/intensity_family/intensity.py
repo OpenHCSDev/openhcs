@@ -18,7 +18,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
 )
-from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
+from openhcs.interop.cellprofiler.setting_names import (
+    SettingNameFamily,
+    is_blank_symbol_name,
+)
 from openhcs.interop.cellprofiler.settings_binder import (
     ModuleOnlySettingBinding,
     SettingToKeywordBinding,
@@ -74,7 +77,9 @@ from openhcs.core.pipeline.function_contracts import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+
+
 def _parse_image_intensity_percentiles(value: str) -> tuple[int, ...]:
     """Parse CellProfiler's comma-delimited percentile setting."""
 
@@ -217,8 +222,7 @@ class MeasureImageIntensityModule(
     @classmethod
     def ignored_settings_for(
         cls, module: ModuleBlock
-    ) -> tuple[str | "SettingNameFamily", ...]:
-        from openhcs.interop.cellprofiler.setting_names import is_blank_symbol_name
+    ) -> tuple[str | SettingNameFamily, ...]:
 
         ignored = tuple(cls.ignored_settings)
         value = cls.setting_value(module, cls.object_gate_setting, include_blank=True)
@@ -235,7 +239,6 @@ class MeasureImageIntensityModule(
     ) -> tuple[SettingToKeywordBinding, ...]:
         """Declare masked-image topology only when an object set is selected."""
 
-        from openhcs.interop.cellprofiler.setting_names import is_blank_symbol_name
 
         bindings = super().active_artifact_bindings(
             module,
@@ -281,10 +284,8 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     dense_object_label_measurement_row_domain,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
-)
+from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
@@ -306,16 +307,14 @@ from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocation
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     PreparedObjectMeasurementInvocation,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
+from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CellProfilerBackendSelection,
     CellProfilerBackendStrategyMixin,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     NumbaBackendProvider,
 )
-from openhcs.processing.backends.cellprofiler.enum_attributes import (
-    CellProfilerEnumAttributeMixin,
-)
+from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityFeatureValues,
@@ -327,12 +326,8 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_
     _object_intensity_scan_3d_sparse_batch_numba,
     _object_intensity_scan_numba,
 )
-from openhcs.processing.backends.cellprofiler.shape import (
-    ShapeMeasurementBackendStrategy,
-)
-from openhcs.processing.backends.cellprofiler.label_geometry import (
-    _numpy124_ordered_label_maximum_indices,
-)
+from openhcs.processing.backends.cellprofiler.measurements.shape import ShapeMeasurementBackendStrategy
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import _numpy124_ordered_label_maximum_indices
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
@@ -871,6 +866,13 @@ class ObjectIntensityPreparedLabels:
         return MeasurementObjectRowIdentity.LABEL_ID
 
 
+@dataclass(frozen=True)
+class _ObjectIntensityMeasurementContextFromRuntimeRequestKwargsRecord:
+    labels: object
+    object_intensity_backend_provider: object = None
+    slice_index: object = None
+
+
 @dataclass(frozen=True, kw_only=True)
 class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
     """Nominal measurement context for object-intensity execution."""
@@ -908,14 +910,19 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
         kwargs = request.kwargs
         if "labels" not in kwargs:
             raise ValueError("Object-intensity runtime kwargs are missing 'labels'.")
-        labels = kwargs["labels"]
+        _decoded_kwargs = _ObjectIntensityMeasurementContextFromRuntimeRequestKwargsRecord(
+            labels=kwargs['labels'],
+            object_intensity_backend_provider=kwargs.get('object_intensity_backend_provider'),
+            slice_index=kwargs.get('slice_index'),
+        )
+        labels = _decoded_kwargs.labels
         if not isinstance(labels, ObjectLabelValue):
             raise TypeError(
                 "Object-intensity runtime labels must be an already-projected "
                 f"ObjectLabelValue, got {type(labels).__name__}."
             )
         backend_provider = (
-            kwargs["object_intensity_backend_provider"]
+            _decoded_kwargs.object_intensity_backend_provider
             if "object_intensity_backend_provider" in kwargs
             else DEFAULT_CELLPROFILER_BACKEND_SELECTION
         )
@@ -933,7 +940,7 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
                     backend_provider
                 ),
                 slice_index=(
-                    int(kwargs["slice_index"])
+                    int(_decoded_kwargs.slice_index)
                     if "slice_index" in kwargs
                     else OBJECT_INTENSITY_DEFAULT_SLICE_INDEX
                 ),
@@ -951,6 +958,13 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
             ),
             ("slice_index", self.slice_index),
         )
+
+    def for_context_measure_object_intensity(self, image: ImagePayload) -> tuple[np.ndarray, ObjectIntensityMeasurementRows]:
+        """Handle context presence for measure_object_intensity."""
+        if self.prepared_labels is not None:
+            return (image, ObjectIntensityMeasurementRequest(image=image, labels=self.labels, backend_provider=self.backend_provider, slice_index=self.slice_index, object_domain=self.object_domain, object_row_identity=self.object_row_identity, prepared_labels=self.prepared_labels).measurements())
+        measurement_label_array = object_label_dense_array(self.labels, dtype=np.int32)
+        return (image, ObjectIntensityMeasurementRequest(image=image, labels=self.labels, backend_provider=self.backend_provider, slice_index=self.slice_index, prepared_labels=self.prepared_labels, object_domain=dense_object_label_measurement_row_domain(self.labels, measurement_label_array)).measurements())
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1031,6 +1045,10 @@ class ObjectIntensityBackendStrategy(
     ) -> tuple[ObjectIntensityArrays, ...]:
         """Measure multiple images that share one prepared label domain."""
         return tuple((self.measure_prepared(image, labels) for image in images))
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectIntensityBackendStrategy):
@@ -1488,19 +1506,7 @@ def _object_intensity_prepared_labels_for_batch_group(
     group: tuple[tuple[int, RuntimeBatchInvocationRequest], ...],
 ) -> ObjectIntensityPreparedLabels | None:
     first_request = group[0][1]
-    if not isinstance(first_request, PreparedObjectMeasurementInvocation):
-        return None
-    context = ObjectIntensityMeasurementContext.from_runtime_request(first_request)
-    labels = first_request.completion_label_payload
-    if not isinstance(labels, ObjectLabelValue):
-        return None
-    if labels.plane_axis.one_plane_per_source_binding:
-        return None
-    return ObjectIntensityPreparedLabels.from_measurement(
-        image=first_request.image.data,
-        labels=labels,
-        slice_index=context.slice_index,
-    )
+    return first_request.handle_object_intensity_prepared_labels_for_batch_group(ObjectIntensityMeasurementContext, ObjectIntensityPreparedLabels)
 
 
 def _object_intensity_batch_groups(
@@ -1525,27 +1531,7 @@ def _object_intensity_batch_groups(
 def _object_intensity_batch_key(
     request: RuntimeBatchInvocationRequest,
 ) -> tuple[tuple[str, Hashable], ...] | None:
-    if not request.execution_mode.whole_stack:
-        return None
-    if request.image.mask is not None:
-        return None
-    semantic_group_key = request.semantic_group_key
-    if semantic_group_key is None:
-        return None
-    context = ObjectIntensityMeasurementContext.from_runtime_request(request)
-    label_source = context.labels
-    if isinstance(request, PreparedObjectMeasurementInvocation):
-        label_source = request.completion_label_payload
-    label_identity: tuple[tuple[str, Hashable], ...] = ()
-    if isinstance(label_source, ObjectLabelValue):
-        label_identity = (
-            ("object_labels", label_source.object_label_semantic_identity()),
-        )
-    return (
-        ("semantic_group_key", semantic_group_key),
-        *label_identity,
-        *context.batch_key_items(),
-    )
+    return request.execution_mode._object_intensity_batch_key(request, ObjectIntensityMeasurementContext, PreparedObjectMeasurementInvocation)
 
 
 @numpy_decorator(contract=FlexibleContract)
@@ -1573,33 +1559,7 @@ def measure_object_intensity(
         slice_index=slice_index,
         prepared_labels=object_intensity_prepared_labels,
     )
-    if context.prepared_labels is not None:
-        return (
-            image,
-            ObjectIntensityMeasurementRequest(
-                image=image,
-                labels=context.labels,
-                backend_provider=context.backend_provider,
-                slice_index=context.slice_index,
-                object_domain=context.object_domain,
-                object_row_identity=context.object_row_identity,
-                prepared_labels=context.prepared_labels,
-            ).measurements(),
-        )
-    measurement_label_array = object_label_dense_array(context.labels, dtype=np.int32)
-    return (
-        image,
-        ObjectIntensityMeasurementRequest(
-            image=image,
-            labels=context.labels,
-            backend_provider=context.backend_provider,
-            slice_index=context.slice_index,
-            prepared_labels=context.prepared_labels,
-            object_domain=dense_object_label_measurement_row_domain(
-                context.labels, measurement_label_array
-            ),
-        ).measurements(),
-    )
+    return context.for_context_measure_object_intensity(image)
 
 
 def prepare_measure_object_intensity() -> None:
@@ -2126,7 +2086,7 @@ __all__ = public_names_from_objects(
     ObjectIntensityMeasurementRequest,
     ObjectIntensityPreparedLabels,
     RescaleMethod,
-    "ObjectIntensityArrays",
+    ObjectIntensityArrays.__name__,
     ObjectIntensityBackendStrategy,
     "ObjectIntensityLabelInput",
     measure_image_intensity,

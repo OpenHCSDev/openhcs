@@ -20,7 +20,12 @@ from typing import TYPE_CHECKING
 
 import openhcs
 
+from openhcs.ast_field_decoders import import_modules
+from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
+from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+
 logger = logging.getLogger(__name__)
 
 _registry_lock = threading.RLock()
@@ -48,8 +53,9 @@ def pipeline_source_requires_import_projection(source: str) -> bool:
                 requested_modules.update(
                     f"openhcs.{alias.name}" for alias in node.names
                 )
-            elif node.module is not None:
-                requested_modules.add(node.module)
+            else:
+                for import_module in import_modules(node):
+                    requested_modules.add(import_module)
         elif isinstance(node, ast.Call) and (
             (
                 isinstance(node.func, ast.Name)
@@ -163,10 +169,6 @@ def _create_external_virtual_modules(all_functions: Mapping[str, FunctionMetadat
 def synchronize_custom_function_sources() -> None:
     """Reconcile persisted custom declarations with their runtime projection."""
 
-    from openhcs.processing.custom_functions.manager import CustomFunctionManager
-    from openhcs.processing.custom_functions.runtime_registry import (
-        CustomFunctionRuntimeRegistry,
-    )
 
     manager = CustomFunctionManager()
     source_revision = manager.source_revision()
@@ -190,9 +192,6 @@ def initialize_registry() -> None:
         if _registry_initialized:
             return
 
-    from openhcs.processing.backends.lib_registry.registry_service import (
-        RegistryService,
-    )
 
     # Load the canonical projection first so custom name claims are checked
     # against proof already owned by the registry, without a copied sidecar.
@@ -219,8 +218,5 @@ def is_registry_initialized() -> bool:
 def get_function(function_id: str) -> Callable:
     """Return the callable owned by one exact canonical function ID."""
 
-    from openhcs.processing.backends.lib_registry.registry_service import (
-        RegistryService,
-    )
 
     return RegistryService.metadata_for_canonical_key(function_id).func

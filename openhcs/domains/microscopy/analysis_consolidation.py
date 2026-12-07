@@ -33,7 +33,7 @@ from openhcs.core.steps.function_artifact_materialization import (
 MaterializedRuntimeArtifact,
 RuntimeArtifactMaterialization,
 )
-from openhcs.core.materialization.core import Output
+from openhcs.core.materialization.outputs import Output
 @dataclass(frozen=True, slots=True)
 class RuntimeAnalysisSummaryDestination:
     """Compiled persistent destination shared by runtime analysis outputs."""
@@ -120,31 +120,7 @@ class RuntimeAnalysisConsolidationInputs:
         contents: Iterable[tuple[Path, str]],
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Bind table identity and destinations from this one materialization."""
-        if (
-            not materialization.spec.participates_in_runtime_export_observation()
-            or not config.enabled
-        ):
-            return None
-        backend = plan.runtime_artifact_materialization.require_persistent_backend()
-        destination = RuntimeAnalysisSummaryDestination(
-            backend=backend, images_dir=plan.artifact_images_dir,
-        )
-        output_groups: dict[
-            tuple[Path, RuntimeAnalysisSummaryDestination], list[RuntimeAnalysisTableOutput]
-        ] = {}
-        for output_path, content in contents:
-            output_groups.setdefault((output_path.parent, destination), []).append(
-                runtime_analysis_table_output(
-                    materialization,
-                    output_path=output_path,
-                    csv_content=content,
-                    pipeline_position=plan.pipeline_position,
-                )
-            )
-        return cls._from_groups(
-            output_groups,
-            {RuntimeAnalysisSummaryDestination(backend, str(plan.output_dir))},
-        )
+        return materialization.spec._from_table_contents(config, plan, contents, materialization, cls, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output)
 
     @classmethod
     def combine(

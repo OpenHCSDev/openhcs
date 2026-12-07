@@ -19,10 +19,12 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from pyqt_reactive.utils.scroll_filter import install_shift_wheel_scrolling
 
 from openhcs import __version__ as OPENHCS_VERSION
+from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.branding import openhcs_application_icon
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, UIConfig
 from openhcs.pyqt_gui.main import OpenHCSMainWindow
+from openhcs.pyqt_gui.services.reactor_providers import register_reactor_providers
 
 logger = logging.getLogger(__name__)
 
@@ -171,9 +173,6 @@ class OpenHCSPyQtApp(QApplication):
         self.setOrganizationDomain("openhcs.org")
 
         self.runtime_context = runtime_context
-        from openhcs.agent.services.endpoint_function_catalog_service import (
-            ZMQFunctionCatalogService,
-        )
 
         self.function_catalog_service = ZMQFunctionCatalogService(
             lambda: self.runtime_context.ui_config.zmq,
@@ -184,7 +183,7 @@ class OpenHCSPyQtApp(QApplication):
         self.file_manager = FileManager(self.storage_registry)
 
         # Main window
-        self.main_window: "OpenHCSMainWindow" | None = None
+        self.main_window: OpenHCSMainWindow | None = None
 
         # Setup application
         self._previous_exception_hook = sys.excepthook
@@ -226,7 +225,6 @@ class OpenHCSPyQtApp(QApplication):
             ObjectStateRegistry,
         )
 
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 
         # The process's global config: UI placeholders and orchestrator creation both read it.
         set_global_config(GlobalPipelineConfig, self.pipeline_runtime_config)
@@ -257,9 +255,6 @@ class OpenHCSPyQtApp(QApplication):
         )
 
         # Register pyqt-reactor providers (codegen, logs, function selection, etc.)
-        from openhcs.pyqt_gui.services.reactor_providers import (
-            register_reactor_providers,
-        )
 
         register_reactor_providers(
             lambda: self.runtime_context.ui_config,
@@ -279,7 +274,6 @@ class OpenHCSPyQtApp(QApplication):
             Created main window
         """
         if self.main_window is None:
-            from openhcs.pyqt_gui.main import OpenHCSMainWindow
 
             self.main_window = OpenHCSMainWindow(
                 runtime_context=self.runtime_context,

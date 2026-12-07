@@ -71,7 +71,7 @@ class PathPlannerComponentScopes:
     scopes: Mapping[type[Axis], ComponentGroupScope]
 
     @classmethod
-    def empty(cls) -> "PathPlannerComponentScopes":
+    def empty(cls) -> PathPlannerComponentScopes:
         return cls({})
 
     def scope_for_group_by(
@@ -88,7 +88,7 @@ class PathPlannerComponentScopes:
         step: AbstractStep,
         execution_scope: ComponentGroupScope,
         compiled_pattern: CompiledFunctionPattern | None,
-    ) -> "PathPlannerComponentScopes":
+    ) -> PathPlannerComponentScopes:
         if not isinstance(step, FunctionStep):
             return self
         if compiled_pattern is None:
@@ -1067,13 +1067,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
             for source_ref in input_spec.group_scope_sources()
         )
         source_binding_domains = (
-            ()
-            if storage_plan.source_step_id is not None
-            else self.source_binding_component_domains(
-                (input_spec,),
-                source_bindings,
-                available_artifacts,
-            )
+            storage_plan.for_storage_plan_invocation_input_edge(source_bindings, available_artifacts, self, input_spec)
         )
         storage_domains = tuple(
             domain
@@ -1803,9 +1797,7 @@ class PathPlannerPathAuthority:
             _cached_output_path(
                 str(self.planner.dataset_root),
                 (
-                    None
-                    if config.global_output_folder is None
-                    else str(config.global_output_folder)
+                    config.for_config_build_output_path()
                 ),
                 config.output_dir_suffix,
                 config.sub_dir,

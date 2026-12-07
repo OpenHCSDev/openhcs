@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
+import openhcs.serialization.pycodify_formatters
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.callable.function_step_transport import (
     FunctionStepTransportAuthority,
@@ -28,6 +29,12 @@ class PipelineDocument(PipelineStepsDocument):
         document = replace(self)
         object.__setattr__(document, "source_text", source_text)
         return document
+
+    def for_document_execution_source(self, owner: type[PipelineDocumentCodec]) -> str:
+        """Handle document presence for PipelineDocumentCodec.execution_source."""
+        if self.source_text is not None:
+            return self.source_text
+        return owner.render(self)
 
 
 class PipelineDocumentCodec:
@@ -87,9 +94,7 @@ class PipelineDocumentCodec:
     def execution_source(cls, document: PipelineDocument) -> str:
         """Return the source it was read from, otherwise freshly rendered source."""
 
-        if document.source_text is not None:
-            return document.source_text
-        return cls.render(document)
+        return document.for_document_execution_source(cls)
 
     @classmethod
     def render(
@@ -100,7 +105,6 @@ class PipelineDocumentCodec:
     ) -> str:
         """Render a validated pipeline document as reviewable Python source."""
 
-        import openhcs.serialization.pycodify_formatters  # noqa: F401
 
         return cls.from_values(
             pipeline_config=document.pipeline_config,

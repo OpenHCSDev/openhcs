@@ -11,7 +11,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from zmqruntime.messages import ImageTransferIdentity
 from typing import ClassVar, TypeAlias
 
@@ -21,28 +21,36 @@ from polystore.streaming import StreamingSharedMemoryAuthority
 from polystore.streaming.receivers.core import (
     DebouncedBatchEngine,
     GroupedWindowItems,
-    WindowProjectionPayloadProvider,
 )
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.config import TransportMode, ZMQConfig
-from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
+from openhcs.runtime.fiji.fiji_wire_models import (
+    FijiBatchSettlementState,
+    FijiDimensionAxis,
+    FijiDimensionComponents,
+    FijiFixedLabels,
+    FijiHyperstackCoordinates,
+    FijiImageItemCollection,
+    FijiImagePayload,
+    FijiImagePlaneLookup,
+    FijiImageStackBuilder,
+    FijiPayloadLocalPlaneExpander,
+    FijiPlaneGeometry,
+    FijiWindowRegistry,
+    FijiWireItem,
+    FijiWireValue,
+)
 from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValue,
     ViewerBatchPayloadFields,
     ViewerComponentAxisSemantics,
-    ViewerComponentMetadataNormalizer,
-    ViewerComponentMetadataPayload,
     ViewerComponentNameMetadata,
-    ViewerComponentValueDomainPayload,
-    ViewerDimensionValues,
     ViewerDisplayBatchContext,
     ViewerMappingDisplayConfigInput,
     ViewerStreamingDataTypeHandler,
@@ -53,39 +61,26 @@ from openhcs.runtime.viewer.viewer_control_actions import (
     ViewerServerPort,
     control_reply,
 )
-from openhcs.runtime.viewer.viewer_display import DeclaredAxes, FijiDisplaySettings, FijiSlots
+from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings, FijiSlots
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
     OpenHCSViewerServerABC,
     ViewerBatchContextWireField,
     ViewerBatchMessageType,
     ViewerBatchWireField,
-    ViewerComponentValueOrdering,
     ViewerControlResponseField,
     ViewerServerLaunchRequest,
-    SettlementFailed,
-    SettlementRunning,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
-from openhcs.runtime.viewer.viewer_contract_types import (
-    SettlementComplete,
-    ViewerSettleProgress,
-)
+from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 logger = logging.getLogger(__name__)
 _ACK_ERROR = ViewerProtocolStatus.ERROR.value
 _ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
-
-FijiWireScalar: TypeAlias = str | int | float | bool | None
-FijiWireValue: TypeAlias = FijiWireScalar | np.ndarray | np.dtype | tuple | list | dict
-FijiDimensionComponents: TypeAlias = list[str]
-FijiDimensionValues: TypeAlias = list[tuple]
-FijiCoordinateKey: TypeAlias = tuple[tuple, tuple, tuple]
 FijiDisplayRange: TypeAlias = tuple[float, float]
 FijiDisplayRanges: TypeAlias = list[FijiDisplayRange]
-FijiFixedLabels: TypeAlias = tuple[tuple[str, ComponentValue], ...]
 
 
 @dataclass(frozen=True)
@@ -98,498 +93,6 @@ class FijiBatchProcessingContext(FijiDisplayItemContext):
     """Semantic context carried through PolyStore's debounced batch engine."""
 
     images_dir: str | None
-
-
-@dataclass(slots=True)
-class FijiBatchSettlementState:
-    """Own queued and active Fiji display-batch settlement progress."""
-
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-    _pending_item_count: int = 0
-    _active_update: bool = False
-    _active_item_count: int = 0
-    _completed_update_count: int = 0
-    _total_update_count: int = 0
-    _active_route: str | None = None
-    _active_route_work_unit_count: int = 0
-    _route_serial: int = 0
-    _failure_message: str | None = None
-
-    def queue_items(self, item_count: int) -> None:
-        """Record exact pending items independently of debounce drain timing."""
-
-        if item_count <= 0:
-            raise ValueError("Fiji settlement queue item count must be positive.")
-        with self._lock:
-            self._pending_item_count += item_count
-            self._total_update_count += item_count
-
-    def begin_pending_update(self, item_count: int) -> str:
-        """Claim the exact pending debounce aggregate for native processing."""
-
-        if item_count <= 0:
-            raise ValueError("Fiji settlement active item count must be positive.")
-        with self._lock:
-            if self._active_update:
-                raise RuntimeError(
-                    f"Fiji settlement route {self._active_route!r} is already active."
-                )
-            if item_count > self._pending_item_count:
-                raise RuntimeError(
-                    f"Fiji settlement cannot claim {item_count} item(s); only "
-                    f"{self._pending_item_count} are pending."
-                )
-            self._pending_item_count -= item_count
-            self._active_update = True
-            self._active_item_count = item_count
-            self._route_serial += 1
-            self._active_route = f"fiji-display-batch-{self._route_serial}"
-            self._active_route_work_unit_count = 0
-            return self._active_route
-
-    def complete_active_work_unit(self, route: str) -> None:
-        """Record one bounded native Fiji work unit."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_route_work_unit_count += 1
-
-    def complete_active_update(self, route: str) -> None:
-        """Release one successfully rendered debounce aggregate."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_update = False
-            self._completed_update_count += self._active_item_count
-            self._active_item_count = 0
-            self._active_route = None
-            self._active_route_work_unit_count = 0
-
-    def fail_active_update(self, route: str, error: Exception) -> None:
-        """Retain a terminal native-rendering failure for settle callers."""
-
-        with self._lock:
-            self._require_active_route(route)
-            self._active_update = False
-            self._active_item_count = 0
-            self._active_route = None
-            self._active_route_work_unit_count = 0
-            self._failure_message = str(error)
-
-    def progress(self) -> ViewerSettleProgress:
-        """Project the thread-safe Fiji state onto the shared settle contract."""
-
-        with self._lock:
-            if self._failure_message is not None:
-                phase = SettlementFailed
-            elif (
-                self._completed_update_count == self._total_update_count
-                and not self._pending_item_count
-                and not self._active_update
-            ):
-                phase = SettlementComplete
-            else:
-                phase = SettlementRunning
-            return ViewerSettleProgress(
-                phase=phase,
-                completed_update_count=self._completed_update_count,
-                total_update_count=self._total_update_count,
-                active_route=self._active_route,
-                active_route_work_unit_count=(
-                    self._active_route_work_unit_count
-                    if self._active_route is not None
-                    else 0
-                ),
-            )
-
-    def failure_message(self) -> str | None:
-        """Return the retained native-rendering failure, if any."""
-
-        with self._lock:
-            return self._failure_message
-
-    def reset(self) -> None:
-        """Reset terminal settlement state before a new persistent-viewer run."""
-
-        with self._lock:
-            if self._pending_item_count or self._active_update:
-                raise RuntimeError(
-                    "Cannot reset Fiji settlement while display work is pending "
-                    "or active."
-                )
-            self._active_item_count = 0
-            self._completed_update_count = 0
-            self._total_update_count = 0
-            self._active_route = None
-            self._active_route_work_unit_count = 0
-            self._failure_message = None
-
-    def _require_active_route(self, route: str) -> None:
-        if not self._active_update or self._active_route != route:
-            raise RuntimeError(
-                f"Cannot advance Fiji settlement route {route!r}; active route "
-                f"is {self._active_route!r}."
-            )
-
-
-@dataclass(frozen=True)
-class FijiDimensionStorage:
-    """Stored ImageJ C/Z/T domains for one Fiji window."""
-
-    c: FijiDimensionValues
-    z: FijiDimensionValues
-    t: FijiDimensionValues
-
-
-@dataclass(frozen=True)
-class FijiSharedMemorySpec:
-    """Shared-memory image payload fields required before local copying."""
-
-    name: str
-    shape: tuple[int, ...]
-    dtype: np.dtype
-
-
-@dataclass(frozen=True)
-class FijiImagePayload:
-    """Typed image payload used inside Fiji hyperstack construction."""
-
-    data: np.ndarray
-    metadata: Mapping[str, ComponentValue]
-    transfer: ImageTransferIdentity | None = None
-
-    @property
-    def image_id(self) -> str | None:
-        return None if self.transfer is None else self.transfer.image_id
-
-
-@dataclass(frozen=True)
-class FijiWireItem(WindowProjectionPayloadProvider):
-    """Nominal Fiji stream item with all raw wire-key semantics localized."""
-
-    payload: dict[str, FijiWireValue]
-    transfer: ImageTransferIdentity | None = field(default=None, kw_only=True)
-
-    @classmethod
-    def from_payload(cls, payload: FijiWireValue) -> FijiWireItem:
-        if not isinstance(payload, Mapping):
-            raise TypeError("Fiji batch item must be a mapping.")
-        return cls(dict(payload), transfer=ImageTransferIdentity.from_item(payload))
-
-    @classmethod
-    def from_payloads(cls, payloads: Sequence[FijiWireValue]) -> list["FijiWireItem"]:
-        return [cls.from_payload(payload) for payload in payloads]
-
-    def window_projection_payload(self) -> Mapping[str, FijiWireValue]:
-        return self.payload
-
-    @property
-    def payload_kind(self) -> FijiPayloadKind | None:
-        return FijiPayloadKind.from_payload(self.payload.get("data_type"))
-
-    @property
-    def payload_kind_text(self) -> str | None:
-        value = self.payload.get("data_type")
-        if value is None:
-            return None
-        return str(value)
-
-    @property
-    def image_id(self) -> str | None:
-        return None if self.transfer is None else self.transfer.image_id
-
-    @property
-    def metadata(self) -> Mapping[str, ComponentValue]:
-        value = self.payload.get("metadata")
-        if value is None:
-            return {}
-        if not isinstance(value, Mapping):
-            raise TypeError("Fiji item metadata must be a mapping.")
-        return ViewerComponentMetadataPayload.component_map(
-            value,
-            context="Fiji item metadata",
-        )
-
-    @property
-    def data(self) -> np.ndarray:
-        value = self.payload["data"]
-        if not isinstance(value, np.ndarray):
-            raise TypeError("Fiji image item data must be a numpy array.")
-        return value
-
-    @property
-    def shared_memory(self) -> FijiSharedMemorySpec | None:
-        kind = self.payload_kind
-        if (
-            kind is None
-            or not kind.uses_shared_memory
-            or "shm_name" not in self.payload
-        ):
-            return None
-        return FijiSharedMemorySpec(
-            name=str(self.payload["shm_name"]),
-            shape=tuple(self.payload["shape"]),
-            dtype=np.dtype(self.payload["dtype"]),
-        )
-
-    def with_local_data(self, data: np.ndarray) -> FijiWireItem:
-        copied = self.payload.copy()
-        copied["data"] = data
-        copied.pop("shm_name", None)
-        copied.pop("shape", None)
-        copied.pop("dtype", None)
-        return replace(self, payload=copied)
-
-    def image_payload(self) -> FijiImagePayload | None:
-        if "data" not in self.payload:
-            return None
-        return FijiImagePayload(
-            data=self.data,
-            metadata=self.metadata,
-            transfer=self.transfer,
-        )
-
-    @property
-    def rois(self) -> Sequence[FijiWireValue]:
-        value = self.payload.get("rois")
-        if value is None:
-            return ()
-        if not isinstance(value, Sequence) or isinstance(value, str):
-            raise TypeError("Fiji ROI item rois must be a sequence.")
-        return value
-
-    @property
-    def path(self) -> str:
-        value = self.payload.get("path")
-        if value is None:
-            return "unknown"
-        return str(value)
-
-
-@dataclass(frozen=True)
-class FijiPayloadLocalPlaneExpander:
-    """Project one ordered payload-local plane axis into scalar Fiji items."""
-
-    declared_axes: DeclaredAxes
-
-    def expand_items(
-        self,
-        items: Sequence[FijiWireItem],
-    ) -> list[FijiWireItem]:
-        return [projected for item in items for projected in self.expand_item(item)]
-
-    def expand_item(self, item: FijiWireItem) -> tuple[FijiWireItem, ...]:
-        domain = self._plane_component_domain(item)
-        if not domain.entries:
-            return (item,)
-        if len(domain.entries) != 1:
-            raise ValueError(
-                "Fiji payload-local plane projection requires exactly one "
-                "component declaration."
-            )
-        self._require_plane_axis(item)
-        entry = domain.entries[0]
-        if not entry.values:
-            raise ValueError(
-                "Fiji payload-local plane projection requires at least one "
-                f"coordinate for component {entry.component!r}."
-            )
-        self._require_consistent_scalar_metadata(item, entry.component, entry.values)
-
-        if ViewerWireField.DATA.value not in item.payload:
-            if len(entry.values) != 1:
-                raise ValueError(
-                    "Fiji cannot project a multi-plane component declaration "
-                    "without an image payload."
-                )
-            return (
-                self._project_item(
-                    item,
-                    component=entry.component,
-                    value=entry.values[0],
-                    data=None,
-                ),
-            )
-
-        data = item.data
-        if data.ndim < 3:
-            raise ValueError(
-                "Fiji payload-local plane projection requires an image with a "
-                f"leading plane axis, got shape {data.shape!r}."
-            )
-        if data.shape[0] != len(entry.values):
-            raise ValueError(
-                "Fiji payload-local plane coordinate count does not match the "
-                f"leading image axis: {len(entry.values)} != {data.shape[0]}."
-            )
-        return tuple(
-            self._project_item(
-                item,
-                component=entry.component,
-                value=value,
-                data=data[index],
-            )
-            for index, value in enumerate(entry.values)
-        )
-
-    def _plane_component_domain(
-        self, item: FijiWireItem
-    ) -> ViewerComponentValueDomainPayload:
-        raw_domain = item.payload.get(ViewerWireField.PLANE_COMPONENT_VALUES.value)
-        if raw_domain is None:
-            return ViewerComponentValueDomainPayload.empty()
-        if not isinstance(raw_domain, Mapping):
-            raise TypeError("Fiji item plane_component_values field must be a mapping.")
-        return ViewerComponentValueDomainPayload.from_ordered_wire_mapping(
-            raw_domain,
-            declared_axes=self.declared_axes,
-            context="Fiji image plane component values",
-        )
-
-    @staticmethod
-    def _require_plane_axis(item: FijiWireItem) -> type[RuntimePlaneAxis]:
-        raw_axis = item.payload.get(ViewerWireField.PLANE_AXIS.value)
-        if raw_axis is None:
-            raise ValueError(
-                "Fiji payload-local plane component declaration requires plane_axis."
-            )
-        try:
-            return RuntimePlaneAxis.named(raw_axis)
-        except (TypeError, ValueError) as error:
-            raise ValueError(
-                f"Unsupported Fiji payload-local plane axis {raw_axis!r}."
-            ) from error
-
-    def _require_consistent_scalar_metadata(
-        self,
-        item: FijiWireItem,
-        component: str,
-        values: Sequence[ComponentValue],
-    ) -> None:
-        if component not in item.metadata:
-            return
-        normalized = ViewerComponentMetadataNormalizer(self.declared_axes).normalize_value(
-            component,
-            item.metadata[component],
-        )
-        if len(values) != 1 or normalized != values[0]:
-            raise ValueError(
-                "Fiji item scalar metadata conflicts with its payload-local "
-                f"plane component {component!r}."
-            )
-
-    @staticmethod
-    def _project_item(
-        item: FijiWireItem,
-        *,
-        component: str,
-        value: ComponentValue,
-        data: np.ndarray | None,
-    ) -> FijiWireItem:
-        payload = item.payload.copy()
-        metadata = dict(item.metadata)
-        metadata[component] = value
-        payload[ViewerWireField.METADATA.value] = metadata
-        payload.pop(ViewerWireField.PLANE_AXIS.value, None)
-        payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
-        if data is not None:
-            payload[ViewerWireField.DATA.value] = data
-        return FijiWireItem(payload)
-
-
-@dataclass(frozen=True)
-class FijiImageItemCollection:
-    """Typed collection of Fiji image item payloads."""
-
-    items: tuple[FijiImagePayload, ...]
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiImageItemCollection:
-        return cls(tuple(images))
-
-    def coordinate_payload_lookup(
-        self,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> dict[FijiCoordinateKey, FijiImagePayload]:
-        return {coordinates.key(item.metadata): item for item in self.items}
-
-    def coordinate_data_lookup(
-        self,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> dict[FijiCoordinateKey, np.ndarray]:
-        return {coordinates.key(item.metadata): item.data for item in self.items}
-
-
-@dataclass(frozen=True)
-class FijiImagePlaneLookup:
-    """Image planes keyed by their shared OpenHCS C/Z/T coordinate tuple."""
-
-    planes: dict[FijiCoordinateKey, np.ndarray]
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-        coordinates: FijiHyperstackCoordinates,
-    ) -> FijiImagePlaneLookup:
-        return cls(
-            FijiImageItemCollection.from_images(images).coordinate_data_lookup(
-                coordinates
-            )
-        )
-
-    def contains(self, key: FijiCoordinateKey) -> bool:
-        return key in self.planes
-
-    def data_for(self, key: FijiCoordinateKey) -> np.ndarray:
-        return self.planes[key]
-
-
-class FijiPlaneGeometry:
-    """2D plane extraction and spatial padding for Fiji stacks."""
-
-    @staticmethod
-    def extract_2d_plane(np_data: np.ndarray) -> np.ndarray:
-        if np_data.ndim == 3:
-            return np_data[np_data.shape[0] // 2]
-        return np_data
-
-    @staticmethod
-    def pad_to_shape(
-        np_data: np.ndarray,
-        target_height: int,
-        target_width: int,
-    ) -> np.ndarray:
-        current_height, current_width = np_data.shape[-2:]
-        if current_height == target_height and current_width == target_width:
-            return np_data
-
-        if current_height > target_height or current_width > target_width:
-            raise ValueError(
-                f"Cannot pad plane {(current_height, current_width)} "
-                f"to smaller target {(target_height, target_width)}"
-            )
-
-        padded = np.zeros((target_height, target_width), dtype=np_data.dtype)
-        padded[:current_height, :current_width] = np_data
-        return padded
-
-    @classmethod
-    def target_spatial_shape(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> tuple[int, int]:
-        max_height = 0
-        max_width = 0
-        for image in FijiImageItemCollection.from_images(images).items:
-            plane = cls.extract_2d_plane(image.data)
-            height, width = plane.shape[-2:]
-            max_height = max(max_height, height)
-            max_width = max(max_width, width)
-        return max_height, max_width
 
 
 @dataclass(frozen=True)
@@ -611,104 +114,6 @@ class FijiImageIntensityRange:
             minimum = min(minimum, float(np.min(plane)))
             maximum = max(maximum, float(np.max(plane)))
         return cls(minimum=minimum, maximum=maximum)
-
-
-@dataclass(frozen=True)
-class FijiStackSliceLabelBuilder:
-    """Build ImageJ slice labels from Fiji hyperstack coordinates."""
-
-    coordinates: FijiHyperstackCoordinates
-
-    def label_for(self, key: FijiCoordinateKey) -> str:
-        label_parts = [
-            f"{axis.name.upper()}{'_'.join(str(value) for value in axis_key)}"
-            for axis_key, axis in zip(key, self.coordinates.axes(), strict=True)
-            if axis.components
-        ]
-        if label_parts:
-            return "_".join(label_parts)
-        return "slice"
-
-
-@dataclass(frozen=True)
-class FijiImageStackBuilder:
-    """Create an ImageJ ImageStack from typed Fiji image planes."""
-
-    PLANES_PER_WORK_UNIT: ClassVar[int] = 32
-
-    image_lookup: FijiImagePlaneLookup
-    coordinates: FijiHyperstackCoordinates
-    width: int
-    height: int
-
-    def build(
-        self,
-        work_unit_completed: Callable[[], None] | None = None,
-    ):
-        import scyjava as sj
-
-        ImageStack = sj.jimport("ij.ImageStack")
-        stack = ImageStack(self.width, self.height)
-        label_builder = FijiStackSliceLabelBuilder(self.coordinates)
-        pending_plane_count = 0
-
-        for t_key in self.coordinates.t.values:
-            for z_key in self.coordinates.z.values:
-                for c_key in self.coordinates.c.values:
-                    key = (c_key, z_key, t_key)
-                    if self.image_lookup.contains(key):
-                        processor = self._processor_for_key(key)
-                        stack.addSlice(label_builder.label_for(key), processor)
-                    else:
-                        stack.addSlice("BLANK", self._blank_processor(sj))
-                    pending_plane_count += 1
-                    if pending_plane_count == self.PLANES_PER_WORK_UNIT:
-                        if work_unit_completed is not None:
-                            work_unit_completed()
-                        pending_plane_count = 0
-        if pending_plane_count and work_unit_completed is not None:
-            work_unit_completed()
-        return stack
-
-    def _processor_for_key(self, key: FijiCoordinateKey):
-        plane = FijiPlaneGeometry.extract_2d_plane(self.image_lookup.data_for(key))
-        plane = FijiPlaneGeometry.pad_to_shape(plane, self.height, self.width)
-        return self.processor_for_padded_plane(plane)
-
-    def processor_for_padded_plane(self, plane: np.ndarray):
-        """Convert one exact-size NumPy plane through ImageJ's pixel owner."""
-        if plane.shape != (self.height, self.width):
-            raise ValueError(
-                f"Fiji padded plane has shape {plane.shape!r}, expected "
-                f"{(self.height, self.width)!r}."
-            )
-        import jpype
-        import scyjava as sj
-
-        flattened = np.ascontiguousarray(plane).flatten()
-        return self._processor_for_flattened_plane(flattened, jpype, sj)
-
-    def _processor_for_flattened_plane(self, flattened: np.ndarray, jpype, sj):
-        ByteProcessor = sj.jimport("ij.process.ByteProcessor")
-        ShortProcessor = sj.jimport("ij.process.ShortProcessor")
-        FloatProcessor = sj.jimport("ij.process.FloatProcessor")
-
-        if flattened.dtype == np.uint8:
-            java_array = jpype.JArray(jpype.JByte)(flattened.astype(np.int8))
-            return ByteProcessor(self.width, self.height, java_array, None)
-        if flattened.dtype in (np.uint16, np.int16):
-            java_array = jpype.JArray(jpype.JShort)(flattened.astype(np.int16))
-            return ShortProcessor(self.width, self.height, java_array, None)
-        if flattened.dtype in (np.float32, np.float64):
-            java_array = jpype.JArray(jpype.JFloat)(flattened.astype(np.float32))
-            return FloatProcessor(self.width, self.height, java_array)
-
-        java_array = jpype.JArray(jpype.JShort)(flattened.astype(np.int16))
-        return ShortProcessor(self.width, self.height, java_array, None)
-
-    def _blank_processor(self, sj):
-        ShortProcessor = sj.jimport("ij.process.ShortProcessor")
-        return ShortProcessor(self.width, self.height)
 
 
 @dataclass(frozen=True)
@@ -744,111 +149,6 @@ class FijiSharedMemoryItemCopier:
                 )
                 self.send_error_ack(item.transfer, str(error))
         return copied_items
-
-
-@dataclass(frozen=True)
-class FijiDimensionAxis:
-    """One ImageJ hyperstack axis backed by one or more OpenHCS components."""
-
-    name: str
-    components: FijiDimensionComponents
-    values: FijiDimensionValues
-
-    @classmethod
-    def collect(
-        cls,
-        *,
-        name: str,
-        components: FijiDimensionComponents,
-        items: Sequence[FijiWireItem],
-    ) -> FijiDimensionAxis:
-        if not components:
-            return cls(name=name, components=components, values=[()])
-        values = {
-            ViewerDimensionValues.value_tuple(item.metadata, components)
-            for item in items
-        }
-        return cls(
-            name=name,
-            components=components,
-            values=sorted(values, key=ViewerComponentValueOrdering.tuple_key),
-        )
-
-    @classmethod
-    def collect_from_images(
-        cls,
-        *,
-        name: str,
-        components: FijiDimensionComponents,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiDimensionAxis:
-        if not components:
-            return cls(name=name, components=components, values=[()])
-        values = {
-            ViewerDimensionValues.value_tuple(image.metadata, components)
-            for image in images
-        }
-        return cls(
-            name=name,
-            components=components,
-            values=sorted(values, key=ViewerComponentValueOrdering.tuple_key),
-        )
-
-    def with_values(self, values: FijiDimensionValues) -> FijiDimensionAxis:
-        return FijiDimensionAxis(
-            name=self.name,
-            components=self.components,
-            values=values,
-        )
-
-    def merge_values(self, values: FijiDimensionValues) -> FijiDimensionAxis:
-        return self.with_values(
-            ViewerDimensionValues.merge(
-                self.values,
-                values,
-            )
-        )
-
-    def value_tuple(self, metadata: Mapping[str, ComponentValue]) -> tuple:
-        return ViewerDimensionValues.value_tuple(metadata, self.components)
-
-    def index(self, metadata: Mapping[str, ComponentValue]) -> int:
-        return ViewerDimensionValues.index(
-            metadata,
-            self.components,
-            self.values,
-        )
-
-    def label_for_value(
-        self,
-        axis_value: Sequence[ComponentValue],
-        component_names_metadata: ViewerComponentNameMetadata,
-        *,
-        fallback_label: str,
-    ) -> str:
-        labels = component_names_metadata.compact_tuple_labels(
-            self.components,
-            axis_value,
-            context=f"Fiji {self.name!r} axis",
-        )
-        if labels:
-            return " | ".join(labels)
-        return fallback_label
-
-    def labels_for_position(
-        self,
-        one_based_position: int,
-        component_names_metadata: ViewerComponentNameMetadata,
-    ) -> list[str]:
-        if not self.components or not self.values:
-            return []
-        if one_based_position <= 0 or one_based_position > len(self.values):
-            return []
-        return component_names_metadata.compact_tuple_labels(
-            self.components,
-            self.values[one_based_position - 1],
-            context=f"Fiji {self.name!r} axis",
-        )
 
 
 @dataclass(frozen=True)
@@ -899,265 +199,6 @@ class FijiHyperstackCoordinateComponents:
                 images=images,
             ),
         )
-
-
-@dataclass(frozen=True)
-class FijiHyperstackCoordinates:
-    """Complete ImageJ C/Z/T coordinate domain for one Fiji window."""
-
-    c: FijiDimensionAxis
-    z: FijiDimensionAxis
-    t: FijiDimensionAxis
-
-    def axes(self) -> tuple[FijiDimensionAxis, FijiDimensionAxis, FijiDimensionAxis]:
-        """The hyperstack dimensions in ImageJ's C, Z, T order."""
-
-        return (self.c, self.z, self.t)
-
-    def merge_storage(
-        self,
-        stored: FijiDimensionStorage,
-    ) -> FijiHyperstackCoordinates:
-        return FijiHyperstackCoordinates(
-            c=self.c.merge_values(stored.c),
-            z=self.z.merge_values(stored.z),
-            t=self.t.merge_values(stored.t),
-        )
-
-    def storage(self) -> FijiDimensionStorage:
-        return FijiDimensionStorage(
-            c=self.c.values,
-            z=self.z.values,
-            t=self.t.values,
-        )
-
-    def dimensions(self) -> tuple[int, int, int]:
-        return tuple(len(axis.values) for axis in self.axes())
-
-    def key(self, metadata: Mapping[str, ComponentValue]) -> FijiCoordinateKey:
-        return tuple(axis.value_tuple(metadata) for axis in self.axes())
-
-    def imagej_position(
-        self,
-        metadata: Mapping[str, ComponentValue],
-    ) -> tuple[int, int, int]:
-        return tuple(axis.index(metadata) + 1 for axis in self.axes())
-
-    def stack_index(self, key: FijiCoordinateKey) -> int:
-        """Return the 1-based ImageJ stack position for a C/Z/T key."""
-        c_key, z_key, t_key = key
-        c_idx = self.c.values.index(c_key)
-        z_idx = self.z.values.index(z_key)
-        t_idx = self.t.values.index(t_key)
-        n_channels, n_slices, _ = self.dimensions()
-        return (t_idx * n_slices * n_channels) + (z_idx * n_channels) + c_idx + 1
-
-    def contains_axis_values(self, key: FijiCoordinateKey) -> bool:
-        return all(
-            axis_key in axis.values
-            for axis_key, axis in zip(key, self.axes(), strict=True)
-        )
-
-    def label_text_for_position(
-        self,
-        *,
-        imp,
-        component_names_metadata: ViewerComponentNameMetadata,
-        fixed_labels: FijiFixedLabels,
-    ) -> str | None:
-        labels = [
-            component_names_metadata.compact_label(component, value)
-            for component, value in fixed_labels
-        ]
-        labels.extend(
-            self.c.labels_for_position(
-                imp.getChannel(),
-                component_names_metadata,
-            )
-        )
-        labels.extend(
-            self.z.labels_for_position(
-                imp.getSlice(),
-                component_names_metadata,
-            )
-        )
-        labels.extend(
-            self.t.labels_for_position(
-                imp.getFrame(),
-                component_names_metadata,
-            )
-        )
-        if not labels:
-            return None
-        return " | ".join(labels)
-
-
-@dataclass(frozen=True)
-class FijiWindowCoordinateResolution:
-    """Coordinate domain resolved against stored per-window dimensions."""
-
-    coordinates: FijiHyperstackCoordinates
-    stored: FijiDimensionStorage | None = None
-
-    @property
-    def has_stored_dimensions(self) -> bool:
-        return self.stored is not None
-
-    def expanded_dimensions(self) -> bool:
-        if self.stored is None:
-            return False
-        return (
-            len(self.coordinates.c.values) > len(self.stored.c)
-            or len(self.coordinates.z.values)
-            > len(self.stored.z)
-            or len(self.coordinates.t.values) > len(self.stored.t)
-        )
-
-
-class FijiWindowState:
-    """Mutable state for one Fiji window/hyperstack identity."""
-
-    __slots__ = (
-        "dimension_storage",
-        "fixed_labels",
-        "image_plus",
-        "images",
-        "roi_group_id",
-        "window_key",
-    )
-
-    def __init__(
-        self,
-        window_key: str,
-        image_plus=None,
-        images: Sequence[FijiImagePayload] = (),
-    ) -> None:
-        self.window_key = window_key
-        self.image_plus = image_plus
-        self.images = list(images)
-        self.dimension_storage: FijiDimensionStorage | None = None
-        self.fixed_labels: FijiFixedLabels = ()
-        self.roi_group_id: int | None = None
-
-    def has_hyperstack(self) -> bool:
-        return self.image_plus is not None
-
-    def is_visible(self) -> bool:
-        if self.image_plus is None:
-            return False
-        try:
-            window = self.image_plus.getWindow()
-            return window is not None and window.isVisible()
-        except Exception:
-            return False
-
-    def close_hyperstack(self) -> None:
-        if self.image_plus is None:
-            return
-        try:
-            self.image_plus.close()
-        except Exception:
-            pass
-        self.image_plus = None
-
-
-class FijiWindowRegistry:
-    """Own Fiji window state and keep window-scoped identities consistent."""
-
-    def __init__(self) -> None:
-        self._states: dict[str, FijiWindowState] = {}
-        self._next_group_id = 1
-
-    def state_for(self, window_key: str) -> FijiWindowState:
-        if window_key not in self._states:
-            self._states[window_key] = FijiWindowState(window_key)
-        return self._states[window_key]
-
-    def count_with_dimensions(self) -> int:
-        return sum(
-            1 for state in self._states.values() if state.dimension_storage is not None
-        )
-
-    def clear_dimensions_and_labels(self) -> None:
-        for state in self._states.values():
-            state.dimension_storage = None
-            state.fixed_labels = ()
-
-    def resolve_coordinates(
-        self,
-        window_key: str,
-        current_coordinates: FijiHyperstackCoordinates,
-    ) -> FijiWindowCoordinateResolution:
-        state = self._states.get(window_key)
-        if state is None or state.dimension_storage is None:
-            return FijiWindowCoordinateResolution(current_coordinates)
-        return FijiWindowCoordinateResolution(
-            current_coordinates.merge_storage(state.dimension_storage),
-            state.dimension_storage,
-        )
-
-    def store_dimensions(
-        self,
-        window_key: str,
-        coordinates: FijiHyperstackCoordinates,
-    ) -> None:
-        self.state_for(window_key).dimension_storage = coordinates.storage()
-
-    def store_fixed_labels(
-        self,
-        window_key: str,
-        fixed_labels: Sequence[tuple[str, ComponentValue]],
-    ) -> None:
-        self.state_for(window_key).fixed_labels = tuple(fixed_labels)
-
-    def fixed_labels(self, window_key: str) -> FijiFixedLabels:
-        state = self._states.get(window_key)
-        if state is None:
-            return ()
-        return state.fixed_labels
-
-    def open_hyperstack(self, window_key: str):
-        state = self._states.get(window_key)
-        if state is None or not state.has_hyperstack():
-            return None
-        if state.is_visible():
-            return state.image_plus
-        self.remove(window_key, close_hyperstack=False)
-        return None
-
-    def images(self, window_key: str) -> list[FijiImagePayload]:
-        return list(self.state_for(window_key).images)
-
-    def replace_images(
-        self,
-        window_key: str,
-        images: Sequence[FijiImagePayload],
-    ) -> None:
-        self.state_for(window_key).images = list(images)
-
-    def store_hyperstack(
-        self,
-        window_key: str,
-        image_plus,
-        images: Sequence[FijiImagePayload],
-    ) -> None:
-        state = self.state_for(window_key)
-        if state.image_plus is not None and state.image_plus is not image_plus:
-            state.close_hyperstack()
-        state.image_plus = image_plus
-        state.images = list(images)
-
-    def remove(self, window_key: str, *, close_hyperstack: bool = True) -> None:
-        state = self._states.pop(window_key, None)
-        if state is not None and close_hyperstack:
-            state.close_hyperstack()
-
-    def group_id(self, window_key: str) -> int:
-        state = self.state_for(window_key)
-        if state.roi_group_id is None:
-            state.roi_group_id = self._next_group_id
-            self._next_group_id += 1
-        return state.roi_group_id
 
 
 @dataclass(frozen=True)
@@ -1618,26 +659,7 @@ class FijiBatchDispatcher:
         )
         coordinates = coordinate_resolution.coordinates
 
-        if coordinate_resolution.has_stored_dimensions:
-            stored = coordinate_resolution.stored
-            if coordinate_resolution.expanded_dimensions():
-                logger.info(
-                    f"🔬 FIJI SERVER: Expanded dimensions for window '{request.window_key}': "
-                    f"{len(stored.c)}→{len(coordinates.c.values)}C, "
-                    f"{len(stored.z)}→{len(coordinates.z.values)}Z, "
-                    f"{len(stored.t)}→{len(coordinates.t.values)}T"
-                )
-            else:
-                logger.info(
-                    f"🔬 FIJI SERVER: Reusing stored dimension values for window '{request.window_key}'"
-                )
-        else:
-            logger.info(
-                f"🔬 FIJI SERVER: First batch for window '{request.window_key}': "
-                f"{len(coordinates.c.values)}C x "
-                f"{len(coordinates.z.values)}Z x "
-                f"{len(coordinates.t.values)}T"
-            )
+        coordinate_resolution.when_has_stored_dimensions(request, coordinates, logger)
 
         self.server.windows.store_fixed_labels(request.window_key, request.fixed_labels)
         self.server.windows.store_dimensions(request.window_key, coordinates)
@@ -2704,21 +1726,8 @@ class FijiImagePayloadHandler(FijiPayloadHandler):
             image_payload = item.image_payload()
             if image_payload is not None:
                 image_data_list.append(image_payload)
-            elif item.shared_memory is not None:
-                loaded = request.server.load_images_from_shared_memory(
-                    [item.payload],
-                    error_callback=request.server.send_ack,
-                )
-                image_data_list.extend(
-                    payload
-                    for loaded_item in loaded
-                    if (
-                        payload := FijiWireItem.from_payload(
-                            loaded_item
-                        ).image_payload()
-                    )
-                    is not None
-                )
+            else:
+                item.for_item_handle(image_data_list, request)
 
         if not image_data_list:
             return

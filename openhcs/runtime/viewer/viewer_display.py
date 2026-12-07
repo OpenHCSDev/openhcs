@@ -32,10 +32,19 @@ from openhcs.core.axes.axis_declarations import (
     AxisRole,
     AxisValueKind,
     ColourAxis,
-    OrdinalValued,
+    PartitionAxis,
     StackAxis,
     TimeAxis,
 )
+from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
+
+_MISSING_KEY = object()
+
+def _require_mapping_key(value: object, key: str) -> object:
+    if value is _MISSING_KEY:
+        raise KeyError(key)
+    return value
+
 
 logger = logging.getLogger(__name__)
 
@@ -97,11 +106,7 @@ class DeclaredAxis:
     def normalize_value(self, value: object) -> object:
         """Read numeric text of an ordinal axis as its integer value."""
 
-        if issubclass(self.value_kind, OrdinalValued) and isinstance(value, str):
-            stripped = value.strip()
-            if stripped and stripped.lstrip("+-").isdigit():
-                return int(stripped)
-        return value
+        return self.value_kind.handle_normalize_value(value)
 
     _WIRE_TRANSFORMS: ClassVar[dict[str, Callable]] = {
         "roles": lambda roles: [role.__name__ for role in roles],
@@ -120,9 +125,15 @@ class DeclaredAxis:
     def from_wire(cls, payload: object) -> DeclaredAxis:
         if not isinstance(payload, Mapping):
             raise TypeError("A declared axis must be a mapping.")
-        name = payload["name"]
-        label = payload["label"]
-        roles = payload["roles"]
+        _decoded_payload = DeclaredAxis(
+            name=payload['name'],
+            label=payload['label'],
+            roles=payload['roles'],
+            value_kind=payload.get('value_kind', _MISSING_KEY),
+        )
+        name = _decoded_payload.name
+        label = _decoded_payload.label
+        roles = _decoded_payload.roles
         if not isinstance(name, str) or not name or not isinstance(label, str):
             raise TypeError(f"Declared axis needs text name and label, got {payload!r}.")
         if isinstance(roles, str) or not isinstance(roles, Sequence):
@@ -132,7 +143,7 @@ class DeclaredAxis:
             name=name,
             label=label,
             roles=tuple(_decode_kind(AxisRole, role, context=context) for role in roles),
-            value_kind=_decode_kind(AxisValueKind, payload["value_kind"], context=context),
+            value_kind=_decode_kind(AxisValueKind, _require_mapping_key(_decoded_payload.value_kind, 'value_kind'), context=context),
         )
 
 
@@ -227,7 +238,7 @@ class ViewerSlotFamily(ABC):
 
     slots: ClassVar[tuple[type[ViewerSlot], ...]] = ()
     default_slot: ClassVar[type[ViewerSlot]]
-    families: ClassVar[list[type["ViewerSlotFamily"]]] = []
+    families: ClassVar[list[type[ViewerSlotFamily]]] = []
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -340,7 +351,7 @@ class ViewerDisplaySettings(AnnotatedDataclassValidationMixin):
     """
 
     slot_family: ClassVar[type[ViewerSlotFamily]]
-    _viewer_settings: ClassVar[list[type["ViewerDisplaySettings"]]] = []
+    _viewer_settings: ClassVar[list[type[ViewerDisplaySettings]]] = []
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
@@ -411,8 +422,6 @@ class SeparateLayers(NapariVariableSizeHandling):
     def routing_context(cls, context):
         from polystore.streaming_constants import StreamingDataType
 
-        from openhcs.core.axes.axis_declarations import PartitionAxis
-        from openhcs.runtime.viewer.viewer_component_system import ViewerComponentCoordinates
 
         if context.address.stream_layer_data_type is not StreamingDataType.IMAGE:
             return context

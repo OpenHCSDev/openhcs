@@ -1,6 +1,7 @@
 """Image-quality backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -16,6 +17,21 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar, TYPE_CHECKING
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    BackendProviderInput,
+    CellProfilerBackendStrategyMixin,
+    CentrosomeBackendProvider,
+    CentrosomeNumpyBackend,
+    NativeBackendProvider,
+    NativeNumpyBackend,
+    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
+    CellProfilerOtsuMethod,
+    CellProfilerThresholdAssignment,
+)
 from openhcs.utils.numba_runtime import njit
 import numpy as np
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import (
@@ -35,9 +51,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
@@ -75,20 +88,8 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.processing.backends.cellprofiler._backend import (
-    BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
-    CentrosomeBackendProvider,
-    DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NativeBackendProvider,
-    NumbaBackendProvider,
-)
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-    CellProfilerOtsuMethod,
-    CellProfilerThresholdAssignment,
-    threshold_primitives,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import threshold_primitives
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
@@ -96,9 +97,6 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.processing.backends.cellprofiler._backend import CentrosomeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler._backend import NumbaNumpyDefaultBackend
 class ImageQualityThresholdMethod(Enum):
     """Threshold algorithms exposed by MeasureImageQuality settings."""
 
@@ -782,6 +780,10 @@ class ImageQualityBackendStrategy(
         self, image: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return CP-style radial Fourier spectrum bins."""
+
+    @classmethod
+    def handle_requires_persistent_kernel_cache(cls) -> bool:
+        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 @dataclass(frozen=True, slots=True)

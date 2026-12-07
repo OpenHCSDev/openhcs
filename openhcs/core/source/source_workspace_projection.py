@@ -214,11 +214,7 @@ class VirtualWorkspaceSourceProjection:
         projections = tuple(
             self.require_source_projection_for(lookup) for lookup in lookups
         )
-        source_aliases = tuple(
-            projection.payload_composition_alias
-            for projection in projections
-            if projection.payload_composition_alias is not None
-        )
+        source_aliases = tuple(_item for projection in projections for _item in projection.for_projection_payload_composition_mode())
         if (
             len(source_aliases) == len(projections)
             and len(source_aliases) > 1
@@ -511,7 +507,7 @@ class VirtualWorkspaceSourceProjection:
     def partition_by_axes(
         self,
         axis_ids: Sequence[str],
-    ) -> Mapping[str, "VirtualWorkspaceSourceProjection"]:
+    ) -> Mapping[str, VirtualWorkspaceSourceProjection]:
         """Admit all requested axis views in one traversal of this source epoch."""
 
         source_refs = {axis_id: {} for axis_id in axis_ids}
@@ -592,6 +588,15 @@ class VirtualWorkspaceSourceProjection:
         if self.workspace_root is not None:
             return source_path_join(str(self.workspace_root), virtual_path)
         return virtual_path
+
+    def for_projection_relative_virtual_path(self, full_virtual_path: str) -> str:
+        """Handle projection presence for _relative_virtual_path."""
+        if self.workspace_root is None:
+            return full_virtual_path
+        try:
+            return str(Path(full_virtual_path).relative_to(self.workspace_root))
+        except ValueError:
+            return full_virtual_path
 
 
 def _accept_source_binding_projection(
@@ -884,7 +889,7 @@ class WorkspaceSourceProjections:
             return False
         return self.source_bindings == context.microscope_handler.source_bindings_still_required()
 
-    def metadata_handlers(self) -> tuple["MetadataHandler", ...]:
+    def metadata_handlers(self) -> tuple[MetadataHandler, ...]:
         """Observe workspace eligibility live while retaining admitted providers."""
         from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 

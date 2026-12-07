@@ -18,7 +18,6 @@ from openhcs.agent.capabilities import (
 from openhcs.mcp.context import OpenHCSAgentContext, create_hosted_agent_context
 from openhcs.mcp.http_auth import (
     IntrospectionTokenVerifier,
-    McpHttpConfigurationError,
     McpHttpResourceServerSettings,
 )
 from openhcs.mcp.server import McpInvocationOutcome, build_server
@@ -44,8 +43,7 @@ def create_hosted_invocation_observer(
             "transport": CapabilityTransport.HOSTED_STREAMABLE_HTTP.value,
             "outcome": outcome.value,
         }
-        if settings.tenant_subject is not None:
-            event["tenant_subject"] = settings.tenant_subject
+        settings.for_settings_observe(event)
         _AUDIT_LOGGER.info(
             json.dumps(
                 event,
@@ -115,18 +113,7 @@ def create_http_fastmcp_factory(
             allowed_origins=list(settings.allowed_origins),
         ),
     }
-    if settings.oauth is not None:
-        from mcp.server.auth.settings import AuthSettings
-
-        common_kwargs.update(
-            token_verifier=token_verifier or IntrospectionTokenVerifier(settings),
-            auth=AuthSettings(
-                issuer_url=settings.oauth.issuer_url,
-                resource_server_url=settings.public_url,
-                service_documentation_url=settings.resource_documentation_url,
-                required_scopes=list(settings.oauth.required_scopes),
-            ),
-        )
+    settings.for_settings_create_http_fastmcp_factory(common_kwargs, token_verifier)
 
     def factory(*args, **kwargs):
         return fastmcp_type(*args, **common_kwargs, **kwargs)
@@ -138,7 +125,7 @@ def hosted_capability_registry() -> AgentCapabilityRegistry:
     """Return the canonical hosted registry after applying HTTP access policy."""
     registry = get_capability_registry(CapabilityTransport.HOSTED_STREAMABLE_HTTP)
     if registry.non_read_only_tools:
-        raise McpHttpConfigurationError(
+        raise ValueError(
             "Hosted MCP cannot expose mutating capabilities: "
             + ", ".join(capability.name for capability in registry.non_read_only_tools)
         )
@@ -167,17 +154,7 @@ def register_public_http_routes(
             }
         )
 
-    if settings.openai_domain_challenge_token is None:
-        return
-
-    @server.custom_route(
-        "/.well-known/openai-apps-challenge",
-        methods=["GET"],
-        name="openhcs_openai_domain_challenge",
-        include_in_schema=False,
-    )
-    async def openai_domain_challenge(_request):
-        return PlainTextResponse(settings.openai_domain_challenge_token)
+    settings.for_settings_register_public_http_routes(PlainTextResponse, server)
 
 
 def build_http_server(

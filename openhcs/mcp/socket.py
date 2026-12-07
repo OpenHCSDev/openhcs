@@ -24,6 +24,10 @@ from typing import TYPE_CHECKING
 from openhcs.mcp.execution import McpTransportExecutor
 
 from mcp.server.fastmcp import FastMCP
+
+from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
+
 MCP_SOCKET_DIRECTORY_ENVIRONMENT_VARIABLE = "OPENHCS_MCP_SOCKET_DIRECTORY"
 MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT = 1800.0
 MCP_SOCKET_CONNECT_PROBE_TIMEOUT_SECONDS = 0.5
@@ -37,7 +41,6 @@ def mcp_socket_directory() -> Path:
     (``~/.openhcs/ipc``) so every OpenHCS local socket lives in one place.
     """
 
-    from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
     configured = os.getenv(MCP_SOCKET_DIRECTORY_ENVIRONMENT_VARIABLE)
     if configured:
@@ -53,7 +56,6 @@ def mcp_dev_socket_path(surface_name: str) -> Path:
     loaded from one checkout is never reused against different sources.
     """
 
-    from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 
     source_root = OpenHCSRuntimeImportAuthority.current().import_root
     source_token = hashlib.sha256(str(source_root).encode()).hexdigest()[:8]
