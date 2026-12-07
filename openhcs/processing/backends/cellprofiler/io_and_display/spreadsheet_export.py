@@ -1145,11 +1145,11 @@ def _measurement_subject_name(table: MeasurementTable) -> str:
     subject = table.subject
     if subject is None:
         return table.name
-    if subject.scope is MeasurementScope.SAMPLE:
+    if subject.scope.is_sample:
         return CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE)
-    if subject.scope is MeasurementScope.RUN:
+    if subject.scope.is_run:
         return SpreadsheetFileSelection.experiment_subject_name
-    if subject.scope is MeasurementScope.OBJECT:
+    if subject.scope.is_object:
         return subject.for_subject_measurement_subject_name(table)
     return subject.name or table.name
 

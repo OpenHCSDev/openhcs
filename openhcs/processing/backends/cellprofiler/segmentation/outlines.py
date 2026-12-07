@@ -89,6 +89,14 @@ class OutlineSourceKind(str, Enum):
     OBJECTS = "objects"
 
     @property
+    def is_image(self) -> bool:
+        return self is type(self).IMAGE
+
+    @property
+    def is_objects(self) -> bool:
+        return self is type(self).OBJECTS
+
+    @property
     def artifact_type(self) -> type[ArtifactType]:
         if self is type(self).IMAGE:
             return ImageArtifactType
@@ -234,17 +242,13 @@ class OverlayOutlinesModule(
 
         @property
         def input_name(self) -> str:
-            if self.source_kind is OutlineSourceKind.IMAGE:
+            if self.source_kind.is_image:
                 if self.image_name is None:
                     raise RuntimeError("Image outline row has no image input.")
                 return self.image_name
             if self.objects_name is None:
                 raise RuntimeError("Object outline row has no object input.")
             return self.objects_name
-
-        @property
-        def input_is_image(self) -> bool:
-            return self.source_kind is OutlineSourceKind.IMAGE
 
         @property
         def artifact_type(self) -> type[ArtifactType]:
@@ -341,8 +345,8 @@ class OverlayOutlinesModule(
             if setting_values(module, cls.source_kind_setting)
             else (OutlineSourceKind.OBJECTS,)
         )
-        has_image_outlines = OutlineSourceKind.IMAGE in source_kinds
-        has_object_outlines = OutlineSourceKind.OBJECTS in source_kinds
+        has_image_outlines = any(kind.is_image for kind in source_kinds)
+        has_object_outlines = any(kind.is_objects for kind in source_kinds)
         return tuple(
             binding
             for binding in bindings
@@ -377,9 +381,9 @@ class OverlayOutlinesModule(
     def _block_with_outline_rows(cls, block: ModuleBlock) -> ModuleBlock | None:
         source_kinds = cls._source_kinds(block)
         if len(cls._outline_names(block, setting=cls.outline_image_setting)) != sum(
-            kind is OutlineSourceKind.IMAGE for kind in source_kinds
+            kind.is_image for kind in source_kinds
         ) or len(cls._outline_names(block, setting=cls.objects_setting)) != sum(
-            kind is OutlineSourceKind.OBJECTS for kind in source_kinds
+            kind.is_objects for kind in source_kinds
         ):
             return None
         rows = cls._outline_rows_from_columns(block)
@@ -578,14 +582,14 @@ class OverlayOutlinesModule(
             cls._required_outline_names(
                 module,
                 setting=cls.outline_image_setting,
-                count=sum(kind is OutlineSourceKind.IMAGE for kind in source_kinds),
+                count=sum(kind.is_image for kind in source_kinds),
             )
         )
         object_names = iter(
             cls._required_outline_names(
                 module,
                 setting=cls.objects_setting,
-                count=sum(kind is OutlineSourceKind.OBJECTS for kind in source_kinds),
+                count=sum(kind.is_objects for kind in source_kinds),
             )
         )
         return tuple(
@@ -593,12 +597,12 @@ class OverlayOutlinesModule(
                 module,
                 image_name=(
                     next(image_names)
-                    if source_kind is OutlineSourceKind.IMAGE
+                    if source_kind.is_image
                     else None
                 ),
                 objects_name=(
                     next(object_names)
-                    if source_kind is OutlineSourceKind.OBJECTS
+                    if source_kind.is_objects
                     else None
                 ),
                 source_kind=source_kind,
@@ -649,7 +653,7 @@ class OverlayOutlinesModule(
     def _validate_outline_row(
         cls, module: ModuleBlock, row: OverlayOutlinesModule.OutlineRow
     ) -> None:
-        if row.input_is_image:
+        if row.source_kind.is_image:
             return row.for_row_validate_outline_row(module)
         row.for_row_validate_outline_row_2(module)
 
@@ -681,7 +685,7 @@ class OverlayOutlinesModule(
                     module,
                     binding=(
                         cls.outline_image_binding
-                        if row.source_kind is OutlineSourceKind.IMAGE
+                        if row.source_kind.is_image
                         else cls.objects_binding
                     ),
                     name=row.input_name,
@@ -893,11 +897,11 @@ class OverlayOutlineExecutionContext:
 
     @property
     def image_row_count(self) -> int:
-        return sum((row.source_kind is OutlineSourceKind.IMAGE for row in self.rows))
+        return sum((row.source_kind.is_image for row in self.rows))
 
     @property
     def object_row_count(self) -> int:
-        return sum((row.source_kind is OutlineSourceKind.OBJECTS for row in self.rows))
+        return sum((row.source_kind.is_objects for row in self.rows))
 
     @property
     def first_outline_image_index(self) -> int:
@@ -918,7 +922,7 @@ class OverlayOutlineExecutionContext:
         image_index = self.first_outline_image_index
         object_index = 0
         for row in self.rows:
-            if row.source_kind is OutlineSourceKind.IMAGE:
+            if row.source_kind.is_image:
                 output = _draw_outline_image(
                     output,
                     image_sources[image_index],

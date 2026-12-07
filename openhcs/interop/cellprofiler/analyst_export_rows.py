@@ -238,7 +238,7 @@ class CPATableRowProjection:
     ) -> Iterator[tuple[MeasurementSubject, ColumnarRows]]:
         if projected_rows is None:
             projected_rows = table.rows
-            if table.subject.scope is not MeasurementScope.RUN:
+            if not table.subject.scope.is_run:
                 if scope is None:
                     raise ValueError(
                         f"Measurement table {table.name!r} requires an execution scope."
@@ -249,7 +249,7 @@ class CPATableRowProjection:
                 )
         default_subject = table.subject.name or CELLPROFILER_MEASUREMENT_DIALECT.scope_name(table.subject.scope)
         if (
-            table.subject.scope is MeasurementScope.RUN
+            table.subject.scope.is_run
             and measurement_table_row_layout_from_fields(table.rows.fields)
             is MeasurementTableRowLayout.WIDE
         ):
@@ -293,10 +293,10 @@ class CPATableRowProjection:
         layout = measurement_table_row_layout_from_fields(table.rows.fields)
         structural_fields = (
             (self.dialect.image_id_field(), self.object_id_field(subject))
-            if subject.scope is MeasurementScope.OBJECT
+            if subject.scope.is_object
             else (
                 (self.dialect.image_id_field(),)
-                if subject.scope is MeasurementScope.SAMPLE
+                if subject.scope.is_sample
                 else ()
             )
         )
@@ -383,7 +383,7 @@ class CPATableRowProjection:
             frozenset((normalized_field_name,))
         ):
             return self.dialect.image_id_field()
-        if subject.scope is MeasurementScope.OBJECT and (
+        if subject.scope.is_object and (
             field_name == table.subject.object_id_field
             or row_identity.selected_object_identity_field(
                 frozenset((normalized_field_name,))

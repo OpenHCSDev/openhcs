@@ -106,6 +106,14 @@ class ObjectsOrImage(Enum):
     OBJECTS = "objects"
     IMAGE = "image"
 
+    @property
+    def displays_image_measurement(self) -> bool:
+        return self is ObjectsOrImage.IMAGE
+
+    @property
+    def displays_object_measurements(self) -> bool:
+        return self is ObjectsOrImage.OBJECTS
+
 
 class ColorMapScale(Enum):
     USE_MEASUREMENT_RANGE = "use_measurement_range"
@@ -357,7 +365,7 @@ class DisplayDataOnImageRenderer:
             background = background / 255.0
         background = background.astype(np.float32)
 
-        if request.objects_or_image == ObjectsOrImage.IMAGE:
+        if request.objects_or_image.displays_image_measurement:
             # Display single image measurement at center
             if request.image_measurement_value is not None:
                 x = w // 2
@@ -387,7 +395,7 @@ class DisplayDataOnImageRenderer:
                 )
                 return output.astype(np.float32) / 255.0
 
-        elif request.objects_or_image == ObjectsOrImage.OBJECTS and labels is not None:
+        elif request.objects_or_image.displays_object_measurements and labels is not None:
             labels = object_label_dense_array(labels, dtype=np.int32)
             if labels.ndim != 2 or labels.shape != image.shape[:2]:
                 raise ValueError(

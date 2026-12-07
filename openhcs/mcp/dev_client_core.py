@@ -188,6 +188,14 @@ class McpWireMethod(str, Enum):
     LIST_TOOLS = "tools/list"
     CALL_TOOL = "tools/call"
 
+    @property
+    def attaches_progress_token(self) -> bool:
+        return self is McpWireMethod.CALL_TOOL
+
+    @classmethod
+    def is_progress_method(cls, method_name: object) -> bool:
+        return method_name == cls.PROGRESS.value
+
 
 class McpWireContentType(str, Enum):
     """MCP content block types consumed by the dev client."""
@@ -1549,7 +1557,7 @@ class McpDevStdioSession:
         }
         if params is not None:
             request_params = dict(params)
-            if method is McpWireMethod.CALL_TOOL:
+            if method.attaches_progress_token:
                 request_params["_meta"] = {"progressToken": request_id}
             message["params"] = request_params
         await self.write_message(message)
@@ -1563,7 +1571,7 @@ class McpDevStdioSession:
                     error=response.get('error'),
                     result=response.get('result'),
                 )
-                if _decoded_response.method == McpWireMethod.PROGRESS.value:
+                if McpWireMethod.is_progress_method(_decoded_response.method):
                     notification = ProgressNotification.model_validate(response)
                     if notification.params.progressToken == request_id:
                         self.record_progress_notification(notification)

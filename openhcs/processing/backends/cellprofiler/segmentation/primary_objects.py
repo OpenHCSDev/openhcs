@@ -109,6 +109,20 @@ class UnclumpMethod(Enum):
     SHAPE = "shape"
     NONE = "none"
 
+    @property
+    def is_enabled(self) -> bool:
+        return self is not UnclumpMethod.NONE
+
+    @property
+    def uses_intensity(self) -> bool:
+        return self is UnclumpMethod.INTENSITY
+
+    @property
+    def declump_backend_method(self) -> CellProfilerDeclumpMethod:
+        if self is UnclumpMethod.INTENSITY:
+            return CellProfilerDeclumpMethod.INTENSITY
+        return CellProfilerDeclumpMethod.SHAPE
+
 
 class WatershedMethod(Enum):
     INTENSITY = "intensity"
@@ -346,7 +360,7 @@ def identify_primary_objects(
         object_count=object_count,
     )
     if (
-        unclump_method != UnclumpMethod.NONE
+        unclump_method.is_enabled
         and watershed_method != WatershedMethod.NONE
         and (object_count > 0)
     ):
@@ -355,11 +369,7 @@ def identify_primary_objects(
             smooth_size = 2.35 * min_diameter / 3.5
         else:
             smooth_size = manual_declumping_size(smoothing_filter_size)
-        declump_backend_method = (
-            CellProfilerDeclumpMethod.INTENSITY
-            if unclump_method is UnclumpMethod.INTENSITY
-            else CellProfilerDeclumpMethod.SHAPE
-        )
+        declump_backend_method = unclump_method.declump_backend_method
         maxima_geometry = DeclumpingMaximaGeometry.from_cellprofiler_settings(
             min_diameter=min_diameter,
             low_res_maxima=low_res_maxima,
@@ -382,7 +392,7 @@ def identify_primary_objects(
             else np.asarray(input_mask, dtype=bool)
         )
         distance = None
-        if unclump_method == UnclumpMethod.INTENSITY:
+        if unclump_method.uses_intensity:
             phase_started_at = time.perf_counter()
             capture_array_fixture(
                 "ipo_declump_smooth",

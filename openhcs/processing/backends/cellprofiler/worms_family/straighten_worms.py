@@ -140,6 +140,21 @@ class FlipMode(Enum):
     BOTTOM = "bottom_brightest"
     MANUAL = "flip_manually"
 
+    @property
+    def aligns_automatically(self) -> bool:
+        return self in {FlipMode.TOP, FlipMode.BOTTOM}
+
+    def validate_headless_supported(self) -> None:
+        if self is FlipMode.MANUAL:
+            raise NotImplementedError("StraightenWorms manual flipping is interactive.")
+
+    def should_flip(self, top_intensity: float, bottom_intensity: float) -> bool:
+        if self is FlipMode.TOP:
+            return top_intensity < bottom_intensity
+        if self is FlipMode.BOTTOM:
+            return bottom_intensity < top_intensity
+        return False
+
 
 class StraightenWormsModule(
     ValidatedHighConfidenceModule, StraightenWormsSpecialInputPolicy,
@@ -753,7 +768,7 @@ class StraightenWormsSliceRequest(ImageLabelsMixin):
         iii: np.ndarray,
         jjj: np.ndarray,
     ) -> bool:
-        if self.flip_mode is FlipMode.NONE:
+        if not self.flip_mode.aligns_automatically:
             return False
         source_y = ci_ext[iii] + ni_ext[iii] * jjj
         source_x = cj_ext[iii] + nj_ext[iii] * jjj
@@ -773,11 +788,7 @@ class StraightenWormsSliceRequest(ImageLabelsMixin):
             return False
         top_intensity = np.sum(sampled_image[:halfway, :]) / area_top
         bottom_intensity = np.sum(sampled_image[halfway:, :]) / area_bottom
-        return (
-            self.flip_mode is FlipMode.TOP
-            and top_intensity < bottom_intensity
-            or (self.flip_mode is FlipMode.BOTTOM and bottom_intensity < top_intensity)
-        )
+        return self.flip_mode.should_flip(top_intensity, bottom_intensity)
 
     def apply_placements(
         self,
@@ -893,8 +904,7 @@ def straighten_worms(
             orientation for every input channel.
     """
     del number_of_segments, number_of_stripes
-    if flip_mode is FlipMode.MANUAL:
-        raise NotImplementedError("StraightenWorms manual flipping is interactive.")
+    flip_mode.validate_headless_supported()
     image_data = np.asarray(image.data)
     image_stack = image_data[np.newaxis, :, :] if image_data.ndim == 2 else image_data
     source_metadata = image.metadata

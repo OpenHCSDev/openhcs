@@ -127,6 +127,31 @@ class RescaleOption(Enum):
     NO = "no"
     MEDIAN = "median"
 
+    def rescale_image(
+        self,
+        pixel_data: np.ndarray,
+        mask: np.ndarray | None,
+    ) -> np.ndarray:
+        if self is RescaleOption.NO:
+            return pixel_data
+        projected_mask = project_image_mask_to_data_domain(mask, pixel_data)
+        if projected_mask is not None:
+            sorted_data = pixel_data[(pixel_data > 0) & projected_mask]
+        else:
+            sorted_data = pixel_data[pixel_data > 0]
+        if sorted_data.size == 0:
+            return pixel_data
+        if self is RescaleOption.YES:
+            idx = int(len(sorted_data) * ROBUST_FACTOR)
+            robust_minimum = np.partition(sorted_data, idx)[idx]
+            result = pixel_data.copy()
+            result[result < robust_minimum] = robust_minimum
+            return result / robust_minimum if robust_minimum != 0 else result
+        idx = len(sorted_data) // 2
+        robust_minimum = np.partition(sorted_data, idx)[idx]
+        result = pixel_data.copy()
+        return result / robust_minimum if robust_minimum != 0 else result
+
 class SplineBgMode(Enum):
     """CellProfiler CorrectIlluminationCalculate spline background mode."""
 
@@ -577,9 +602,9 @@ class CorrectIlluminationCalculateModule(
             required_setting_value(module, cls.calculation_scope_setting),
         )
         relation_type = (
-            SourceStackLineageSourceRelation
-            if scope is CalculationScope.EACH
-            else GroupLineageSourceRelation
+            GroupLineageSourceRelation
+            if scope.uses_all_images
+            else SourceStackLineageSourceRelation
         )
         return (relation_type(source=image_inputs[0].ref()),)
 
@@ -823,29 +848,7 @@ class IlluminationCalculationRequest:
 
     def apply_scaling(self, pixel_data: np.ndarray) -> np.ndarray:
         phase_started_at = time.perf_counter()
-        if self.rescale_option == RescaleOption.NO:
-            result = pixel_data
-        else:
-            projected_mask = project_image_mask_to_data_domain(self.mask, pixel_data)
-            if projected_mask is not None:
-                sorted_data = pixel_data[(pixel_data > 0) & projected_mask]
-            else:
-                sorted_data = pixel_data[pixel_data > 0]
-            if sorted_data.size == 0:
-                result = pixel_data
-            elif self.rescale_option == RescaleOption.YES:
-                idx = int(len(sorted_data) * ROBUST_FACTOR)
-                robust_minimum = np.partition(sorted_data, idx)[idx]
-                result = pixel_data.copy()
-                result[result < robust_minimum] = robust_minimum
-                if robust_minimum != 0:
-                    result = result / robust_minimum
-            else:
-                idx = len(sorted_data) // 2
-                robust_minimum = np.partition(sorted_data, idx)[idx]
-                result = pixel_data.copy()
-                if robust_minimum != 0:
-                    result = result / robust_minimum
+        result = self.rescale_option.rescale_image(pixel_data, self.mask)
         runtime_profiler.log(
             "cic_scaling",
             time.perf_counter() - phase_started_at,

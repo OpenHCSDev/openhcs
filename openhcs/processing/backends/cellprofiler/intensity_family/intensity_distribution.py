@@ -155,6 +155,18 @@ class IntensityDistributionHeatmapMeasurement(Enum):
     MEAN_FRACTION = "Mean Fraction"
     RADIAL_CV = "Radial CV"
 
+    def extract_values(self, radial_arrays, object_values, bin_values):
+        if self is IntensityDistributionHeatmapMeasurement.FRACTION_AT_DISTANCE:
+            return radial_arrays.fraction_at_distance[object_values, bin_values]
+        if self is IntensityDistributionHeatmapMeasurement.MEAN_FRACTION:
+            return radial_arrays.mean_pixel_fraction[object_values, bin_values]
+        if self is IntensityDistributionHeatmapMeasurement.RADIAL_CV:
+            return radial_arrays.radial_cv_by_bin[bin_values, object_values]
+        raise ValueError(
+            "Unsupported intensity-distribution heatmap measurement "
+            f"{self!r}."
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
 class BinCountWantsScaledMixin:
@@ -2594,20 +2606,9 @@ def _intensity_distribution_heatmap(
         rows, columns = np.nonzero(renderable)
         object_values = object_indices[rows, columns]
         bin_values = bin_indices[rows, columns]
-        if (
-            group.measurement
-            is IntensityDistributionHeatmapMeasurement.FRACTION_AT_DISTANCE
-        ):
-            values = radial_arrays.fraction_at_distance[object_values, bin_values]
-        elif group.measurement is IntensityDistributionHeatmapMeasurement.MEAN_FRACTION:
-            values = radial_arrays.mean_pixel_fraction[object_values, bin_values]
-        elif group.measurement is IntensityDistributionHeatmapMeasurement.RADIAL_CV:
-            values = radial_arrays.radial_cv_by_bin[bin_values, object_values]
-        else:
-            raise ValueError(
-                "Unsupported intensity-distribution heatmap measurement "
-                f"{group.measurement!r}."
-            )
+        values = group.measurement.extract_values(
+            radial_arrays, object_values, bin_values
+        )
         heatmap[rows, columns] = values
     colormap_name = group.colormap
     if colormap_name == "gray":

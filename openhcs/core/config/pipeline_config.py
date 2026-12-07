@@ -196,6 +196,14 @@ class MultiprocessingStartMethod(Enum):
     FORK = "fork"
     FORKSERVER = "forkserver"
 
+    @property
+    def uses_spawn(self) -> bool:
+        return self is MultiprocessingStartMethod.SPAWN
+
+    @property
+    def uses_fork(self) -> bool:
+        return self is MultiprocessingStartMethod.FORK
+
 
 @abbreviation("gpc")
 @auto_create_decorator

@@ -41,6 +41,26 @@ class MeasurementScope(str, Enum):
     RUN = ("run", False)
     requires_subject_name = AliasProperty[bool]("_requires_subject_name")
 
+    @property
+    def is_artifact(self) -> bool:
+        return self is MeasurementScope.ARTIFACT
+
+    @property
+    def is_sample(self) -> bool:
+        return self is MeasurementScope.SAMPLE
+
+    @property
+    def is_object(self) -> bool:
+        return self is MeasurementScope.OBJECT
+
+    @property
+    def is_run(self) -> bool:
+        return self is MeasurementScope.RUN
+
+    @property
+    def is_sample_or_object(self) -> bool:
+        return self in (MeasurementScope.SAMPLE, MeasurementScope.OBJECT)
+
 
 # ---------------------------------------------------------------------------
 # RuntimeMeasurementFeatureRelation family

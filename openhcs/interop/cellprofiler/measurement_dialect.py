@@ -193,7 +193,7 @@ class CellProfilerMeasurementDialect(MeasurementDialect):
         self,
         scope: MeasurementScope,
     ) -> type[SourceNameEncoding]:
-        if scope in (MeasurementScope.SAMPLE, MeasurementScope.OBJECT):
+        if scope.is_sample_or_object:
             return FeatureSuffixSourceName
         return SeparateKeySourceName
 

@@ -1470,6 +1470,14 @@ class SplitOrMergeOperation(Enum):
     MERGE = "merge"
     SPLIT = "split"
 
+    @property
+    def is_merge(self) -> bool:
+        return self is SplitOrMergeOperation.MERGE
+
+    @property
+    def is_split(self) -> bool:
+        return self is SplitOrMergeOperation.SPLIT
+
 
 class SplitOrMergeMergeMethod(Enum):
     """CellProfiler SplitOrMergeObjects merge selection."""
@@ -1555,7 +1563,7 @@ class MergeObjectsStrategy(SplitOrMergeOperationStrategy):
     operation = SplitOrMergeOperation.MERGE
 
     def execute(self, request: SplitOrMergeRequest) -> np.ndarray:
-        if request.operation is not SplitOrMergeOperation.MERGE:
+        if not request.operation.is_merge:
             raise ValueError(
                 f"MergeObjectsStrategy cannot execute {request.operation!r}."
             )

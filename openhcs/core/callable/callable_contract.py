@@ -632,7 +632,7 @@ class CallableDeclaration:
 
     def for_declaration_registry_reference(self, function_metadata):
         """Handle declaration presence for FunctionReferenceTransportAuthority._registry_reference."""
-        if self.processing_contract is None and self.execution_scope is FunctionStepExecutionScope.AXIS:
+        if self.processing_contract is None and self.execution_scope.is_axis:
             return dataclasses.replace(self, processing_contract=function_metadata.contract)
         return self
 
@@ -709,7 +709,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                 f"exceed its {len(outputs)} declared output slot(s)."
             )
         canonical_count = 0
-        if self.execution_scope is FunctionStepExecutionScope.PLATE:
+        if self.execution_scope.is_plate:
             canonical_count = min(1, len(outputs))
         elif outputs and outputs[0].participates_in_main_flow:
             canonical_count = 1

@@ -787,11 +787,11 @@ class CellProfilerDatabaseColumnDialect:
         subject: MeasurementSubject,
         field_spec: FieldSpec,
     ) -> FieldSpec:
-        if subject.scope is MeasurementScope.SAMPLE:
+        if subject.scope.is_sample:
             raw_name = f"Image_{field_spec.name}"
-        elif subject.scope is MeasurementScope.OBJECT:
+        elif subject.scope.is_object:
             raw_name = f"{self._required_object_name(subject)}_{field_spec.name}"
-        elif subject.scope is MeasurementScope.RUN:
+        elif subject.scope.is_run:
             raw_name = field_spec.name
         else:
             raise ValueError(
@@ -811,14 +811,14 @@ class CellProfilerDatabaseColumnDialect:
         if raw_name == self.image_id_field().name:
             return replace(external_field, name=raw_name)
         if (
-            subject.scope is MeasurementScope.OBJECT
+            subject.scope.is_object
             and raw_name == self.object_id_field(subject).name
         ):
             return replace(
                 external_field,
                 name=CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value,
             )
-        if subject.scope is MeasurementScope.SAMPLE:
+        if subject.scope.is_sample:
             aggregate_statistic = CellProfilerImageAggregateStatistic.for_field_name(
                 raw_name
             )
@@ -845,11 +845,11 @@ class CellProfilerDatabaseColumnDialect:
                     )
                 return replace(external_field, name=raw_name)
 
-        if subject.scope is MeasurementScope.SAMPLE:
+        if subject.scope.is_sample:
             prefix = "Image_"
-        elif subject.scope is MeasurementScope.OBJECT:
+        elif subject.scope.is_object:
             prefix = f"{self._required_object_name(subject)}_"
-        elif subject.scope is MeasurementScope.RUN:
+        elif subject.scope.is_run:
             prefix = ""
         else:
             raise ValueError(

@@ -531,6 +531,18 @@ class WatershedDeclumpMethod(str, Enum):
     INTENSITY = "intensity"
     NONE = "none"
 
+    @property
+    def uses_intensity(self) -> bool:
+        return self is WatershedDeclumpMethod.INTENSITY
+
+    @property
+    def uses_shape(self) -> bool:
+        return self is WatershedDeclumpMethod.SHAPE
+
+    @property
+    def skips_declumping(self) -> bool:
+        return self is WatershedDeclumpMethod.NONE
+
 
 @dataclass(frozen=True, slots=True)
 class WatershedInputTopology:
@@ -558,7 +570,7 @@ class WatershedInputTopology:
     def requires_intensity_image(self) -> bool:
         return (
             self.watershed_method is WatershedMethod.INTENSITY
-            or self.declump_method is WatershedDeclumpMethod.INTENSITY
+            or self.declump_method.uses_intensity
         )
 
     def special_inputs(
@@ -1199,7 +1211,7 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
         from skimage.filters import gaussian
 
         needs_distance = (
-            parameters.declump_method is WatershedDeclumpMethod.SHAPE
+            parameters.declump_method.uses_shape
             or parameters.method is WatershedMethod.DISTANCE
         )
         distance = (
@@ -1409,7 +1421,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
             profiler.record_method(
                 "watershed_cp4_peak_distance", phase_started_at, parameters.method
             )
-            if parameters.declump_method is WatershedDeclumpMethod.SHAPE:
+            if parameters.declump_method.uses_shape:
                 watershed_image = -peak_image
                 watershed_image -= watershed_image.min()
             else:
@@ -1544,7 +1556,7 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
             mask=working_mask,
             markers=working_markers,
         )
-        if parameters.declump_method is WatershedDeclumpMethod.NONE:
+        if parameters.declump_method.skips_declumping:
             labels, _count = ndi_label(working_image)
             labels = np.where(working_mask, labels, 0)
         else:

@@ -66,6 +66,14 @@ class CellProfilerOtsuMethod(Enum):
     TWO_CLASS = "Two classes"
     THREE_CLASS = "Three classes"
 
+    @property
+    def is_two_class(self) -> bool:
+        return self is CellProfilerOtsuMethod.TWO_CLASS
+
+    @property
+    def is_three_class(self) -> bool:
+        return self is CellProfilerOtsuMethod.THREE_CLASS
+
 
 class CellProfilerVarianceMethod(Enum):
     """Closed CP robust-background spread estimators."""

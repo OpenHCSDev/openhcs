@@ -988,7 +988,7 @@ class WideMeasurementRowAccumulator:
             )
 
     def _admit_subject(self, subject: str, scope: MeasurementScope) -> bool:
-        if scope is MeasurementScope.OBJECT and subject not in self._object_subjects:
+        if scope.is_object and subject not in self._object_subjects:
             self._object_subjects.append(subject)
         return self.required_subjects is None or subject in self.required_subjects
 
@@ -1934,7 +1934,7 @@ class MeasurementRowOwnership:
 
         if self.object_name is not None:
             return MeasurementScope.OBJECT
-        if default is not MeasurementScope.ARTIFACT:
+        if not default.is_artifact:
             return default
         if self.source_image_name is not None:
             return MeasurementScope.SAMPLE

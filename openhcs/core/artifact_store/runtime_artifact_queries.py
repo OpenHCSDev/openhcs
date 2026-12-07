@@ -124,7 +124,7 @@ class MeasurementObjectQuery:
             raise ValueError("MeasurementObjectQuery.object_name cannot be empty.")
 
     def matches(self, table: MeasurementTable) -> bool:
-        if table.subject.scope is MeasurementScope.OBJECT:
+        if table.subject.scope.is_object:
             return table.subject.name == self.object_name
         if isinstance(table.rows, ColumnarRows):
             return self.object_name in ColumnarMeasurementTableSchema.from_table(

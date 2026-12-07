@@ -372,7 +372,7 @@ def _feature_values_by_slice(
             continue
         values_by_label, positional_values = indexed
         values = tuple(values_by_label.values()) + tuple(positional_values)
-        if table.subject.scope is MeasurementScope.OBJECT:
+        if table.subject.scope.is_object:
             finite_values = tuple(value for value in values if np.isfinite(value))
             values_by_slice[slice_index] = (
                 float(np.mean(finite_values)) if finite_values else float("nan")
@@ -394,17 +394,17 @@ def _statistics_feature_series(
     """Enumerate numeric image and averaged-object features from typed tables."""
     series_by_identity: dict[tuple[str, str], dict[int, float]] = {}
     for table in measurement_tables:
-        if table.subject.scope not in {MeasurementScope.SAMPLE, MeasurementScope.OBJECT}:
+        if not table.subject.scope.is_sample_or_object:
             continue
         semantics = ColumnarMeasurementTableSchema.from_table(table)
         object_names = (
             (CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE),)
-            if table.subject.scope is MeasurementScope.SAMPLE
+            if table.subject.scope.is_sample
             else semantics.object_names(table)
         )
         for object_name in object_names:
             query_object_name = (
-                None if table.subject.scope is MeasurementScope.SAMPLE else object_name
+                None if table.subject.scope.is_sample else object_name
             )
             for feature_name in sorted(semantics.feature_names(table)):
                 if (

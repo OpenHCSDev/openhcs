@@ -903,7 +903,7 @@ class ObjectSizeShapeMeasurementRowsRequest(
     labels: ObjectLabelValue
 
     def measurement_rows(self) -> ShapeObjectMeasurementRows:
-        if self.labels.representation is ObjectLabelRepresentation.SPARSE_IJV:
+        if self.labels.representation.is_sparse_ijv:
             rows = SparseIJVObjectSizeShapeMeasurement(
                 labels=self.labels,
                 calculate_advanced=self.calculate_advanced,

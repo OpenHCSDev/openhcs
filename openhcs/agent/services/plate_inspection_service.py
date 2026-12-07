@@ -304,7 +304,7 @@ class PlateInspectionFileQueryProjection:
     ) -> PlateInspectionResultFilePreview | None:
         if (
             not include_preview
-            or record.kind is not PlateFileKind.RESULT
+            or not record.kind.is_result
             or record.relative_path is None
             or record.full_path is None
             or record.file_format is None
@@ -1264,7 +1264,7 @@ class PlateInspectionService:
         parser = self._parser(
             handler,
             warnings,
-            warn=query_kind is not PlateFileKind.RESULT or bool(request.component_filters),
+            warn=(query_kind is None or not query_kind.is_result) or bool(request.component_filters),
         )
         file_inventory = self._plate_file_inventory_for_query(
             handler,
@@ -1298,7 +1298,8 @@ class PlateInspectionService:
         plate_path: Path,
     ) -> PlateFileQueryResult:
         """Read persisted files without inventing a microscope/source identity."""
-        if request.kind is not PlateFileKind.RESULT or bool(request.component_filters):
+        query_kind = request.kind
+        if (query_kind is None or not query_kind.is_result) or bool(request.component_filters):
             return self._query_files_error(
                 request,
                 AgentError(
@@ -1535,7 +1536,8 @@ class PlateInspectionService:
 
         warnings: list[AgentWarning] = []
         handler_error.for_handler_error_result_only_query_files(warnings)
-        if request.kind is PlateFileKind.IMAGE:
+        query_kind = request.kind
+        if query_kind is not None and query_kind.is_image:
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,

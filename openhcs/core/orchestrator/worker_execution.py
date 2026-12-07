@@ -426,8 +426,7 @@ class WorkerExecutorFactory:
             )
         if (
             not runtime_environment.use_threading
-            and runtime_environment.multiprocessing_start_method
-            is MultiprocessingStartMethod.FORK
+            and runtime_environment.multiprocessing_start_method.uses_fork
         ):
             if prepared_worker_runner is not None:
                 return PreparedForkWorkerExecutorResources(
@@ -1429,7 +1428,7 @@ def _completed_axis_step_count(
         (
             step_index
             for step_index, step_plan in context.step_plans.items()
-            if step_plan.execution_scope is FunctionStepExecutionScope.PLATE
+            if step_plan.execution_scope.is_plate
         ),
         default=total_steps,
     )
@@ -1480,7 +1479,7 @@ def _execute_single_axis_static(
             compiled_pattern = step_plan.compiled_function_pattern
             if (
                 compiled_pattern is not None
-                and compiled_pattern.execution_scope is FunctionStepExecutionScope.PLATE
+                and compiled_pattern.execution_scope.is_plate
             ):
                 continue
             step_name = step_plan.step_name

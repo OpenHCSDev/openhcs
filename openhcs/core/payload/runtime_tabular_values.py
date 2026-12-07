@@ -186,3 +186,11 @@ class MeasurementObjectRowIdentity(str, Enum):
     LABEL_ID = "label_id"
     ROW_ORDINAL = "row_ordinal"
     ROW_SEQUENCE = "row_sequence"
+
+    @property
+    def is_label_id(self) -> bool:
+        return self is MeasurementObjectRowIdentity.LABEL_ID
+
+    @property
+    def is_row_ordinal(self) -> bool:
+        return self is MeasurementObjectRowIdentity.ROW_ORDINAL

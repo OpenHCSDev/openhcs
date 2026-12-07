@@ -202,6 +202,26 @@ class CellProfilerThresholdMethod(CellProfilerEnumAttributeMixin, Enum):
     TRIANGLE = ("Triangle", False, False)
     ISODATA = ("Isodata", False, False)
 
+    @property
+    def is_manual(self) -> bool:
+        return self is CellProfilerThresholdMethod.MANUAL
+
+    @property
+    def is_measurement(self) -> bool:
+        return self is CellProfilerThresholdMethod.MEASUREMENT
+
+    @property
+    def is_sauvola(self) -> bool:
+        return self is CellProfilerThresholdMethod.SAUVOLA
+
+    @property
+    def is_multi_otsu(self) -> bool:
+        return self is CellProfilerThresholdMethod.MULTI_OTSU
+
+    @property
+    def is_otsu(self) -> bool:
+        return self is CellProfilerThresholdMethod.OTSU
+
     def global_threshold_selection(
         self,
         *,
@@ -1588,7 +1608,7 @@ class CellProfilerThresholdSettings:
             )
         method = settings.threshold_method
         manual_threshold = predefined_threshold
-        if method is CellProfilerThresholdMethod.MANUAL and manual_threshold is None:
+        if method.is_manual and manual_threshold is None:
             manual_threshold = 0.0
         if manual_threshold is None:
             return settings
@@ -1660,14 +1680,14 @@ class CellProfilerThresholdRequest:
         )
         settings = self.settings.normalized()
         profiler.record("threshold_coerce_settings", phase_started_at)
-        if settings.threshold_method is CellProfilerThresholdMethod.MEASUREMENT:
+        if settings.threshold_method.is_measurement:
             raise NotImplementedError(
                 "Measurement-based thresholding requires a prior measurement source."
             )
         method_parameters = settings.method_parameters()
         effective_method = settings.effective_method()
         guide_threshold = None
-        if settings.threshold_method is CellProfilerThresholdMethod.MANUAL:
+        if settings.threshold_method.is_manual:
             final_threshold: float | np.ndarray = float(settings.manual_threshold)
             original_threshold = float(settings.manual_threshold)
         elif settings.threshold_scope is CellProfilerThresholdScope.ADAPTIVE:
@@ -2080,7 +2100,7 @@ def cellprofiler_get_adaptive_threshold(
         thresholds = np.zeros_like(transformed)
     elif np.all(transformed == transformed.ravel()[0]):
         thresholds = np.full_like(transformed, transformed.ravel()[0])
-    elif method is CellProfilerThresholdMethod.SAUVOLA:
+    elif method.is_sauvola:
         if window_size % 2 == 0:
             window_size += 1
         thresholds = primitives.sauvola_threshold_image(
@@ -2204,7 +2224,7 @@ def block_threshold_value(
     if np.all(block == block[0]):
         return float(block[0])
     if (
-        threshold_method is CellProfilerThresholdMethod.MULTI_OTSU
+        threshold_method.is_multi_otsu
         and np.unique(block).size < 3
     ):
         return threshold_primitives().otsu_threshold(block)
@@ -2225,8 +2245,8 @@ def threshold_method_for_class_count(
     otsu_class_count: CellProfilerOtsuMethod,
 ) -> CellProfilerThresholdMethod:
     if (
-        threshold_method is CellProfilerThresholdMethod.OTSU
-        and otsu_class_count is CellProfilerOtsuMethod.THREE_CLASS
+        threshold_method.is_otsu
+        and otsu_class_count.is_three_class
     ):
         return CellProfilerThresholdMethod.MULTI_OTSU
     return threshold_method

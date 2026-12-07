@@ -998,7 +998,7 @@ def _strip_subject_suffix_feature_name(
     subject: RuntimeMeasurementSubjectKey,
 ) -> str:
     """Remove redundant object-table suffixes from object-scoped features."""
-    if subject.scope is not MeasurementScope.OBJECT:
+    if not subject.scope.is_object:
         return feature_name
     return subject.for_subject_strip_subject_suffix_feature_name(feature_name)
 

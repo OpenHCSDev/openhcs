@@ -879,7 +879,7 @@ class OpenHCSRegistry(
             return None
         callable_contract = CallableContract.from_callable(func)
         plate_scoped = (
-            callable_contract.execution_scope is FunctionStepExecutionScope.PLATE
+            callable_contract.execution_scope.is_plate
         )
 
         if not plate_scoped and (
@@ -919,7 +919,7 @@ class OpenHCSRegistry(
         require_stated_parameter_types(func)
         declared = inspect.unwrap(func)
         plate_scoped = (
-            callable_contract.execution_scope is FunctionStepExecutionScope.PLATE
+            callable_contract.execution_scope.is_plate
         )
 
         contract = self._processing_contract_for_function(

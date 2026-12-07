@@ -780,6 +780,10 @@ class MeasurementRowAxisField(str, Enum):
     ZERNIKE_N = "n"
     ZERNIKE_M = "m"
 
+    @property
+    def is_slice_index(self) -> bool:
+        return self is MeasurementRowAxisField.SLICE_INDEX
+
     @classmethod
     def field_names(cls) -> frozenset[str]:
         """Return every canonical row-axis field name."""
@@ -1172,7 +1176,7 @@ class MeasurementSubject:
     @property
     def source_image_name(self) -> str | None:
         """Return the concrete source image represented by this subject, if any."""
-        if self.scope is not MeasurementScope.SAMPLE or self.name is None:
+        if not self.scope.is_sample or self.name is None:
             return None
         if normalize_runtime_identifier(self.name) in (
             MeasurementDialect.unqualified_sample_names()
@@ -1188,18 +1192,18 @@ class MeasurementSubject:
         names identify different row domains and cannot be combined implicitly.
         """
 
-        name = None if self.scope is MeasurementScope.SAMPLE else self.name
+        name = None if self.scope.is_sample else self.name
         return self.scope, name, self.id_field
 
     @property
     def object_name(self) -> str | None:
         """Return the concrete object set represented by this subject, if any."""
-        return self.name if self.scope is MeasurementScope.OBJECT else None
+        return self.name if self.scope.is_object else None
 
     @property
     def object_id_field(self) -> str | None:
         """Return the object identifier field represented by this subject."""
-        return self.id_field if self.scope is MeasurementScope.OBJECT else None
+        return self.id_field if self.scope.is_object else None
 
     @property
     def identity_token(self) -> str:

@@ -167,7 +167,7 @@ class CellProfilerMeasurementFeatureMarker(
     ) -> bool:
         """Return whether ``key`` is an object value feature owned by this marker."""
         del dialect
-        if key.subject.scope is not MeasurementScope.OBJECT:
+        if not key.subject.scope.is_object:
             return False
         if key.statistic != MeasurementStatistic.VALUE.value:
             return False

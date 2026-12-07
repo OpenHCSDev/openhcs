@@ -96,6 +96,14 @@ class FunctionStepExecutionScope(str, Enum):
     AXIS = "axis"
     PLATE = "plate"
 
+    @property
+    def is_axis(self) -> bool:
+        return self is FunctionStepExecutionScope.AXIS
+
+    @property
+    def is_plate(self) -> bool:
+        return self is FunctionStepExecutionScope.PLATE
+
     def context_owns_outputs(self, *, metadata_writer: bool) -> bool:
         """Return whether one compiled context owns this invocation's outputs."""
         return self is FunctionStepExecutionScope.AXIS or metadata_writer

@@ -375,8 +375,8 @@ class MeasurementFeatureRecord(RuntimeSliceIdentityProjectableValue):
         slice_fields = tuple(
             field.name
             for field in dataclass_fields(self)
-            if self.axis_annotation(field_types[field.name])
-            is MeasurementRowAxisField.SLICE_INDEX
+            if (axis := self.axis_annotation(field_types[field.name])) is not None
+            and axis.is_slice_index
         )
         if not slice_fields:
             return self

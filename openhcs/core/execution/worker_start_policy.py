@@ -106,14 +106,14 @@ def resolve_worker_start_context(
     platform = platform or WorkerStartPlatform.current()
 
     if platform.is_windows:
-        if requested is not MultiprocessingStartMethod.SPAWN:
+        if not requested.uses_spawn:
             raise ValueError(
                 f"Windows only supports {MultiprocessingStartMethod.SPAWN.value!r} "
                 f"worker start in OpenHCS, got {requested.value!r}."
             )
         return _decision(requested, requested, "windows requires spawn")
 
-    if requested is MultiprocessingStartMethod.SPAWN:
+    if requested.uses_spawn:
         return _decision(requested, requested, "spawn requested")
 
     if platform.is_macos and not allow_unsafe_fork:

@@ -80,6 +80,15 @@ class SobelKernelBoundaryMode(Enum):
 class OrthogonalProjectionPlane(Enum):
     """Plane retained by an orthogonal stack projection."""
 
-    XY = "xy"
-    XZ = "xz"
-    YZ = "yz"
+    XY = ("xy", 0)
+    XZ = ("xz", 1)
+    YZ = ("yz", 2)
+
+    def __new__(cls, label: str, axis: int):
+        member = object.__new__(cls)
+        member._value_ = label
+        member.axis = axis
+        return member
+
+    def max_project(self, stack):
+        return stack.max(axis=self.axis)
