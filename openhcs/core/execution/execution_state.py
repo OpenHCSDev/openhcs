@@ -278,7 +278,8 @@ class TerminalExecutionStatus(
         """Answer auto_add_output_dataset branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
         pass
 
-    def answer_counts_as_failed(self):
+    @classmethod
+    def answer_counts_as_failed(cls):
         """Answer counts_as_failed branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
         return 1
 
@@ -307,7 +308,8 @@ class ExecutionCompleted(TerminalExecutionStatus):
         else:
             logger.info('Skipping output dataset (execution_state=%s)', owner.execution_state)
 
-    def answer_counts_as_failed(self):
+    @classmethod
+    def answer_counts_as_failed(cls):
         return 0
 
 

@@ -22,6 +22,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
     measurement_row_object_name,
     measurement_row_source_image_name,
     measurement_rows,
+    measurement_table_axis_values,
 )
 from metaclass_registry.caches import BoundedCache
 from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin

@@ -275,7 +275,7 @@ class ConfigService:
         reflected_fields = declaration.reflected_fields()
         selected_fields = _selected_schema_fields(
             reflected_fields,
-            normalized_prefix,
+            PathPrefixPresence2.from_optional(normalized_prefix),
         )
         return ConfigSchema(
             schema_version=SCHEMA_VERSION,
@@ -758,6 +758,10 @@ class PathPrefixPresence2(ABC):
     def for_path_prefix_selected_schema_fields(self, reflected_fields: tuple[ConfigFieldSchema, ...]) -> tuple[ConfigFieldSchema, ...]:
         """Apply path_prefix presence in _selected_schema_fields."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> PathPrefixPresence2:
+        return AbsentPathPrefixPresence2() if value is None else HeldPathPrefixPresence2(value)
 
 
 @dataclass(frozen=True)

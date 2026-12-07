@@ -334,7 +334,7 @@ class ShapeObjectZernikeDescriptorDeclaration(ObjectZernikeDescriptorDeclaration
         right: object,
         policy: RuntimeEquivalencePolicy,
     ) -> bool:
-        del descriptor, key
+        del key
         return ShapeDescriptorSparseNumericTolerance.equivalent(left, right, policy, descriptor=descriptor)
 
     @classmethod

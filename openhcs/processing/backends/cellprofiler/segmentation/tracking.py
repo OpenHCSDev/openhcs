@@ -1438,7 +1438,7 @@ def track_objects(
         )
         new_object_count = int(np.sum(parent_obj_nums == 0))
         lost_object_count, split_count, merge_count = _tracking_transition_counts(
-            old_labels,
+            PreviousLabelsPresence.from_optional(old_labels),
             current_labels,
             old_object_numbers,
             new_labels,
@@ -1594,6 +1594,10 @@ class PreviousLabelsPresence(ABC):
     def for_previous_labels_tracking_transition_counts(self, split_count, current_labels: np.ndarray, previous_track_labels: np.ndarray, current_track_labels: np.ndarray, tracking_backend_provider: BackendProviderInput, previous_counts, current_counts) -> tuple[int, int, int]:
         """Apply previous_labels presence in _tracking_transition_counts."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> PreviousLabelsPresence:
+        return AbsentPreviousLabelsPresence() if value is None else HeldPreviousLabelsPresence(value)
 
 
 @dataclass(frozen=True)

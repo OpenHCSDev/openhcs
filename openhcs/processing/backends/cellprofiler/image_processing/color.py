@@ -2127,7 +2127,7 @@ def _stain_definitions(
         (
             StainDefinition(
                 stain=stain_name,
-                custom_absorbance=_coerce_custom_absorbance(custom_absorbance),
+                custom_absorbance=_coerce_custom_absorbance(AbsorbancePresence.from_optional(custom_absorbance)),
             )
             for stain_name, custom_absorbance in zip(
                 stain_names, custom_absorbances, strict=True
@@ -2218,6 +2218,10 @@ class AbsorbancePresence(ABC):
     def for_absorbance_coerce_custom_absorbance(self) -> tuple[float, float, float] | None:
         """Apply absorbance presence in _coerce_custom_absorbance."""
         pass
+
+    @classmethod
+    def from_optional(cls, value: object) -> AbsorbancePresence:
+        return AbsentAbsorbancePresence() if value is None else HeldAbsorbancePresence(value)
 
 
 @dataclass(frozen=True)

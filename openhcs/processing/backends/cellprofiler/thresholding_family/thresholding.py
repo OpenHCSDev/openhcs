@@ -515,7 +515,7 @@ def unit_interval_scale_for_threshold_selection(
         integer_scale = int(scale)
         if float(scale) != float(integer_scale):
             continue
-        if _threshold_selection_scale_is_supported(integer_scale):
+        if _threshold_selection_scale_is_supported(ScalePresence3.from_optional(integer_scale)):
             candidates.add(integer_scale)
     if len(candidates) != 1:
         return None
@@ -529,6 +529,10 @@ class ScalePresence3(ABC):
     def for_scale_threshold_selection_scale_is_supported(self) -> bool:
         """Apply scale presence in _threshold_selection_scale_is_supported."""
         ...
+
+    @classmethod
+    def from_optional(cls, value: object) -> ScalePresence3:
+        return AbsentScalePresence3() if value is None else HeldScalePresence3(value)
 
 
 @dataclass(frozen=True)
