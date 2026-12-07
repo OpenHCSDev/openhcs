@@ -256,12 +256,37 @@ def _enum_member_title(value: Enum) -> str:
     )
 
 
-def _contract_schema_name(contract: AgentContract | None) -> str | None:
-    if contract is None:
-        return None
-    if isinstance(contract, type):
-        return contract.__name__
-    return contract.schema_name
+class ContractPresence(ABC):
+    """Presence family for contract in _contract_schema_name."""
+
+    def for_contract_contract_schema_name(self) -> str | None:
+        """Apply contract presence in _contract_schema_name."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: AgentContract | None) -> ContractPresence:
+        return AbsentContractPresence() if value is None else HeldContractPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentContractPresence(ContractPresence):
+    """Absent `ContractPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldContractPresence(ContractPresence):
+    """Held `ContractPresence` carrying its present value."""
+
+    value: AgentContract
+
+    def for_contract_contract_schema_name(self) -> str | None:
+        if isinstance(self.value, type):
+            return self.value.__name__
+        return self.value.schema_name
+
+
+def _contract_schema_name(contract: ContractPresence) -> str | None:
+    return contract.for_contract_contract_schema_name()
 
 
 def require_agent_type_contract(contract: AgentContract | None) -> type:

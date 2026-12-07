@@ -7,6 +7,8 @@ them on every pipeline event; every change goes through the session.
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -162,13 +164,46 @@ class StepFunctionTooltipSection:
         return f"Functions: {', '.join(func_names)}"
 
 
+class GroupByPresence4(ABC):
+    """Presence family for group_by in StepProcessingTooltipSection.group_by_line."""
+
+    @abstractmethod
+    def for_group_by_group_by_line(self) -> str:
+        """Apply group_by presence in StepProcessingTooltipSection.group_by_line."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: type[GroupingDeclaration] | None) -> GroupByPresence4:
+        return AbsentGroupByPresence4() if value is None else HeldGroupByPresence4(value)
+
+
+@dataclass(frozen=True)
+class AbsentGroupByPresence4(GroupByPresence4):
+    """Absent `GroupByPresence4` carrying no value."""
+
+    def for_group_by_group_by_line(self) -> str:
+        return 'Group By: None'
+
+
+@dataclass(frozen=True)
+class HeldGroupByPresence4(GroupByPresence4):
+    """Held `GroupByPresence4` carrying its present value."""
+
+    value: type[GroupingDeclaration]
+
+    def for_group_by_group_by_line(self) -> str:
+        if not self.value.grouping_axes():
+            return 'Group By: None'
+        return f'Group By: {self.value.name}'
+
+
 class StepProcessingTooltipSection:
     """Tooltip section for a step's processing config."""
 
     def lines(self, processing_config: ProcessingConfig) -> list[str]:
         return [
             self.variable_components_line(processing_config.variable_components),
-            self.group_by_line(processing_config.group_by),
+            self.group_by_line(GroupByPresence4.from_optional(processing_config.group_by)),
             self.input_source_line(processing_config.input_source),
         ]
 
@@ -181,10 +216,8 @@ class StepProcessingTooltipSection:
         comp_names = [component.name for component in variable_components]
         return f"Variable Components: [{', '.join(comp_names)}]"
 
-    def group_by_line(self, group_by: type[GroupingDeclaration] | None) -> str:
-        if group_by is None or not group_by.grouping_axes():
-            return "Group By: None"
-        return f"Group By: {group_by.name}"
+    def group_by_line(self, group_by: GroupByPresence4) -> str:
+        return group_by.for_group_by_group_by_line()
 
     def input_source_line(self, input_source: type[InputSource]) -> str:
         if not input_source:
@@ -214,6 +247,37 @@ class StepTooltipBuilder:
         tooltip_lines.extend(self.processing_section.lines(step.processing_config))
 
         return "\n".join(tooltip_lines)
+
+
+class StepIndexPresence3(ABC):
+    """Presence family for step_index in PipelineEditorWidget._numbered_step_display_name."""
+
+    @abstractmethod
+    def for_step_index_numbered_step_display_name(self, step_name) -> tuple[str, str]:
+        """Apply step_index presence in PipelineEditorWidget._numbered_step_display_name."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Optional[int]) -> StepIndexPresence3:
+        return AbsentStepIndexPresence3() if value is None else HeldStepIndexPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentStepIndexPresence3(StepIndexPresence3):
+    """Absent `StepIndexPresence3` carrying no value."""
+
+    def for_step_index_numbered_step_display_name(self, step_name) -> tuple[str, str]:
+        return (step_name, step_name)
+
+
+@dataclass(frozen=True)
+class HeldStepIndexPresence3(StepIndexPresence3):
+    """Held `StepIndexPresence3` carrying its present value."""
+
+    value: int
+
+    def for_step_index_numbered_step_display_name(self, step_name) -> tuple[str, str]:
+        return (f'{self.value + 1}. {step_name}', step_name)
 
 
 class PipelineEditorWidget(
@@ -463,16 +527,14 @@ class PipelineEditorWidget(
 
     @staticmethod
     def _numbered_step_display_name(
-        step: FunctionStep, step_index: Optional[int]
+        step: FunctionStep, step_index: StepIndexPresence3
     ) -> tuple[str, str]:
         step_name = step.name or "Unknown Step"
         if step_name.isidentifier():
             step_name = FieldDisplayText.from_field_name(step_name).display_name
         if step.debug_pause:
             step_name = f"Pause | {step_name}"
-        if step_index is None:
-            return step_name, step_name
-        return f"{step_index + 1}. {step_name}", step_name
+        return step_index.for_step_index_numbered_step_display_name(step_name)
 
     def format_item_for_display(
         self,
@@ -481,7 +543,7 @@ class PipelineEditorWidget(
         step_index: Optional[int] = None,
     ) -> Tuple[str, str]:
         del live_context_snapshot
-        display_name, step_name = self._numbered_step_display_name(step, step_index)
+        display_name, step_name = self._numbered_step_display_name(step, StepIndexPresence3.from_optional(step_index))
         item_format = self.LIST_ITEM_FORMAT
         if item_format is not None and step_index is not None:
             item_format = ListItemFormat(

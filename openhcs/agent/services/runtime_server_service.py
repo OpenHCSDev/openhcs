@@ -3,31 +3,32 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject, registered_class_from_key, to_jsonable
 from openhcs.agent.dto.execution import (
+    ExecutionConnectionSpec,
+    PongPresence,
+    RuntimeBootstrapCloseRequest,
+    RuntimeBootstrapCloseResult,
+    RuntimeBootstrapHandle,
+    RuntimeBootstrapObserveRequest,
+    RuntimeBootstrapStartRequest,
+    RuntimeBootstrapState,
     RuntimeDebugArtifactExportRequest,
     RuntimeDebugArtifactExportResult,
     RuntimeDebugCommandRequest,
     RuntimeDebugCommandResult,
-    ExecutionConnectionSpec,
     RuntimeDebugInspectionRequest,
     RuntimeDebugInspectionResult,
-    RuntimeServerExecutionStatusRequest,
-    RuntimeServerInfoRequest,
     RuntimeExecutionStatus,
+    RuntimeServerExecutionStatusRequest,
     RuntimeServerInfo,
+    RuntimeServerInfoRequest,
     RuntimeServerScanRequest,
     RuntimeServerScanResult,
-    RuntimeBootstrapStartRequest,
-    RuntimeBootstrapHandle,
-    RuntimeBootstrapObserveRequest,
-    RuntimeBootstrapState,
-    RuntimeBootstrapCloseRequest,
-    RuntimeBootstrapCloseResult,
     runtime_execution_status_error,
     runtime_execution_status_from_response,
     unreachable_runtime_server_info,
@@ -277,6 +278,37 @@ class ZMQRuntimeServerGateway(RuntimeServerGatewayABC):
         return ZMQExecutionClient.for_connection(connection, config)
 
 
+class PortsPresence(ABC):
+    """Presence family for ports in RuntimeServerService.scan."""
+
+    @abstractmethod
+    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
+        """Apply ports presence in RuntimeServerService.scan."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: tuple[int, ...] | None) -> PortsPresence:
+        return AbsentPortsPresence() if value is None else HeldPortsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPortsPresence(PortsPresence):
+    """Absent `PortsPresence` carrying no value."""
+
+    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
+        return (owner._config.default_port,)
+
+
+@dataclass(frozen=True)
+class HeldPortsPresence(PortsPresence):
+    """Held `PortsPresence` carrying its present value."""
+
+    value: tuple[int, ...]
+
+    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
+        return tuple(dict.fromkeys((int(port) for port in self.value)))
+
+
 class RuntimeServerService:
     """Own explicit bootstrap admission and read-only runtime observation."""
 
@@ -353,7 +385,7 @@ class RuntimeServerService:
             handle,
             process_alive=alive,
             statuses=statuses,
-            pong=pong,
+            pong=PongPresence.from_optional(pong),
         )
 
     def close_bootstrap(
@@ -452,7 +484,7 @@ class RuntimeServerService:
     def scan(
         self,
         *,
-        ports: tuple[int, ...] | None = None,
+        ports: PortsPresence = AbsentPortsPresence(),
         host: str = "localhost",
         transport_mode: TransportMode | None = None,
         timeout_ms: int | None = None,
@@ -494,7 +526,7 @@ class RuntimeServerService:
         request: RuntimeServerScanRequest,
     ) -> RuntimeServerScanResult:
         return self.scan(
-            ports=request.ports,
+            ports=PortsPresence.from_optional(request.ports),
             host=request.host,
             transport_mode=request.transport_mode,
             timeout_ms=request.timeout_ms,
@@ -754,7 +786,5 @@ class RuntimeServerService:
             timeout_ms=request.timeout_ms,
         )
 
-    def _scan_ports(self, ports: tuple[int, ...] | None) -> tuple[int, ...]:
-        if ports is None:
-            return (self._config.default_port,)
-        return tuple(dict.fromkeys(int(port) for port in ports))
+    def _scan_ports(self, ports: PortsPresence) -> tuple[int, ...]:
+        return ports.for_ports_scan(self)

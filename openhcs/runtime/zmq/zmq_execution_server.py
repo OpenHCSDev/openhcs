@@ -7,6 +7,7 @@ import multiprocessing
 import os
 import sys
 import time
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from types import ModuleType
@@ -37,7 +38,10 @@ from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.orchestrator.worker_execution import PreparedForkWorkerLaneRunner
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.progress.types import ProgressEvent, ProgressExecutionContext
-from openhcs.core.artifact_store.runtime_execution_validation import runtime_output_roots
+from openhcs.core.artifact_store.runtime_execution_validation import (
+    ExplicitOutputRootPresence,
+    runtime_output_roots,
+)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
@@ -147,6 +151,37 @@ class FunctionCatalogExecutionServer(ExecutionServer):
             super().stop()
         finally:
             self._function_catalog_preparation.cancel_and_join()
+
+
+class PartitionValuesPresence(ABC):
+    """Presence family for partition_values in ZMQExecutionServer._compile_failure_axis_ids."""
+
+    @abstractmethod
+    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
+        """Apply partition_values presence in ZMQExecutionServer._compile_failure_axis_ids."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: list[str] | None) -> PartitionValuesPresence:
+        return AbsentPartitionValuesPresence() if value is None else HeldPartitionValuesPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPartitionValuesPresence(PartitionValuesPresence):
+    """Absent `PartitionValuesPresence` carrying no value."""
+
+    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
+        return []
+
+
+@dataclass(frozen=True)
+class HeldPartitionValuesPresence(PartitionValuesPresence):
+    """Held `PartitionValuesPresence` carrying its present value."""
+
+    value: list[str]
+
+    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
+        return self.value
 
 
 class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
@@ -782,7 +817,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         execution_bundle = compilation.execution_bundle
         output_roots = runtime_output_roots(
             execution_bundle.runtime_contexts,
-            compilation.output_dataset.output_dataset_root,
+            ExplicitOutputRootPresence.from_optional(compilation.output_dataset.output_dataset_root),
         )
         export = request_context.auxiliary_params.runtime_observation_export_scope.export(
             execution_bundle=execution_bundle,
@@ -845,7 +880,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         if compilation_resolved:
             return
         progress_emitter.compile_failed(
-            axis_ids=self._compile_failure_axis_ids(partition_values),
+            axis_ids=self._compile_failure_axis_ids(PartitionValuesPresence.from_optional(partition_values)),
             error=str(error),
         )
 
@@ -861,10 +896,8 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         )
 
     @staticmethod
-    def _compile_failure_axis_ids(partition_values: list[str] | None) -> list[str]:
-        if partition_values is None:
-            return []
-        return partition_values
+    def _compile_failure_axis_ids(partition_values: PartitionValuesPresence) -> list[str]:
+        return partition_values.for_partition_values_compile_failure_axis_ids()
 
     def _kill_worker_processes(self) -> int:
         """OpenHCS-specific worker cleanup (graceful cancellation + kill)."""

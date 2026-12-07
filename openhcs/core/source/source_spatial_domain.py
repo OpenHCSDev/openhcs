@@ -74,6 +74,41 @@ class SpatialShapeYX:
         return self.height, self.width
 
 
+class ImageShapeYxPresence(ABC):
+    """Presence family for image_shape_yx in SourceSpatialDomain.with_native_image_context."""
+
+    @abstractmethod
+    def for_image_shape_yx_with_native_image_context(self, candidate, owner: SourceSpatialDomain, native_domain: SourceSpatialDomain):
+        """Apply image_shape_yx presence in SourceSpatialDomain.with_native_image_context."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: tuple[int, int] | None) -> ImageShapeYxPresence:
+        return AbsentImageShapeYxPresence() if value is None else HeldImageShapeYxPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentImageShapeYxPresence(ImageShapeYxPresence):
+    """Absent `ImageShapeYxPresence` carrying no value."""
+
+    def for_image_shape_yx_with_native_image_context(self, candidate, owner: SourceSpatialDomain, native_domain: SourceSpatialDomain):
+        return candidate
+
+
+@dataclass(frozen=True)
+class HeldImageShapeYxPresence(ImageShapeYxPresence):
+    """Held `ImageShapeYxPresence` carrying its present value."""
+
+    value: tuple[int, int]
+
+    def for_image_shape_yx_with_native_image_context(self, candidate, owner: SourceSpatialDomain, native_domain: SourceSpatialDomain):
+        try:
+            candidate.require_image_window(self.value)
+        except ValueError:
+            return native_domain.with_missing_from(owner)
+        return candidate
+
+
 @dataclass(frozen=True, slots=True)
 class SourceSpatialDomain(metaclass=AutoRegisterMeta):
     """Dense XY placement contract for a source-image coordinate domain.
@@ -240,16 +275,11 @@ class SourceSpatialDomain(metaclass=AutoRegisterMeta):
         self,
         native_domain: SourceSpatialDomain,
         *,
-        image_shape_yx: tuple[int, int] | None,
+        image_shape_yx: ImageShapeYxPresence,
     ) -> Self:
         """Retain compatible authored crops, otherwise use validated native pixels."""
         candidate = self.with_missing_from(native_domain)
-        if image_shape_yx is not None:
-            try:
-                candidate.require_image_window(image_shape_yx)
-            except ValueError:
-                return native_domain.with_missing_from(self)
-        return candidate
+        return image_shape_yx.for_image_shape_yx_with_native_image_context(candidate, self, native_domain)
 
     @classmethod
     def common_from_domains(

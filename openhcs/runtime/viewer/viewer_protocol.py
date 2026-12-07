@@ -676,6 +676,41 @@ class ViewerComponentValueOrdering:
         )
 
 
+class CurrentValuePresence(ABC):
+    """Presence family for current_value in QtPlatformName.resolve_interactive_viewer_platform."""
+
+    @abstractmethod
+    def for_current_value_resolve_interactive_viewer_platform(self, default, owner: type[QtPlatformName]):
+        """Apply current_value presence in QtPlatformName.resolve_interactive_viewer_platform."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> CurrentValuePresence:
+        return AbsentCurrentValuePresence() if value is None else HeldCurrentValuePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentCurrentValuePresence(CurrentValuePresence):
+    """Absent `CurrentValuePresence` carrying no value."""
+
+    def for_current_value_resolve_interactive_viewer_platform(self, default, owner: type[QtPlatformName]):
+        return default
+
+
+@dataclass(frozen=True)
+class HeldCurrentValuePresence(CurrentValuePresence):
+    """Held `CurrentValuePresence` carrying its present value."""
+
+    value: str
+
+    def for_current_value_resolve_interactive_viewer_platform(self, default, owner: type[QtPlatformName]):
+        try:
+            current_platform = owner(self.value)
+        except ValueError:
+            return None
+        return current_platform.interactive_viewer_platform(default)
+
+
 class QtPlatformName(Enum):
     """Qt platform plugin names used by detached viewer processes."""
 
@@ -704,18 +739,12 @@ class QtPlatformName(Enum):
     @classmethod
     def resolve_interactive_viewer_platform(
         cls,
-        current_value: str | None,
+        current_value: CurrentValuePresence,
         default: Self | None,
     ) -> Self | None:
         """Resolve a declared Qt plugin without replacing unknown plugins."""
 
-        if current_value is None:
-            return default
-        try:
-            current_platform = cls(current_value)
-        except ValueError:
-            return None
-        return current_platform.interactive_viewer_platform(default)
+        return current_value.for_current_value_resolve_interactive_viewer_platform(default, cls)
 
 
 class ViewerProcessPlatform(Enum):
@@ -865,6 +894,37 @@ class ViewerGraphicalSessionUnavailableError(RuntimeError):
         )
 
 
+class PayloadPresence(ABC):
+    """Presence family for payload in FijiPayloadKind.from_payload."""
+
+    def for_payload_from_payload(self, owner: type[FijiPayloadKind]) -> FijiPayloadKind | None:
+        """Apply payload presence in FijiPayloadKind.from_payload."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> PayloadPresence:
+        return AbsentPayloadPresence() if value is None else HeldPayloadPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPayloadPresence(PayloadPresence):
+    """Absent `PayloadPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldPayloadPresence(PayloadPresence):
+    """Held `PayloadPresence` carrying its present value."""
+
+    value: str
+
+    def for_payload_from_payload(self, owner: type[FijiPayloadKind]) -> FijiPayloadKind | None:
+        wire_value = str(self.value)
+        for kind in owner:
+            if kind.wire_value == wire_value:
+                return kind
+        return None
+
+
 class FijiPayloadKind(Enum):
     """Payload strings sent to the Fiji viewer process."""
 
@@ -882,14 +942,8 @@ class FijiPayloadKind(Enum):
         self.uses_shared_memory = uses_shared_memory
 
     @classmethod
-    def from_payload(cls, payload: str | None) -> FijiPayloadKind | None:
-        if payload is None:
-            return None
-        wire_value = str(payload)
-        for kind in cls:
-            if kind.wire_value == wire_value:
-                return kind
-        return None
+    def from_payload(cls, payload: PayloadPresence) -> FijiPayloadKind | None:
+        return payload.for_payload_from_payload(cls)
 
 
 def viewer_lifecycle_registry_key(
@@ -1330,7 +1384,7 @@ class ViewerQtPlatformEnvironmentPolicy:
     ) -> MutableMapping[str, str]:
         qpa_environment_key = "QT_QPA_PLATFORM"
         resolved_qpa_platform = QtPlatformName.resolve_interactive_viewer_platform(
-            env.get(qpa_environment_key),
+            CurrentValuePresence.from_optional(env.get(qpa_environment_key)),
             self.qpa_platform,
         )
         if resolved_qpa_platform is not None:

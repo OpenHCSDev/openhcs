@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
+    RuntimeSlicePlaneAxis,
+)
 
 import time
 from collections.abc import Sequence
@@ -307,7 +310,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
                     ),
                 )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            self,
+            ProjectorPresence.from_optional(self),
             RuntimeSlicePlaneAxis,
             (),
         )

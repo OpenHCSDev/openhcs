@@ -97,6 +97,7 @@ from openhcs.core.steps.function_runtime import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
+    ValuePresence12,
     coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock
@@ -1363,7 +1364,7 @@ class ScopedMeasurementModule(
 
         parameter_name = cls.measurement_scope_binding.require_parameter_name()
         scope = coerce_cellprofiler_measurement_target_scope(
-            runtime_kwargs.get(parameter_name),
+            ValuePresence12.from_optional(runtime_kwargs.get(parameter_name)),
             cls.measurement_scope_default,
         )
         if (
@@ -1400,7 +1401,7 @@ class ScopedMeasurementModule(
                 f"{cls.__name__}.measurement_scope_binding must declare a parser."
             )
         return coerce_cellprofiler_measurement_target_scope(
-            parser(raw_value), cls.measurement_scope_default
+            ValuePresence12.from_optional(parser(raw_value)), cls.measurement_scope_default
         )
 
     @classmethod

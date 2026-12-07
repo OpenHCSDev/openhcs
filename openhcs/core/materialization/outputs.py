@@ -27,7 +27,10 @@ from zmqruntime.viewer_protocol import ViewerWireValue
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
+from openhcs.core.io.roi_source_metadata import (
+    MetadataPresence,
+    ROIArchiveSourceMetadata,
+)
 from openhcs.core.materialization.options import CsvOptions, TabularExtractionOptions
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -39,7 +42,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
+from openhcs.core.payload.image_file_serialization import (
+    ConfiguredPresence,
+    ImageFileFormat,
+)
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -149,7 +155,7 @@ class RawBackendKwargs(BackendCallKwargs, Mapping[str, MaterializationValue]):
                     for output in outputs
                 ),
                 tuple(output.path for output in outputs),
-                self.tiff_config,
+                ConfiguredPresence.from_optional(self.tiff_config),
             )
         )
 
@@ -212,6 +218,39 @@ NONFINITE_FLOAT_CODES: tuple[tuple[int, Callable[[np.ndarray], np.ndarray], floa
     (3, np.isneginf, -np.inf),
 )
 """Code stored for each non-finite float a CSV cell cannot spell, its test and value."""
+
+
+class FallbackPresence(ABC):
+    """Presence family for fallback in Output.with_source_identity_fallback."""
+
+    @abstractmethod
+    def for_fallback_with_source_identity_fallback(self, owner: Output) -> Output:
+        """Apply fallback presence in Output.with_source_identity_fallback."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: SourceImageIdentity | None) -> FallbackPresence:
+        return AbsentFallbackPresence() if value is None else HeldFallbackPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentFallbackPresence(FallbackPresence):
+    """Absent `FallbackPresence` carrying no value."""
+
+    def for_fallback_with_source_identity_fallback(self, owner: Output) -> Output:
+        return owner
+
+
+@dataclass(frozen=True)
+class HeldFallbackPresence(FallbackPresence):
+    """Held `FallbackPresence` carrying its present value."""
+
+    value: SourceImageIdentity
+
+    def for_fallback_with_source_identity_fallback(self, owner: Output) -> Output:
+        fallback_metadata = ImagePayloadMetadata(source_path=self.value.path, source_component_metadata=self.value.component_metadata)
+        metadata = fallback_metadata if owner.metadata is None else owner.metadata.with_source_context_from(fallback_metadata)
+        return replace(owner, metadata=metadata)
 
 
 @dataclass(frozen=True)
@@ -332,23 +371,9 @@ class Output:
 
     def with_source_identity_fallback(
         self,
-        fallback: SourceImageIdentity | None,
+        fallback: FallbackPresence,
     ) -> Output:
-        if fallback is None:
-            return self
-        fallback_metadata = ImagePayloadMetadata(
-            source_path=fallback.path,
-            source_component_metadata=fallback.component_metadata,
-        )
-        metadata = (
-            fallback_metadata
-            if self.metadata is None
-            else self.metadata.with_source_context_from(fallback_metadata)
-        )
-        return replace(
-            self,
-            metadata=metadata,
-        )
+        return fallback.for_fallback_with_source_identity_fallback(self)
 
     def with_variable_components(
         self,
@@ -400,7 +425,7 @@ class ROIOutput(Output):
     def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
 
         return ROIArchiveSourceMetadata.stream_item_fields(
-            self.content, self.metadata, super().viewer_item_fields(),
+            self.content, MetadataPresence.from_optional(self.metadata), super().viewer_item_fields(),
         )
 
 
@@ -1144,7 +1169,7 @@ def _render_csv(data: MaterializationValue, options: CsvOptions) -> str:
         return pd.DataFrame(rows).to_csv(index=False)
     return _render_csv_rows(
         rows,
-        CsvFieldnamesAuthority.fieldnames(rows, options.fields),
+        CsvFieldnamesAuthority.fieldnames(rows, DeclaredFieldsPresence.from_optional(options.fields)),
     )
 
 
@@ -1165,7 +1190,7 @@ def _direct_csv_mapping_rows(
     if not isinstance(first_row, Mapping):
         return None
 
-    fieldnames = CsvFieldnamesAuthority.fieldnames(data, options.fields)
+    fieldnames = CsvFieldnamesAuthority.fieldnames(data, DeclaredFieldsPresence.from_optional(options.fields))
     if (
         TabularRowsAuthority.SLICE_INDEX_FIELD in fieldnames
         and TabularRowsAuthority.SLICE_INDEX_FIELD not in first_row
@@ -1250,16 +1275,24 @@ class CsvObjectRowAuthority:
         return None
 
 
-class CsvFieldnamesAuthority:
-    """Own CSV field order for direct and extracted row materialization."""
+class DeclaredFieldsPresence(ABC):
+    """Presence family for declared_fields in CsvFieldnamesAuthority.fieldnames."""
 
-    @staticmethod
-    def fieldnames(
-        rows: Sequence[Mapping],
-        declared_fields: Sequence[str] | None,
-    ) -> tuple[str, ...]:
-        if declared_fields is not None:
-            return tuple(declared_fields)
+    @abstractmethod
+    def for_declared_fields_fieldnames(self, rows: Sequence[Mapping]) -> tuple[str, ...]:
+        """Apply declared_fields presence in CsvFieldnamesAuthority.fieldnames."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Sequence[str] | None) -> DeclaredFieldsPresence:
+        return AbsentDeclaredFieldsPresence() if value is None else HeldDeclaredFieldsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentDeclaredFieldsPresence(DeclaredFieldsPresence):
+    """Absent `DeclaredFieldsPresence` carrying no value."""
+
+    def for_declared_fields_fieldnames(self, rows: Sequence[Mapping]) -> tuple[str, ...]:
         fieldnames: list[str] = []
         seen: set[str] = set()
         for row in rows:
@@ -1269,6 +1302,27 @@ class CsvFieldnamesAuthority:
                 seen.add(fieldname)
                 fieldnames.append(fieldname)
         return tuple(fieldnames)
+
+
+@dataclass(frozen=True)
+class HeldDeclaredFieldsPresence(DeclaredFieldsPresence):
+    """Held `DeclaredFieldsPresence` carrying its present value."""
+
+    value: Sequence[str]
+
+    def for_declared_fields_fieldnames(self, rows: Sequence[Mapping]) -> tuple[str, ...]:
+        return tuple(self.value)
+
+
+class CsvFieldnamesAuthority:
+    """Own CSV field order for direct and extracted row materialization."""
+
+    @staticmethod
+    def fieldnames(
+        rows: Sequence[Mapping],
+        declared_fields: DeclaredFieldsPresence,
+    ) -> tuple[str, ...]:
+        return declared_fields.for_declared_fields_fieldnames(rows)
 
 
 @dataclass(frozen=True)

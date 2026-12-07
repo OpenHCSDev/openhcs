@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
@@ -159,6 +160,33 @@ class RuntimeSourceResolutionSnapshot:
         )
 
 
+class SourceProjectionPresence2(ABC):
+    """Presence family for source_projection in RuntimeSourceBindingContextCache.runtime_universe_state_key."""
+
+    def for_source_projection_runtime_universe_state_key(self):
+        """Apply source_projection presence in RuntimeSourceBindingContextCache.runtime_universe_state_key."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: object | None) -> SourceProjectionPresence2:
+        return AbsentSourceProjectionPresence2() if value is None else HeldSourceProjectionPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourceProjectionPresence2(SourceProjectionPresence2):
+    """Absent `SourceProjectionPresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldSourceProjectionPresence2(SourceProjectionPresence2):
+    """Held `SourceProjectionPresence2` carrying its present value."""
+
+    value: object
+
+    def for_source_projection_runtime_universe_state_key(self):
+        return id(self.value)
+
+
 @dataclass(slots=True)
 class RuntimeSourceBindingContextCache:
     """Cache source-binding data that is invariant across runtime contexts."""
@@ -228,7 +256,7 @@ class RuntimeSourceBindingContextCache:
                 plan=plan,
                 matching_files=matching_files,
                 source_backend=source_backend,
-                source_projection=source_projection,
+                source_projection=SourceProjectionPresence2.from_optional(source_projection),
             )
         )
 
@@ -247,7 +275,7 @@ class RuntimeSourceBindingContextCache:
                 plan=plan,
                 matching_files=matching_files,
                 source_backend=source_backend,
-                source_projection=source_projection,
+                source_projection=SourceProjectionPresence2.from_optional(source_projection),
             )
         ] = runtime_state
         return runtime_state
@@ -258,12 +286,12 @@ class RuntimeSourceBindingContextCache:
         plan: Any,
         matching_files: tuple[str, ...],
         source_backend: object,
-        source_projection: object | None,
+        source_projection: SourceProjectionPresence2,
     ) -> tuple[int, tuple[str, ...], object, int | None]:
         """Return the process-local identity for one source-universe request."""
         return (
             id(plan),
             tuple(matching_files),
             source_backend,
-            None if source_projection is None else id(source_projection),
+            source_projection.for_source_projection_runtime_universe_state_key(),
         )

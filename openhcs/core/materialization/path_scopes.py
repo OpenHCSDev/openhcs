@@ -9,6 +9,40 @@ from pathlib import PurePosixPath
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 
 
+class ContextPresence3(ABC):
+    """Presence family for context in ExecutionAxisMaterializationRelativePathScope.scoped_path."""
+
+    @abstractmethod
+    def for_context_scoped_path(self, relative_path: PurePosixPath) -> PurePosixPath:
+        """Apply context presence in ExecutionAxisMaterializationRelativePathScope.scoped_path."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ExecutingContext | None) -> ContextPresence3:
+        return AbsentContextPresence3() if value is None else HeldContextPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentContextPresence3(ContextPresence3):
+    """Absent `ContextPresence3` carrying no value."""
+
+    def for_context_scoped_path(self, relative_path: PurePosixPath) -> PurePosixPath:
+        return relative_path
+
+
+@dataclass(frozen=True)
+class HeldContextPresence3(ContextPresence3):
+    """Held `ContextPresence3` carrying its present value."""
+
+    value: ExecutingContext
+
+    def for_context_scoped_path(self, relative_path: PurePosixPath) -> PurePosixPath:
+        if self.value.execution_axis_count() <= 1:
+            return relative_path
+        axis_token = OpenHCSPlaneAddress.component_token(self.value.require_axis_id())
+        return PurePosixPath(axis_token) / relative_path
+
+
 class MaterializationRelativePathScope(ABC):
     """Scope a writer-declared relative path to its runtime execution."""
 
@@ -16,7 +50,7 @@ class MaterializationRelativePathScope(ABC):
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: ExecutingContext | None,
+        context: ContextPresence3,
     ) -> PurePosixPath:
         """Return the relative path owned by one runtime execution context."""
 
@@ -28,7 +62,7 @@ class SharedMaterializationRelativePathScope(MaterializationRelativePathScope):
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: ExecutingContext | None,
+        context: ContextPresence3,
     ) -> PurePosixPath:
         del context
         return relative_path
@@ -41,11 +75,6 @@ class ExecutionAxisMaterializationRelativePathScope(MaterializationRelativePathS
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: ExecutingContext | None,
+        context: ContextPresence3,
     ) -> PurePosixPath:
-        if context is None or context.execution_axis_count() <= 1:
-            return relative_path
-
-
-        axis_token = OpenHCSPlaneAddress.component_token(context.require_axis_id())
-        return PurePosixPath(axis_token) / relative_path
+        return context.for_context_scoped_path(relative_path)

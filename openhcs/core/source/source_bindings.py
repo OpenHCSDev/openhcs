@@ -34,7 +34,7 @@ from openhcs.core.axes.axis_boundaries import AxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.source.source_matching import source_filters_match, semantic_source_metadata_value, source_component_metadata_values, source_metadata_values_equal
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
+from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImageUnitIntervalIntensityMetadata
 from openhcs.core.source.source_metadata import SourceMetadataMapping, SourceMetadataScalar
 
@@ -82,6 +82,11 @@ class SourceBindingOrigin(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for requires_step_input_selector_resolution."""
         return False
 
+    @classmethod
+    def handle_answer_uses_pipeline_start_anchors(cls, request, owner, edge, binding, SourceUniverseRequest):
+        """Dispatch behavior for answer_uses_pipeline_start_anchors."""
+        return None
+
 
 class FromStepInput(SourceBindingOrigin):
     """The planes the prior step hands this step."""
@@ -121,6 +126,15 @@ class FromPipelineStart(SourceBindingOrigin):
     @classmethod
     def handle_requires_pipeline_start_resolution(cls) -> bool:
         return True
+
+    @classmethod
+    def handle_answer_uses_pipeline_start_anchors(cls, request, owner, edge, binding, SourceUniverseRequest):
+        if request.context is not owner.group_data.context:
+            return None
+        ref = edge.spec.ref()
+        if owner.artifact_inputs.get(edge.key) is not edge or request.artifact_inputs.get(edge.key) is not edge:
+            return None
+        return edge.for_edge_answer_uses_pipeline_start_anchors(binding, ref, owner, SourceUniverseRequest, request)
 
 
 class SourceSetRole(ABC, metaclass=AutoRegisterMeta):
@@ -381,10 +395,35 @@ class PathIsTif(PathMatchType):
         return os.path.splitext(file_path)[1].lower() in {".tif", ".tiff"}
 
 
-def _normalized_optional_source_text(value: str | None) -> str | None:
-    if value is None:
-        return None
-    return str(value).strip() or None
+class ValuePresence10(ABC):
+    """Presence family for value in _normalized_optional_source_text."""
+
+    def for_value_normalized_optional_source_text(self) -> str | None:
+        """Apply value presence in _normalized_optional_source_text."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ValuePresence10:
+        return AbsentValuePresence10() if value is None else HeldValuePresence10(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuePresence10(ValuePresence10):
+    """Absent `ValuePresence10` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldValuePresence10(ValuePresence10):
+    """Held `ValuePresence10` carrying its present value."""
+
+    value: str
+
+    def for_value_normalized_optional_source_text(self) -> str | None:
+        return str(self.value).strip() or None
+
+
+def _normalized_optional_source_text(value: ValuePresence10) -> str | None:
+    return value.for_value_normalized_optional_source_text()
 
 
 @dataclass(frozen=True)
@@ -412,7 +451,7 @@ class ImagePlaneSource:
             object.__setattr__(
                 self,
                 field_name,
-                _normalized_optional_source_text(getattr(self, field_name)),
+                _normalized_optional_source_text(ValuePresence10.from_optional(getattr(self, field_name))),
             )
 
     def resolved(self, source_root: Path) -> ImagePlaneSource:
@@ -460,7 +499,7 @@ class ImportedMetadataTable:
         object.__setattr__(
             self,
             "location",
-            _normalized_optional_source_text(self.location),
+            _normalized_optional_source_text(ValuePresence10.from_optional(self.location)),
         )
         object.__setattr__(
             self,
@@ -1294,10 +1333,10 @@ class NamedSourceBinding(SourceAssignmentBase):
         if source_context is None:
             metadata = metadata.replace_fields(
                 axes=PayloadAxes.colour_samples(
-                    self.source_channel_axis_for_shape(
+                    PositionPresence.from_optional(self.source_channel_axis_for_shape(
                         np.shape(payload.data),
                         observed_axis=metadata.axis_position(ColourAxis),
-                    )
+                    ))
                 ),
             )
         metadata.axis_index(ColourAxis, payload)
@@ -1319,7 +1358,7 @@ class NamedSourceBinding(SourceAssignmentBase):
             )
 
         metadata = metadata.replace_fields(
-            axes=PayloadAxes.colour_samples(colour_axis_position)
+            axes=PayloadAxes.colour_samples(PositionPresence.from_optional(colour_axis_position))
         )
         return metadata.payload_with(data, payload.mask)
 
@@ -1483,6 +1522,52 @@ class NamedSourceBinding(SourceAssignmentBase):
     ) -> bool:
         """Whether resolving this binding needs component-varying step input."""
         return self.origin.handle_requires_step_input_component_stack(components, self)
+
+
+class GroupKeyPresence4(ABC):
+    """Presence family for group_key in SourceBindingDeclarationsMixin.bindings_for_component_group."""
+
+    @abstractmethod
+    def for_group_key_bindings_for_component_group(self):
+        """Apply group_key presence in SourceBindingDeclarationsMixin.bindings_for_component_group."""
+        ...
+
+    @abstractmethod
+    def for_group_key_bindings_for_component_group_2(self, component: type[Axis] | None, owner: SourceBindingDeclarationsMixin) -> tuple[NamedSourceBinding, ...]:
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> GroupKeyPresence4:
+        return AbsentGroupKeyPresence4() if value is None else HeldGroupKeyPresence4(value)
+
+
+@dataclass(frozen=True)
+class AbsentGroupKeyPresence4(GroupKeyPresence4):
+    """Absent `GroupKeyPresence4` carrying no value."""
+
+    def for_group_key_bindings_for_component_group(self):
+        return True
+
+    def for_group_key_bindings_for_component_group_2(self, component: type[Axis] | None, owner: SourceBindingDeclarationsMixin) -> tuple[NamedSourceBinding, ...]:
+        raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
+
+
+@dataclass(frozen=True)
+class HeldGroupKeyPresence4(GroupKeyPresence4):
+    """Held `GroupKeyPresence4` carrying its present value."""
+
+    value: str
+
+    def for_group_key_bindings_for_component_group(self):
+        return False
+
+    def for_group_key_bindings_for_component_group_2(self, component: type[Axis] | None, owner: SourceBindingDeclarationsMixin) -> tuple[NamedSourceBinding, ...]:
+        normalized_group_key = str(self.value)
+        normalized_component = _coerce_component(component, 'SourceBindingDeclarationsMixin.bindings_for_component_group.component')
+        matching_bindings = tuple((binding for binding in owner.binding_declarations if binding.is_compatible_with_component_group(normalized_component, normalized_group_key)))
+        if not matching_bindings:
+            raise ValueError(f'No source binding declares {normalized_component.name} group {normalized_group_key!r}.')
+        return matching_bindings
 
 
 class SourceBindingDeclarationsMixin:
@@ -1659,35 +1744,14 @@ class SourceBindingDeclarationsMixin:
     def bindings_for_component_group(
         self,
         component: type[Axis] | None,
-        group_key: str | None,
+        group_key: GroupKeyPresence4,
     ) -> tuple[NamedSourceBinding, ...]:
         """Return bindings compatible with one typed execution group."""
-        if component is None and group_key is None:
+        if component is None and group_key.for_group_key_bindings_for_component_group():
             return self.binding_declarations
-        if component is None or group_key is None:
-            raise ValueError(
-                "Source binding component grouping requires both component and "
-                "group_key, or neither."
-            )
-        normalized_group_key = str(group_key)
-        normalized_component = _coerce_component(
-            component,
-            "SourceBindingDeclarationsMixin.bindings_for_component_group.component",
-        )
-        matching_bindings = tuple(
-            binding
-            for binding in self.binding_declarations
-            if binding.is_compatible_with_component_group(
-                normalized_component,
-                normalized_group_key,
-            )
-        )
-        if not matching_bindings:
-            raise ValueError(
-                f"No source binding declares {normalized_component.name} "
-                f"group {normalized_group_key!r}."
-            )
-        return matching_bindings
+        if component is None:
+            raise ValueError('Source binding component grouping requires both component and group_key, or neither.')
+        return group_key.for_group_key_bindings_for_component_group_2(component, self)
 
     def requires_cross_group_candidate_resolution(
         self,
@@ -1700,7 +1764,7 @@ class SourceBindingDeclarationsMixin:
             return False
         return any(
             binding.requires_cross_group_candidate_resolution(component, group_key)
-            for binding in self.bindings_for_component_group(component, group_key)
+            for binding in self.bindings_for_component_group(component, GroupKeyPresence4.from_optional(group_key))
         )
 
     def bindings_for_represented_source_stack(
@@ -1779,7 +1843,7 @@ class SourceBindingDeclarationsMixin:
         """Return these declarations scoped to one typed component group."""
         return replace(
             self,
-            bindings=self.bindings_for_component_group(component, group_key),
+            bindings=self.bindings_for_component_group(component, GroupKeyPresence4.from_optional(group_key)),
         )
 
     def for_execution_axis_scope(
@@ -2048,6 +2112,37 @@ def source_binding_group_keys_for_group_by(
     )
 
 
+class GroupKeyPresence5(ABC):
+    """Presence family for group_key in CompiledSourceBindingPlan.for_main_flow_scope."""
+
+    @abstractmethod
+    def for_group_key_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None):
+        """Apply group_key presence in CompiledSourceBindingPlan.for_main_flow_scope."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> GroupKeyPresence5:
+        return AbsentGroupKeyPresence5() if value is None else HeldGroupKeyPresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentGroupKeyPresence5(GroupKeyPresence5):
+    """Absent `GroupKeyPresence5` carrying no value."""
+
+    def for_group_key_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None):
+        return owner
+
+
+@dataclass(frozen=True)
+class HeldGroupKeyPresence5(GroupKeyPresence5):
+    """Held `GroupKeyPresence5` carrying its present value."""
+
+    value: str
+
+    def for_group_key_for_main_flow_scope(self, owner: CompiledSourceBindingPlan, component: type[Axis] | None):
+        return owner.for_component_group(component, self.value)
+
+
 @dataclass(frozen=True)
 class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPlanBase):
     """Immutable compile-time source binding plan for one step."""
@@ -2088,7 +2183,7 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         self,
         *,
         component: type[Axis] | None,
-        group_key: str | None,
+        group_key: GroupKeyPresence5,
         main_flow_refs: tuple[ArtifactSpecRef, ...] | None,
     ) -> CompiledSourceBindingPlan:
         """Project the image argument separately from invocation dispatch.
@@ -2101,9 +2196,7 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
 
         if main_flow_refs is None:
             return (
-                self
-                if not self.has_primary_content or group_key is None
-                else self.for_component_group(component, group_key)
+                self if not self.has_primary_content else group_key.for_group_key_for_main_flow_scope(self, component)
             )
         return self.for_artifact_refs(main_flow_refs)
 

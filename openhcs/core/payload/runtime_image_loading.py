@@ -10,16 +10,22 @@ from typing import Any
 
 import numpy as np
 
-from openhcs.core.payload.image_file_serialization import image_file_source_metadata
+from openhcs.core.payload.image_file_serialization import (
+    PathPresence2,
+    image_file_source_metadata,
+)
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
+from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
     ImagePayload,
 )
 from openhcs.core.source.source_image_provenance import SourceImageProvenancePlanes, SourcePlaneIndexedMetadata
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
+from openhcs.core.source.source_metadata import MetadataPresence5, SourceVoxelSpacing
+from openhcs.core.source.source_spatial_domain import (
+    ImageShapeYxPresence,
+    SourceSpatialDomain,
+)
 from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.source.source_image_provenance import SourceImageIdentity
 
@@ -63,10 +69,10 @@ class ImagePayloadSourceMetadataContext:
         image = ImagePayload.of(image)
         existing_metadata = image.metadata
         resolved_source_path = self.resolved_source_path()
-        source_metadata = image_file_source_metadata(resolved_source_path)
+        source_metadata = image_file_source_metadata(PathPresence2.from_optional(resolved_source_path))
         source_dtype = source_metadata.source_dtype
         source_voxel_spacing = SourceVoxelSpacing.from_source_metadata(
-            self.source_identity.component_metadata
+            MetadataPresence5.from_optional(self.source_identity.component_metadata)
         )
         image_data = image.data
         colour_axis_position = self.colour_axis_position(image, source_metadata)
@@ -75,7 +81,7 @@ class ImagePayloadSourceMetadataContext:
                 tuple(int(value) for value in np.shape(image_data)),
                 observed_axis=colour_axis_position,
             )
-        colour_axes = PayloadAxes.colour_samples(colour_axis_position)
+        colour_axes = PayloadAxes.colour_samples(PositionPresence.from_optional(colour_axis_position))
         source_spatial_shape_yx = ImagePayloadMetadata(
             axes=colour_axes
         ).spatial_shape_yx(image_data)
@@ -131,7 +137,7 @@ class ImagePayloadSourceMetadataContext:
         metadata = metadata.replace_fields(
             source_spatial_domain=existing_metadata.source_spatial_domain.with_native_image_context(
                 metadata.source_spatial_domain,
-                image_shape_yx=source_spatial_shape_yx,
+                image_shape_yx=ImageShapeYxPresence.from_optional(source_spatial_shape_yx),
             )
         )
         metadata = metadata.with_source_context_from(

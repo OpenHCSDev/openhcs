@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping, Sequence, get_type_hints
@@ -28,6 +29,37 @@ from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.steps.abstract import AbstractStep
 
 
+class DatasetRootPresence(ABC):
+    """Presence family for dataset_root in CompilationDatasetScope.from_path."""
+
+    @abstractmethod
+    def for_dataset_root_from_path(self, owner: type[CompilationDatasetScope]) -> CompilationDatasetScope:
+        """Apply dataset_root presence in CompilationDatasetScope.from_path."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Path | str | None) -> DatasetRootPresence:
+        return AbsentDatasetRootPresence() if value is None else HeldDatasetRootPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentDatasetRootPresence(DatasetRootPresence):
+    """Absent `DatasetRootPresence` carrying no value."""
+
+    def for_dataset_root_from_path(self, owner: type[CompilationDatasetScope]) -> CompilationDatasetScope:
+        raise ValueError('Compilation plate scope requires a plate path.')
+
+
+@dataclass(frozen=True)
+class HeldDatasetRootPresence(DatasetRootPresence):
+    """Held `DatasetRootPresence` carrying its present value."""
+
+    value: Path | str
+
+    def for_dataset_root_from_path(self, owner: type[CompilationDatasetScope]) -> CompilationDatasetScope:
+        return owner(Path(self.value))
+
+
 @dataclass(frozen=True)
 class CompilationDatasetScope:
     """Plate-root identity used for compiler ObjectState scopes and paths."""
@@ -45,10 +77,8 @@ class CompilationDatasetScope:
         return context.for_context_from_context(cls)
 
     @classmethod
-    def from_path(cls, dataset_root: Path | str | None) -> CompilationDatasetScope:
-        if dataset_root is None:
-            raise ValueError("Compilation plate scope requires a plate path.")
-        return cls(Path(dataset_root))
+    def from_path(cls, dataset_root: DatasetRootPresence) -> CompilationDatasetScope:
+        return dataset_root.for_dataset_root_from_path(cls)
 
     @property
     def object_state_scope_id(self) -> str:
@@ -392,7 +422,7 @@ class CompilationSession:
             path_resolver=path_resolver,
             metadata_writer=metadata_writer,
             dataset_scope=(
-                CompilationDatasetScope.from_path(dataset_root)
+                CompilationDatasetScope.from_path(DatasetRootPresence.from_optional(dataset_root))
                 if dataset_root is not None
                 else None
             ),

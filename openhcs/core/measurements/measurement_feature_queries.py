@@ -140,10 +140,41 @@ class RuntimeObjectLabelMeasurementQueryCache(
     """Store-owned label-aligned values keyed by their full nominal query."""
 
 
-def _diagnostic_value(value: object | None) -> str:
-    if value is None or value == "":
+class ValuePresence5(ABC):
+    """Presence family for value in _diagnostic_value."""
+
+    @abstractmethod
+    def for_value_diagnostic_value(self) -> str:
+        """Apply value presence in _diagnostic_value."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: object | None) -> ValuePresence5:
+        return AbsentValuePresence5() if value is None else HeldValuePresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuePresence5(ValuePresence5):
+    """Absent `ValuePresence5` carrying no value."""
+
+    def for_value_diagnostic_value(self) -> str:
         return _DIAGNOSTIC_NONE
-    return str(value)
+
+
+@dataclass(frozen=True)
+class HeldValuePresence5(ValuePresence5):
+    """Held `ValuePresence5` carrying its present value."""
+
+    value: object
+
+    def for_value_diagnostic_value(self) -> str:
+        if self.value == '':
+            return _DIAGNOSTIC_NONE
+        return str(self.value)
+
+
+def _diagnostic_value(value: ValuePresence5) -> str:
+    return value.for_value_diagnostic_value()
 
 
 def _first_measurement_row_mapping(
@@ -748,9 +779,9 @@ class MeasurementFeatureQuery:
                 self.field_candidates,
             )
             diagnostics.append(
-                f"{table.name}/object={_diagnostic_value(table.subject.object_name)}/"
-                f"query_object={_diagnostic_value(self.query_object_name)}/"
-                f"row_count={len(rows)}/first_object={_diagnostic_value(measurement_row_object_name(first_row))}/"
+                f"{table.name}/object={_diagnostic_value(ValuePresence5.from_optional(table.subject.object_name))}/"
+                f"query_object={_diagnostic_value(ValuePresence5.from_optional(self.query_object_name))}/"
+                f"row_count={len(rows)}/first_object={_diagnostic_value(ValuePresence5.from_optional(measurement_row_object_name(first_row)))}/"
                 f"matching_fields={matching_fields}/"
                 f"first_keys={tuple(str(key) for key in tuple(first_row)[:12])}"
             )
@@ -780,10 +811,10 @@ class MeasurementFeatureQuery:
                 object_match_count = str(int(object_mask.sum()))
             axis_values = tuple(sorted(measurement_table_axis_values(table, MeasurementRowAxisField.SLICE_INDEX)))
             summaries.append(
-                f"{table.name}/object={_diagnostic_value(table.subject.object_name)}/"
-                f"source={_diagnostic_value(table.source_image_name)}/"
+                f"{table.name}/object={_diagnostic_value(ValuePresence5.from_optional(table.subject.object_name))}/"
+                f"source={_diagnostic_value(ValuePresence5.from_optional(table.source_image_name))}/"
                 f"rows={type(table.rows).__name__}/objects={semantics.object_names(table)[:8]}/"
-                f"feature_column={_diagnostic_value(feature_column)}/"
+                f"feature_column={_diagnostic_value(ValuePresence5.from_optional(feature_column))}/"
                 f"row_count={row_count}/object_matches={object_match_count}/"
                 f"axes={axis_values}/feature_count={len(features)}/features={features[:8]}"
             )

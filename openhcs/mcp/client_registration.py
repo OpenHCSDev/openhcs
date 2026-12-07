@@ -789,19 +789,50 @@ def _atomic_write_bytes(path: Path, payload: bytes, *, mode: int) -> None:
         temporary_path.unlink(missing_ok=True)
 
 
+class OriginalPresence(ABC):
+    """Presence family for original in _atomic_config_write."""
+
+    @abstractmethod
+    def for_original_atomic_config_write(self, backup_path: Path | None, mode, path: Path):
+        """Apply original presence in _atomic_config_write."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: bytes | None) -> OriginalPresence:
+        return AbsentOriginalPresence() if value is None else HeldOriginalPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentOriginalPresence(OriginalPresence):
+    """Absent `OriginalPresence` carrying no value."""
+
+    def for_original_atomic_config_write(self, backup_path: Path | None, mode, path: Path):
+        return (backup_path, mode)
+
+
+@dataclass(frozen=True)
+class HeldOriginalPresence(OriginalPresence):
+    """Held `OriginalPresence` carrying its present value."""
+
+    value: bytes
+
+    def for_original_atomic_config_write(self, backup_path: Path | None, mode, path: Path):
+        mode = path.stat().st_mode & 511
+        backup_path = path.with_name(f'{path.name}.openhcs.bak')
+        _atomic_write_bytes(backup_path, self.value, mode=mode)
+        return (backup_path, mode)
+
+
 def _atomic_config_write(
     path: Path,
     rendered: str,
     *,
-    original: bytes | None,
+    original: OriginalPresence,
 ) -> str | None:
     """Back up an existing config, then atomically publish its replacement."""
     mode = _CONFIG_MODE
     backup_path: Path | None = None
-    if original is not None:
-        mode = path.stat().st_mode & 0o777
-        backup_path = path.with_name(f"{path.name}.openhcs.bak")
-        _atomic_write_bytes(backup_path, original, mode=mode)
+    backup_path, mode = original.for_original_atomic_config_write(backup_path, mode, path)
     _atomic_write_bytes(path, rendered.encode("utf-8"), mode=mode)
     return os.fspath(backup_path) if backup_path is not None else None
 
@@ -867,7 +898,7 @@ def _update_codex_toml(
     server.add("args", list(launcher.arguments))
     servers[OPENHCS_MCP_SERVER_NAME] = server
     rendered = tomlkit.dumps(document)
-    backup_path = _atomic_config_write(path, rendered, original=original)
+    backup_path = _atomic_config_write(path, rendered, original=OriginalPresence.from_optional(original))
     return ClientConfigMutation(
         status=(
             ClientUpdated
@@ -918,7 +949,7 @@ def _update_json_mcp_servers(
 
     servers[OPENHCS_MCP_SERVER_NAME] = desired
     rendered = f"{json.dumps(document, indent=2, ensure_ascii=False)}\n"
-    backup_path = _atomic_config_write(path, rendered, original=original)
+    backup_path = _atomic_config_write(path, rendered, original=OriginalPresence.from_optional(original))
     return ClientConfigMutation(
         status=(
             ClientUpdated

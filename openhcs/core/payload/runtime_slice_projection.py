@@ -1,7 +1,11 @@
 """Nominal runtime-slice projection contracts."""
 
 from __future__ import annotations
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, SourceBindingPlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    NoPlaneAxis,
+    ProjectorPresence,
+    SourceBindingPlaneAxis,
+)
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from abc import ABC, abstractmethod
@@ -38,7 +42,7 @@ def preserved_image_plane_projection(
         return RuntimeSliceProjection.preserved_context_for_value(value)
     if plane_axis.one_plane_per_runtime_slice:
         invocation_projection = RuntimePlaneAxisValueProjection.from_projector(
-            projector,
+            ProjectorPresence.from_optional(projector),
             plane_axis,
             source_aliases,
         )

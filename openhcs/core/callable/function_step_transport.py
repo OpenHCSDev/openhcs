@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from abc import ABC
 from dataclasses import dataclass, replace
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -26,6 +27,38 @@ class PipelineStepsDocument(SourceDocument):
     """The steps of one pipeline, saved as a Python file that assigns them."""
 
     pipeline_steps: list[FunctionStep]
+
+
+class PatternPresence(ABC):
+    """Presence family for pattern in FunctionStepTransportAuthority.normalize_compiled_pattern."""
+
+    def for_pattern_normalize_compiled_pattern(self, owner: type[FunctionStepTransportAuthority]):
+        """Apply pattern presence in FunctionStepTransportAuthority.normalize_compiled_pattern."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: CompiledFunctionPattern | None) -> PatternPresence:
+        return AbsentPatternPresence() if value is None else HeldPatternPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPatternPresence(PatternPresence):
+    """Absent `PatternPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldPatternPresence(PatternPresence):
+    """Held `PatternPresence` carrying its present value."""
+
+    value: CompiledFunctionPattern
+
+    def for_pattern_normalize_compiled_pattern(self, owner: type[FunctionStepTransportAuthority]):
+        if contracts is None:
+            contracts = {}
+        groups = tuple((owner.normalize_compiled_group(group, contracts=contracts) for group in self.value.groups))
+        if all((normalized is original for normalized, original in zip(groups, self.value.groups))):
+            return self.value
+        return replace(self.value, groups=groups)
 
 
 class FunctionStepTransportAuthority:
@@ -108,7 +141,7 @@ class FunctionStepTransportAuthority:
             step_id: replace(
                 step_plan,
                 compiled_function_pattern=cls.normalize_compiled_pattern(
-                    step_plan.compiled_function_pattern, contracts=contracts,
+                    PatternPresence.from_optional(step_plan.compiled_function_pattern), contracts=contracts,
                 ),
             )
             for step_id, step_plan in context.step_plans.items()
@@ -176,24 +209,11 @@ class FunctionStepTransportAuthority:
     @classmethod
     def normalize_compiled_pattern(
         cls,
-        pattern: CompiledFunctionPattern | None,
+        pattern: PatternPresence,
         *,
         contracts: dict[int, CallableContract] | None = None,
     ) -> CompiledFunctionPattern | None:
-        if pattern is None:
-            return None
-        if contracts is None:
-            contracts = {}
-        groups = tuple(
-            cls.normalize_compiled_group(group, contracts=contracts)
-            for group in pattern.groups
-        )
-        if all(
-            normalized is original
-            for normalized, original in zip(groups, pattern.groups)
-        ):
-            return pattern
-        return replace(pattern, groups=groups)
+        return pattern.for_pattern_normalize_compiled_pattern(cls)
 
     @classmethod
     def normalize_compiled_group(

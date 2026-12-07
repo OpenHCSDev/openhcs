@@ -11,6 +11,7 @@ from types import MappingProxyType
 from openhcs.core.equivalence.policy import RuntimeMeasurementFeatureNameMode
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.payload.runtime_identifier import (
+    SourceNamePresence2,
     normalize_runtime_identifier,
     normalize_runtime_source_name,
     runtime_source_name_tokens,
@@ -107,7 +108,7 @@ class RuntimeMeasurementSourceQualification:
         object.__setattr__(
             self,
             "row_source_name",
-            normalize_runtime_source_name(self.row_source_name),
+            normalize_runtime_source_name(SourceNamePresence2.from_optional(self.row_source_name)),
         )
 
     @property
@@ -129,8 +130,8 @@ class RuntimeMeasurementSourcePair:
     second: str
 
     def __post_init__(self) -> None:
-        first = normalize_runtime_source_name(self.first)
-        second = normalize_runtime_source_name(self.second)
+        first = normalize_runtime_source_name(SourceNamePresence2.from_optional(self.first))
+        second = normalize_runtime_source_name(SourceNamePresence2.from_optional(self.second))
         if first is None or second is None:
             raise ValueError("RuntimeMeasurementSourcePair sources cannot be empty.")
         object.__setattr__(self, "first", first)
@@ -142,7 +143,7 @@ class RuntimeMeasurementSourcePair:
         source_name: str | None,
     ) -> RuntimeMeasurementSourcePair | None:
         """Decode the canonical ordered source-pair identity."""
-        normalized = normalize_runtime_source_name(source_name)
+        normalized = normalize_runtime_source_name(SourceNamePresence2.from_optional(source_name))
         if normalized is None:
             return None
         direct_parts = tuple(part for part in normalized.split("__") if part)
@@ -191,7 +192,7 @@ class RuntimeMeasurementFeatureKey:
         if not statistic:
             raise ValueError("RuntimeMeasurementFeatureKey.statistic cannot be empty.")
         source_name = (
-            normalize_runtime_source_name(self.source_name)
+            normalize_runtime_source_name(SourceNamePresence2.from_optional(self.source_name))
             if self.source_name is not None
             else None
         )
@@ -740,7 +741,7 @@ class RuntimeMeasurementFeatureNameProjection:
 
     def project(self) -> tuple[str, str | None]:
         normalized = self.semantic_projection.feature_name
-        normalized_source_name = normalize_runtime_source_name(self.source_name)
+        normalized_source_name = normalize_runtime_source_name(SourceNamePresence2.from_optional(self.source_name))
         if (
             self.policy.measurement_feature_name_mode
             is RuntimeMeasurementFeatureNameMode.FULL
@@ -973,7 +974,7 @@ def _source_name_token_groups(
     groups = tuple(
         (normalized, runtime_source_name_tokens(normalized))
         for normalized in (
-            normalize_runtime_source_name(source_name)
+            normalize_runtime_source_name(SourceNamePresence2.from_optional(source_name))
             for source_name in known_source_names
         )
         if normalized

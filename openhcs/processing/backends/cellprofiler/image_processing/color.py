@@ -2212,13 +2212,34 @@ def _normalized_absorbance(absorbance: Sequence[float]) -> np.ndarray:
     return vector / norm
 
 
+class AbsorbancePresence(ABC):
+    """Presence family for absorbance in _coerce_custom_absorbance."""
+
+    def for_absorbance_coerce_custom_absorbance(self) -> tuple[float, float, float] | None:
+        """Apply absorbance presence in _coerce_custom_absorbance."""
+        pass
+
+
+@dataclass(frozen=True)
+class AbsentAbsorbancePresence(AbsorbancePresence):
+    """Absent `AbsorbancePresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldAbsorbancePresence(AbsorbancePresence):
+    """Held `AbsorbancePresence` carrying its present value."""
+
+    value: Sequence[float]
+
+    def for_absorbance_coerce_custom_absorbance(self) -> tuple[float, float, float] | None:
+        red, green, blue = self.value
+        return (float(red), float(green), float(blue))
+
+
 def _coerce_custom_absorbance(
-    absorbance: Sequence[float] | None,
+    absorbance: AbsorbancePresence,
 ) -> tuple[float, float, float] | None:
-    if absorbance is None:
-        return None
-    red, green, blue = absorbance
-    return (float(red), float(green), float(blue))
+    return absorbance.for_absorbance_coerce_custom_absorbance()
 
 
 class InvertForPrintingModule(

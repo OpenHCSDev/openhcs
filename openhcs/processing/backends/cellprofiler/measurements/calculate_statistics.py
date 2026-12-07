@@ -52,6 +52,7 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.runtime.measurement_recording import ObjectNamePresence2
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
 )
@@ -662,7 +663,7 @@ class CalculateStatisticsModule(
         *,
         name: str,
         rows: ColumnarRows,
-        object_name: str | None,
+        object_name: ObjectNamePresence2,
         source_image_name: str | None,
         source_metadata,
     ) -> MeasurementTable:

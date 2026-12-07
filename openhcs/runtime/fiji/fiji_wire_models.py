@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from abc import ABC
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, TypeAlias
@@ -28,6 +29,7 @@ from openhcs.runtime.viewer.viewer_contract_types import (
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
+    PayloadPresence,
     SettlementFailed,
     SettlementRunning,
     ViewerComponentValueOrdering,
@@ -243,7 +245,7 @@ class FijiWireItem(WindowProjectionPayloadProvider):
 
     @property
     def payload_kind(self) -> FijiPayloadKind | None:
-        return FijiPayloadKind.from_payload(self.payload.get("data_type"))
+        return FijiPayloadKind.from_payload(PayloadPresence.from_optional(self.payload.get("data_type")))
 
     @property
     def payload_kind_text(self) -> str | None:
@@ -335,6 +337,33 @@ class FijiWireItem(WindowProjectionPayloadProvider):
             image_data_list.extend((payload for loaded_item in loaded if (payload := FijiWireItem.from_payload(loaded_item).image_payload()) is not None))
 
 
+class DataPresence3(ABC):
+    """Presence family for data in FijiPayloadLocalPlaneExpander._project_item."""
+
+    def for_data_project_item(self, payload) -> None:
+        """Apply data presence in FijiPayloadLocalPlaneExpander._project_item."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: np.ndarray | None) -> DataPresence3:
+        return AbsentDataPresence3() if value is None else HeldDataPresence3(value)
+
+
+@dataclass(frozen=True)
+class AbsentDataPresence3(DataPresence3):
+    """Absent `DataPresence3` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldDataPresence3(DataPresence3):
+    """Held `DataPresence3` carrying its present value."""
+
+    value: np.ndarray
+
+    def for_data_project_item(self, payload) -> None:
+        payload[ViewerWireField.DATA.value] = self.value
+
+
 @dataclass(frozen=True)
 class FijiPayloadLocalPlaneExpander:
     """Project one ordered payload-local plane axis into scalar Fiji items."""
@@ -376,7 +405,7 @@ class FijiPayloadLocalPlaneExpander:
                     item,
                     component=entry.component,
                     value=entry.values[0],
-                    data=None,
+                    data=AbsentDataPresence3(),
                 ),
             )
 
@@ -396,7 +425,7 @@ class FijiPayloadLocalPlaneExpander:
                 item,
                 component=entry.component,
                 value=value,
-                data=data[index],
+                data=DataPresence3.from_optional(data[index]),
             )
             for index, value in enumerate(entry.values)
         )
@@ -453,7 +482,7 @@ class FijiPayloadLocalPlaneExpander:
         *,
         component: str,
         value: ComponentValue,
-        data: np.ndarray | None,
+        data: DataPresence3,
     ) -> FijiWireItem:
         payload = item.payload.copy()
         metadata = dict(item.metadata)
@@ -461,8 +490,7 @@ class FijiPayloadLocalPlaneExpander:
         payload[ViewerWireField.METADATA.value] = metadata
         payload.pop(ViewerWireField.PLANE_AXIS.value, None)
         payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
-        if data is not None:
-            payload[ViewerWireField.DATA.value] = data
+        data.for_data_project_item(payload)
         return FijiWireItem(payload)
 
 

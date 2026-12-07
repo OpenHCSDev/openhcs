@@ -742,6 +742,39 @@ class DebugValueFactProvider(ABC):
         """Return summary facts and optional plane projection for debug inspection."""
 
 
+class ProjectorPresence(ABC):
+    """Presence family for projector in RuntimePlaneAxisValueProjection.from_projector."""
+
+    def for_projector_from_projector(self, axis: type[RuntimePlaneAxis], owner: type[RuntimePlaneAxisValueProjection]) -> RuntimePlaneAxisValueProjection | None:
+        """Apply projector presence in RuntimePlaneAxisValueProjection.from_projector."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisProjector | None) -> ProjectorPresence:
+        return AbsentProjectorPresence() if value is None else HeldProjectorPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentProjectorPresence(ProjectorPresence):
+    """Absent `ProjectorPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldProjectorPresence(ProjectorPresence):
+    """Held `ProjectorPresence` carrying its present value."""
+
+    value: RuntimePlaneAxisProjector
+
+    def for_projector_from_projector(self, axis: type[RuntimePlaneAxis], owner: type[RuntimePlaneAxisValueProjection]) -> RuntimePlaneAxisValueProjection | None:
+        if not isinstance(self.value, RuntimePlaneAxisProjector):
+            raise TypeError(f'Runtime plane-axis projection requires RuntimePlaneAxisProjector, got {type(self.value).__name__}.')
+        source_aliases = tuple(source_aliases)
+        axis_size = axis.axis_size(self.value, source_aliases)
+        if axis_size is None:
+            return None
+        return owner.for_plane(axis=axis, source_aliases=source_aliases, plane_index=axis.plane_index(self.value, source_aliases), axis_size=axis_size)
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider, ABC):
     """Projection of values that explicitly carry a declared runtime plane axis.
@@ -838,27 +871,12 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     @classmethod
     def from_projector(
         cls,
-        projector: RuntimePlaneAxisProjector | None,
+        projector: ProjectorPresence,
         axis: type[RuntimePlaneAxis],
         source_aliases: tuple[str, ...],
     ) -> RuntimePlaneAxisValueProjection | None:
         """Return the runtime-axis projection declared by a runtime projector."""
-        if projector is None:
-            return None
-        if not isinstance(projector, RuntimePlaneAxisProjector):
-            raise TypeError(
-                f"Runtime plane-axis projection requires RuntimePlaneAxisProjector, got {type(projector).__name__}."
-            )
-        source_aliases = tuple(source_aliases)
-        axis_size = axis.axis_size(projector, source_aliases)
-        if axis_size is None:
-            return None
-        return cls.for_plane(
-            axis=axis,
-            source_aliases=source_aliases,
-            plane_index=axis.plane_index(projector, source_aliases),
-            axis_size=axis_size,
-        )
+        return projector.for_projector_from_projector(axis, cls)
 
     def validate_source_declaration(
         self, axis: type[RuntimePlaneAxis], source: PlaneProvenance,
@@ -884,7 +902,7 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     ) -> RuntimePlaneAxisValueProjection:
         """Return the complete projection declared for one runtime image axis."""
 
-        projection = cls.from_projector(projector, axis, source_aliases)
+        projection = cls.from_projector(ProjectorPresence.from_optional(projector), axis, source_aliases)
         if projection is None:
             raise ValueError(
                 f"Declared {axis.name!r} image axis has no runtime cardinality."

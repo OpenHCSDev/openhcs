@@ -18,7 +18,7 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_bindings import FromPipelineStart, PrimaryPlaneRole
+from openhcs.core.source.source_bindings import PrimaryPlaneRole
 
 
 
@@ -145,12 +145,7 @@ class PipelineStartInput(StepInputDependency):
         return planner.paths.build_output_path()
 
     def answer_uses_pipeline_start_anchors(self, binding, request, owner, edge: InvocationArtifactInputEdgePlan, SourceUniverseRequest):
-        if binding.origin is not FromPipelineStart or request.context is not owner.group_data.context:
-            return None
-        ref = edge.spec.ref()
-        if owner.artifact_inputs.get(edge.key) is not edge or request.artifact_inputs.get(edge.key) is not edge:
-            return None
-        return edge.for_edge_answer_uses_pipeline_start_anchors(binding, ref, owner, SourceUniverseRequest, request)
+        return binding.origin.handle_answer_uses_pipeline_start_anchors(request, owner, edge, binding, SourceUniverseRequest)
 
     def handle_detect_patterns(self, source_projection, plan, source_files):
         if source_projection is not None:

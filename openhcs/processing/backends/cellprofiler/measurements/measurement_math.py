@@ -57,7 +57,10 @@ from openhcs.core.payload.runtime_tabular_values import (
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
-from openhcs.interop.cellprofiler.measurement_lookup import count_feature_object_name
+from openhcs.interop.cellprofiler.measurement_lookup import (
+    FeatureNamePresence2,
+    count_feature_object_name,
+)
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
 )
@@ -150,6 +153,37 @@ class _CalculateMathOperand2ValueRuntimeParameter(KeywordRuntimeParameter):
     parameter_default = 0.0
 
 
+class ObjectSpecPresence(ABC):
+    """Presence family for object_spec in CalculateMathInputPolicy.operand_value."""
+
+    @abstractmethod
+    def for_object_spec_operand_value(self, request: RuntimeInputBindingRequest, feature_name, owner: type[CalculateMathInputPolicy]) -> RuntimeCallableArgument:
+        """Apply object_spec presence in CalculateMathInputPolicy.operand_value."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ArtifactSpec | None) -> ObjectSpecPresence:
+        return AbsentObjectSpecPresence() if value is None else HeldObjectSpecPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentObjectSpecPresence(ObjectSpecPresence):
+    """Absent `ObjectSpecPresence` carrying no value."""
+
+    def for_object_spec_operand_value(self, request: RuntimeInputBindingRequest, feature_name, owner: type[CalculateMathInputPolicy]) -> RuntimeCallableArgument:
+        return owner.image_operand_value(request, feature_name)
+
+
+@dataclass(frozen=True)
+class HeldObjectSpecPresence(ObjectSpecPresence):
+    """Held `ObjectSpecPresence` carrying its present value."""
+
+    value: ArtifactSpec
+
+    def for_object_spec_operand_value(self, request: RuntimeInputBindingRequest, feature_name, owner: type[CalculateMathInputPolicy]) -> RuntimeCallableArgument:
+        return CellProfilerObjectMeasurementVectorBinding.for_object(request, object_ref=self.value, feature_name=feature_name).vector().runtime_value
+
+
 class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
     """Bind CalculateMath operands from runtime measurement/object state."""
 
@@ -210,7 +244,7 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
         operand1_value = cls.operand_value(
             request,
             feature_kwarg="operand1_feature",
-            object_spec=operand_object_specs[0],
+            object_spec=ObjectSpecPresence.from_optional(operand_object_specs[0]),
         )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "calculate_math_operand_bind",
@@ -221,7 +255,7 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
         operand2_value = cls.operand_value(
             request,
             feature_kwarg="operand2_feature",
-            object_spec=operand_object_specs[1],
+            object_spec=ObjectSpecPresence.from_optional(operand_object_specs[1]),
         )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "calculate_math_operand_bind",
@@ -319,7 +353,7 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
             feature_name = request.require_string_kwarg(feature_kwarg)
             if (
                 object_spec is None
-                or count_feature_object_name(feature_name) is not None
+                or count_feature_object_name(FeatureNamePresence2.from_optional(feature_name)) is not None
             ):
                 return None
             bindings.append(
@@ -335,10 +369,10 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
         request: RuntimeInputBindingRequest,
         *,
         feature_kwarg: str,
-        object_spec: ArtifactSpec | None,
+        object_spec: ObjectSpecPresence,
     ) -> RuntimeCallableArgument:
         feature_name = request.require_string_kwarg(feature_kwarg)
-        count_object_name = count_feature_object_name(feature_name)
+        count_object_name = count_feature_object_name(FeatureNamePresence2.from_optional(feature_name))
         if count_object_name is not None:
             labels = request.adapter.get_objects(count_object_name)
             domain = labels.object_label_domain()
@@ -350,15 +384,7 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
             if labels.declared_plane_projection() is None:
                 return counts[0]
             return RuntimeSliceAlignedValues(counts)
-        if object_spec is None:
-            return cls.image_operand_value(request, feature_name)
-        return (
-            CellProfilerObjectMeasurementVectorBinding.for_object(
-                request, object_ref=object_spec, feature_name=feature_name
-            )
-            .vector()
-            .runtime_value
-        )
+        return object_spec.for_object_spec_operand_value(request, feature_name, cls)
 
     @classmethod
     def image_operand_value(
@@ -669,7 +695,7 @@ class CalculateMathModule(
         return tuple(
             normalized_symbol_name(optional_setting_value(module, object_setting) or "")
             or count_feature_object_name(
-                optional_setting_value(module, feature_setting)
+                FeatureNamePresence2.from_optional(optional_setting_value(module, feature_setting))
             )
             for object_setting, feature_setting in zip(
                 (

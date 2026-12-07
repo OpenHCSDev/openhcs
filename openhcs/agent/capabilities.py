@@ -43,6 +43,7 @@ from openhcs.agent.capability_transport import (
     CapabilityVisibility,
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
+    ContractPresence,
     _capability_attribute_name,
     _contract_schema_name,
     _keyword_parameter,
@@ -1179,11 +1180,11 @@ class AgentCapabilityDeclarationMeta(AutoRegisterMeta):
 
     @property
     def input_type(cls) -> str | None:
-        return _contract_schema_name(cls.input_contract)
+        return _contract_schema_name(ContractPresence.from_optional(cls.input_contract))
 
     @property
     def output_type(cls) -> str | None:
-        return _contract_schema_name(cls.output_contract)
+        return _contract_schema_name(ContractPresence.from_optional(cls.output_contract))
 
     @property
     def output_contract_types(cls) -> tuple[type, ...]:

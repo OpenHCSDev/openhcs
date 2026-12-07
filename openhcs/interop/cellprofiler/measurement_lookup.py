@@ -203,11 +203,36 @@ class CellProfilerMeasurementFeature:
             yield self.object_name
 
 
-def count_feature_object_name(feature_name: str | None) -> str | None:
+class FeatureNamePresence2(ABC):
+    """Presence family for feature_name in count_feature_object_name."""
+
+    def for_feature_name_count_feature_object_name(self) -> str | None:
+        """Apply feature_name presence in count_feature_object_name."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> FeatureNamePresence2:
+        return AbsentFeatureNamePresence2() if value is None else HeldFeatureNamePresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentFeatureNamePresence2(FeatureNamePresence2):
+    """Absent `FeatureNamePresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldFeatureNamePresence2(FeatureNamePresence2):
+    """Held `FeatureNamePresence2` carrying its present value."""
+
+    value: str
+
+    def for_feature_name_count_feature_object_name(self) -> str | None:
+        return ObjectCountFeatureName.object_name_in(self.value.strip())
+
+
+def count_feature_object_name(feature_name: FeatureNamePresence2) -> str | None:
     """Return the object-set name encoded by a CellProfiler Count_* feature."""
-    if feature_name is None:
-        return None
-    return ObjectCountFeatureName.object_name_in(feature_name.strip())
+    return feature_name.for_feature_name_count_feature_object_name()
 
 
 def child_count_feature_child_name(feature_name: str | None) -> str | None:

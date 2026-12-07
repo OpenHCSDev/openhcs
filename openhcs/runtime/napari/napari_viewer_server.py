@@ -201,7 +201,7 @@ from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
+from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
 
 # Optional napari import - this module should only be imported if napari is available
 try:
@@ -683,7 +683,7 @@ class NapariStreamLayerContext(ViewerComponentAxisSemantics):
                 )
                 if ViewerWireField.IMAGE_METADATA.value in payload.payload
                 else ImagePayloadMetadata(
-                    axes=PayloadAxes.colour_samples(source_channel_axis),
+                    axes=PayloadAxes.colour_samples(PositionPresence.from_optional(source_channel_axis)),
                     plane_axis=plane_axis,
                     source_spatial_domain=SourceSpatialDomain.from_viewer_wire_mapping(
                         payload.payload,
@@ -1496,6 +1496,43 @@ class NapariDimensionLabelStore:
         return dimension_labels
 
 
+class RouteKeyPresence(ABC):
+    """Presence family for route_key in NapariDimensionLabelRouteResolver._route_matches_viewer_context."""
+
+    @abstractmethod
+    def for_route_key_route_matches_viewer_context(self, owner: NapariDimensionLabelRouteResolver, viewer_ndim: int, current_step: tuple[int, ...]) -> bool:
+        """Apply route_key presence in NapariDimensionLabelRouteResolver._route_matches_viewer_context."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> RouteKeyPresence:
+        return AbsentRouteKeyPresence() if value is None else HeldRouteKeyPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentRouteKeyPresence(RouteKeyPresence):
+    """Absent `RouteKeyPresence` carrying no value."""
+
+    def for_route_key_route_matches_viewer_context(self, owner: NapariDimensionLabelRouteResolver, viewer_ndim: int, current_step: tuple[int, ...]) -> bool:
+        return False
+
+
+@dataclass(frozen=True)
+class HeldRouteKeyPresence(RouteKeyPresence):
+    """Held `RouteKeyPresence` carrying its present value."""
+
+    value: str
+
+    def for_route_key_route_matches_viewer_context(self, owner: NapariDimensionLabelRouteResolver, viewer_ndim: int, current_step: tuple[int, ...]) -> bool:
+        route_state = owner.server.layer_route_state
+        if self.value not in route_state.layers or not route_state.layer(self.value).visible:
+            return False
+        state = owner.server.layer_route_state.dimension_state_for(self.value)
+        axis_labels = state.axis_labels
+        viewer_axis_origins = owner.server.layer_route_state.axis_origins_for(axis_labels)
+        return bool(axis_labels) and len(axis_labels) == viewer_ndim and state.describes_current_step(current_step, viewer_axis_origins)
+
+
 class NapariDimensionLabelRouteResolver:
     """Resolve which route currently owns Napari dimension labels."""
 
@@ -1519,7 +1556,7 @@ class NapariDimensionLabelRouteResolver:
                 )
 
         if self._route_matches_viewer_context(
-            updated_route_key,
+            RouteKeyPresence.from_optional(updated_route_key),
             viewer_ndim,
             current_step,
         ):
@@ -1530,7 +1567,7 @@ class NapariDimensionLabelRouteResolver:
 
         if selected_route_key is not None:
             if self._route_matches_viewer_context(
-                selected_route_key,
+                RouteKeyPresence.from_optional(selected_route_key),
                 viewer_ndim,
                 current_step,
             ):
@@ -1540,7 +1577,7 @@ class NapariDimensionLabelRouteResolver:
                 )
 
         route_key = self.server.layer_route_state.active_dimension_label_route
-        if self._route_matches_viewer_context(route_key, viewer_ndim, current_step):
+        if self._route_matches_viewer_context(RouteKeyPresence.from_optional(route_key), viewer_ndim, current_step):
             return NapariDimensionLabelRouteResolution(
                 route_key=route_key,
                 source=ActiveStreamRoute,
@@ -1566,28 +1603,11 @@ class NapariDimensionLabelRouteResolver:
 
     def _route_matches_viewer_context(
         self,
-        route_key: str | None,
+        route_key: RouteKeyPresence,
         viewer_ndim: int,
         current_step: tuple[int, ...],
     ) -> bool:
-        if route_key is None:
-            return False
-        route_state = self.server.layer_route_state
-        if route_key not in route_state.layers or not route_state.layer(route_key).visible:
-            return False
-        state = self.server.layer_route_state.dimension_state_for(route_key)
-        axis_labels = state.axis_labels
-        viewer_axis_origins = self.server.layer_route_state.axis_origins_for(
-            axis_labels
-        )
-        return (
-            bool(axis_labels)
-            and len(axis_labels) == viewer_ndim
-            and state.describes_current_step(
-                current_step,
-                viewer_axis_origins,
-            )
-        )
+        return route_key.for_route_key_route_matches_viewer_context(self, viewer_ndim, current_step)
 
     def _latest_compatible_route(
         self,
@@ -1597,7 +1617,7 @@ class NapariDimensionLabelRouteResolver:
         route_keys = tuple(self.server.layer_route_state.layer_dimension_states)
         for route_key in reversed(route_keys):
             if self._route_matches_viewer_context(
-                route_key,
+                RouteKeyPresence.from_optional(route_key),
                 viewer_ndim,
                 current_step,
             ):
@@ -4027,6 +4047,37 @@ def _install_result_selection_toolbar(
     return toolbar
 
 
+class LimitPresence(ABC):
+    """Presence family for limit in NapariViewerProjectionABC._bounded_items."""
+
+    @abstractmethod
+    def for_limit_bounded_items(self, items: tuple[NapariStreamLayerItem, ...]) -> tuple[NapariStreamLayerItem, ...]:
+        """Apply limit presence in NapariViewerProjectionABC._bounded_items."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: int | None) -> LimitPresence:
+        return AbsentLimitPresence() if value is None else HeldLimitPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentLimitPresence(LimitPresence):
+    """Absent `LimitPresence` carrying no value."""
+
+    def for_limit_bounded_items(self, items: tuple[NapariStreamLayerItem, ...]) -> tuple[NapariStreamLayerItem, ...]:
+        return items
+
+
+@dataclass(frozen=True)
+class HeldLimitPresence(LimitPresence):
+    """Held `LimitPresence` carrying its present value."""
+
+    value: int
+
+    def for_limit_bounded_items(self, items: tuple[NapariStreamLayerItem, ...]) -> tuple[NapariStreamLayerItem, ...]:
+        return items[:self.value]
+
+
 @dataclass(frozen=True)
 class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     """Shared projection of live Napari route and component stores."""
@@ -4176,7 +4227,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             aggregate_axis_bindings.item_scalar_components(item)
             for item in self._bounded_items(
                 items,
-                controls.max_component_values_per_layer,
+                LimitPresence.from_optional(controls.max_component_values_per_layer),
             )
         )
 
@@ -4200,18 +4251,16 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ).to_wire_mapping()
             for item in self._bounded_items(
                 items,
-                controls.max_payload_summaries_per_layer,
+                LimitPresence.from_optional(controls.max_payload_summaries_per_layer),
             )
         )
 
     @staticmethod
     def _bounded_items(
         items: tuple[NapariStreamLayerItem, ...],
-        limit: int | None,
+        limit: LimitPresence,
     ) -> tuple[NapariStreamLayerItem, ...]:
-        if limit is None:
-            return items
-        return items[:limit]
+        return limit.for_limit_bounded_items(items)
 
     @abstractmethod
     def state_controls(self) -> ViewerStateControlOptions:
@@ -4527,6 +4576,39 @@ class _NapariShapePayloadBudget:
         self.remaining_payloads -= payload_count
 
 
+class AggregateAxisBindingsPresence(ABC):
+    """Presence family for aggregate_axis_bindings in NapariViewerPayloadProjection.record_for_item."""
+
+    @abstractmethod
+    def for_aggregate_axis_bindings_record_for_item(self, components, data, item: NapariStreamLayerItem, aggregate_indices: tuple[int, ...], owner: NapariViewerPayloadProjection):
+        """Apply aggregate_axis_bindings presence in NapariViewerPayloadProjection.record_for_item."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: NapariAggregateAxisBindingSet | None) -> AggregateAxisBindingsPresence:
+        return AbsentAggregateAxisBindingsPresence() if value is None else HeldAggregateAxisBindingsPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentAggregateAxisBindingsPresence(AggregateAxisBindingsPresence):
+    """Absent `AggregateAxisBindingsPresence` carrying no value."""
+
+    def for_aggregate_axis_bindings_record_for_item(self, components, data, item: NapariStreamLayerItem, aggregate_indices: tuple[int, ...], owner: NapariViewerPayloadProjection):
+        return (components, data)
+
+
+@dataclass(frozen=True)
+class HeldAggregateAxisBindingsPresence(AggregateAxisBindingsPresence):
+    """Held `AggregateAxisBindingsPresence` carrying its present value."""
+
+    value: NapariAggregateAxisBindingSet
+
+    def for_aggregate_axis_bindings_record_for_item(self, components, data, item: NapariStreamLayerItem, aggregate_indices: tuple[int, ...], owner: NapariViewerPayloadProjection):
+        components = dict(self.value.item_component_values(item, aggregate_indices))
+        data = owner.aggregate_data_slice(item.data, aggregate_indices)
+        return (components, data)
+
+
 class NapariViewerPayloadProjection(
     NapariViewerProjectionABC[ViewerPayloadProjectionOptions]
 ):
@@ -4610,7 +4692,7 @@ class NapariViewerPayloadProjection(
                     route_key,
                     (),
                     (),
-                    None,
+                    AbsentAggregateAxisBindingsPresence(),
                     payload_budget,
                 ),
             )
@@ -4635,7 +4717,7 @@ class NapariViewerPayloadProjection(
                     route_key,
                     aggregate_indices,
                     axis_indices,
-                    aggregate_axis_bindings,
+                    AggregateAxisBindingsPresence.from_optional(aggregate_axis_bindings),
                     payload_budget,
                 )
             )
@@ -4683,19 +4765,12 @@ class NapariViewerPayloadProjection(
         route_key: str,
         aggregate_indices: tuple[int, ...],
         axis_indices: tuple[int, ...],
-        aggregate_axis_bindings: NapariAggregateAxisBindingSet | None,
+        aggregate_axis_bindings: AggregateAxisBindingsPresence,
         payload_budget: _NapariShapePayloadBudget,
     ) -> dict[str, NapariWireValue]:
         components = dict(item.address.components)
         data = item.data
-        if aggregate_axis_bindings is not None:
-            components = dict(
-                aggregate_axis_bindings.item_component_values(
-                    item,
-                    aggregate_indices,
-                )
-            )
-            data = self.aggregate_data_slice(item.data, aggregate_indices)
+        components, data = aggregate_axis_bindings.for_aggregate_axis_bindings_record_for_item(components, data, item, aggregate_indices, self)
 
         array_values, array_value_summary = self.array_value_projection(
             data,

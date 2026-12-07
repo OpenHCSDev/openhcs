@@ -7,7 +7,7 @@ a kind with one nominal payload type declares it once.
 """
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -18,7 +18,10 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
+    RuntimeSlicePlaneAxis,
+)
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
@@ -30,6 +33,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.artifacts.payloads import AnyPayloadShape, ArrayPayloadShape, MappingPayloadShape, NamedArtifactPayload, TablePayloadShape
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.object_labels.runtime_object_labels import (
+    ChannelAxisPresence,
     ObjectLabelSet,
     ObjectLabelValue,
     normalize_source_label_data,
@@ -57,6 +61,37 @@ from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_t
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 
+
+
+class SidecarRolePresence(ABC):
+    """Presence family for sidecar_role in ArtifactType.publishes_to_main_flow."""
+
+    @abstractmethod
+    def for_sidecar_role_publishes_to_main_flow(self):
+        """Apply sidecar_role presence in ArtifactType.publishes_to_main_flow."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: type[ArtifactSidecarRole] | None) -> SidecarRolePresence:
+        return AbsentSidecarRolePresence() if value is None else HeldSidecarRolePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentSidecarRolePresence(SidecarRolePresence):
+    """Absent `SidecarRolePresence` carrying no value."""
+
+    def for_sidecar_role_publishes_to_main_flow(self):
+        return True
+
+
+@dataclass(frozen=True)
+class HeldSidecarRolePresence(SidecarRolePresence):
+    """Held `SidecarRolePresence` carrying its present value."""
+
+    value: type[ArtifactSidecarRole]
+
+    def for_sidecar_role_publishes_to_main_flow(self):
+        return False
 
 
 class ArtifactType(ABC, metaclass=AutoRegisterMeta):
@@ -469,11 +504,11 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def publishes_to_main_flow(
         cls,
-        sidecar_role: type[ArtifactSidecarRole] | None,
+        sidecar_role: SidecarRolePresence,
     ) -> bool:
         """Return whether this artifact role participates in the main image flow."""
 
-        return cls.participates_in_main_flow_output and sidecar_role is None
+        return cls.participates_in_main_flow_output and sidecar_role.for_sidecar_role_publishes_to_main_flow()
 
     @classmethod
     def reduce_materialization_records(
@@ -1109,7 +1144,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
         if slice_count is None:
             return value
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(owner.adapter, RuntimeSlicePlaneAxis, ())
+        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(owner.adapter), RuntimeSlicePlaneAxis, ())
         if runtime_projection is not None and runtime_projection.selects_one_plane and (runtime_projection.axis_size == slice_count):
             return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, runtime_projection))
         source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
@@ -1212,7 +1247,7 @@ class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
         """Convert color-coded source labels into integer label IDs."""
 
 
-        return normalize_source_label_data(data, channel_axis), None
+        return normalize_source_label_data(data, ChannelAxisPresence.from_optional(channel_axis)), None
 
     @classmethod
     def _aggregated(cls, name: str, labels: tuple[object, ...]) -> object:

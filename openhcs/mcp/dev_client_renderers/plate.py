@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from math import prod
 from pathlib import Path
 from typing import ClassVar
@@ -55,10 +57,39 @@ def json_member(bag: JsonObject, name: str) -> JsonValue:
     return bag[name] if name in bag else None
 
 
-def _dimensions_text(values: Sequence[object] | None) -> str:
-    if values is None:
-        return "<none>"
-    return "x".join(str(value) for value in values)
+class ValuesPresence2(ABC):
+    """Presence family for values in _dimensions_text."""
+
+    @abstractmethod
+    def for_values_dimensions_text(self) -> str:
+        """Apply values presence in _dimensions_text."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Sequence[object] | None) -> ValuesPresence2:
+        return AbsentValuesPresence2() if value is None else HeldValuesPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentValuesPresence2(ValuesPresence2):
+    """Absent `ValuesPresence2` carrying no value."""
+
+    def for_values_dimensions_text(self) -> str:
+        return '<none>'
+
+
+@dataclass(frozen=True)
+class HeldValuesPresence2(ValuesPresence2):
+    """Held `ValuesPresence2` carrying its present value."""
+
+    value: Sequence[object]
+
+    def for_values_dimensions_text(self) -> str:
+        return 'x'.join((str(value) for value in self.value))
+
+
+def _dimensions_text(values: ValuesPresence2) -> str:
+    return values.for_values_dimensions_text()
 
 
 class PlateFileRecordPresentation:
@@ -115,10 +146,41 @@ class PlateFileRecordPresentation:
                     f"{head} type={McpDevOutputRenderer.text(record.file_format)} "
                     f"-> {record.full_path}{suffix}"
                 )
-                lines.extend(ResultPreviewPresentation.lines(record.preview))
+                lines.extend(ResultPreviewPresentation.lines(PreviewPresence.from_optional(record.preview)))
             else:
                 lines.append(f"{head}{suffix}")
         return lines
+
+
+class PreviewPresence(ABC):
+    """Presence family for preview in ResultPreviewPresentation.lines."""
+
+    @abstractmethod
+    def for_preview_lines(self, owner: type[ResultPreviewPresentation]) -> list[str]:
+        """Apply preview presence in ResultPreviewPresentation.lines."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: PlateInspectionResultFilePreview | None) -> PreviewPresence:
+        return AbsentPreviewPresence() if value is None else HeldPreviewPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPreviewPresence(PreviewPresence):
+    """Absent `PreviewPresence` carrying no value."""
+
+    def for_preview_lines(self, owner: type[ResultPreviewPresentation]) -> list[str]:
+        return []
+
+
+@dataclass(frozen=True)
+class HeldPreviewPresence(PreviewPresence):
+    """Held `PreviewPresence` carrying its present value."""
+
+    value: PlateInspectionResultFilePreview
+
+    def for_preview_lines(self, owner: type[ResultPreviewPresentation]) -> list[str]:
+        return self.value.for_preview_lines_2(owner)
 
 
 class ResultPreviewPresentation:
@@ -133,10 +195,8 @@ class ResultPreviewPresentation:
     MAX_CSV_ROW_CHARS: ClassVar[int] = 520
 
     @classmethod
-    def lines(cls, preview: PlateInspectionResultFilePreview | None) -> list[str]:
-        if preview is None:
-            return []
-        return preview.for_preview_lines_2(cls)
+    def lines(cls, preview: PreviewPresence) -> list[str]:
+        return preview.for_preview_lines(cls)
 
     @classmethod
     def _roi_lines(cls, preview: PlateInspectionResultFilePreview) -> list[str]:
@@ -258,9 +318,9 @@ class PlateImageSampleRenderer(McpDevOutputRenderer):
                 "Resolution: "
                 f"selected={cls.text(sample.selected_resolution_index)} "
                 f"count={cls.text(sample.resolution_count)} "
-                f"source_shape={_dimensions_text(sample.shape)} "
-                f"resolution_shape={_dimensions_text(sample.resolution_shape)} "
-                f"downsample_yx={_dimensions_text(sample.downsample_yx)}"
+                f"source_shape={_dimensions_text(ValuesPresence2.from_optional(sample.shape))} "
+                f"resolution_shape={_dimensions_text(ValuesPresence2.from_optional(sample.resolution_shape))} "
+                f"downsample_yx={_dimensions_text(ValuesPresence2.from_optional(sample.downsample_yx))}"
             ),
             (
                 "Statistics: "
@@ -272,8 +332,8 @@ class PlateImageSampleRenderer(McpDevOutputRenderer):
             ),
             (
                 "Sample: "
-                f"origin_yx={_dimensions_text(sample.sample_origin_yx)} "
-                f"shape={_dimensions_text(sample.sample_shape)} "
+                f"origin_yx={_dimensions_text(ValuesPresence2.from_optional(sample.sample_origin_yx))} "
+                f"shape={_dimensions_text(ValuesPresence2.from_optional(sample.sample_shape))} "
                 f"included={sample.sample_included}"
             ),
         ]
@@ -325,8 +385,8 @@ class SyntheticPlateGenerationRenderer(McpDevOutputRenderer):
             f"Synthetic plate: {payload.output_dir}",
             (
                 "Geometry: "
-                f"grid={_dimensions_text(payload.grid_size)} "
-                f"tile={_dimensions_text(payload.tile_size)} "
+                f"grid={_dimensions_text(ValuesPresence2.from_optional(payload.grid_size))} "
+                f"tile={_dimensions_text(ValuesPresence2.from_optional(payload.tile_size))} "
                 f"overlap={payload.overlap_percent}% "
                 f"stage_error_px={payload.stage_error_px}"
             ),
@@ -420,7 +480,7 @@ class PlateInspectionRenderer(McpDevOutputRenderer):
                 f"skipped={parse.skipped_file_count}"
             ),
             (
-                f"Geometry: grid={_dimensions_text(payload.grid_dimensions)} "
+                f"Geometry: grid={_dimensions_text(ValuesPresence2.from_optional(payload.grid_dimensions))} "
                 f"pixel_size={cls.text(payload.pixel_size)}"
             ),
         ]
@@ -485,7 +545,7 @@ class PlateInspectionRenderer(McpDevOutputRenderer):
                     f"- {record.relative_path} type={record.file_format}"
                     f"{PlateFileRecordPresentation.metadata_suffix(record)}"
                 )
-                lines.extend(ResultPreviewPresentation.lines(record.preview))
+                lines.extend(ResultPreviewPresentation.lines(PreviewPresence.from_optional(record.preview)))
         return "\n".join(lines)
 
     @classmethod

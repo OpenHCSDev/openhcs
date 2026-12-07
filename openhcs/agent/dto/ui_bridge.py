@@ -19,7 +19,10 @@ from formbridge.contracts import (
 from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
-from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
+from openhcs.agent.ui_bridge_identities import (
+    DatasetListStateSurfaceIdentity,
+    PipelineDebugToolbarWidgetIdentity,
+)
 from formbridge.selection import (
     SelectedScopeIdsArgument,
     SelectedScopeIdsCarrier,
@@ -31,6 +34,8 @@ from formbridge.bridge.dto import (
     UiBridgeConfirmationRequirementCarrier,
     UiCodeDocumentCurrentRevision,
     UiCurrentSnapshotState,
+    UiLiveOverviewItem,
+    UiLiveOverviewSeverity,
     UiMutationRequestToken,
     UiMutationRequestTokenCarrier,
     UiStateSurfaceEnvelope,
@@ -105,15 +110,23 @@ class UiPipelineEditorState(
     steps: tuple[PipelineStepState, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class UiDebugActionState(SelectedScopeIdsCarrier):
+@dataclass(frozen=True, kw_only=True)
+class ActionIdLabelMixin:
+    """Shared action_id, label, enabled declarations."""
+
+    __slots__ = ()
+
     action_id: str
     label: str
-    placement: str
     enabled: bool
     side_effects: tuple[str, ...]
     confirmation_required: bool
     requires_active_debug_session: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UiDebugActionState(ActionIdLabelMixin, SelectedScopeIdsCarrier):
+    placement: str
     disabled_error: AgentError | None = None
 
     def for_action_action_line(self):
@@ -242,6 +255,11 @@ class UiPipelineDebugSessionState(
     actions: tuple[UiDebugActionState, ...]
     current_frame: UiDebugRuntimeFrameState | None = None
     last_frame: UiDebugRuntimeFrameState | None = None
+
+    def for_state_overview_sections(self, items, owner) -> None:
+        """Handle state presence for PipelineDebugSessionStateSurfaceProvider.overview_sections."""
+        if self.terminal_summary is not None:
+            items.append(UiLiveOverviewItem(label='terminal debug session', status=self.terminal_summary.terminal_status, detail=owner._terminal_summary_detail(self), severity=UiLiveOverviewSeverity.WARNING.value, source_surface_id=owner.identity.surface_id, source_widget_id=PipelineDebugToolbarWidgetIdentity.require_value()))
 
 
 @dataclass(frozen=True, slots=True)

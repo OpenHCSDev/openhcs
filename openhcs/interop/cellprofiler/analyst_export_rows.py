@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import ABC
 from base64 import b64encode
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -141,6 +142,40 @@ def _thumbnail_png_base64(pixels: np.ndarray, *, auto_scale: bool) -> str:
     output = BytesIO()
     pil_image.save(output, format="PNG")
     return b64encode(output.getvalue()).decode()
+
+
+class SourcePathPresence2(ABC):
+    """Presence family for source_path in CPATableRowProjection._resolved_source_path."""
+
+    def for_source_path_resolved_source_path(self, owner: CPATableRowProjection) -> Path | None:
+        """Apply source_path presence in CPATableRowProjection._resolved_source_path."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> SourcePathPresence2:
+        return AbsentSourcePathPresence2() if value is None else HeldSourcePathPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourcePathPresence2(SourcePathPresence2):
+    """Absent `SourcePathPresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldSourcePathPresence2(SourcePathPresence2):
+    """Held `SourcePathPresence2` carrying its present value."""
+
+    value: str
+
+    def for_source_path_resolved_source_path(self, owner: CPATableRowProjection) -> Path | None:
+        if owner.context is None:
+            return Path(self.value).resolve(strict=False)
+        if owner.context.filemanager is None:
+            raise RuntimeError('Virtual workspace source resolution requires a runtime FileManager.')
+        projection = owner.context.runtime_source_workspace_projections.projection_if_available()
+        if projection is None:
+            return Path(self.value).resolve(strict=False)
+        return Path(projection.resolved_source_path_for(VirtualWorkspacePathLookup.from_paths(self.value, self.value), owner.context.filemanager)).resolve(strict=False)
 
 
 @dataclass(slots=True)
@@ -513,7 +548,7 @@ class CPATableRowProjection:
                 {image_id.name: image_number},
             )
             values: dict[str, Any] = {}
-            source_path = self._resolved_source_path(plane_provenance.source_path)
+            source_path = self._resolved_source_path(SourcePathPresence2.from_optional(plane_provenance.source_path))
             if source_path is not None:
                 values.update(
                     self.dialect.source_image_file_values(
@@ -778,24 +813,8 @@ class CPATableRowProjection:
             for plane_index in plane_indices
         )
 
-    def _resolved_source_path(self, source_path: str | None) -> Path | None:
-        if source_path is None:
-            return None
-        if self.context is None:
-            return Path(source_path).resolve(strict=False)
-        if self.context.filemanager is None:
-            raise RuntimeError(
-                "Virtual workspace source resolution requires a runtime FileManager."
-            )
-        projection = self.context.runtime_source_workspace_projections.projection_if_available()
-        if projection is None:
-            return Path(source_path).resolve(strict=False)
-        return Path(
-            projection.resolved_source_path_for(
-                VirtualWorkspacePathLookup.from_paths(source_path, source_path),
-                self.context.filemanager,
-            )
-        ).resolve(strict=False)
+    def _resolved_source_path(self, source_path: SourcePathPresence2) -> Path | None:
+        return source_path.for_source_path_resolved_source_path(self)
 
     def required_int(
         self,

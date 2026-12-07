@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from hashlib import md5
@@ -21,7 +21,7 @@ from openhcs.core.payload.image_quantization_numba import quantize_image_uint8
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
 from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
+from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
@@ -49,7 +49,7 @@ class SourceImagePixelSemantics:
     @property
     def axes(self) -> PayloadAxes:
         """Return the payload axes this file format declares for its pixels."""
-        return PayloadAxes.colour_samples(self.channel_axis)
+        return PayloadAxes.colour_samples(PositionPresence.from_optional(self.channel_axis))
 
     def validated_channel_axis(self, payload: Any) -> int | None:
         """Validate loaded pixels against this format-owned declaration."""
@@ -254,6 +254,33 @@ class RegistryKeySkipIfNoKeyMixin11:
     format_key: ClassVar[str | None] = None
 
 
+class ConfiguredPresence(ABC):
+    """Presence family for configured in ImageFileFormat.storage_write_batches."""
+
+    def for_configured_storage_write_batches(self, path):
+        """Apply configured presence in ImageFileFormat.storage_write_batches."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: TiffConfig | None) -> ConfiguredPresence:
+        return AbsentConfiguredPresence() if value is None else HeldConfiguredPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentConfiguredPresence(ConfiguredPresence):
+    """Absent `ConfiguredPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldConfiguredPresence(ConfiguredPresence):
+    """Held `ConfiguredPresence` carrying its present value."""
+
+    value: TiffConfig
+
+    def for_configured_storage_write_batches(self, path):
+        return self.value if self.value.applies_to_path(path) else None
+
+
 class ImageFileFormat(
     RegistryKeySkipIfNoKeyMixin11,
     CompilerPreparedAutoRegisterFamily,
@@ -328,7 +355,7 @@ class ImageFileFormat(
         cls,
         payloads: Sequence[Any],
         paths: Sequence[str | Path],
-        configured: TiffConfig | None,
+        configured: ConfiguredPresence,
     ) -> tuple[tuple[tuple[int, ...], TiffConfig | None], ...]:
         """Batch compatible declared image codecs without changing output order."""
         if len(payloads) != len(paths):
@@ -339,9 +366,7 @@ class ImageFileFormat(
                 cls.require_path(path).storage_config(
                     payload,
                     (
-                        configured
-                        if configured is not None and configured.applies_to_path(path)
-                        else None
+                        configured.for_configured_storage_write_batches(path)
                     ),
                 )
                 if cls.is_image_path(path)
@@ -780,11 +805,42 @@ class Float64ImagePayloadUint8Strategy(CompiledFloatImagePayloadUint8Strategy):
     value_type = np.float64
 
 
-def image_file_source_metadata(path: Path | None) -> ImageFileSourceMetadata:
-    """Return source metadata through the exact registered file format."""
-    if path is None or not path.exists() or not ImageFileFormat.is_image_path(path):
+class PathPresence2(ABC):
+    """Presence family for path in image_file_source_metadata."""
+
+    @abstractmethod
+    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
+        """Apply path presence in image_file_source_metadata."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: Path | None) -> PathPresence2:
+        return AbsentPathPresence2() if value is None else HeldPathPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentPathPresence2(PathPresence2):
+    """Absent `PathPresence2` carrying no value."""
+
+    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
         return ImageFileSourceMetadata()
-    return ImageFileFormat.require_path(path).source_metadata(path)
+
+
+@dataclass(frozen=True)
+class HeldPathPresence2(PathPresence2):
+    """Held `PathPresence2` carrying its present value."""
+
+    value: Path
+
+    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
+        if not self.value.exists() or not ImageFileFormat.is_image_path(self.value):
+            return ImageFileSourceMetadata()
+        return ImageFileFormat.require_path(self.value).source_metadata(self.value)
+
+
+def image_file_source_metadata(path: PathPresence2) -> ImageFileSourceMetadata:
+    """Return source metadata through the exact registered file format."""
+    return path.for_path_image_file_source_metadata()
 
 
 def require_image_file_source_metadata(path: Path) -> ImageFileSourceMetadata:

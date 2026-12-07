@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import inspect
+from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from itertools import count
 from typing import TypeAlias
 
@@ -137,6 +138,40 @@ class MissingFunctionKwargsError(PipelineAuthoringError):
         )
 
 
+class PipelineConfigIdPresence(ABC):
+    """Presence family for pipeline_config_id in PipelineAuthoringService.create_pipeline."""
+
+    @abstractmethod
+    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
+        """Apply pipeline_config_id presence in PipelineAuthoringService.create_pipeline."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> PipelineConfigIdPresence:
+        return AbsentPipelineConfigIdPresence() if value is None else HeldPipelineConfigIdPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentPipelineConfigIdPresence(PipelineConfigIdPresence):
+    """Absent `PipelineConfigIdPresence` carrying no value."""
+
+    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
+        return owner._config_service.create('pipeline').config_id
+
+
+@dataclass(frozen=True)
+class HeldPipelineConfigIdPresence(PipelineConfigIdPresence):
+    """Held `PipelineConfigIdPresence` carrying its present value."""
+
+    value: str
+
+    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
+        pipeline_config = owner._config_service.resolve_ref(self.value)
+        if not isinstance(pipeline_config, PipelineConfig):
+            raise TypeError(f'pipeline_config_id must resolve to PipelineConfig; got {type(pipeline_config).__name__}.')
+        return self.value
+
+
 class PipelineAuthoringService:
     """Create and render OpenHCS FunctionStep pipelines from nominal specs."""
 
@@ -155,7 +190,7 @@ class PipelineAuthoringService:
         self,
         *,
         steps: Sequence[FunctionStepSpec] = (),
-        pipeline_config_id: str | None = None,
+        pipeline_config_id: PipelineConfigIdPresence = AbsentPipelineConfigIdPresence(),
     ) -> PipelineRef:
         resolved_pipeline_config_id = self._resolved_pipeline_config_id(
             pipeline_config_id
@@ -178,7 +213,7 @@ class PipelineAuthoringService:
         request: CreatePipelineRequest,
     ) -> PipelineRef:
         return self.create_pipeline(
-            pipeline_config_id=request.pipeline_config_id,
+            pipeline_config_id=PipelineConfigIdPresence.from_optional(request.pipeline_config_id),
         )
 
     def make_step_spec(
@@ -318,17 +353,9 @@ class PipelineAuthoringService:
 
     def _resolved_pipeline_config_id(
         self,
-        pipeline_config_id: str | None,
+        pipeline_config_id: PipelineConfigIdPresence,
     ) -> str:
-        if pipeline_config_id is None:
-            return self._config_service.create("pipeline").config_id
-        pipeline_config = self._config_service.resolve_ref(pipeline_config_id)
-        if not isinstance(pipeline_config, PipelineConfig):
-            raise TypeError(
-                "pipeline_config_id must resolve to PipelineConfig; "
-                f"got {type(pipeline_config).__name__}."
-            )
-        return pipeline_config_id
+        return pipeline_config_id.for_pipeline_config_id_create_pipeline(self)
 
     def _to_function_step(self, step_spec: FunctionStepSpec) -> FunctionStep:
         if not step_spec.functions:

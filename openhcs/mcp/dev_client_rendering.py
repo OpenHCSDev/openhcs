@@ -287,6 +287,34 @@ def mcp_dev_output_renderer_key(
     return None
 
 
+class OutputContractPresence(ABC):
+    """Presence family for output_contract in McpDevOutputRenderer.for_output_contract."""
+
+    def for_output_contract_for_output_contract(self, caller: type[McpDevOutputRenderer]) -> type[McpDevOutputRenderer] | None:
+        """Apply output_contract presence in McpDevOutputRenderer.for_output_contract."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: type | None) -> OutputContractPresence:
+        return AbsentOutputContractPresence() if value is None else HeldOutputContractPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentOutputContractPresence(OutputContractPresence):
+    """Absent `OutputContractPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldOutputContractPresence(OutputContractPresence):
+    """Held `OutputContractPresence` carrying its present value."""
+
+    value: type
+
+    def for_output_contract_for_output_contract(self, caller: type[McpDevOutputRenderer]) -> type[McpDevOutputRenderer] | None:
+        ensure_dev_client_renderers_registered()
+        return next((caller.__registry__[owner] for owner in self.value.__mro__ if owner in caller.__registry__), None)
+
+
 class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
     """Compact renderer registered for one agent output DTO.
 
@@ -320,20 +348,9 @@ class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
     @classmethod
     def for_output_contract(
         cls,
-        output_contract: type | None,
+        output_contract: OutputContractPresence,
     ) -> type[McpDevOutputRenderer] | None:
-        if output_contract is None:
-            return None
-
-        ensure_dev_client_renderers_registered()
-        return next(
-            (
-                cls.__registry__[owner]
-                for owner in output_contract.__mro__
-                if owner in cls.__registry__
-            ),
-            None,
-        )
+        return output_contract.for_output_contract_for_output_contract(cls)
 
     @classmethod
     def render(cls, response, options: McpDevOutputRenderOptions | None = None) -> str:
@@ -359,7 +376,7 @@ class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
     @classmethod
     def render_payload_value(cls, payload, options: McpDevOutputRenderOptions) -> str:
         """Render one decoded payload by its own type, with its warnings."""
-        renderer_type = McpDevOutputRenderer.for_output_contract(type(payload))
+        renderer_type = McpDevOutputRenderer.for_output_contract(OutputContractPresence.from_optional(type(payload)))
         if renderer_type is None:
             raise TypeError(f"No renderer declared for {type(payload).__name__}")
         if not isinstance(options, renderer_type.render_options_type):

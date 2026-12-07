@@ -150,7 +150,11 @@ from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec, PayloadAxes
+from openhcs.core.payload.payload_axes import (
+    ColourSampleAxisSpec,
+    PayloadAxes,
+    PositionPresence,
+)
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
@@ -910,7 +914,7 @@ def overlay_outlines(
         metadata=replace(
             image.metadata,
             axes=PayloadAxes.colour_samples(
-                -1 if context.display_mode is OutlineDisplayMode.COLOR else None
+                PositionPresence.from_optional(-1 if context.display_mode is OutlineDisplayMode.COLOR else None)
             ),
         ),)
 

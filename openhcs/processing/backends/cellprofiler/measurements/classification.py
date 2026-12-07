@@ -377,6 +377,47 @@ def _classification_rule_measurement_feature(
     return rule.measurement_feature
 
 
+class RetainedImageNamePresence(ABC):
+    """Presence family for retained_image_name in ClassifyObjectsSingleMeasurementModule._block_with_scalar_classification_output."""
+
+    @abstractmethod
+    def for_retained_image_name_block_with_scalar_classification_output(self):
+        """Apply retained_image_name presence in ClassifyObjectsSingleMeasurementModule._block_with_scalar_classification_output."""
+        ...
+
+    @abstractmethod
+    def for_retained_image_name_block_with_scalar_classification_output_2(self, owner: type[ClassifyObjectsSingleMeasurementModule]):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> RetainedImageNamePresence:
+        return AbsentRetainedImageNamePresence() if value is None else HeldRetainedImageNamePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentRetainedImageNamePresence(RetainedImageNamePresence):
+    """Absent `RetainedImageNamePresence` carrying no value."""
+
+    def for_retained_image_name_block_with_scalar_classification_output(self):
+        return 'No'
+
+    def for_retained_image_name_block_with_scalar_classification_output_2(self, owner: type[ClassifyObjectsSingleMeasurementModule]):
+        return ()
+
+
+@dataclass(frozen=True)
+class HeldRetainedImageNamePresence(RetainedImageNamePresence):
+    """Held `RetainedImageNamePresence` carrying its present value."""
+
+    value: str
+
+    def for_retained_image_name_block_with_scalar_classification_output(self):
+        return 'Yes'
+
+    def for_retained_image_name_block_with_scalar_classification_output_2(self, owner: type[ClassifyObjectsSingleMeasurementModule]):
+        return (ModuleSetting(owner.output_image_setting.canonical, self.value),)
+
+
 class ClassifyObjectsSingleMeasurementModule(
     NoObjectNameMeasurementRecordMixin,
     ClassifyObjectsMeasurementInputPolicy,
@@ -728,7 +769,7 @@ class ClassifyObjectsSingleMeasurementModule(
         cls,
         block,
         *,
-        retained_image_name: str | None,
+        retained_image_name: RetainedImageNamePresence,
     ):
         records = tuple(
             record
@@ -742,17 +783,10 @@ class ClassifyObjectsSingleMeasurementModule(
             ModuleSetting("Hidden", "1"),
             ModuleSetting(
                 cls.retain_image_setting.canonical,
-                "Yes" if retained_image_name is not None else "No",
+                retained_image_name.for_retained_image_name_block_with_scalar_classification_output(),
             ),
             *(
-                ()
-                if retained_image_name is None
-                else (
-                    ModuleSetting(
-                        cls.output_image_setting.canonical,
-                        retained_image_name,
-                    ),
-                )
+                retained_image_name.for_retained_image_name_block_with_scalar_classification_output_2(cls)
             ),
         )
         return replace(
@@ -1350,7 +1384,7 @@ class _SingleMeasurementClassificationMethodBehavior(_ClassificationMethodBehavi
             )
             return tuple(
                 module_type._block_with_scalar_classification_output(
-                    block, retained_image_name=retained_image_name
+                    block, retained_image_name=RetainedImageNamePresence.from_optional(retained_image_name)
                 )
                 for block in blocks
             )

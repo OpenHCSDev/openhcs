@@ -218,6 +218,37 @@ SourceMetadataIdentityItems: TypeAlias = tuple[
 _MetadataViewT = TypeVar("_MetadataViewT")
 
 
+class ComponentPresence7(ABC):
+    """Presence family for component in SourceMetadataFields.canonical_component_value."""
+
+    @abstractmethod
+    def for_component_canonical_component_value(self, value) -> str | int:
+        """Apply component presence in SourceMetadataFields.canonical_component_value."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence7:
+        return AbsentComponentPresence7() if value is None else HeldComponentPresence7(value)
+
+
+@dataclass(frozen=True)
+class AbsentComponentPresence7(ComponentPresence7):
+    """Absent `ComponentPresence7` carrying no value."""
+
+    def for_component_canonical_component_value(self, value) -> str | int:
+        return str(value)
+
+
+@dataclass(frozen=True)
+class HeldComponentPresence7(ComponentPresence7):
+    """Held `ComponentPresence7` carrying its present value."""
+
+    value: type[Axis]
+
+    def for_component_canonical_component_value(self, value) -> str | int:
+        return self.value.handle_canonical_component_value(value)
+
+
 @dataclass(frozen=True, eq=False)
 class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
     """Common field projection algorithms with nominal lifetime-selected views."""
@@ -226,13 +257,11 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
 
     @staticmethod
     def canonical_component_value(
-        component: type[Axis] | None,
+        component: ComponentPresence7,
         value: SourceMetadataScalar,
     ) -> str | int:
         """Canonicalize numeric variable coordinates while retaining labels."""
-        if component is None:
-            return str(value)
-        return component.handle_canonical_component_value(value)
+        return component.for_component_canonical_component_value(value)
 
     @classmethod
     def from_mapping(cls, metadata: SourceMetadataMapping) -> Self:
@@ -1025,6 +1054,45 @@ class SourceVoxelSpacingUnit(StrEnum):
         return self._physical_coordinates(spacing)
 
 
+class MetadataPresence5(ABC):
+    """Presence family for metadata in SourceVoxelSpacing.from_source_metadata."""
+
+    @abstractmethod
+    def for_metadata_from_source_metadata(self, owner: type[SourceVoxelSpacing]) -> SourceVoxelSpacing:
+        """Apply metadata presence in SourceVoxelSpacing.from_source_metadata."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: SourceMetadataMapping | None) -> MetadataPresence5:
+        return AbsentMetadataPresence5() if value is None else HeldMetadataPresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentMetadataPresence5(MetadataPresence5):
+    """Absent `MetadataPresence5` carrying no value."""
+
+    def for_metadata_from_source_metadata(self, owner: type[SourceVoxelSpacing]) -> SourceVoxelSpacing:
+        return owner()
+
+
+@dataclass(frozen=True)
+class HeldMetadataPresence5(MetadataPresence5):
+    """Held `MetadataPresence5` carrying its present value."""
+
+    value: SourceMetadataMapping
+
+    def for_metadata_from_source_metadata(self, owner: type[SourceVoxelSpacing]) -> SourceVoxelSpacing:
+        value = self.value.get(SOURCE_VOXEL_SPACING_FIELD)
+        if value is None:
+            return owner()
+        if isinstance(value, Mapping):
+            values = tuple((float(value[axis]) for axis in ('z', 'y', 'x') if axis in value and value[axis] is not None))
+        else:
+            values = tuple((float(part) for part in str(value).split(',') if part.strip()))
+        unit = SourceVoxelSpacingUnit(self.value.get(SOURCE_VOXEL_SPACING_UNIT_FIELD, SourceVoxelSpacingUnit.RELATIVE.value))
+        return owner(values, unit=unit)
+
+
 @dataclass(frozen=True)
 class SourceVoxelSpacing:
     """Source-pixel coordinates, ordered like arrays, with explicit unit semantics.
@@ -1076,30 +1144,9 @@ class SourceVoxelSpacing:
     @classmethod
     def from_source_metadata(
         cls,
-        metadata: SourceMetadataMapping | None,
+        metadata: MetadataPresence5,
     ) -> SourceVoxelSpacing:
-        if metadata is None:
-            return cls()
-        value = metadata.get(SOURCE_VOXEL_SPACING_FIELD)
-        if value is None:
-            return cls()
-        if isinstance(value, Mapping):
-            values = tuple(
-                float(value[axis])
-                for axis in ("z", "y", "x")
-                if axis in value and value[axis] is not None
-            )
-        else:
-            values = tuple(
-                float(part) for part in str(value).split(",") if part.strip()
-            )
-        # Historical coordinate metadata did not establish physical units.
-        unit = SourceVoxelSpacingUnit(
-            metadata.get(
-                SOURCE_VOXEL_SPACING_UNIT_FIELD, SourceVoxelSpacingUnit.RELATIVE.value
-            )
-        )
-        return cls(values, unit=unit)
+        return metadata.for_metadata_from_source_metadata(cls)
 
     @property
     def isotropic_xy_spacing(self) -> float | None:
@@ -1175,7 +1222,7 @@ class SourceVoxelSpacing:
     ) -> None:
         if not self.has_values:
             return
-        existing = SourceVoxelSpacing.from_source_metadata(target)
+        existing = SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(target))
         if existing.has_values and existing != self:
             raise RuntimeError(
                 f"Conflicting source voxel spacing while parsing source candidate "

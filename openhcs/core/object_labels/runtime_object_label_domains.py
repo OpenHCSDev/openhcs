@@ -29,6 +29,49 @@ from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 DeclaredObjectIds = tuple[int, ...] | list[int] | None
 
 
+class PlaneProjectionPresence2(ABC):
+    """Presence family for plane_projection in PayloadLabelScope.present_domain."""
+
+    @abstractmethod
+    def for_plane_projection_present_domain(self, labels: Any, owner: type[PayloadLabelScope]):
+        """Apply plane_projection presence in PayloadLabelScope.present_domain."""
+        ...
+
+    @abstractmethod
+    def for_plane_projection_present_domain_for_plane_label_scope(self, _validate_plane_count, labels: Any, owner: type[PlaneLabelScope], _project_plane):
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> PlaneProjectionPresence2:
+        return AbsentPlaneProjectionPresence2() if value is None else HeldPlaneProjectionPresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentPlaneProjectionPresence2(PlaneProjectionPresence2):
+    """Absent `PlaneProjectionPresence2` carrying no value."""
+
+    def for_plane_projection_present_domain(self, labels: Any, owner: type[PayloadLabelScope]):
+        object_ids = ObjectLabelIdDomainStrategy.for_value(labels).present_ids(labels)
+        return ObjectLabelDomain.declared(scope=owner, declared_object_count=0 if not object_ids else None, declared_object_ids=object_ids)
+
+    def for_plane_projection_present_domain_for_plane_label_scope(self, _validate_plane_count, labels: Any, owner: type[PlaneLabelScope], _project_plane):
+        raise ValueError('Plane-scoped object-label declaration requires an exact runtime plane projection.')
+
+
+@dataclass(frozen=True)
+class HeldPlaneProjectionPresence2(PlaneProjectionPresence2):
+    """Held `PlaneProjectionPresence2` carrying its present value."""
+
+    value: RuntimePlaneAxisValueProjection
+
+    def for_plane_projection_present_domain(self, labels: Any, owner: type[PayloadLabelScope]):
+        raise ValueError('Payload-scoped object-label declaration cannot consume a plane projection.')
+
+    def for_plane_projection_present_domain_for_plane_label_scope(self, _validate_plane_count, labels: Any, owner: type[PlaneLabelScope], _project_plane):
+        _validate_plane_count(labels, plane_count=self.value.axis_size, context='Object-label present-domain declaration')
+        return ObjectLabelDomain.declared(scope=owner, declared_object_id_domains=tuple((ObjectLabelIdDomainStrategy.for_value(plane).present_ids(plane) for plane in (_project_plane(labels, index, plane_count=self.value.axis_size) for index in range(self.value.axis_size)))))
+
+
 class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     """How declared object-label IDs apply across dense label planes.
 
@@ -113,7 +156,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
         cls,
         labels: Any,
         *,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: PlaneProjectionPresence2,
     ) -> ObjectLabelDomain:
         """Declare the material IDs produced in an already-selected domain scope."""
 
@@ -326,19 +369,9 @@ class PayloadLabelScope(ObjectLabelDomainScope):
         cls,
         labels: Any,
         *,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: PlaneProjectionPresence2,
     ) -> ObjectLabelDomain:
-        if plane_projection is not None:
-            raise ValueError(
-                "Payload-scoped object-label declaration cannot consume a plane "
-                "projection."
-            )
-        object_ids = ObjectLabelIdDomainStrategy.for_value(labels).present_ids(labels)
-        return ObjectLabelDomain.declared(
-            scope=cls,
-            declared_object_count=0 if not object_ids else None,
-            declared_object_ids=object_ids,
-        )
+        return plane_projection.for_plane_projection_present_domain(labels, cls)
 
     @classmethod
     def measurement_projection(
@@ -506,37 +539,14 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         cls,
         labels: Any,
         *,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: PlaneProjectionPresence2,
     ) -> ObjectLabelDomain:
         from openhcs.core.object_labels.runtime_object_labels import (
             object_label_project_plane as _project_plane,
             object_label_validate_plane_count as _validate_plane_count,
         )
 
-        if plane_projection is None:
-            raise ValueError(
-                "Plane-scoped object-label declaration requires an exact runtime "
-                "plane projection."
-            )
-        _validate_plane_count(
-            labels,
-            plane_count=plane_projection.axis_size,
-            context="Object-label present-domain declaration",
-        )
-        return ObjectLabelDomain.declared(
-            scope=cls,
-            declared_object_id_domains=tuple(
-                ObjectLabelIdDomainStrategy.for_value(plane).present_ids(plane)
-                for plane in (
-                    _project_plane(
-                        labels,
-                        index,
-                        plane_count=plane_projection.axis_size,
-                    )
-                    for index in range(plane_projection.axis_size)
-                )
-            ),
-        )
+        return plane_projection.for_plane_projection_present_domain_for_plane_label_scope(_validate_plane_count, labels, cls, _project_plane)
 
     @classmethod
     def measurement_projection(
@@ -1120,7 +1130,7 @@ class PresentObjectLabelIdsDomainDeclaration(ObjectLabelDomainDeclaration):
         del source
         return self.scope.present_domain(
             labels,
-            plane_projection=self.plane_projection,
+            plane_projection=PlaneProjectionPresence2.from_optional(self.plane_projection),
         )
 
 

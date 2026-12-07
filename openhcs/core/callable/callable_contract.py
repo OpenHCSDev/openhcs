@@ -1513,13 +1513,36 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
         return None if self.processing_contract is None else self.processing_contract.key
 
 
+class ExecutorsPresence(ABC):
+    """Presence family for executors in _rebuild_callable_contract."""
+
+    def for_executors_rebuild_callable_contract(self):
+        """Apply executors presence in _rebuild_callable_contract."""
+        pass
+
+
+@dataclass(frozen=True)
+class AbsentExecutorsPresence(ExecutorsPresence):
+    """Absent `ExecutorsPresence` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldExecutorsPresence(ExecutorsPresence):
+    """Held `ExecutorsPresence` carrying its present value."""
+
+    value: dict[object, object]
+
+    def for_executors_rebuild_callable_contract(self):
+        return MappingProxyType(self.value)
+
+
 def _rebuild_callable_contract(
     contract_type: type[CallableContract],
     declaration_values: dict[str, Any],
     func: Callable[..., object] | FunctionReference,
     function_name: str,
     module_name: str | None,
-    executors: dict[object, object] | None,
+    executors: ExecutorsPresence,
 ) -> CallableContract:
     """Rebuild a CallableContract with immutable batch executors."""
     return contract_type(
@@ -1528,7 +1551,7 @@ def _rebuild_callable_contract(
         function_name=function_name,
         module_name=module_name,
         runtime_batch_executors=(
-            None if executors is None else MappingProxyType(executors)
+            executors.for_executors_rebuild_callable_contract()
         ),
     )
 

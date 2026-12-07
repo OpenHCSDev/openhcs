@@ -507,8 +507,35 @@ def _configure_worker_logging(log_file_base: str) -> None:
     logging.getLogger("openhcs").setLevel(logging.INFO)
 
 
+class LogFileBasePresence(ABC):
+    """Presence family for log_file_base in _configure_worker_process."""
+
+    @abstractmethod
+    def for_log_file_base_configure_worker_process(self, logging, worker_log_level) -> None:
+        """Apply log_file_base presence in _configure_worker_process."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentLogFileBasePresence(LogFileBasePresence):
+    """Absent `LogFileBasePresence` carrying no value."""
+
+    def for_log_file_base_configure_worker_process(self, logging, worker_log_level) -> None:
+        logging.basicConfig(level=worker_log_level)
+
+
+@dataclass(frozen=True)
+class HeldLogFileBasePresence(LogFileBasePresence):
+    """Held `LogFileBasePresence` carrying its present value."""
+
+    value: str
+
+    def for_log_file_base_configure_worker_process(self, logging, worker_log_level) -> None:
+        _configure_worker_logging(self.value)
+
+
 def _configure_worker_process(
-    log_file_base: str | None,
+    log_file_base: LogFileBasePresence,
     progress_queue: ProgressQueue | None = None,
 ) -> None:
     """Prepare process-local registries, logging, and progress transport."""
@@ -530,10 +557,7 @@ def _configure_worker_process(
         os.environ.pop("OPENHCS_SUBPROCESS_NO_GPU", None)
         os.environ.pop("POLYSTORE_SUBPROCESS_NO_GPU", None)
 
-    if log_file_base is not None:
-        _configure_worker_logging(log_file_base)
-    else:
-        logging.basicConfig(level=worker_log_level)
+    log_file_base.for_log_file_base_configure_worker_process(logging, worker_log_level)
     logging.getLogger().setLevel(worker_log_level)
     logging.getLogger("openhcs").setLevel(worker_log_level)
 

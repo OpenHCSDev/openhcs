@@ -7,6 +7,8 @@ and W2 stained-area scoring. The implementations share connected-component and
 watershed infrastructure while exposing controls appropriate to each workflow.
 """
 
+from abc import ABC, abstractmethod
+
 from openhcs.core.memory import numpy
 from openhcs.core.artifacts.relations import (
     ArtifactMeasurementSubjectRelation,
@@ -1181,12 +1183,40 @@ class BinaryComponentStages:
     source_component_by_output: np.ndarray
 
 
+class WatershedMaxSizePresence(ABC):
+    """Presence family for watershed_max_size in _label_binary_component_stages."""
+
+    @abstractmethod
+    def for_watershed_max_size_label_binary_component_stages(self, split_mask, counts):
+        """Apply watershed_max_size presence in _label_binary_component_stages."""
+        ...
+
+
+@dataclass(frozen=True)
+class AbsentWatershedMaxSizePresence(WatershedMaxSizePresence):
+    """Absent `WatershedMaxSizePresence` carrying no value."""
+
+    def for_watershed_max_size_label_binary_component_stages(self, split_mask, counts):
+        return split_mask
+
+
+@dataclass(frozen=True)
+class HeldWatershedMaxSizePresence(WatershedMaxSizePresence):
+    """Held `WatershedMaxSizePresence` carrying its present value."""
+
+    value: int
+
+    def for_watershed_max_size_label_binary_component_stages(self, split_mask, counts):
+        split_mask &= counts <= self.value
+        return split_mask
+
+
 def _label_binary_component_stages(
     binary: np.ndarray,
     *,
     watershed_large_objects: bool,
     watershed_split_size: int,
-    watershed_max_size: Optional[int],
+    watershed_max_size: WatershedMaxSizePresence,
     watershed_min_distance: int,
     watershed_footprint_size: int,
     watershed_peak_prominence: float = 0.0,
@@ -1282,7 +1312,7 @@ def _compute_threshold(
 def _watershed_large_objects(
     labeled: np.ndarray,
     split_size: int,
-    watershed_max_size: Optional[int],
+    watershed_max_size: WatershedMaxSizePresence,
     min_distance: int,
     footprint_size: int,
     peak_prominence: float = 0.0,
@@ -1293,8 +1323,7 @@ def _watershed_large_objects(
     """Split components above split_size and at or below watershed_max_size."""
     counts = np.bincount(labeled.ravel())
     split_mask = counts > split_size
-    if watershed_max_size is not None:
-        split_mask &= counts <= watershed_max_size
+    split_mask = watershed_max_size.for_watershed_max_size_label_binary_component_stages(split_mask, counts)
     if split_mask.size:
         split_mask[0] = False
 

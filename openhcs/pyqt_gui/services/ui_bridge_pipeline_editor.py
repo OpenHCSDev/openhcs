@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import replace
+from abc import ABC
+from dataclasses import dataclass, replace
 
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
@@ -194,6 +195,33 @@ class PipelineDebugToolbarActionProvider(UiActionProviderABC):
         return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 
 
+class FramePresence2(ABC):
+    """Presence family for frame in PipelineDebugSessionStateSurfaceProvider._frame_revision_parts."""
+
+    def for_frame_frame_revision_parts(self) -> tuple | None:
+        """Apply frame presence in PipelineDebugSessionStateSurfaceProvider._frame_revision_parts."""
+        pass
+
+    @classmethod
+    def from_optional(cls, value: UiDebugRuntimeFrameState | None) -> FramePresence2:
+        return AbsentFramePresence2() if value is None else HeldFramePresence2(value)
+
+
+@dataclass(frozen=True)
+class AbsentFramePresence2(FramePresence2):
+    """Absent `FramePresence2` carrying no value."""
+
+
+@dataclass(frozen=True)
+class HeldFramePresence2(FramePresence2):
+    """Held `FramePresence2` carrying its present value."""
+
+    value: UiDebugRuntimeFrameState
+
+    def for_frame_frame_revision_parts(self) -> tuple | None:
+        return (self.value.debug_session_id, self.value.progress_identity.execution_id, self.value.progress_identity.subject_id, self.value.progress_identity.axis_id, self.value.progress_identity.step_name, self.value.cursor.step_index, self.value.cursor.step_scope_id, self.value.cursor.group_key, self.value.cursor.invocation_key, self.value.cursor.pattern_group_identity, self.value.event_type, self.value.step_name, self.value.callable_name, self.value.snapshot_id, self.value.snapshot_store_ref, self.value.snapshot_store_backend, self.value.timestamp)
+
+
 class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     """Pollable PipelineEditor debug-session state backed by shared projection."""
 
@@ -246,17 +274,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
         state = self._state()
         disabled_actions = tuple(_item for action in state.actions for _item in action.when_for_action_overview_sections())
         items = []
-        if state.terminal_summary is not None:
-            items.append(
-                UiLiveOverviewItem(
-                    label="terminal debug session",
-                    status=state.terminal_summary.terminal_status,
-                    detail=self._terminal_summary_detail(state),
-                    severity=UiLiveOverviewSeverity.WARNING.value,
-                    source_surface_id=self.identity.surface_id,
-                    source_widget_id=PipelineDebugToolbarWidgetIdentity.require_value(),
-                )
-            )
+        state.for_state_overview_sections(items, self)
         items.extend(self._disabled_action_item(action) for action in disabled_actions)
         return (
             UiLiveOverviewSection(
@@ -512,37 +530,17 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
                     state.terminal_summary.completed_at_unix,
                 )
             ),
-            self._frame_revision_parts(state.current_frame),
-            self._frame_revision_parts(state.last_frame),
+            self._frame_revision_parts(FramePresence2.from_optional(state.current_frame)),
+            self._frame_revision_parts(FramePresence2.from_optional(state.last_frame)),
             action_parts,
         )
         return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 
     @staticmethod
     def _frame_revision_parts(
-        frame: UiDebugRuntimeFrameState | None,
+        frame: FramePresence2,
     ) -> tuple | None:
-        if frame is None:
-            return None
-        return (
-            frame.debug_session_id,
-            frame.progress_identity.execution_id,
-            frame.progress_identity.subject_id,
-            frame.progress_identity.axis_id,
-            frame.progress_identity.step_name,
-            frame.cursor.step_index,
-            frame.cursor.step_scope_id,
-            frame.cursor.group_key,
-            frame.cursor.invocation_key,
-            frame.cursor.pattern_group_identity,
-            frame.event_type,
-            frame.step_name,
-            frame.callable_name,
-            frame.snapshot_id,
-            frame.snapshot_store_ref,
-            frame.snapshot_store_backend,
-            frame.timestamp,
-        )
+        return frame.for_frame_frame_revision_parts()
 
     def _state_error(
         self,

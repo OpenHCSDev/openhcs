@@ -5,6 +5,8 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 """
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+
 
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.field_spec import FieldSpec
@@ -1233,6 +1235,37 @@ class CellProfilerAnalystProjectionBuilder:
         return CellProfilerDatabaseColumnDialect(settings.table_prefix)
 
 
+class ObjectNamePresence(ABC):
+    """Presence family for object_name in CPAPropertiesRenderer._file_name."""
+
+    @abstractmethod
+    def for_object_name_file_name(self, base_name) -> str:
+        """Apply object_name presence in CPAPropertiesRenderer._file_name."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ObjectNamePresence:
+        return AbsentObjectNamePresence() if value is None else HeldObjectNamePresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentObjectNamePresence(ObjectNamePresence):
+    """Absent `ObjectNamePresence` carrying no value."""
+
+    def for_object_name_file_name(self, base_name) -> str:
+        return f'{base_name}.properties'
+
+
+@dataclass(frozen=True)
+class HeldObjectNamePresence(ObjectNamePresence):
+    """Held `ObjectNamePresence` carrying its present value."""
+
+    value: str
+
+    def for_object_name_file_name(self, base_name) -> str:
+        return f'{base_name}_{self.value}.properties'
+
+
 @dataclass(frozen=True, slots=True)
 class CPAPropertiesRenderer:
     """Render CPA properties text from a projection and export request."""
@@ -1299,7 +1332,7 @@ class CPAPropertiesRenderer:
         )
         return CPAPropertiesFile(
             object_name=object_name,
-            file_name=self._file_name(settings=settings, object_name=object_name),
+            file_name=self._file_name(settings=settings, object_name=ObjectNamePresence.from_optional(object_name)),
             properties=properties,
             text="\n".join(f"{key} = {value}" for key, value in properties.items())
             + "\n",
@@ -1584,14 +1617,12 @@ class CPAPropertiesRenderer:
         self,
         *,
         settings: CellProfilerDatabaseExportSettings,
-        object_name: str | None,
+        object_name: ObjectNamePresence,
     ) -> str:
         sqlite_stem = Path(settings.sqlite_file).stem
         prefix = settings.table_prefix.rstrip("_")
         base_name = "_".join(part for part in (sqlite_stem, prefix) if part)
-        if object_name is None:
-            return f"{base_name}.properties"
-        return f"{base_name}_{object_name}.properties"
+        return object_name.for_object_name_file_name(base_name)
 
     def _dialect(
         self,

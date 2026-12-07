@@ -40,7 +40,10 @@ from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueP
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
-from openhcs.interop.cellprofiler.runtime.main_flow import cellprofiler_main_flow_output
+from openhcs.interop.cellprofiler.runtime.main_flow import (
+    PlaneProjectionPresence8,
+    cellprofiler_main_flow_output,
+)
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     single_source_name,
 )
@@ -335,7 +338,7 @@ class ImageOutputRecorder(CellProfilerOutputRecorder):
                 cellprofiler_main_flow_output(
                     input_value,
                     output_value,
-                    plane_projection,
+                    PlaneProjectionPresence8.from_optional(plane_projection),
                 )
                 for _plan, _spec, output_value in outputs
             ),

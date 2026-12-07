@@ -430,6 +430,39 @@ class AlignedImageStackKwargResolver:
         return adapter.value_in_payload_domain(reference)
 
 
+class SourceProjectionPresence(ABC):
+    """Presence family for source_projection in ImagePayloadStackComposition.from_loaded_images."""
+
+    @abstractmethod
+    def for_source_projection_from_loaded_images(self, metadata_mode, workspace_source_lookups):
+        """Apply source_projection presence in ImagePayloadStackComposition.from_loaded_images."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: VirtualWorkspaceSourceProjection | None) -> SourceProjectionPresence:
+        return AbsentSourceProjectionPresence() if value is None else HeldSourceProjectionPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentSourceProjectionPresence(SourceProjectionPresence):
+    """Absent `SourceProjectionPresence` carrying no value."""
+
+    def for_source_projection_from_loaded_images(self, metadata_mode, workspace_source_lookups):
+        return metadata_mode
+
+
+@dataclass(frozen=True)
+class HeldSourceProjectionPresence(SourceProjectionPresence):
+    """Held `SourceProjectionPresence` carrying its present value."""
+
+    value: VirtualWorkspaceSourceProjection
+
+    def for_source_projection_from_loaded_images(self, metadata_mode, workspace_source_lookups):
+        if workspace_source_lookups:
+            metadata_mode = self.value.payload_composition_mode(workspace_source_lookups)
+        return metadata_mode
+
+
 class ImagePayloadStackComposition(ABC):
     """Compose pixels, masks and provenance on one declared leading axis."""
 
@@ -459,7 +492,7 @@ class ImagePayloadStackComposition(ABC):
         *,
         producer_records: Sequence[ProducedOutputSemantics] | None,
         execution_plan: CompiledStepPlan,
-        source_projection: VirtualWorkspaceSourceProjection | None,
+        source_projection: SourceProjectionPresence,
         workspace_source_lookups: Sequence[VirtualWorkspacePathLookup],
     ) -> RuntimeArrayData:
         """Compose a selected admissible input cohort in its declared image domain."""
@@ -488,10 +521,7 @@ class ImagePayloadStackComposition(ABC):
                     ) > 1
                     else declared_axis.axis_when_stacked()
                 )
-            if source_projection is not None and workspace_source_lookups:
-                metadata_mode = source_projection.payload_composition_mode(
-                    workspace_source_lookups
-                )
+            metadata_mode = source_projection.for_source_projection_from_loaded_images(metadata_mode, workspace_source_lookups)
             if metadata_mode.one_plane_per_runtime_slice:
                 main_data_stack = stack_image_payloads(
                     payloads, metadata_mode=metadata_mode,
@@ -694,25 +724,46 @@ def _stack_image_payload_mask(
     )
 
 
+class MaskPresence(ABC):
+    """Presence family for mask in _complete_image_payload_mask."""
+
+    @abstractmethod
+    def for_mask_complete_image_payload_mask(self, payload_data: RuntimeArrayData, mask_domain, payload: Any) -> RuntimeArrayData:
+        """Apply mask presence in _complete_image_payload_mask."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: RuntimeArrayData | None) -> MaskPresence:
+        return AbsentMaskPresence() if value is None else HeldMaskPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentMaskPresence(MaskPresence):
+    """Absent `MaskPresence` carrying no value."""
+
+    def for_mask_complete_image_payload_mask(self, payload_data: RuntimeArrayData, mask_domain, payload: Any) -> RuntimeArrayData:
+        return MemoryType(detect_memory_type(payload_data)).library.ones_like(payload_data, shape=mask_domain.default_mask_shape(), dtype=bool)
+
+
+@dataclass(frozen=True)
+class HeldMaskPresence(MaskPresence):
+    """Held `MaskPresence` carrying its present value."""
+
+    value: RuntimeArrayData
+
+    def for_mask_complete_image_payload_mask(self, payload_data: RuntimeArrayData, mask_domain, payload: Any) -> RuntimeArrayData:
+        if not mask_domain.accepts(tuple(np.shape(self.value))):
+            raise ValueError(f'Image payload mask must match the selected output slice domain; got mask {tuple(np.shape(self.value))!r} for slice {tuple(np.shape(payload_data))!r}.')
+        return project_image_mask_to_data_domain(self.value, payload_data, metadata=payload.metadata)
+
+
 def _complete_image_payload_mask(
     payload: Any,
     payload_data: RuntimeArrayData,
-    mask: RuntimeArrayData | None,
+    mask: MaskPresence,
 ) -> RuntimeArrayData:
     mask_domain = payload.metadata.mask_domain(payload_data)
-    if mask is not None:
-        if not mask_domain.accepts(tuple(np.shape(mask))):
-            raise ValueError(
-                "Image payload mask must match the selected output slice "
-                f"domain; got mask {tuple(np.shape(mask))!r} for slice "
-                f"{tuple(np.shape(payload_data))!r}."
-            )
-        return project_image_mask_to_data_domain(
-            mask, payload_data, metadata=payload.metadata,
-        )
-    return MemoryType(detect_memory_type(payload_data)).library.ones_like(
-        payload_data, shape=mask_domain.default_mask_shape(), dtype=bool,
-    )
+    return mask.for_mask_complete_image_payload_mask(payload_data, mask_domain, payload)
 
 
 @dataclass(frozen=True)
@@ -831,7 +882,7 @@ class ImagePayloadBundleContext(ImagePayloadStackContext):
         ):
             return self.combined_mask(composed)
         resolved_masks = tuple(
-            _complete_image_payload_mask(payload, data, mask)
+            _complete_image_payload_mask(payload, data, MaskPresence.from_optional(mask))
             for payload, data, mask in zip(
                 self.payloads,
                 self.data_payloads,
@@ -1434,6 +1485,49 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
         return matches[0] if matches else None
 
 
+class LabelPayloadPresence(ABC):
+    """Presence family for label_payload in AlignedImageStack.handle_labels_for_image_2."""
+
+    @abstractmethod
+    def for_label_payload_handle_labels_for_image_2(self):
+        """Apply label_payload presence in AlignedImageStack.handle_labels_for_image_2."""
+        ...
+
+    @abstractmethod
+    def for_label_payload_handle_labels_for_image_2_2(self, owner: AlignedImageStack, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        ...
+
+    @classmethod
+    def from_optional(cls, value: ObjectLabelValue | None) -> LabelPayloadPresence:
+        return AbsentLabelPayloadPresence() if value is None else HeldLabelPayloadPresence(value)
+
+
+@dataclass(frozen=True)
+class AbsentLabelPayloadPresence(LabelPayloadPresence):
+    """Absent `LabelPayloadPresence` carrying no value."""
+
+    def for_label_payload_handle_labels_for_image_2(self):
+        return True
+
+    def for_label_payload_handle_labels_for_image_2_2(self, owner: AlignedImageStack, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
+
+
+@dataclass(frozen=True)
+class HeldLabelPayloadPresence(LabelPayloadPresence):
+    """Held `LabelPayloadPresence` carrying its present value."""
+
+    value: ObjectLabelValue
+
+    def for_label_payload_handle_labels_for_image_2(self):
+        return self.value.declared_plane_count() is None
+
+    def for_label_payload_handle_labels_for_image_2_2(self, owner: AlignedImageStack, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        if self.value.runtime_slice_plane_count() != len(owner.slices):
+            raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
+        return labels
+
+
 @dataclass(slots=True)
 class AlignedImageStack(ImagePayloadSliceStack):
     """Per-runtime-slice bundles of separately bound image inputs or outputs."""
@@ -1507,13 +1601,11 @@ class AlignedImageStack(ImagePayloadSliceStack):
             metadata.source_provenance.with_runtime_planes_as_contributors()
         )
 
-    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: LabelPayloadPresence) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
         """Dispatch behavior for labels_for_image."""
-        if len(self.slices) == 1 and (label_payload is None or label_payload.declared_plane_count() is None):
+        if len(self.slices) == 1 and (label_payload.for_label_payload_handle_labels_for_image_2()):
             return labels
-        if label_payload is None or label_payload.runtime_slice_plane_count() != len(self.slices):
-            raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
-        return labels
+        return label_payload.for_label_payload_handle_labels_for_image_2_2(self, labels)
 
     def handle_validate_aligned_stack(self, slice_count, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None):
         """Dispatch behavior for validate_aligned_stack."""
@@ -1832,7 +1924,7 @@ class ImageOutputBundle(AlignedImageStack):
                 "ImageOutputBundle requires one named context per image output."
             )
 
-    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+    def handle_labels_for_image_2(self, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: LabelPayloadPresence) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
         return labels
 
     def handle_validate_aligned_stack(self, slice_count, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None):

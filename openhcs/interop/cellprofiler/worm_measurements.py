@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -34,6 +35,37 @@ class WormControlPointMeasurementField:
     @property
     def name(self) -> str:
         return f"worm_control_point_{self.axis.value}_{self.index}"
+
+
+class ObjectNamePresence5(ABC):
+    """Presence family for object_name in WormControlPointMeasurementSchema.rows_for_object."""
+
+    @abstractmethod
+    def for_object_name_rows_for_object(self, object_name_field, row):
+        """Apply object_name presence in WormControlPointMeasurementSchema.rows_for_object."""
+        ...
+
+    @classmethod
+    def from_optional(cls, value: str | None) -> ObjectNamePresence5:
+        return AbsentObjectNamePresence5() if value is None else HeldObjectNamePresence5(value)
+
+
+@dataclass(frozen=True)
+class AbsentObjectNamePresence5(ObjectNamePresence5):
+    """Absent `ObjectNamePresence5` carrying no value."""
+
+    def for_object_name_rows_for_object(self, object_name_field, row):
+        return True
+
+
+@dataclass(frozen=True)
+class HeldObjectNamePresence5(ObjectNamePresence5):
+    """Held `ObjectNamePresence5` carrying its present value."""
+
+    value: str
+
+    def for_object_name_rows_for_object(self, object_name_field, row):
+        return row.get(object_name_field) == self.value
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +109,7 @@ class WormControlPointMeasurementSchema:
         *,
         object_name: str | None = None,
     ) -> np.ndarray | None:
-        descriptor_rows = self.rows_for_object(rows, object_name=object_name)
+        descriptor_rows = self.rows_for_object(rows, object_name=ObjectNamePresence5.from_optional(object_name))
         if not descriptor_rows:
             return None
         control_points = np.zeros(
@@ -108,7 +140,7 @@ class WormControlPointMeasurementSchema:
         self,
         rows: ColumnarRows,
         *,
-        object_name: str | None,
+        object_name: ObjectNamePresence5,
     ) -> tuple[Mapping[str, Any], ...]:
         object_number_field = MeasurementRowAxisField.OBJECT_NUMBER.value
         object_name_field = MeasurementRowAxisField.OBJECT_NAME.value
@@ -116,7 +148,7 @@ class WormControlPointMeasurementSchema:
             row
             for row in rows.iter_row_mappings()
             if object_number_field in row
-            and (object_name is None or row.get(object_name_field) == object_name)
+            and (object_name.for_object_name_rows_for_object(object_name_field, row))
         )
         return tuple(
             sorted(
