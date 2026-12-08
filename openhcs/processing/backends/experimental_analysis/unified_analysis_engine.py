@@ -15,14 +15,26 @@ class DataProcessingError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class _ExperimentalAnalysisEngineRunAnalysisExperimentConfigRecord:
-    scope: object
-    plate_groups: object
-    plate_layout: object
-    conditions: object
-    ctrl_positions: object
-    excluded_positions: object
-    per_well_datapoints: object
+class _ParsedExperimentConfig:
+    scope: str
+    plate_groups: dict[str, Any]
+    plate_layout: dict[str, Any]
+    conditions: dict[str, Any]
+    ctrl_positions: dict[str, Any] | None
+    excluded_positions: dict[str, Any]
+    per_well_datapoints: bool
+
+    @classmethod
+    def from_mapping(cls, config: dict[str, Any]) -> "_ParsedExperimentConfig":
+        return cls(
+            scope=config["scope"],
+            plate_groups=config["plate_groups"],
+            plate_layout=config["plate_layout"],
+            conditions=config["conditions"],
+            ctrl_positions=config["ctrl_positions"],
+            excluded_positions=config["excluded_positions"],
+            per_well_datapoints=config["per_well_datapoints"],
+        )
 
     def for_decoded_experiment_config_run_analysis(self, experiment_dict_values, owner, processed_data):
         """Handle _decoded_experiment_config presence for ExperimentalAnalysisEngine.run_analysis."""
@@ -66,14 +78,8 @@ class ExperimentalAnalysisEngine:
         try:
             # Parse the workbook declaration that owns result format.
             experiment_config = self._parse_experiment_config(config_file)
-            _decoded_experiment_config = _ExperimentalAnalysisEngineRunAnalysisExperimentConfigRecord(
-                scope=experiment_config['scope'],
-                plate_groups=experiment_config['plate_groups'],
-                plate_layout=experiment_config['plate_layout'],
-                conditions=experiment_config['conditions'],
-                ctrl_positions=experiment_config['ctrl_positions'],
-                excluded_positions=experiment_config['excluded_positions'],
-                per_well_datapoints=experiment_config['per_well_datapoints'],
+            _decoded_experiment_config = _ParsedExperimentConfig.from_mapping(
+                experiment_config
             )
             result_format = ExperimentalResultFormatStrategy.for_scope(
                 _decoded_experiment_config.scope

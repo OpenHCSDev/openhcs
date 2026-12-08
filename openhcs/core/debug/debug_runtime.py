@@ -2028,10 +2028,6 @@ class DebugSinkInstallRequest:
     progress_context: ProgressExecutionContext
 
     def __post_init__(self) -> None:
-        if not isinstance(self.context, DebugExecutionContext):
-            raise TypeError(
-                "DebugSinkInstallRequest.context must implement DebugExecutionContext."
-            )
         for field_name, value in tuple((field.name, getattr(self.progress_context, field.name)) for field in dataclasses.fields(ProgressExecutionContext)):
             if not value:
                 raise ValueError(f"{field_name} cannot be empty.")

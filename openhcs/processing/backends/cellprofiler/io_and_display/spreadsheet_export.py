@@ -1587,27 +1587,27 @@ def _prepare_spreadsheet_partition(
 
 
 @dataclass(frozen=True)
-class _PartitionedSpreadsheetExportKwargsRecord:
-    output_directory: object
-    add_filename_prefix: object
-    file_selections: object
-    filename_prefix: object = _MISSING_KEY
-    export_all_measurement_types: object = _MISSING_KEY
-    delimiter: object = _MISSING_KEY
+class _PartitionedSpreadsheetKwargs:
+    output_directory: str | Path
+    add_filename_prefix: bool
+    file_selections: tuple[object, ...]
+    filename_prefix: str | None = None
+    export_all_measurement_types: bool | None = None
+    delimiter: str | None = None
 
-    def require_filename_prefix(self) -> object:
-        if self.filename_prefix is _MISSING_KEY:
-            raise KeyError('filename_prefix')
+    def require_filename_prefix(self) -> str:
+        if self.filename_prefix is None:
+            raise KeyError("filename_prefix")
         return self.filename_prefix
 
-    def require_export_all_measurement_types(self) -> object:
-        if self.export_all_measurement_types is _MISSING_KEY:
-            raise KeyError('export_all_measurement_types')
+    def require_export_all_measurement_types(self) -> bool:
+        if self.export_all_measurement_types is None:
+            raise KeyError("export_all_measurement_types")
         return self.export_all_measurement_types
 
-    def require_delimiter(self) -> object:
-        if self.delimiter is _MISSING_KEY:
-            raise KeyError('delimiter')
+    def require_delimiter(self) -> str:
+        if self.delimiter is None:
+            raise KeyError("delimiter")
         return self.delimiter
 
 
@@ -1618,13 +1618,13 @@ def _partitioned_spreadsheet_export(
     batch = request.artifact_batch
     kwargs = {**runtime_callable_defaults(request.func), **request.kwargs}
     kwargs.pop(ExecutingContext.require_parameter_name(), None)
-    _decoded_kwargs = _PartitionedSpreadsheetExportKwargsRecord(
-        output_directory=kwargs['output_directory'],
-        add_filename_prefix=kwargs['add_filename_prefix'],
-        file_selections=kwargs['file_selections'],
-        filename_prefix=kwargs.get('filename_prefix', _MISSING_KEY),
-        export_all_measurement_types=kwargs.get('export_all_measurement_types', _MISSING_KEY),
-        delimiter=kwargs.get('delimiter', _MISSING_KEY),
+    _decoded_kwargs = _PartitionedSpreadsheetKwargs(
+        output_directory=kwargs["output_directory"],
+        add_filename_prefix=kwargs["add_filename_prefix"],
+        file_selections=kwargs["file_selections"],
+        filename_prefix=kwargs.get("filename_prefix"),
+        export_all_measurement_types=kwargs.get("export_all_measurement_types"),
+        delimiter=kwargs.get("delimiter"),
     )
     path_templates = (
         str(_decoded_kwargs.output_directory),

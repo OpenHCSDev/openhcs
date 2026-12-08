@@ -158,8 +158,22 @@ class RuntimeMeasurementFeatureSemanticProfile(
         return True
 
 
+class ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile(RuntimeMeasurementFeatureSemanticProfile):
+    """Shared values_equivalent override beneath RuntimeMeasurementFeatureSemanticProfile."""
+
+    def values_equivalent(
+        self,
+        key: RuntimeMeasurementFeatureKey,
+        left: object,
+        right: object,
+        policy: RuntimeEquivalencePolicy,
+    ) -> bool:
+        del key, policy
+        return left == right
+
+
 class MarkerRuntimeMeasurementFeatureSemanticProfile(
-    RuntimeMeasurementFeatureSemanticProfile,
+    ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile,
     ABC,
 ):
     """Registered semantic profile for one nominal feature marker."""
@@ -185,17 +199,6 @@ class MarkerRuntimeMeasurementFeatureSemanticProfile(
                 for marker_type in (profile_type.__dict__["marker_type"],)
             )
         )
-
-    def values_equivalent(
-        self,
-        key: RuntimeMeasurementFeatureKey,
-        left: object,
-        right: object,
-        policy: RuntimeEquivalencePolicy,
-    ) -> bool:
-        """Return default value equivalence for marker-owned features."""
-        del key, policy
-        return left == right
 
     def matches_marker(
         self,
@@ -314,7 +317,7 @@ class RuntimeMeasurementIndexedDescriptorEquivalence(ABC):
 
 
 class DefaultRuntimeMeasurementFeatureSemanticProfile(
-    RuntimeMeasurementFeatureSemanticProfile
+    ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile,
 ):
     """Fallback semantic profile for ordinary measurement features."""
 
@@ -323,16 +326,6 @@ class DefaultRuntimeMeasurementFeatureSemanticProfile(
     def matches(self, context: RuntimeMeasurementFeatureSemanticContext) -> bool:
         del context
         return False
-
-    def values_equivalent(
-        self,
-        key: RuntimeMeasurementFeatureKey,
-        left: object,
-        right: object,
-        policy: RuntimeEquivalencePolicy,
-    ) -> bool:
-        del key, policy
-        return left == right
 
 
 class ObjectCountFeatureSemanticProfile(MarkerRuntimeMeasurementFeatureSemanticProfile):

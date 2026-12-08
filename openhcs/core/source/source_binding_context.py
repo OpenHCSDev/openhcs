@@ -27,10 +27,6 @@ class SourceBindingContext:
         object.__setattr__(
             self, "execution_dataset_root", Path(self.execution_dataset_root)
         )
-        if not isinstance(self.source_bindings, SourceBindingsConfig):
-            raise TypeError(
-                "SourceBindingContext.source_bindings must be SourceBindingsConfig."
-            )
         source_backend = str(self.source_backend).strip()
         if not source_backend:
             raise ValueError("SourceBindingContext.source_backend cannot be empty.")

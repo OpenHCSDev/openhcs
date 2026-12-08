@@ -912,9 +912,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
             output_value,
             plane_projection,
         ):
-            if output_value.keeps_own_source_context:
-                return output_value
-            return source_payload.fill_output_source_context(output_value)
+            return output_value.fill_source_context_from(source_payload)
         return source_payload.contextualize_image_output(output_value, plane_projection)
 
     @classmethod

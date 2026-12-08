@@ -480,23 +480,11 @@ class SourcePlaneDataset:
 
     def __post_init__(self) -> None:
         root = absolute_source_path(self.root)
-        if not isinstance(self.identity, SourceDatasetIdentity):
-            raise TypeError(
-                "SourcePlaneDataset.identity must be SourceDatasetIdentity."
-            )
         if not self.candidates:
             raise ValueError("SourcePlaneDataset requires at least one source plane.")
         if self.pixel_size <= 0:
             raise ValueError("SourcePlaneDataset.pixel_size must be positive.")
         diagnostics = tuple(self.diagnostics)
-        if any(
-            False
-            for diagnostic in diagnostics
-        ):
-            raise TypeError(
-                "SourcePlaneDataset.diagnostics must contain "
-                "SourceDatasetDiagnostic values."
-            )
         for candidate in self.candidates:
             if candidate.dataset_identity != self.identity:
                 raise SourceDatasetConflictError(

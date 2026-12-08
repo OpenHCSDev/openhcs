@@ -160,12 +160,7 @@ class AreaOccupiedRow(RuntimeSliceInvariantValue):
     input_name: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.operand, OperandChoice):
-            raise TypeError(
-                "AreaOccupiedRow.operand must be OperandChoice, got "
-                f"{type(self.operand).__name__}."
-            )
-        if not isinstance(self.input_name, str) or not self.input_name.strip():
+        if not self.input_name.strip():
             raise ValueError("AreaOccupiedRow.input_name must be a non-empty string.")
         if self.input_name != self.input_name.strip():
             raise ValueError("AreaOccupiedRow.input_name must already be normalized.")

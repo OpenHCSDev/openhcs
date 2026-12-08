@@ -51,7 +51,7 @@ class FrameworkDeviceBinding:
                 "FrameworkDeviceBinding requires a GPU memory declaration, got "
                 f"{self.memory_type.value!r}."
             )
-        if type(self.device_id) is not int or self.device_id < 0:
+        if isinstance(self.device_id, bool) or self.device_id < 0:
             raise ValueError(
                 "FrameworkDeviceBinding.device_id must be a non-negative integer."
             )

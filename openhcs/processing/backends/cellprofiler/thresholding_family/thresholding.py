@@ -410,15 +410,15 @@ class RobustBackgroundThresholdSettings:
 
 
 @dataclass(frozen=True)
-class _GlobalThresholdMethodParametersFromKwargsRecord:
-    lower_outlier_fraction: object = None
-    upper_outlier_fraction: object = None
-    averaging_method: object = None
-    variance_method: object = None
-    number_of_deviations: object = None
-    nbins: object = None
-    window_size: object = None
-    fraction: object = None
+class _GlobalThresholdKwargs:
+    lower_outlier_fraction: float | None = None
+    upper_outlier_fraction: float | None = None
+    averaging_method: CellProfilerAveragingMethod | str | None = None
+    variance_method: CellProfilerVarianceMethod | str | None = None
+    number_of_deviations: float | None = None
+    nbins: int | None = None
+    window_size: int | None = None
+    fraction: float | None = None
 
 
 @dataclass(frozen=True)
@@ -441,52 +441,52 @@ class GlobalThresholdMethodParameters:
                 "Unknown CellProfiler global threshold parameter(s): "
                 + ", ".join(sorted(unknown))
             )
-        _decoded_kwargs = _GlobalThresholdMethodParametersFromKwargsRecord(
-            lower_outlier_fraction=kwargs.get('lower_outlier_fraction'),
-            upper_outlier_fraction=kwargs.get('upper_outlier_fraction'),
-            averaging_method=kwargs.get('averaging_method'),
-            variance_method=kwargs.get('variance_method'),
-            number_of_deviations=kwargs.get('number_of_deviations'),
-            nbins=kwargs.get('nbins'),
-            window_size=kwargs.get('window_size'),
-            fraction=kwargs.get('fraction'),
+        decoded = _GlobalThresholdKwargs(
+            lower_outlier_fraction=kwargs.get("lower_outlier_fraction"),
+            upper_outlier_fraction=kwargs.get("upper_outlier_fraction"),
+            averaging_method=kwargs.get("averaging_method"),
+            variance_method=kwargs.get("variance_method"),
+            number_of_deviations=kwargs.get("number_of_deviations"),
+            nbins=kwargs.get("nbins"),
+            window_size=kwargs.get("window_size"),
+            fraction=kwargs.get("fraction"),
         )
         return cls(
             robust_background=RobustBackgroundThresholdSettings.from_values(
                 lower_outlier_fraction=(
-                    _decoded_kwargs.lower_outlier_fraction
+                    decoded.lower_outlier_fraction
                     if "lower_outlier_fraction" in kwargs
                     else 0.05
                 ),
                 upper_outlier_fraction=(
-                    _decoded_kwargs.upper_outlier_fraction
+                    decoded.upper_outlier_fraction
                     if "upper_outlier_fraction" in kwargs
                     else 0.05
                 ),
                 averaging_method=(
-                    _decoded_kwargs.averaging_method
+                    decoded.averaging_method
                     if "averaging_method" in kwargs
                     else CellProfilerAveragingMethod.MEAN
                 ),
                 variance_method=(
-                    _decoded_kwargs.variance_method
+                    decoded.variance_method
                     if "variance_method" in kwargs
                     else CellProfilerVarianceMethod.STANDARD_DEVIATION
                 ),
                 number_of_deviations=(
-                    _decoded_kwargs.number_of_deviations
+                    decoded.number_of_deviations
                     if "number_of_deviations" in kwargs
                     else 2.0
                 ),
             ),
             multiotsu_nbins=int(
-                _decoded_kwargs.nbins if "nbins" in kwargs else CELLPROFILER_MULTI_OTSU_BINS
+                decoded.nbins if "nbins" in kwargs else CELLPROFILER_MULTI_OTSU_BINS
             ),
             sauvola_window_size=int(
-                _decoded_kwargs.window_size if "window_size" in kwargs else 15
+                decoded.window_size if "window_size" in kwargs else 15
             ),
             max_intensity_fraction=float(
-                _decoded_kwargs.fraction if "fraction" in kwargs else 0.75
+                decoded.fraction if "fraction" in kwargs else 0.75
             ),
         )
 

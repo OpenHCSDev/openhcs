@@ -353,10 +353,6 @@ class SecondaryInputNormalization:
     primary_labels: ObjectLabelValue
 
     def object_label_request(self) -> SourceImageObjectLabelBuildRequest:
-        if not isinstance(self.primary_labels, ObjectLabelValue):
-            raise TypeError(
-                "IdentifySecondaryObjects requires a runtime-projected ObjectLabelValue."
-            )
         image = np.asarray(self.image)
         labels = object_label_dense_array(self.primary_labels, dtype=np.int32)
         unedited_labels = np.asarray(

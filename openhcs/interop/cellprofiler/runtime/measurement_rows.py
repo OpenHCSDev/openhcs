@@ -85,8 +85,6 @@ class HeldPlaneProjectionPresence9(PlaneProjectionPresence9):
     value: RuntimePlaneAxisValueProjection
 
     def for_plane_projection_measurement_source_image_name_for_slice(self, source_metadata: ImagePayloadMetadata, slice_index: int):
-        if not isinstance(self.value, RuntimePlaneAxisValueProjection):
-            raise TypeError(f'Measurement source projection requires RuntimePlaneAxisValueProjection or None, got {type(self.value).__name__}.')
         if self.value.selects_one_plane:
             raise ValueError('Measurement row source projection requires a preserved runtime plane axis, not a preselected plane.')
         if source_metadata.plane_axis is not self.value.axis:
@@ -140,13 +138,6 @@ class CellProfilerResultMeasurementRows(ABC):
     """Project one schema-bearing absorbed function result into measurement rows."""
 
     results: ColumnarRows
-
-    def __post_init__(self) -> None:
-        if not isinstance(self.results, ColumnarRows):
-            raise TypeError(
-                f"{type(self).__name__} requires ColumnarRows results, got "
-                f"{type(self.results).__name__}."
-            )
 
     @classmethod
     @abstractmethod
@@ -338,11 +329,6 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
         """Select coordinates emitted by this native measurement producer."""
 
     def __post_init__(self) -> None:
-        if not isinstance(self.label_payload, ObjectLabelValue):
-            raise TypeError(
-                "ObjectLocationMeasurementRows requires an ObjectLabelValue, "
-                f"got {type(self.label_payload).__name__}."
-            )
         declared_scope = self.label_payload.object_label_domain().scope
         if self.domain_scope is not None and self.domain_scope is not declared_scope:
             raise ValueError(

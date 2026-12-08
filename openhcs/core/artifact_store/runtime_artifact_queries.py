@@ -126,17 +126,9 @@ class MeasurementObjectQuery:
     def matches(self, table: MeasurementTable) -> bool:
         if table.subject.scope.is_object:
             return table.subject.name == self.object_name
-        if isinstance(table.rows, ColumnarRows):
-            return self.object_name in ColumnarMeasurementTableSchema.from_table(
-                table
-            ).object_names(table)
-        if not _measurement_table_may_declare_object_name(table):
-            return False
-        return any(
-            measurement_row_object_name(measurement_row_mapping(row))
-            == self.object_name
-            for row in measurement_rows((table,))
-        )
+        return self.object_name in ColumnarMeasurementTableSchema.from_table(
+            table
+        ).object_names(table)
 
 
 @dataclass(frozen=True)

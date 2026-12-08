@@ -438,6 +438,13 @@ class HeldSourceTypePresence(SourceTypePresence):
         return issubclass(source_base, config_type) or source_base in branch_base.mro()
 
 
+class ShowUnfilteredPreviewMixin:
+    """Show the config preview label even when ``partition_filter`` is ``None``."""
+
+    def unfiltered_preview_label(self, label: str) -> str | None:
+        return label
+
+
 @abbreviation("pfc")
 @global_pipeline_config(preview_label="FILT")
 @dataclass(frozen=True)
@@ -449,7 +456,9 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
     as main-flow persistence, step checkpoints, or viewer emission.
     """
 
-    show_preview_without_partition_filter: ClassVar[bool] = False
+    def unfiltered_preview_label(self, label: str) -> str | None:
+        """Return preview text when ``partition_filter`` is ``None``."""
+        return None
 
     partition_filter: Annotated[Optional[Union[List[str], str, int]], abbreviation("")] = (
         None
@@ -1184,7 +1193,12 @@ class StepPartitionFilterConfig(PartitionFilterConfig):
 @abbreviation("mat")
 @global_pipeline_config(preview_label="MAT", always_viewable_fields=["sub_dir"])
 @dataclass(frozen=True)
-class StepMaterializationConfig(Enableable, StepPartitionFilterConfig, PathPlanningConfig):
+class StepMaterializationConfig(
+    ShowUnfilteredPreviewMixin,
+    Enableable,
+    StepPartitionFilterConfig,
+    PathPlanningConfig,
+):
     """
     Configuration for persistent copies of a step's ordinary main-flow result.
 
@@ -1202,8 +1216,6 @@ class StepMaterializationConfig(Enableable, StepPartitionFilterConfig, PathPlann
     Since this config is Enableable, the sub_dir will only appear when enabled=True.
     This means disabled materialization configs won't clutter the preview with sub_dir.
     """
-
-    show_preview_without_partition_filter: ClassVar[bool] = True
 
     # Override sub_dir for materialization-specific default
     sub_dir: Annotated[str, abbreviation("subdir")] = "checkpoints"
@@ -1279,7 +1291,12 @@ class StreamingDefaults(Enableable, StepPartitionFilterConfig):
 @abbreviation("stream_cfg")
 @global_pipeline_config(ui_hidden=True)
 @dataclass(frozen=True)
-class StreamingConfig(StreamingDefaults, ABC, metaclass=StreamingConfigMeta):
+class StreamingConfig(
+    ShowUnfilteredPreviewMixin,
+    StreamingDefaults,
+    ABC,
+    metaclass=StreamingConfigMeta,
+):
     """Abstract base configuration for streaming to visualizers.
 
     Uses multiple inheritance from StepPartitionFilterConfig and StreamingDefaults.
@@ -1291,7 +1308,6 @@ class StreamingConfig(StreamingDefaults, ABC, metaclass=StreamingConfigMeta):
     __registry__: ClassVar[dict[type[ViewerFamily], type[StreamingConfig]]]
     __registry_key__ = "viewer_family"
     viewer_family: ClassVar[type[ViewerFamily]]
-    show_preview_without_partition_filter: ClassVar[bool] = True
 
     @property
     @abstractmethod

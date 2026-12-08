@@ -117,11 +117,11 @@ class ModuleBlock:
 
 
 @dataclass(frozen=True)
-class _CPPipeParserParseImagePlaneDetailsValuesRecord:
-    URL: object = None
-    Series: object = None
-    Index: object = None
-    Channel: object = None
+class _ImagePlaneDetailsRow:
+    URL: str | None = None
+    Series: str | None = None
+    Index: str | None = None
+    Channel: str | None = None
 
 
 class CurrentModulePresence(ABC):
@@ -397,21 +397,21 @@ class CPPipeParser:
                     name: (value.strip() or None)
                     for name, value in zip(header, row, strict=False)
                 }
-                _decoded_values = _CPPipeParserParseImagePlaneDetailsValuesRecord(
-                    URL=values.get('URL'),
-                    Series=values.get('Series'),
-                    Index=values.get('Index'),
-                    Channel=values.get('Channel'),
+                decoded_values = _ImagePlaneDetailsRow(
+                    URL=values.get("URL"),
+                    Series=values.get("Series"),
+                    Index=values.get("Index"),
+                    Channel=values.get("Channel"),
                 )
-                uri = _decoded_values.URL
+                uri = decoded_values.URL
                 if not uri:
                     continue
                 plane_sources.append(
                     ImagePlaneSource(
                         uri=uri,
-                        series=_decoded_values.Series,
-                        index=_decoded_values.Index,
-                        colour_sample=_decoded_values.Channel,
+                        series=decoded_values.Series,
+                        index=decoded_values.Index,
+                        colour_sample=decoded_values.Channel,
                     )
                 )
                 if len(plane_sources) == expected_count:

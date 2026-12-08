@@ -223,12 +223,22 @@ class FunctionMetadata:
 
 
 @dataclass(frozen=True)
-class _LibraryRegistryBaseLoadFromCacheCacheDataRecord:
-    cache_version: object = None
-    library_version: object = 'unknown'
-    discovery_signature: object = None
-    timestamp: object = 0
-    functions: object = None
+class _RegistryCacheFile:
+    cache_version: str | None = None
+    library_version: str = "unknown"
+    discovery_signature: str | None = None
+    timestamp: float = 0.0
+    functions: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    @classmethod
+    def from_mapping(cls, cache_data: dict[str, Any]) -> _RegistryCacheFile:
+        return cls(
+            cache_version=cache_data.get("cache_version"),
+            library_version=cache_data.get("library_version", "unknown"),
+            discovery_signature=cache_data.get("discovery_signature"),
+            timestamp=cache_data.get("timestamp", 0),
+            functions=cache_data.get("functions", {}),
+        )
 
 
 class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
@@ -744,13 +754,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         if "functions" not in cache_data:
             return None
 
-        _decoded_cache_data = _LibraryRegistryBaseLoadFromCacheCacheDataRecord(
-            cache_version=cache_data.get('cache_version'),
-            library_version=cache_data.get('library_version', 'unknown'),
-            discovery_signature=cache_data.get('discovery_signature'),
-            timestamp=cache_data.get('timestamp', 0),
-            functions=cache_data.get('functions'),
-        )
+        _decoded_cache_data = _RegistryCacheFile.from_mapping(cache_data)
         if _decoded_cache_data.cache_version != self.CACHE_FORMAT_VERSION:
             logger.info(
                 "%s function cache format changed - cache invalid",

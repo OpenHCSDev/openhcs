@@ -385,14 +385,6 @@ class DatasetSource(
     def source_selection_guidance(cls) -> str:
         """Explain format-specific detection and explicit partial selection."""
 
-        if not cls.supports_explicit_incomplete_export():
-            return (
-                "Use only when this handler's complete detection contract succeeds. "
-                "Parser recognition without the required vendor metadata is filename "
-                "evidence, not a valid native dataset. Obtain the complete export, or "
-                "treat independently decodable ordinary files through the declared-file "
-                "fallback with explicit source semantics."
-            )
         return (
             "Use when this handler's parser and layout describe the dataset. Prefer a "
             "complete source layout/export so the handler detection contract and "
@@ -622,6 +614,10 @@ class DatasetSource(
 
 class ProjectsDeclaredSourceBindingsDatasetSource(DatasetSource):
     """Shared projects_declared_source_bindings override beneath DatasetSource."""
+
+    @property
+    def root_dir(self) -> str:
+        return FIELDS.DEFAULT_SUBDIRECTORY
 
     @classmethod
     def projects_declared_source_bindings(cls) -> bool:

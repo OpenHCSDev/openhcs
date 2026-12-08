@@ -1308,10 +1308,36 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
         """An explicitly aligned stack declares its outer runtime-slice domain."""
         return RuntimeSlicePlaneAxis
 
-    @property
-    def owns_output_surfaces(self) -> bool:
-        """Each slice is a separately declared output surface."""
-        return True
+    def attach_main_output_contexts(
+        self,
+        projected: tuple[tuple[Any, Any], ...],
+        scope: Any,
+        matching_files: Sequence[str],
+    ) -> tuple[tuple[Any, Any], ...]:
+        """Each slice already carries its own declared output surface context."""
+        del scope, matching_files
+        return projected
+
+    def resolve_passed_through_records(
+        self,
+        scope: Any,
+        matching_files: Sequence[str],
+        num_outputs: int,
+    ) -> tuple[Any, ...] | None:
+        """Declared output surfaces never pass through prior producer qualifiers."""
+        del scope, matching_files, num_outputs
+        return None
+
+    def qualify_output_identity(
+        self,
+        output_identity: Any,
+        output_context: Any,
+        passthrough_identity: Any,
+    ) -> Any:
+        """Qualify declared non-anonymous output surfaces by their output key."""
+        if not output_context.is_anonymous_main_flow:
+            return output_identity.with_filename_qualifier(output_context.output_key)
+        return passthrough_identity
 
     def main_output_slices(
         self, unstack: Any,
@@ -1572,10 +1598,26 @@ class AlignedImageStack(ImagePayloadSliceStack):
             .with_common_scalar_identity_from_planes()
         )
 
-    @property
-    def keeps_own_source_context(self) -> bool:
+    def owns_complete_source_context(
+        self, plane_projection: RuntimePlaneAxisValueProjection | None,
+    ) -> bool:
         """Each aligned member already carries its own source context."""
+        del plane_projection
         return True
+
+    def fill_source_context_from(self, source: ImagePayload) -> ImagePayload:
+        """Aligned stacks keep their own per-slice source context."""
+        del source
+        return self
+
+    def contextualize_from_source(
+        self,
+        source: ImagePayload,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
+    ) -> ImagePayload:
+        """Aligned stacks keep their own per-slice source context."""
+        del source, plane_projection
+        return self
 
     def contextualize_image_output(
         self,

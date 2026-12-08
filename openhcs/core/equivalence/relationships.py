@@ -169,9 +169,3 @@ class GenericRelationshipAggregateFeatureSemantics(
             context.feature_name,
             aggregate=aggregate,
         )
-
-    def aggregate_child_feature_name(
-        self,
-        context: RelationshipAggregateFeatureContext,
-    ) -> str:
-        return normalize_runtime_identifier(context.feature_name)

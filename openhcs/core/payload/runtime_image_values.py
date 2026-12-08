@@ -677,8 +677,6 @@ class ImagePayloadMetadata(
         self.normalize_source_provenance_fields()
         self.normalize_source_spatial_domain_fields()
         self.normalize_source_voxel_spacing_fields()
-        if not isinstance(self.axes, PayloadAxes):
-            raise TypeError("ImagePayloadMetadata.axes must be PayloadAxes.")
         self.plane_axis = RuntimePlaneAxis.require_member(self.plane_axis)
 
     @property
@@ -1604,10 +1602,33 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
             and declared_plane_axis is self.metadata.plane_axis
         )
 
-    @property
-    def owns_output_surfaces(self) -> bool:
-        """Whether this output names its own output surfaces (filename qualifiers)."""
-        return False
+    def attach_main_output_contexts(
+        self,
+        projected: tuple[tuple[Any, Any], ...],
+        scope: Any,
+        matching_files: Sequence[str],
+    ) -> tuple[tuple[Any, Any], ...]:
+        """Pair projected main-output slices with step/producer output contexts."""
+        return scope.attach_default_main_output_contexts(projected, matching_files)
+
+    def resolve_passed_through_records(
+        self,
+        scope: Any,
+        matching_files: Sequence[str],
+        num_outputs: int,
+    ) -> tuple[Any, ...] | None:
+        """Return producer output records when main-flow outputs pass through unchanged."""
+        return scope.default_passed_through_records(matching_files, num_outputs)
+
+    def qualify_output_identity(
+        self,
+        output_identity: Any,
+        output_context: Any,
+        passthrough_identity: Any,
+    ) -> Any:
+        """Apply any filename qualifier owned by this output or passthrough producer."""
+        del output_identity, output_context
+        return passthrough_identity
 
     def plane_axis_for_output_context(self, context: Any) -> type[RuntimePlaneAxis]:
         """Return the plane axis one published output slice was taken along."""
@@ -1656,11 +1677,6 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
 
     # -- derived image outputs ------------------------------------------------
 
-    @property
-    def keeps_own_source_context(self) -> bool:
-        """Whether this payload, returned as an output, already owns its source context."""
-        return False
-
     def contextualized_output(
         self,
         kind: Any,
@@ -1674,8 +1690,22 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         self, plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> bool:
         """Whether this returned output keeps, or fully declares, its source context."""
-        return self.keeps_own_source_context or self.metadata.has_complete_source_identity(
+        return self.metadata.has_complete_source_identity(
             self, plane_projection,
+        )
+
+    def fill_source_context_from(self, source: ImagePayload) -> ImagePayload:
+        """Fill missing source context on this output from ``source``."""
+        return source.fill_output_source_context(self)
+
+    def contextualize_from_source(
+        self,
+        source: ImagePayload,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
+    ) -> ImagePayload:
+        """Attach ``source``'s image context to this derived output."""
+        return source.metadata.derive_payload(
+            source, self, plane_projection=plane_projection,
         )
 
     def with_undeclared_plane_axis(
@@ -1716,11 +1746,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> ImagePayload:
         """Attach this source's image context to an output derived from it."""
-        if output.keeps_own_source_context:
-            return output
-        return self.metadata.derive_payload(
-            self, output, plane_projection=plane_projection,
-        )
+        return output.contextualize_from_source(self, plane_projection)
 
     def object_label_output(
         self,

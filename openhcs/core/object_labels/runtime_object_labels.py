@@ -353,11 +353,11 @@ class ObjectLabelVariantData:
         )
 
 
-@dataclass(frozen=True)
-class _PlaneStackObjectLabelVariantDataSetstateRecord:
-    variants: object
-    memory_type: object
-    shape: object
+@dataclass(frozen=True, slots=True)
+class _PlaneStackVariantState:
+    variants: dict[type[ObjectLabelVariant], np.ndarray | tuple[ObjectLabelData, ...]]
+    memory_type: MemoryType
+    shape: tuple[int, ...]
 
 
 class PlaneStackObjectLabelVariantData(ObjectLabelVariantData):
@@ -477,35 +477,30 @@ class PlaneStackObjectLabelVariantData(ObjectLabelVariantData):
             raise IndexError(plane_indices)
         return ProjectedObjectLabelVariantData(self, plane_indices)
 
-    def __getstate__(self) -> dict[str, Any]:
+    def __getstate__(self) -> _PlaneStackVariantState:
         with self._lock:
-            return {
-                "variants": {
+            return _PlaneStackVariantState(
+                variants={
                     variant: self._dense_variants[variant]
                     if variant in self._dense_variants else planes
                     for variant, planes in self._planes.items()
                 },
-                "memory_type": self._memory_type,
-                "shape": self.shape,
-            }
+                memory_type=self._memory_type,
+                shape=self.shape,
+            )
 
-    def __setstate__(self, state: dict[str, Any]) -> None:
-        _decoded_state = _PlaneStackObjectLabelVariantDataSetstateRecord(
-            variants=state['variants'],
-            memory_type=state['memory_type'],
-            shape=state['shape'],
-        )
+    def __setstate__(self, state: _PlaneStackVariantState) -> None:
         object.__setattr__(self, "_dense_variants", {
-            variant: data for variant, data in _decoded_state.variants.items()
+            variant: data for variant, data in state.variants.items()
             if isinstance(data, np.ndarray)
         })
         object.__setattr__(self, "_planes", {
             variant: tuple(data[index] for index in range(len(data)))
             if isinstance(data, np.ndarray) else data
-            for variant, data in _decoded_state.variants.items()
+            for variant, data in state.variants.items()
         })
-        object.__setattr__(self, "_memory_type", _decoded_state.memory_type)
-        object.__setattr__(self, "_shape", _decoded_state.shape)
+        object.__setattr__(self, "_memory_type", state.memory_type)
+        object.__setattr__(self, "_shape", state.shape)
         object.__setattr__(self, "_lock", Lock())
 
 
@@ -600,12 +595,6 @@ class ObjectLabelValue(
     ) -> MeasurementObjectRowIdentity:
         """Project declared row identity through this label value's domain scope."""
         return self.domain.scope.measurement_object_row_identity(declared_identity)
-
-    def validate_object_label_variants(self) -> None:
-        if not isinstance(self.variant_data, ObjectLabelVariantData):
-            raise TypeError(
-                f"{type(self).__name__}.variant_data requires ObjectLabelVariantData."
-            )
 
     @property
     def labels(self) -> ObjectLabelData:
@@ -1155,11 +1144,6 @@ class ObjectLabelValue(
         value_label: str,
     ) -> ObjectLabelRepresentation:
         """Normalize shared object-label domain and provenance fields."""
-        if not isinstance(self.domain, ObjectLabelDomain):
-            raise TypeError(
-                f"{value_label}.domain requires ObjectLabelDomain, "
-                f"got {type(self.domain).__name__}."
-            )
         self.representation = ObjectLabelRepresentation(
             self.representation,
         )
@@ -1316,7 +1300,6 @@ class ObjectLabelPayload(ObjectLabelValue):
     )
 
     def __post_init__(self, *source_provenance_values: object) -> None:
-        self.validate_object_label_variants()
         self.absorb_explicit_source_provenance(source_provenance_values)
         self.normalize_object_label_metadata("ObjectLabelPayload")
 
@@ -1436,7 +1419,6 @@ class ObjectLabelSet(ObjectLabelValue, NamedArtifactPayload):
         )
 
     def __post_init__(self, *source_provenance_values: object) -> None:
-        self.validate_object_label_variants()
         self.absorb_explicit_source_provenance(source_provenance_values)
         self.require_name()
         if self.source_image_name == "":

@@ -239,10 +239,7 @@ class CellProfilerColumnNameMapping:
     )
 
     def __post_init__(self) -> None:
-        if isinstance(self.maximum_length, bool) or not isinstance(
-            self.maximum_length,
-            int,
-        ):
+        if isinstance(self.maximum_length, bool):
             raise TypeError(
                 "CellProfilerColumnNameMapping.maximum_length must be an integer."
             )

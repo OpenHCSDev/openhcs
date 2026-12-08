@@ -1476,8 +1476,21 @@ class SplitOrMergeInputTopology(
 
     __registry__: ClassVar[dict[str, type[SplitOrMergeInputTopology]]] = {}
 
-    uses_guide_image: ClassVar[bool] = False
-    uses_parent_objects: ClassVar[bool] = False
+    @classmethod
+    def active_bindings_for_module(
+        cls,
+        bindings: tuple[object, ...],
+        *,
+        guide_image_binding: object,
+        parent_objects_binding: object,
+    ) -> tuple[object, ...]:
+        """Filter declared module artifact bindings to those active for this topology."""
+        return tuple(
+            binding
+            for binding in bindings
+            if binding is not guide_image_binding
+            and binding is not parent_objects_binding
+        )
 
     @staticmethod
     def from_values(
@@ -1499,12 +1512,36 @@ class SplitOrMergeLabelsOnly(SplitOrMergeInputTopology):
 
 class SplitOrMergeWithGuideImage(SplitOrMergeInputTopology):
     function_name = "split_or_merge_objects_with_guide_image"
-    uses_guide_image = True
+
+    @classmethod
+    def active_bindings_for_module(
+        cls,
+        bindings: tuple[object, ...],
+        *,
+        guide_image_binding: object,
+        parent_objects_binding: object,
+    ) -> tuple[object, ...]:
+        del guide_image_binding
+        return tuple(
+            binding for binding in bindings if binding is not parent_objects_binding
+        )
 
 
 class SplitOrMergePerParent(SplitOrMergeInputTopology):
     function_name = "split_or_merge_objects_per_parent"
-    uses_parent_objects = True
+
+    @classmethod
+    def active_bindings_for_module(
+        cls,
+        bindings: tuple[object, ...],
+        *,
+        guide_image_binding: object,
+        parent_objects_binding: object,
+    ) -> tuple[object, ...]:
+        del parent_objects_binding
+        return tuple(
+            binding for binding in bindings if binding is not guide_image_binding
+        )
 
 
 @numpy_decorator(contract=Pure2DContract)
@@ -2327,12 +2364,10 @@ class SplitOrMergeObjectsModule(
         if module is None:
             return bindings
         topology = cls.input_topology(module)
-        return tuple(
-            binding
-            for binding in bindings
-            if topology.uses_guide_image or binding is not cls.guide_image_binding
-            if topology.uses_parent_objects
-            or binding is not cls.parent_objects_binding
+        return topology.active_bindings_for_module(
+            bindings,
+            guide_image_binding=cls.guide_image_binding,
+            parent_objects_binding=cls.parent_objects_binding,
         )
 
     @classmethod

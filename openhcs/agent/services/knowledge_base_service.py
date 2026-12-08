@@ -417,10 +417,18 @@ class KnowledgeBaseSearchQuery:
 
 
 @dataclass(frozen=True)
-class _KnowledgeBaseServiceOfficial30RecipeProjectionPayloadRecord:
-    manifest_version: object = '<unknown>'
-    default_pipeline_params: object = None
-    path_roots: object = None
+class _Official30ManifestHeader:
+    manifest_version: JsonValue = "<unknown>"
+    default_pipeline_params: JsonValue = None
+    path_roots: JsonValue = None
+
+    @classmethod
+    def from_mapping(cls, payload: Mapping[str, JsonValue]) -> _Official30ManifestHeader:
+        return cls(
+            manifest_version=payload.get("manifest_version", "<unknown>"),
+            default_pipeline_params=payload.get("default_pipeline_params"),
+            path_roots=payload.get("path_roots"),
+        )
 
 
 class InventoryPresence(ABC):
@@ -670,11 +678,7 @@ class KnowledgeBaseService:
         cases = cast(tuple[Mapping[str, JsonValue], ...], manifest.cases)
         payload = cast(Mapping[str, JsonValue], manifest.payload)
 
-        _decoded_payload = _KnowledgeBaseServiceOfficial30RecipeProjectionPayloadRecord(
-            manifest_version=payload.get('manifest_version', '<unknown>'),
-            default_pipeline_params=payload.get('default_pipeline_params'),
-            path_roots=payload.get('path_roots'),
-        )
+        _decoded_payload = _Official30ManifestHeader.from_mapping(payload)
         recipe_lines = [
             "Official30 Benchmark Pipeline Recipes",
             "=" * len("Official30 Benchmark Pipeline Recipes"),

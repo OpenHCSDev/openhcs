@@ -1403,11 +1403,20 @@ def _transport_failure_leaf_causes(
 
 
 @dataclass(frozen=True)
-class _McpDevStdioSessionRequestResponseRecord:
-    method: object = None
-    id: object = None
-    error: object = None
-    result: object = None
+class _JsonRpcIncomingMessage:
+    method: JsonValue = None
+    id: JsonValue = None
+    error: JsonValue = None
+    result: JsonValue = None
+
+    @classmethod
+    def from_mapping(cls, response: Mapping[str, JsonValue]) -> _JsonRpcIncomingMessage:
+        return cls(
+            method=response.get("method"),
+            id=response.get("id"),
+            error=response.get("error"),
+            result=response.get("result"),
+        )
 
 
 class McpDevStdioSession:
@@ -1565,12 +1574,7 @@ class McpDevStdioSession:
         async with asyncio.timeout(timeout_seconds) as inactivity:
             while True:
                 response = await self.read_message(timeout_seconds=timeout_seconds)
-                _decoded_response = _McpDevStdioSessionRequestResponseRecord(
-                    method=response.get('method'),
-                    id=response.get('id'),
-                    error=response.get('error'),
-                    result=response.get('result'),
-                )
+                _decoded_response = _JsonRpcIncomingMessage.from_mapping(response)
                 if McpWireMethod.is_progress_method(_decoded_response.method):
                     notification = ProgressNotification.model_validate(response)
                     if notification.params.progressToken == request_id:
@@ -1935,63 +1939,65 @@ def captured_server_stderr_tail(
 
 
 @dataclass(frozen=True)
-class _McpToolMetadataFromWireToolRecord:
-    name: object = None
-    description: object = None
-    inputSchema: object = None
-    title: object = None
-    annotations: object = None
-    outputSchema: object = None
-    _meta: object = None
+class _McpWireToolRecord:
+    name: JsonValue = None
+    description: JsonValue = None
+    inputSchema: JsonValue = None
+    title: JsonValue = None
+    annotations: JsonValue = None
+    outputSchema: JsonValue = None
+    _meta: JsonValue = None
+
+    def to_metadata(self) -> McpDevToolMetadata:
+        name = self.name
+        if not isinstance(name, str):
+            raise McpDevProtocolError("MCP tool metadata did not contain a string name.")
+        description = self.description
+        if description is not None and not isinstance(description, str):
+            raise McpDevProtocolError(
+                "MCP tool metadata description was neither a string nor null."
+            )
+        input_schema = self.inputSchema
+        if not isinstance(input_schema, Mapping):
+            raise McpDevProtocolError(
+                "MCP tool metadata did not contain an object inputSchema."
+            )
+        title = self.title
+        if title is not None and not isinstance(title, str):
+            raise McpDevProtocolError("MCP tool metadata title was not a string or null.")
+        annotations = self.annotations
+        if annotations is not None and not isinstance(annotations, Mapping):
+            raise McpDevProtocolError("MCP tool annotations were not an object or null.")
+        output_schema = self.outputSchema
+        if output_schema is not None and not isinstance(output_schema, Mapping):
+            raise McpDevProtocolError("MCP tool outputSchema was not an object or null.")
+        meta = self._meta
+        if meta is not None and not isinstance(meta, Mapping):
+            raise McpDevProtocolError("MCP tool _meta was not an object or null.")
+        return McpDevToolMetadata(
+            name=name,
+            description=description,
+            input_schema=cast(JsonValue, input_schema),
+            title=title,
+            annotations=cast(JsonValue, annotations),
+            output_schema=cast(JsonValue, output_schema),
+            meta=cast(JsonValue, meta),
+        )
 
 
 def mcp_tool_metadata_from_wire(
     tool: Mapping[str, JsonValue],
 ) -> McpDevToolMetadata:
     """Project one MCP tools/list record into the dev-client response DTO."""
-    _decoded_tool = _McpToolMetadataFromWireToolRecord(
-        name=tool.get('name'),
-        description=tool.get('description'),
-        inputSchema=tool.get('inputSchema'),
-        title=tool.get('title'),
-        annotations=tool.get('annotations'),
-        outputSchema=tool.get('outputSchema'),
-        _meta=tool.get('_meta'),
-    )
-    name = _decoded_tool.name
-    if not isinstance(name, str):
-        raise McpDevProtocolError("MCP tool metadata did not contain a string name.")
-    description = _decoded_tool.description
-    if description is not None and not isinstance(description, str):
-        raise McpDevProtocolError(
-            "MCP tool metadata description was neither a string nor null."
-        )
-    input_schema = _decoded_tool.inputSchema
-    if not isinstance(input_schema, Mapping):
-        raise McpDevProtocolError(
-            "MCP tool metadata did not contain an object inputSchema."
-        )
-    title = _decoded_tool.title
-    if title is not None and not isinstance(title, str):
-        raise McpDevProtocolError("MCP tool metadata title was not a string or null.")
-    annotations = _decoded_tool.annotations
-    if annotations is not None and not isinstance(annotations, Mapping):
-        raise McpDevProtocolError("MCP tool annotations were not an object or null.")
-    output_schema = _decoded_tool.outputSchema
-    if output_schema is not None and not isinstance(output_schema, Mapping):
-        raise McpDevProtocolError("MCP tool outputSchema was not an object or null.")
-    meta = _decoded_tool._meta
-    if meta is not None and not isinstance(meta, Mapping):
-        raise McpDevProtocolError("MCP tool _meta was not an object or null.")
-    return McpDevToolMetadata(
-        name=name,
-        description=description,
-        input_schema=cast(JsonValue, input_schema),
-        title=title,
-        annotations=cast(JsonValue, annotations),
-        output_schema=cast(JsonValue, output_schema),
-        meta=cast(JsonValue, meta),
-    )
+    return _McpWireToolRecord(
+        name=tool.get("name"),
+        description=tool.get("description"),
+        inputSchema=tool.get("inputSchema"),
+        title=tool.get("title"),
+        annotations=tool.get("annotations"),
+        outputSchema=tool.get("outputSchema"),
+        _meta=tool.get("_meta"),
+    ).to_metadata()
 
 
 async def call_mcp_session(

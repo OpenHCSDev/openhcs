@@ -30,6 +30,18 @@ class VirtualMappingSource(DatasetSource):
     def supports_explicit_incomplete_export(cls) -> bool:
         return False
 
+    @classmethod
+    def source_selection_guidance(cls) -> str:
+        """Explain that virtual-mapped vendor layouts require their complete export."""
+
+        return (
+            "Use only when this handler's complete detection contract succeeds. "
+            "Parser recognition without the required vendor metadata is filename "
+            "evidence, not a valid native dataset. Obtain the complete export, or "
+            "treat independently decodable ordinary files through the declared-file "
+            "fallback with explicit source semantics."
+        )
+
     @abstractmethod
     def _build_virtual_mapping(self, dataset_root: Path, filemanager: FileManager) -> Path:
         """Write this layout's mapping to metadata and return the image directory."""

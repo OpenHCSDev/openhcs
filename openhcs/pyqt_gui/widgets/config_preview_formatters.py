@@ -21,7 +21,7 @@ def format_partition_filter_config(
 
     partition_filter = config.partition_filter
     if partition_filter is None:
-        return label.label if config.show_preview_without_partition_filter else None
+        return config.unfiltered_preview_label(label.label)
 
     if isinstance(partition_filter, list):
         well_display = str(len(partition_filter))

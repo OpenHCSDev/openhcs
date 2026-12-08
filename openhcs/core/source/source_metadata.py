@@ -1110,8 +1110,6 @@ class SourceVoxelSpacing:
                 f"{len(normalized)} values."
             )
         object.__setattr__(self, "values_zyx", normalized)
-        if not isinstance(self.unit, SourceVoxelSpacingUnit):
-            raise TypeError("SourceVoxelSpacing.unit must be SourceVoxelSpacingUnit.")
 
     @classmethod
     def coerce(

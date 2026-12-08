@@ -6,6 +6,7 @@ supporting both single-channel and multi-channel analysis with various detection
 methods and colocalization metrics.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -401,26 +402,47 @@ class _DetectCellsBlobLogParamsRecord(MinSigmaMaxSigmaMixin):
 
 
 @dataclass(frozen=True)
-class _DetectCellsBlobLogStatsDictRecord:
-    centroid_x: object = None
-    centroid_y: object = _MISSING_KEY
-    area: object = _MISSING_KEY
-    mean_intensity: object = _MISSING_KEY
+class _LabelledPixelStats:
+    centroid_x: Sequence[float] | None = None
+    centroid_y: Sequence[float] | None = None
+    area: Sequence[float] = ()
+    mean_intensity: Sequence[float] = ()
 
-    def require_centroid_y(self) -> object:
-        if self.centroid_y is _MISSING_KEY:
-            raise KeyError('centroid_y')
-        return self.centroid_y
+    @classmethod
+    def from_mapping(cls, stats_dict: dict[str, Any]) -> "_LabelledPixelStats":
+        return cls(
+            centroid_x=stats_dict.get("centroid_x"),
+            centroid_y=stats_dict.get("centroid_y"),
+            area=stats_dict.get("area", ()),
+            mean_intensity=stats_dict.get("mean_intensity", ()),
+        )
 
-    def require_area(self) -> object:
-        if self.area is _MISSING_KEY:
-            raise KeyError('area')
-        return self.area
-
-    def require_mean_intensity(self) -> object:
-        if self.mean_intensity is _MISSING_KEY:
-            raise KeyError('mean_intensity')
-        return self.mean_intensity
+    def extract_detections(
+        self,
+        *,
+        sigma: float,
+        max_response: float,
+    ) -> tuple[list[tuple[float, float]], list[float], list[float], list[float]]:
+        positions: list[tuple[float, float]] = []
+        areas: list[float] = []
+        intensities: list[float] = []
+        confidences: list[float] = []
+        if self.centroid_x is None or len(self.centroid_x) == 0:
+            return positions, areas, intensities, confidences
+        if self.centroid_y is None:
+            raise KeyError("centroid_y")
+        for i, (x, y) in enumerate(zip(self.centroid_x, self.centroid_y)):
+            positions.append((float(x), float(y)))
+            area = float(self.area[i]) if i < len(self.area) else sigma**2
+            intensity = (
+                float(self.mean_intensity[i])
+                if i < len(self.mean_intensity)
+                else 1.0
+            )
+            areas.append(area)
+            intensities.append(intensity)
+            confidences.append(min(1.0, intensity / max_response))
+        return positions, areas, intensities, confidences
 
 
 def _detect_cells_blob_log(
@@ -475,38 +497,9 @@ def _detect_cells_blob_log(
     if cle.maximum_of_all_pixels(labels) > 0:
         stats_dict = cle.statistics_of_labelled_pixels(gpu_image, labels)
 
-        positions = []
-        areas = []
-        intensities = []
-        confidences = []
-
-        _decoded_stats_dict = _DetectCellsBlobLogStatsDictRecord(
-            centroid_x=stats_dict.get('centroid_x'),
-            centroid_y=stats_dict.get('centroid_y', _MISSING_KEY),
-            area=stats_dict.get('area', _MISSING_KEY),
-            mean_intensity=stats_dict.get('mean_intensity', _MISSING_KEY),
-        )
-        if "centroid_x" in stats_dict and len(_decoded_stats_dict.centroid_x) > 0:
-            for i, (x, y) in enumerate(
-                zip(_decoded_stats_dict.centroid_x, _decoded_stats_dict.require_centroid_y())
-            ):
-                positions.append((float(x), float(y)))
-
-                # Get area and intensity
-                area = (
-                    float(_decoded_stats_dict.require_area()[i])
-                    if i < len((_decoded_stats_dict.area if _decoded_stats_dict.area is not _MISSING_KEY else []))
-                    else sigma**2
-                )
-                intensity = (
-                    float(_decoded_stats_dict.require_mean_intensity()[i])
-                    if i < len((_decoded_stats_dict.mean_intensity if _decoded_stats_dict.mean_intensity is not _MISSING_KEY else []))
-                    else 1.0
-                )
-
-                areas.append(area)
-                intensities.append(intensity)
-                confidences.append(min(1.0, intensity / max_response))
+        positions, areas, intensities, confidences = _LabelledPixelStats.from_mapping(
+            stats_dict
+        ).extract_detections(sigma=sigma, max_response=max_response)
     else:
         positions = []
         areas = []

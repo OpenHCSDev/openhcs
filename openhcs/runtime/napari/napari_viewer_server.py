@@ -6740,8 +6740,8 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         # The transport only admits the cycle. This Qt service binds route
         # updates and stops their timers after the accepted intake barrier.
         progress = self.layer_route_state.existing_settlement_progress(requested_only=True)
-        if progress is not None and progress.phase.running:
-            self.display_pipeline.settlement_progress()
+        if progress is not None:
+            progress.phase.advance_settlement_progress(self.display_pipeline)
         while True:
             try:
                 request = self.accepted_control_requests.get_nowait()

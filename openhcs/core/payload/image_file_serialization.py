@@ -485,6 +485,10 @@ class ImageFileFormat(
 class PrepareHostPayloadImageFileFormat(ImageFileFormat):
     """Shared prepare_host_payload override beneath ImageFileFormat."""
 
+    def preserves_pixel_values(self, source_dtype: Any) -> bool:
+        del source_dtype
+        return True
+
     def prepare_host_payload(self, payload: Any) -> Any:
         return payload.data
 
@@ -495,10 +499,6 @@ class NumpyImageFileFormat(PrepareHostPayloadImageFileFormat):
     format_key = "numpy"
     suffixes = (".npy",)
     browser_file_format = NumpyResultFile
-
-    def preserves_pixel_values(self, source_dtype: Any) -> bool:
-        del source_dtype
-        return True
 
     def read(self, path: str | Path) -> np.ndarray:
         return np.asarray(np.load(path, allow_pickle=False))
@@ -527,10 +527,6 @@ class TiffImageFileFormat(PrepareHostPayloadImageFileFormat):
 
     format_key = "tiff"
     suffixes = (".tif", ".tiff")
-
-    def preserves_pixel_values(self, source_dtype: Any) -> bool:
-        del source_dtype
-        return True
 
     def storage_config(
         self, payload: Any, configured: TiffConfig | None

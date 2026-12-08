@@ -182,15 +182,17 @@ class SelectExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseMo
 
 
 @dataclass(frozen=True)
-class _ExportToDatabaseModuleFinalizeModuleBlocksForInvocationArgumentsArgumentsRecord:
-    selected_objects: object
-    image_channels: object
-    wants_group_fields: object
-    group_fields: object = _MISSING_KEY
+class _ExportToDatabaseBoundArguments:
+    selected_objects: tuple[str, ...]
+    image_channels: tuple[object, ...]
+    wants_group_fields: bool
+    group_fields: tuple[str, ...] | None = None
 
-    def require_group_fields(self) -> object:
-        if self.group_fields is _MISSING_KEY:
-            raise KeyError('group_fields')
+    def resolved_group_fields(self) -> tuple[str, ...]:
+        if not self.wants_group_fields:
+            return ()
+        if self.group_fields is None:
+            raise KeyError("group_fields")
         return self.group_fields
 
 
@@ -584,19 +586,15 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
         signature = inspect.signature(cls.require_callable())
         arguments = signature.bind_partial(**invocation.kwargs_dict)
         arguments.apply_defaults()
-        _decoded_arguments_arguments = _ExportToDatabaseModuleFinalizeModuleBlocksForInvocationArgumentsArgumentsRecord(
-            selected_objects=arguments.arguments['selected_objects'],
-            image_channels=arguments.arguments['image_channels'],
-            wants_group_fields=arguments.arguments['wants_group_fields'],
-            group_fields=arguments.arguments.get('group_fields', _MISSING_KEY),
+        decoded = _ExportToDatabaseBoundArguments(
+            selected_objects=arguments.arguments["selected_objects"],
+            image_channels=arguments.arguments["image_channels"],
+            wants_group_fields=arguments.arguments["wants_group_fields"],
+            group_fields=arguments.arguments.get("group_fields"),
         )
-        selected_objects = _decoded_arguments_arguments.selected_objects
-        image_channels = _decoded_arguments_arguments.image_channels
-        group_fields = (
-            _decoded_arguments_arguments.require_group_fields()
-            if _decoded_arguments_arguments.wants_group_fields
-            else ()
-        )
+        selected_objects = decoded.selected_objects
+        image_channels = decoded.image_channels
+        group_fields = decoded.resolved_group_fields()
         compound_records = (
             ModuleSetting(cls.database_type_setting.canonical, "SQLite"),
             ModuleSetting(

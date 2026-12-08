@@ -117,25 +117,15 @@ def measurement_table_axis_values(
 ) -> set[int]:
     """Return declared row-axis values for one measurement table."""
     axis_field = axis.value
-    if isinstance(table.rows, ColumnarRows):
-        column_names = tuple(str(column) for column in table.rows.columns)
-        if axis_field not in column_names:
-            return set()
-        return set(
-            measurement_axis_integer_domain(
-                columnar_row_values(table.rows, axis_field),
-                axis,
-            )
+    column_names = tuple(str(column) for column in table.rows.columns)
+    if axis_field not in column_names:
+        return set()
+    return set(
+        measurement_axis_integer_domain(
+            columnar_row_values(table.rows, axis_field),
+            axis,
         )
-    return {
-        axis_integer
-        for row in measurement_rows((table,))
-        for row_mapping in (measurement_row_mapping(row),)
-        for axis_integer in (
-            measurement_axis_integer_value(row_mapping.get(axis_field), axis),
-        )
-        if axis_integer is not None
-    }
+    )
 
 
 MeasurementFeatureNameProjection: TypeAlias = Callable[
@@ -973,16 +963,6 @@ class WideMeasurementRowAccumulator:
         default_factory=dict, init=False, repr=False
     )
     _object_subjects: list[str] = field(default_factory=list, init=False, repr=False)
-
-    def __post_init__(self) -> None:
-        if not isinstance(
-            self.row_identity_contract,
-            RuntimeMeasurementRowIdentityContract,
-        ):
-            raise TypeError(
-                "WideMeasurementRowAccumulator requires a "
-                "RuntimeMeasurementRowIdentityContract."
-            )
 
     def _admit_subject(self, subject: str, scope: MeasurementScope) -> bool:
         if scope.is_object and subject not in self._object_subjects:

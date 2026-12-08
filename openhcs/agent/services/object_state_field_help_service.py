@@ -517,10 +517,17 @@ class ObjectStateFieldHelpService:
 
 
 @dataclass(frozen=True)
-class _CallableValueReferenceFromMappingValueRecord:
-    kind: object = None
-    import_path: object = None
-    name: object = None
+class _CallableValueMapping:
+    kind: str | None = None
+    import_path: str | None = None
+    name: str | None = None
+
+    def to_reference(self) -> _CallableValueReference | None:
+        if self.kind != "callable":
+            return None
+        if not isinstance(self.import_path, str) or not isinstance(self.name, str):
+            return None
+        return _CallableValueReference(import_path=self.import_path, name=self.name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -539,18 +546,11 @@ class _CallableValueReference:
         cls,
         value: Mapping[object, object],
     ) -> _CallableValueReference | None:
-        _decoded_value = _CallableValueReferenceFromMappingValueRecord(
-            kind=value.get('kind'),
-            import_path=value.get('import_path'),
-            name=value.get('name'),
-        )
-        if _decoded_value.kind != "callable":
-            return None
-        import_path = _decoded_value.import_path
-        name = _decoded_value.name
-        if not isinstance(import_path, str) or not isinstance(name, str):
-            return None
-        return cls(import_path=import_path, name=name)
+        return _CallableValueMapping(
+            kind=value.get("kind"),
+            import_path=value.get("import_path"),
+            name=value.get("name"),
+        ).to_reference()
 
     @classmethod
     def from_sequence(

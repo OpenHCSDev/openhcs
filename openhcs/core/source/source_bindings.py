@@ -1021,11 +1021,6 @@ class SourceAssignmentBase(metaclass=AutoRegisterMeta):
         if not normalized_alias:
             raise ValueError(f"{type(self).__name__}.alias cannot be empty.")
         object.__setattr__(self, "alias", normalized_alias)
-        if not isinstance(self.selector, SourceSelector):
-            raise TypeError(
-                f"{type(self).__name__}.selector must be SourceSelector, "
-                f"got {type(self.selector).__name__}."
-            )
         component_identity = normalize_source_binding_values(
             f"{type(self).__name__}.component_identity",
             self.component_identity,

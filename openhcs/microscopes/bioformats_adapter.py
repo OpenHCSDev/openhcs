@@ -5,6 +5,7 @@ import dataclasses
 
 import filecmp
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import product
 from pathlib import Path
@@ -94,19 +95,11 @@ class BioFormatsPackedRgbSeriesExclusion(
         image_id = str(self.image_id).strip()
         if not image_id:
             raise ValueError("Packed-RGB exclusion requires an OME Image.ID.")
-        if (
-            not isinstance(self.series_index, int)
-            or isinstance(self.series_index, bool)
-            or self.series_index < 0
-        ):
+        if isinstance(self.series_index, bool) or self.series_index < 0:
             raise TypeError(
                 "Packed-RGB exclusion series_index must be a nonnegative integer."
             )
-        if (
-            not isinstance(self.rgb_channel_count, int)
-            or isinstance(self.rgb_channel_count, bool)
-            or self.rgb_channel_count <= 1
-        ):
+        if isinstance(self.rgb_channel_count, bool) or self.rgb_channel_count <= 1:
             raise TypeError("Packed-RGB exclusion rgb_channel_count must exceed one.")
         object.__setattr__(self, "source_files", source_files)
         object.__setattr__(self, "image_id", image_id)
@@ -1032,21 +1025,26 @@ def _java_planes(
 
 
 @dataclass(frozen=True)
-class _MetadataFromMappingPayloadRecord:
-    plates: object
-    images: object
-    dataset_id: object = None
+class _BioFormatsMetadataPayload:
+    plates: Sequence[Mapping[str, Any]]
+    images: Sequence[Mapping[str, Any]]
+    dataset_id: str | None = None
+
+    @classmethod
+    def from_mapping(cls, payload: Mapping[str, Any]) -> _BioFormatsMetadataPayload:
+        raw_dataset_id = payload.get("dataset_id")
+        return cls(
+            plates=payload["plates"],
+            images=payload["images"],
+            dataset_id=None if raw_dataset_id is None else str(raw_dataset_id),
+        )
 
 
 def _metadata_from_mapping(
     root: Path,
     payload: Mapping[str, Any],
 ) -> BioFormatsStoreMetadata:
-    _decoded_payload = _MetadataFromMappingPayloadRecord(
-        plates=payload['plates'],
-        images=payload['images'],
-        dataset_id=payload.get('dataset_id'),
-    )
+    decoded_payload = _BioFormatsMetadataPayload.from_mapping(payload)
     plates = tuple(
         BioFormatsPlate(
             plate_id=str(plate["plate_id"]),
@@ -1072,96 +1070,85 @@ def _metadata_from_mapping(
                 for well in plate["wells"]
             ),
         )
-        for plate in _decoded_payload.plates
+        for plate in decoded_payload.plates
     )
-    images = tuple(_image_from_mapping(root, image) for image in _decoded_payload.images)
-    declared_dataset_id = _decoded_payload.dataset_id if "dataset_id" in payload else None
+    images = tuple(_image_from_mapping(root, image) for image in decoded_payload.images)
     return BioFormatsStoreMetadata(
         root=root,
         plates=plates,
         images=images,
-        declared_dataset_id=(
-            None if declared_dataset_id is None else str(declared_dataset_id)
-        ),
+        declared_dataset_id=decoded_payload.dataset_id,
     )
 
 
 @dataclass(frozen=True)
-class _ImageFromMappingPayloadRecord:
-    source_path: object
-    pixels: object
-    pixel_size: object
-    image_id: object
-    series_index: object
-    channel_names: object
-    source_files: object = None
-    image_name: object = _MISSING_KEY
-    reader: object = None
+class _BioFormatsImagePayload:
+    source_path: str | Path
+    pixels: Mapping[str, Any]
+    pixel_size: float | int
+    image_id: str | int
+    series_index: int | str
+    channel_names: Sequence[str | None]
+    source_files: Sequence[str | Path] | None = None
+    image_name: str | None = None
+    reader: str | None = None
 
-    def require_image_name(self) -> object:
-        if self.image_name is _MISSING_KEY:
-            raise KeyError('image_name')
-        return self.image_name
+    def to_bioformats_image(self, root: Path) -> BioFormatsImage:
+        source_path = _absolute_path(root, str(self.source_path))
+        source_file_values = (
+            self.source_files
+            if self.source_files is not None
+            else (self.source_path,)
+        )
+        source_files = tuple(
+            _absolute_path(root, str(value)) for value in source_file_values
+        )
+        pixels = self.pixels
+        pixel_size = float(self.pixel_size)
+        return BioFormatsImage(
+            image_id=str(self.image_id),
+            image_name=None if self.image_name is None else str(self.image_name),
+            source_path=source_path,
+            source_files=source_files,
+            series_index=int(self.series_index),
+            reader=str(self.reader if self.reader is not None else "bioformats"),
+            channel_names=tuple(
+                None if value is None else str(value)
+                for value in self.channel_names
+            ),
+            source_voxel_spacing=SourceVoxelSpacing((pixel_size, pixel_size)),
+            pixels=BioFormatsPixels(
+                size_c=int(pixels["size_c"]),
+                size_z=int(pixels["size_z"]),
+                size_t=int(pixels["size_t"]),
+                planes=tuple(
+                    BioFormatsPlane(
+                        c=int(plane["c"]),
+                        z=int(plane["z"]),
+                        t=int(plane["t"]),
+                        index=int(plane["index"]),
+                    )
+                    for plane in pixels["planes"]
+                ),
+            ),
+        )
 
 
 def _image_from_mapping(
     root: Path,
     payload: Mapping[str, Any],
 ) -> BioFormatsImage:
-    _decoded_payload = _ImageFromMappingPayloadRecord(
-        source_path=payload['source_path'],
-        pixels=payload['pixels'],
-        pixel_size=payload['pixel_size'],
-        image_id=payload['image_id'],
-        series_index=payload['series_index'],
-        channel_names=payload['channel_names'],
-        source_files=payload.get('source_files'),
-        image_name=payload.get('image_name', _MISSING_KEY),
-        reader=payload.get('reader'),
-    )
-    source_path = _absolute_path(root, str(_decoded_payload.source_path))
-    source_file_values = (
-        _decoded_payload.source_files
-        if "source_files" in payload
-        else (_decoded_payload.source_path,)
-    )
-    source_files = tuple(
-        _absolute_path(root, str(value)) for value in source_file_values
-    )
-    pixels = _decoded_payload.pixels
-    pixel_size = float(_decoded_payload.pixel_size)
-    return BioFormatsImage(
-        image_id=str(_decoded_payload.image_id),
-        image_name=(
-            None
-            if "image_name" not in payload or _decoded_payload.require_image_name() is None
-            else str(_decoded_payload.require_image_name())
-        ),
-        source_path=source_path,
-        source_files=source_files,
-        series_index=int(_decoded_payload.series_index),
-        reader=str(_decoded_payload.reader if "reader" in payload else "bioformats"),
-        channel_names=tuple(
-            None if value is None else str(value) for value in _decoded_payload.channel_names
-        ),
-        source_voxel_spacing=SourceVoxelSpacing(
-            (pixel_size, pixel_size)
-        ),
-        pixels=BioFormatsPixels(
-            size_c=int(pixels["size_c"]),
-            size_z=int(pixels["size_z"]),
-            size_t=int(pixels["size_t"]),
-            planes=tuple(
-                BioFormatsPlane(
-                    c=int(plane["c"]),
-                    z=int(plane["z"]),
-                    t=int(plane["t"]),
-                    index=int(plane["index"]),
-                )
-                for plane in pixels["planes"]
-            ),
-        ),
-    )
+    return _BioFormatsImagePayload(
+        source_path=payload["source_path"],
+        pixels=payload["pixels"],
+        pixel_size=payload["pixel_size"],
+        image_id=payload["image_id"],
+        series_index=payload["series_index"],
+        channel_names=payload["channel_names"],
+        source_files=payload.get("source_files"),
+        image_name=payload.get("image_name"),
+        reader=payload.get("reader"),
+    ).to_bioformats_image(root)
 
 
 def _ngff_image_candidates(

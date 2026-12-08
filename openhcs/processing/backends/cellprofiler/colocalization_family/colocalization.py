@@ -3051,13 +3051,24 @@ def _colocalization_source_plane_output(
 
 
 @dataclass(frozen=True)
-class _ColocalizationCostesThresholdRequestFromBatchRequestKwargsRecord:
-    costes_method: object
-    do_costes: object = True
-    channel_1: object = 0
-    channel_2: object = 1
-    scale_max: object = None
-    costes_backend_provider: object = None
+class _CostesBatchKwargs:
+    costes_method: CostesMethod | str = CostesMethod.FASTER
+    do_costes: bool = True
+    channel_1: int = 0
+    channel_2: int = 1
+    scale_max: int | None = None
+    costes_backend_provider: BackendProviderInput | None = None
+
+    @classmethod
+    def from_mapping(cls, kwargs: Mapping[str, object]) -> _CostesBatchKwargs:
+        return cls(
+            costes_method=kwargs.get("costes_method", CostesMethod.FASTER),
+            do_costes=bool(kwargs.get("do_costes", True)),
+            channel_1=int(kwargs.get("channel_1", 0)),
+            channel_2=int(kwargs.get("channel_2", 1)),
+            scale_max=kwargs.get("scale_max"),
+            costes_backend_provider=kwargs.get("costes_backend_provider"),
+        )
 
 
 class ExplicitScaleMaxPresence(ABC):
@@ -3163,23 +3174,16 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
     ) -> ColocalizationCostesThresholdRequest | None:
         """Build a Costes request from runtime invocation metadata."""
         kwargs = request.kwargs
-        _decoded_kwargs = _ColocalizationCostesThresholdRequestFromBatchRequestKwargsRecord(
-            costes_method=kwargs.get('costes_method', CostesMethod.FASTER),
-            do_costes=kwargs.get('do_costes', True),
-            channel_1=kwargs.get('channel_1', 0),
-            channel_2=kwargs.get('channel_2', 1),
-            scale_max=kwargs.get('scale_max'),
-            costes_backend_provider=kwargs.get('costes_backend_provider'),
-        )
-        if not bool(_decoded_kwargs.do_costes):
+        _decoded_kwargs = _CostesBatchKwargs.from_mapping(kwargs)
+        if not _decoded_kwargs.do_costes:
             return None
         image_data = (
             image_pair_context.image_data
             if image_pair_context is not None
             else request.image.data
         )
-        channel_1 = int(_decoded_kwargs.channel_1)
-        channel_2 = int(_decoded_kwargs.channel_2)
+        channel_1 = _decoded_kwargs.channel_1
+        channel_2 = _decoded_kwargs.channel_2
         return cls(
             image=request.image,
             image_data=image_data,

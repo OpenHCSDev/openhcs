@@ -21,7 +21,7 @@ class DirectParentReferenceMeasurementFeature:
     parent_object_name: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.parent_object_name, str) or not self.parent_object_name:
+        if not self.parent_object_name:
             raise ValueError("Direct parent-reference object name cannot be empty.")
 
 
