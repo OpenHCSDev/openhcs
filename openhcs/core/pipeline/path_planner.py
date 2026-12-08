@@ -39,7 +39,6 @@ from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     PIPELINE_INPUT_ARTIFACT,
 )
-from openhcs.core.execution.compiled_step_plan import InputConversionPlan, MaterializedOutputPlan
 from openhcs.core.axes.component_group_scope import (
     ComponentGroupScope,
     DynamicGroupScope,
@@ -47,6 +46,10 @@ from openhcs.core.axes.component_group_scope import (
     UngroupedScope,
 )
 from openhcs.core.axes.component_set import ComponentSet
+from openhcs.core.execution.step_plan_components import (
+    InputConversionPlan,
+    MaterializedOutputPlan,
+)
 from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,

@@ -7,7 +7,7 @@ from typing import Any, Dict, Iterable, List, Mapping
 
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.execution.compiled_step_plan import FrameworkDeviceAssignment
+from openhcs.core.execution.step_plan_components import FrameworkDeviceAssignment
 from openhcs.core.orchestrator.cancellation import (
     ExecutionCancellationSignal,
     ExecutionCancelledError,

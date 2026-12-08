@@ -34,10 +34,8 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogPage,
 )
-from openhcs.agent.services.endpoint_function_catalog_service import (
-    EndpointFunctionUnavailableError,
-    ZMQFunctionCatalogService,
-)
+from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
+from openhcs.agent.services.endpoint_function_catalog_state import EndpointFunctionUnavailableError
 from openhcs.processing.custom_functions.signals import custom_function_signals
 
 logger = logging.getLogger(__name__)

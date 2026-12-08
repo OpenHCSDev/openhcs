@@ -14,9 +14,7 @@ from openhcs.interop.cellprofiler.module_settings import (
     CellProfilerModuleSettings,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    FieldDerivedMeasurementFeatureModule,
-)
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
     measurement_table_rows,

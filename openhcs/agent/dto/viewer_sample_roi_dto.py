@@ -25,11 +25,11 @@ from openhcs.runtime.viewer.viewer_controls import (
     ViewerPayloadProjectionOptions,
     ViewerShapePayloadProjection,
 )
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadContent,
-    ViewerProjectionRecord,
     ViewerShapeCoordinateBounds,
 )
+from openhcs.runtime.viewer.viewer_protocol import ViewerProjectionRecord
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

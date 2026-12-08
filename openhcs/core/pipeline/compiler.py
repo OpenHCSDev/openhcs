@@ -47,6 +47,12 @@ from openhcs.core.config.pipeline_config import (
     StreamingConfig,
 )
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
+from openhcs.core.execution.step_plan_components import (
+    InputConversionPlan,
+    RuntimeArtifactMaterializationPlan,
+    SequentialRuntimeFilter,
+    SequentialRuntimeFilterPlan,
+)
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
@@ -59,13 +65,7 @@ from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.pipeline.materialization_flag_planner import (
     MaterializationFlagPlanner,
 )
-from openhcs.core.execution.compiled_step_plan import (
-    CompiledStepPlan,
-    InputConversionPlan,
-    RuntimeArtifactMaterializationPlan,
-    SequentialRuntimeFilter,
-    SequentialRuntimeFilterPlan,
-)
+from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.pipeline.path_planner import (
     PathPlannerExecutionGroups,
     PipelinePathPlanner,

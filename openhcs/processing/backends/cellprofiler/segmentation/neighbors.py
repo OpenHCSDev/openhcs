@@ -14,6 +14,10 @@ from typing import Annotated
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
+    FieldDerivedMeasurementFeatureModule,
+    MeasurementFeatureRecord,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.neighbors_backend import (
@@ -72,10 +76,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     normalize_cellprofiler_setting_name,
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    FieldDerivedMeasurementFeatureModule,
-    MeasurementFeatureRecord,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,

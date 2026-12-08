@@ -16,7 +16,8 @@ from openhcs.core.callable.callable_contract import (
     _callable_namespace,
     _mutable_callable_namespace,
 )
-from openhcs.core.callable.callable_declaration_values import (
+from openhcs.core.callable.callable_declaration_values import ProcessingContractBase
+from openhcs.core.callable.callable_declared_fields import (
     CallableRequestBinding,
     CreatedPayloadAxis,
     DeclaredCallable,
@@ -24,7 +25,6 @@ from openhcs.core.callable.callable_declaration_values import (
     PayloadAxisRequirement,
     PayloadAxisTransition,
     PreservedPayloadAxes,
-    ProcessingContractBase,
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode

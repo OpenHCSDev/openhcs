@@ -17,8 +17,11 @@ from formbridge.bridge.registry import (
 from openhcs.authoring.session.session import Session
 from openhcs.pyqt_gui.services.ui_agent_bridge import OpenHCSUiAgentBridgeService
 import openhcs.pyqt_gui.services.ui_bridge_live_overview  # noqa: F401  (provider set)
-import openhcs.pyqt_gui.services.ui_bridge_pipeline_editor  # noqa: F401  (provider set)
-import openhcs.pyqt_gui.services.ui_bridge_plate_manager  # noqa: F401  (provider set)
+import openhcs.pyqt_gui.services.ui_bridge_pipeline_editor
+import openhcs.pyqt_gui.services.ui_bridge_pipeline_debug  # noqa: F401  (provider set)
+import openhcs.pyqt_gui.services.ui_bridge_plate_manager
+import openhcs.pyqt_gui.services.ui_bridge_plate_orchestrator_document
+import openhcs.pyqt_gui.services.ui_bridge_live_measurements  # noqa: F401  (provider set)
 import openhcs.pyqt_gui.services.ui_bridge_windows  # noqa: F401  (provider set)
 import pyqt_reactive.bridge.object_state_documents  # noqa: F401  (provider set)
 

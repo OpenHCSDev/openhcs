@@ -57,6 +57,7 @@ from openhcs.runtime.viewer.viewer_controls import (
     ViewerStateControlOptions,
 )
 from openhcs.runtime.viewer.viewer_measurements import NativeImageMeasurement
+from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadField
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchMessageType,
     ViewerControlMessageType,
@@ -71,7 +72,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerLayerRetirementResult,
     ViewerNativeImageColorPresentation,
     ViewerNativeWindowControlOptions,
-    ViewerPayloadField,
     ViewerPayloadProjectionOptions,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotService

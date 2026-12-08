@@ -27,7 +27,7 @@ from openhcs.core.object_labels.object_label_storage import object_label_dense_a
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.interop.cellprofiler.runtime.measurement_recording import MeasurementFeatureRecord
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels import (
     _apply_circle_mask_numba,
     _centers_of_labels_numba,

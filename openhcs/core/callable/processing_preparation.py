@@ -22,7 +22,7 @@ from typing import Any, ClassVar
 
 from collections.abc import Iterator
 from openhcs.core.callable.callable_contract import CallableProjection
-from openhcs.core.callable.callable_declaration_values import DeclaredCallable
+from openhcs.core.callable.callable_declared_fields import DeclaredCallable
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.util.stated_types import is_auto_register_family
 from openhcs.utils.environment import OpenHCSProcessEnvironment

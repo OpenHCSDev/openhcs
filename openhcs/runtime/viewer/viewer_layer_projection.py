@@ -16,7 +16,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentValueDomain,
 )
 from openhcs.runtime.viewer.viewer_display import NapariSlots
-from openhcs.runtime.viewer.viewer_protocol import ViewerComponentValueOrdering
+from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 ComponentCoordinate: TypeAlias = tuple[ComponentValue, ...]
 

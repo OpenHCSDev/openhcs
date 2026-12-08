@@ -19,6 +19,10 @@ from enum import Enum
 from typing import Annotated, ClassVar, NamedTuple
 
 import numpy as np
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
+    FieldDerivedMeasurementFeatureModule,
+    MeasurementFeatureRecord,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_backend import (
     ObjectTrackingBackendStrategy,
     TrackingFrameRequest,
@@ -90,8 +94,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
-    FieldDerivedMeasurementFeatureModule,
-    MeasurementFeatureRecord,
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (

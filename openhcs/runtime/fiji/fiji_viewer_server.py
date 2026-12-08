@@ -52,8 +52,8 @@ from openhcs.runtime.viewer.viewer_component_system import (
 from openhcs.runtime.viewer.viewer_control_actions import ViewerServerPort
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings
+from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind
 from openhcs.runtime.viewer.viewer_protocol import (
-    FijiPayloadKind,
     ViewerBatchContextWireField,
     ViewerBatchMessageType,
     ViewerBatchWireField,

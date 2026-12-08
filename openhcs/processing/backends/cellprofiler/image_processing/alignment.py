@@ -40,6 +40,10 @@ from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
+    FieldDerivedMeasurementFeatureModule,
+    MeasurementFeatureRecord,
+)
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -54,8 +58,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     DeclaredImageOutputPayloadMeasurementRecordMixin,
-    FieldDerivedMeasurementFeatureModule,
-    MeasurementFeatureRecord,
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
