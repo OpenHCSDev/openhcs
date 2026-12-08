@@ -62,7 +62,12 @@ from openhcs.core.source.source_spatial_domain import (
     SourceSpatialDomainFields,
 )
 
-from openhcs.core.memory import MemoryType, runtime_slice_stack_geometry, stack_runtime_slices, unplanned_device
+from arraybridge.types import MemoryType
+from openhcs.core.payload.runtime_slice_memory import (
+    runtime_slice_stack_geometry,
+    stack_runtime_slices,
+    unplanned_device,
+)
 from openhcs.core.payload.runtime_image_values import (
     RuntimeSliceProjectionDeclarationError,
 )

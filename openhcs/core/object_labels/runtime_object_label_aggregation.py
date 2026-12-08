@@ -18,7 +18,7 @@ from openhcs.core.source.source_spatial_domain import (
     SourceSpatialDomain,
     SourceSpatialDomainAdapter,
 )
-from openhcs.core.memory import MemoryType
+from arraybridge.types import MemoryType
 
 
 @dataclass(frozen=True, slots=True)

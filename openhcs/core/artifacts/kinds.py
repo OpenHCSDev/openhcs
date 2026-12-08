@@ -43,7 +43,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
     normalize_source_label_data,
 )
 from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
-from openhcs.core.memory import detect_memory_type
+from arraybridge import detect_memory_type
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )

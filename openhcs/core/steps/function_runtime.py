@@ -52,7 +52,7 @@ from openhcs.core.payload.aligned_image_payload import (
     ImageOutputBundle,
     ImagePayloadStackComposition,
 )
-from openhcs.core.memory import (
+from openhcs.core.payload.runtime_slice_memory import (
     unstack_runtime_slices,
 )
 from openhcs.core.artifact_store.runtime_stores import (

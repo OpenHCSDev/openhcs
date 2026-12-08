@@ -26,13 +26,11 @@ from arraybridge.devices import HOST, Device
 
 
 from openhcs.core.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
-from openhcs.core.memory import (
-    MemoryType,
-    convert_memory,
-    detect_memory_type,
+from arraybridge import MemoryType, convert_memory, detect_memory_type
+from openhcs.core.payload.runtime_slice_memory import (
+    runtime_slice_stack_geometry,
     stack_runtime_slices,
     unplanned_device,
-    runtime_slice_stack_geometry,
 )
 from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_values import (
@@ -278,172 +276,7 @@ class AlignedStackExecution(ImagePayloadExecutionMode):
 
     @classmethod
     def execute(cls, contract, call, image, kwargs):
-        from openhcs.core.callable.processing_contracts import (
-            Pure2DAuxiliaryOutputAggregator,
-            Pure2DSliceResultBatch,
-        )
-        from openhcs.core.callable.runtime_batch_contracts import (
-            Pure2DSliceBatchExecutor,
-            RuntimePure2DSliceBatchRequest,
-        )
-
-        callable_contract = call.callable_contract
-        owner = (
-            f"Callable {callable_contract.module_name!r}/"
-            f"{callable_contract.function_name!r}"
-        )
-        if not isinstance(image, AlignedImageStack):
-            raise TypeError(
-                f"{owner} requires AlignedImageStack for aligned multi-image "
-                f"stack execution, got {type(image).__name__}."
-            )
-        projection = call.plane_projection
-        if projection is None:
-            raise RuntimeSliceProjectionDeclarationError(
-                f"{owner} requires a compiled runtime-slice projection for "
-                "aligned multi-image stack execution."
-            )
-        projection.axis.require_runtime_slices(
-            f"{owner} aligned image execution requires "
-            f"RuntimeSlicePlaneAxis, got {projection.axis!r}.",
-            error=RuntimeSliceProjectionDeclarationError,
-        )
-        projection.require_complete_axis(
-            message=(
-                f"{owner} received an AlignedImageStack after the compiled "
-                "runtime-slice projection already selected plane {plane_index}."
-            ),
-            error=RuntimeSliceProjectionDeclarationError,
-        )
-        if projection.axis_size != len(image.slices):
-            raise RuntimeSliceProjectionDeclarationError(
-                f"{owner} aligned image cardinality conflicts with its compiled "
-                f"runtime-slice projection: {len(image.slices)} != "
-                f"{projection.axis_size}."
-            )
-        if contract.whole_stack_only:
-            slice_plane_axes = tuple(
-                slice_payload.metadata.plane_axis for slice_payload in image.slices
-            )
-            if not all(
-                plane_axis.one_plane_per_source_binding
-                for plane_axis in slice_plane_axes
-            ):
-                raise ValueError(
-                    f"{owner} with whole-stack contract {contract.key!r} requires "
-                    "every aligned image slice to declare "
-                    f"SourceBindingPlaneAxis; got {slice_plane_axes!r}."
-                )
-
-        def execute_aligned_stack_slice(
-            slice_func, slice_payload, slice_kwargs, slice_index, slice_count,
-        ):
-            return call.invoke(
-                slice_payload,
-                aligned_image_stack_kwargs(
-                    slice_kwargs,
-                    slice_index,
-                    slice_count,
-                    reference_payload=slice_payload,
-                ),
-                func=slice_func,
-            )
-
-        slice_results = Pure2DSliceBatchExecutor.from_executors(call.batch_executors)(
-            RuntimePure2DSliceBatchRequest(
-                func=call.func,
-                slices_2d=tuple(
-                    RuntimeSliceProjection.value_for_slice(
-                        image,
-                        projection.selected_plane(slice_index),
-                    )
-                    for slice_index in range(projection.axis_size)
-                ),
-                kwargs=kwargs,
-                execute_slice=execute_aligned_stack_slice,
-                signature=call.signature,
-            )
-        )
-        result_batch = Pure2DSliceResultBatch.from_results(slice_results)
-        canonical_specs = callable_contract.canonical_return_output_specs.specs
-        trailing_specs = callable_contract.trailing_return_output_specs.specs
-        function_name = callable_contract.function_name
-        if len(result_batch.auxiliary_groups) != len(trailing_specs):
-            raise ValueError(
-                f"{function_name} returned "
-                f"{len(result_batch.auxiliary_groups)} trailing output position(s); "
-                f"the compiled CallableContract declares {len(trailing_specs)}."
-            )
-        memory_type = detect_memory_type(image.slices[0].data)
-        if canonical_specs:
-            if all(
-                ImagePayload.of(output).is_aligned_image_stack
-                for output in result_batch.main_outputs
-            ):
-                aligned_main_output = Pure2DAuxiliaryOutputAggregator.aggregate(
-                    result_batch.main_outputs,
-                    memory_type,
-                    plane_axis=RuntimeSlicePlaneAxis,
-                )
-                if not isinstance(aligned_main_output, AlignedImageStack):
-                    raise TypeError(
-                        f"{function_name} must preserve aligned canonical image "
-                        "outputs as AlignedImageStack, got "
-                        f"{type(aligned_main_output).__name__}."
-                    )
-                if len(aligned_main_output.slices) != len(canonical_specs):
-                    raise ValueError(
-                        f"{function_name} produced "
-                        f"{len(aligned_main_output.slices)} aligned main-flow "
-                        f"value(s) for {len(canonical_specs)} declared output "
-                        "spec(s)."
-                    )
-                stacked_main_output = (
-                    aligned_main_output.slices[0]
-                    if len(canonical_specs) == 1
-                    else aligned_main_output
-                )
-            elif len(canonical_specs) == 1:
-                stacked_main_output = Pure2DAuxiliaryOutputAggregator.aggregate(
-                    result_batch.main_outputs,
-                    memory_type,
-                    plane_axis=RuntimeSlicePlaneAxis,
-                )
-            elif len(canonical_specs) == len(result_batch.main_outputs):
-                stacked_main_output = AlignedImageStack(
-                    tuple(result_batch.main_outputs)
-                )
-            else:
-                raise ValueError(
-                    f"{function_name} produced "
-                    f"{len(result_batch.main_outputs)} aligned main-flow value(s) "
-                    f"for {len(canonical_specs)} declared output spec(s)."
-                )
-            if len(canonical_specs) > 1 and not isinstance(
-                stacked_main_output, AlignedImageStack
-            ):
-                raise TypeError(
-                    f"{function_name} must aggregate multiple declared canonical "
-                    "image outputs into AlignedImageStack, got "
-                    f"{type(stacked_main_output).__name__}."
-                )
-        else:
-            stacked_main_output = RuntimeSliceAlignedValues(
-                slices=tuple(result_batch.main_outputs)
-            )
-        if not result_batch.auxiliary_groups:
-            return stacked_main_output
-        return (
-            stacked_main_output,
-            *(
-                Pure2DAuxiliaryOutputAggregator.aggregate(
-                    values,
-                    memory_type,
-                    plane_axis=RuntimeSlicePlaneAxis,
-                )
-                for values in result_batch.auxiliary_groups
-            ),
-        )
+        return contract.execute_aligned_stack(call, image, kwargs)
 
 
 @dataclass(frozen=True)
