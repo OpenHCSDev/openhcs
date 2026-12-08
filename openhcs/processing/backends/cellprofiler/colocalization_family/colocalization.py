@@ -1475,7 +1475,7 @@ class ObjectColocalizationThresholdStage:
         cls,
         context: ObjectColocalizationRequestContext,
         base: ObjectColocalizationBaseStage,
-        costes_thresholds: ColocalizationCostesThresholds | None,
+        costes_threshold_pair: tuple[float, float],
     ) -> ObjectColocalizationThresholdStage:
         max_label = context.labels.max_label
         options = context.options
@@ -1506,16 +1506,7 @@ class ObjectColocalizationThresholdStage:
             options.do_costes and base.full_first_pixels.size
         )
         if threshold_reductions_requested:
-            first_costes_threshold = (
-                0.0
-                if costes_thresholds is None
-                else _pixel_dtype_threshold(base.first_pixels, costes_thresholds.first)
-            )
-            second_costes_threshold = (
-                0.0
-                if costes_thresholds is None
-                else _pixel_dtype_threshold(base.second_pixels, costes_thresholds.second)
-            )
+            first_costes_threshold, second_costes_threshold = costes_threshold_pair
             (
                 total_first_threshold,
                 total_second_threshold,
@@ -1588,7 +1579,7 @@ def _prepare_object_colocalization_context(
     do_overlap: bool,
     do_costes: bool,
     costes_method: CostesMethod,
-    scale_max: int | None,
+    scale_max: int,
     costes_backend_provider: BackendProviderInput,
     image_pair_context: ColocalizationImagePairContext,
     object_label_context: ColocalizationObjectLabelContext,
@@ -1603,9 +1594,7 @@ def _prepare_object_colocalization_context(
         do_overlap=do_overlap,
         do_costes=do_costes,
         costes_method=costes_method,
-        scale_max=ColocalizationCostesThresholdRequest.scale_max_for_image_pair(
-            image, image_data, channel_1, channel_2, scale_max
-        ),
+        scale_max=scale_max,
         costes_backend_provider=costes_backend_provider,
     )
     return ObjectColocalizationRequestContext(
@@ -1933,8 +1922,12 @@ def measure_colocalization(
         do_overlap=do_overlap,
         do_costes=do_costes,
         costes_method=costes_method,
-        scale_max=ColocalizationCostesThresholdRequest.scale_max_for_image_pair(
-            image, image_data, channel_1, channel_2, scale_max
+        scale_max=(
+            int(scale_max)
+            if scale_max is not None
+            else ColocalizationCostesThresholdRequest.inferred_scale_max_for_image_pair(
+                image, image_data, channel_1, channel_2
+            )
         ),
         unit_interval_intensity_scale=_colocalization_unit_interval_scale(
             image, channel_1, channel_2
@@ -2065,8 +2058,20 @@ def _measure_colocalization_objects_core(
         provided=context.has_provided_costes_thresholds,
     )
     phase_started_at = time.perf_counter()
+    costes_threshold_pair = (
+        (0.0, 0.0)
+        if resolved_costes_thresholds is None
+        else (
+            _pixel_dtype_threshold(
+                base.first_pixels, resolved_costes_thresholds.first
+            ),
+            _pixel_dtype_threshold(
+                base.second_pixels, resolved_costes_thresholds.second
+            ),
+        )
+    )
     threshold = ObjectColocalizationThresholdStage.from_base(
-        context, base, resolved_costes_thresholds
+        context, base, costes_threshold_pair
     )
     runtime_profiler.log(
         "coloc_object_threshold_stage",
@@ -2195,6 +2200,13 @@ def measure_colocalization_objects(
         if object_label_context is None
         else object_label_context
     )
+    resolved_scale_max = (
+        int(scale_max)
+        if scale_max is not None
+        else ColocalizationCostesThresholdRequest.inferred_scale_max_for_image_pair(
+            image_payload, resolved_image_pair.image_data, channel_1, channel_2
+        )
+    )
     context = replace(
         _prepare_object_colocalization_context(
             image_payload,
@@ -2208,7 +2220,7 @@ def measure_colocalization_objects(
             do_overlap=do_overlap,
             do_costes=do_costes,
             costes_method=costes_method,
-            scale_max=scale_max,
+            scale_max=resolved_scale_max,
             costes_backend_provider=costes_backend_provider,
             image_pair_context=resolved_image_pair,
             object_label_context=resolved_labels,
@@ -2374,17 +2386,13 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
         )
 
     @staticmethod
-    def scale_max_for_image_pair(
+    def inferred_scale_max_for_image_pair(
         image: object,
         image_data: np.ndarray,
         channel_1: int,
         channel_2: int,
-        explicit_scale_max: int | None,
     ) -> int:
-        """Resolve Costes scale from image metadata, with dtype fallback."""
-        if explicit_scale_max is not None:
-            value = explicit_scale_max
-            return int(value)
+        """Infer Costes scale from image metadata, with dtype fallback."""
         metadata = image.metadata
         metadata_scales = tuple(
             scale
@@ -2419,14 +2427,19 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
         )
         channel_1 = _decoded_kwargs.channel_1
         channel_2 = _decoded_kwargs.channel_2
+        raw_scale_max = kwargs.get("scale_max")
         return cls(
             image=request.image,
             image_data=image_data,
             channel_1=channel_1,
             channel_2=channel_2,
             method=CostesMethod(_decoded_kwargs.costes_method),
-            scale_max=cls.scale_max_for_image_pair(
-                request.image, image_data, channel_1, channel_2, _decoded_kwargs.scale_max
+            scale_max=(
+                int(raw_scale_max)
+                if raw_scale_max is not None
+                else cls.inferred_scale_max_for_image_pair(
+                    request.image, image_data, channel_1, channel_2
+                )
             ),
             backend_provider=_decoded_kwargs.costes_backend_provider,
             image_pair_context=image_pair_context,

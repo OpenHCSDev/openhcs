@@ -745,11 +745,29 @@ class ClassifyObjectsSingleMeasurementModule(
         )
 
     @classmethod
-    def _block_with_scalar_classification_output(
+    def _block_with_scalar_classification_output(cls, block):
+        records = tuple(
+            record
+            for record in block.iter_settings()
+            if not setting_name_matches(record.name, "Hidden")
+            and not setting_name_matches(record.name, cls.retain_image_setting)
+            and not setting_name_matches(record.name, cls.output_image_setting)
+        )
+        return replace(
+            block,
+            setting_records=[
+                *records,
+                ModuleSetting("Hidden", "1"),
+                ModuleSetting(cls.retain_image_setting.canonical, "No"),
+            ],
+        )
+
+    @classmethod
+    def _block_with_retained_scalar_classification_output(
         cls,
         block,
         *,
-        retained_image_name: str | None,
+        retained_image_name: str,
     ):
         records = tuple(
             record
@@ -758,22 +776,14 @@ class ClassifyObjectsSingleMeasurementModule(
             and not setting_name_matches(record.name, cls.retain_image_setting)
             and not setting_name_matches(record.name, cls.output_image_setting)
         )
-        records = (
-            *records,
-            ModuleSetting("Hidden", "1"),
-            ModuleSetting(
-                cls.retain_image_setting.canonical,
-                "Yes" if retained_image_name is not None else "No",
-            ),
-            *(
-                (ModuleSetting(cls.output_image_setting.canonical, retained_image_name),)
-                if retained_image_name is not None
-                else ()
-            ),
-        )
         return replace(
             block,
-            setting_records=list(records),
+            setting_records=[
+                *records,
+                ModuleSetting("Hidden", "1"),
+                ModuleSetting(cls.retain_image_setting.canonical, "Yes"),
+                ModuleSetting(cls.output_image_setting.canonical, retained_image_name),
+            ],
         )
 
     @classmethod
@@ -1359,8 +1369,13 @@ class _SingleMeasurementClassificationMethodBehavior(_ClassificationMethodBehavi
             retained_image_name = normalized_symbol_name(
                 str(invocation.kwargs_dict.get("retained_image_name") or "")
             )
+            if retained_image_name is None:
+                return tuple(
+                    module_type._block_with_scalar_classification_output(block)
+                    for block in blocks
+                )
             return tuple(
-                module_type._block_with_scalar_classification_output(
+                module_type._block_with_retained_scalar_classification_output(
                     block, retained_image_name=retained_image_name
                 )
                 for block in blocks

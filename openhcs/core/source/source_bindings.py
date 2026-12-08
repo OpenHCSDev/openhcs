@@ -1269,16 +1269,10 @@ class SourceBindingDeclarationsMixin:
 
     def bindings_for_component_group(
         self,
-        component: type[Axis] | None,
-        group_key: str | None,
+        component: type[Axis],
+        group_key: str,
     ) -> tuple[NamedSourceBinding, ...]:
         """Return bindings compatible with one typed execution group."""
-        if component is None and group_key is None:
-            return self.binding_declarations
-        if component is None or group_key is None:
-            raise ValueError(
-                "Source binding component grouping requires both component and group_key, or neither."
-            )
         normalized_group_key = str(group_key)
         normalized_component = _coerce_component(
             component,

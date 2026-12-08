@@ -566,9 +566,15 @@ class CPATableRowProjection:
                 field_name: value
                 for field_name, value in self.dialect.source_metadata_defaults().items()
             }
-            metadata_items.update(
-                self.dialect.source_metadata_values(component_metadata, source_path)
-            )
+            if component_metadata is not None:
+                metadata_items.update(
+                    self.dialect.source_metadata_items(component_metadata)
+                )
+            if source_path is not None:
+                for field_name, value in self.dialect.source_file_location_values(
+                    source_path
+                ).items():
+                    metadata_items.setdefault(field_name, value)
             _merge_projected_row_values(
                 target,
                 values,

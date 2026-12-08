@@ -1,7 +1,6 @@
 """Construction of object-label values from source-image context."""
 
 from __future__ import annotations
-from openhcs.core.object_labels.runtime_object_label_domains import PlaneLabelScope
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 
 from dataclasses import dataclass, field
@@ -10,7 +9,11 @@ from types import MappingProxyType
 import numpy as np
 
 from openhcs.core.payload import runtime_image_values
-from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomain, PresentObjectLabelIdsDomainDeclaration
+from openhcs.core.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
+    PresentObjectLabelIdsDomainDeclaration,
+    PresentPlaneObjectLabelIdsDomainDeclaration,
+)
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload, ObjectLabelSet, ObjectLabelVariantData
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.payload.runtime_array_values import array_geometry
@@ -78,8 +81,7 @@ class SourceImageObjectLabelBuildRequest:
                     "Plane-scoped source-image object labels require per-plane "
                     "domains; payload-wide object counts or IDs are invalid."
                 )
-            label_domain = PresentObjectLabelIdsDomainDeclaration(
-                scope=PlaneLabelScope,
+            label_domain = PresentPlaneObjectLabelIdsDomainDeclaration(
                 plane_projection=semantics,
             ).declared_domain(self.image, self.labels)
             plane_axis = semantics.axis

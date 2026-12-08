@@ -105,7 +105,7 @@ from openhcs.pyqt_gui.widgets.shared.services.pipeline_editor_workflows import (
 )
 from openhcs.pyqt_gui.windows.dual_editor_tabs import ArtifactsTab, StepSettingsTab
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
-from openhcs.core.axes.axis_declarations import Axis, GroupingDeclaration
+from openhcs.core.axes.axis_declarations import Axis
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +165,7 @@ class StepProcessingTooltipSection:
     def lines(self, processing_config: ProcessingConfig) -> list[str]:
         return [
             self.variable_components_line(processing_config.variable_components),
-            self.group_by_line(processing_config.group_by),
+            f"Group By: {processing_config.group_by_display_label()}",
             self.input_source_line(processing_config.input_source),
         ]
 
@@ -177,14 +177,6 @@ class StepProcessingTooltipSection:
             return "Variable Components: None"
         comp_names = [component.name for component in variable_components]
         return f"Variable Components: [{', '.join(comp_names)}]"
-
-    def group_by_line(self, group_by: type[GroupingDeclaration] | None) -> str:
-        if group_by is not None:
-            declaration = group_by
-            if not declaration.grouping_axes():
-                return "Group By: None"
-            return f"Group By: {declaration.name}"
-        return "Group By: None"
 
     def input_source_line(self, input_source: type[InputSource]) -> str:
         if not input_source:
@@ -438,18 +430,13 @@ class PipelineEditorWidget(
     # -- display --------------------------------------------------------------
 
     @staticmethod
-    def _numbered_step_display_name(
-        step: FunctionStep, step_index: int | None
-    ) -> tuple[str, str]:
+    def _step_display_name(step: FunctionStep) -> str:
         step_name = step.name or "Unknown Step"
         if step_name.isidentifier():
             step_name = FieldDisplayText.from_field_name(step_name).display_name
         if step.debug_pause:
             step_name = f"Pause | {step_name}"
-        if step_index is not None:
-            index = step_index
-            return (f"{index + 1}. {step_name}", step_name)
-        return (step_name, step_name)
+        return step_name
 
     def format_item_for_display(
         self,
@@ -458,7 +445,10 @@ class PipelineEditorWidget(
         step_index: Optional[int] = None,
     ) -> Tuple[str, str]:
         del live_context_snapshot
-        display_name, step_name = self._numbered_step_display_name(step, step_index)
+        step_name = self._step_display_name(step)
+        display_name = (
+            step_name if step_index is None else f"{step_index + 1}. {step_name}"
+        )
         item_format = self.LIST_ITEM_FORMAT
         if item_format is not None and step_index is not None:
             item_format = ListItemFormat(

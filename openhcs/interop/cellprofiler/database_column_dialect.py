@@ -450,50 +450,47 @@ class CellProfilerDatabaseColumnDialect:
         return CellProfilerSourceMetadataField.static_defaults()
 
     @staticmethod
-    def source_metadata_values(
-        metadata: SourceMetadataMapping | None,
-        source_path: Path | None = None,
+    def source_metadata_items(
+        metadata: SourceMetadataMapping,
     ) -> dict[str, object]:
-        """Project original extraction fields and the declared source path."""
-        values: dict[str, object] = {}
-        if metadata is not None:
-            present_metadata = metadata
-            values.update(SourceMetadataFields.declared_items(present_metadata))
-        if source_path is not None:
-            present_path = source_path
-            values.setdefault(
-                CellProfilerSourceMetadataField.FILE_LOCATION.field_name,
-                present_path.as_uri()
-                if present_path.is_absolute()
-                else str(present_path),
+        """Project original extraction fields from declared source metadata."""
+        return dict(SourceMetadataFields.declared_items(metadata))
+
+    @staticmethod
+    def source_file_location_values(
+        source_path: Path,
+    ) -> dict[str, object]:
+        """Project the declared source path as a CellProfiler file-location field."""
+        return {
+            CellProfilerSourceMetadataField.FILE_LOCATION.field_name: (
+                source_path.as_uri()
+                if source_path.is_absolute()
+                else str(source_path)
             )
-        return values
+        }
 
     @staticmethod
     def source_acquisition_values(
-        metadata: SourceMetadataMapping | None,
+        metadata: SourceMetadataMapping,
     ) -> dict[str, object]:
         """Project declared acquisition components, never absent axes.
 
         A represented multi-value domain is not a single acquisition coordinate.
         This is distinct from the original extraction-field namespace.
         """
-        if metadata is not None:
-            present_metadata = metadata
-            return {
-                component.name: (
-                    SourceMetadataFields.canonical_component_value(
-                        component,
-                        domain[0],
-                    )
-                    if len(domain) == 1
-                    else None
+        return {
+            component.name: (
+                SourceMetadataFields.canonical_component_value(
+                    component,
+                    domain[0],
                 )
-                for component, domain in SourceMetadataFields.component_domains(
-                    present_metadata
-                ).items()
-            }
-        return {}
+                if len(domain) == 1
+                else None
+            )
+            for component, domain in SourceMetadataFields.component_domains(
+                metadata
+            ).items()
+        }
 
     def source_image_file_values(
         self,
@@ -826,28 +823,15 @@ class CellProfilerDatabaseColumnDialect:
             required=False,
         )
 
-    @staticmethod
-    def _required_subject(
-        subject: MeasurementSubject | None,
-        field_name: str,
-    ) -> MeasurementSubject:
-        if subject is not None:
-            present = subject
-            return present
-        raise ValueError(f"CellProfiler field projection requires {field_name}.")
-
     @classmethod
-    def _required_object_name(cls, subject: MeasurementSubject | None) -> str:
-        required_subject = cls._required_subject(subject, "subject")
-        return cls._required(required_subject.object_name, "subject.object_name")
+    def _required_object_name(cls, subject: MeasurementSubject) -> str:
+        return cls._required(subject.object_name or "", "subject.object_name")
 
     @staticmethod
-    def _required(value: str | None, field_name: str) -> str:
-        if value is not None:
-            present = value
-            stripped = present.strip()
-            if stripped:
-                return stripped
+    def _required(value: str, field_name: str) -> str:
+        stripped = value.strip()
+        if stripped:
+            return stripped
         raise ValueError(f"CellProfiler field projection requires {field_name}.")
 
     @classmethod

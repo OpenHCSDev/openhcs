@@ -798,7 +798,7 @@ class ShapeZernikeBackendStrategy(
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: np.ndarray,
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Return intensity-weighted Zernike magnitudes and phases."""
@@ -992,12 +992,12 @@ class LegacyFastNumpyShapeZernikeBackendStrategy(
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: np.ndarray,
         max_order: int,
     ) -> IntensityZernikeMoments:
         image_array = np.asarray(image, dtype=np.float64)
         labels_array = np.asarray(labels, dtype=np.int32)
-        image_mask_array = _intensity_zernike_image_mask(image_mask, image_array)
+        image_mask_array = np.asarray(image_mask, dtype=bool)
         measured_label_ids = np.asarray(measured_labels, dtype=np.int32)
         zernike_numbers_array = _zernike_indexes_array(int(max_order))
         zernike_numbers = tuple((int(n), int(m)) for n, m in zernike_numbers_array)
@@ -1030,8 +1030,9 @@ class LegacyFastNumpyShapeZernikeBackendStrategy(
             & (y_coords < image_array.shape[0])
             & (x_coords < image_array.shape[1])
         )
-        if image_mask_array is not None:
-            in_bounds = in_bounds & image_mask_array[y_coords, x_coords]
+        in_bounds[in_bounds] &= image_mask_array[
+            y_coords[in_bounds], x_coords[in_bounds]
+        ]
         valid = (
             (label_values > 0)
             & (label_values <= measured_label_ids.size)
@@ -1146,7 +1147,7 @@ class NativeNumpyShapeZernikeBackendStrategy(NativeNumpyBackend, ShapeZernikeBac
         labels: np.ndarray,
         measured_labels: np.ndarray,
         *,
-        image_mask: np.ndarray | None = None,
+        image_mask: np.ndarray,
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Execute CellProfiler 4.2.8.1 intensity-Zernike semantics exactly."""
@@ -1203,12 +1204,11 @@ class NativeNumpyShapeZernikeBackendStrategy(NativeNumpyBackend, ShapeZernikeBac
         )
 
         selected = (y_coords < image_array.shape[0]) & (x_coords < image_array.shape[1])
-        image_mask_array = _intensity_zernike_image_mask(image_mask, image_array)
-        if image_mask_array is not None:
-            selected[selected] = image_mask_array[
-                y_coords[selected],
-                x_coords[selected],
-            ]
+        image_mask_array = np.asarray(image_mask, dtype=bool)
+        selected[selected] = image_mask_array[
+            y_coords[selected],
+            x_coords[selected],
+        ]
         y_coords = y_coords[selected]
         x_coords = x_coords[selected]
         raw_label_values = raw_label_values[selected]
@@ -1498,31 +1498,34 @@ def intensity_zernike_moments(
     backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 ) -> IntensityZernikeMoments:
     """Return intensity-weighted Zernike moments through the selected backend."""
+    image_array = np.asarray(image, dtype=np.float64)
+    resolved_mask = (
+        np.ones(image_array.shape, dtype=bool)
+        if image_mask is None
+        else _project_intensity_zernike_image_mask(image_mask, image_array)
+    )
     return ShapeZernikeBackendStrategy.for_memory_type(
         MemoryType.NUMPY,
         backend_provider=backend_provider,
     ).intensity_zernike_moments(
-        image,
+        image_array,
         labels,
         measured_labels,
-        image_mask=image_mask,
+        image_mask=resolved_mask,
         max_order=max_order,
     )
 
 
-def _intensity_zernike_image_mask(
-    image_mask: np.ndarray | None,
+def _project_intensity_zernike_image_mask(
+    image_mask: np.ndarray,
     image: np.ndarray,
-) -> np.ndarray | None:
-    if image_mask is not None:
-        mask = image_mask
-        projected = project_image_mask_to_data_domain(mask, image)
-        if projected is None:
-            raise ValueError(
-                f"Intensity Zernike image mask cannot be projected into image domain; got mask {np.shape(mask)!r} for image {np.shape(image)!r}."
-            )
-        return np.asarray(projected, dtype=bool)
-    return None
+) -> np.ndarray:
+    projected = project_image_mask_to_data_domain(image_mask, image)
+    if projected is None:
+        raise ValueError(
+            f"Intensity Zernike image mask cannot be projected into image domain; got mask {np.shape(image_mask)!r} for image {np.shape(image)!r}."
+        )
+    return np.asarray(projected, dtype=bool)
 
 
 def _zernike_indexes_array(max_order: int) -> np.ndarray:

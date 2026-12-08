@@ -1786,7 +1786,6 @@ class FunctionCoreExecutor:
         self,
         event_type: type[DebugBoundary],
         *,
-        exception: Exception | None = None,
         timing_seconds: float | None = None,
         invocation_parameters: tuple[DebugInvocationParameter, ...] = (),
         input_artifact_values: Mapping[ArtifactSpecRef, object] | None = None,
@@ -1804,9 +1803,23 @@ class FunctionCoreExecutor:
                 input_artifact_values,
             ),
             output_artifacts=self.debug_artifacts(self.artifact_outputs),
-            exception=exception,
             timing_seconds=timing_seconds,
             invocation_parameters=invocation_parameters,
+        )
+
+    def debug_exception_event(self, exception: Exception) -> DebugEvent:
+        return DebugEvent.for_exception(
+            cursor=self.debug_cursor(),
+            step_name=self.group_data.execution_plan.step_name,
+            callable_name=self.invocation.key.function_name,
+            axis_id=self.group_data.execution_plan.axis_id,
+            input_artifacts=self.debug_artifacts(
+                InvocationArtifactInputEdgePlan.storage_plans_by_ref(
+                    self.artifact_inputs.values()
+                ),
+            ),
+            output_artifacts=self.debug_artifacts(self.artifact_outputs),
+            exception=exception,
         )
 
     def execute(

@@ -34,7 +34,7 @@ class ConvexHullSmoothingBackendStrategy(
         self,
         pixel_data: np.ndarray,
         *,
-        mask: np.ndarray | None,
+        mask: np.ndarray,
         filter_size: float,
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
@@ -57,7 +57,7 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
         self,
         pixel_data: np.ndarray,
         *,
-        mask: np.ndarray | None,
+        mask: np.ndarray,
         filter_size: float,
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
@@ -73,10 +73,8 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
             maximum_filter(grey_erosion(image, size=3), size=max(1, int(filter_size))),
             size=3,
         )
-        if mask is not None:
-            present_mask = mask
-            result = np.asarray(result, dtype=np.float32)
-            result[~np.asarray(present_mask, dtype=bool)] = 0
+        result = np.asarray(result, dtype=np.float32)
+        result[~np.asarray(mask, dtype=bool)] = 0
         return result.astype(np.float32, copy=False)
 
 
@@ -113,16 +111,13 @@ class NativeExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
 
 
 def _native_exact_level_set_convex_hull_smoothing(
-    image: np.ndarray, mask: np.ndarray | None, morphology: MorphologyBackendStrategy
+    image: np.ndarray, mask: np.ndarray, morphology: MorphologyBackendStrategy
 ) -> np.ndarray:
     if image.ndim != 2:
         raise NotImplementedError(
             f"Native exact convex-hull smoothing currently supports 2-D NumPy planes, got shape {image.shape!r}."
         )
-    if mask is not None:
-        valid_mask = np.asarray(mask, dtype=bool)
-    else:
-        valid_mask = np.ones(image.shape, dtype=bool)
+    valid_mask = np.asarray(mask, dtype=bool)
     if valid_mask.shape != image.shape:
         raise ValueError(
             f"Convex-hull smoothing requires a mask matching the 2-D image plane, got mask {valid_mask.shape!r} for image {image.shape!r}."

@@ -661,6 +661,12 @@ class ProcessingConfig(AnnotatedDataclassValidationMixin):
         """Return the grouping axes declared by ``group_by``, or empty when unset."""
         return () if self.group_by is None else self.group_by.grouping_axes()
 
+    def group_by_display_label(self) -> str:
+        """Return the UI label for this config's post-assembly grouping."""
+        if self.group_by is None or not self.group_by.grouping_axes():
+            return "None"
+        return self.group_by.name
+
 
 @global_pipeline_config(
     inherit_as_none=False,

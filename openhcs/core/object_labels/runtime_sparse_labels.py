@@ -213,7 +213,13 @@ class SparseIJVLabelRows(RuntimeSliceCountRuntimeSliceProjectableValue, Columnar
         array = self.as_array()
         if dtype is None:
             dtype = array.dtype if array.size else np.int32
-        height, width = self._dense_spatial_shape(source_spatial_shape_yx)
+        height, width = (
+            self.inferred_spatial_shape_yx()
+            if source_spatial_shape_yx is None
+            else SpatialShapeYX.from_sequence(
+                source_spatial_shape_yx, field_name="source_spatial_shape_yx"
+            ).as_tuple()
+        )
         if not self.has_slice_index:
             dense = np.zeros((height, width), dtype=dtype)
             if array.size:
@@ -244,7 +250,13 @@ class SparseIJVLabelRows(RuntimeSliceCountRuntimeSliceProjectableValue, Columnar
         if self.has_slice_index:
             raise ValueError("Label rendering requires a projected sparse label plane.")
         rows = self.as_array()
-        height, width = self._dense_spatial_shape(source_spatial_shape_yx)
+        height, width = (
+            self.inferred_spatial_shape_yx()
+            if source_spatial_shape_yx is None
+            else SpatialShapeYX.from_sequence(
+                source_spatial_shape_yx, field_name="source_spatial_shape_yx"
+            ).as_tuple()
+        )
         if not rows.size:
             return (np.zeros((height, width), dtype=np.int32),)
         rows = rows[rows[:, self.label_column] > 0]
@@ -299,15 +311,7 @@ class SparseIJVLabelRows(RuntimeSliceCountRuntimeSliceProjectableValue, Columnar
             return 0
         return max(slice_indices) + SINGLETON_AXIS_LENGTH
 
-    def _dense_spatial_shape(
-        self,
-        source_spatial_shape_yx: tuple[int, int] | None,
-    ) -> tuple[int, int]:
-        if source_spatial_shape_yx is not None:
-            shape_yx = source_spatial_shape_yx
-            return SpatialShapeYX.from_sequence(
-                shape_yx, field_name="source_spatial_shape_yx"
-            ).as_tuple()
+    def inferred_spatial_shape_yx(self) -> tuple[int, int]:
         array = self.as_array()
         if not array.size:
             return (0, 0)
