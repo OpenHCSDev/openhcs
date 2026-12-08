@@ -47,13 +47,15 @@ from openhcs.core.steps.stream_component_semantics import (
 )
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
-from openhcs.runtime.viewer.viewer_protocol import (
-    ManagedViewerLifecycleMixin,
-    ViewerConnectedExternal,
+from openhcs.runtime.viewer.viewer_launch import (
     ViewerGraphicalSessionUnavailableError,
     ViewerLaunchContext,
-    ViewerProcessLaunchReuseCheck,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    ManagedViewerLifecycleMixin,
+    ViewerConnectedExternal,
+)
+from openhcs.runtime.viewer.viewer_protocol import ViewerProcessLaunchReuseCheck
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.config.streaming_config_declarations import ViewerType

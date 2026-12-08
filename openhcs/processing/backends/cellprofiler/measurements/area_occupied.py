@@ -5,6 +5,7 @@ Measures the total area in an image that is occupied by objects or foreground.
 from __future__ import annotations
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
@@ -22,10 +23,7 @@ from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.callable.callable_contract import (
-    CallableContract,
-    processing_prepare,
-)
+from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, resolved_callable_parameter, runtime_bound_parameters, special_inputs)

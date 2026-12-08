@@ -80,11 +80,14 @@ from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlR
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.runtime.viewer.viewer_controls import ViewerNativeDimensions
-from openhcs.runtime.viewer.viewer_protocol import OpenHCSViewerControlMessageType
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    OpenHCSViewerControlMessageType,
     ViewerControlField,
-    ViewerControlMessageType,
     ViewerControlMessageRequest,
+    ViewerRuntimeEndpoint,
+)
+from openhcs.runtime.viewer.viewer_protocol import (
+    ViewerControlMessageType,
     ViewerControlResponseField,
     ViewerDescriptorField,
     ViewerIntensityWindowField,
@@ -94,7 +97,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadField,
     ViewerPayloadSummary,
     ViewerArrayValueSummary,
-    ViewerRuntimeEndpoint,
 )
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 

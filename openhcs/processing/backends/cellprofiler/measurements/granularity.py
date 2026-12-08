@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import dataclasses
+from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
@@ -36,7 +37,6 @@ from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 import numpy as np
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.equivalence.cells import (
     runtime_cell_signature_counters_equivalent,
 )

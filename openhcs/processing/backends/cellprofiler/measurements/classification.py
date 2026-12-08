@@ -4,11 +4,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar
+from typing import Annotated, Any, ClassVar
 import numpy as np
 
 
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
@@ -21,7 +20,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
@@ -64,88 +62,28 @@ from openhcs.interop.cellprofiler.module_measurement_features import FormattingM
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.interop.cellprofiler.runtime.object_input_policies import (
-    LabelsObjectInputPolicy,
-)
-from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
-    ObjectLabelDrivenPrimaryImageInputPolicy,
-)
 
 from openhcs.core.callable.function_patterns import NormalizedFunctionItem
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
-
-
-@dataclass(frozen=True, slots=True)
-class ClassifiedImageOutput:
-    """One active classified-image output owned by a single rule group."""
-
-    rule_index: int
-    name: str
-
-
-@dataclass(frozen=True)
-class ClassifiedImageSourceRelation(SourceStackLineageSourceRelation):
-    """Tie one classified image to its exact repeated classification rule."""
-
-    relation_key: ClassVar[str] = "classify_objects_classified_image_source"
-    target_artifact_type = ImageArtifactType
-
-    rule_index: int
-
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        if self.rule_index < 0:
-            raise ValueError("Classified image rule_index must be non-negative.")
-
-
-class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter):
-    """One declaration-owned contribution to classification runtime inputs."""
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
-        if not cls.runtime_binding_active(request):
-            return {}
-        return cls.runtime_input_values(request, object_spec, labels)
-
-    @classmethod
-    def runtime_binding_active(cls, request: RuntimeInputBindingRequest) -> bool:
-        return True
-
-    @classmethod
-    def _runtime_input_value_present(cls, request: RuntimeInputBindingRequest) -> bool:
-        del request
-        return True
-
-    @classmethod
-    @abstractmethod
-    def _runtime_input_value(
-        cls,
-        request: RuntimeInputBindingRequest,
-        object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> RuntimeCallableArgument:
-        """Compute the bound argument value for this declaration."""
-
-    @classmethod
-    def runtime_input_values(
-        cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
-        labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
-        """Bind this declaration's contribution, cooperatively where composed."""
-        if not cls._runtime_input_value_present(request):
-            return {}
-        return {
-            cls.require_parameter_name(): cls._runtime_input_value(
-                request, object_spec, labels
-            )
-        }
+from openhcs.processing.backends.cellprofiler.measurements.classification_backend import (
+    ObjectClassificationBackendStrategy,
+    object_classification_backend,
+)
+from openhcs.processing.backends.cellprofiler.measurements.classification_types import (
+    ClassificationBinChoice,
+    ClassificationMeasurementVector,
+    ClassificationThresholdMethod,
+    ClassifiedImageOutput,
+    ClassifiedImageSourceRelation,
+    ClassifyObjectsMeasurementInputPolicy,
+    SingleMeasurementClassificationRule,
+    _ClassificationResultFieldRole,
+    _ClassificationRuntimeInputParameter,
+    classification_threshold,
+)
 
 
 class _ClassificationModeRuntimeParameter(ABC):
@@ -349,38 +287,6 @@ class _ClassificationRuleValuesRuntimeParameter(_ClassificationRuntimeInputParam
             ).vector().runtime_value
             for rule in cls.rules_for_request(request)
         )
-
-
-class ClassifyObjectsMeasurementInputPolicy(
-    ObjectLabelDrivenPrimaryImageInputPolicy,
-    LabelsObjectInputPolicy,
-):
-    """Resolve ClassifyObjects label and measurement-vector inputs."""
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        object_inputs = request.object_inputs
-        object_spec = object_inputs[0]
-        special_inputs = super().bind_runtime_inputs(request)
-        if len(special_inputs) != 1:
-            raise ValueError(
-                f"{request.adapter.request.require_callable_contract().module_name} requires one special object-label "
-                f"parameter, got {tuple(special_inputs)!r}."
-            )
-        labels_parameter, labels = next(iter(special_inputs.items()))
-        measurement_labels = request.label_payload_for(object_spec)
-        bound_values = {
-            name: value
-            for parameter_type in request.adapter.request.require_callable_contract().runtime_bound_parameter_types
-            if issubclass(parameter_type, _ClassificationRuntimeInputParameter)
-            for name, value in parameter_type.bind_runtime_inputs(
-                request, object_spec, measurement_labels
-            ).items()
-        }
-        return {labels_parameter: labels, **bound_values}
 
 
 def _classification_rule_measurement_feature(
@@ -1301,9 +1207,6 @@ class ClassifyObjectsSingleMeasurementModule(
 from enum import Enum
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import json
-from metaclass_registry import AutoRegisterMeta
-from openhcs.utils.numba_runtime import njit
-from openhcs.constants.constants import MemoryType
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import enum_member_with_payload
 from openhcs.core.pipeline.function_contracts import (
@@ -1311,17 +1214,13 @@ from openhcs.core.pipeline.function_contracts import (
     special_inputs,
 )
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from python_introspect import public_names_from_objects
-from openhcs.core.measurements.runtime_measurements import ObjectLabelMeasurementValues
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_dense_array,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
-    CellProfilerBackendStrategyMixin,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-    NumbaBackendProvider,
 )
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
@@ -1513,149 +1412,6 @@ class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
         return self._behavior.finalize_mode_blocks(module_type, blocks, invocation)
 
 
-class ClassificationThresholdMethod(CellProfilerLiteralEnumMixin, Enum):
-    """CellProfiler ClassifyObjects threshold selection mode."""
-
-    def __new__(
-        cls, absorbed_value: str, *cellprofiler_literals: str
-    ) -> ClassificationThresholdMethod:
-        return enum_member_with_payload(
-            cls,
-            absorbed_value,
-            payload_attribute="cellprofiler_literals",
-            payload=(absorbed_value, *cellprofiler_literals),
-        )
-
-    MEAN = ("mean", "Mean")
-    MEDIAN = ("median", "Median")
-    CUSTOM = ("custom", "Custom")
-
-
-class ClassificationBinChoice(CellProfilerLiteralEnumMixin, Enum):
-    """CellProfiler ClassifyObjects bin spacing mode."""
-
-    def __new__(
-        cls, absorbed_value: str, *cellprofiler_literals: str
-    ) -> ClassificationBinChoice:
-        return enum_member_with_payload(
-            cls,
-            absorbed_value,
-            payload_attribute="cellprofiler_literals",
-            payload=(absorbed_value, *cellprofiler_literals),
-        )
-
-    EVEN = ("even", "Evenly spaced bins")
-    CUSTOM = ("custom", "Custom-defined bins")
-
-
-@dataclass(frozen=True, slots=True)
-class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
-    """One typed ClassifyObjects single-measurement policy."""
-
-    measurement_feature: str
-    bin_choice: ClassificationBinChoice = ClassificationBinChoice.EVEN
-    bin_count: int = 3
-    low_threshold: float = 0.0
-    high_threshold: float = 1.0
-    wants_low_bin: bool = False
-    wants_high_bin: bool = False
-    custom_thresholds: tuple[float, ...] = (0.0, 1.0)
-    bin_names: tuple[str, ...] | None = None
-    retained_image_name: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.custom_thresholds:
-            raise ValueError(
-                "SingleMeasurementClassificationRule requires at least one "
-                "custom threshold."
-            )
-        if self.bin_names is not None and any(
-            not name.strip() for name in self.bin_names
-        ):
-            raise ValueError(
-                "SingleMeasurementClassificationRule bin names must not be blank."
-            )
-
-    @classmethod
-    def coerce_optional_tuple(
-        cls,
-        raw: object,
-    ) -> tuple[SingleMeasurementClassificationRule, ...] | None:
-        """Validate optional serialized single-measurement classification rules."""
-        if raw is None:
-            return None
-        if not isinstance(raw, tuple) or any(not isinstance(rule, cls) for rule in raw):
-            raise TypeError(
-                "ClassifyObjects classification_rules must be a tuple of "
-                "SingleMeasurementClassificationRule values."
-            )
-        return raw
-
-    def retained_image_rule_indices(self, rule_index: int) -> tuple[int, ...]:
-        """Return ``(rule_index,)`` when this rule retains a classified image."""
-        return () if self.retained_image_name is None else (rule_index,)
-
-
-class ClassificationThresholdStrategy(ABC, metaclass=AutoRegisterMeta):
-    """Threshold calculation strategy for ClassifyObjects measurement vectors."""
-
-    __registry_key__ = "method"
-    __skip_if_no_key__ = True
-    method: ClassVar[ClassificationThresholdMethod | None] = None
-
-    @classmethod
-    def for_method(
-        cls, method: ClassificationThresholdMethod
-    ) -> ClassificationThresholdStrategy:
-        return cls.__registry__[method]()
-
-    def threshold(self, values: np.ndarray, custom_value: float) -> float:
-        valid_values = values[~np.isnan(values)]
-        if len(valid_values) == 0:
-            return custom_value
-        return self._threshold(valid_values, custom_value)
-
-    @abstractmethod
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        """Return a threshold for finite measurement values."""
-
-
-class MeanClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """Mean-based ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.MEAN
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del custom_value
-        return float(np.mean(valid_values))
-
-
-class MedianClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """Median-based ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.MEDIAN
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del custom_value
-        return float(np.median(valid_values))
-
-
-class CustomClassificationThresholdStrategy(ClassificationThresholdStrategy):
-    """User-specified ClassifyObjects threshold."""
-
-    method = ClassificationThresholdMethod.CUSTOM
-
-    def _threshold(self, valid_values: np.ndarray, custom_value: float) -> float:
-        del valid_values
-        return custom_value
-
-
-class _ClassificationResultFieldRole(str, Enum):
-    """Routing roles carried by the classification producer row schema."""
-
-    OBJECT_DOMAIN_SIZE = "object_domain_size"
-
-
 @dataclass(frozen=True, slots=True)
 class ClassificationResult:
     """Results from object classification."""
@@ -1696,34 +1452,6 @@ class ClassificationResult:
 
         rows = results if isinstance(results, tuple) else (results,)
         return DataclassMeasurementColumnarRows(rows, row_type=cls)
-
-
-@dataclass(frozen=True, slots=True)
-class ClassificationMeasurementVector:
-    """Measurement vector normalized to the current object-label domain."""
-
-    values: np.ndarray
-
-    @classmethod
-    def from_value(cls, values: np.ndarray) -> ClassificationMeasurementVector:
-        return cls(np.asarray(values, dtype=np.float64).reshape(-1))
-
-    def aligned_to_labels(self, label_ids: np.ndarray) -> np.ndarray:
-        """Return values ordered like the materially present object labels."""
-        if label_ids.size == 0:
-            return np.zeros(0, dtype=np.float64)
-        if self.values.size == label_ids.size:
-            return self.values.copy()
-        max_label = int(label_ids[-1])
-        if self.values.size >= max_label and max_label > label_ids.size:
-            return ObjectLabelMeasurementValues.from_label_indexed_values(
-                tuple((int(label_id) for label_id in label_ids)), self.values
-            ).values
-        aligned = np.full(label_ids.size, np.nan, dtype=np.float64)
-        copied = min(self.values.size, aligned.size)
-        if copied:
-            aligned[:copied] = self.values[:copied]
-        return aligned
 
 
 @dataclass(frozen=True, slots=True)
@@ -1939,15 +1667,6 @@ class IntensityBinsClassificationRequest:
         )
 
 
-def classification_threshold(
-    values: np.ndarray, method: ClassificationThresholdMethod, custom_value: float
-) -> float:
-    """Return the threshold for one ClassifyObjects measurement vector."""
-    return ClassificationThresholdStrategy.for_method(method).threshold(
-        values, custom_value
-    )
-
-
 def classification_result_from_bins(
     unique_labels: np.ndarray, object_bins: np.ndarray, names: list[str]
 ) -> ClassificationResult:
@@ -1970,80 +1689,6 @@ def classification_result_from_bins(
         bin_counts=json.dumps(bin_counts),
         bin_percentages=json.dumps(bin_percentages),
         object_classes=json.dumps(object_classes),
-    )
-
-
-class ObjectClassificationBackendStrategy(
-    CellProfilerBackendStrategyMixin,
-    metaclass=AutoRegisterMeta,
-):
-    """Object classification primitives keyed by memory type/provider."""
-
-
-    @abstractmethod
-    def positive_label_ids(self, labels: np.ndarray) -> np.ndarray:
-        """Return positive label ids present in ``labels``."""
-
-    @abstractmethod
-    def mean_intensity_values(
-        self, labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        """Return mean intensity for ``label_ids``."""
-
-    @abstractmethod
-    def apply_object_bins(
-        self, labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
-    ) -> np.ndarray:
-        """Map source labels to classification bin ids in one image pass."""
-
-
-class NumbaNumpyObjectClassificationBackendStrategy(
-    NumbaNumpyDefaultBackend, ObjectClassificationBackendStrategy
-):
-    """Numba-backed NumPy object classification primitives."""
-    def prepare_backend(self) -> None:
-        labels = np.array([[0, 1], [2, 2]], dtype=np.int32)
-        image = np.array([[0.0, 1.0], [2.0, 3.0]], dtype=np.float64)
-        label_ids = np.array([1, 2], dtype=np.int32)
-        object_bins = np.array([1, 2], dtype=np.int32)
-        self.mean_intensity_values(labels, image, label_ids)
-        self.apply_object_bins(labels, label_ids, object_bins)
-
-    def positive_label_ids(self, labels: np.ndarray) -> np.ndarray:
-        labels_array = np.asarray(labels, dtype=np.int32)
-        if labels_array.size == 0:
-            return np.zeros(0, dtype=np.int32)
-        max_label = int(labels_array.max())
-        if max_label <= 0:
-            return np.zeros(0, dtype=np.int32)
-        present = np.bincount(labels_array.ravel(), minlength=max_label + 1) > 0
-        return np.flatnonzero(present[1:]).astype(np.int32) + 1
-
-    def mean_intensity_values(
-        self, labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
-    ) -> np.ndarray:
-        return _mean_intensity_values_numba(
-            np.asarray(labels, dtype=np.int32),
-            np.asarray(image, dtype=np.float64),
-            np.asarray(label_ids, dtype=np.int32),
-        )
-
-    def apply_object_bins(
-        self, labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
-    ) -> np.ndarray:
-        return _apply_object_bins_numba(
-            np.asarray(labels, dtype=np.int32),
-            np.asarray(label_ids, dtype=np.int32),
-            np.asarray(object_bins, dtype=np.int32),
-        )
-
-
-def object_classification_backend(
-    *, backend_provider: BackendProviderInput = DEFAULT_CELLPROFILER_BACKEND_SELECTION
-) -> ObjectClassificationBackendStrategy:
-    """Return the selected object-classification backend."""
-    return ObjectClassificationBackendStrategy.for_memory_type(
-        MemoryType.NUMPY, backend_provider=backend_provider
     )
 
 
@@ -2310,77 +1955,3 @@ def classify_objects_by_intensity_bins(
     )
     return (classified_labels, ClassificationResult.columnar(result))
 
-
-@njit(cache=True)
-def _mean_intensity_values_numba(
-    labels: np.ndarray, image: np.ndarray, label_ids: np.ndarray
-) -> np.ndarray:
-    max_label = 0
-    for i in range(label_ids.size):
-        label_id = int(label_ids[i])
-        if label_id > max_label:
-            max_label = label_id
-    sums = np.zeros(max_label + 1, dtype=np.float64)
-    counts = np.zeros(max_label + 1, dtype=np.int64)
-    rows, cols = labels.shape
-    for row in range(rows):
-        for col in range(cols):
-            label = int(labels[row, col])
-            if label > 0 and label <= max_label:
-                sums[label] += image[row, col]
-                counts[label] += 1
-    values = np.empty(label_ids.size, dtype=np.float64)
-    for i in range(label_ids.size):
-        label = int(label_ids[i])
-        if label <= 0 or label > max_label or counts[label] == 0:
-            values[i] = np.nan
-        else:
-            values[i] = sums[label] / counts[label]
-    return values
-
-
-@njit(cache=True)
-def _apply_object_bins_numba(
-    labels: np.ndarray, label_ids: np.ndarray, object_bins: np.ndarray
-) -> np.ndarray:
-    max_label = 0
-    for i in range(label_ids.size):
-        label_id = int(label_ids[i])
-        if label_id > max_label:
-            max_label = label_id
-    bin_by_label = np.zeros(max_label + 1, dtype=np.int32)
-    count = label_ids.size
-    if object_bins.size < count:
-        count = object_bins.size
-    for i in range(count):
-        label = int(label_ids[i])
-        if label > 0 and label <= max_label:
-            bin_by_label[label] = int(object_bins[i])
-    output = np.zeros(labels.shape, dtype=np.int32)
-    rows, cols = labels.shape
-    for row in range(rows):
-        for col in range(cols):
-            label = int(labels[row, col])
-            if label > 0 and label <= max_label:
-                output[row, col] = bin_by_label[label]
-    return output
-
-
-__all__ = public_names_from_objects(
-    ClassificationBinChoice,
-    ClassificationMethod,
-    ClassificationResult,
-    ClassificationThresholdMethod,
-    IntensityBinsClassificationRequest,
-    NumbaNumpyObjectClassificationBackendStrategy,
-    ObjectClassificationBackendStrategy,
-    SingleMeasurementClassificationRule,
-    SingleMeasurementClassificationRequest,
-    TwoMeasurementClassificationRequest,
-    classify_objects_by_intensity_bins,
-    classify_objects_single_measurement,
-    classify_objects_two_measurements,
-    classification_result_from_bins,
-    classification_threshold,
-    object_classification_backend,
-)

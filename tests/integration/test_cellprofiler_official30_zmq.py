@@ -54,7 +54,7 @@ from openhcs.core.config.streaming_config_declarations import (
     ViewerType,
 )
 from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_lifecycle import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )

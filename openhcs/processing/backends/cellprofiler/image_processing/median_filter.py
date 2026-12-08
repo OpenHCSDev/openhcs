@@ -1,6 +1,7 @@
 """Median-filter backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,
@@ -17,7 +18,6 @@ import numpy as np
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

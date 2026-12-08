@@ -15,12 +15,12 @@ from polystore.filemanager import FileManager
 
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import StreamingViewerRuntimeConfig
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerPythonArguments,
     DetachedViewerPythonExpression,
     DetachedViewerServerEntrypointSpec,
-    ManagedViewerLifecycleMixin,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 
 logger = logging.getLogger(__name__)
 

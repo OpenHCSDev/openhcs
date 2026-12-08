@@ -464,7 +464,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
                 (),
                 source=func,
             )
-            from openhcs.core.callable.callable_contract import attach_callable_contract_metadata
+            from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
 
             attach_callable_contract_metadata(
                 plate_wrapper,
@@ -528,7 +528,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         # If nothing to inject, return original function
         if not params_to_add and not params_to_strip and public_sig == original_sig:
             # Still brand the callable as Enableable metadata.
-            from openhcs.core.callable.callable_contract import attach_callable_contract_metadata
+            from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
 
             mark_enableable(func, enabled_default=True)
             attach_callable_contract_metadata(
@@ -618,7 +618,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         )
 
         # The registry wrapper owns the exact declared or runtime-classified contract.
-        from openhcs.core.callable.callable_contract import attach_callable_contract_metadata
+        from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
 
         processing_contract_key = FunctionContractAttribute.processing_contract
         vars(wrapper)[processing_contract_key] = contract

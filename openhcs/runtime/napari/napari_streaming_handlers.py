@@ -34,8 +34,8 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentValueDomainPayload,
     ViewerLayerAxisProjection,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_protocol import (
-    OpenHCSViewerServerABC,
     ViewerComponentValueOrdering,
     ViewerNativeWindowGeometry,
     ViewerNativeWindowPresentation,

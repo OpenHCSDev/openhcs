@@ -46,7 +46,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels im
     _binary_shrink_2d_numba,
     _binary_shrink_table_stack,
 )
-from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
+from openhcs.processing.backends.cellprofiler.relations.relationship_backend import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

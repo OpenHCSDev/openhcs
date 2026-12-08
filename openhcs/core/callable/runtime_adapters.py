@@ -9,6 +9,7 @@ from typing import Any, TypeVar
 
 from python_introspect import add_parameter_exclusions
 
+from openhcs.core.callable.callable_declaration_values import RuntimeAdapterSpecContract
 from openhcs.core.payload.aligned_image_payload import NaturalExecution
 from openhcs.core.util.artifact_key_selection import (
     ArtifactOutputPolicy,
@@ -20,10 +21,7 @@ from openhcs.core.artifacts.plans import (
     ArtifactSpecRef,
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.callable.callable_contract import (
-    CallableContract,
-    RuntimeAdapterSpecContract,
-)
+from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,

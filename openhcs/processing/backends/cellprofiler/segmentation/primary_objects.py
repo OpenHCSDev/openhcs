@@ -51,6 +51,13 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
     filter_labels_by_area_numba,
     filter_physical_border_objects_numba,
 )
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import (
+    DeclumpingMaximaGeometry,
+    FillHolesOption,
+    filter_border_objects,
+    filter_labels_by_diameter_range,
+    manual_declumping_size,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
     CellProfilerDeclumpMethod,
     MorphologyBackendStrategy,
@@ -89,13 +96,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding i
     CellProfilerThresholdRequest,
     cellprofiler_threshold_diagnostics,
     unit_interval_scale_for_threshold_selection,
-)
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
-    DeclumpingMaximaGeometry,
-    FillHolesOption,
-    filter_border_objects,
-    filter_labels_by_diameter_range,
-    manual_declumping_size,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.callable_contract import CallableProjection

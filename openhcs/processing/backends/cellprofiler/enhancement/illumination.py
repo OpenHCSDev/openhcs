@@ -1,6 +1,7 @@
 """Illumination backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -56,7 +57,6 @@ from openhcs.core.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import special_inputs
 from metaclass_registry.strategies import EnumKeyedStrategyMixin

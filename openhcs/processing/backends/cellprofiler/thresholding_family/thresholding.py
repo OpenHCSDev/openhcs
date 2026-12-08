@@ -14,6 +14,7 @@ from typing import (
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
@@ -22,7 +23,36 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_array_fixture,
     capture_enabled,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family import threshold_modules as threshold_modules
+from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.artifacts.relations import (
+    ArtifactSpecRelation,
+    ImageMeasurementSubjectRelation,
+)
+from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from openhcs.core.axes.axis_declarations import Axis
+from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from openhcs.core.payload.aligned_image_payload import (
+    ImagePayloadExecutionMode,
+    NaturalExecution,
+)
+from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
+from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
+from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
+from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+    NoObjectNameMeasurementRecordMixin,
+    ProducedImagePayloadMeasurementRecordMixin,
+)
+from openhcs.interop.cellprofiler.settings_binder import (
+    SettingToKeywordBinding,
+    normalize_cellprofiler_setting_name,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
+    ProducedImageThresholdMeasurementRecordRowsMixin,
+    ThresholdSettingsModule,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_diagnostics import ThresholdDiagnosticsBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_global_strategies import (
     cellprofiler_get_adaptive_threshold,
@@ -47,7 +77,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 )
 
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
@@ -832,5 +861,105 @@ def prepare_threshold() -> None:
 
 
 threshold.__openhcs_prepare__ = prepare_threshold
+
+
+class ThresholdModule(
+    ValidatedHighConfidenceModule,
+    ProducedImageThresholdMeasurementRecordRowsMixin,
+    NoObjectNameMeasurementRecordMixin,
+    ProducedImagePayloadMeasurementRecordMixin,
+    MeasurementArtifactOutputModule,
+    ThresholdSettingsModule,
+):
+    module_name = "Threshold"
+    function_name = "threshold"
+    measurement_category_prefixes = (("threshold",),)
+    measurement_feature_part_rewrites = {
+        ("otsu",): ("threshold", "otsu"),
+    }
+    output_image_binding = SettingToKeywordBinding.output(
+        "Name the output image",
+        ImageArtifactType,
+    )
+    setting_bindings = (
+        SettingToKeywordBinding.input("Select the input image", ImageArtifactType),
+        output_image_binding,
+    )
+    threshold_parameter_aliases = {
+        "threshold_smoothing_scale": "smoothing",
+        "adaptive_window_size": "window_size",
+    }
+
+    @classmethod
+    def measurement_output_relations(
+        cls,
+        module: ModuleBlock,
+        *,
+        invocation_key: FunctionInvocationKey,
+        step_context: ArtifactDeclarationStepContext,
+        artifact_inputs: ArtifactSpecCollection,
+    ) -> tuple[ArtifactSpecRelation, ...]:
+        """Declare that Threshold measurements are qualified by its image output."""
+
+        output_names = cls.artifact_names_for_binding(
+            module,
+            cls.output_image_binding,
+        )
+        if len(output_names) != 1:
+            raise ValueError(
+                f"{cls.__name__} requires exactly one image output identity, "
+                f"got {output_names!r}."
+            )
+        output_spec = ArtifactSpec.output(
+            output_names[0],
+            cls.output_image_binding.require_artifact_type(),
+        )
+        return (
+            *super().measurement_output_relations(
+                module,
+                invocation_key=invocation_key,
+                step_context=step_context,
+                artifact_inputs=artifact_inputs,
+            ),
+            ImageMeasurementSubjectRelation(source=output_spec.ref()),
+        )
+
+    @classmethod
+    def execution_mode(
+        cls,
+        default: type[ImagePayloadExecutionMode],
+        *,
+        image,
+        kwargs: RuntimeCallableKwargs,
+        variable_components: tuple[type[Axis], ...],
+    ) -> type[ImagePayloadExecutionMode]:
+        """Execute CP volumetric thresholding only over a declared Z stack."""
+
+        del cls, image, kwargs
+        if any(axis.is_stack_axis() for axis in variable_components):
+            return default
+
+        return NaturalExecution
+
+    @classmethod
+    def postprocess_bound_settings(
+        cls, module: ModuleBlock, bound: BoundModuleSettings
+    ) -> BoundModuleSettings:
+        kwargs = dict(bound.kwargs)
+        for source_name, target_name in cls.threshold_parameter_aliases.items():
+            if source_name in kwargs:
+                kwargs[target_name] = kwargs.pop(source_name)
+        manual_threshold = kwargs.pop("manual_threshold", None)
+        if (
+            manual_threshold is not None
+            and normalize_cellprofiler_setting_name(kwargs.get("threshold_method", ""))
+            == "manual"
+        ):
+            kwargs["predefined_threshold"] = manual_threshold
+        return BoundModuleSettings(
+            kwargs,
+            bound.unmapped_kwargs,
+            bound.setting_coverage,
+        )
 
 

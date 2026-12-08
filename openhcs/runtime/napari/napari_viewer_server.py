@@ -133,6 +133,12 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    NapariViewerServerRequest,
+    OpenHCSViewerControlMessageType,
+    OpenHCSViewerServerABC,
+    ViewerControlField,
+)
 from openhcs.runtime.viewer.viewer_snapshot import (
     ViewerWindowSnapshotFailureReply,
     ViewerWindowSnapshotService,
@@ -188,26 +194,23 @@ from openhcs.runtime.viewer.viewer_component_system import (
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerFeatureMeasurementControlOptions,
+    ViewerIntensityWindowControlOptions,
     ViewerMeasurementCoordinates,
+    ViewerNativeDimensions,
+    ViewerPointCoordinates,
     ViewerPolylineControlOptions,
     ViewerRegionControlOptions,
-    ViewerRoutedImageControlOptions,
-    ViewerPointCoordinates,
-    ViewerIntensityWindowControlOptions,
-    ViewerNativeDimensions,
     ViewerResultElementCoordinates,
+    ViewerRoutedImageControlOptions,
+    ViewerStateControlOptions,
 )
 from openhcs.runtime.viewer.viewer_measurements import (
     NativeImageMeasurement,
 )
 from python_introspect import to_jsonable
 from openhcs.runtime.viewer.viewer_protocol import (
-    NapariViewerServerRequest,
-    OpenHCSViewerServerABC,
-    OpenHCSViewerControlMessageType,
     ViewerBatchMessageType,
     ViewerBatchWireField,
-    ViewerControlField,
     ViewerImageColorControlOptions,
     ViewerNativeImageColorPresentation,
     ViewerNativeWindowControlOptions,
@@ -228,7 +231,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadSummary,
     ViewerArrayValueSummary,
     ViewerPayloadRecord,
-    ViewerStateControlOptions,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress

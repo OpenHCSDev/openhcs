@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -25,10 +26,7 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     MeasurementsArtifactType,
 )
-from openhcs.core.callable.callable_contract import (
-    CallableContract,
-    runtime_image_execution_mode,
-)
+from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows

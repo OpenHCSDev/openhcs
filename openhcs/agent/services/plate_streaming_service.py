@@ -1,6 +1,8 @@
 """Agent-facing plate file streaming service."""
 
 from __future__ import annotations
+from openhcs.agent.services.plate_inspection_components import PlateInspectionFileQueryProjection
+from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 import json
@@ -26,11 +28,7 @@ from openhcs.agent.dto.plate import (
 )
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.dto.viewer import ViewerWindowStateResult
-from openhcs.agent.services.plate_inspection_service import (
-    PlateInspectionContext,
-    PlateInspectionFileQueryProjection,
-    PlateInspectionService,
-)
+from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from openhcs.constants import Backend
 from openhcs.core.config.pipeline_config import StreamingConfig
@@ -63,7 +61,7 @@ from openhcs.core.io.virtual_workspace_metadata import (
 )
 from openhcs.runtime.viewer.viewer_component_system import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )
