@@ -20,7 +20,7 @@ from typing import Any, TypeAlias
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
-from openhcs.core.memory.accelerator import uses_accelerator
+from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import Enableable
 

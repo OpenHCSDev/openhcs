@@ -379,10 +379,12 @@ def _declared_fields(cls: type) -> tuple[tuple[str, str, DeclaredValue], ...]:
     )
 
 
-def _runtime_adapter_spec_type() -> type:
-    from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
+class RuntimeAdapterSpecContract(ABC):
+    """Nominal contract base implemented by RuntimeAdapterSpec."""
 
-    return RuntimeAdapterSpec
+
+class ProcessingContractBase(ABC):
+    """Nominal contract base implemented by ProcessingContract."""
 
 
 def _request_binding_type() -> type:
@@ -432,8 +434,9 @@ class CallableDeclaration:
     allowed_group_by_roles: tuple[type[AxisRole], ...] = declared(
         FunctionContractAttribute.allowed_group_by_roles, DeclaredAxisRoles()
     )
-    runtime_adapter: RuntimeAdapterSpec | None = declared(
-        FunctionContractAttribute.runtime_adapter, DeclaredInstance(_runtime_adapter_spec_type)
+    runtime_adapter: RuntimeAdapterSpecContract | None = declared(
+        FunctionContractAttribute.runtime_adapter,
+        DeclaredInstance(RuntimeAdapterSpecContract),
     )
     runtime_context_parameter: str | None = declared(
         FunctionContractAttribute.runtime_context_parameter, DeclaredDecision(str)
@@ -442,9 +445,9 @@ class CallableDeclaration:
         FunctionContractAttribute.execution_scope,
         DeclaredMember(FunctionStepExecutionScope, default=FunctionStepExecutionScope.AXIS),
     )
-    processing_contract: type[ProcessingContract] | None = declared(
+    processing_contract: type[ProcessingContractBase] | None = declared(
         FunctionContractAttribute.processing_contract,
-        DeclaredSubclass(lambda: _processing_contract_family()),
+        DeclaredSubclass(ProcessingContractBase),
     )
     raw_processing_function: Callable[..., object] | FunctionReference | None = declared(
         FunctionContractAttribute.raw_processing_function, DeclaredRawFunction()
@@ -1797,7 +1800,7 @@ def attach_callable_contract_metadata(
     if processing_contract is not None:
         if not (
             isinstance(processing_contract, type)
-            and issubclass(processing_contract, _processing_contract_family())
+            and issubclass(processing_contract, ProcessingContractBase)
         ):
             raise TypeError(
                 "processing_contract must be a ProcessingContract class, "
@@ -1874,12 +1877,6 @@ def _project_runtime_owned_parameter_exclusions(func: Any) -> None:
         func,
         CallableContract.from_callable(func).runtime_owned_parameter_names,
     )
-
-
-def _processing_contract_family() -> type:
-    from openhcs.core.callable.processing_contracts import ProcessingContract
-
-    return ProcessingContract
 
 
 def _attach_runtime_bound_parameter_metadata(

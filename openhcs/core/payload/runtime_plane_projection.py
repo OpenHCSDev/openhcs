@@ -13,7 +13,7 @@ from typing import Self
 
 from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
-from openhcs.core.payload.plane_provenance import PlaneProvenance
+from openhcs.core.payload.plane_provenance import PlaneMetadata, PlaneProvenance
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
@@ -73,12 +73,23 @@ class RuntimeSliceProjectableValue(ABC):
         """Return the leading plane axis this value declares."""
         return NoPlaneAxis
 
+    _default_image_metadata_factory: ClassVar[Callable[[], PlaneMetadata] | None] = None
+
+    @classmethod
+    def register_default_image_metadata(
+        cls, factory: Callable[[], PlaneMetadata]
+    ) -> None:
+        cls._default_image_metadata_factory = factory
+
     @property
     def image_metadata(self) -> PlaneMetadata:
         """Return the plane metadata this value carries; only images carry any."""
-        from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-
-        return ImagePayloadMetadata()
+        factory = RuntimeSliceProjectableValue._default_image_metadata_factory
+        if factory is None:
+            raise RuntimeError(
+                "RuntimeSliceProjectableValue default image metadata factory not registered."
+            )
+        return factory()
 
     @property
     def array_data(self) -> object:

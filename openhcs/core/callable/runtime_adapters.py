@@ -20,7 +20,10 @@ from openhcs.core.artifacts.plans import (
     ArtifactSpecRef,
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.callable_contract import (
+    CallableContract,
+    RuntimeAdapterSpecContract,
+)
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.function_patterns import (
     InvocationArtifactInputEdgePlan,
@@ -280,7 +283,7 @@ RuntimeCallableFactory = Callable[
 
 
 @dataclass(frozen=True)
-class RuntimeAdapterSpec:
+class RuntimeAdapterSpec(RuntimeAdapterSpecContract):
     """Callable-owned runtime adapter injection contract."""
 
     parameter_name: str

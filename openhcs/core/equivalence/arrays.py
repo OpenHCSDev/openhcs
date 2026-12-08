@@ -8,7 +8,7 @@ import numpy as np
 
 from arraybridge.devices import HOST
 
-from openhcs.core.memory import MemoryType, convert_memory, detect_memory_type
+from arraybridge import MemoryType, convert_memory, detect_memory_type
 
 
 def array_memory_type(value: object) -> str | None:

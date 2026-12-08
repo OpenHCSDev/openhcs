@@ -19,7 +19,10 @@ from typing import Any, TypeVar
 
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
-from openhcs.core.memory.accelerator import uses_accelerator
+from openhcs.core.payload.runtime_slice_memory import (
+    stack_runtime_slices,
+    uses_accelerator,
+)
 from arraybridge.devices import HOST, Device
 from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.viewer_protocol import (
@@ -58,7 +61,6 @@ from openhcs.core.source.source_spatial_domain import (
     _spatial_shape_pair as _source_spatial_shape_pair,
 )
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
-from openhcs.core.memory import stack_runtime_slices
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from typing import ClassVar
 
@@ -1246,6 +1248,9 @@ class ImagePayloadMetadata(
             source=source,
             identity_cache=identity_cache,
         )
+
+
+RuntimeSliceProjectableValue.register_default_image_metadata(ImagePayloadMetadata)
 
 
 class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyPlacedValue, DebugValueFactProvider):

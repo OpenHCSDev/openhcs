@@ -13,7 +13,7 @@ from typing import Any, ClassVar, Mapping, Sequence
 from polystore.streaming.identity import StreamProducerIdentity
 
 from arraybridge.devices import HOST, AcceleratorDevice, Device
-from openhcs.core.memory.accelerator import uses_accelerator
+from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
 from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, MemoryType
