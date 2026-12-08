@@ -36,9 +36,7 @@ from openhcs.mcp.dev_client_models import (
     McpDevToolResult as McpDevToolResult,
     _command_failed,
 )
-from openhcs.mcp.dev_client_rendering import (
-    DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS,
-)
+from openhcs.mcp.dev_client_render_options import DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS
 from openhcs.mcp.dev_client_transport import (
     McpDevStdioSession,
     open_mcp_dev_session,

@@ -14,7 +14,7 @@ from openhcs.core.debug.debug_execution_policies import (
     DebugTerminalSummary,
 )
 
-from openhcs.core.progress.projection import (
+from openhcs.core.progress.execution_runtime_projection import (
     ExecutionRuntimeProjection,
     build_execution_runtime_projection,
 )

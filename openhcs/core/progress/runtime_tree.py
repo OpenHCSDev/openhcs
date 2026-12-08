@@ -9,7 +9,19 @@ from typing import Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.progress.projection import SubjectRuntimeIdentity, QueuedSubjectRuntimeState, CompilingSubjectRuntimeState, CompiledSubjectRuntimeState, ExecutingSubjectRuntimeState, CompleteSubjectRuntimeState, FailedSubjectRuntimeState, build_execution_runtime_projection
+from openhcs.core.progress.execution_runtime_projection import (
+    ExecutionRuntimeProjection,
+    build_execution_runtime_projection,
+)
+from openhcs.core.progress.projection import (
+    SubjectRuntimeIdentity,
+    QueuedSubjectRuntimeState,
+    CompilingSubjectRuntimeState,
+    CompiledSubjectRuntimeState,
+    ExecutingSubjectRuntimeState,
+    CompleteSubjectRuntimeState,
+    FailedSubjectRuntimeState,
+)
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
     MostDerivedContextStrategyMixin,
@@ -27,7 +39,10 @@ from openhcs.core.progress.types import (
     PipelineProgressStream,
     StepProgressStream,
 )
-from openhcs.core.progress.projection import ExecutionRuntimeProjection, SubjectRuntimeProjection, SubjectRuntimeState
+from openhcs.core.progress.projection import (
+    SubjectRuntimeProjection,
+    SubjectRuntimeState,
+)
 from openhcs.core.progress.types import ProgressEvent
 
 

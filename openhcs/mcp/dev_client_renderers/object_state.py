@@ -18,10 +18,8 @@ from formbridge.bridge.dto import (
     UiObjectStateScopeSummary,
     UiObjectStateValuePreview,
 )
-from openhcs.mcp.dev_client_rendering import (
-    McpDevOutputRenderer,
-    McpDevOutputRenderOptions,
-)
+from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
+from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class ObjectStatePresentation(McpDevOutputRenderer):

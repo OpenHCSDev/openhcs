@@ -40,12 +40,12 @@ from openhcs.core.debug.debug_view_models import (
     TableDebugViewSection,
     TextDebugViewSection,
 )
-from openhcs.mcp.dev_client_rendering import (
+from openhcs.mcp.dev_client_render_options import (
     CatalogRenderOptions,
-    McpDevOutputRenderer,
     McpDevOutputRenderOptions,
     ViewerImageSampleRenderOptions,
 )
+from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class ViewerResultRenderer(McpDevOutputRenderer):

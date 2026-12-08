@@ -7,8 +7,8 @@ import scipy.ndimage
 from scipy.ndimage import label
 
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _propagate_labels_and_distances_zero_image_numba
-from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
-    calculate_cumulative_lengths,
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import calculate_cumulative_lengths
+from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import (
     eight_connectivity,
     endpoints,
 )

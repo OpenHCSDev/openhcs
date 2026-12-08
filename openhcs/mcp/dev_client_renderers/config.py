@@ -9,10 +9,8 @@ from openhcs.agent.dto.config import (
     ConfigSchema,
     ConfigTypeSchema,
 )
-from openhcs.mcp.dev_client_rendering import (
-    CatalogRenderOptions,
-    McpDevOutputRenderer,
-)
+from openhcs.mcp.dev_client_render_options import CatalogRenderOptions
+from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class ConfigSchemaRenderer(McpDevOutputRenderer):

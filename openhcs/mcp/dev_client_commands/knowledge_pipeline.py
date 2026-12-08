@@ -42,11 +42,11 @@ from openhcs.mcp.dev_client_commanding import (
     StdinSourceCommandSpec,
 )
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
+from openhcs.mcp.dev_client_render_options import CodeDocumentRenderOptions
 from openhcs.mcp.dev_client_renderers.pipeline import (
     ExecuteSourceRenderer,
     PipelineDraftStepRenderer,
 )
-from openhcs.mcp.dev_client_rendering import CodeDocumentRenderOptions
 from openhcs.mcp.dev_client_session import SessionJourney
 from openhcs.mcp.dev_client_transport import (
     McpDevStdioSession,

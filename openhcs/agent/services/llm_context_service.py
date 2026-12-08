@@ -38,7 +38,8 @@ from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.config import ConfigSchema
-from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy, ImageQaEvidenceRule
+from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
+from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_service import (
     CellProfilerTranslationArchitectureTopic,
 )
