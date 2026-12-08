@@ -30,12 +30,14 @@ class DebugSnapshotAvailableNotification:
         zmq_client,
     ) -> DebugSnapshotAvailableNotification | None:
         record = DebugProgressRecord.from_progress_event(event)
-        if record is None or record.context.snapshot_id is None:
+        if record is None:
             return None
-        return cls(
-            progress_event=event,
-            debug_context=record.context,
-            snapshot=_read_debug_snapshot(record.context, zmq_client=zmq_client),
+        return record.context.with_snapshot_id(
+            lambda _snapshot_id: cls(
+                progress_event=event,
+                debug_context=record.context,
+                snapshot=_read_debug_snapshot(record.context, zmq_client=zmq_client),
+            )
         )
 
     def for_notification_record_debug_snapshot(self, scope_id, owner) -> None:
@@ -50,22 +52,21 @@ def _read_debug_snapshot(
     *,
     zmq_client,
 ) -> DebugSnapshot | None:
-    if (
-        debug_context.snapshot_store_ref is None
-        or debug_context.snapshot_id is None
-        or zmq_client is None
-    ):
+    if zmq_client is None:
         return None
-    try:
-        return zmq_client.get_debug_snapshot(
-            debug_session_id=debug_context.debug_session_id,
-            snapshot_id=debug_context.snapshot_id,
-            snapshot_store_ref=debug_context.snapshot_store_ref,
-            snapshot_store_backend=debug_context.snapshot_store_backend,
-        )
-    except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
-        logger.debug("Server debug snapshot readback failed: %s", error)
-        return None
+    def _fetch(snapshot_id: str, snapshot_store_ref: str) -> DebugSnapshot | None:
+        try:
+            return zmq_client.get_debug_snapshot(
+                debug_session_id=debug_context.debug_session_id,
+                snapshot_id=snapshot_id,
+                snapshot_store_ref=snapshot_store_ref,
+                snapshot_store_backend=debug_context.snapshot_store_backend,
+            )
+        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
+            logger.debug("Server debug snapshot readback failed: %s", error)
+            return None
+
+    return debug_context.with_readable_snapshot(_fetch)
 
 
 @dataclass(frozen=True, slots=True)

@@ -2057,21 +2057,8 @@ def rgb_to_hsv_stack(rgb_stack: np.ndarray) -> np.ndarray:
 @numpy(contract=FlexibleContract)
 def unmix_colors(
     image: ImagePayload,
-    stain_names: Sequence[StainType] = (),
-    custom_absorbances: Sequence[Sequence[float] | None] = (),
-    stain1: StainType = StainType.HEMATOXYLIN,
-    stain2: StainType = StainType.EOSIN,
-    stain3: StainType | None = None,
-    output_stain_index: int = 0,
-    custom_red_absorbance_1: float = 0.5,
-    custom_green_absorbance_1: float = 0.5,
-    custom_blue_absorbance_1: float = 0.5,
-    custom_red_absorbance_2: float = 0.5,
-    custom_green_absorbance_2: float = 0.5,
-    custom_blue_absorbance_2: float = 0.5,
-    custom_red_absorbance_3: float = 0.5,
-    custom_green_absorbance_3: float = 0.5,
-    custom_blue_absorbance_3: float = 0.5,
+    stain_names: Sequence[StainType] = (StainType.HEMATOXYLIN, StainType.EOSIN),
+    custom_absorbances: Sequence[Sequence[float] | None] = (None, None),
 ) -> RuntimeArrayData | AlignedImageStack:
     """Unmix one RGB image into one image per configured CellProfiler stain row.
 
@@ -2079,65 +2066,23 @@ def unmix_colors(
         stain_names: Ordered stain types to unmix into separate output images.
         custom_absorbances: Optional RGB optical-density vector corresponding to
             each stain in ``stain_names``.
-        stain1: First stain used by the single-output legacy form.
-        stain2: Second stain used by the single-output legacy form.
-        stain3: Optional third stain included in the legacy unmixing matrix.
-        output_stain_index: Zero-based legacy stain output to return.
-        custom_red_absorbance_1: Red optical-density component for custom stain 1.
-        custom_green_absorbance_1: Green optical-density component for custom
-            stain 1.
-        custom_blue_absorbance_1: Blue optical-density component for custom stain 1.
-        custom_red_absorbance_2: Red optical-density component for custom stain 2.
-        custom_green_absorbance_2: Green optical-density component for custom
-            stain 2.
-        custom_blue_absorbance_2: Blue optical-density component for custom stain 2.
-        custom_red_absorbance_3: Red optical-density component for custom stain 3.
-        custom_green_absorbance_3: Green optical-density component for custom
-            stain 3.
-        custom_blue_absorbance_3: Blue optical-density component for custom stain 3.
     """
+    if not stain_names:
+        raise ValueError("UnmixColors requires at least one stain in stain_names.")
     rgb_image = _as_rgb_image(image)
     output_metadata = image.metadata.without_axis(ColourAxis)
-    if stain_names:
-        return pack_aligned_image_outputs(
-            tuple(
-                image.with_pixels(output,
-                    metadata=output_metadata,)
-                for output in _unmix_stain_outputs(
-                    rgb_image,
-                    _stain_definitions(stain_names, custom_absorbances),
-                )
+    return pack_aligned_image_outputs(
+        tuple(
+            image.with_pixels(
+                output,
+                metadata=output_metadata,
+            )
+            for output in _unmix_stain_outputs(
+                rgb_image,
+                _stain_definitions(stain_names, custom_absorbances),
             )
         )
-    definitions = _legacy_stain_definitions(
-        stain1=stain1,
-        stain2=stain2,
-        stain3=stain3,
-        custom_absorbances=(
-            (
-                custom_red_absorbance_1,
-                custom_green_absorbance_1,
-                custom_blue_absorbance_1,
-            ),
-            (
-                custom_red_absorbance_2,
-                custom_green_absorbance_2,
-                custom_blue_absorbance_2,
-            ),
-            (
-                custom_red_absorbance_3,
-                custom_green_absorbance_3,
-                custom_blue_absorbance_3,
-            ),
-        ),
     )
-    outputs = _unmix_stain_outputs(rgb_image, definitions)
-    if output_stain_index < 0 or output_stain_index >= len(outputs):
-        raise ValueError(
-            f"output_stain_index must be in [0, {len(outputs) - 1}], got {output_stain_index}."
-        )
-    return image.with_pixels(outputs[output_stain_index],
-        metadata=output_metadata,)
 
 
 def _stain_definitions(
@@ -2157,30 +2102,6 @@ def _stain_definitions(
             for stain_name, custom_absorbance in zip(
                 stain_names, custom_absorbances, strict=True
             )
-        )
-    )
-
-
-def _legacy_stain_definitions(
-    *,
-    stain1: StainType,
-    stain2: StainType,
-    stain3: StainType | None,
-    custom_absorbances: tuple[
-        tuple[float, float, float],
-        tuple[float, float, float],
-        tuple[float, float, float],
-    ],
-) -> tuple[StainDefinition, ...]:
-    stains = (stain1, stain2, stain3)
-    return tuple(
-        (
-            StainDefinition(
-                stain=stain,
-                custom_absorbance=custom_absorbances[index],
-            )
-            for index, stain in enumerate(stains)
-            if stain is not None
         )
     )
 

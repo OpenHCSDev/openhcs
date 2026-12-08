@@ -23,6 +23,7 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.source.source_bindings import resolve_source_file
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
+    CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,
 )
 from openhcs.interop.cellprofiler.setting_names import (
@@ -136,7 +137,7 @@ def _member_literals(enum_type: type[Enum], member: Enum) -> frozenset[str]:
         literals.extend(literal for literal in member.value if isinstance(literal, str))
     literals.extend(
         literal
-        for literal in getattr(member, "cellprofiler_literals", ())
+        for literal in CellProfilerLiteralEnumMixin.literals_for(member)
         if isinstance(literal, str)
     )
     normalized_literals = {_normalized_enum_literal(literal) for literal in literals}

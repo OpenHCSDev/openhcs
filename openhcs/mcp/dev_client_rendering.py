@@ -175,6 +175,19 @@ class UiActionCatalogRenderOptions(McpDevOutputRenderOptions):
         terms.discard('')
         return tuple((warning for warning in warnings if any((term in f"{warning.code} {warning.message} {warning.hint or ''}".lower() for term in terms))))
 
+    def header_line(self, action_count: int) -> str:
+        """Render the action-catalog header including any widget filter."""
+        header = f"UI actions: count={action_count}"
+        return header if self.widget_id is None else f"{header} widget={self.widget_id}"
+
+    def append_empty_action_notice(self, lines: list[str]) -> None:
+        """Append guidance when no semantic actions match the active widget filter."""
+        if self.widget_id is not None:
+            lines.append(
+                "No semantic actions matched this widget. "
+                f"Use widget-tree {self.widget_id} for generic widget action paths."
+            )
+
     def for_options_selected_actions(self, payload: UiActionCatalog) -> tuple[UiActionSummary, ...]:
         """Handle options presence for UiActionCatalogRenderer._selected_actions."""
         if self.widget_id is None:
@@ -256,6 +269,19 @@ class WidgetTreeRenderOptions(McpDevOutputRenderOptions):
             outline_root_class=args.outline_root_class,
             include_technical_widgets=args.include_technical_widgets,
         )
+
+    def resolve_outline_root(
+        self,
+        root: object,
+        find_first: Callable[[object, str], object | None],
+    ) -> tuple[object | None, str | None]:
+        """Select the requested outline root node, or return a missing-class notice."""
+        if self.outline_root_class is None:
+            return root, None
+        matched = find_first(root, self.outline_root_class)
+        if matched is None:
+            return None, f'Tree: <no node with class "{self.outline_root_class}">'
+        return matched, None
 
 
 def payload_warnings(value: object) -> tuple[AgentWarning, ...]:

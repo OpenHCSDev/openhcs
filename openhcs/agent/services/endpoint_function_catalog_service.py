@@ -34,6 +34,7 @@ from openhcs.agent.dto.functions import (
     FunctionReferenceControlRequest,
     FunctionSearchRequest,
 )
+from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.function_catalog_service import FunctionCatalogServiceABC
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
@@ -476,6 +477,10 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         except FunctionCatalogEndpointUnavailableError:
             # Native admission failed before the source-bearing exchange.
             raise
+        except AgentFacingErrorMixin as error:
+            return CustomFunctionRegistrationResult.uncertain_from_agent_error(
+                request, error.to_agent_error()
+            )
         except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
             return CustomFunctionRegistrationResult.uncertain(request, error)
         if not request.persist:

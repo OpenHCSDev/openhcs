@@ -332,14 +332,19 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
         return derive()
 
     @staticmethod
+    def _owned(metadata: SourceMetadataMapping) -> SourceMetadataFields:
+        if isinstance(metadata, SourceMetadataFields):
+            return metadata
+        return _RawSourceMetadataFields(metadata)
+
+    @classmethod
     def _view(
+        cls,
         metadata: SourceMetadataMapping,
         key: str | type[Axis],
         derive: Callable[[], _MetadataViewT],
     ) -> _MetadataViewT:
-        if isinstance(metadata, SourceMetadataFields):
-            return metadata._derived_view(key, derive)
-        return derive()
+        return cls._owned(metadata)._derived_view(key, derive)
 
     @classmethod
     def scalar_items(
@@ -516,35 +521,30 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
             for component, values in domains.items()
         }
 
-    @staticmethod
-    def readonly_snapshot(metadata: SourceMetadataMapping) -> SourceMetadataMapping:
+    @classmethod
+    def readonly_snapshot(cls, metadata: SourceMetadataMapping) -> SourceMetadataMapping:
         """Preserve the old mapping snapshot while retaining an owned record's lifetime."""
-        if isinstance(metadata, SourceMetadataFields):
-            return metadata._readonly_snapshot()
-        return MappingProxyType(dict(metadata))
+        return cls._owned(metadata)._readonly_snapshot()
 
     def _readonly_snapshot(self) -> SourceMetadataMapping:
         return MappingProxyType(dict(self))
 
-    @staticmethod
-    def composition_snapshot(metadata: SourceMetadataMapping) -> SourceMetadataMapping:
+    @classmethod
+    def composition_snapshot(cls, metadata: SourceMetadataMapping) -> SourceMetadataMapping:
         """Capture one composition's raw fields; owned records already hold that snapshot."""
-        if isinstance(metadata, SourceMetadataFields):
-            return metadata._composition_snapshot()
-        return dict(metadata)
+        return cls._owned(metadata)._composition_snapshot()
 
     def _composition_snapshot(self) -> SourceMetadataMapping:
         return dict(self)
 
-    @staticmethod
+    @classmethod
     def derived_mapping(
+        cls,
         metadata: SourceMetadataMapping,
         fields: dict[str, SourceMetadataValue] | None,
     ) -> SourceMetadataMapping:
         """Keep owned lifetime on derived fields; raw callers receive a fresh dict."""
-        if isinstance(metadata, SourceMetadataFields):
-            return metadata._derive_fields(fields)
-        return dict(metadata) if fields is None else fields
+        return cls._owned(metadata)._derive_fields(fields)
 
     def _derive_fields(
         self, fields: dict[str, SourceMetadataValue] | None
@@ -593,8 +593,7 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
         current = metadata
         components = (
             ()
-            if isinstance(metadata, SourceMetadataFields)
-            and metadata._accepted_components_complete
+            if cls._owned(metadata)._accepted_components_complete
             else AxisFamily.active().axes
         )
         for component in components:
@@ -618,6 +617,38 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
 
 
 @dataclass(frozen=True, eq=False)
+class _RawSourceMetadataFields(SourceMetadataFields):
+    """Lightweight adapter over a plain raw metadata mapping."""
+
+    __slots__ = ("_raw",)
+
+    def __init__(self, raw: SourceMetadataMapping) -> None:
+        object.__setattr__(self, "_raw", raw)
+
+    def __getitem__(self, key: str) -> SourceMetadataValue:
+        return self._raw[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._raw)
+
+    def __len__(self) -> int:
+        return len(self._raw)
+
+    def __eq__(self, other: object) -> bool:
+        return self._raw == other
+
+    def _readonly_snapshot(self) -> SourceMetadataMapping:
+        return MappingProxyType(dict(self._raw))
+
+    def _composition_snapshot(self) -> SourceMetadataMapping:
+        return dict(self._raw)
+
+    def _derive_fields(
+        self, fields: dict[str, SourceMetadataValue] | None
+    ) -> SourceMetadataMapping:
+        return dict(self._raw) if fields is None else fields
+
+
 class SourceMetadataRecord(SourceMetadataFields):
     """Ordered source metadata carried through declared selector resolution."""
 

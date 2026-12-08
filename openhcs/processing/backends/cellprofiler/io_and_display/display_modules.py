@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import TYPE_CHECKING, ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -115,7 +116,7 @@ class ObjectsOrImage(Enum):
         return self is ObjectsOrImage.OBJECTS
 
 
-class ColorMapScale(Enum):
+class ColorMapScale(CellProfilerLiteralEnumMixin, Enum):
     USE_MEASUREMENT_RANGE = "use_measurement_range"
     MANUAL = "manual"
 

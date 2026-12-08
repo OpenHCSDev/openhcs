@@ -468,14 +468,7 @@ def _validate_viewer(
                 f"Installed Napari viewer validation did not pass: {payload}"
             )
         time.sleep(_VIEWER_SETTLE_POLL_SECONDS)
-    if (
-        not payload.observed
-        or not payload.valid
-        or payload.mounted_layer_count < 1
-        or payload.nonzero_payload_count < 1
-        or payload.viewer is None
-        or payload.viewer.viewer_type is not ViewerType.NAPARI
-    ):
+    if not payload.passes_live_viewer_validation(ViewerType.NAPARI):
         raise InstalledDemoFailure(
             f"Installed Napari viewer validation did not pass: {payload}"
         )

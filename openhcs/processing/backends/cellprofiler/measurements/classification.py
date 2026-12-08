@@ -1329,6 +1329,7 @@ class ClassifyObjectsSingleMeasurementModule(
 
 
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import json
 from metaclass_registry import AutoRegisterMeta
 from openhcs.utils.numba_runtime import njit
@@ -1445,7 +1446,7 @@ class _TwoMeasurementClassificationMethodBehavior(_ClassificationMethodBehavior)
         return blocks
 
 
-class ClassificationMethod(Enum):
+class ClassificationMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ClassifyObjects measurement-count mode."""
 
     _behavior: _ClassificationMethodBehavior
@@ -1543,7 +1544,7 @@ class ClassificationMethod(Enum):
         return self._behavior.finalize_mode_blocks(module_type, blocks, invocation)
 
 
-class ClassificationThresholdMethod(Enum):
+class ClassificationThresholdMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ClassifyObjects threshold selection mode."""
 
     def __new__(
@@ -1561,7 +1562,7 @@ class ClassificationThresholdMethod(Enum):
     CUSTOM = ("custom", "Custom")
 
 
-class ClassificationBinChoice(Enum):
+class ClassificationBinChoice(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ClassifyObjects bin spacing mode."""
 
     def __new__(

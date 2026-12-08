@@ -517,15 +517,15 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         return DatasetScope.parse(scope_id).display_name
 
     def orchestrator(self, scope_id: str) -> PipelineOrchestrator:
-        orchestrator = ObjectStateRegistry.get_object(scope_id)
-        if not isinstance(orchestrator, PipelineOrchestrator):
+        orchestrator = PipelineOrchestrator.registered_at(scope_id)
+        if orchestrator is None:
             raise RuntimeError(f"Dataset {scope_id!r} has no orchestrator.")
         return orchestrator
 
     def is_initialized(self, scope_id: str) -> bool:
-        orchestrator = ObjectStateRegistry.get_object(scope_id)
+        orchestrator = PipelineOrchestrator.registered_at(scope_id)
         return (
-            isinstance(orchestrator, PipelineOrchestrator)
+            orchestrator is not None
             and orchestrator.state.has_completed_initialization
         )
 
@@ -865,8 +865,8 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
 
     def import_initialized_pipelines(self) -> None:
         for scope_id in dataset_scope_ids():
-            orchestrator = ObjectStateRegistry.get_object(scope_id)
-            if isinstance(orchestrator, PipelineOrchestrator):
+            orchestrator = PipelineOrchestrator.registered_at(scope_id)
+            if orchestrator is not None:
                 self.import_workspace_pipeline(
                     scope_id, WorkspacePresence.from_optional(orchestrator.input_workspace_preparation_result)
                 )

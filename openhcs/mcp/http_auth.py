@@ -220,6 +220,14 @@ class McpHttpResourceServerSettings:
     bind_port: int = 8000
     allow_insecure_loopback: bool = False
 
+    def require_oauth(self) -> McpHttpOAuthSettings:
+        """Return configured OAuth resource-server settings or raise."""
+        if self.oauth is None:
+            raise ValueError(
+                "Token introspection requires OAuth resource-server settings."
+            )
+        return self.oauth
+
     def __post_init__(self) -> None:
         _require_secure_url(
             self.public_url,
@@ -437,12 +445,8 @@ class IntrospectionTokenVerifier:
         *,
         http_client_factory: Callable[..., Any] | None = None,
     ):
-        if settings.oauth is None:
-            raise ValueError(
-                "Token introspection requires OAuth resource-server settings."
-            )
         self.settings = settings
-        self.oauth = settings.oauth
+        self.oauth = settings.require_oauth()
         self._http_client_factory = http_client_factory
 
     async def verify_token(self, token: str):

@@ -614,22 +614,7 @@ class PipelineCompiler:
         seq_comp_values = {sc.name for sc in sequential_components}
 
         for step in steps:
-            if not isinstance(step, FunctionStep):
-                continue
-            var_comps = step.processing_config.variable_components
-            if not var_comps:
-                continue
-            var_comp_values = {vc.name for vc in var_comps}
-            overlap = seq_comp_values & var_comp_values
-
-            if overlap:
-                raise ValueError(
-                    f"Step '{step.name}' has variable_components {sorted(overlap)} that conflict with "
-                    f"pipeline's sequential_components {sorted(seq_comp_values)}. "
-                    f"A component cannot be both sequential (pipeline-level) and variable (step-level). "
-                    f"Either remove {sorted(overlap)} from step's variable_components or from "
-                    f"pipeline's sequential_components."
-                )
+            step.validate_sequential_components_compatibility(seq_comp_values)
 
     @staticmethod
     def analyze_pipeline_sequential_mode(
@@ -727,27 +712,12 @@ class PipelineCompiler:
         )
 
         for step_index, step in enumerate(session.pipeline.steps):
-            if not isinstance(step, FunctionStep):
-                continue
-            if step_index not in context.step_plans:
-                raise AssertionError(
-                    f"Memory validation requires a compiled plan for FunctionStep {session.pipeline.steps[step_index].name} (index: {step_index})."
-                )
-            step_plan = context.step_plans[step_index]
-            compiled_pattern = step_plan.compiled_function_pattern
-            if (
-                compiled_pattern is not None
-                and compiled_pattern.execution_scope.is_plate
-            ):
-                continue
-            missing_fields = PipelineCompiler._missing_plan_fields(
-                step_plan,
+            step.validate_memory_contract(
+                step_index,
+                context,
+                PipelineCompiler._missing_plan_fields,
                 FUNCTION_MEMORY_PLAN_REQUIREMENTS,
             )
-            if missing_fields:
-                raise AssertionError(
-                    f"Memory validation must set {missing_fields} for FunctionStep {step_plan.step_name} (index: {step_index})."
-                )
 
     @staticmethod
     def assign_framework_device_resources(session: CompilationSession) -> None:
@@ -1259,7 +1229,7 @@ class PipelineCompiler:
             return True
 
         for producer in ancestry[1:]:
-            if producer.compiled_function_pattern is None:
+            if not producer.has_compiled_function_pattern:
                 failures.append(
                     f"{owner}: requirement {requirement.label} has no "
                     f"compiled producer proof for step {producer.step_index}."
@@ -1710,7 +1680,7 @@ def _resolve_step_axis_filters(
     for step_index, step in enumerate(pipeline.steps):
         step_filters: dict[type[PartitionFilterConfig], StepAxisFilterResolution] = {}
         for field_name, config in vars(step).items():
-            if not isinstance(config, PartitionFilterConfig) or config.partition_filter is None:
+            if not isinstance(config, PartitionFilterConfig) or not config.has_partition_filter:
                 continue
             provenance = pipeline.step_provenance[step_index].get(
                 f"{field_name}.partition_filter"

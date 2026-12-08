@@ -781,15 +781,11 @@ class CustomFunctionRegistrationResult(AgentResultEnvelope):
     observation_handle: CustomFunctionRegistrationHandle | None = None
 
     @classmethod
-    def uncertain(
-        cls, request: CustomFunctionRegistrationRequest, error: Exception,
+    def uncertain_from_agent_error(
+        cls, request: CustomFunctionRegistrationRequest, cause: AgentError,
     ) -> Self:
-        """Preserve the actual cause and same-owner read-only recovery identity."""
+        """Preserve an already-projected agent error and recovery identity."""
         handle = CustomFunctionRegistrationHandle.from_request(request)
-        cause = error.to_agent_error() if isinstance(error, AgentFacingErrorMixin) else AgentError.from_exception(
-            "custom_function_registration_uncertain", error,
-            hint="Preserve the original request. Observe this handle; do not replay registration. Absence is not proof of no mutation.",
-        )
         return cls(
             schema_version=SCHEMA_VERSION, persisted=request.persist,
             storage_dir=request.storage_dir, connection=request.connection,
@@ -797,6 +793,17 @@ class CustomFunctionRegistrationResult(AgentResultEnvelope):
             errors=(cause,),
             next_steps=("Observe this observation_handle with openhcs_get_custom_function_registration_status; do not replay source.",),
         )
+
+    @classmethod
+    def uncertain(
+        cls, request: CustomFunctionRegistrationRequest, error: Exception,
+    ) -> Self:
+        """Preserve the actual cause and same-owner read-only recovery identity."""
+        cause = AgentError.from_exception(
+            "custom_function_registration_uncertain", error,
+            hint="Preserve the original request. Observe this handle; do not replay registration. Absence is not proof of no mutation.",
+        )
+        return cls.uncertain_from_agent_error(request, cause)
 
 
 class CustomFunctionRegistrationControlResponse(

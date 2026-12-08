@@ -228,10 +228,7 @@ class ArtifactGraph:
         previous_preserves_input_main_flow: bool,
     ) -> StepInputDependency:
         """Resolve fixed topology or a standalone planner's explicit producer facts."""
-        if (
-            isinstance(step, FunctionStep)
-            and execution_scope.is_plate
-        ):
+        if step.omits_main_input_for_scope(execution_scope):
             return NoMainFlowInput()
 
         def _resolve_previous_step_dependency() -> StepInputDependency:

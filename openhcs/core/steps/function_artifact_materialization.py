@@ -26,6 +26,7 @@ from openhcs.core.materialization.outputs import (
 from openhcs.core.materialization.viewer_stream_kwargs import ViewerStreamBackendCallKwargs
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, RuntimeArtifactLocation, RuntimeValueStore
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_image_provenance import (
     SourceImageIdentity,
     SourceImageProvenanceFields,
@@ -34,7 +35,6 @@ from openhcs.core.source.source_matching import (
     source_component_metadata_items,
 )
 from openhcs.core.source.source_metadata import ComponentPresence7, SourceMetadataFields
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.steps.function_output_identity import (

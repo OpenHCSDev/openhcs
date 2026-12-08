@@ -23,6 +23,7 @@ from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import ViewerStreamProducer, ViewerStreamSourceMetadata
 from polystore.virtual_workspace import SourcePixelRef
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
@@ -39,8 +40,13 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_image_provenance import SourceImageIdentity
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress, SourceArtifactProjection, SourcePlaneProjection, SourceProjectionMetadataSerializer
+from openhcs.core.source.source_projection import (
+    SourceArtifactProjection,
+    SourcePlaneProjection,
+    SourceProjectionMetadataSerializer,
+)
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.steps.function_artifact_materialization import ArtifactMaterializationTargetPlan
 from openhcs.core.steps.function_io import (
@@ -829,7 +835,9 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             address = (
                 None
                 if metadata.persists_whole_image()
-                else OpenHCSPlaneAddress.from_complete_source_metadata(source_metadata)
+                else OpenHCSPlaneAddress.from_complete_source_metadata(
+                    OptionalPresence.from_optional(source_metadata)
+                )
             )
             if address is None:
                 projection_paths.append(

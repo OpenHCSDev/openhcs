@@ -165,9 +165,7 @@ class PathPlannerComponentScopes:
         execution_scope: ComponentGroupScope,
         compiled_pattern: CompiledPatternPresence,
     ) -> PathPlannerComponentScopes:
-        if not isinstance(step, FunctionStep):
-            return self
-        return compiled_pattern.for_compiled_pattern_output_after(self, step, execution_scope)
+        return step.advance_component_scopes(self, execution_scope, compiled_pattern)
 
     @staticmethod
     def component_from_group_by(
@@ -271,9 +269,22 @@ class PathPlannerExecutionGroups:
         contracts: Sequence[CallableContract] = (),
     ) -> ComponentGroupScope:
         """Determine which component groups this step will execute for."""
-        if not isinstance(step, FunctionStep):
-            return UngroupedScope()
+        return step.resolve_execution_groups(
+            self,
+            input_component_scopes,
+            source_bindings=source_bindings,
+            contracts=contracts,
+            default_scope=UngroupedScope(),
+        )
 
+    def _function_step_execution_groups(
+        self,
+        step: FunctionStep,
+        input_component_scopes: PathPlannerComponentScopes | None = None,
+        *,
+        source_bindings: object | None = None,
+        contracts: Sequence[object] = (),
+    ) -> ComponentGroupScope:
         func_pattern = normalize_function_pattern(step.func)
         group_by = self.normalized_group_by(step)
         if func_pattern.is_grouped:
@@ -2019,18 +2030,11 @@ class PathPlannerStepAssemblyStage:
             contract_source_bindings,
         )
 
-        compiled_pattern = (
-            self.planner.artifacts.build_step_compiled_function_pattern(
-                step,
-                step_index,
-                artifact_maps.inputs,
-                artifact_maps.outputs,
-                artifact_maps.relation_source_scopes,
-                artifact_maps.group_scope,
-                self.planner.artifacts.inject_metadata(declarations),
-            )
-            if isinstance(step, FunctionStep)
-            else None
+        compiled_pattern = step.build_compiled_function_pattern(
+            self.planner.artifacts,
+            step_index,
+            artifact_maps,
+            declarations,
         )
         self.update_core_step_plan(
             step,

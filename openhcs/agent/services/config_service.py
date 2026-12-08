@@ -320,16 +320,17 @@ class ConfigService:
     ) -> ConfigValidationResult:
         try:
             config_ref = self.create(config_type, patch)
-        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            error = (
-                exc.to_agent_error()
-                if isinstance(exc, AgentFacingErrorMixin)
-                else AgentError.from_exception("config_patch_invalid", exc)
-            )
+        except AgentFacingErrorMixin as exc:
             return ConfigValidationResult(
                 schema_version=SCHEMA_VERSION,
                 valid=False,
-                errors=(error,),
+                errors=(exc.to_agent_error(),),
+            )
+        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
+            return ConfigValidationResult(
+                schema_version=SCHEMA_VERSION,
+                valid=False,
+                errors=(AgentError.from_exception("config_patch_invalid", exc),),
             )
         return ConfigValidationResult(
             schema_version=SCHEMA_VERSION,

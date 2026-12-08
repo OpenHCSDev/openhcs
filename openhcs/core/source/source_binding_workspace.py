@@ -16,6 +16,7 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.constants.constants import Backend
 from openhcs.core.payload.runtime_array_values import array_geometry
 from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_bindings import PairByMetadata, PairByOrder, BroadcastSource, PrimaryPlaneRole, SourceArtifactRole, SourceProjectionRole
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_path_identity import source_path_posix
@@ -39,7 +40,13 @@ from openhcs.core.source.source_metadata import (
     SourceMetadataFields,
     SourceVoxelSpacing,
 )
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress, SourceCandidate, SourceArtifactProjection, SourcePlaneProjection, SourceProjectionMetadataSerializer, SourceProjectionSet
+from openhcs.core.source.source_projection import (
+    SourceCandidate,
+    SourceArtifactProjection,
+    SourcePlaneProjection,
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (

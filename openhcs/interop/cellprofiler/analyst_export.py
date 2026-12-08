@@ -611,8 +611,11 @@ class CellProfilerAnalystProjectionBuilder:
         return CellProfilerAnalystProjection(
             image_table=CellProfilerProjectedTable(
                 table_name=dialect.image_table_name(),
-                rows=tuple(
-                    row for _image_number, row in sorted(image_rows_by_number.items())
+                rows=MeasurementSparseColumnarRows.from_rows(
+                    tuple(
+                        row for _image_number, row in sorted(image_rows_by_number.items())
+                    ),
+                    fields=image_columns,
                 ),
                 columns=image_columns,
                 subject=image_subject,
@@ -621,7 +624,10 @@ class CellProfilerAnalystProjectionBuilder:
             relationship_tables=relationship_tables,
             experiment_table=CellProfilerProjectedTable(
                 table_name=dialect.object_table_name("Experiment"),
-                rows=tuple(experiment_rows or ({},)),
+                rows=MeasurementSparseColumnarRows.from_rows(
+                    tuple(experiment_rows or ({},)),
+                    fields=experiment_columns,
+                ),
                 columns=experiment_columns,
                 subject=MeasurementSubject(
                     MeasurementScope.RUN,
@@ -676,13 +682,19 @@ class CellProfilerAnalystProjectionBuilder:
         return CellProfilerAnalystProjection(
             image_table=CellProfilerProjectedTable(
                 table_name=projection.dialect.image_table_name(),
-                rows=tuple(image_rows.values()),
+                rows=MeasurementSparseColumnarRows.from_rows(
+                    tuple(image_rows.values()),
+                    fields=image_columns,
+                ),
                 columns=image_columns,
                 subject=MeasurementSubject(MeasurementScope.SAMPLE, CELLPROFILER_MEASUREMENT_DIALECT.scope_name(MeasurementScope.SAMPLE)),
             ),
             experiment_table=CellProfilerProjectedTable(
                 table_name=projection.dialect.object_table_name("Experiment"),
-                rows=tuple(experiment_rows),
+                rows=MeasurementSparseColumnarRows.from_rows(
+                    tuple(experiment_rows),
+                    fields=experiment_columns,
+                ),
                 columns=experiment_columns,
                 subject=MeasurementSubject(MeasurementScope.RUN, "Experiment"),
             ),
@@ -752,7 +764,7 @@ class CellProfilerAnalystProjectionBuilder:
         )
         cls._collect_image_rows(
             owner=image.table_name,
-            rows=image.rows,
+            rows=image.rows.iter_row_mappings(),
             row_projection=row_projection,
             target=image_rows_by_number,
         )
@@ -762,7 +774,9 @@ class CellProfilerAnalystProjectionBuilder:
             context=f"CPA table {experiment.table_name!r} fields",
         )
         cls._merge_experiment_rows(
-            owner=experiment.table_name, rows=experiment.rows, target=experiment_rows
+            owner=experiment.table_name,
+            rows=experiment.rows.iter_row_mappings(),
+            target=experiment_rows,
         )
         for table in prepared.object_tables:
             subject = table.subject
@@ -1074,38 +1088,24 @@ class CellProfilerAnalystProjectionBuilder:
                     object_table.rows,
                 )
             )
-            if isinstance(object_table.rows, ColumnarRows):
-                physical_columns = {
-                    name: object_table.rows.column_values(name)
-                    for name in object_table.rows.columns
-                }
-                image_ids = tuple(
-                    int(value) for value in physical_columns[image_id_field.name]
+            physical_columns = {
+                name: object_table.rows.column_values(name)
+                for name in object_table.rows.columns
+            }
+            image_ids = tuple(
+                int(value) for value in physical_columns[image_id_field.name]
+            )
+            indexes_by_image: dict[int, list[int]] = defaultdict(list)
+            for index, image_number in enumerate(image_ids):
+                indexes_by_image[image_number].append(index)
+            feature_values = {
+                field.name: ColumnarRows.column_array(
+                    physical_columns.get(
+                        field.name, (MEASUREMENT_SPARSE_CELL,) * len(image_ids)
+                    )
                 )
-                indexes_by_image: dict[int, list[int]] = defaultdict(list)
-                for index, image_number in enumerate(image_ids):
-                    indexes_by_image[image_number].append(index)
-                feature_values = {
-                    field.name: ColumnarRows.column_array(
-                        physical_columns.get(
-                            field.name, (MEASUREMENT_SPARSE_CELL,) * len(image_ids)
-                        )
-                    )
-                    for field in feature_fields
-                }
-            else:
-                indexes_by_image = defaultdict(list)
-                for index, row in enumerate(object_table.rows):
-                    indexes_by_image[int(row[image_id_field.name])].append(index)
-                feature_values = {
-                    field.name: ColumnarRows.column_array(
-                        tuple(
-                            row.get(field.name, MEASUREMENT_SPARSE_CELL)
-                            for row in object_table.rows
-                        )
-                    )
-                    for field in feature_fields
-                }
+                for field in feature_fields
+            }
             for statistic_name, reducer in statistics:
                 for feature_field in feature_fields:
                     aggregate_field = row_projection.dialect.image_aggregate_field(
@@ -1144,19 +1144,16 @@ class CellProfilerAnalystProjectionBuilder:
     @staticmethod
     def _aggregate_field_is_numeric(
         field_spec: FieldSpec,
-        rows: Sequence[Mapping[str, Any]],
+        rows: ColumnarRows,
     ) -> bool:
         if field_spec.dtype is not None:
             matched = CPADeclaredDtype.match(field_spec.dtype)
             return False if matched is None else matched.is_numeric
-        if isinstance(rows, ColumnarRows):
-            source = (
-                rows.column_values(field_spec.name)
-                if field_spec.name in rows.columns
-                else ()
-            )
-        else:
-            source = (row[field_spec.name] for row in rows if field_spec.name in row)
+        source = (
+            rows.column_values(field_spec.name)
+            if field_spec.name in rows.columns
+            else ()
+        )
         values = tuple(
             value
             for value in source
@@ -2015,47 +2012,28 @@ class CPASQLiteRenderer:
             nullable_names = frozenset(
                 field_spec.name for field_spec in nullable_columns
             )
-            if isinstance(object_table.rows, ColumnarRows):
-                columns = {
-                    name: object_table.rows.column_values(name)
-                    for name in object_table.rows.columns
-                    if name in nullable_names
-                }
-                columns[image_id.name] = object_table.rows.column_values(
-                    source_image_id.name
+            columns = {
+                name: object_table.rows.column_values(name)
+                for name in object_table.rows.columns
+                if name in nullable_names
+            }
+            columns[image_id.name] = object_table.rows.column_values(
+                source_image_id.name
+            )
+            columns[object_id.name] = object_table.rows.column_values(
+                source_object_id.name
+            )
+            batch_fields = (image_id, object_id, *nullable_columns)
+            batch_fields = FieldSpec.merge_exact(
+                (batch_fields,), context="CPA combined fields"
+            )
+            columns = {field.name: columns[field.name] for field in batch_fields}
+            batches.append(
+                MeasurementSparseColumnarRows(
+                    MappingProxyType(columns),
+                    fields=batch_fields,
                 )
-                columns[object_id.name] = object_table.rows.column_values(
-                    source_object_id.name
-                )
-                batch_fields = (image_id, object_id, *nullable_columns)
-                batch_fields = FieldSpec.merge_exact(
-                    (batch_fields,), context="CPA combined fields"
-                )
-                columns = {field.name: columns[field.name] for field in batch_fields}
-                batches.append(
-                    MeasurementSparseColumnarRows(
-                        MappingProxyType(columns),
-                        fields=batch_fields,
-                    )
-                )
-            else:
-                projected = tuple(
-                    {
-                        image_id.name: int(row[source_image_id.name]),
-                        object_id.name: int(row[source_object_id.name]),
-                        **{
-                            name: value
-                            for name, value in row.items()
-                            if name in nullable_names
-                        },
-                    }
-                    for row in object_table.rows
-                )
-                batches.append(
-                    MeasurementSparseColumnarRows.from_rows(
-                        projected, fields=(image_id, object_id, *nullable_columns)
-                    )
-                )
+            )
         return CellProfilerProjectedTable(
             table_name=table_name,
             rows=MeasurementSparseColumnarRows.from_columnar_batches(
@@ -2128,45 +2106,36 @@ class CPASQLiteRenderer:
             f"({', '.join(self._quote_identifier(name) for _field, name in rendered_columns)}) "
             f"VALUES ({placeholders})"
         )
-        if isinstance(table.rows, ColumnarRows):
-            values_by_column = []
-            for field_spec in columns:
-                if field_spec.name not in table.rows.columns:
-                    values_by_column.append([None] * table.rows.row_count())
-                    continue
-                array = ColumnarRows.column_array(
-                    table.rows.column_values(field_spec.name)
-                )
-                if any(
-                    np.issubdtype(array.dtype, scalar_type)
-                    for scalar_type in (np.bool_, np.integer, np.floating, np.character)
-                ):
-                    native_values = (
-                        array.astype(float, copy=False).tolist()
-                        if np.issubdtype(array.dtype, np.floating)
-                        else array.tolist()
-                    )
-                    if np.issubdtype(array.dtype, np.bool_):
-                        native_values = [int(value) for value in native_values]
-                else:
-                    native_values = [
-                        (
-                            None
-                            if is_structural_missing_measurement_cell(value)
-                            else self._sqlite_value(value)
-                        )
-                        for value in array
-                    ]
-                values_by_column.append(native_values)
-            parameters = zip(*values_by_column, strict=True)
-        else:
-            parameters = (
-                tuple(
-                    self._sqlite_value(row.get(field_spec.name))
-                    for field_spec in columns
-                )
-                for row in table.rows
+        values_by_column = []
+        for field_spec in columns:
+            if field_spec.name not in table.rows.columns:
+                values_by_column.append([None] * table.rows.row_count())
+                continue
+            array = ColumnarRows.column_array(
+                table.rows.column_values(field_spec.name)
             )
+            if any(
+                np.issubdtype(array.dtype, scalar_type)
+                for scalar_type in (np.bool_, np.integer, np.floating, np.character)
+            ):
+                native_values = (
+                    array.astype(float, copy=False).tolist()
+                    if np.issubdtype(array.dtype, np.floating)
+                    else array.tolist()
+                )
+                if np.issubdtype(array.dtype, np.bool_):
+                    native_values = [int(value) for value in native_values]
+            else:
+                native_values = [
+                    (
+                        None
+                        if is_structural_missing_measurement_cell(value)
+                        else self._sqlite_value(value)
+                    )
+                    for value in array
+                ]
+            values_by_column.append(native_values)
+        parameters = zip(*values_by_column, strict=True)
         connection.executemany(insert_sql, parameters)
 
     @staticmethod
@@ -2371,15 +2340,12 @@ class CPASQLiteRenderer:
     @classmethod
     def _sqlite_type(
         cls,
-        rows: Sequence[Mapping[str, Any]],
+        rows: ColumnarRows,
         field_name: str,
     ) -> str:
-        if isinstance(rows, ColumnarRows):
-            source = (
-                rows.column_values(field_name) if field_name in rows.columns else ()
-            )
-        else:
-            source = (row[field_name] for row in rows if field_name in row)
+        source = (
+            rows.column_values(field_name) if field_name in rows.columns else ()
+        )
         values = tuple(
             cls._sqlite_value(value)
             for value in source

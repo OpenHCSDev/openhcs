@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 
 
 class ContextPresence3(ABC):

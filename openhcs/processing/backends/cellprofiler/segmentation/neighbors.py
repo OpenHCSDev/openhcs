@@ -4,6 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
 import time
 from typing import TYPE_CHECKING, Annotated, ClassVar
@@ -117,7 +118,7 @@ def _profile_elapsed(label: str, start: float, **fields: object) -> float:
     return now
 
 
-class DistanceMethod(Enum):
+class DistanceMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler MeasureObjectNeighbors distance method."""
 
     def __new__(

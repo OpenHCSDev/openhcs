@@ -8,6 +8,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Annotated, ClassVar, TypeVar
 from urllib.parse import quote
@@ -80,7 +81,7 @@ NormalizedFunctionItem,
 )
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
-class SaveImagesImageKind(str, Enum):
+class SaveImagesImageKind(CellProfilerLiteralEnumMixin, str, Enum):
     """Image payload kind supported by the OpenHCS SaveImages callable."""
 
     IMAGE = "image"
@@ -117,7 +118,7 @@ class HeldDirectoryPresence(DirectoryPresence):
         return str(PurePosixPath(self.value) / filename)
 
 
-class SaveImagesFilenameMethod(str, Enum):
+class SaveImagesFilenameMethod(CellProfilerLiteralEnumMixin, str, Enum):
     """CellProfiler filename construction modes supported by SaveImages."""
 
     FROM_IMAGE_FILENAME = "from_image_filename"
@@ -171,7 +172,7 @@ class SaveImagesFilenameMethod(str, Enum):
         return _relative_template(directory, filename)
 
 
-class SaveImagesFileFormat(str, Enum):
+class SaveImagesFileFormat(CellProfilerLiteralEnumMixin, str, Enum):
     """SaveImages file suffixes delegated to generic serialization formats."""
 
     PNG = ".png"
@@ -181,7 +182,7 @@ class SaveImagesFileFormat(str, Enum):
     HDF5 = ".h5"
 
 
-class SaveImagesBitDepth(str, Enum):
+class SaveImagesBitDepth(CellProfilerLiteralEnumMixin, str, Enum):
     """Pixel conversion performed on the materialized SaveImages copy."""
 
     NATIVE = "native"
@@ -205,7 +206,7 @@ class SaveImagesBitDepth(str, Enum):
         return payload.with_pixels(converted)
 
 
-class SaveImagesWhen(str, Enum):
+class SaveImagesWhen(CellProfilerLiteralEnumMixin, str, Enum):
     """Cycle selection declared by a SaveImages module."""
 
     EVERY_CYCLE = "every_cycle"
@@ -213,7 +214,7 @@ class SaveImagesWhen(str, Enum):
     LAST_CYCLE = "last_cycle"
 
 
-class SaveImagesSeriesAxis(str, Enum):
+class SaveImagesSeriesAxis(CellProfilerLiteralEnumMixin, str, Enum):
     """CellProfiler movie dimension that numbers sequential SaveImages files."""
 
     TIME = "time"
@@ -261,7 +262,7 @@ class HeldValuePresence17(ValuePresence17):
         return directory
 
 
-class SaveImagesOutputLocation(str, Enum):
+class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
     """Output-directory roots representable by generic materialization."""
 
     DEFAULT_OUTPUT_FOLDER = "default_output_folder"

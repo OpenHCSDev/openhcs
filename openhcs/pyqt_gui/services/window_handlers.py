@@ -6,7 +6,7 @@ Called during application initialization.
 
 from __future__ import annotations
 
-from objectstate import ScopeKey
+from objectstate import ObjectStateRegistry, ScopeKey
 import logging
 import re
 from typing import Optional
@@ -300,12 +300,9 @@ class OpenHCSWindowCreationAuthority:
             )
             return None
 
-        step_state = ObjectStateRegistry.get_by_scope(step_scope_id)
-        if step_state is None or not isinstance(
-            step_state.object_instance, FunctionStep
-        ):
-            return None
-        return step_state.object_instance
+        return StepEditorScope.function_step_at_scope(
+            step_scope_id, ObjectStateRegistry
+        )
 
     def _select_step_editor_tab(
         self,
@@ -313,15 +310,15 @@ class OpenHCSWindowCreationAuthority:
         editor_scope: StepEditorScope,
     ) -> None:
         """Select the tab implied by the scope's nominal editor target."""
-        from objectstate import ObjectStateRegistry
-
-
         state_for_tab_selection = ObjectStateRegistry.get_by_scope(
             editor_scope.scope_id
         )
         if state_for_tab_selection is not None:
             obj_instance = state_for_tab_selection.object_instance
-            select_function_tab = not isinstance(obj_instance, FunctionStep)
+            select_function_tab = (
+                StepEditorScope.function_step_from_state(state_for_tab_selection)
+                is None
+            )
             logger.debug(
                 "[TAB_SELECT] scope_id=%s, object_type=%s, select_function_tab=%s",
                 editor_scope.scope_id,

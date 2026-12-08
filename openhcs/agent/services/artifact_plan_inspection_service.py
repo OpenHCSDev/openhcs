@@ -231,8 +231,55 @@ class ArtifactPlanInspectionService:
                     progress_queue=progress_queue,
                 )
             )
+        except AgentFacingErrorMixin as exc:
+            return failed((exc.to_agent_error(),))
+        except MissingArtifactInputError as exc:
+            return failed(
+                (
+                    AgentError.from_exception(
+                        "compile_inspection_missing_artifact_input",
+                        exc,
+                        hint=(
+                            f"Step {exc.step_id} requires artifact input "
+                            f"{exc.artifact_key!r}. Add an earlier FunctionStep that "
+                            "declares that artifact output, configure source bindings that "
+                            "provide it from the plate workspace, or inspect "
+                            "openhcs_function_patterns and "
+                            "openhcs_architecture_quick_start#compile-before-execution before "
+                            "retrying artifact-plan."
+                        ),
+                    ),
+                )
+            )
+        except PixelSizeUnavailableError as exc:
+            return failed(
+                (
+                    AgentError.from_exception(
+                        "compile_inspection_pixel_size_unavailable",
+                        exc,
+                        hint=(
+                            "Run openhcs_inspect_plate_path first and check its warnings. "
+                            "Use the true microscope plate root, initialize the workspace "
+                            "when required, or provide microscope metadata that includes "
+                            "physical pixel size before retrying compile inspection."
+                        ),
+                        path=str(exc.image_path),
+                    ),
+                )
+            )
         except (OSError, LookupError, ValueError, TypeError, RuntimeError) as exc:
-            return failed((_compile_inspection_error(exc),))
+            return failed(
+                (
+                    AgentError.from_exception(
+                        "compile_inspection_failed",
+                        exc,
+                        hint=(
+                            "Check plate inspection, the embedded pipeline config, and the external "
+                            "global config before retrying compile inspection."
+                        ),
+                    ),
+                )
+            )
         return artifact_plan_inspection_from_compilation(
             plate_path=str(plate),
             axis_filter=axis_filter,
@@ -306,45 +353,6 @@ def _compile_inspection_workspace_warnings(
                 "first to preview whether workspace preparation is required."
             ),
         ))
-
-
-def _compile_inspection_error(exception: Exception) -> AgentError:
-    if isinstance(exception, AgentFacingErrorMixin):
-        return exception.to_agent_error()
-    if isinstance(exception, MissingArtifactInputError):
-        return AgentError.from_exception(
-            "compile_inspection_missing_artifact_input",
-            exception,
-            hint=(
-                f"Step {exception.step_id} requires artifact input "
-                f"{exception.artifact_key!r}. Add an earlier FunctionStep that "
-                "declares that artifact output, configure source bindings that "
-                "provide it from the plate workspace, or inspect "
-                "openhcs_function_patterns and "
-                "openhcs_architecture_quick_start#compile-before-execution before "
-                "retrying artifact-plan."
-            ),
-        )
-    if isinstance(exception, PixelSizeUnavailableError):
-        return AgentError.from_exception(
-            "compile_inspection_pixel_size_unavailable",
-            exception,
-            hint=(
-                "Run openhcs_inspect_plate_path first and check its warnings. "
-                "Use the true microscope plate root, initialize the workspace "
-                "when required, or provide microscope metadata that includes "
-                "physical pixel size before retrying compile inspection."
-            ),
-            path=str(exception.image_path),
-        )
-    return AgentError.from_exception(
-        "compile_inspection_failed",
-        exception,
-        hint=(
-            "Check plate inspection, the embedded pipeline config, and the external "
-            "global config before retrying compile inspection."
-        ),
-    )
 
 
 def _pipeline_document_error(exception: Exception) -> AgentError:

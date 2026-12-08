@@ -9,6 +9,7 @@ from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from collections.abc import Callable
 from dataclasses import replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,
@@ -685,7 +686,7 @@ class InterpolationMethod(Enum):
         raise TypeError(f"Unsupported Resize interpolation {self!r}.")
 
 
-class FlipMethod(Enum):
+class FlipMethod(CellProfilerLiteralEnumMixin, Enum):
     NONE = "none"
     LEFT_TO_RIGHT = "left_to_right"
     TOP_TO_BOTTOM = "top_to_bottom"
@@ -713,7 +714,7 @@ class AlignmentDirection(Enum):
         return float(np.arctan2(xdiff, ydiff) * 180.0 / np.pi)
 
 
-class RotateMethod(Enum):
+class RotateMethod(CellProfilerLiteralEnumMixin, Enum):
     NONE = "none"
     ANGLE = "angle"
     COORDINATES = "coordinates"

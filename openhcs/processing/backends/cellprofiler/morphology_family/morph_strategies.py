@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import ClassVar
 
 import numpy as np
@@ -156,7 +157,7 @@ class RepeatMode(Enum):
     CUSTOM = "custom"
 
 
-class ResizeObjectsMethod(Enum):
+class ResizeObjectsMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler ResizeObjects size policy."""
 
     DIMENSIONS = ("dimensions", "to_size", "manual")

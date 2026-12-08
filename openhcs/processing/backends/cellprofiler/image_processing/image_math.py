@@ -7,6 +7,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
@@ -55,7 +56,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-class ImageMathOperation(Enum):
+class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):
     """ImageMath operation literals exposed by CellProfiler settings."""
 
     def __new__(

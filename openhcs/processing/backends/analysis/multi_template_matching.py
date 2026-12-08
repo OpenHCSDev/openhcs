@@ -96,7 +96,7 @@ class TemplateMatchCsvRow:
             confidence_score=confidence_score,
             template_name=template_name,
             is_best_match=is_best_match,
-            was_cropped=result.crop_bbox is not None,
+            was_cropped=result.was_cropped,
         )
 
 
@@ -120,6 +120,27 @@ class TemplateMatchResult:
     num_matches: int
     best_rotation_angle: float  # Angle of best matching template
     error_message: Optional[str] = None
+
+    @property
+    def was_cropped(self) -> bool:
+        """Whether this match produced a crop bounding box."""
+        return self.crop_bbox is not None
+
+    def apply_crop(
+        self,
+        slice_img: np.ndarray,
+        *,
+        crop_enabled: bool,
+        rotate_result: bool,
+    ) -> np.ndarray:
+        """Apply this match's crop and optional upright rotation to ``slice_img``."""
+        if not crop_enabled or self.crop_bbox is None:
+            return slice_img
+        x, y, w, h = self.crop_bbox
+        cropped_slice = slice_img[y : y + h, x : x + w]
+        if rotate_result and self.best_rotation_angle != 0:
+            cropped_slice = _rotate_image(cropped_slice, -self.best_rotation_angle)
+        return cropped_slice
 
 
 _TEMPLATE_MATCH_OUTPUTS = (
@@ -269,18 +290,9 @@ def multi_template_crop_reference_channel(
             match_results.append(applied_result)
 
         # Apply the same crop to all channels
-        if crop_enabled and reference_result.crop_bbox is not None:
-            x, y, w, h = reference_result.crop_bbox
-            cropped_slice = slice_img[y : y + h, x : x + w]
-
-            # Rotate cropped slice back to upright if rotation was used
-            if rotate_result and reference_result.best_rotation_angle != 0:
-                cropped_slice = _rotate_image(
-                    cropped_slice, -reference_result.best_rotation_angle
-                )
-        else:
-            # Use original slice (either cropping disabled or no match found)
-            cropped_slice = slice_img
+        cropped_slice = reference_result.apply_crop(
+            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
+        )
 
         cropped_slices.append(cropped_slice)
 
@@ -397,17 +409,9 @@ def multi_template_crop_subset(
         slice_img = image_stack[target_ch]
 
         # Apply the reference channel's crop
-        if crop_enabled and reference_result.crop_bbox is not None:
-            x, y, w, h = reference_result.crop_bbox
-            cropped_slice = slice_img[y : y + h, x : x + w]
-
-            # Rotate if needed
-            if rotate_result and reference_result.best_rotation_angle != 0:
-                cropped_slice = _rotate_image(
-                    cropped_slice, -reference_result.best_rotation_angle
-                )
-        else:
-            cropped_slice = slice_img
+        cropped_slice = reference_result.apply_crop(
+            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
+        )
 
         target_slices.append(cropped_slice)
 
@@ -559,18 +563,9 @@ def multi_template_crop(
         match_results.append(result)
 
         # Extract cropped slice from result or use original slice
-        if crop_enabled and result.crop_bbox is not None:
-            x, y, w, h = result.crop_bbox
-            cropped_slice = slice_img[y : y + h, x : x + w]
-
-            # Rotate cropped slice back to upright if rotation was used
-            if rotate_result and result.best_rotation_angle != 0:
-                cropped_slice = _rotate_image(
-                    cropped_slice, -result.best_rotation_angle
-                )
-        else:
-            # Use original slice (either cropping disabled or no match found)
-            cropped_slice = slice_img
+        cropped_slice = result.apply_crop(
+            slice_img, crop_enabled=crop_enabled, rotate_result=rotate_result
+        )
 
         cropped_slices.append(cropped_slice)
 

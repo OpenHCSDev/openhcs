@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 import time
 from dataclasses import dataclass, replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -478,7 +479,7 @@ class HomogeneousObjectNameMeasurementRecordMixin:
         return candidate
 
 
-class CalculateMathRoundingMethod(Enum):
+class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CalculateMath rounding modes and their CellProfiler UI literals."""
 
     def __new__(

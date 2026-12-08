@@ -19,6 +19,7 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 from objectstate.object_state import ObjectStateRegistry
+import openhcs.pyqt_gui
 from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
 from openhcs.pyqt_gui.config import save_ui_config_sync
 from openhcs.resources.brand import BrandAsset, brand_asset_path
@@ -188,7 +189,7 @@ class DesktopRestartEnvironment:
                 restart_executable = invoked_path.resolve()
             else:
                 restart_executable = python_executable
-                restart_arguments = ("-m", "openhcs.pyqt_gui", *restart_arguments)
+                restart_arguments = ("-m", openhcs.pyqt_gui.__name__, *restart_arguments)
         return cls(
             worker_python_executable=worker_python_executable,
             restart_executable=restart_executable,

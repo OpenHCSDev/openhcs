@@ -130,15 +130,26 @@ class StepEditorScope:
             else cls(scope_id=scope_id, plate_scope=plate_scope, step_scope_id=step_scope_id, step_token=step_token, child_scope_id=child_scope_id)
         )
 
+    @staticmethod
+    def function_step_from_state(object_state) -> Optional[FunctionStep]:
+        """Extract the registered FunctionStep from an ObjectState, if it holds one."""
+        if object_state is None:
+            return None
+        instance = object_state.object_instance
+        return instance if isinstance(instance, FunctionStep) else None
+
+    @classmethod
+    def function_step_at_scope(cls, scope_id: str, registry) -> Optional[FunctionStep]:
+        """Look up a registered FunctionStep by ObjectState scope id."""
+        return cls.function_step_from_state(registry.get_by_scope(scope_id))
+
     def when_is_function_scope(self, object_state, ObjectStateRegistry, owner) -> Optional[FunctionStep]:
         """Handle is_function_scope branch on StepEditorScope."""
         if object_state is not None:
-            if isinstance(object_state.object_instance, FunctionStep):
-                return object_state.object_instance
-            return None
-        step_state = ObjectStateRegistry.get_by_scope(self.step_scope_id)
-        if step_state is not None and isinstance(step_state.object_instance, FunctionStep):
-            return step_state.object_instance
+            return self.function_step_from_state(object_state)
+        step = self.function_step_at_scope(self.step_scope_id, ObjectStateRegistry)
+        if step is not None:
+            return step
         return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
 
     def function_scope_parts(self) -> tuple[str, str] | None:
@@ -155,9 +166,9 @@ class IsFunctionScopeStepEditorScope(StepEditorScope):
         return True
 
     def when_is_function_scope(self, object_state, ObjectStateRegistry, owner) -> Optional[FunctionStep]:
-        step_state = ObjectStateRegistry.get_by_scope(self.step_scope_id)
-        if step_state is not None and isinstance(step_state.object_instance, FunctionStep):
-            return step_state.object_instance
+        step = self.function_step_at_scope(self.step_scope_id, ObjectStateRegistry)
+        if step is not None:
+            return step
         return owner._find_step_by_scope_id(self.plate_scope, self.step_scope_id)
 
     def function_scope_parts(self) -> tuple[str, str] | None:

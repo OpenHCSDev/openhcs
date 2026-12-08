@@ -32,6 +32,7 @@ from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from numbers import Real
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, ClassVar, TypeVar, cast
@@ -129,7 +130,7 @@ _CELLPROFILER_METADATA_TEMPLATE = re.compile(r"\\g<(?P<name>[A-Za-z_][A-Za-z0-9_
 _EnumT = TypeVar("_EnumT", bound=Enum)
 
 
-class SpreadsheetDelimiter(str, Enum):
+class SpreadsheetDelimiter(CellProfilerLiteralEnumMixin, str, Enum):
     """Supported CellProfiler spreadsheet delimiters."""
 
     COMMA = ","

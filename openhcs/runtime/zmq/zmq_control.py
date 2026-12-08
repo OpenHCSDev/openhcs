@@ -35,6 +35,7 @@ from openhcs.agent.dto.functions import (
     FunctionReferenceControlResponse,
     FunctionSearchRequest,
 )
+from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactExportPlan,
@@ -437,6 +438,12 @@ class CustomFunctionRegistrationMessageStrategy(ZMQControlMessageStrategy):
             return CustomFunctionRegistrationControlResponse(
                 value=context.require_function_catalog().register_custom_function(
                     request
+                ),
+            ).to_control_response()
+        except AgentFacingErrorMixin as error:
+            return CustomFunctionRegistrationControlResponse(
+                value=CustomFunctionRegistrationResult.uncertain_from_agent_error(
+                    request, error.to_agent_error()
                 ),
             ).to_control_response()
         except _CONTROL_BOUNDARY_ERRORS as error:

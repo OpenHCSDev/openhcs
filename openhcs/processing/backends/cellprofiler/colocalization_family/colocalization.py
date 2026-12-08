@@ -188,6 +188,20 @@ class ColocalizationThresholdMaskGroup:
                 "normalized non-empty string."
             )
 
+    def uses_objects_setting_value(self) -> str:
+        """Return the serialized Yes/No setting for whether this group uses objects."""
+        return "No" if self.object_name is None else "Yes"
+
+    def object_setting_records(
+        self, setting_name: str
+    ) -> tuple[ModuleSetting, ...]:
+        """Return the serialized object-name setting when this group uses objects."""
+        return (
+            ()
+            if self.object_name is None
+            else (ModuleSetting(setting_name, self.object_name),)
+        )
+
     def for_group_active_artifact_bindings(self) -> bool:
         """Handle group presence for MeasureColocalizationModule.active_artifact_bindings."""
         return self.object_name is not None
@@ -284,6 +298,16 @@ class ColocalizationSourcePairFeatureRelation(RuntimeMeasurementFeatureRelation)
     def enabled_for_kwargs(self, kwargs: Mapping[str, object]) -> bool:
         """Select this feature using the same declared numerical metric flag."""
         return bool(kwargs.get(self.metric_parameter_name, True))
+
+    def directional_alias_entries(
+        self, key: str, family: str
+    ) -> tuple[tuple[str, tuple[str, int]], ...]:
+        """Return the directional alias entry when this relation declares an index."""
+        return (
+            ()
+            if self.directional_alias_index is None
+            else ((key, (family, self.directional_alias_index)),)
+        )
 
     @property
     def runtime_feature_family(self) -> str:
@@ -385,12 +409,10 @@ class MeasureColocalizationMeasurementRowPolicy(
     def project_rows(
         self, rows: ColumnarRows, invocation: ObjectMeasurementInvocation
     ) -> ColumnarRows:
-        if invocation.source_pair is None:
-            raise ValueError(
-                "MeasureColocalization row projection requires an exact source pair."
-            )
         return self.project_source_pair_columnar_rows(
-            rows, invocation.source_pair, metric_kwargs=invocation.kwargs
+            rows,
+            invocation.require_source_pair("MeasureColocalization row projection"),
+            metric_kwargs=invocation.kwargs,
         )
 
     @classmethod
@@ -704,12 +726,11 @@ class MeasureColocalizationModule(
 
     directional_pair_feature_aliases = MappingProxyType(
         {
-            feature.value: (
-                feature.feature_family(),
-                feature.source_pair_relation.directional_alias_index,
-            )
+            alias_key: alias_value
             for feature in MeasurementFeature
-            if feature.source_pair_relation.directional_alias_index is not None
+            for alias_key, alias_value in feature.source_pair_relation.directional_alias_entries(
+                feature.value, feature.feature_family()
+            )
         }
     )
     scale_qualified_measurement_feature_prefixes = (
@@ -1229,17 +1250,10 @@ class MeasureColocalizationModule(
                     ),
                     ModuleSetting(
                         cls.save_mask_uses_objects_setting,
-                        "Yes" if group.object_name is not None else "No",
+                        group.uses_objects_setting_value(),
                     ),
-                    *(
-                        ()
-                        if group.object_name is None
-                        else (
-                            ModuleSetting(
-                                cls.save_mask_object_setting.canonical,
-                                group.object_name,
-                            ),
-                        )
+                    *group.object_setting_records(
+                        cls.save_mask_object_setting.canonical
                     ),
                     ModuleSetting(
                         cls.save_mask_output_image_setting,

@@ -35,8 +35,10 @@ import numpy as np
 import tifffile
 from skimage import draw, filters
 
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_projection import (
-    OpenHCSPlaneAddress, SourcePlaneProjection, SourceProjectionSet,
+    SourcePlaneProjection,
+    SourceProjectionSet,
     SourceProjectionMetadataSerializer,
 )
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter, get_metadata_path

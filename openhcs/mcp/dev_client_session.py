@@ -91,7 +91,7 @@ class RunStage(DatasetStage):
 
     @classmethod
     def finished(cls, row: DatasetRowState) -> bool:
-        return row.terminal_status is not None and not row.execution_active
+        return row.has_terminal_status and not row.execution_active
 
     @classmethod
     def succeeded(cls, row: DatasetRowState) -> bool:
