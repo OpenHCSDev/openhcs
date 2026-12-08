@@ -3,10 +3,7 @@
 from __future__ import annotations
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.aligned_image_stacks import (
-    AlignedImageStack,
-    ImageOutputBundle,
-)
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 import logging

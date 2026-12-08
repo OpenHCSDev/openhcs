@@ -37,6 +37,7 @@ from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,
     prepare_cellprofiler_input_workspace,
 )
+from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
 from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
@@ -144,8 +145,6 @@ class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
     )
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-
         return (
             InternalApiSymbolSpec(
                 "core.FunctionStep",
@@ -204,8 +203,6 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
     )
 
     def symbol_specs(self) -> tuple[InternalApiSymbolSpec, ...]:
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-
         return (
             InternalApiSymbolSpec(
                 "cellprofiler.CPPipeParser",

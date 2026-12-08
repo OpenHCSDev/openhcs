@@ -16,10 +16,12 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     threshold_histogram_bin_width,
     threshold_primitives,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
     GlobalThresholdKeywordArguments,
     GlobalThresholdMethodParameters,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     clip_threshold,
     threshold_mask_for_image_domain,
 )

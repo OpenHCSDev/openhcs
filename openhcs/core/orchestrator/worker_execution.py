@@ -24,12 +24,14 @@ from openhcs.core.orchestrator.worker_commands import (
     WorkerCommand,
     WorkerProcess,
 )
-from openhcs.core.orchestrator.worker_lane_execution import (
+from openhcs.core.orchestrator.worker_lane_axis_execution import (
     PIPELINE_PROGRESS_STEP_NAME,
+    _release_runtime_resources,
+)
+from openhcs.core.orchestrator.worker_lane_execution import (
     ExecuteInheritedLane,
     ExecuteShippedLane,
     _configure_worker_logging,
-    _release_runtime_resources,
     execute_worker_lane,
 )
 from openhcs.core.orchestrator.worker_lanes import CompiledContextLanePlanner, ForkInheritedWorkerExecutionState

@@ -435,9 +435,6 @@ class ExportToSpreadsheetModule(ArtifactExportModule):
         return f"{module.name}_{suffix}_files"
 
 
-_MISSING_KEY = object()
-
-
 SpreadsheetDelimiter.COMMA.cellprofiler_literals = ('comma (",")', "comma", ",")
 SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")
 

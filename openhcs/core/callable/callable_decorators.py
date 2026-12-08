@@ -27,7 +27,7 @@ from openhcs.core.callable.callable_declared_fields import (
     PreservedPayloadAxes,
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 
 @dataclass(frozen=True)

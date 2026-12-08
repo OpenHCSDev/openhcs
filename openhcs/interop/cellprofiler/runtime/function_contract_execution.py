@@ -14,7 +14,7 @@ from openhcs.core.callable.runtime_callable_policy import (
     RuntimeCallablePolicy,
     SignatureFilteredKwargs,
 )
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_dialect import executing_measurement_dialect
 from openhcs.core.memory import MemoryType, detect_memory_type, stack_slices

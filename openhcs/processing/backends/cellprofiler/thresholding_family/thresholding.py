@@ -15,7 +15,8 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.payload.aligned_image_payload import (
+from openhcs.core.payload.aligned_image_execution_modes import (
+    FullStackExecution,
     ImagePayloadExecutionMode,
     NaturalExecution,
 )
@@ -53,7 +54,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     _ThresholdEmbeddedMaskRuntimeParameter,
 )
 
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
@@ -64,12 +64,14 @@ from openhcs.core.payload.runtime_image_values import (
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
     RobustBackgroundThresholdSettings,
     ThresholdMethod,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+    CellProfilerThresholdScope,
     ThresholdScope,
 )
 from openhcs.core.callable.processing_contracts import (

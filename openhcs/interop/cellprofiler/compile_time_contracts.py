@@ -19,16 +19,18 @@ from openhcs.core.callable.function_pattern_syntax import (
 )
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
-    CompositeInvocationContractProvider,
     InvocationContractPlan,
+    unnamed_main_flow_artifact_name,
+)
+from openhcs.core.callable.invocation_contract_providers import (
+    CompositeInvocationContractProvider,
     InvocationContractProvider,
     InvocationContractProviderFactory,
-    unnamed_main_flow_artifact_name,
 )
 from openhcs.core.pipeline.artifact_planning import (
     extract_artifact_declarations,
 )
-from openhcs.core.pipeline.compilation_session import ResolvedPipelineDefinition
+from openhcs.core.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.module_execution import (
     cellprofiler_runtime_adapter_spec,

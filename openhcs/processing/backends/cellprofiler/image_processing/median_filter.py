@@ -15,7 +15,7 @@ from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects

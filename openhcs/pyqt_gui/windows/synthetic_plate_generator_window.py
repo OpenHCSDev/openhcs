@@ -28,6 +28,7 @@ from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared.reflowing_vertical_scroll_area import (
     ReflowingVerticalScrollArea,
 )
+from openhcs.demo import synthetic_plate_pipeline
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
@@ -241,8 +242,6 @@ class SyntheticPlateGeneratorWindow(QDialog):
             logger.info(f"Successfully generated synthetic plate at: {output_dir}")
 
             # Get path to synthetic_plate_pipeline.py
-            from openhcs.demo import synthetic_plate_pipeline
-
             pipeline_path = Path(synthetic_plate_pipeline.__file__)
 
             # Emit signal with output directory and pipeline path

@@ -1,10 +1,7 @@
 """Typed CellProfiler invocation records and execution-mode utilities."""
 
 from __future__ import annotations
-from openhcs.core.payload.aligned_image_stacks import (
-    AlignedImageStack,
-    ImageOutputBundle,
-)
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 

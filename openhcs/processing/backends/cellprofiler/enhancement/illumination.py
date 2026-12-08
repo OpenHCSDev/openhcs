@@ -3,6 +3,10 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
+from openhcs.core.payload.aligned_image_execution_modes import (
+    FullStackExecution,
+    ImagePayloadExecutionMode,
+)
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 from abc import ABC, abstractmethod
@@ -46,10 +50,6 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_enabled,
 )
 
-from openhcs.core.payload.aligned_image_payload import (
-    FullStackExecution,
-    ImagePayloadExecutionMode,
-)
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,

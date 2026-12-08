@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.artifacts.plans import ArtifactOutputPlan

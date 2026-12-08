@@ -44,10 +44,7 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     _neurite_qa_checkpoint_output,
     _raw_processing_leaf,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_graph import (
-    _build_neurite_morphology_graph,
-    _repair_signal_supported_skeleton,
-)
+from openhcs.processing.backends.analysis.neurite_outgrowth_graph import _build_neurite_morphology_graph
 from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
     NeuriteOutgrowthCellResult,
     NeuriteOutgrowthSummary,
@@ -69,6 +66,7 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import 
     _render_topology_path_mask,
     _seeded_candidate_components,
 )
+from openhcs.processing.backends.analysis.neurite_outgrowth_skeleton_repair import _repair_signal_supported_skeleton
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     NeuriteAdmissionResult,
     _expand_skeleton_ownership,
@@ -86,10 +84,8 @@ from openhcs.processing.backends.cellprofiler.segmentation.primary_objects impor
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import secondary_propagation_backend
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
-    CellProfilerThresholdMethod,
-    CellProfilerThresholdScope,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import threshold
 
 

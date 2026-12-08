@@ -58,9 +58,9 @@ from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
     CompilationPathResolver,
     CompilationSession,
-    ResolvedPipelineDefinition,
     resolve_declared_dataclass_paths,
 )
+from openhcs.core.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.pipeline.materialization_flag_planner import (
     MaterializationFlagPlanner,

@@ -12,9 +12,6 @@ from openhcs.agent.dto.execution_artifact_plan_dto import (
     CompiledStepPlanSummary,
     SourceWorkspaceSummary,
 )
-from openhcs.agent.services.pipeline_authoring_service import (
-    MissingFunctionKwargsError,
-)
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import RenderedSource
 from openhcs.agent.dto.session import (
@@ -28,6 +25,7 @@ from openhcs.agent.dto.pipeline import (
     PipelineSpec,
     PipelineValidationResult,
 )
+from openhcs.agent.services.pipeline_authoring_validation import MissingFunctionKwargsError
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_render_options import (
     CodeDocumentRenderOptions,

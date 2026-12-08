@@ -41,7 +41,7 @@ from openhcs.core.callable.callable_declared_fields import (
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.variable_component_stack_requirement import VariableComponentStackRequirement
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
 
 CallableNamespace = Mapping[str, Any]

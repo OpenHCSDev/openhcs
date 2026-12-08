@@ -21,8 +21,8 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
+from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
 from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.payload.runtime_output_matching import RuntimeMatchedOutput
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection

@@ -18,7 +18,10 @@ from typing import (
 )
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
+from openhcs.core.dataset_sources.openhcs_metadata import (
+    OpenHCSMetadataGenerator,
+    OpenHCSMetadataHandler,
+)
 from polystore.filemanager import FileManager
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
@@ -475,10 +478,6 @@ def update_metadata_for_zarr_conversion(
     context: ExecutingContext,
 ) -> None:
     """Update OpenHCS metadata after a Zarr input conversion."""
-    from openhcs.core.dataset_sources.openhcs_format import (
-        OpenHCSMetadataGenerator,
-        OpenHCSMetadataHandler,
-    )
 
     metadata_path = get_metadata_path(dataset_root)
     writer = AtomicMetadataWriter()

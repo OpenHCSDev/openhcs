@@ -131,7 +131,6 @@ def build_bootstrapped_server(
 ) -> FastMCP:
     """Build the full OpenHCS MCP server, or a fail-soft bootstrap server."""
     try:
-        from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
         from openhcs.mcp.server import build_server
 
         return build_server(

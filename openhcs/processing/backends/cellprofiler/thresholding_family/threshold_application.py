@@ -31,13 +31,15 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     _masked_kernel_convolution_2d_numba,
     _threshold_smoothing_kernel,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
-    CellProfilerThresholdDiagnostics,
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdResult,
-    CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
     GlobalThresholdMethodParameters,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+    CellProfilerThresholdDiagnostics,
+    CellProfilerThresholdResult,
+    CellProfilerThresholdScope,
     clip_threshold,
     threshold_mask_for_image_domain,
 )

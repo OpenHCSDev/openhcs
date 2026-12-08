@@ -10,8 +10,7 @@ from openhcs.core.object_labels.object_label_storage import (
     ObjectLabelStorageStrategy,
     object_label_dense_array,
 )
-from openhcs.core.payload.aligned_image_payload import (
-    FullStackExecution,
+from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
 from openhcs.interop.cellprofiler.setting_names import (

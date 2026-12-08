@@ -3,7 +3,7 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 
 import time
