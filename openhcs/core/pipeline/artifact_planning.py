@@ -8,11 +8,13 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Iterable, Mapping, Optional
 
+from openhcs.core.callable.function_pattern_normalization import (
+    NormalizedFunctionPattern,
+    normalize_function_pattern,
+)
 from openhcs.core.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
-    NormalizedFunctionPattern,
-    normalize_function_pattern,
 )
 from openhcs.core.callable.invocation_contract_providers import (
     CompositeInvocationContractProvider,

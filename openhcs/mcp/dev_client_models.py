@@ -331,10 +331,6 @@ def _contains_agent_error(value: object) -> bool:
     return bool(_agent_errors(value))
 
 
-def _agent_error_codes(value: object) -> tuple[str, ...]:
-    return tuple(error.code for error in _agent_errors(value))
-
-
 def _command_failed(payload: JsonObject) -> bool:
     if _contains_agent_error(payload):
         return True

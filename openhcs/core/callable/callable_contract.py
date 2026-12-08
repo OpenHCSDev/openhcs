@@ -39,10 +39,10 @@ from openhcs.core.callable.callable_declarations import (
     ImagePayloadConsumption,
 )
 from openhcs.core.callable.callable_declared_fields import (
-    CallableSignature,
     DeclaredSignature,
     _is_function_reference,
 )
+from openhcs.core.callable.callable_request_binding import CallableSignature
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext

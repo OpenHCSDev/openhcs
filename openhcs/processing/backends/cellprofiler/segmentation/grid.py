@@ -3,6 +3,10 @@
 from __future__ import annotations
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
+from openhcs.core.measurements.spatial_grid_schema import (
+    SpatialGridOrdering,
+    SpatialGridOrigin,
+)
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 import re
@@ -55,11 +59,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
-from openhcs.core.measurements.runtime_spatial_grid import (
-    SpatialGrid,
-    SpatialGridOrdering,
-    SpatialGridOrigin,
-)
+from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
 )

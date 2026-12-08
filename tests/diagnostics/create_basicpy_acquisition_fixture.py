@@ -9,13 +9,13 @@ import numpy as np
 
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.microscopes.imagexpress import ImageXpressFilenameParser
 
 # Initialize OpenHCS's existing metadata configuration before PolyStore.
 # isort: split
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 
+from openhcs.microscopes.imagexpress_metadata import ImageXpressFilenameParser
 from tests.diagnostics.basicpy_observation_fixture import shaded_observations
 from openhcs.domains.microscopy.axes import Microscopy
 

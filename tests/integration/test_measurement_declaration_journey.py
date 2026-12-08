@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from openhcs.core.callable.function_pattern_syntax import normalize_function_pattern
+from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.invocation_contract_providers import MainFlowArtifactContractProvider
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array

@@ -533,15 +533,3 @@ def _identify_nuclear_seeded_cell_bodies_cellprofiler(
     )
 
 
-def _in_body_soma_coordinate(
-    cell_body_labels: np.ndarray,
-    owner: int,
-) -> tuple[float, float]:
-    owner_coordinates = np.argwhere(cell_body_labels == owner)
-    if not len(owner_coordinates):
-        raise ValueError(
-            f"Neurite topology owner {owner} has no corresponding cell body."
-        )
-    centroid = owner_coordinates.mean(axis=0)
-    soma_index = int(np.argmin(np.sum((owner_coordinates - centroid) ** 2, axis=1)))
-    return tuple(float(value) for value in owner_coordinates[soma_index])

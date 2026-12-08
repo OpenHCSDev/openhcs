@@ -723,14 +723,6 @@ def image_quality_intensity_metrics(
     )
 
 
-def _finite_scalar(value: object) -> float:
-    array = np.asarray(value, dtype=float)
-    if array.size != 1:
-        return 0.0
-    scalar = float(array.ravel()[0])
-    return scalar if np.isfinite(scalar) else 0.0
-
-
 @numpy(contract=Pure2DContract)
 def measure_image_quality(
     image: ImagePayload,

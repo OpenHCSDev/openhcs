@@ -9,10 +9,8 @@ from types import MappingProxyType
 
 import numpy as np
 
-from openhcs.core.artifact_store.measurement_slice_feature_queries import (
-    MeasurementLabelSliceFeatureBatchQuery,
-    MeasurementLabelSliceFeatureQuery,
-)
+from openhcs.core.artifact_store.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
+from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.measurements.measurement_feature_queries import RuntimeObjectLabelMeasurementQueryCache
 from openhcs.core.measurements.runtime_measurements import (

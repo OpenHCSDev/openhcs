@@ -3,7 +3,7 @@
 import gc
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, List, Tuple
+from typing import Any
 
 import numpy as np
 import pyclesperanto as cle
@@ -290,37 +290,6 @@ def _detect_cells_blob_doh(
 
     return CellCountResult.from_measurements(
         slice_idx, "blob_doh_pyclesperanto", *filtered_data, params.as_mapping()
-    )
-
-
-def _filter_by_area(
-    positions: List[Tuple[float, float]],
-    areas: List[float],
-    intensities: List[float],
-    confidences: List[float],
-    min_area: float,
-    max_area: float,
-) -> Tuple[List[Tuple[float, float]], List[float], List[float], List[float]]:
-    """Filter detected cells by area constraints."""
-    filtered_positions = []
-    filtered_areas = []
-    filtered_intensities = []
-    filtered_confidences = []
-
-    for pos, area, intensity, confidence in zip(
-        positions, areas, intensities, confidences
-    ):
-        if min_area <= area <= max_area:
-            filtered_positions.append(pos)
-            filtered_areas.append(area)
-            filtered_intensities.append(intensity)
-            filtered_confidences.append(confidence)
-
-    return (
-        filtered_positions,
-        filtered_areas,
-        filtered_intensities,
-        filtered_confidences,
     )
 
 
