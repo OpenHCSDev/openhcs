@@ -19,6 +19,7 @@ from typing import ClassVar, Self, TypeVar, cast
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     SpecialArtifactType,
@@ -286,33 +287,6 @@ class MainFlowTarget(OutputTarget):
 MAIN_FLOW = MainFlowTarget()
 
 
-class ComponentPresence(ABC):
-    """Presence family for component in ArtifactPlan.relation_scope."""
-
-    def for_component_relation_scope(self, owner: ArtifactPlan):
-        """Apply component presence in ArtifactPlan.relation_scope."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence:
-        return AbsentComponentPresence() if value is None else HeldComponentPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentComponentPresence(ComponentPresence):
-    """Absent `ComponentPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldComponentPresence(ComponentPresence):
-    """Held `ComponentPresence` carrying its present value."""
-
-    value: type[Axis]
-
-    def for_component_relation_scope(self, owner: ArtifactPlan):
-        return owner.component_domain(self.value)
-
-
 @dataclass(frozen=True)
 class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
     """Compiled storage plan shared by produced and consumed artifacts."""
@@ -364,11 +338,17 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
 
     def relation_scope(
         self,
-        component: ComponentPresence,
+        component: type[Axis] | None,
     ) -> ComponentGroupScope:
         """Return the domain this plan carries for one relation component."""
 
-        domain = component.for_component_relation_scope(self)
+        domain = next(
+            (
+                self.component_domain(present_component)
+                for present_component in OptionalPresence.from_optional(component)
+            ),
+            None,
+        )
         return self.group_scope if domain is None else domain
 
     def component_domain(

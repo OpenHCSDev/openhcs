@@ -11,6 +11,7 @@ from typing import ClassVar
 from polystore.roi import ROI
 from zmqruntime.viewer_protocol import ViewerWireValue
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
 from python_introspect import to_jsonable
@@ -94,36 +95,6 @@ class ROIPlaneMetadata:
         }
 
 
-class MetadataPresence(ABC):
-    """Presence family for metadata in ROIArchiveSourceMetadata.stream_item_fields."""
-
-    def for_metadata_stream_item_fields(self, rois: Sequence[ROI], fields, ViewerWireField) -> None:
-        """Apply metadata presence in ROIArchiveSourceMetadata.stream_item_fields."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence:
-        return AbsentMetadataPresence() if value is None else HeldMetadataPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence(MetadataPresence):
-    """Absent `MetadataPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence(MetadataPresence):
-    """Held `MetadataPresence` carrying its present value."""
-
-    value: ImagePayloadMetadata
-
-    def for_metadata_stream_item_fields(self, rois: Sequence[ROI], fields, ViewerWireField) -> None:
-        if ROIPlaneMetadata.source_component_domain(rois, self.value) is not None:
-            values = ROIPlaneMetadata.component_values(self.value)
-            if values:
-                fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
-
-
 class ROIArchiveSourceMetadata:
     """Native ROI sidecar projection, not a second source-metadata schema."""
 
@@ -142,13 +113,17 @@ class ROIArchiveSourceMetadata:
 
     @classmethod
     def stream_item_fields(
-        cls, rois: Sequence[ROI], metadata: MetadataPresence,
+        cls, rois: Sequence[ROI], metadata: ImagePayloadMetadata | None,
         image_fields: Mapping[str, ViewerWireValue],
     ) -> dict[str, ViewerWireValue]:
         from zmqruntime.viewer_protocol import ViewerWireField
 
         fields = dict(image_fields)
-        metadata.for_metadata_stream_item_fields(rois, fields, ViewerWireField)
+        for present_metadata in OptionalPresence.from_optional(metadata):
+            if ROIPlaneMetadata.source_component_domain(rois, present_metadata) is not None:
+                values = ROIPlaneMetadata.component_values(present_metadata)
+                if values:
+                    fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
         return fields
 
     @classmethod

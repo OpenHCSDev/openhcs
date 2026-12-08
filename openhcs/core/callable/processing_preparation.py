@@ -505,33 +505,6 @@ def _schedulable_cpu_count() -> int:
         return os.cpu_count() or 1
 
 
-class StatusCallbackPresence2(ABC):
-    """Presence family for status_callback in PreparationCacheBatch._run_children."""
-
-    def for_status_callback_run_children(self, worker) -> None:
-        """Apply status_callback presence in PreparationCacheBatch._run_children."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: Callable[[str], None] | None) -> StatusCallbackPresence2:
-        return AbsentStatusCallbackPresence2() if value is None else HeldStatusCallbackPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentStatusCallbackPresence2(StatusCallbackPresence2):
-    """Absent `StatusCallbackPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldStatusCallbackPresence2(StatusCallbackPresence2):
-    """Held `StatusCallbackPresence2` carrying its present value."""
-
-    value: Callable[[str], None]
-
-    def for_status_callback_run_children(self, worker) -> None:
-        self.value(f'Prepared kernel cache worker {worker.process.pid}')
-
-
 @dataclass(frozen=True, slots=True)
 class PreparationCacheBatch:
     """Schedule derived cache operations without interpreting backend families.
@@ -603,7 +576,7 @@ class PreparationCacheBatch:
             tuple(hooks[index::worker_capacity] for index in range(worker_capacity)),
         ):
             self._run_children(
-                context, tuple(filter(None, tasks)), worker_capacity, StatusCallbackPresence2.from_optional(status_callback)
+                context, tuple(filter(None, tasks)), worker_capacity, status_callback
             )
 
     @staticmethod
@@ -611,7 +584,7 @@ class PreparationCacheBatch:
         context,
         tasks: tuple[tuple[PreparationOperation, ...], ...],
         worker_capacity: int,
-        status_callback: StatusCallbackPresence2,
+        status_callback: Callable[[str], None] | None,
     ) -> None:
         """Run each task in its own child, or all in one child on a single CPU."""
         pending = (
@@ -632,6 +605,7 @@ class PreparationCacheBatch:
                 for worker in tuple(workers):
                     if worker.result_connection in ready:
                         worker.wait()
-                        status_callback.for_status_callback_run_children(worker)
+                        for callback in OptionalPresence.from_optional(status_callback):
+                            callback(f"Prepared kernel cache worker {worker.process.pid}")
                         worker.close()
                         workers.remove(worker)

@@ -396,7 +396,7 @@ def _bounded_step_summaries(compiled_contexts, axes: tuple[str, ...]):
                 step_index=int(step_plan.step_index),
                 step_name=str(step_plan.step_name),
                 axis_id=str(step_plan.axis_id),
-                output_dir=_optional_path_text(PathPresence.from_optional(step_plan.output_dir)),
+                output_dir=_optional_path_text(step_plan.output_dir),
                 main_flow_axis_persistence_enabled=(
                     step_plan.main_flow_axis_persistence_enabled
                 ),
@@ -603,32 +603,7 @@ def _relative_virtual_path(
     return projection.for_projection_relative_virtual_path(full_virtual_path)
 
 
-class PathPresence(ABC):
-    """Presence family for path in _optional_path_text."""
-
-    def for_path_optional_path_text(self) -> str | None:
-        """Apply path presence in _optional_path_text."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: object) -> PathPresence:
-        return AbsentPathPresence() if value is None else HeldPathPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPathPresence(PathPresence):
-    """Absent `PathPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldPathPresence(PathPresence):
-    """Held `PathPresence` carrying its present value."""
-
-    value: Path
-
-    def for_path_optional_path_text(self) -> str | None:
-        return str(self.value)
-
-
-def _optional_path_text(path: PathPresence) -> str | None:
-    return path.for_path_optional_path_text()
+def _optional_path_text(path: Path | None) -> str | None:
+    for present_path in OptionalPresence.from_optional(path):
+        return str(present_path)
+    return None

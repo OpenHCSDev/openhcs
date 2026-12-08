@@ -36,7 +36,7 @@ from openhcs.core.callable.variable_component_stack_requirement import (
     VariableComponentStackRequirementRequest,
 )
 
-from openhcs.core.components.validation import GenericValidator, GroupByPresence
+from openhcs.core.components.validation import GenericValidator
 from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
 
 
@@ -686,7 +686,7 @@ class FuncStepContractValidator:
 
         validation_result = validator.validate_step(
             variable_components,
-            GroupByPresence.from_optional(group_by),
+            group_by,
             compiled_pattern.is_grouped,
             step_name,
         )
@@ -788,7 +788,7 @@ class FuncStepContractValidator:
 
         # Validate step configuration after auto-resolution
         validation_result = validator.validate_step(
-            variable_components, GroupByPresence.from_optional(group_by), normalized.is_grouped, step_name
+            variable_components, group_by, normalized.is_grouped, step_name
         )
         if not validation_result.is_valid:
             raise ValueError(validation_result.error_message)

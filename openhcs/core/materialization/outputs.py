@@ -30,7 +30,6 @@ from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 from openhcs.core.io.roi_source_metadata import (
-    MetadataPresence,
     ROIArchiveSourceMetadata,
 )
 from openhcs.core.materialization.options import CsvOptions, TabularExtractionOptions
@@ -433,7 +432,7 @@ class ROIOutput(Output):
     def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
 
         return ROIArchiveSourceMetadata.stream_item_fields(
-            self.content, MetadataPresence.from_optional(self.metadata), super().viewer_item_fields(),
+            self.content, self.metadata, super().viewer_item_fields(),
         )
 
 

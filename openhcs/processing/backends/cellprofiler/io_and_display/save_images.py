@@ -66,7 +66,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.materialization.path_scopes import (
-    ContextPresence3,
     ExecutionAxisMaterializationRelativePathScope,
 )
 from openhcs.core.materialization.options import ImageFileOptions, NameByArtifactName, NameBySourceIdentity
@@ -932,7 +931,7 @@ def _recorded_save_images_rows(
     relative_path = str(
         SaveImagesModule.relative_path_scope.scoped_path(
             PurePosixPath(_relative_template(output_location, filename)),
-            ContextPresence3.from_optional(context),
+            context,
         )
     )
     pathname = PurePosixPath(relative_path).parent.as_posix()

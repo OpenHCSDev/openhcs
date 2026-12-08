@@ -13,7 +13,6 @@ from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
-    ParameterNamePresence,
 )
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
@@ -462,7 +461,7 @@ class RuntimeInputBindingRequest:
         from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
 
         spec = edge.spec
-        return spec.artifact_type.handle_runtime_value(spec, edge, self, CellProfilerOutputRecorder, ParameterNamePresence.from_optional(parameter_name), RuntimeCallableArgument)
+        return spec.artifact_type.handle_runtime_value(spec, edge, self, CellProfilerOutputRecorder, parameter_name, RuntimeCallableArgument)
 
     def runtime_value_for_spec(
         self,

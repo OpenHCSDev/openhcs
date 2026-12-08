@@ -11,6 +11,7 @@ from types import MappingProxyType
 
 from polystore.streaming.identity import StreamProducerIdentity
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifact_store.runtime_exports import (
@@ -330,40 +331,9 @@ def runtime_records_by_axis(
     return MappingProxyType(records_by_axis)
 
 
-class ExplicitOutputRootPresence(ABC):
-    """Presence family for explicit_output_root in runtime_output_roots."""
-
-    @abstractmethod
-    def for_explicit_output_root_runtime_output_roots(self) -> tuple[Path, ...]:
-        """Apply explicit_output_root presence in runtime_output_roots."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Path | None) -> ExplicitOutputRootPresence:
-        return AbsentExplicitOutputRootPresence() if value is None else HeldExplicitOutputRootPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentExplicitOutputRootPresence(ExplicitOutputRootPresence):
-    """Absent `ExplicitOutputRootPresence` carrying no value."""
-
-    def for_explicit_output_root_runtime_output_roots(self) -> tuple[Path, ...]:
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldExplicitOutputRootPresence(ExplicitOutputRootPresence):
-    """Held `ExplicitOutputRootPresence` carrying its present value."""
-
-    value: Path
-
-    def for_explicit_output_root_runtime_output_roots(self) -> tuple[Path, ...]:
-        return (Path(self.value),)
-
-
 def runtime_output_roots(
     execution_contexts: Mapping[str, ProcessingContext],
-    explicit_output_root: ExplicitOutputRootPresence = AbsentExplicitOutputRootPresence(),
+    explicit_output_root: Path | None = None,
 ) -> tuple[Path, ...]:
     """Return authoritative runtime output roots for compiled contexts."""
     return _runtime_output_roots(execution_contexts, explicit_output_root)
@@ -371,7 +341,7 @@ def runtime_output_roots(
 
 def _runtime_output_roots(
     execution_contexts: Mapping[str, ProcessingContext],
-    explicit_output_root: ExplicitOutputRootPresence,
+    explicit_output_root: Path | None,
 ) -> tuple[Path, ...]:
     roots: list[Path] = []
     for context in execution_contexts.values():
@@ -385,7 +355,10 @@ def _runtime_output_roots(
 
     if roots:
         return tuple(dict.fromkeys(roots))
-    return explicit_output_root.for_explicit_output_root_runtime_output_roots()
+    return tuple(
+        Path(root)
+        for root in OptionalPresence.from_optional(explicit_output_root)
+    )
 
 
 def runtime_artifact_execution_failures(

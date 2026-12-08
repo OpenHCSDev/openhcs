@@ -31,7 +31,6 @@ from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.authoring.session.live_measurements import (
     LiveMeasurementTable,
     LiveMeasurementTableEntry,
-    SequenceIdPresence,
 )
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.widgets.image_browser import (
@@ -252,7 +251,7 @@ class LiveMeasurementsWindow(QDialog):
         return value if isinstance(value, int) else None
 
     def _selected_entry(self) -> LiveMeasurementTableEntry | None:
-        return self._model.entry_by_sequence_id(SequenceIdPresence.from_optional(self._selected_sequence_id()))
+        return self._model.entry_by_sequence_id(self._selected_sequence_id())
 
     def _show_selected_artifact(self) -> None:
         entry = self._selected_entry()

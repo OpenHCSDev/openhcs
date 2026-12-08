@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Annotated, ClassVar, Self, cast
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs._presence import OptionalPresence
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from formbridge.services.window_snapshot import (
@@ -291,33 +292,6 @@ class ViewerWindowStateRequest(ViewerWindowControlRequest):
         return payload
 
 
-class ValuePresence(ABC):
-    """Presence family for value in ViewerWindowPayloadRequest.array_slices_from_fields."""
-
-    def for_value_array_slices_from_fields(self) -> tuple[tuple[int, int], ...] | None:
-        """Apply value presence in ViewerWindowPayloadRequest.array_slices_from_fields."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]] | None) -> ValuePresence:
-        return AbsentValuePresence() if value is None else HeldValuePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence(ValuePresence):
-    """Absent `ValuePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldValuePresence(ValuePresence):
-    """Held `ValuePresence` carrying its present value."""
-
-    value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]]
-
-    def for_value_array_slices_from_fields(self) -> tuple[tuple[int, int], ...] | None:
-        return tuple(((start, stop) for start, stop in self.value))
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
     payload_projection: ViewerPayloadProjectionOptions = field(
@@ -326,11 +300,11 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
 
     @staticmethod
     def array_slices_from_fields(
-        value: (
-            ValuePresence
-        ),
+        value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]] | None,
     ) -> tuple[tuple[int, int], ...] | None:
-        return value.for_value_array_slices_from_fields()
+        for slices in OptionalPresence.from_optional(value):
+            return tuple((start, stop) for start, stop in slices)
+        return None
 
     @classmethod
     def from_fields(
@@ -359,7 +333,7 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
                     axis_indices=cls.axis_indices_from_fields(axis_indices),
                     include_array_values=include_array_values,
                     max_array_elements=max_array_elements,
-                    array_slices=cls.array_slices_from_fields(ValuePresence.from_optional(array_slices)),
+                    array_slices=cls.array_slices_from_fields(array_slices),
                     include_shape_payloads=include_shape_payloads,
                     max_shape_payloads=max_shape_payloads,
                 )

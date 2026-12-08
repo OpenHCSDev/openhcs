@@ -12,6 +12,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
+from openhcs._presence import OptionalPresence
+from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GroupingDeclaration
 from openhcs.core.callable.function_patterns import NormalizedFunctionPattern
 
 logger = logging.getLogger(__name__)
@@ -26,37 +28,6 @@ class ValidationResult:
     warnings: Optional[List[str]] = None
 
 
-class GroupByPresence(ABC):
-    """Presence family for group_by in GenericValidator.validate_step."""
-
-    @abstractmethod
-    def for_group_by_validate_step(self):
-        """Apply group_by presence in GenericValidator.validate_step."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: type[GroupingDeclaration] | None) -> GroupByPresence:
-        return AbsentGroupByPresence() if value is None else HeldGroupByPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentGroupByPresence(GroupByPresence):
-    """Absent `GroupByPresence` carrying no value."""
-
-    def for_group_by_validate_step(self):
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldGroupByPresence(GroupByPresence):
-    """Held `GroupByPresence` carrying its present value."""
-
-    value: type[GroupingDeclaration]
-
-    def for_group_by_validate_step(self):
-        return self.value.grouping_axes()
-
-
 class GenericValidator:
     """Step validation over an axis family's declared constraints."""
 
@@ -66,7 +37,7 @@ class GenericValidator:
     def validate_step(
         self,
         variable_components: Sequence[type[Axis]],
-        group_by: GroupByPresence,
+        group_by: type[GroupingDeclaration] | None,
         is_grouped: bool,
         step_name: str,
     ) -> ValidationResult:
@@ -78,7 +49,13 @@ class GenericValidator:
             is_grouped: Whether the admitted function pattern dispatches by group
             step_name: Name of the step for error reporting
         """
-        grouping_axes = group_by.for_group_by_validate_step()
+        grouping_axes = next(
+            (
+                declaration.grouping_axes()
+                for declaration in OptionalPresence.from_optional(group_by)
+            ),
+            (),
+        )
         overlap = [axis for axis in grouping_axes if axis in variable_components]
         if overlap:
             return ValidationResult(

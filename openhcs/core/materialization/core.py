@@ -24,7 +24,6 @@ from openhcs.core.materialization.outputs import (
     csv_render,
     tabular_rows_from_payload,
 )
-from openhcs.core.materialization.path_scopes import ContextPresence3
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 import json
@@ -1870,7 +1869,7 @@ def _image_relative_output_path(
         relative_path = _normalized_relative_materialization_path(expanded)
         scoped_relative_path = options.relative_path_scope.scoped_path(
             relative_path,
-            ContextPresence3.from_optional(context.context),
+            context.context,
         )
         return _relative_materialization_output_path(
             context.base_path,

@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.bridge.dto import (
     UiActionIdentity,
@@ -192,82 +193,6 @@ class PipelineDebugToolbarActionProvider(UiActionProviderABC):
         return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 
 
-class FramePresence2(ABC):
-    """Presence family for frame in PipelineDebugSessionStateSurfaceProvider._frame_revision_parts."""
-
-    def for_frame_frame_revision_parts(self) -> tuple | None:
-        """Apply frame presence in PipelineDebugSessionStateSurfaceProvider._frame_revision_parts."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: UiDebugRuntimeFrameState | None) -> FramePresence2:
-        return AbsentFramePresence2() if value is None else HeldFramePresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentFramePresence2(FramePresence2):
-    """Absent `FramePresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldFramePresence2(FramePresence2):
-    """Held `FramePresence2` carrying its present value."""
-
-    value: UiDebugRuntimeFrameState
-
-    def for_frame_frame_revision_parts(self) -> tuple | None:
-        return (self.value.debug_session_id, self.value.progress_identity.execution_id, self.value.progress_identity.subject_id, self.value.progress_identity.axis_id, self.value.progress_identity.step_name, self.value.cursor.step_index, self.value.cursor.step_scope_id, self.value.cursor.group_key, self.value.cursor.invocation_key, self.value.cursor.pattern_group_identity, self.value.event_type, self.value.step_name, self.value.callable_name, self.value.snapshot_id, self.value.snapshot_store_ref, self.value.snapshot_store_backend, self.value.timestamp)
-
-
-class FramePresence(ABC):
-    """Presence family for frame in PipelineDebugSessionStateSurfaceProvider._runtime_frame_state."""
-
-    def for_frame_runtime_frame_state(self, owner: type[PipelineDebugSessionStateSurfaceProvider]) -> UiDebugRuntimeFrameState | None:
-        """Apply frame presence in PipelineDebugSessionStateSurfaceProvider._runtime_frame_state."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: DebugRuntimeFrame | None) -> FramePresence:
-        return AbsentFramePresence() if value is None else HeldFramePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentFramePresence(FramePresence):
-    """Absent `FramePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldFramePresence(FramePresence):
-    """Held `FramePresence` carrying its present value."""
-
-    value: DebugRuntimeFrame
-
-    def for_frame_runtime_frame_state(self, owner: type[PipelineDebugSessionStateSurfaceProvider]) -> UiDebugRuntimeFrameState | None:
-        record = self.value.record
-        identity = record.progress_identity
-        context = record.context
-        cursor_state = owner._cursor_state(context.cursor, None)
-        if cursor_state is None:
-            raise ValueError('Debug runtime frame cursor projection is required.')
-        return UiDebugRuntimeFrameState(
-            debug_session_id=context.debug_session_id,
-            snapshot_store_ref=context.snapshot_store_ref,
-            snapshot_store_backend=context.snapshot_store_backend,
-            progress_identity=UiProgressIdentityState(
-                execution_id=identity.execution_id,
-                subject_id=identity.subject_id,
-                axis_id=identity.axis_id,
-                step_name=identity.step_name,
-            ),
-            cursor=cursor_state,
-            event_type=context.event_type.name,
-            step_name=record.step_name,
-            callable_name=record.callable_name,
-            snapshot_id=context.snapshot_id,
-            timestamp=record.event.timestamp,
-        )
-
-
 class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     """Pollable PipelineEditor debug-session state backed by shared projection."""
 
@@ -389,8 +314,8 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             ),
             terminal_summary=self._terminal_summary_state(context),
             actions=actions,
-            current_frame=self._runtime_frame_state(FramePresence.from_optional(debug_projection.current_frame)),
-            last_frame=self._runtime_frame_state(FramePresence.from_optional(debug_projection.last_frame)),
+            current_frame=self._runtime_frame_state(debug_projection.current_frame),
+            last_frame=self._runtime_frame_state(debug_projection.last_frame),
             selected_scope_ids=self._target_scope_ids(),
             current_revision_token=self._snapshot_provider.revision_token(
                 self.identity.revision_key
@@ -483,9 +408,33 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     @classmethod
     def _runtime_frame_state(
         cls,
-        frame: FramePresence,
+        frame: DebugRuntimeFrame | None,
     ) -> UiDebugRuntimeFrameState | None:
-        return frame.for_frame_runtime_frame_state(cls)
+        for present_frame in OptionalPresence.from_optional(frame):
+            record = present_frame.record
+            identity = record.progress_identity
+            context = record.context
+            cursor_state = cls._cursor_state(context.cursor, None)
+            if cursor_state is None:
+                raise ValueError("Debug runtime frame cursor projection is required.")
+            return UiDebugRuntimeFrameState(
+                debug_session_id=context.debug_session_id,
+                snapshot_store_ref=context.snapshot_store_ref,
+                snapshot_store_backend=context.snapshot_store_backend,
+                progress_identity=UiProgressIdentityState(
+                    execution_id=identity.execution_id,
+                    subject_id=identity.subject_id,
+                    axis_id=identity.axis_id,
+                    step_name=identity.step_name,
+                ),
+                cursor=cursor_state,
+                event_type=context.event_type.name,
+                step_name=record.step_name,
+                callable_name=record.callable_name,
+                snapshot_id=context.snapshot_id,
+                timestamp=record.event.timestamp,
+            )
+        return None
 
     def _target_scope_ids(self) -> tuple[str, ...]:
         return DebugToolbarActionProjector.target_scope_ids(
@@ -529,17 +478,37 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             state.terminal_status,
             cursor_parts,
             state.terminal_summary_revision_parts(),
-            self._frame_revision_parts(FramePresence2.from_optional(state.current_frame)),
-            self._frame_revision_parts(FramePresence2.from_optional(state.last_frame)),
+            self._frame_revision_parts(state.current_frame),
+            self._frame_revision_parts(state.last_frame),
             action_parts,
         )
         return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
 
     @staticmethod
     def _frame_revision_parts(
-        frame: FramePresence2,
+        frame: UiDebugRuntimeFrameState | None,
     ) -> tuple | None:
-        return frame.for_frame_frame_revision_parts()
+        for present_frame in OptionalPresence.from_optional(frame):
+            return (
+                present_frame.debug_session_id,
+                present_frame.progress_identity.execution_id,
+                present_frame.progress_identity.subject_id,
+                present_frame.progress_identity.axis_id,
+                present_frame.progress_identity.step_name,
+                present_frame.cursor.step_index,
+                present_frame.cursor.step_scope_id,
+                present_frame.cursor.group_key,
+                present_frame.cursor.invocation_key,
+                present_frame.cursor.pattern_group_identity,
+                present_frame.event_type,
+                present_frame.step_name,
+                present_frame.callable_name,
+                present_frame.snapshot_id,
+                present_frame.snapshot_store_ref,
+                present_frame.snapshot_store_backend,
+                present_frame.timestamp,
+            )
+        return None
 
     def _state_error(
         self,

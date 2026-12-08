@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import ClassVar, cast
 
+from openhcs._presence import OptionalPresence
 from openhcs.agent.knowledge_manifest import (
     DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
     KnowledgeBaseManifestField,
@@ -432,35 +433,6 @@ class _Official30ManifestHeader:
         )
 
 
-class InventoryPresence(ABC):
-    """Presence family for inventory in KnowledgeBaseService._official30_case_projection."""
-
-    def for_inventory_official30_case_projection(self, lines) -> None:
-        """Apply inventory presence in KnowledgeBaseService._official30_case_projection."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: _Official30CaseModuleInventory | None) -> InventoryPresence:
-        return AbsentInventoryPresence() if value is None else HeldInventoryPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentInventoryPresence(InventoryPresence):
-    """Absent `InventoryPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldInventoryPresence(InventoryPresence):
-    """Held `InventoryPresence` carrying its present value."""
-
-    value: _Official30CaseModuleInventory
-
-    def for_inventory_official30_case_projection(self, lines) -> None:
-        if self.value.modules:
-            lines.append('modules: ' + ', '.join(self.value.unique_modules))
-        self.value.for_inventory_official30_case_projection_2(lines)
-
-
 class KnowledgeBaseService:
     """Read-only OpenHCS documentation surface for agents."""
 
@@ -725,7 +697,7 @@ class KnowledgeBaseService:
             case_name = KnowledgeBaseService._official30_case_name(case)
             case_projection = KnowledgeBaseService._official30_case_projection(
                 case,
-                InventoryPresence.from_optional(inventories_by_case.get(case_name)),
+                inventories_by_case.get(case_name),
             )
             source_cases_by_heading_line.append(
                 (
@@ -742,7 +714,7 @@ class KnowledgeBaseService:
     @staticmethod
     def _official30_case_projection(
         case: Mapping[str, JsonValue],
-        inventory: InventoryPresence,
+        inventory: _Official30CaseModuleInventory | None,
     ) -> _Official30CaseProjection:
         name = KnowledgeBaseService._official30_case_name(case)
         lines = [
@@ -766,7 +738,10 @@ class KnowledgeBaseService:
             if key not in case:
                 continue
             lines.append(f"{key}: {KnowledgeBaseService._official30_scalar(case[key])}")
-        inventory.for_inventory_official30_case_projection(lines)
+        for present_inventory in OptionalPresence.from_optional(inventory):
+            if present_inventory.modules:
+                lines.append("modules: " + ", ".join(present_inventory.unique_modules))
+            present_inventory.for_inventory_official30_case_projection_2(lines)
         if "pipeline_params" in case:
             lines.append(
                 KnowledgeBaseService._official30_mapping_line(

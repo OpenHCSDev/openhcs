@@ -12,6 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Self, TypeVar
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     MeasurementsArtifactType,
@@ -359,39 +360,6 @@ class MainFlowPlaneProjectionOutputSpec(ArtifactSpec):
         return replace(self, relations=(*self.relations, *new_relations))
 
 
-class ExistingPresence(ABC):
-    """Presence family for existing in ArtifactSpecAccumulator._merged."""
-
-    @abstractmethod
-    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
-        """Apply existing presence in ArtifactSpecAccumulator._merged."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: MergedT | None) -> ExistingPresence:
-        return AbsentExistingPresence() if value is None else HeldExistingPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentExistingPresence(ExistingPresence):
-    """Absent `ExistingPresence` carrying no value."""
-
-    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
-        return incoming
-
-
-@dataclass(frozen=True)
-class HeldExistingPresence(ExistingPresence):
-    """Held `ExistingPresence` carrying its present value."""
-
-    value: MergedT
-
-    def for_existing_merged(self, incoming, what: str, name: str, owner: ArtifactSpecAccumulator):
-        if incoming is None or incoming == self.value:
-            return self.value
-        raise ValueError(f"Conflicting {owner.role} artifact {what} for '{name}'.")
-
-
 @dataclass(frozen=True, slots=True)
 class ArtifactSpecAccumulator:
     """Ordered merge of artifact specs for one producer or consumer role."""
@@ -417,14 +385,19 @@ class ArtifactSpecAccumulator:
 
     def _merged(
         self,
-        existing: ExistingPresence,
+        existing: MergedT | None,
         incoming: MergedT | None,
         *,
         what: str,
         name: str,
     ) -> MergedT | None:
         """Keep whichever side declares a value; two different values conflict."""
-        return existing.for_existing_merged(incoming, what, name, self)
+        for present_existing in OptionalPresence.from_optional(existing):
+            for present_incoming in OptionalPresence.from_optional(incoming):
+                if present_incoming != present_existing:
+                    raise ValueError(f"Conflicting {self.role} artifact {what} for '{name}'.")
+            return present_existing
+        return incoming
 
     def merge_existing(
         self,
@@ -442,21 +415,21 @@ class ArtifactSpecAccumulator:
         return replace(
             existing,
             materialization=self._merged(
-                ExistingPresence.from_optional(existing.materialization),
+                existing.materialization,
                 incoming.materialization,
                 what="materialization",
                 name=name,
             ),
             required=existing.required or incoming.required,
             sidecar_role=self._merged(
-                ExistingPresence.from_optional(existing.sidecar_role),
+                existing.sidecar_role,
                 incoming.sidecar_role,
                 what="sidecar role",
                 name=name,
             ),
             relations=tuple(dict.fromkeys((*existing.relations, *incoming.relations))),
             measurement_feature_owner=self._merged(
-                ExistingPresence.from_optional(existing.measurement_feature_owner),
+                existing.measurement_feature_owner,
                 incoming.measurement_feature_owner,
                 what="measurement feature owner",
                 name=name,

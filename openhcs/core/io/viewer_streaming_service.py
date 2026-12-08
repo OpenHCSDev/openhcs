@@ -31,10 +31,10 @@ from polystore.streaming.viewer_transport import (
 from zmqruntime.config import ZMQConfig
 from zmqruntime.viewer_protocol import ViewerWireMapping
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.io.roi_source_metadata import (
-    MetadataPresence,
     ROIArchiveSourceMetadata,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -335,39 +335,6 @@ class StreamingSourceFilenameAuthority:
         return (filename, name)
 
 
-class MetadataPresence2(ABC):
-    """Presence family for metadata in ViewerStreamingSource.calibrated_metadata."""
-
-    @abstractmethod
-    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
-        """Apply metadata presence in ViewerStreamingSource.calibrated_metadata."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence2:
-        return AbsentMetadataPresence2() if value is None else HeldMetadataPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence2(MetadataPresence2):
-    """Absent `MetadataPresence2` carrying no value."""
-
-    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
-        return owner.plate_image_metadata()
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence2(MetadataPresence2):
-    """Held `MetadataPresence2` carrying its present value."""
-
-    value: ImagePayloadMetadata
-
-    def for_metadata_calibrated_metadata(self, owner: ViewerStreamingSource) -> ImagePayloadMetadata:
-        if self.value.source_voxel_spacing.has_values:
-            return self.value
-        return self.value.with_source_spatial_context_from(owner.plate_image_metadata())
-
-
 @dataclass(frozen=True, kw_only=True)
 class ViewerStreamingSource(ViewerStreamSourceIdentity):
     """Source authority for viewer streaming from one initialized plate."""
@@ -391,10 +358,16 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
         )
 
     def calibrated_metadata(
-        self, metadata: MetadataPresence2
+        self, metadata: ImagePayloadMetadata | None
     ) -> ImagePayloadMetadata:
         """Fill absent spacing from the acquisition without replacing native facts."""
-        return metadata.for_metadata_calibrated_metadata(self)
+        for present_metadata in OptionalPresence.from_optional(metadata):
+            if present_metadata.source_voxel_spacing.has_values:
+                return present_metadata
+            return present_metadata.with_source_spatial_context_from(
+                self.plate_image_metadata()
+            )
+        return self.plate_image_metadata()
 
     def load_image(
         self,
@@ -437,7 +410,7 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
             filemanager=self.filemanager,
             source_address=source_address,
         ).metadata(image)
-        metadata = self.calibrated_metadata(MetadataPresence2.from_optional(metadata))
+        metadata = self.calibrated_metadata(metadata)
         return metadata.payload_with(
             image.data, image.mask
         )
@@ -950,12 +923,12 @@ class StreamingService:
         request.status_callback(message)
 
         payload_metadata = [
-            self.source.calibrated_metadata(MetadataPresence2.from_optional(metadata)) for metadata in archive_metadata
+            self.source.calibrated_metadata(metadata) for metadata in archive_metadata
         ]
         component_order = message_authority.layout.component_order
         item_fields_by_archive = tuple(
             ROIArchiveSourceMetadata.stream_item_fields(
-                rois, MetadataPresence.from_optional(metadata),
+                rois, metadata,
                 StreamImagePayloadMetadataProjector.item_fields(MetadataPresence8.from_optional(metadata), component_order),
             )
             for rois, metadata in zip(data_list, payload_metadata, strict=True)

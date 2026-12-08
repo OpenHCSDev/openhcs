@@ -15,6 +15,7 @@ from polystore.streaming.identity import StreamProducerIdentity
 from arraybridge.devices import HOST, AcceleratorDevice, Device
 from arraybridge.libraries import AcceleratorDevices
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, MemoryType
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
@@ -61,41 +62,6 @@ class FrameworkDeviceBinding:
         """The accelerator this binding names, as its library counts them."""
 
         return AcceleratorDevice(self.device_id)
-
-
-class DeclarationPresence(ABC):
-    """Presence family for declaration in FrameworkDeviceAssignment.scope_for."""
-
-    @abstractmethod
-    def for_declaration_scope_for(self, owner: FrameworkDeviceAssignment) -> AbstractContextManager[None]:
-        """Apply declaration presence in FrameworkDeviceAssignment.scope_for."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> DeclarationPresence:
-        return AbsentDeclarationPresence() if value is None else HeldDeclarationPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentDeclarationPresence(DeclarationPresence):
-    """Absent `DeclarationPresence` carrying no value."""
-
-    def for_declaration_scope_for(self, owner: FrameworkDeviceAssignment) -> AbstractContextManager[None]:
-        return nullcontext()
-
-
-@dataclass(frozen=True)
-class HeldDeclarationPresence(DeclarationPresence):
-    """Held `DeclarationPresence` carrying its present value."""
-
-    value: str
-
-    def for_declaration_scope_for(self, owner: FrameworkDeviceAssignment) -> AbstractContextManager[None]:
-        memory_type = MemoryType(self.value)
-        device = owner.device_for(memory_type)
-        if device == HOST:
-            return nullcontext()
-        return memory_type.library.device_scope(device)
 
 
 @dataclass(frozen=True)
@@ -178,11 +144,17 @@ class FrameworkDeviceAssignment:
 
     def scope_for(
         self,
-        declaration: DeclarationPresence,
+        declaration: str | None,
     ) -> AbstractContextManager[None]:
         """Return the declaration-owned execution scope for one framework."""
 
-        return declaration.for_declaration_scope_for(self)
+        for present_declaration in OptionalPresence.from_optional(declaration):
+            memory_type = MemoryType(present_declaration)
+            device = self.device_for(memory_type)
+            if device == HOST:
+                return nullcontext()
+            return memory_type.library.device_scope(device)
+        return nullcontext()
 
     def cleanup_loaded(self) -> None:
         """Release loaded allocators in this exact compiled footprint."""
@@ -593,7 +565,7 @@ class CompiledStepPlan:
     ) -> AbstractContextManager[None]:
         """Return the compiled declaration-owned framework device scope."""
 
-        return self.device_assignment.scope_for(DeclarationPresence.from_optional(declaration))
+        return self.device_assignment.scope_for(declaration)
 
 
     @property

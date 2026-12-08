@@ -12,6 +12,7 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.equivalence.cells import (
     RuntimeCellSignature,
     RuntimeCellValueKind,
@@ -861,43 +862,6 @@ class SparseObjectBoundaryMeanEquivalence(SparseObjectBoundaryStatisticEquivalen
         )
 
 
-class FeaturePresence(ABC):
-    """Presence family for feature in MeasurementFeatureStabilityPolicy._feature_values_stable."""
-
-    @abstractmethod
-    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
-        """Apply feature presence in MeasurementFeatureStabilityPolicy._feature_values_stable."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: RuntimeMeasurementFeatureKey | None) -> FeaturePresence:
-        return AbsentFeaturePresence() if value is None else HeldFeaturePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentFeaturePresence(FeaturePresence):
-    """Absent `FeaturePresence` carrying no value."""
-
-    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
-        return False
-
-
-@dataclass(frozen=True)
-class HeldFeaturePresence(FeaturePresence):
-    """Held `FeaturePresence` carrying its present value."""
-
-    value: RuntimeMeasurementFeatureKey
-
-    def for_feature_feature_values_stable(self, owner: MeasurementFeatureStabilityPolicy) -> bool:
-        if not owner.policy.allow_sparse_object_boundary_jitter:
-            return False
-        if not self.value.subject.scope.is_object:
-            return False
-        if self.value.statistic not in MeasurementStatistic._value2member_map_:
-            return False
-        return SparseObjectBoundaryStatisticEquivalence.for_enum_member(MeasurementStatistic(self.value.statistic)).values_equivalent(SparseObjectBoundaryEquivalence(self.value, owner.reference, owner.candidate, owner.policy))
-
-
 @dataclass(frozen=True)
 class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
     """Evaluate supporting measurement stability for feature equivalence."""
@@ -939,7 +903,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             reference_values = self.reference[candidate_key]
             candidate_values = self.candidate[candidate_key]
             if not self._feature_values_stable(
-                FeaturePresence.from_optional(candidate_key),
+                candidate_key,
                 reference_values,
                 candidate_values,
             ):
@@ -971,7 +935,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
 
     def _feature_values_stable(
         self,
-        feature: FeaturePresence,
+        feature: RuntimeMeasurementFeatureKey | None,
         reference_values: Counter[RuntimeCellSignature],
         candidate_values: Counter[RuntimeCellSignature],
     ) -> bool:
@@ -981,7 +945,21 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             self.policy,
         ):
             return True
-        return feature.for_feature_feature_values_stable(self)
+        for present_feature in OptionalPresence.from_optional(feature):
+            if not self.policy.allow_sparse_object_boundary_jitter:
+                return False
+            if not present_feature.subject.scope.is_object:
+                return False
+            if present_feature.statistic not in MeasurementStatistic._value2member_map_:
+                return False
+            return SparseObjectBoundaryStatisticEquivalence.for_enum_member(
+                MeasurementStatistic(present_feature.statistic)
+            ).values_equivalent(
+                SparseObjectBoundaryEquivalence(
+                    present_feature, self.reference, self.candidate, self.policy
+                )
+            )
+        return False
 
     def _candidate_key_matches_marker(
         self,

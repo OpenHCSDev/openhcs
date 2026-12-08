@@ -654,22 +654,11 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
     source_filters: tuple[SourceFilterClause, ...] = ()
     """Filters limiting the source universe before named bindings are resolved."""
 
-    bindings: tuple[NamedSourceBinding, ...] = ()
-    """Named semantic source bindings available to pipelines and inherited by steps."""
-
     image_plane_sources: tuple[ImagePlaneSource, ...] = ()
     """Exact image-plane source records available for source-binding resolution."""
 
     imported_metadata_tables: tuple[ImportedMetadataTable, ...] = ()
     """External metadata tables joined to source records before matching."""
-
-    source_stack_components: tuple[type[Axis], ...] = ()
-    """Ordered plate components that form one logical source image stack."""
-
-    source_spatial_domain: SourceSpatialDomain = field(
-        default_factory=SourceSpatialDomain
-    )
-    """Declared intrinsic image dimensions, independent of stack transport."""
 
     grouping_metadata_fields: tuple[str, ...] = ()
     """Metadata field names used to partition matched sources into execution groups."""

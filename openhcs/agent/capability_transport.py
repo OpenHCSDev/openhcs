@@ -13,6 +13,7 @@ from types import UnionType
 from typing import TypeAlias, get_args, get_type_hints
 
 from python_introspect import JsonValue
+from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import Jsonable
 
 from openhcs.agent.dto.config import ConfigPatch
@@ -257,37 +258,12 @@ def _enum_member_title(value: Enum) -> str:
     )
 
 
-class ContractPresence(ABC):
-    """Presence family for contract in _contract_schema_name."""
-
-    def for_contract_contract_schema_name(self) -> str | None:
-        """Apply contract presence in _contract_schema_name."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: AgentContract | None) -> ContractPresence:
-        return AbsentContractPresence() if value is None else HeldContractPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentContractPresence(ContractPresence):
-    """Absent `ContractPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldContractPresence(ContractPresence):
-    """Held `ContractPresence` carrying its present value."""
-
-    value: AgentContract
-
-    def for_contract_contract_schema_name(self) -> str | None:
-        if isinstance(self.value, type):
-            return self.value.__name__
-        return self.value.schema_name
-
-
-def _contract_schema_name(contract: ContractPresence) -> str | None:
-    return contract.for_contract_contract_schema_name()
+def _contract_schema_name(contract: AgentContract | None) -> str | None:
+    for present_contract in OptionalPresence.from_optional(contract):
+        if isinstance(present_contract, type):
+            return present_contract.__name__
+        return present_contract.schema_name
+    return None
 
 
 def require_agent_type_contract(contract: AgentContract | None) -> type:
