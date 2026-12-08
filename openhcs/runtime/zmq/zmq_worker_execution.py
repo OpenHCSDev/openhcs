@@ -11,12 +11,12 @@ from zmqruntime.execution.logs import ExecutionWorkerLogIdentity
 from zmqruntime.messages import ExecutionStatus
 
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
-from openhcs.core.orchestrator.bundle_execution import (
+from openhcs.core.orchestrator.bundle_dataset_validation import (
     BundleExecutionExtras,
     BundleExecutionResults,
     BundleExecutionTargetFields,
 )
+from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode
 from openhcs.core.orchestrator.worker_execution import PreparedForkWorkerLaneRunner
 from openhcs.core.progress.types import ProgressExecutionContext

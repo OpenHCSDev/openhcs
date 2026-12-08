@@ -37,9 +37,7 @@ from openhcs.core.config.pipeline_config import (
     StreamingConfig,
     PartitionFilterConfig,
 )
-from openhcs.core.orchestrator.bundle_execution import (
-    BundleExecutionExtras,
-)
+from openhcs.core.orchestrator.bundle_dataset_validation import BundleExecutionExtras
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,

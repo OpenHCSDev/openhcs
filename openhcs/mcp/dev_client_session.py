@@ -23,9 +23,9 @@ from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
     McpToolArguments,
 )
+from openhcs.mcp.dev_client_models import McpDevToolResult
 from openhcs.mcp.dev_client_transport import (
     McpDevStdioSession,
-    McpDevToolResult,
     call_mcp_tool,
 )
 

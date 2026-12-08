@@ -57,6 +57,7 @@ from formbridge.bridge.identities import (
     UiLiveOverviewStateSurfaceIdentityDeclaration,
     UiStateSurfaceIdentityDeclarationBase,
 )
+from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_rendering import (
     CatalogRenderOptions,
     CodeDocumentRenderOptions,
@@ -66,7 +67,6 @@ from openhcs.mcp.dev_client_rendering import (
     WidgetTreeRenderOptions,
     diagnostic_lines,
 )
-from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 
 
 class UiBridgeStatusRenderer(McpDevOutputRenderer):
