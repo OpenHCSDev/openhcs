@@ -16,6 +16,8 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta, register_once
 from metaclass_registry.own_declarations import OwnDeclarations
 
+from openhcs._presence import OptionalPresence
+
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
     get_agent_capability,
@@ -451,38 +453,6 @@ class UiBridgeCommandSpec(McpDevCommandSpec):
         add_ui_connection_options(parser)
 
 
-class ArgumentSpecPresence2(ABC):
-    """Presence family for argument_spec in AgentCliRequestProjection.argument_kwargs."""
-
-    @abstractmethod
-    def for_argument_spec_argument_kwargs(self) -> dict[str, object]:
-        """Apply argument_spec presence in AgentCliRequestProjection.argument_kwargs."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: AgentCliArgumentSpec | None) -> ArgumentSpecPresence2:
-        return AbsentArgumentSpecPresence2() if value is None else HeldArgumentSpecPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentArgumentSpecPresence2(ArgumentSpecPresence2):
-    """Absent `ArgumentSpecPresence2` carrying no value."""
-
-    def for_argument_spec_argument_kwargs(self) -> dict[str, object]:
-        return {}
-
-
-@dataclass(frozen=True)
-class HeldArgumentSpecPresence2(ArgumentSpecPresence2):
-    """Held `ArgumentSpecPresence2` carrying its present value."""
-
-    value: AgentCliArgumentSpec
-
-    def for_argument_spec_argument_kwargs(self) -> dict[str, object]:
-        declared = {'nargs': self.value.nargs, 'action': self.value.action, 'help': self.value.help}
-        return {key: value for key, value in declared.items() if value is not None}
-
-
 @dataclass(frozen=True, slots=True)
 class AgentCliRequestProjection:
     """CLI options and tool arguments projected from one ``AgentCliRequest``.
@@ -533,7 +503,7 @@ class AgentCliRequestProjection:
                 self.request_factory,
                 parameter.name,
                 *self.argument_flags(parameter.name, argument_spec),
-                **self.argument_kwargs(ArgumentSpecPresence2.from_optional(argument_spec)),
+                **self.argument_kwargs(argument_spec),
             )
 
     @staticmethod
@@ -549,9 +519,16 @@ class AgentCliRequestProjection:
 
     @staticmethod
     def argument_kwargs(
-        argument_spec: ArgumentSpecPresence2,
+        argument_spec: AgentCliArgumentSpec | None,
     ) -> dict[str, object]:
-        return argument_spec.for_argument_spec_argument_kwargs()
+        for spec in OptionalPresence.from_optional(argument_spec):
+            declared = {
+                "nargs": spec.nargs,
+                "action": spec.action,
+                "help": spec.help,
+            }
+            return {key: value for key, value in declared.items() if value is not None}
+        return {}
 
     def tool_arguments(self, args: argparse.Namespace) -> dict[str, JsonValue]:
         argument_values = vars(args)

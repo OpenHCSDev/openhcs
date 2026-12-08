@@ -41,7 +41,6 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.source.source_image_provenance import SourceImageProvenance, SourceImageProvenanceFields, SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_metadata import (
-    MetadataPresence5,
     SourceVoxelSpacing,
     SourceVoxelSpacingFields,
 )
@@ -604,7 +603,7 @@ class ImagePayloadMetadata(
     def normalize_metadata_fields(self) -> None:
         """Normalize this metadata's typed fields in their constructor effect order."""
         self.source_voxel_spacing = self.source_voxel_spacing.with_missing_from(
-            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(self.source_component_metadata))
+            SourceVoxelSpacing.from_source_metadata(self.source_component_metadata)
         )
         self.normalize_source_provenance_fields()
         self.normalize_source_spatial_domain_fields()

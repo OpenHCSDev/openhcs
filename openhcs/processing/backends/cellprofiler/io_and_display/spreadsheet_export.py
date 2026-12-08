@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
@@ -247,37 +248,6 @@ class SpreadsheetColumnSelection:
         )
 
 
-class ImageRowsPresence(ABC):
-    """Presence family for image_rows in SpreadsheetFileSelection.reference_mean_subjects."""
-
-    @abstractmethod
-    def for_image_rows_reference_mean_subjects(self):
-        """Apply image_rows presence in SpreadsheetFileSelection.reference_mean_subjects."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ColumnarRows | None) -> ImageRowsPresence:
-        return AbsentImageRowsPresence() if value is None else HeldImageRowsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentImageRowsPresence(ImageRowsPresence):
-    """Absent `ImageRowsPresence` carrying no value."""
-
-    def for_image_rows_reference_mean_subjects(self):
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldImageRowsPresence(ImageRowsPresence):
-    """Held `ImageRowsPresence` carrying its present value."""
-
-    value: ColumnarRows
-
-    def for_image_rows_reference_mean_subjects(self):
-        return self.value.columns
-
-
 @dataclass(frozen=True, slots=True)
 class SpreadsheetFileSelection:
     """One output file and the measurement subjects rendered into it."""
@@ -338,13 +308,17 @@ class SpreadsheetFileSelection:
     @classmethod
     def reference_mean_subjects(
         cls,
-        image_rows: ImageRowsPresence,
+        image_rows: ColumnarRows | None,
         object_subjects: tuple[str, ...],
     ) -> frozenset[str]:
         """Derive object dependencies from the admitted Image feature grammar."""
+        columns = next(
+            (rows.columns for rows in OptionalPresence.from_optional(image_rows)),
+            (),
+        )
         references = tuple(
             name
-            for name in (image_rows.for_image_rows_reference_mean_subjects())
+            for name in columns
             if CellProfilerMeasurementDialect.row_identity_contract.is_aggregate_sample_number_reference(name)
         )
         return frozenset(
@@ -968,7 +942,7 @@ def _measurement_tables(
     object_subjects = accumulator.object_subjects()
     if required_subjects is not None:
         additional_subjects = SpreadsheetFileSelection.reference_mean_subjects(
-            ImageRowsPresence.from_optional(tables.get("Image")), object_subjects
+            tables.get("Image"), object_subjects
         ).difference(required_subjects)
         if additional_subjects:
             accumulator.required_subjects = frozenset(additional_subjects)

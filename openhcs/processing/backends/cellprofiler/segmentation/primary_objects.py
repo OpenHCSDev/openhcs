@@ -87,7 +87,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding i
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import (
     DeclumpingMaximaGeometry,
     FillHolesOption,
-    ImageMaskPresence3,
     filter_border_objects,
     filter_labels_by_diameter_range,
     manual_declumping_size,
@@ -511,7 +510,7 @@ def identify_primary_objects(
         phase_started_at = time.perf_counter()
         labeled_image = filter_border_objects(
             labeled_image.copy(),
-            image_mask=ImageMaskPresence3.from_optional(input_mask),
+            image_mask=input_mask,
             image_metadata=input_metadata,
         )
         runtime_profiler.log(

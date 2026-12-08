@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
-
 from PySide6.QtCore import QSignalBlocker, Qt
+
+from openhcs._presence import OptionalPresence
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -91,37 +90,6 @@ class FunctionDocumentSelection:
             function_id=entry.function_id,
             display_name=entry.name,
         )
-
-
-class FunctionsPresence(ABC):
-    """Presence family for functions in HelpWindow._combined_search_status."""
-
-    @abstractmethod
-    def for_functions_combined_search_status(self):
-        """Apply functions presence in HelpWindow._combined_search_status."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: FunctionCatalogPage | None) -> FunctionsPresence:
-        return AbsentFunctionsPresence() if value is None else HeldFunctionsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentFunctionsPresence(FunctionsPresence):
-    """Absent `FunctionsPresence` carrying no value."""
-
-    def for_functions_combined_search_status(self):
-        return 0
-
-
-@dataclass(frozen=True)
-class HeldFunctionsPresence(FunctionsPresence):
-    """Held `FunctionsPresence` carrying its present value."""
-
-    value: FunctionCatalogPage
-
-    def for_functions_combined_search_status(self):
-        return self.value.total
 
 
 class HelpWindow(QDialog):
@@ -359,7 +327,7 @@ class HelpWindow(QDialog):
         self.status_label.setText(
             self._combined_search_status(
                 self.search_result,
-                FunctionsPresence.from_optional(self.function_catalog),
+                self.function_catalog,
             )
         )
         if self.knowledge_index.count():
@@ -586,11 +554,14 @@ class HelpWindow(QDialog):
     @staticmethod
     def _combined_search_status(
         knowledge: KnowledgeBaseSearchResult,
-        functions: FunctionsPresence,
+        functions: FunctionCatalogPage | None,
     ) -> str:
         if knowledge.errors:
             return knowledge.errors[0].message
-        function_count = functions.for_functions_combined_search_status()
+        function_count = next(
+            (page.total for page in OptionalPresence.from_optional(functions)),
+            0,
+        )
         return (
             f"{len(knowledge.hits)} guide results and "
             f"{function_count} function results for {knowledge.query!r}"

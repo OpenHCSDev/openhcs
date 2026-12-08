@@ -11,6 +11,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import MemoryType
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.object_labels.runtime_object_label_domains import (
@@ -1674,33 +1675,6 @@ class SplitOrMergeConvexHull:
         return output
 
 
-class ParentLabelsPresence(ABC):
-    """Presence family for parent_labels in _execute_split_or_merge_objects."""
-
-    def for_parent_labels_execute_split_or_merge_objects(self):
-        """Apply parent_labels presence in _execute_split_or_merge_objects."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: ObjectLabelValue | None) -> ParentLabelsPresence:
-        return AbsentParentLabelsPresence() if value is None else HeldParentLabelsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentParentLabelsPresence(ParentLabelsPresence):
-    """Absent `ParentLabelsPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldParentLabelsPresence(ParentLabelsPresence):
-    """Held `ParentLabelsPresence` carrying its present value."""
-
-    value: ObjectLabelValue
-
-    def for_parent_labels_execute_split_or_merge_objects(self):
-        return object_label_dense_array(self.value, dtype=np.int32)
-
-
 def _execute_split_or_merge_objects(
     image: np.ndarray,
     labels: ObjectLabelValue,
@@ -1712,13 +1686,17 @@ def _execute_split_or_merge_objects(
     use_guide_image: bool,
     minimum_intensity_fraction: float,
     intensity_method: SplitOrMergeIntensityMethod,
-    parent_labels: ParentLabelsPresence,
+    parent_labels: ObjectLabelValue | None,
     morphology_backend_provider: BackendProviderInput,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Execute one exact SplitOrMergeObjects public ABI."""
     labels_array = object_label_dense_array(labels, dtype=np.int32)
-    parent_array = (
-        parent_labels.for_parent_labels_execute_split_or_merge_objects()
+    parent_array = next(
+        (
+            object_label_dense_array(present_parents, dtype=np.int32)
+            for present_parents in OptionalPresence.from_optional(parent_labels)
+        ),
+        None,
     )
     request = SplitOrMergeRequest(
         image=image,

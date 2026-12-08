@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
@@ -72,37 +73,6 @@ def measurement_table_for_module(
     return table
 
 
-class ObjectNamePresence2(ABC):
-    """Presence family for object_name in CellProfilerMeasurementTableModule.build_measurement_table."""
-
-    @abstractmethod
-    def for_object_name_build_measurement_table(self, source_image_name: str | None):
-        """Apply object_name presence in CellProfilerMeasurementTableModule.build_measurement_table."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ObjectNamePresence2:
-        return AbsentObjectNamePresence2() if value is None else HeldObjectNamePresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentObjectNamePresence2(ObjectNamePresence2):
-    """Absent `ObjectNamePresence2` carrying no value."""
-
-    def for_object_name_build_measurement_table(self, source_image_name: str | None):
-        return MeasurementSubject(MeasurementScope.SAMPLE, source_image_name or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold())
-
-
-@dataclass(frozen=True)
-class HeldObjectNamePresence2(ObjectNamePresence2):
-    """Held `ObjectNamePresence2` carrying its present value."""
-
-    value: str
-
-    def for_object_name_build_measurement_table(self, source_image_name: str | None):
-        return MeasurementSubject(MeasurementScope.OBJECT, self.value)
-
-
 class CellProfilerMeasurementTableModule(ABC):
     """Generic measurement-table assembly contract for module declarations."""
 
@@ -124,7 +94,7 @@ class CellProfilerMeasurementTableModule(ABC):
         return cls.build_measurement_table(
             name=request.spec.name,
             rows=rows,
-            object_name=ObjectNamePresence2.from_optional(object_name),
+            object_name=object_name,
             source_image_name=source_image_name,
             source_metadata=source_metadata,
         )
@@ -160,7 +130,7 @@ class CellProfilerMeasurementTableModule(ABC):
         *,
         name: str,
         rows: ColumnarRows,
-        object_name: ObjectNamePresence2,
+        object_name: str | None,
         source_image_name: str | None,
         source_metadata: ImagePayloadMetadata,
     ) -> MeasurementTable:
@@ -169,8 +139,16 @@ class CellProfilerMeasurementTableModule(ABC):
             rows,
             source_metadata,
         )
-        subject = (
-            object_name.for_object_name_build_measurement_table(source_image_name)
+        subject = next(
+            (
+                MeasurementSubject(MeasurementScope.OBJECT, resolved_object_name)
+                for resolved_object_name in OptionalPresence.from_optional(object_name)
+            ),
+            MeasurementSubject(
+                MeasurementScope.SAMPLE,
+                source_image_name
+                or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
+            ),
         )
         return MeasurementTable(
             name=name,

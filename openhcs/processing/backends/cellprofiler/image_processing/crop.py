@@ -7,6 +7,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 from openhcs.core.artifacts.relations import (
     ArtifactSidecarSourceRelation,
@@ -663,7 +664,7 @@ class CropRequest:
         cropping = CropShapeMaskStrategy.for_shape(request.crop_shape).mask(request)
         cropped_mask = cropped_mask_for(cropping, None, removal_method)
         output_image_mask = cropped_image_mask(
-            cropping, cropped_mask, OrigImageMaskPresence.from_optional(orig_image_mask), removal_method
+            cropping, cropped_mask, orig_image_mask, removal_method
         )
         cropped_pixel_data = cropped_image_pixels(
             orig_image_pixels, cropping, cropped_mask, removal_method
@@ -784,50 +785,25 @@ def cropped_image_pixels(
     return cropped_pixel_data
 
 
-class OrigImageMaskPresence(ABC):
-    """Presence family for orig_image_mask in cropped_image_mask."""
-
-    @abstractmethod
-    def for_orig_image_mask_cropped_image_mask(self, crop_mask, removal_method: CropModule.RemovalMethod, cropping: np.ndarray) -> np.ndarray:
-        """Apply orig_image_mask presence in cropped_image_mask."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: np.ndarray | None) -> OrigImageMaskPresence:
-        return AbsentOrigImageMaskPresence() if value is None else HeldOrigImageMaskPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentOrigImageMaskPresence(OrigImageMaskPresence):
-    """Absent `OrigImageMaskPresence` carrying no value."""
-
-    def for_orig_image_mask_cropped_image_mask(self, crop_mask, removal_method: CropModule.RemovalMethod, cropping: np.ndarray) -> np.ndarray:
-        return crop_mask
-
-
-@dataclass(frozen=True)
-class HeldOrigImageMaskPresence(OrigImageMaskPresence):
-    """Held `OrigImageMaskPresence` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_orig_image_mask_cropped_image_mask(self, crop_mask, removal_method: CropModule.RemovalMethod, cropping: np.ndarray) -> np.ndarray:
-        if not removal_method.removes_empty_rows_or_columns:
-            return np.asarray(self.value, dtype=bool) & crop_mask
-        crop_internal = removal_method.removes_internal_empty_rows_or_columns
-        cropped_parent_mask = CropImageRequest(image=np.asarray(self.value, dtype=bool), crop_mask=cropping, crop_internal=crop_internal).cropped_pixels()
-        return np.asarray(cropped_parent_mask, dtype=bool) & crop_mask
-
-
 def cropped_image_mask(
     cropping: np.ndarray,
     mask: np.ndarray | None,
-    orig_image_mask: OrigImageMaskPresence,
+    orig_image_mask: np.ndarray | None,
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return the output image mask using CellProfiler Crop semantics."""
     crop_mask = cropped_mask_for(cropping, mask, removal_method)
-    return orig_image_mask.for_orig_image_mask_cropped_image_mask(crop_mask, removal_method, cropping)
+    for parent_mask in OptionalPresence.from_optional(orig_image_mask):
+        if not removal_method.removes_empty_rows_or_columns:
+            return np.asarray(parent_mask, dtype=bool) & crop_mask
+        crop_internal = removal_method.removes_internal_empty_rows_or_columns
+        cropped_parent_mask = CropImageRequest(
+            image=np.asarray(parent_mask, dtype=bool),
+            crop_mask=cropping,
+            crop_internal=crop_internal,
+        ).cropped_pixels()
+        return np.asarray(cropped_parent_mask, dtype=bool) & crop_mask
+    return crop_mask
 
 
 def crop_spatial_bounds(

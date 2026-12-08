@@ -27,7 +27,6 @@ from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_bindings import PrimaryPlaneRole, SourceProjectionRole
 from openhcs.core.source.source_metadata import (
     DurableSourceMetadata,
-    MetadataPresence5,
     SourceVoxelSpacing,
 )
 from openhcs.core.source.source_projection import (
@@ -288,7 +287,7 @@ class AtomicMetadataWriter:
             SourceTileLayout.metadata_grid_dimensions(projections)
         )
         subdirectory[FIELDS.PIXEL_SIZE] = SourceVoxelSpacing.metadata_pixel_size(
-            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(projection.source_metadata))
+            SourceVoxelSpacing.from_source_metadata(projection.source_metadata)
             for projection in projections.execution_anchor_projections
         )
 

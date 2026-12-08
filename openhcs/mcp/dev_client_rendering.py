@@ -323,37 +323,6 @@ def mcp_dev_output_renderer_key(
     return None
 
 
-class ValuesPresence3(ABC):
-    """Presence family for values in McpDevOutputRenderer.sequence_text."""
-
-    @abstractmethod
-    def for_values_sequence_text(self):
-        """Apply values presence in McpDevOutputRenderer.sequence_text."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Iterable[object] | None) -> ValuesPresence3:
-        return AbsentValuesPresence3() if value is None else HeldValuesPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuesPresence3(ValuesPresence3):
-    """Absent `ValuesPresence3` carrying no value."""
-
-    def for_values_sequence_text(self):
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldValuesPresence3(ValuesPresence3):
-    """Held `ValuesPresence3` carrying its present value."""
-
-    value: Iterable[object]
-
-    def for_values_sequence_text(self):
-        return tuple(self.value)
-
-
 class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
     """Compact renderer registered for one agent output DTO.
 
@@ -468,8 +437,11 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
         return json.dumps(str(value))
 
     @staticmethod
-    def sequence_text(values: ValuesPresence3) -> str:
-        items = values.for_values_sequence_text()
+    def sequence_text(values: Iterable[object] | None) -> str:
+        items = next(
+            (tuple(present) for present in OptionalPresence.from_optional(values)),
+            (),
+        )
         if not items:
             return "<none>"
         return ",".join(McpDevOutputRenderer.text(item) for item in items)

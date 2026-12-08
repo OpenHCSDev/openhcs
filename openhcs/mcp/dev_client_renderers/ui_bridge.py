@@ -8,6 +8,8 @@ from typing import ClassVar
 
 from python_introspect import dataclass_from_mapping
 
+from openhcs._presence import OptionalPresence
+
 from openhcs.agent.dto.session import DatasetRowState, PipelineStepState
 from openhcs.agent.capabilities import agent_capabilities
 from formbridge.contracts import AgentWarning
@@ -63,7 +65,6 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
     UiActionCatalogRenderOptions,
-    ValuesPresence3,
     WidgetTreeRenderOptions,
     diagnostic_lines,
 )
@@ -211,7 +212,7 @@ class UiStateSurfaceCatalogRenderer(McpDevOutputRenderer):
             f"- {surface.surface_id}: widget={surface.widget_id} "
             f"readable={surface.readable} "
             f"selection={surface.current_selection_count}/{surface.total_scope_count} "
-            f"modes={cls.sequence_text(ValuesPresence3.from_optional(surface.supported_selection_modes))} "
+            f"modes={cls.sequence_text(surface.supported_selection_modes)} "
             f"title={cls.quoted(surface.title)}"
         )
 
@@ -384,7 +385,7 @@ class PipelineEditorStateSurfaceRenderer(UiStateSurfaceStateRenderer):
         ]
         if payload.selected_scope_ids:
             lines.append(
-                f"Selected scopes: {cls.sequence_text(ValuesPresence3.from_optional(payload.selected_scope_ids))}"
+                f"Selected scopes: {cls.sequence_text(payload.selected_scope_ids)}"
             )
         if payload.steps:
             lines.append("Steps:")
@@ -396,7 +397,7 @@ class PipelineEditorStateSurfaceRenderer(UiStateSurfaceStateRenderer):
         parts = [
             f"enabled={step.enabled}",
             f"selected={step.selected}",
-            f"funcs={cls.sequence_text(ValuesPresence3.from_optional(step.function_names))}",
+            f"funcs={cls.sequence_text(step.function_names)}",
         ]
         if step.function_ids:
             parts.append(f"ids={','.join(step.function_ids)}")
@@ -661,7 +662,7 @@ class CodeDocumentCatalogRenderer(McpDevOutputRenderer):
             f"- {document.document_id}: widget={document.widget_id} "
             f"readable={document.readable} writable={document.writable} "
             f"selection={document.current_selection_count}/{document.total_scope_count} "
-            f"modes={cls.sequence_text(ValuesPresence3.from_optional(document.supported_selection_modes))} "
+            f"modes={cls.sequence_text(document.supported_selection_modes)} "
             f"title={cls.quoted(document.title)}"
         )
 
@@ -687,7 +688,7 @@ class CodeDocumentRenderer(McpDevOutputRenderer):
             f"Code document: id={summary.document_id} title={cls.quoted(summary.title)} "
             f"widget={summary.widget_id} writable={summary.writable} "
             f"mode={cls.text(payload.selection_mode)} "
-            f"scopes={cls.sequence_text(ValuesPresence3.from_optional(payload.selected_scope_ids))}",
+            f"scopes={cls.sequence_text(payload.selected_scope_ids)}",
             f"Revision: token={cls.text(payload.current_revision_token)} "
             f"sha256={payload.sha256} bytes={payload.size_bytes} "
             f"snapshot={snapshot_text}",
@@ -708,7 +709,7 @@ class CodeDocumentValidationRenderer(McpDevOutputRenderer):
     ) -> str:
         return (
             f"Code document validation: id={payload.document_id} valid={payload.valid} "
-            f"normalized_scopes={cls.sequence_text(ValuesPresence3.from_optional(payload.normalized_scope_ids))}"
+            f"normalized_scopes={cls.sequence_text(payload.normalized_scope_ids)}"
         )
 
 
@@ -722,37 +723,6 @@ class UiMutationRenderer(McpDevOutputRenderer):
             f"request_token={cls.text(acknowledgement.request_token.value)} "
             f"bridge_operation={cls.text(acknowledgement.bridge_operation_id)}"
         )
-
-
-class SnapshotPresence3(ABC):
-    """Presence family for snapshot in CodeDocumentApplyRenderer._snapshot_text."""
-
-    @abstractmethod
-    def for_snapshot_snapshot_text(self) -> str:
-        """Apply snapshot presence in CodeDocumentApplyRenderer._snapshot_text."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: UiSnapshotRef | None) -> SnapshotPresence3:
-        return AbsentSnapshotPresence3() if value is None else HeldSnapshotPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentSnapshotPresence3(SnapshotPresence3):
-    """Absent `SnapshotPresence3` carrying no value."""
-
-    def for_snapshot_snapshot_text(self) -> str:
-        return '<none>'
-
-
-@dataclass(frozen=True)
-class HeldSnapshotPresence3(SnapshotPresence3):
-    """Held `SnapshotPresence3` carrying its present value."""
-
-    value: UiSnapshotRef
-
-    def for_snapshot_snapshot_text(self) -> str:
-        return f'{self.value.branch}@{self.value.index}:{self.value.snapshot_id}'
 
 
 class CodeDocumentApplyRenderer(UiMutationRenderer):
@@ -773,14 +743,18 @@ class CodeDocumentApplyRenderer(UiMutationRenderer):
                 f"current={cls.text(payload.current_revision_token)} "
                 f"new={cls.text(payload.new_revision_token)}",
                 cls.acknowledgement_line(payload.receipt),
-                f"Snapshots: current={cls._snapshot_text(SnapshotPresence3.from_optional(payload.current_snapshot))} "
-                f"undo={cls._snapshot_text(SnapshotPresence3.from_optional(payload.undo_snapshot))}",
+                (
+                    f"Snapshots: current={cls._snapshot_text(payload.current_snapshot)} "
+                    f"undo={cls._snapshot_text(payload.undo_snapshot)}"
+                ),
             )
         )
 
     @staticmethod
-    def _snapshot_text(snapshot: SnapshotPresence3) -> str:
-        return snapshot.for_snapshot_snapshot_text()
+    def _snapshot_text(snapshot: UiSnapshotRef | None) -> str:
+        for present in OptionalPresence.from_optional(snapshot):
+            return f"{present.branch}@{present.index}:{present.snapshot_id}"
+        return "<none>"
 
 
 class UiActionCatalogRenderer(McpDevOutputRenderer):
@@ -844,11 +818,11 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
             f"title={cls.quoted(action.title)} enabled={action.enabled} "
             f"confirm={action.confirmation_required} mode={action.invocation_mode} "
             f"selection={action.current_selection_count} "
-            f"targets={cls.sequence_text(ValuesPresence3.from_optional(action.target_scope_ids))} "
+            f"targets={cls.sequence_text(action.target_scope_ids)} "
             f"selection_rev={cls.text(action.selection_revision_token)} "
-            f"effects={cls.sequence_text(ValuesPresence3.from_optional(action.side_effects))} "
+            f"effects={cls.sequence_text(action.side_effects)} "
             f"selection_mode={cls.text(action.selection_mode)} "
-            f"surfaces={cls.sequence_text(ValuesPresence3.from_optional(action.related_state_surface_ids))}"
+            f"surfaces={cls.sequence_text(action.related_state_surface_ids)}"
             f"{disabled_text}"
         )
 
@@ -877,10 +851,14 @@ class UiActionResultRenderer(UiMutationRenderer, ABC):
                 f"action={action.identity.widget_id}/{action.identity.action_id} "
                 f"status={action.status.name}",
                 cls.acknowledgement_line(action.receipt),
-                f"Selection: targets={cls.sequence_text(ValuesPresence3.from_optional(action.target_scope_ids))} "
-                f"selection_rev={cls.text(action.selection_revision_token)}",
-                f"Follow: surfaces={cls.sequence_text(ValuesPresence3.from_optional(action.workflow_status_surface_ids))} "
-                f"events_after={cls.text(action.event_sequence)}",
+                (
+                    f"Selection: targets={cls.sequence_text(action.target_scope_ids)} "
+                    f"selection_rev={cls.text(action.selection_revision_token)}"
+                ),
+                (
+                    f"Follow: surfaces={cls.sequence_text(action.workflow_status_surface_ids)} "
+                    f"events_after={cls.text(action.event_sequence)}"
+                ),
             )
         )
 
@@ -935,7 +913,7 @@ class UiWidgetActionInvokeRenderer(UiMutationRenderer):
                 lambda summary: (
                     f"Widget: label={cls.quoted(summary.label)} "
                     f"enabled={summary.enabled} clickable={summary.clickable} "
-                    f"actions={cls.sequence_text(ValuesPresence3.from_optional(summary.action_kinds))}",
+                    f"actions={cls.sequence_text(summary.action_kinds)}",
                 ),
             )
         )

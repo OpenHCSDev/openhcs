@@ -53,7 +53,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
-    ValuePresence12,
     coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.module_settings import (
@@ -597,7 +596,7 @@ def measure_texture_objects(
         slice_index: Zero-based image-plane index recorded with object measurements.
     """
     target_scope = coerce_cellprofiler_measurement_target_scope(
-        ValuePresence12.from_optional(measurement_scope),
+        measurement_scope,
         CellProfilerMeasurementTargetScope.OBJECT,
     ).measurement_scope_selection
     image_array = np.asarray(image)

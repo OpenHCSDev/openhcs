@@ -43,7 +43,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import DenseInteger
 
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector, RuntimePlaneAxisValueProjection, RuntimeSliceIdentityProjectableValue
 from openhcs.core.object_labels.runtime_sparse_labels import (
-    SourceSpatialShapeYxPresence2,
     SparseIJVLabelRows,
 )
 from openhcs.core.source.source_image_provenance import (
@@ -72,35 +71,10 @@ from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 _PRESERVE_PLANE_AXIS = object()
 
 
-class ChannelAxisPresence(ABC):
-    """Presence family for channel_axis in normalize_source_label_data."""
-
-    @abstractmethod
-    def for_channel_axis_normalize_source_label_data(self, data: object) -> object:
-        """Apply channel_axis presence in normalize_source_label_data."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> ChannelAxisPresence:
-        return AbsentChannelAxisPresence() if value is None else HeldChannelAxisPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentChannelAxisPresence(ChannelAxisPresence):
-    """Absent `ChannelAxisPresence` carrying no value."""
-
-    def for_channel_axis_normalize_source_label_data(self, data: object) -> object:
-        return data
-
-
-@dataclass(frozen=True)
-class HeldChannelAxisPresence(ChannelAxisPresence):
-    """Held `ChannelAxisPresence` carrying its present value."""
-
-    value: int
-
-    def for_channel_axis_normalize_source_label_data(self, data: object) -> object:
-        rgb = np.moveaxis(np.asarray(data), self.value, -1)
+def normalize_source_label_data(data: object, channel_axis: int | None) -> object:
+    """Convert a source color label plane into stable positive integer IDs."""
+    for resolved_axis in OptionalPresence.from_optional(channel_axis):
+        rgb = np.moveaxis(np.asarray(data), resolved_axis, -1)
         flat = rgb[..., :3].reshape(-1, 3)
         labels = np.zeros(flat.shape[0], dtype=np.int32)
         foreground = np.any(flat != 0, axis=1)
@@ -108,12 +82,7 @@ class HeldChannelAxisPresence(ChannelAxisPresence):
             _colors, inverse = np.unique(flat[foreground], axis=0, return_inverse=True)
             labels[foreground] = inverse.astype(np.int32, copy=False) + 1
         return labels.reshape(rgb.shape[:-1])
-
-
-def normalize_source_label_data(data: object, channel_axis: ChannelAxisPresence) -> object:
-    """Convert a source color label plane into stable positive integer IDs."""
-
-    return channel_axis.for_channel_axis_normalize_source_label_data(data)
+    return data
 
 
 class FinalLabels(ObjectLabelVariant):
@@ -1859,7 +1828,7 @@ class SparseIJVObjectLabelStorageStrategy(ObjectLabelStorageStrategy):
         self, labels: object, *, source_spatial_shape_yx: tuple[int, int] | None,
     ) -> tuple[np.ndarray, ...]:
         return cast(SparseIJVLabelRows, labels).nonoverlapping_dense_layers(
-            source_spatial_shape_yx=SourceSpatialShapeYxPresence2.from_optional(source_spatial_shape_yx),
+            source_spatial_shape_yx=source_spatial_shape_yx,
         )
 
     def sparse_ijv_rows(self, labels: object) -> SparseIJVLabelRows:

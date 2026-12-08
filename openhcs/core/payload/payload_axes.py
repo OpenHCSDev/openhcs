@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import MappingJsonable
 
 from openhcs.core.axes.axis_declarations import (
@@ -208,37 +209,6 @@ class PositionedAxis:
                 "spec": self.spec.to_mapping()}
 
 
-class PositionPresence(ABC):
-    """Presence family for position in PayloadAxes.colour_samples."""
-
-    @abstractmethod
-    def for_position_colour_samples(self, owner: type[PayloadAxes]) -> PayloadAxes:
-        """Apply position presence in PayloadAxes.colour_samples."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> PositionPresence:
-        return AbsentPositionPresence() if value is None else HeldPositionPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPositionPresence(PositionPresence):
-    """Absent `PositionPresence` carrying no value."""
-
-    def for_position_colour_samples(self, owner: type[PayloadAxes]) -> PayloadAxes:
-        return owner()
-
-
-@dataclass(frozen=True)
-class HeldPositionPresence(PositionPresence):
-    """Held `PositionPresence` carrying its present value."""
-
-    value: int
-
-    def for_position_colour_samples(self, owner: type[PayloadAxes]) -> PayloadAxes:
-        return owner.of((ColourSampleAxisSpec(), self.value))
-
-
 @dataclass(frozen=True)
 class PayloadAxes(MappingJsonable):
     """The explicitly declared dimensions of a payload, by rank-relative position."""
@@ -259,12 +229,14 @@ class PayloadAxes(MappingJsonable):
         return cls(tuple(PositionedAxis(spec, position) for spec, position in axes))
 
     @classmethod
-    def colour_samples(cls, position: PositionPresence) -> PayloadAxes:
+    def colour_samples(cls, position: int | None) -> PayloadAxes:
         """Declare a source file's colour-sample axis, as file formats report it.
 
         Image formats and source bindings spell an absent colour axis as None.
         """
-        return position.for_position_colour_samples(cls)
+        for resolved_position in OptionalPresence.from_optional(position):
+            return cls.of((ColourSampleAxisSpec(), resolved_position))
+        return cls()
 
     @property
     def has_values(self) -> bool:

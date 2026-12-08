@@ -58,7 +58,6 @@ from openhcs.core.steps.function_output_identity import (
 )
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 from openhcs.core.steps.stream_component_semantics import (
-    MetadataPresence8,
     StreamComponentMessageExtraAuthority,
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
@@ -453,7 +452,7 @@ class StreamOutputBatch:
     def item_fields(self, component_order: tuple[str, ...]) -> dict:
         fields_by_item = tuple(
             StreamImagePayloadMetadataProjector.item_fields(
-                MetadataPresence8.from_optional(item.metadata),
+                item.metadata,
                 component_order,
             )
             for item in self.items

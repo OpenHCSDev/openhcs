@@ -11,6 +11,7 @@ from polystore.streaming.receivers.core import WindowProjectionPayloadProvider
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.viewer.viewer_component_coordinates import (
@@ -339,33 +340,6 @@ class FijiWireItem(WindowProjectionPayloadProvider):
             image_data_list.extend((payload for loaded_item in loaded if (payload := FijiWireItem.from_payload(loaded_item).image_payload()) is not None))
 
 
-class DataPresence3(ABC):
-    """Presence family for data in FijiPayloadLocalPlaneExpander._project_item."""
-
-    def for_data_project_item(self, payload) -> None:
-        """Apply data presence in FijiPayloadLocalPlaneExpander._project_item."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: np.ndarray | None) -> DataPresence3:
-        return AbsentDataPresence3() if value is None else HeldDataPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentDataPresence3(DataPresence3):
-    """Absent `DataPresence3` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldDataPresence3(DataPresence3):
-    """Held `DataPresence3` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_data_project_item(self, payload) -> None:
-        payload[ViewerWireField.DATA.value] = self.value
-
-
 @dataclass(frozen=True)
 class FijiPayloadLocalPlaneExpander:
     """Project one ordered payload-local plane axis into scalar Fiji items."""
@@ -407,7 +381,7 @@ class FijiPayloadLocalPlaneExpander:
                     item,
                     component=entry.component,
                     value=entry.values[0],
-                    data=AbsentDataPresence3(),
+                    data=None,
                 ),
             )
 
@@ -427,7 +401,7 @@ class FijiPayloadLocalPlaneExpander:
                 item,
                 component=entry.component,
                 value=value,
-                data=DataPresence3.from_optional(data[index]),
+                data=data[index],
             )
             for index, value in enumerate(entry.values)
         )
@@ -484,7 +458,7 @@ class FijiPayloadLocalPlaneExpander:
         *,
         component: str,
         value: ComponentValue,
-        data: DataPresence3,
+        data: np.ndarray | None,
     ) -> FijiWireItem:
         payload = item.payload.copy()
         metadata = dict(item.metadata)
@@ -492,7 +466,8 @@ class FijiPayloadLocalPlaneExpander:
         payload[ViewerWireField.METADATA.value] = metadata
         payload.pop(ViewerWireField.PLANE_AXIS.value, None)
         payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
-        data.for_data_project_item(payload)
+        for plane_data in OptionalPresence.from_optional(data):
+            payload[ViewerWireField.DATA.value] = plane_data
         return FijiWireItem(payload)
 
 

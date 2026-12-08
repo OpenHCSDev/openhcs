@@ -34,7 +34,6 @@ from openhcs.core.source.source_matching import (
 from openhcs.core.source.source_metadata import (
     DECLARED_SOURCE_METADATA_FIELD,
     DeclaredSourceMetadata,
-    MetadataPresence5,
     SourceAxisProjection,
     SourceFilterPathMetadata,
     SourceMetadataFields,
@@ -755,7 +754,7 @@ class SourceBindingWorkspaceProjector:
             source_filename_parser_name=type(self.parser).__name__,
             grid_dimensions=SourceTileLayout.metadata_grid_dimensions(projection_set),
             pixel_size=SourceVoxelSpacing.metadata_pixel_size(
-                SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(projection.source_metadata))
+                SourceVoxelSpacing.from_source_metadata(projection.source_metadata)
                 for projection in projection_set.execution_anchor_projections
             ),
             main=True,

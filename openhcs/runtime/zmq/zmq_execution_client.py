@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 from arraybridge.libraries import ArrayLibrary
+from openhcs._presence import OptionalPresence
 from typing_extensions import override
 from zmqruntime import (
     EndpointApplicationCompatibility,
@@ -574,37 +575,6 @@ class ZMQExecutionRequestBuilder(ZMQExecutionRequestCoreFields):
         )
 
 
-class ParamsPresence2(ABC):
-    """Presence family for params in ZMQConfigParamsBoundary.from_optional."""
-
-    @abstractmethod
-    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
-        """Apply params presence in ZMQConfigParamsBoundary.from_optional."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ZMQParams | None) -> ParamsPresence2:
-        return AbsentParamsPresence2() if value is None else HeldParamsPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentParamsPresence2(ParamsPresence2):
-    """Absent `ParamsPresence2` carrying no value."""
-
-    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
-        return owner(params={})
-
-
-@dataclass(frozen=True)
-class HeldParamsPresence2(ParamsPresence2):
-    """Held `ParamsPresence2` carrying its present value."""
-
-    value: ZMQParams
-
-    def for_params_from_optional(self, owner: type[ZMQConfigParamsBoundary]) -> ZMQConfigParamsBoundary:
-        return owner(params=self.value)
-
-
 @dataclass(frozen=True)
 class ZMQConfigParamsBoundary:
     """Boundary for zmqruntime's auxiliary params field, not config authority."""
@@ -614,9 +584,14 @@ class ZMQConfigParamsBoundary:
     @classmethod
     def from_optional(
         cls,
-        params: ParamsPresence2,
+        params: ZMQParams | None,
     ) -> ZMQConfigParamsBoundary:
-        return params.for_params_from_optional(cls)
+        return cls(
+            params=next(
+                (present for present in OptionalPresence.from_optional(params)),
+                {},
+            )
+        )
 
     def with_updates(
         self,
@@ -1127,7 +1102,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         timeout_ms: int | None = None,
     ):
         config_params_boundary = ZMQConfigParamsBoundary.from_optional(
-            ParamsPresence2.from_optional(submission.config_params)
+            submission.config_params
         ).with_updates(debug_config.to_config_params())
         return self._submit_submission(
             lambda: self.serialize_task(

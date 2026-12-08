@@ -42,7 +42,6 @@ from openhcs.core.source.source_image_provenance import SourceImageIdentity
 from openhcs.core.source.source_workspace_projection import WorkspaceSourceProjections
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.stream_component_semantics import (
-    MetadataPresence8,
     StreamComponentMessageExtraAuthority,
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
@@ -709,7 +708,7 @@ class StreamingService:
             ):
                 metadata = (image_data_list[indices[0]]).metadata
                 item_fields = StreamImagePayloadMetadataProjector.item_fields(
-                    MetadataPresence8.from_optional(metadata),
+                    metadata,
                     component_order,
                 )
                 partition_metadata_by_path = {
@@ -929,7 +928,7 @@ class StreamingService:
         item_fields_by_archive = tuple(
             ROIArchiveSourceMetadata.stream_item_fields(
                 rois, metadata,
-                StreamImagePayloadMetadataProjector.item_fields(MetadataPresence8.from_optional(metadata), component_order),
+                StreamImagePayloadMetadataProjector.item_fields(metadata, component_order),
             )
             for rois, metadata in zip(data_list, payload_metadata, strict=True)
         )

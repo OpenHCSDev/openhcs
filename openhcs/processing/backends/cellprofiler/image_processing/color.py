@@ -1,6 +1,7 @@
 """Shared CellProfiler color literal semantics."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
@@ -2071,7 +2072,7 @@ def _stain_definitions(
         (
             StainDefinition(
                 stain=stain_name,
-                custom_absorbance=_coerce_custom_absorbance(AbsorbancePresence.from_optional(custom_absorbance)),
+                custom_absorbance=_coerce_custom_absorbance(custom_absorbance),
             )
             for stain_name, custom_absorbance in zip(
                 stain_names, custom_absorbances, strict=True
@@ -2132,38 +2133,13 @@ def _normalized_absorbance(absorbance: Sequence[float]) -> np.ndarray:
     return vector / norm
 
 
-class AbsorbancePresence(ABC):
-    """Presence family for absorbance in _coerce_custom_absorbance."""
-
-    def for_absorbance_coerce_custom_absorbance(self) -> tuple[float, float, float] | None:
-        """Apply absorbance presence in _coerce_custom_absorbance."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: object) -> AbsorbancePresence:
-        return AbsentAbsorbancePresence() if value is None else HeldAbsorbancePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentAbsorbancePresence(AbsorbancePresence):
-    """Absent `AbsorbancePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldAbsorbancePresence(AbsorbancePresence):
-    """Held `AbsorbancePresence` carrying its present value."""
-
-    value: Sequence[float]
-
-    def for_absorbance_coerce_custom_absorbance(self) -> tuple[float, float, float] | None:
-        red, green, blue = self.value
-        return (float(red), float(green), float(blue))
-
-
 def _coerce_custom_absorbance(
-    absorbance: AbsorbancePresence,
+    absorbance: Sequence[float] | None,
 ) -> tuple[float, float, float] | None:
-    return absorbance.for_absorbance_coerce_custom_absorbance()
+    for values in OptionalPresence.from_optional(absorbance):
+        red, green, blue = values
+        return (float(red), float(green), float(blue))
+    return None
 
 
 class InvertForPrintingModule(

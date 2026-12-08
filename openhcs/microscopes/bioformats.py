@@ -13,7 +13,7 @@ from openhcs.constants.constants import Backend
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
 from openhcs.core.source.source_projection import SourcePlaneDataset
-from openhcs.core.source.source_metadata import MetadataPresence5, SourceVoxelSpacing
+from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.io.virtual_workspace_metadata import (
     AtomicMetadataWriter,
     FIELDS,
@@ -131,7 +131,7 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
         self, dataset_root: Union[str, Path]
     ) -> tuple[SourceVoxelSpacing, ...]:
         return tuple(
-            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(candidate.metadata))
+            SourceVoxelSpacing.from_source_metadata(candidate.metadata)
             for candidate in self.source_dataset(dataset_root).candidates
         )
 

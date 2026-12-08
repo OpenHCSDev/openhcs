@@ -12,6 +12,7 @@ from typing import (
     cast,
 )
 
+from openhcs._presence import OptionalPresence
 from objectstate.lazy_factory import (
     LazyDataclass,
     resolve_lazy_configurations_for_serialization,
@@ -139,39 +140,10 @@ class SourceSetPairingRow:
         )
 
 
-class InventoryPresence2(ABC):
-    """Presence family for inventory in source_binding_suggestions."""
-
-    def for_inventory_source_binding_suggestions(self, metadata_fields: set[str], inventory_metadata: set[tuple[str, str]]) -> None:
-        """Apply inventory presence in source_binding_suggestions."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: SourceInventory | None) -> InventoryPresence2:
-        return AbsentInventoryPresence2() if value is None else HeldInventoryPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentInventoryPresence2(InventoryPresence2):
-    """Absent `InventoryPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldInventoryPresence2(InventoryPresence2):
-    """Held `InventoryPresence2` carrying its present value."""
-
-    value: SourceInventory
-
-    def for_inventory_source_binding_suggestions(self, metadata_fields: set[str], inventory_metadata: set[tuple[str, str]]) -> None:
-        for candidate in self.value.candidates:
-            metadata_fields.update(candidate.metadata)
-            inventory_metadata.update(((name, str(value)) for name, value in candidate.metadata.items()))
-
-
 def source_binding_suggestions(
     *,
     source_bindings: SourceBindingsConfig,
-    inventory: InventoryPresence2,
+    inventory: SourceInventory | None,
 ) -> RowSuggestionMap:
     """Picker suggestions per record type, from field choices, config and inventory."""
 
@@ -179,7 +151,12 @@ def source_binding_suggestions(
     for rule in source_bindings.metadata_rule_declarations:
         metadata_fields.update(re.compile(rule.pattern).groupindex)
     inventory_metadata: set[tuple[str, str]] = set()
-    inventory.for_inventory_source_binding_suggestions(metadata_fields, inventory_metadata)
+    for present_inventory in OptionalPresence.from_optional(inventory):
+        for candidate in present_inventory.candidates:
+            metadata_fields.update(candidate.metadata)
+            inventory_metadata.update(
+                (name, str(value)) for name, value in candidate.metadata.items()
+            )
     sorted_fields = tuple(sorted(metadata_fields))
     component_choices = DataclassFieldColumns.of(ComponentSelector).named("component")
     filter_columns = DataclassFieldColumns.of(SourceFilterClause)
@@ -563,7 +540,7 @@ class SourceBindingsEditorWidget(SectionedDataclassEditor):
     def suggestions(self) -> RowSuggestionMap:
         return source_binding_suggestions(
             source_bindings=self._source_bindings,
-            inventory=InventoryPresence2.from_optional(self._inventory),
+            inventory=self._inventory,
         )
 
     def step_bindings_dialog(self) -> StepBindingsDialog:

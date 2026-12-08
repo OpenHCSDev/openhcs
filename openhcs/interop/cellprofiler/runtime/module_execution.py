@@ -97,8 +97,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     object_measurement_runtime_inputs,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    AbsentObjectNamePresence2,
-    ObjectNamePresence2,
     measurement_table_for_module,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
@@ -1000,7 +998,7 @@ class CellProfilerModuleExecutor:
             table = module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=ObjectNamePresence2.from_optional(object_name),
+                object_name=object_name,
                 source_image_name=combined_source_image_name,
                 source_metadata=combined_source_metadata,
             )
@@ -1172,7 +1170,7 @@ class CellProfilerModuleExecutor:
             module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=AbsentObjectNamePresence2(),
+                object_name=None,
                 source_image_name=image_measurement_source_name,
                 source_metadata=source_metadata,
             )

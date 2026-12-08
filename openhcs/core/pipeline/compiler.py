@@ -46,7 +46,6 @@ from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
     CompilationPathResolver,
     CompilationSession,
-    DatasetRootPresence,
     ResolvedPipelineDefinition,
     resolve_declared_dataclass_paths,
 )
@@ -1515,7 +1514,7 @@ class PipelineCompiler:
                     pipeline_definition, effective_config, is_zmq_execution,
                 )
             path_resolver = CompilationPathResolver(
-                dataset_scope=CompilationDatasetScope.from_path(DatasetRootPresence.from_optional(orchestrator.dataset_root)),
+                dataset_scope=CompilationDatasetScope.from_path(orchestrator.dataset_root),
                 filemanager=orchestrator.filemanager,
                 backend=Backend.DISK.value,
             )
