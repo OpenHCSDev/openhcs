@@ -72,16 +72,18 @@ from openhcs.runtime.viewer.viewer_controls import (
     ViewerShapePayloadProjection,
     ViewerStateControlOptions,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    OpenHCSViewerControlMessageType,
+    ViewerControlField,
+)
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadSummary,
     ViewerPayloadRecord,
     ViewerPayloadContent,
     ViewerProjectionRecord,
     ViewerShapeCoordinateBounds,
-    ViewerControlField,
     ViewerControlResponseField,
     ViewerControlMessageType,
-    OpenHCSViewerControlMessageType,
     ViewerImageColorControlOptions,
     ViewerNativeImageColorPresentation,
     ViewerNativeWindowControlOptions,

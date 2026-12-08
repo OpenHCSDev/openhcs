@@ -4,6 +4,7 @@ from __future__ import annotations
 import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
 import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
+from openhcs.core.callable.callable_decorators import requires_payload_axis
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
@@ -20,7 +21,6 @@ from openhcs.core.payload.aligned_image_payload import (
     pack_aligned_image_outputs,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.callable.callable_contract import requires_payload_axis
 from openhcs.core.memory.decorators import numpy
 from openhcs.processing.backends.processors.weighted_projection import _indexed_weighted_projection
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

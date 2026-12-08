@@ -3,8 +3,8 @@
 from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -63,7 +63,7 @@ from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.utils.numba_runtime import njit
-from openhcs.core.callable.callable_contract import processing_prepare
+from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,

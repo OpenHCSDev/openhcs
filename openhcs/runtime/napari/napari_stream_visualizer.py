@@ -23,12 +23,12 @@ from openhcs.core.config.streaming_config_declarations import NapariViewer
 from openhcs.core.config.streaming_config_factory import (
     StreamingViewerRuntimeConfig,
 )
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerPythonArguments,
     DetachedViewerPythonExpression,
     DetachedViewerServerEntrypointSpec,
-    ManagedViewerLifecycleMixin,
 )
+from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.utils.import_utils import optional_import_or_none
 
 logger = logging.getLogger(__name__)

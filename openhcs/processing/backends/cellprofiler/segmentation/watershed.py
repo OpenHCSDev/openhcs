@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from typing import Callable, ClassVar
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import set_signature_analysis_target
+from openhcs.core.callable.callable_decorators import (
+    attach_processing_prepare,
+    callable_request,
+)
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
@@ -13,10 +17,6 @@ from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
 )
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
-from openhcs.core.callable.callable_contract import (
-    attach_processing_prepare,
-    callable_request,
-)
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
@@ -378,7 +378,7 @@ import time
 from abc import ABC, abstractmethod
 import numpy as np
 from arraybridge.types import MemoryType
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger

@@ -18,7 +18,7 @@ from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.callable.callable_contract import preserves_payload_axes
+from openhcs.core.callable.callable_decorators import preserves_payload_axes
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,

@@ -12,6 +12,10 @@ from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    SettlementFailed,
+    SettlementRunning,
+)
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
@@ -30,8 +34,6 @@ from openhcs.runtime.viewer.viewer_contract_types import (
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
-    SettlementFailed,
-    SettlementRunning,
     ViewerComponentValueOrdering,
 )
 

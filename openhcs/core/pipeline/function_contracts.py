@@ -11,6 +11,7 @@ from typing import (
 
 from python_introspect import RuntimeParameterDeclarationABC, add_parameter_exclusions
 
+from openhcs.core.callable.callable_declaration_values import CallableDeclaration
 from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
@@ -22,7 +23,6 @@ from openhcs.core.callable.object_label_execution_modes import (
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import SpecialArtifactType
-from openhcs.core.callable.callable_contract import CallableDeclaration
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.variable_component_stack_requirement import (
     AlwaysRequiresVariableComponentStack,

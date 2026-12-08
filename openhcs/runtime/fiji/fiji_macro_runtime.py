@@ -11,11 +11,11 @@ from typing import ClassVar
 import numpy as np
 from openhcs.core.config.pipeline_config import FijiStreamingConfig
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_lifecycle import (
     ViewerControlMessageRequest,
-    ViewerControlResponseField,
     ViewerRuntimeEndpoint,
 )
+from openhcs.runtime.viewer.viewer_protocol import ViewerControlResponseField
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 @dataclass(frozen=True, slots=True)

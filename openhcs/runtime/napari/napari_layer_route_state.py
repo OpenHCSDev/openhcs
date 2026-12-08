@@ -26,7 +26,7 @@ from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerSettleProgress,
 )
 from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
-from openhcs.runtime.viewer.viewer_protocol import SettlementFailed, SettlementRunning
+from openhcs.runtime.viewer.viewer_lifecycle import SettlementFailed, SettlementRunning
 
 
 @dataclass(frozen=True)

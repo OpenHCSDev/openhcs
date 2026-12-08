@@ -257,7 +257,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.constants.constants import MemoryType
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_executors import (

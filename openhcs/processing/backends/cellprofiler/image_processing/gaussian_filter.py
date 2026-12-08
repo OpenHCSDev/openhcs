@@ -4,10 +4,10 @@ Original: gaussianfilter
 """
 
 from typing import ClassVar
+from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
-from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

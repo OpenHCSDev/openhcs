@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
+from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import numpy as np
@@ -18,7 +19,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

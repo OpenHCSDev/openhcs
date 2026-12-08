@@ -50,7 +50,7 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileQueryPaginationFields,
 )
 from openhcs.core.config.streaming_config_declarations import NapariViewer, ViewerType
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )

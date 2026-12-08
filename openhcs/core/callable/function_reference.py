@@ -12,7 +12,8 @@ from typing import ClassVar, TypeVar
 
 from pycodify import FormatContext, PythonSourceLiteral, SourceFragment, imported_name
 
-from openhcs.core.callable.callable_contract import CallableContract, CallableDeclaration
+from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.callable_declaration_values import CallableDeclaration
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
     CallableReferenceBase,

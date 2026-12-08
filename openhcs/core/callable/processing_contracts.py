@@ -8,10 +8,7 @@ policy used by those algorithms live here too.
 """
 from __future__ import annotations
 
-from openhcs.core.callable.callable_contract import (
-    CallableContract,
-    ProcessingContractBase,
-)
+from openhcs.core.callable.callable_contract import CallableContract
 
 import inspect
 from abc import ABC, abstractmethod
@@ -29,6 +26,10 @@ from arraybridge import (
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import RuntimeParameterDeclarationABC
 
+from openhcs.core.callable.callable_declaration_values import (
+    CallableDeclaration,
+    ProcessingContractBase,
+)
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.callable.runtime_batch_executors import (
     Pure2DSliceBatchExecutor,
@@ -81,7 +82,6 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.callable.variable_component_stack_requirement import AlwaysRequiresVariableComponentStack, SemanticControlVariableComponentStackRequirement
-from openhcs.core.callable.callable_contract import CallableDeclaration
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 
 

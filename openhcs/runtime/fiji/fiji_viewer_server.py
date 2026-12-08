@@ -62,14 +62,16 @@ from openhcs.runtime.viewer.viewer_control_actions import (
     control_reply,
 )
 from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings, FijiSlots
+from openhcs.runtime.viewer.viewer_lifecycle import (
+    OpenHCSViewerServerABC,
+    ViewerServerLaunchRequest,
+)
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
-    OpenHCSViewerServerABC,
     ViewerBatchContextWireField,
     ViewerBatchMessageType,
     ViewerBatchWireField,
     ViewerControlResponseField,
-    ViewerServerLaunchRequest,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
