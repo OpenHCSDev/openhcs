@@ -217,14 +217,13 @@ class SpreadsheetFileSelection:
     @classmethod
     def reference_mean_subjects(
         cls,
-        image_rows: ColumnarRows | None,
+        image_rows: ColumnarRows,
         object_subjects: tuple[str, ...],
     ) -> frozenset[str]:
         """Derive object dependencies from the admitted Image feature grammar."""
-        columns = () if image_rows is None else image_rows.columns
         references = tuple(
             name
-            for name in columns
+            for name in image_rows.columns
             if CellProfilerMeasurementDialect.row_identity_contract.is_aggregate_sample_number_reference(name)
         )
         return frozenset(

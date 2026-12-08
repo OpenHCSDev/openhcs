@@ -201,27 +201,27 @@ class StatusTerminatedProgressPhase:
         return status.is_success_terminal
 
 
-class InitStreamProgressPhase:
+class InitStreamProgressPhase(ProgressPhase):
     stream: ClassVar[type[ProgressStream]] = InitProgressStream
 
 
-class CompileStreamProgressPhase:
+class CompileStreamProgressPhase(ProgressPhase):
     stream: ClassVar[type[ProgressStream]] = CompileProgressStream
 
 
-class PipelineStreamProgressPhase:
+class PipelineStreamProgressPhase(ProgressPhase):
     stream: ClassVar[type[ProgressStream]] = PipelineProgressStream
 
 
-class StepStreamProgressPhase:
+class StepStreamProgressPhase(ProgressPhase):
     stream: ClassVar[type[ProgressStream]] = StepProgressStream
 
 
-class InitProgressPhase(InitStreamProgressPhase, ProgressPhase):
+class InitProgressPhase(InitStreamProgressPhase):
     name = "init"
 
 
-class QueuedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class QueuedProgressPhase(PipelineStreamProgressPhase):
     name = "queued"
 
     @classmethod
@@ -229,63 +229,56 @@ class QueuedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
         return True
 
 
-class RunningProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class RunningProgressPhase(PipelineStreamProgressPhase):
     name = "running"
 
 
-class SuccessProgressPhase(
-    SuccessTerminalProgressEvent, PipelineStreamProgressPhase, ProgressPhase
-):
+class SuccessProgressPhase(SuccessTerminalProgressEvent, PipelineStreamProgressPhase):
     name = "success"
 
 
-class FailedProgressPhase(FailureProgressEvent, PipelineStreamProgressPhase, ProgressPhase):
+class FailedProgressPhase(FailureProgressEvent, PipelineStreamProgressPhase):
     name = "failed"
 
 
-class CancelledProgressPhase(
-    FailureProgressEvent, PipelineStreamProgressPhase, ProgressPhase
-):
+class CancelledProgressPhase(FailureProgressEvent, PipelineStreamProgressPhase):
     name = "cancelled"
 
 
-class CompileProgressPhase(
-    StatusTerminatedProgressPhase, CompileStreamProgressPhase, ProgressPhase
-):
+class CompileProgressPhase(StatusTerminatedProgressPhase, CompileStreamProgressPhase):
     name = "compile"
 
 
-class AxisStartedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class AxisStartedProgressPhase(PipelineStreamProgressPhase):
     name = "axis_started"
 
 
-class StepStartedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class StepStartedProgressPhase(PipelineStreamProgressPhase):
     name = "step_started"
 
 
-class StepCompletedProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class StepCompletedProgressPhase(PipelineStreamProgressPhase):
     name = "step_completed"
 
 
-class PatternGroupProgressPhase(StepStreamProgressPhase, ProgressPhase):
+class PatternGroupProgressPhase(StepStreamProgressPhase):
     name = "pattern_group"
 
 
 class AxisCompletedProgressPhase(
-    SuccessTerminalProgressEvent, PipelineStreamProgressPhase, ProgressPhase
+    SuccessTerminalProgressEvent,
+    PipelineStreamProgressPhase,
 ):
     name = "axis_completed"
 
 
-class ViewerSettlementProgressPhase(PipelineStreamProgressPhase, ProgressPhase):
+class ViewerSettlementProgressPhase(PipelineStreamProgressPhase):
     """Parent-observed progress while streamed viewer state is materialized."""
 
     name = "viewer_settlement"
 
 
-class AxisErrorProgressPhase(
-    FailureProgressEvent, PipelineStreamProgressPhase, ProgressPhase
-):
+class AxisErrorProgressPhase(FailureProgressEvent, PipelineStreamProgressPhase):
     name = "axis_error"
 
 

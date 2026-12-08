@@ -138,6 +138,8 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     title_words: ClassVar[tuple[str, ...]]
     section_type: ClassVar[type[DebugViewSection]]
+    empty_subject: ClassVar[str]
+    empty_verb: ClassVar[str] = "are"
 
     @classmethod
     def default_title(cls) -> str:
@@ -163,9 +165,9 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         return cls.section(payload).for_snapshot_declaration(cls)
 
     @classmethod
-    @abstractmethod
     def empty_message(cls) -> str:
         """Return section-level empty text."""
+        return f"No {cls.empty_subject} {cls.empty_verb} available."
 
     @classmethod
     def answer_show_empty_snapshot_section(cls, section: DebugViewSection) -> DebugViewSection | None:
@@ -202,17 +204,6 @@ class TextDebugViewSectionDeclaration(DebugViewSectionDeclarationBase):
     @classmethod
     def payload_for_snapshot(cls, snapshot: object) -> str | None:
         return cls.text_for_snapshot(snapshot)
-
-
-class AvailableEmptySection:
-    """Section empty-message strategy for absent available values."""
-
-    empty_subject: ClassVar[str]
-    empty_verb: ClassVar[str] = "are"
-
-    @classmethod
-    def empty_message(cls) -> str:
-        return f"No {cls.empty_subject} {cls.empty_verb} available."
 
 
 class ReportedEmptySection:

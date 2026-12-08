@@ -504,7 +504,6 @@ class PlatePathInspectionRequest(DatasetTarget):
             request=self,
             available_types=available_types,
             plate_path=plate_path,
-            handler_error=None,
             bounds=bounds,
         )
 

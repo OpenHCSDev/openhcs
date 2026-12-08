@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -116,9 +115,7 @@ def parse_image_math_operation(value: str) -> str:
     return ImageMathOperation.from_cellprofiler_literal(value).value
 
 
-class ImageMathModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class ImageMathModule(CellProfilerModule):
     module_name = "ImageMath"
     function_name = "image_math"
     first_image_setting = SettingNameFamily("Select the first image")

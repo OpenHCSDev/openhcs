@@ -15,10 +15,7 @@ from openhcs.core.payload.aligned_image_payload import pack_aligned_image_output
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
@@ -30,9 +27,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-class UnmixColorsModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class UnmixColorsModule(CellProfilerModule):
     module_name = "UnmixColors"
     function_name = "unmix_colors"
     input_image_setting = SettingNameFamily(

@@ -66,9 +66,6 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     ObjectCountFeatureName,
 )
-from openhcs.interop.cellprofiler.module_declarations import (
-    ValidatedHighConfidenceModule,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
     NoObjectNameMeasurementRecordMixin,
@@ -160,7 +157,6 @@ class ArtifactExportModule(DirectCallableCellProfilerModule):
 
 
 class PerObjectMeasurementExecutionModule(
-    ValidatedHighConfidenceModule,
     LabelsObjectInputPolicy,
     PlaneRuntimeArtifactModule,
 ):
@@ -253,6 +249,8 @@ class NonExecutableCellProfilerModule(CellProfilerModule):
 class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule):
     """Nominal root for setup modules that only contribute source declarations."""
 
+    confidence: ClassVar[float] = 0.5
+
     @classmethod
     @abstractmethod
     def contribute_source_bindings(
@@ -265,6 +263,9 @@ class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule):
 
 class InteractiveCellProfilerModule(NonExecutableCellProfilerModule):
     """Nominal root for artifact modules requiring desktop interaction."""
+
+    validated: ClassVar[bool] = False
+    confidence: ClassVar[float] = 0.5
 
     @classmethod
     def validate_pipeline_import(cls, module: ModuleBlock) -> None:

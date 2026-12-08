@@ -30,10 +30,7 @@ from openhcs.core.pipeline.function_contracts import (
     required_axis_roles,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
@@ -51,9 +48,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 
 
-class GrayToColorModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class GrayToColorModule(CellProfilerModule):
     module_name = "GrayToColor"
     function_name = "gray_to_color"
     group_by_role = TileAxis

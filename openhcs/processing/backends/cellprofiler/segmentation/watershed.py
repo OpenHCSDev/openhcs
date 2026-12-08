@@ -73,14 +73,9 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_types impor
     watershed_regionprops_stats,
     watershed_xy_downsample_factors,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 
-class WatershedModule(
-    ValidatedHighConfidenceModule,
-    MeasurementArtifactOutputModule,
-    ObjectArtifactOutputModule,
-):
+class WatershedModule(MeasurementArtifactOutputModule, ObjectArtifactOutputModule):
     module_name = "Watershed"
     function_name = "watershed_library"
     function_variants = ("watershed_cellprofiler4",)

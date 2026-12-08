@@ -45,10 +45,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.module_declarations import (
-    ValidatedHighConfidenceModule,
-    CellProfilerModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
@@ -560,7 +557,6 @@ def calculate_statistics(
 
 
 class CalculateStatisticsModule(
-    ValidatedHighConfidenceModule,
     CalculateStatisticsInputPolicy,
     MeasurementArtifactOutputModule,
 ):

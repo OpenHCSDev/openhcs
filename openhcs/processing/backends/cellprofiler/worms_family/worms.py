@@ -15,7 +15,6 @@ from openhcs.core.object_labels.object_label_storage import (
 )
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 
 
@@ -190,7 +189,7 @@ class BothOverlapWormLabelOutputStrategy(WormLabelOutputStrategy):
 
 
 class UntangleWormsModule(
-    ValidatedHighConfidenceModule, CurrentPayloadMeasurementRecordMixin,
+    CurrentPayloadMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
 ):

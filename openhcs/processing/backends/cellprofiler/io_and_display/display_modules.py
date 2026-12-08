@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
@@ -138,52 +137,6 @@ class _DisplayMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
     parameter_name = "measurement_tables"
     annotation_type = tuple[MeasurementTable, ...]
     parameter_default = ()
-
-
-class DisplayMeasurementInputPolicy(
-    ValidatedHighConfidenceModule,
-    CellProfilerObjectInputPolicyMixin,
-):
-    """Bind only declaration-selected prior measurements to display callables."""
-
-    binds_without_declared_inputs = True
-
-    @classmethod
-    def prior_measurement_artifact_inputs(
-        cls,
-        module,
-        *,
-        step_context,
-        direct_inputs,
-    ):
-        inputs = super().prior_measurement_artifact_inputs(
-            module,
-            step_context=step_context,
-            direct_inputs=direct_inputs,
-        )
-        if not inputs:
-            raise ValueError(
-                f"{cls.module_name} requires at least one selected prior "
-                "measurement feature."
-            )
-        return inputs
-
-    @classmethod
-    def bind_runtime_inputs(
-        cls,
-        request: RuntimeInputBindingRequest,
-    ) -> dict[str, RuntimeCallableArgument]:
-        bound = super().bind_runtime_inputs(request)
-        tables = request.declared_measurement_tables()
-        if not tables:
-            raise ValueError(
-                f"{request.adapter.request.require_callable_contract().module_name} requires declared prior "
-                "measurement artifacts."
-            )
-        bound[_DisplayMeasurementTablesRuntimeParameter.require_parameter_name()] = (
-            tables
-        )
-        return bound
 
 
 def _measurement_vector(
@@ -1317,6 +1270,54 @@ class DisplayModule(CellProfilerModule):
     """Parent for CellProfiler display/export debug sections."""
 
 
+class DisplayMeasurementInputPolicy(
+    CellProfilerObjectInputPolicyMixin,
+    PriorMeasurementArtifactInputModule,
+    MeasurementArtifactOutputModule,
+    DisplayModule,
+):
+    """Bind only declaration-selected prior measurements to display callables."""
+
+    binds_without_declared_inputs = True
+
+    @classmethod
+    def prior_measurement_artifact_inputs(
+        cls,
+        module,
+        *,
+        step_context,
+        direct_inputs,
+    ):
+        inputs = super().prior_measurement_artifact_inputs(
+            module,
+            step_context=step_context,
+            direct_inputs=direct_inputs,
+        )
+        if not inputs:
+            raise ValueError(
+                f"{cls.module_name} requires at least one selected prior "
+                "measurement feature."
+            )
+        return inputs
+
+    @classmethod
+    def bind_runtime_inputs(
+        cls,
+        request: RuntimeInputBindingRequest,
+    ) -> dict[str, RuntimeCallableArgument]:
+        bound = super().bind_runtime_inputs(request)
+        tables = request.declared_measurement_tables()
+        if not tables:
+            raise ValueError(
+                f"{request.adapter.request.require_callable_contract().module_name} requires declared prior "
+                "measurement artifacts."
+            )
+        bound[_DisplayMeasurementTablesRuntimeParameter.require_parameter_name()] = (
+            tables
+        )
+        return bound
+
+
 class DisplayDataOnImageSpecialInputPolicy:
     """Resolve display annotations from object labels and measurement tables."""
 
@@ -1349,7 +1350,7 @@ class DisplayDataOnImageSpecialInputPolicy:
 
 
 class DisplayDataOnImageModule(
-    ValidatedHighConfidenceModule, DisplayDataOnImageSpecialInputPolicy,
+    DisplayDataOnImageSpecialInputPolicy,
     PriorMeasurementArtifactInputModule,
     ObjectArtifactInputModule,
     DisplayModule,
@@ -1512,12 +1513,7 @@ class DisplayDataOnImageModule(
         )
 
 
-class DisplayDensityPlotModule(
-    DisplayMeasurementInputPolicy,
-    PriorMeasurementArtifactInputModule,
-    MeasurementArtifactOutputModule,
-    DisplayModule,
-):
+class DisplayDensityPlotModule(DisplayMeasurementInputPolicy):
     module_name = "DisplayDensityPlot"
     function_name = "display_density_plot"
     x_object_setting = SettingNameFamily("Select the object to display on the X-axis")
@@ -1575,12 +1571,7 @@ class DisplayDensityPlotModule(
     )
 
 
-class DisplayHistogramModule(
-    DisplayMeasurementInputPolicy,
-    PriorMeasurementArtifactInputModule,
-    MeasurementArtifactOutputModule,
-    DisplayModule,
-):
+class DisplayHistogramModule(DisplayMeasurementInputPolicy):
     module_name = "DisplayHistogram"
     function_name = "display_histogram"
     object_setting = SettingNameFamily(
@@ -1626,12 +1617,7 @@ class DisplayHistogramModule(
     )
 
 
-class DisplayPlatemapModule(
-    DisplayMeasurementInputPolicy,
-    PriorMeasurementArtifactInputModule,
-    MeasurementArtifactOutputModule,
-    DisplayModule,
-):
+class DisplayPlatemapModule(DisplayMeasurementInputPolicy):
     module_name = "DisplayPlatemap"
     function_name = "display_platemap"
     measurement_setting = SettingNameFamily("Select the measurement to plot")
@@ -1697,12 +1683,7 @@ class DisplayPlatemapModule(
     )
 
 
-class DisplayScatterPlotModule(
-    DisplayMeasurementInputPolicy,
-    PriorMeasurementArtifactInputModule,
-    MeasurementArtifactOutputModule,
-    DisplayModule,
-):
+class DisplayScatterPlotModule(DisplayMeasurementInputPolicy):
     module_name = "DisplayScatterPlot"
     function_name = "display_scatter_plot"
     x_measurement_setting = SettingNameFamily(

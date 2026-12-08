@@ -651,11 +651,19 @@ class AgentCapabilityDeclarationMeta(JsonableTypeMeta):
 
     @property
     def input_type(cls) -> str | None:
-        return _contract_schema_name(cls.input_contract)
+        return (
+            None
+            if cls.input_contract is None
+            else _contract_schema_name(cls.input_contract)
+        )
 
     @property
     def output_type(cls) -> str | None:
-        return _contract_schema_name(cls.output_contract)
+        return (
+            None
+            if cls.output_contract is None
+            else _contract_schema_name(cls.output_contract)
+        )
 
     @property
     def output_contract_types(cls) -> tuple[type, ...]:

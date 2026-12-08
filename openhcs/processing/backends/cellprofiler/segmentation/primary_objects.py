@@ -102,7 +102,6 @@ from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 logger = logging.getLogger(__name__)

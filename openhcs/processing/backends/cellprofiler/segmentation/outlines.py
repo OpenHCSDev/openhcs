@@ -54,7 +54,6 @@ from openhcs.core.pipeline.function_contracts import (object_label_input_executi
 from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ImageMode,
     ImageModeRenderer,
@@ -109,11 +108,7 @@ class OutlineSourceKind(str, Enum):
         return row.require_objects_name()
 
 
-class OverlayObjectsModule(
-    ValidatedHighConfidenceModule,
-    PlaneRuntimeArtifactModule,
-    ObjectArtifactInputModule,
-):
+class OverlayObjectsModule(PlaneRuntimeArtifactModule, ObjectArtifactInputModule):
     module_name = "OverlayObjects"
     function_name = "overlay_objects"
     input_image_setting = SettingNameFamily(
@@ -167,10 +162,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 
-class OverlayOutlinesModule(
-    ValidatedHighConfidenceModule, ObjectLabelsInputBindingMixin,
-    ObjectArtifactInputModule,
-):
+class OverlayOutlinesModule(ObjectLabelsInputBindingMixin, ObjectArtifactInputModule):
     module_name = "OverlayOutlines"
     function_name = "overlay_outlines"
     blank_image_setting = "Display outlines on a blank image?"

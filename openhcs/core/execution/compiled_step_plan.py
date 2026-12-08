@@ -482,6 +482,10 @@ class CompiledStepPlan:
         )
 
     @property
+    def output_dir_text(self) -> str | None:
+        return None if self.output_dir is None else str(self.output_dir)
+
+    @property
     def requires_terminal_source_projection(self) -> bool:
         """Require an exact source anchor when declared bindings have no predecessor."""
         return (

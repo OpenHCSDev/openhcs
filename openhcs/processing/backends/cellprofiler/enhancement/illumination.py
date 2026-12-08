@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
@@ -212,9 +211,7 @@ class IlluminationCorrectionMethod(Enum):
     DIVIDE = "divide"
     SUBTRACT = "subtract"
 
-class CorrectIlluminationApplyModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class CorrectIlluminationApplyModule(CellProfilerModule):
     module_name = "CorrectIlluminationApply"
     function_name = "correct_illumination_apply"
 
@@ -447,7 +444,6 @@ class IlluminationCalculationScopeExecutionModePolicy:
         return default
 
 class CorrectIlluminationCalculateModule(
-    ValidatedHighConfidenceModule,
     IlluminationCalculationScopeExecutionModePolicy,
     PreservesMainFlowOutputModule,
 ):

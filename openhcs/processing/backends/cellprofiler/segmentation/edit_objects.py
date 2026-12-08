@@ -9,7 +9,6 @@ use the interactive napari-based tools in OpenHCS.
 """
 from __future__ import annotations
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 
 import numpy as np
@@ -148,7 +147,7 @@ def edit_objects_manually(
 
 
 class EditObjectsManuallyModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
+    LabelsObjectInputPolicy,
     ObjectLineageTransformContractModule,
 ):
     module_name = "EditObjectsManually"

@@ -5,7 +5,6 @@ from collections.abc import Iterator
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from metaclass_registry.caches import ProcessLocalBoundedCache
@@ -190,7 +189,7 @@ class ImageQualityThresholdAggregate(Enum):
 
 
 class MeasureImageQualityModule(
-    ValidatedHighConfidenceModule, SourceQualifiedInputPayloadMeasurementRecordMixin,
+    SourceQualifiedInputPayloadMeasurementRecordMixin,
     FieldDerivedMeasurementFeatureModule,
     SourceQualifiedMeasurementFeatureModule,
     ImageMeasurementInputModule,

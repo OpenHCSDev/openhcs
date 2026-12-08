@@ -612,7 +612,6 @@ def _images_filters(module: ModuleBlock) -> tuple[SourceFilterClause, ...]:
 
 class ImagesModule(SourceSetupCellProfilerModule):
     module_name = "Images"
-    validated = True
 
     @classmethod
     def contribute_source_bindings(
@@ -751,7 +750,6 @@ def _load_images_metadata_sources(
 
 class LoadImagesModule(SourceSetupCellProfilerModule):
     module_name = "LoadImages"
-    validated = True
 
     @classmethod
     def contribute_source_bindings(
@@ -921,7 +919,6 @@ def _metadata_import_table(block: Sequence[ModuleSetting]) -> ImportedMetadataTa
 
 class MetadataModule(SourceSetupCellProfilerModule):
     module_name = "Metadata"
-    validated = True
 
     class ExtractionMethod(str, Enum):
         def __new__(
@@ -1286,7 +1283,6 @@ def _names_and_types_match_plan(module: ModuleBlock) -> SourceSetPairing:
 
 class NamesAndTypesModule(SourceSetupCellProfilerModule):
     module_name = "NamesAndTypes"
-    validated = True
     image_alias_settings: ClassVar[SettingNameFamily] = (
         _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS
     )
@@ -1495,7 +1491,6 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
 
 class GroupsModule(SourceSetupCellProfilerModule):
     module_name = "Groups"
-    validated = True
 
     @classmethod
     def contribute_source_bindings(

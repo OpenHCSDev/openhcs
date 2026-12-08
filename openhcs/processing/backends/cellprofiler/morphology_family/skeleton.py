@@ -51,7 +51,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 )
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 SeedObjectLabelsInput = Annotated[
     ObjectLabelValue,
@@ -421,7 +420,7 @@ def _object_skeleton_slice_analysis(
 
 
 class MeasureImageSkeletonModule(
-    ValidatedHighConfidenceModule, SourceQualifiedWideMeasurementRowsModule,
+    SourceQualifiedWideMeasurementRowsModule,
     ImageMeasurementInputModule,
 ):
     module_name = "MeasureImageSkeleton"
@@ -437,7 +436,6 @@ class MeasureImageSkeletonModule(
 
 
 class MeasureObjectSkeletonModule(
-    ValidatedHighConfidenceModule,
     PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,
     ObjectArtifactInputModule,

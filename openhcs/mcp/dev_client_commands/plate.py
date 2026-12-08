@@ -26,7 +26,7 @@ from openhcs.mcp.dev_client_cli_options import (
     add_request_field_option,
     add_ui_connection_options,
     component_filter_argument,
-    plate_file_stream_kind_argument,
+    plate_file_stream_kind_default,
     request_field_bool_default,
     ui_connection_arguments,
 )
@@ -563,10 +563,13 @@ class StreamPlateFilesCommandSpec(SingleToolCommandSpec):
             file_paths=list(args.file_paths),
             source_format=args.source_format,
             pattern_format=args.pattern_format,
-            kind=plate_file_stream_kind_argument(
-                PlateFileStreamRequest,
-                args.kind,
-                args.file_paths,
+            kind=(
+                args.kind
+                if args.kind is not None
+                else plate_file_stream_kind_default(
+                    PlateFileStreamRequest,
+                    args.file_paths,
+                )
             ),
             path_contains=args.path_contains,
             component_filters=component_filter_argument(args),
@@ -902,10 +905,13 @@ class SelectedPlateStreamCommandSpec(SingleToolCommandSpec):
             file_paths=list(args.file_paths),
             source_format=args.source_format,
             pattern_format=args.pattern_format,
-            kind=plate_file_stream_kind_argument(
-                SelectedPlateFileStreamRequest,
-                args.kind,
-                args.file_paths,
+            kind=(
+                args.kind
+                if args.kind is not None
+                else plate_file_stream_kind_default(
+                    SelectedPlateFileStreamRequest,
+                    args.file_paths,
+                )
             ),
             target=args.target,
             path_contains=args.path_contains,

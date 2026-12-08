@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
 from abc import ABC, abstractmethod
@@ -599,7 +598,6 @@ class DefineGridManualModule(
 
 
 class IdentifyObjectsInGridModule(
-    ValidatedHighConfidenceModule,
     PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,

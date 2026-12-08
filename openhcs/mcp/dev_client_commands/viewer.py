@@ -133,10 +133,7 @@ class ViewerPayloadsCommandSpec(CapabilityBackedCommandSpec):
                 connection_args.window_control_timeout_ms
             ),
             route_key=args.route_key,
-            axis_indices=axis_indices_wire_argument(
-                args.axis_indices,
-                args.axis_index,
-            ),
+            axis_indices=axis_indices_wire_argument(args),
             include_array_values=args.include_array_values,
             max_array_elements=args.max_array_elements,
             include_shape_payloads=args.include_shape_payloads,
@@ -437,10 +434,7 @@ class ViewerRoisCommandSpec(SingleToolCommandSpec):
                 connection.window_control_timeout_ms
             ),
             route_key=route_key,
-            axis_indices=axis_indices_tool_argument(
-                args.axis_indices,
-                args.axis_index,
-            ),
+            axis_indices=axis_indices_tool_argument(args),
             max_rois=args.max_rois,
             max_examples=args.max_examples,
         )
@@ -533,10 +527,7 @@ class SampleViewerImageCommandSpec(SingleToolCommandSpec):
                 args.route_key,
                 args.route_key_option,
             ),
-            axis_indices=axis_indices_tool_argument(
-                args.axis_indices,
-                args.axis_index,
-            ),
+            axis_indices=axis_indices_tool_argument(args),
             y=args.y,
             x=args.x,
             height=args.height,

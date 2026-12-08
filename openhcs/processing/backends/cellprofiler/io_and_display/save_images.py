@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from dataclasses import dataclass
 from enum import Enum
@@ -363,7 +362,6 @@ class SaveImagesRecordedMeasurementRow:
 
 
 class SaveImagesModule(
-    ValidatedHighConfidenceModule,
     DirectCallableCellProfilerModule,
     PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,

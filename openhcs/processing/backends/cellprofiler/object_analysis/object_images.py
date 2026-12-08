@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -74,7 +73,6 @@ class ImageMode(Enum):
 
 
 class ConvertObjectsToImageModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
@@ -371,7 +369,6 @@ def convert_objects_to_image(
 
 
 class ConvertImageToObjectsModule(
-    ValidatedHighConfidenceModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
 ):

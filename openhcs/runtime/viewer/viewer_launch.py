@@ -57,19 +57,16 @@ class QtPlatformName(Enum):
     @classmethod
     def resolve_interactive_viewer_platform(
         cls,
-        current_value: str | None,
+        current_value: str,
         default: Self | None,
     ) -> Self | None:
         """Resolve a declared Qt plugin without replacing unknown plugins."""
 
-        if current_value is not None:
-            value = current_value
-            try:
-                current_platform = cls(value)
-            except ValueError:
-                return None
-            return current_platform.interactive_viewer_platform(default)
-        return default
+        try:
+            current_platform = cls(current_value)
+        except ValueError:
+            return None
+        return current_platform.interactive_viewer_platform(default)
 
 
 class ViewerProcessPlatform(Enum):
@@ -495,9 +492,14 @@ class ViewerQtPlatformEnvironmentPolicy:
         env: MutableMapping[str, str],
     ) -> MutableMapping[str, str]:
         qpa_environment_key = "QT_QPA_PLATFORM"
-        resolved_qpa_platform = QtPlatformName.resolve_interactive_viewer_platform(
-            env.get(qpa_environment_key),
-            self.qpa_platform,
+        current_value = env.get(qpa_environment_key)
+        resolved_qpa_platform = (
+            self.qpa_platform
+            if current_value is None
+            else QtPlatformName.resolve_interactive_viewer_platform(
+                current_value,
+                self.qpa_platform,
+            )
         )
         if resolved_qpa_platform is not None:
             env[qpa_environment_key] = resolved_qpa_platform.value

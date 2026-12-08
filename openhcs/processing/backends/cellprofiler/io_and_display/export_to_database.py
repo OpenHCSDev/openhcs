@@ -24,7 +24,6 @@ from openhcs.interop.cellprofiler.analyst_projection import (
     CPAPropertiesRenderer,
     CPASQLiteRenderer,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import inspect
 from collections.abc import Callable, Mapping, Sequence
@@ -191,7 +190,7 @@ class _ExportToDatabaseBoundArguments:
         return self.group_fields
 
 
-class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule):
+class ExportToDatabaseModule(ArtifactExportModule):
     """Nominal module owner for plate-scoped SQLite/CPA export semantics."""
 
     module_name = "ExportToDatabase"

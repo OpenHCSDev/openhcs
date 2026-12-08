@@ -329,7 +329,7 @@ class HelpWindow(QDialog):
         self.status_label.setText(
             self._combined_search_status(
                 self.search_result,
-                self.function_catalog,
+                0 if self.function_catalog is None else self.function_catalog.total,
             )
         )
         if self.knowledge_index.count():
@@ -556,11 +556,10 @@ class HelpWindow(QDialog):
     @staticmethod
     def _combined_search_status(
         knowledge: KnowledgeBaseSearchResult,
-        functions: FunctionCatalogPage | None,
+        function_count: int,
     ) -> str:
         if knowledge.errors:
             return knowledge.errors[0].message
-        function_count = 0 if functions is None else functions.total
         return (
             f"{len(knowledge.hits)} guide results and "
             f"{function_count} function results for {knowledge.query!r}"

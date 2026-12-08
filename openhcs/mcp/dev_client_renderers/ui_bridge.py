@@ -743,18 +743,17 @@ class CodeDocumentApplyRenderer(UiMutationRenderer):
                 f"new={cls.text(payload.new_revision_token)}",
                 cls.acknowledgement_line(payload.receipt),
                 (
-                    f"Snapshots: current={cls._snapshot_text(payload.current_snapshot)} "
-                    f"undo={cls._snapshot_text(payload.undo_snapshot)}"
+                    "Snapshots: current="
+                    f"{'<none>' if payload.current_snapshot is None else cls._snapshot_text(payload.current_snapshot)} "
+                    "undo="
+                    f"{'<none>' if payload.undo_snapshot is None else cls._snapshot_text(payload.undo_snapshot)}"
                 ),
             )
         )
 
     @staticmethod
-    def _snapshot_text(snapshot: UiSnapshotRef | None) -> str:
-        if snapshot is not None:
-            present = snapshot
-            return f"{present.branch}@{present.index}:{present.snapshot_id}"
-        return "<none>"
+    def _snapshot_text(snapshot: UiSnapshotRef) -> str:
+        return f"{snapshot.branch}@{snapshot.index}:{snapshot.snapshot_id}"
 
 
 class UiActionCatalogRenderer(McpDevOutputRenderer):

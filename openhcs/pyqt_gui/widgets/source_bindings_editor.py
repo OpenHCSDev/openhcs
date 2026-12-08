@@ -71,6 +71,7 @@ from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
+from openhcs.core.source.source_binding_workspace import SourceCandidate
 from openhcs.core.source.source_bindings_preview import (
     SourceBindingsPreview,
     SourceInventory,
@@ -144,7 +145,7 @@ class SourceSetPairingRow:
 def source_binding_suggestions(
     *,
     source_bindings: SourceBindingsConfig,
-    inventory: SourceInventory | None,
+    candidates: tuple[SourceCandidate, ...],
 ) -> RowSuggestionMap:
     """Picker suggestions per record type, from field choices, config and inventory."""
 
@@ -152,13 +153,11 @@ def source_binding_suggestions(
     for rule in source_bindings.metadata_rule_declarations:
         metadata_fields.update(re.compile(rule.pattern).groupindex)
     inventory_metadata: set[tuple[str, str]] = set()
-    if inventory is not None:
-        present_inventory = inventory
-        for candidate in present_inventory.candidates:
-            metadata_fields.update(candidate.metadata)
-            inventory_metadata.update(
-                (name, str(value)) for name, value in candidate.metadata.items()
-            )
+    for candidate in candidates:
+        metadata_fields.update(candidate.metadata)
+        inventory_metadata.update(
+            (name, str(value)) for name, value in candidate.metadata.items()
+        )
     sorted_fields = tuple(sorted(metadata_fields))
     component_choices = DataclassFieldColumns.of(ComponentSelector).named("component")
     filter_columns = DataclassFieldColumns.of(SourceFilterClause)
@@ -544,7 +543,7 @@ class SourceBindingsEditorWidget(SectionedDataclassEditor):
     def suggestions(self) -> RowSuggestionMap:
         return source_binding_suggestions(
             source_bindings=self._source_bindings,
-            inventory=self._inventory,
+            candidates=() if self._inventory is None else self._inventory.candidates,
         )
 
     def step_bindings_dialog(self) -> StepBindingsDialog:

@@ -343,14 +343,11 @@ def request_field_string_default(request_type: type, field_name: str) -> str:
     return default
 
 
-def plate_file_stream_kind_argument(
+def plate_file_stream_kind_default(
     request_type: type,
-    requested_kind: str | None,
     file_paths: Sequence[str],
 ) -> str:
     """Resolve the CLI stream-kind default through the request DTO."""
-    if requested_kind is not None:
-        return requested_kind
     if file_paths:
         return ALL_PLATE_FILE_KINDS
     return request_field_string_default(request_type, "kind")
@@ -422,14 +419,6 @@ def parse_cli_json_value(argument_text: str) -> JsonValue:
         return argument_text
 
 
-def parse_optional_json_object(
-    argument_text: str | None,
-) -> dict[str, JsonValue] | None:
-    if argument_text is None:
-        return None
-    return parse_json_object(argument_text)
-
-
 def require_json_object_payload(value: JsonValue) -> JsonObject:
     """Require a top-level JSON object after shared agent serialization."""
     if not isinstance(value, Mapping):
@@ -456,10 +445,8 @@ def viewer_connection_arguments(
 
 
 def parse_axis_indices(
-    value: str | None,
-) -> tuple[int, ...] | dict[str, int] | None:
-    if value is None:
-        return None
+    value: str,
+) -> tuple[int, ...] | dict[str, int]:
     if not value.strip():
         return ()
     parts = tuple(
@@ -482,32 +469,20 @@ def parse_axis_indices(
 
 
 def axis_indices_tool_argument(
-    value: str | None,
-    axis_index_values: Sequence[str] | None = None,
+    args: argparse.Namespace,
 ) -> list[int] | dict[str, int] | None:
-    parsed = parse_axis_indices(value)
-    semantic_indices = parse_navigation_axis_indices(axis_index_values)
-    if isinstance(parsed, tuple) and semantic_indices:
-        raise McpDevCliUsageError(
-            "Cannot combine positional --axis-indices with semantic --axis-index assignments."
-        )
-    if isinstance(parsed, dict):
-        parsed = {**parsed, **semantic_indices}
-    elif parsed is None and semantic_indices:
-        parsed = semantic_indices
-    if parsed is None:
-        return None
-    if isinstance(parsed, dict):
-        return parsed
-    return list(parsed)
+    parsed = axis_indices_wire_argument(args)
+    if isinstance(parsed, tuple):
+        return list(parsed)
+    return parsed
 
 
 def axis_indices_wire_argument(
-    value: str | None,
-    axis_index_values: Sequence[str] | None = None,
+    args: argparse.Namespace,
 ) -> tuple[int, ...] | dict[str, int] | None:
-    parsed = parse_axis_indices(value)
-    semantic_indices = parse_navigation_axis_indices(axis_index_values)
+    raw_value: str | None = args.axis_indices
+    parsed = None if raw_value is None else parse_axis_indices(raw_value)
+    semantic_indices = parse_navigation_axis_indices(args.axis_index)
     if isinstance(parsed, tuple) and semantic_indices:
         raise McpDevCliUsageError(
             "Cannot combine positional --axis-indices with semantic --axis-index assignments."

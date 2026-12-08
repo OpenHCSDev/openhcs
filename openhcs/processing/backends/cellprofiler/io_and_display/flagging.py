@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import astuple, dataclass, field, fields, replace
@@ -641,7 +640,6 @@ def flag_image_intensity(
 
 
 class FlagImageModule(
-    ValidatedHighConfidenceModule,
     FlagImageInputPolicy,
     NoObjectNameMeasurementRecordMixin,
     PriorMeasurementArtifactInputModule,

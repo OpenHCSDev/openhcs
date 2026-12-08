@@ -821,32 +821,30 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     def import_workspace_pipeline(
         self,
         scope_id: str,
-        workspace: InputWorkspacePreparationResult | None,
+        workspace: InputWorkspacePreparationResult,
     ) -> None:
         """Adopt the pipeline and config a prepared input workspace carries."""
 
-        if workspace is not None:
-            present_workspace = workspace
-            present_workspace.apply_to_session(self, scope_id)
-            steps = present_workspace.pipeline_steps
-            if steps is not None:
-                if not steps:
-                    raise RuntimeError(f"Pipeline import produced no steps for {scope_id}.")
-                PipelineObjectStateBinding.update_plate_steps(scope_id, list(steps))
-                self.publish(
-                    StatusReported(
-                        f"Imported {len(steps)} step(s) for {self.dataset_name(scope_id)}"
-                    )
+        workspace.apply_to_session(self, scope_id)
+        steps = workspace.pipeline_steps
+        if steps is not None:
+            if not steps:
+                raise RuntimeError(f"Pipeline import produced no steps for {scope_id}.")
+            PipelineObjectStateBinding.update_plate_steps(scope_id, list(steps))
+            self.publish(
+                StatusReported(
+                    f"Imported {len(steps)} step(s) for {self.dataset_name(scope_id)}"
                 )
-            self.publish(PipelineImported(scope_id))
+            )
+        self.publish(PipelineImported(scope_id))
 
     def import_initialized_pipelines(self) -> None:
         for scope_id in dataset_scope_ids():
             orchestrator = PipelineOrchestrator.registered_at(scope_id)
             if orchestrator is not None:
-                self.import_workspace_pipeline(
-                    scope_id, orchestrator.input_workspace_preparation_result
-                )
+                workspace = orchestrator.input_workspace_preparation_result
+                if workspace is not None:
+                    self.import_workspace_pipeline(scope_id, workspace)
 
     # -- admission ------------------------------------------------------------
 
@@ -1000,11 +998,13 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             orchestrator = self.orchestrator(scope_id)
             if orchestrator.state.skips_initialization:
                 self.init_pending.discard(scope_id)
-                self.main_thread.call(
-                    lambda: self.import_workspace_pipeline(
-                        scope_id, orchestrator.input_workspace_preparation_result
+                workspace = orchestrator.input_workspace_preparation_result
+                if workspace is not None:
+                    self.main_thread.call(
+                        lambda workspace=workspace: self.import_workspace_pipeline(
+                            scope_id, workspace
+                        )
                     )
-                )
             else:
                 self.publish(DatasetsChanged())
 
@@ -1035,9 +1035,12 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                     )
                 else:
                     self.init_pending.discard(scope_id)
-                    self.main_thread.call(
-                        lambda: self.import_workspace_pipeline(scope_id, workspace)
-                    )
+                    if workspace is not None:
+                        self.main_thread.call(
+                            lambda workspace=workspace: self.import_workspace_pipeline(
+                                scope_id, workspace
+                            )
+                        )
                     self.set_dataset_state(scope_id, OrchestratorReady)
                     if scope_id == self.current_scope_id or not self.current_scope_id:
                         self.main_thread.call(

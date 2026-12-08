@@ -266,13 +266,10 @@ def _enum_member_title(value: Enum) -> str:
     )
 
 
-def _contract_schema_name(contract: AgentContract | None) -> str | None:
-    if contract is not None:
-        present_contract = contract
-        if isinstance(present_contract, type):
-            return present_contract.__name__
-        return present_contract.schema_name
-    return None
+def _contract_schema_name(contract: AgentContract) -> str:
+    if isinstance(contract, type):
+        return contract.__name__
+    return contract.schema_name
 
 
 def require_agent_type_contract(contract: AgentContract | None) -> type:

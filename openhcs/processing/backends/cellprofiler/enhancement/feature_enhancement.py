@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 from openhcs.core.callable.callable_decorators import processing_prepare
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
@@ -114,7 +113,7 @@ def enhance_or_suppress_features(
         .payload_with(np.asarray(result, dtype=np.float32), image.mask)
     )
 
-class EnhanceOrSuppressFeaturesModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class EnhanceOrSuppressFeaturesModule(CellProfilerModule):
     module_name = "EnhanceOrSuppressFeatures"
     function_name = "enhance_or_suppress_features"
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (
@@ -428,7 +427,7 @@ def _prepare_enhance_or_suppress_features() -> None:
         smoothing_value=2.0,
     )
 
-class MatchTemplateModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class MatchTemplateModule(CellProfilerModule):
     module_name = "MatchTemplate"
     function_name = "match_template"
     template_binding = SourceFileSettingBinding("Template", "template_path")

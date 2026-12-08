@@ -46,7 +46,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
     ParentChildLineageArtifactOutputModule,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_input_policies import PairedPrimarySecondaryObjectInputPolicy
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
@@ -63,7 +62,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 class IdentifyTertiaryObjectsModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     PairedPrimarySecondaryObjectInputPolicy,
     ObjectArtifactInputModule,

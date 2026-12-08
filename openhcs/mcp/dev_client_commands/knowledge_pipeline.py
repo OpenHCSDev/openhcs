@@ -29,7 +29,7 @@ from openhcs.mcp.dev_client_cli_options import (
     PositionalOptionAlias,
     add_pipeline_source_options,
     add_request_factory_option,
-    parse_optional_json_object,
+    parse_json_object,
     parse_required_axis_labels,
     pipeline_source_from_args,
 )
@@ -285,9 +285,11 @@ class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):
                 "pipeline_id": pipeline_id,
                 "function_id": args.function_id,
                 "name": args.name,
-                "kwargs": parse_optional_json_object(args.kwargs),
-                "step_config_overrides": parse_optional_json_object(
-                    args.step_config_overrides
+                "kwargs": None if args.kwargs is None else parse_json_object(args.kwargs),
+                "step_config_overrides": (
+                    None
+                    if args.step_config_overrides is None
+                    else parse_json_object(args.step_config_overrides)
                 ),
                 "step_id": args.step_id,
                 "description": args.description,

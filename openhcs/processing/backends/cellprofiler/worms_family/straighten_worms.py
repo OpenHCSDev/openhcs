@@ -56,7 +56,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
@@ -167,7 +166,7 @@ class FlipMode(Enum):
 
 
 class StraightenWormsModule(
-    ValidatedHighConfidenceModule, StraightenWormsSpecialInputPolicy,
+    StraightenWormsSpecialInputPolicy,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,
     MeasurementArtifactOutputModule,

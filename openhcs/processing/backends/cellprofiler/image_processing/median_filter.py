@@ -6,7 +6,6 @@ from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -42,7 +41,7 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
-class MedianFilterModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class MedianFilterModule(CellProfilerModule):
     module_name = "MedianFilter"
     function_name = "medianfilter"
     setting_bindings = (

@@ -144,7 +144,7 @@ from python_introspect import to_jsonable
 
 
 
-class NonExpertCapabilitySurfaceMixin:
+class NonExpertCapabilitySurfaceMixin(LocalCapabilitySurfaceProfile):
     """Exclude declarations intentionally marked expert-only or fallback."""
 
     def includes(self, capability: type[AgentCapabilityDeclaration]) -> bool:
@@ -155,7 +155,7 @@ class NonExpertCapabilitySurfaceMixin:
         )
 
 
-class WorkflowGroupCapabilitySurfaceMixin:
+class WorkflowGroupCapabilitySurfaceMixin(NonExpertCapabilitySurfaceMixin):
     """Restrict a surface to authoritative workflow-group declarations."""
 
     workflow_groups: ClassVar[frozenset[CapabilityWorkflowGroup]]
@@ -173,11 +173,7 @@ class SelfContainedCapabilitySurfaceMixin:
         return not capability.runtime_requirements and super().includes(capability)
 
 
-class DesktopLocalCapabilitySurfaceProfile(
-    WorkflowGroupCapabilitySurfaceMixin,
-    NonExpertCapabilitySurfaceMixin,
-    LocalCapabilitySurfaceProfile,
-):
+class DesktopLocalCapabilitySurfaceProfile(WorkflowGroupCapabilitySurfaceMixin):
     name: ClassVar[str] = "desktop"
     title = "Desktop user surface"
     distribution_base_extras = ("gui", "mcp")
@@ -197,11 +193,7 @@ class DesktopLocalCapabilitySurfaceProfile(
     )
 
 
-class AuthoringLocalCapabilitySurfaceProfile(
-    WorkflowGroupCapabilitySurfaceMixin,
-    NonExpertCapabilitySurfaceMixin,
-    LocalCapabilitySurfaceProfile,
-):
+class AuthoringLocalCapabilitySurfaceProfile(WorkflowGroupCapabilitySurfaceMixin):
     name: ClassVar[str] = "authoring"
     title = "Authoring surface"
     workflow_groups = frozenset(
@@ -217,8 +209,6 @@ class AuthoringLocalCapabilitySurfaceProfile(
 class CoreLocalCapabilitySurfaceProfile(
     SelfContainedCapabilitySurfaceMixin,
     WorkflowGroupCapabilitySurfaceMixin,
-    NonExpertCapabilitySurfaceMixin,
-    LocalCapabilitySurfaceProfile,
 ):
     name: ClassVar[str] = "core"
     title = "Core local workflow surface"

@@ -71,7 +71,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.processing.backends.cellprofiler.image_processing.alignment_mutual_information_offset import (
     mutual_information_offset_numba,
     mutual_information_offset_unmasked_numba,
@@ -193,10 +192,11 @@ class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule
 
 
 class AlignModule(
-    ValidatedHighConfidenceModule, AlignOutputMeasurementRecordRowsMixin,
+    AlignOutputMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
     DeclaredImageOutputPayloadMeasurementRecordMixin,
-    MeasurementArtifactOutputModule):
+    MeasurementArtifactOutputModule,
+):
     module_name = "Align"
     function_name = "align"
     group_by_role = TileAxis

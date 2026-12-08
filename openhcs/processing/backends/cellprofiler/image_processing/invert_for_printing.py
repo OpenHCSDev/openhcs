@@ -23,10 +23,7 @@ from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import composed_image_payload
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import required_setting_value
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -285,9 +282,7 @@ def invert_for_printing_without_output(
     return None
 
 
-class InvertForPrintingModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class InvertForPrintingModule(CellProfilerModule):
     module_name = "InvertForPrinting"
     function_name = "invert_for_printing"
     function_variants = (

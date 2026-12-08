@@ -9,7 +9,6 @@ from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
 )
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -142,7 +141,7 @@ class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPol
 
 
 class TrackObjectsModule(
-    ValidatedHighConfidenceModule, TrackObjectsObjectMeasurementRowPolicy,
+    TrackObjectsObjectMeasurementRowPolicy,
     FieldDerivedMeasurementFeatureModule,
     NoObjectNameMeasurementRecordMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
@@ -1414,13 +1413,18 @@ def track_objects(
             previous_object_states=tracking_state.track_states,
         )
         new_object_count = int(np.sum(parent_obj_nums == 0))
-        lost_object_count, split_count, merge_count = _tracking_transition_counts(
-            old_labels,
-            current_labels,
-            old_object_numbers,
-            new_labels,
-            tracking_backend_provider,
-        )
+        if old_labels is None:
+            lost_object_count = 0
+            split_count = _split_track_count(new_labels)
+            merge_count = 0
+        else:
+            lost_object_count, split_count, merge_count = _tracking_transition_counts(
+                old_labels,
+                current_labels,
+                old_object_numbers,
+                new_labels,
+                tracking_backend_provider,
+            )
         frame_results.append(
             TrackingFrameResult(
                 frame_index,
@@ -1553,8 +1557,14 @@ def _tracking_object_rows(
     return rows
 
 
+def _split_track_count(track_labels: np.ndarray) -> int:
+    return sum(
+        1 for count in _positive_value_counts(track_labels).values() if count > 1
+    )
+
+
 def _tracking_transition_counts(
-    previous_labels: np.ndarray | None,
+    previous_labels: np.ndarray,
     current_labels: np.ndarray,
     previous_track_labels: np.ndarray,
     current_track_labels: np.ndarray,
@@ -1563,23 +1573,20 @@ def _tracking_transition_counts(
     previous_counts = _positive_value_counts(previous_track_labels)
     current_counts = _positive_value_counts(current_track_labels)
     split_count = sum(1 for count in current_counts.values() if count > 1)
-    if previous_labels is not None:
-        prev = previous_labels
-        lost_count, overlap_merge_count = (
-            ObjectTrackingBackendStrategy.for_memory_type(
-                backend_provider=tracking_backend_provider
-            ).overlap_transition_counts(
-                prev, current_labels, previous_track_labels, current_track_labels
-            )
+    lost_count, overlap_merge_count = (
+        ObjectTrackingBackendStrategy.for_memory_type(
+            backend_provider=tracking_backend_provider
+        ).overlap_transition_counts(
+            previous_labels, current_labels, previous_track_labels, current_track_labels
         )
-        track_merge_count = sum(
-            previous_counts[track_label] - current_counts[track_label]
-            for track_label in set(previous_counts) | set(current_counts)
-            if 0 < current_counts.get(track_label, 0) < previous_counts.get(track_label, 0)
-        )
-        merge_count = max(overlap_merge_count, track_merge_count)
-        return (int(lost_count), int(split_count), int(merge_count))
-    return (0, int(split_count), 0)
+    )
+    track_merge_count = sum(
+        previous_counts[track_label] - current_counts[track_label]
+        for track_label in set(previous_counts) | set(current_counts)
+        if 0 < current_counts.get(track_label, 0) < previous_counts.get(track_label, 0)
+    )
+    merge_count = max(overlap_merge_count, track_merge_count)
+    return (int(lost_count), int(split_count), int(merge_count))
 
 
 def _positive_value_counts(values: np.ndarray) -> dict[int, int]:

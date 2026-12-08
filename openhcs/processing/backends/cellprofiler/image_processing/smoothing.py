@@ -15,11 +15,10 @@ from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs._registry import KeyedAutoRegistry
 
 
-class ReducenoiseModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class ReducenoiseModule(CellProfilerModule):
     module_name = "Reducenoise"
     aliases = ("ReduceNoise",)
     function_name = "reducenoise"
@@ -36,7 +35,7 @@ class ReducenoiseModule(ValidatedHighConfidenceModule, CellProfilerModule):
     )
 
 
-class SmoothModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class SmoothModule(CellProfilerModule):
     module_name = "Smooth"
     function_name = "smooth"
     input_image_setting = "Select the input image"

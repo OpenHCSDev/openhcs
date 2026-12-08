@@ -1,7 +1,6 @@
 """Shared CellProfiler image-plane geometry semantics."""
 
 from __future__ import annotations
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from typing import Annotated, TYPE_CHECKING, ClassVar
 
@@ -77,10 +76,7 @@ class ResizeDimensionSpecification(Enum):
     IMAGE = "Image"
 
 
-class MaskImageModule(
-    ValidatedHighConfidenceModule,
-    ObjectArtifactInputModule,
-):
+class MaskImageModule(ObjectArtifactInputModule):
     module_name = "MaskImage"
     function_name = "mask_image"
     input_image_setting = SettingNameFamily("Select the input image")
@@ -224,7 +220,7 @@ def _parse_tile_direction_setting(value: str) -> str:
     return coerce_cellprofiler_enum(TileStyle, value).value
 
 
-class ResizeModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class ResizeModule(CellProfilerModule):
     module_name = "Resize"
     function_name = "resize"
     function_variants = ("resize_volumetric",)
@@ -469,7 +465,7 @@ def _parse_tile_assembly_method(value: str) -> str:
     return normalized
 
 
-class TileModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class TileModule(CellProfilerModule):
     module_name = "Tile"
     function_name = "tile"
     input_image_setting = SettingNameFamily("Select an input image")
@@ -1417,7 +1413,7 @@ def flip_and_rotate(
 
 
 class FlipAndRotateModule(
-    ValidatedHighConfidenceModule, NoObjectNameMeasurementRecordMixin,
+    NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
 ):

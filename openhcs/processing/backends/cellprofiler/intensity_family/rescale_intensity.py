@@ -19,10 +19,7 @@ from openhcs.core.callable.processing_contracts import Pure2DContract, Pure3DCon
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
@@ -84,7 +81,7 @@ class AutomaticHigh(Enum):
     EACH_IMAGE = "each_image"
 
 
-class RescaleIntensityModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class RescaleIntensityModule(CellProfilerModule):
     module_name = "RescaleIntensity"
     function_name = "rescale_intensity"
     setting_bindings = (
