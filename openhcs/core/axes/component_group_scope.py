@@ -148,9 +148,13 @@ class ComponentGroupScope(ABC):
     ) -> tuple[ComponentGroupKey, ...]:
         """Return the keys one observed coordinate can execute under."""
 
-    @abstractmethod
     def contains_runtime_key(self, key: Hashable | None) -> bool:
         """Return whether one concrete invocation belongs to this scope."""
+        return self._contains_normalized_key(self.normalize_key(key))
+
+    @abstractmethod
+    def _contains_normalized_key(self, normalized_key: str | None) -> bool:
+        """Return whether one normalized runtime key belongs to this scope."""
 
     @abstractmethod
     def contains_scope(self, required: ComponentGroupScope) -> bool:
@@ -284,8 +288,8 @@ class UngroupedScope(ComponentGroupScope):
     def candidate_keys(self, runtime_value):
         return (None,)
 
-    def contains_runtime_key(self, key):
-        return self.normalize_key(key) is None
+    def _contains_normalized_key(self, normalized_key):
+        return normalized_key is None
 
     def contains_scope(self, required):
         return required == self
@@ -361,8 +365,8 @@ class DynamicGroupScope(GroupedScope):
     def candidate_keys(self, runtime_value):
         return () if runtime_value is None else (self.normalize_key(runtime_value),)
 
-    def contains_runtime_key(self, key):
-        return self.normalize_key(key) is not None
+    def _contains_normalized_key(self, normalized_key):
+        return normalized_key is not None
 
     def _contains_keys_of(self, required):
         return True
@@ -465,8 +469,8 @@ class StaticGroupScope(GroupedScope):
     def candidate_keys(self, runtime_value):
         return self.keys
 
-    def contains_runtime_key(self, key):
-        return self.normalize_key(key) in self.keys
+    def _contains_normalized_key(self, normalized_key):
+        return normalized_key in self.keys
 
     def _contains_keys_of(self, required):
         return required.lies_within_keys(self.keys)

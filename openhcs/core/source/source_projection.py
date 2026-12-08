@@ -947,11 +947,11 @@ class SourceArtifactProjection(SourceProjection):
             )
         return payload
 
-    @property
-    def requires_explicit_persisted_path(self) -> bool:
-        """Aggregate artifacts cannot synthesize a scalar plane filename."""
-
-        return self.address is None
+    def require_address(self, message: str):
+        """Return this projection's scalar address or raise ``ValueError(message)``."""
+        if self.address is None:
+            raise ValueError(message)
+        return self.address
 
     def virtual_workspace_path(
         self,
@@ -1298,13 +1298,9 @@ class SourceProjectionMetadataSerializer:
     ) -> str:
         """Render and validate one canonical typed source virtual path."""
 
-        address = projection.address
-        if projection.requires_explicit_persisted_path:
-            raise ValueError(
-                "Aggregate source artifacts require an explicit persisted path."
-            )
-        if address is None:  # pragma: no cover - nominal contract above
-            raise RuntimeError("Scalar projection has no address.")
+        address = projection.require_address(
+            "Aggregate source artifacts require an explicit persisted path."
+        )
         path = self.parser.construct_filename(
             self.parser.bind_declared_values(
                 (

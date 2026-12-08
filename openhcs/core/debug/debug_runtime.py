@@ -2333,12 +2333,36 @@ class DebugSnapshotStore(ABC, metaclass=AutoRegisterMeta):
         return tuple(cls.__registry__.values())
 
     @abstractmethod
-    def write_snapshot(self, snapshot: DebugSnapshot) -> object:
-        """Write one snapshot and return the concrete storage reference."""
+    def _hydration_context(self) -> DebugArtifactHydrationContext:
+        """Return the hydration context used to compute content digests."""
 
     @abstractmethod
+    def _ensure_session_dir(self) -> None:
+        """Ensure the session directory exists before writing."""
+
+    @abstractmethod
+    def _write_json_payload(self, path: Any, payload: Any) -> None:
+        """Persist one JSON-serializable mapping at ``path``."""
+
+    @abstractmethod
+    def _read_json_payload(self, path: Any) -> Any:
+        """Load one decoded JSON mapping from ``path``."""
+
+    def write_snapshot(self, snapshot: DebugSnapshot) -> Any:
+        """Write one snapshot and return the concrete storage reference."""
+        snapshot = self._hydration_context().snapshot_with_content_digests(snapshot)
+        self._ensure_session_dir()
+        path = self.snapshot_path(snapshot.snapshot_id)
+        self._write_json_payload(path, to_jsonable(snapshot))
+        self.write_manifest()
+        return path
+
     def read_snapshot(self, snapshot_id: str) -> DebugSnapshot:
         """Read one snapshot by ID."""
+        return dataclass_from_mapping(
+            DebugSnapshot,
+            self._read_json_payload(self.snapshot_path(snapshot_id)),
+        )
 
     @abstractmethod
     def list_snapshot_ids(self) -> tuple[str, ...]:
@@ -2350,9 +2374,11 @@ class DebugSnapshotStore(ABC, metaclass=AutoRegisterMeta):
             snapshot_ids=tuple(sorted(self.list_snapshot_ids())),
         )
 
-    @abstractmethod
-    def write_manifest(self) -> object:
+    def write_manifest(self) -> Any:
         """Persist the current manifest and return the concrete storage reference."""
+        self._ensure_session_dir()
+        self._write_json_payload(self.manifest_path, to_jsonable(self.manifest()))
+        return self.manifest_path
 
 
 @dataclass(slots=True)
@@ -2389,24 +2415,20 @@ class LocalDebugSnapshotStore(DebugSnapshotStore):
             raise ValueError("snapshot_id cannot be empty.")
         return self.session_path / f"{snapshot_id}.json"
 
-    def write_snapshot(self, snapshot: DebugSnapshot) -> Path:
-        snapshot = DebugArtifactHydrationContext().snapshot_with_content_digests(
-            snapshot
-        )
+    def _hydration_context(self) -> DebugArtifactHydrationContext:
+        return DebugArtifactHydrationContext()
+
+    def _ensure_session_dir(self) -> None:
         self.session_path.mkdir(parents=True, exist_ok=True)
-        path = self.snapshot_path(snapshot.snapshot_id)
+
+    def _write_json_payload(self, path: Path, payload: Any) -> None:
         path.write_text(
-            json.dumps(to_jsonable(snapshot), indent=2, sort_keys=True),
+            json.dumps(payload, indent=2, sort_keys=True),
             encoding="utf-8",
         )
-        self.write_manifest()
-        return path
 
-    def read_snapshot(self, snapshot_id: str) -> DebugSnapshot:
-        return dataclass_from_mapping(
-            DebugSnapshot,
-            json.loads(self.snapshot_path(snapshot_id).read_text(encoding="utf-8")),
-        )
+    def _read_json_payload(self, path: Path) -> Any:
+        return json.loads(path.read_text(encoding="utf-8"))
 
     def list_snapshot_ids(self) -> tuple[str, ...]:
         if not self.session_path.exists():
@@ -2416,14 +2438,6 @@ class LocalDebugSnapshotStore(DebugSnapshotStore):
             for path in sorted(self.session_path.glob("*.json"))
             if path.name != self.manifest_path.name
         )
-
-    def write_manifest(self) -> Path:
-        self.session_path.mkdir(parents=True, exist_ok=True)
-        self.manifest_path.write_text(
-            json.dumps(to_jsonable(self.manifest()), indent=2, sort_keys=True),
-            encoding="utf-8",
-        )
-        return self.manifest_path
 
 
 @dataclass(frozen=True)
@@ -2450,24 +2464,20 @@ class FileManagerDebugSnapshotStore(DebugSnapshotStore):
             raise ValueError("snapshot_id cannot be empty.")
         return str(Path(self.session_path) / f"{snapshot_id}.json")
 
-    def write_snapshot(self, snapshot: DebugSnapshot) -> str:
-        snapshot = DebugArtifactHydrationContext(
-            filemanager=self.filemanager,
-        ).snapshot_with_content_digests(snapshot)
-        self.filemanager.ensure_directory(self.session_path, self.backend)
-        path = self.snapshot_path(snapshot.snapshot_id)
-        self.filemanager.save(to_jsonable(snapshot), path, self.backend)
-        self.write_manifest()
-        return path
+    def _hydration_context(self) -> DebugArtifactHydrationContext:
+        return DebugArtifactHydrationContext(filemanager=self.filemanager)
 
-    def read_snapshot(self, snapshot_id: str) -> DebugSnapshot:
-        payload = self.filemanager.load(
-            self.snapshot_path(snapshot_id),
-            self.backend,
-        )
+    def _ensure_session_dir(self) -> None:
+        self.filemanager.ensure_directory(self.session_path, self.backend)
+
+    def _write_json_payload(self, path: str, payload: Any) -> None:
+        self.filemanager.save(payload, path, self.backend)
+
+    def _read_json_payload(self, path: str) -> Any:
+        payload = self.filemanager.load(path, self.backend)
         if isinstance(payload, str):
-            payload = json.loads(payload)
-        return dataclass_from_mapping(DebugSnapshot, payload)
+            return json.loads(payload)
+        return payload
 
     def list_snapshot_ids(self) -> tuple[str, ...]:
         if not self.filemanager.exists(self.session_path, self.backend):
@@ -2484,15 +2494,6 @@ class FileManagerDebugSnapshotStore(DebugSnapshotStore):
             )
             if Path(path).name != "manifest.json"
         )
-
-    def write_manifest(self) -> str:
-        self.filemanager.ensure_directory(self.session_path, self.backend)
-        self.filemanager.save(
-            to_jsonable(self.manifest()),
-            self.manifest_path,
-            self.backend,
-        )
-        return self.manifest_path
 
 
 NO_OP_DEBUG_EVENT_SINK = NoOpDebugEventSink()

@@ -121,7 +121,11 @@ class RuntimeInputBindingRequest:
     def parameter_input_edges(self) -> tuple[InvocationArtifactInputEdgePlan, ...]:
         """Return compiled input edges that bind exact callable parameters."""
 
-        return tuple(edge for edge in self.input_edges if edge.spec.binds_callable_parameter())
+        return tuple(
+            edge
+            for edge in self.input_edges
+            for _param in edge.spec.as_parameter_binding_tuple()
+        )
 
     @property
     def object_inputs(self) -> tuple[ArtifactSpec, ...]:

@@ -1584,9 +1584,9 @@ class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
                 "SingleMeasurementClassificationRule bin names must not be blank."
             )
 
-    def for_rule_classify_objects_single_measurement(self) -> bool:
-        """Handle rule presence for classify_objects_single_measurement."""
-        return self.retained_image_name is not None
+    def retained_image_rule_indices(self, rule_index: int) -> tuple[int, ...]:
+        """Return ``(rule_index,)`` when this rule retains a classified image."""
+        return () if self.retained_image_name is None else (rule_index,)
 
 
 class ClassificationThresholdStrategy(ABC, metaclass=AutoRegisterMeta):
@@ -2128,7 +2128,11 @@ def classify_objects_single_measurement(
                     metadata=classified_image_metadata,)
             )
             results.append(result)
-        configured_output_indices = tuple(rule_index for rule_index, rule in enumerate(classification_rules) if rule.for_rule_classify_objects_single_measurement())
+        configured_output_indices = tuple(
+            output_index
+            for rule_index, rule in enumerate(classification_rules)
+            for output_index in rule.retained_image_rule_indices(rule_index)
+        )
         if classified_image_rule_indices != configured_output_indices:
             raise ValueError(
                 "ClassifyObjects declared image outputs do not match active "

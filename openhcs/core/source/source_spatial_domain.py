@@ -209,6 +209,32 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
         """Return whether this domain carries source-image placement metadata."""
         return self.origin_yx is not None or self.source_shape_yx is not None
 
+    def preserve_or_clear_metadata(
+        self,
+        metadata: Any,
+        *,
+        same_spatial_domain: bool,
+    ) -> Any:
+        """Clear derived spatial domain when shapes diverged and no domain is declared."""
+        if (
+            not same_spatial_domain
+            and self.origin_yx is None
+            and self.source_shape_yx is None
+        ):
+            return metadata.without_spatial_domain()
+        return metadata
+
+    def materialize_if_declared(
+        self,
+        data: Any,
+        *,
+        spatial_axes_yx: tuple[int, int],
+    ) -> Any:
+        """Materialize ``data`` into this domain when domain values are declared."""
+        if self.origin_yx is None and self.source_shape_yx is None:
+            return data
+        return self.materialize(data, spatial_axes_yx=spatial_axes_yx)
+
     @classmethod
     def from_viewer_wire_mapping(
         cls,

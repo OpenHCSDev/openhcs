@@ -78,10 +78,9 @@ class FijiMacroExecutionRequest:
             payload=self,
             timeout=timeout,
         ).send()
-        if not response.succeeded():
-            raise RuntimeError(
-                f"Managed Fiji macro execution failed: {response.payload!r}"
-            )
+        response.require_succeeded(
+            f"Managed Fiji macro execution failed: {response.payload!r}"
+        )
         payload = response.payload.get(ViewerControlResponseField.PAYLOAD.value)
         if not isinstance(payload, FijiMacroExecutionResponse):
             raise TypeError(

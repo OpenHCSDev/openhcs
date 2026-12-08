@@ -928,16 +928,17 @@ class MeasurementScalarLiteral:
         return None
 
     @classmethod
+    def is_non_absent(cls, value: object) -> bool:
+        """Return whether ``value`` represents a non-absent measurement scalar."""
+        return cls(value).token is not None
+
+    @classmethod
     def non_absent_values(cls, values: Sequence[object]) -> np.ndarray:
         """Classify physical cells while retaining explicit nonfinite values."""
         if isinstance(values, np.ndarray) and values.dtype.kind in "iuf":
             return np.ones(values.shape, dtype=bool)
         array = np.asarray(values, dtype=object)
-        return np.asarray([not cls(value).is_absent for value in array], dtype=bool)
-
-    @property
-    def is_absent(self) -> bool:
-        return self.token is None
+        return np.asarray([cls.is_non_absent(value) for value in array], dtype=bool)
 
     @property
     def is_numeric(self) -> bool:
@@ -976,13 +977,13 @@ class MeasurementScalarLiteral:
 
     @property
     def is_present_axis_value(self) -> bool:
-        if self.is_absent:
+        if self.token is None:
             return False
         return self.is_finite_numeric if self.is_numeric else True
 
     @property
     def is_present_measurement_value(self) -> bool:
-        if self.is_absent:
+        if self.token is None:
             return False
         value = self.numeric_value
         if value is None:

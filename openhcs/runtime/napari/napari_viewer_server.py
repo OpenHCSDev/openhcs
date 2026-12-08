@@ -2094,11 +2094,11 @@ class NapariImageLayerDisplayHandler(
         materialized_items: list[NapariStreamLayerItem] = []
         for item in layer_items:
             spatial_axes = item.image_metadata.spatial_axes_yx(item.data)
-            source_domain = item.image_metadata.source_spatial_domain
-            if spatial_axes is None or not source_domain.has_values:
+            if spatial_axes is None:
                 materialized_items.append(item)
                 continue
-            materialized_data = source_domain.materialize(
+            source_domain = item.image_metadata.source_spatial_domain
+            materialized_data = source_domain.materialize_if_declared(
                 item.data,
                 spatial_axes_yx=spatial_axes,
             )

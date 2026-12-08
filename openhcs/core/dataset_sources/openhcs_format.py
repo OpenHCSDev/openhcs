@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 from abc import ABC
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field, fields
 from pathlib import Path
 from typing import (
     Any,
@@ -491,49 +491,39 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         }
 
         return {
-            FIELDS.MICROSCOPE_HANDLER_NAME: self._consistent_subdirectory_value(
-                {
-                    subdirectory_name: metadata.microscope_handler_name
-                    for subdirectory_name, metadata in metadata_by_subdirectory.items()
-                },
-                dataset_root,
-                "microscope_handler_name",
-            ),
-            FIELDS.SOURCE_FILENAME_PARSER_NAME: self._consistent_subdirectory_value(
-                {
-                    subdirectory_name: metadata.source_filename_parser_name
-                    for subdirectory_name, metadata in metadata_by_subdirectory.items()
-                },
-                dataset_root,
-                "source_filename_parser_name",
-            ),
             **{
-                field: self._merge_subdirectory_mapping(
+                field_name: self._consistent_subdirectory_value(
                     {
-                        subdirectory_name: metadata.axis_value_labels[field]
+                        subdirectory_name: getattr(metadata, field_name)
                         for subdirectory_name, metadata in metadata_by_subdirectory.items()
                     },
                     dataset_root,
-                    field,
+                    field_name,
                 )
-                for field in OpenHCSMetadata.collection_fields()
+                for field_name in OpenHCSMetadata.consistent_subdirectory_fields()
             },
-            FIELDS.AVAILABLE_BACKENDS: self._merge_subdirectory_mapping(
-                {
-                    subdirectory_name: metadata.available_backends
-                    for subdirectory_name, metadata in metadata_by_subdirectory.items()
-                },
-                dataset_root,
-                "available_backends",
-            ),
-            FIELDS.WORKSPACE_MAPPING: self._merge_subdirectory_mapping(
-                {
-                    subdirectory_name: metadata.workspace_mapping
-                    for subdirectory_name, metadata in metadata_by_subdirectory.items()
-                },
-                dataset_root,
-                "workspace_mapping",
-            ),
+            **{
+                field_name: self._merge_subdirectory_mapping(
+                    {
+                        subdirectory_name: metadata.axis_value_labels[field_name]
+                        for subdirectory_name, metadata in metadata_by_subdirectory.items()
+                    },
+                    dataset_root,
+                    field_name,
+                )
+                for field_name in OpenHCSMetadata.collection_fields()
+            },
+            **{
+                field_name: self._merge_subdirectory_mapping(
+                    {
+                        subdirectory_name: getattr(metadata, field_name)
+                        for subdirectory_name, metadata in metadata_by_subdirectory.items()
+                    },
+                    dataset_root,
+                    field_name,
+                )
+                for field_name in OpenHCSMetadata.merged_subdirectory_fields()
+            },
         }
 
     @staticmethod
@@ -819,17 +809,24 @@ class OpenHCSMetadata:
     Fail-loud: All fields are required, no defaults, no fallbacks.
     """
 
-    microscope_handler_name: str
-    source_filename_parser_name: str
+    microscope_handler_name: str = field(
+        metadata={"subdirectory_aggregation": "consistent"}
+    )
+    source_filename_parser_name: str = field(
+        metadata={"subdirectory_aggregation": "consistent"}
+    )
     grid_dimensions: List[int]
     pixel_size: float
     image_files: List[str]
     axis_value_labels: Dict[str, Optional[Dict[str, Optional[str]]]]
     """Value labels per declared axis, keyed by its ``metadata_collection_field``."""
-    available_backends: Dict[str, bool]
-    workspace_mapping: Optional[Dict[str, Any]] = (
-        None  # Virtual path -> path string or structured backend ref
+    available_backends: Dict[str, bool] = field(
+        metadata={"subdirectory_aggregation": "merge_mapping"}
     )
+    workspace_mapping: Optional[Dict[str, Any]] = field(
+        default=None,
+        metadata={"subdirectory_aggregation": "merge_mapping"},
+    )  # Virtual path -> path string or structured backend ref
     source_metadata: Optional[Dict[str, Dict[str, str]]] = (
         None  # Virtual or real path → source metadata fields
     )
@@ -845,6 +842,24 @@ class OpenHCSMetadata:
     results_dir: Optional[str] = (
         None  # Sibling directory containing analysis results for this subdirectory
     )
+
+    @classmethod
+    def consistent_subdirectory_fields(cls) -> tuple[str, ...]:
+        """Fields that must agree across every subdirectory of a dataset."""
+        return tuple(
+            f.name
+            for f in fields(cls)
+            if f.metadata.get("subdirectory_aggregation") == "consistent"
+        )
+
+    @classmethod
+    def merged_subdirectory_fields(cls) -> tuple[str, ...]:
+        """Mapping fields merged across subdirectories of a dataset."""
+        return tuple(
+            f.name
+            for f in fields(cls)
+            if f.metadata.get("subdirectory_aggregation") == "merge_mapping"
+        )
 
     @staticmethod
     def collection_fields() -> tuple[str, ...]:

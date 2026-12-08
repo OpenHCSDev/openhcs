@@ -2254,10 +2254,11 @@ class SplitOrMergeObjectsModule(
     LabelDimensionObjectArtifactOutputModule,
 ):
     module_name = "SplitOrMergeObjects"
-    function_name = "split_or_merge_objects"
-    function_variants = (
-        "split_or_merge_objects_with_guide_image",
-        "split_or_merge_objects_per_parent",
+    function_name = SplitOrMergeLabelsOnly.function_name
+    function_variants = tuple(
+        name
+        for name in SplitOrMergeInputTopology.__registry__
+        if name != SplitOrMergeLabelsOnly.function_name
     )
     input_objects_setting = SettingNameFamily("Select the input objects")
     output_objects_setting = SettingNameFamily("Name the new objects")

@@ -526,9 +526,7 @@ class ColumnarMeasurementTableSchema:
                 query_object_names_by_feature,
                 index_type=index_type,
                 row_masks=row_masks,
-                measurement_value_qualifier=lambda value: not MeasurementScalarLiteral(
-                    value
-                ).is_absent,
+                measurement_value_qualifier=MeasurementScalarLiteral.is_non_absent,
             )
             return
         projections = {None: None} if row_masks is None else row_masks

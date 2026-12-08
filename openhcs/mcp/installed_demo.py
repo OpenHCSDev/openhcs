@@ -491,10 +491,10 @@ def _shutdown_owned_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
             message_type=ControlMessageType.FORCE_SHUTDOWN.value,
             timeout=3.0,
         ).send()
-        if not response.succeeded():
-            raise InstalledDemoFailure(
-                f"Owned Napari viewer rejected shutdown: {response.payload}"
-            )
+        response.require_succeeded(
+            f"Owned Napari viewer rejected shutdown: {response.payload}",
+            error=InstalledDemoFailure,
+        )
     except Exception as error:
         # A headless viewer busy in a slow render can miss the shutdown ack;
         # the endpoint release below is the authoritative liveness proof.

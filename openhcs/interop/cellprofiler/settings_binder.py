@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -292,11 +292,39 @@ class SettingToKeywordBinding:
             )
         return self.runtime_parameter_name is not None
 
-    @property
-    def declares_artifact(self) -> bool:
-        """Return whether this binding owns an artifact contract term."""
+    def as_artifact_binding_tuple(self) -> tuple[SettingToKeywordBinding, ...]:
+        """Return ``(self,)`` when this binding owns an artifact contract term."""
+        return () if self.artifact_type is None else (self,)
 
-        return self.artifact_type is not None
+    def non_artifact_parameter_names(self) -> tuple[str, ...]:
+        """Return ``(parameter_name,)`` when this binding is a pure setting."""
+        return (self.require_parameter_name(),) if self.artifact_type is None else ()
+
+    @classmethod
+    def compile_time_parameter_names(
+        cls,
+        bindings: Sequence[SettingToKeywordBinding],
+        signature_parameters: Mapping[str, object],
+    ) -> tuple[str, ...]:
+        """Return parameter names that are artifact-bound or absent from ``signature_parameters``."""
+        return tuple(
+            parameter_name
+            for binding in bindings
+            for parameter_name in (binding.require_parameter_name(),)
+            if binding.artifact_type is not None
+            or parameter_name not in signature_parameters
+        )
+
+    def dispatch_artifact_or_setting(
+        self,
+        *,
+        on_artifact: Callable[[SettingToKeywordBinding], object],
+        on_setting: Callable[[SettingToKeywordBinding], object],
+    ) -> object:
+        """Dispatch by whether this binding declares an artifact contract term."""
+        if self.artifact_type is not None:
+            return on_artifact(self)
+        return on_setting(self)
 
     def require_artifact_plan_type(self) -> type[ArtifactPlan]:
         """Return this binding's exact artifact plan role."""

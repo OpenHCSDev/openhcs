@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
@@ -564,9 +564,15 @@ class ViewerPayloadContent(ViewerProjectionRecord):
     array_values: tuple[JsonValue, ...] = ()
     array_value_summary: ViewerArrayValueSummary = field(default_factory=ViewerArrayValueSummary)
 
-    @property
-    def is_image(self) -> bool:
-        return self.data_type == StreamingDataType.IMAGE.value
+    @classmethod
+    def image_payloads(
+        cls, payloads: Iterable[ViewerPayloadContent]
+    ) -> tuple[ViewerPayloadContent, ...]:
+        return tuple(
+            payload
+            for payload in payloads
+            if payload.data_type == StreamingDataType.IMAGE.value
+        )
 
     def wire_overrides(self) -> JsonObject:
         return super().wire_overrides() | {
@@ -1928,7 +1934,10 @@ class ManagedViewerLifecycleMixin(
             message_type=ControlMessageType.FORCE_SHUTDOWN.value,
             timeout=timeout,
         ).send()
-        return response.succeeded()
+        return response.dispatch_outcome(
+            on_success=lambda: True,
+            on_failure=lambda: False,
+        )
 
     def prepare_fresh_viewer_start(self) -> None:
         """Ensure this viewer endpoint is not backed by a previous run."""
@@ -2005,8 +2014,7 @@ class ManagedViewerLifecycleMixin(
             endpoint=self.runtime_endpoint,
             message_type=OpenHCSViewerControlMessageType.PROCESS_LAUNCH.value,
         ).send()
-        if not response.succeeded():
-            raise RuntimeError("Viewer did not admit process-launch inspection.")
+        response.require_succeeded("Viewer did not admit process-launch inspection.")
         wire_config = response.payload[ViewerControlField.PROCESS_LAUNCH.value]
         if not isinstance(wire_config, Mapping):
             raise TypeError("Viewer process-launch response must contain a mapping.")
@@ -2139,20 +2147,27 @@ class ManagedViewerLifecycleMixin(
                 message_type=message_type,
                 timeout=timeout,
             ).send()
-            if response.succeeded():
+            def _log_ack() -> bool:
                 logging.getLogger(type(self).__module__).info(
                     "%s viewer acknowledged %s",
                     self.viewer_process_label,
                     message_type,
                 )
                 return True
-            logging.getLogger(type(self).__module__).warning(
-                "%s viewer failed %s: %s",
-                self.viewer_process_label,
-                message_type,
-                response.payload,
+
+            def _log_fail() -> bool:
+                logging.getLogger(type(self).__module__).warning(
+                    "%s viewer failed %s: %s",
+                    self.viewer_process_label,
+                    message_type,
+                    response.payload,
+                )
+                return False
+
+            return response.dispatch_outcome(
+                on_success=_log_ack,
+                on_failure=_log_fail,
             )
-            return False
         except _VIEWER_CONTROL_TRANSPORT_ERRORS as error:
             logging.getLogger(type(self).__module__).warning(
                 "%s viewer failed to send %s: %s",
@@ -2199,7 +2214,11 @@ class ManagedViewerLifecycleMixin(
                 )
                 return False
 
-            if not response.succeeded() or progress.phase.failed:
+            settlement_ok = response.dispatch_outcome(
+                on_success=lambda: not progress.phase.failed,
+                on_failure=lambda: False,
+            )
+            if not settlement_ok:
                 logger.warning(
                     "%s viewer settlement failed: %s",
                     self.viewer_process_label,
@@ -2253,12 +2272,10 @@ class ManagedViewerLifecycleMixin(
             payload=ViewerStateControlOptions(),
             timeout=timeout,
         ).send()
-        if not response.succeeded():
-            raise RuntimeError(
-                f"{self.viewer_process_label} viewer state request failed: "
-                f"{response.payload!r}."
-            )
-        return response
+        return response.require_succeeded(
+            f"{self.viewer_process_label} viewer state request failed: "
+            f"{response.payload!r}."
+        )
 
     @property
     def is_running(self) -> bool:

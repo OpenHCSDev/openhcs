@@ -375,13 +375,13 @@ class ViewerRoiSummaryRenderer(ViewerResultRenderer):
         if payload.payloads:
             lines.append("Payloads:")
             lines.extend(cls._payload_lines(payload.payloads))
-        elif payload.should_explain_missing_rois:
+        else:
             lines.extend(cls._no_roi_guidance(payload))
         return "\n".join(lines)
 
     @classmethod
     def _no_roi_guidance(cls, payload: ViewerWindowRoiSummaryResult) -> list[str]:
-        if payload.total_roi_count != 0:
+        if payload.errors or payload.total_roi_count != 0:
             return []
         route_key = payload.route_key
         lines = [

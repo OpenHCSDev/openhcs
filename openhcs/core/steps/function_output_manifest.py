@@ -549,14 +549,8 @@ class StepOutputManifestStore:
         )
         if selected:
             return selected
-        if all(
-            AlignedImageSliceContext(
-                output_kind=record.producer_identity.output_kind,
-                output_key=record.producer_identity.output_key,
-                projection_key=record.producer_identity.projection_key,
-                artifact_kind=record.producer_identity.artifact_kind,
-            ).is_anonymous_main_flow
-            for record in producer_records
+        if AlignedImageSliceContext.all_anonymous_main_flow_contexts(
+            tuple(record.output_context for record in producer_records)
         ):
             return tuple(producer_records)
         raise NoStepOutputManifestMatch

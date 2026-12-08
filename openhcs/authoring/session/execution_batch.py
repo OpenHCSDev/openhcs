@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
@@ -12,21 +13,19 @@ from openhcs.core.execution.execution_state import (
 
 
 @dataclass(frozen=True, slots=True)
-class ExecutionBatchMember:
+class ExecutionBatchMember(ABC):
     """All runtime facts owned for one plate in the current batch."""
 
     execution_id: str | None = None
-    terminal_status: type[TerminalExecutionStatus] | None = None
-    superseded: bool = False
 
     @property
+    @abstractmethod
     def current_terminal_status(self) -> type[TerminalExecutionStatus] | None:
         """Current row activity, distinct from this member's batch outcome."""
-        return None if self.superseded else self.terminal_status
 
-    @property
-    def active(self) -> bool:
-        return self.terminal_status is None
+    @abstractmethod
+    def active_plate_paths(self, plate_path: str) -> tuple[str, ...]:
+        """Yield ``(plate_path,)`` when active, else ``()``."""
 
     def with_execution(self, execution_id: str) -> ExecutionBatchMember:
         return replace(self, execution_id=execution_id)
@@ -34,16 +33,63 @@ class ExecutionBatchMember:
     def with_terminal_status(
         self,
         status: str | type[TerminalExecutionStatus],
-    ) -> ExecutionBatchMember:
-        return replace(self, terminal_status=parse_terminal_status(status))
+    ) -> TerminatedExecutionBatchMember:
+        return TerminatedExecutionBatchMember(
+            execution_id=self.execution_id,
+            terminal_status=parse_terminal_status(status),
+        )
 
     def without_execution(self) -> ExecutionBatchMember:
         return replace(self, execution_id=None)
 
-    def for_member_terminal_items(self, plate_path):
+    @abstractmethod
+    def supersede(self) -> ExecutionBatchMember:
+        """End terminal row activity while retaining the completed batch outcome."""
+
+    @abstractmethod
+    def for_member_terminal_items(self, plate_path: str):
         """Handle member presence for ExecutionBatchRuntime.terminal_items."""
-        if self.terminal_status is not None:
-            yield (plate_path, self.terminal_status)
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveExecutionBatchMember(ExecutionBatchMember):
+    """A plate in the current batch that has not yet terminated."""
+
+    @property
+    def current_terminal_status(self) -> type[TerminalExecutionStatus] | None:
+        return None
+
+    def active_plate_paths(self, plate_path: str) -> tuple[str, ...]:
+        return (plate_path,)
+
+    def supersede(self) -> ExecutionBatchMember:
+        raise RuntimeError("Cannot supersede an active execution batch member.")
+
+    def for_member_terminal_items(self, plate_path: str):
+        del plate_path
+        return ()
+
+
+@dataclass(frozen=True, slots=True)
+class TerminatedExecutionBatchMember(ExecutionBatchMember):
+    """A plate in the current batch that has reached a terminal outcome."""
+
+    terminal_status: type[TerminalExecutionStatus] = ExecutionCompleted
+    superseded: bool = False
+
+    @property
+    def current_terminal_status(self) -> type[TerminalExecutionStatus] | None:
+        return None if self.superseded else self.terminal_status
+
+    def active_plate_paths(self, plate_path: str) -> tuple[str, ...]:
+        del plate_path
+        return ()
+
+    def supersede(self) -> ExecutionBatchMember:
+        return replace(self, execution_id=None, superseded=True)
+
+    def for_member_terminal_items(self, plate_path: str):
+        yield (plate_path, self.terminal_status)
 
 
 class ExecutionBatchRuntime:
@@ -54,7 +100,7 @@ class ExecutionBatchRuntime:
 
     def begin_batch(self, plate_paths: Iterable[str]) -> None:
         self._members_by_plate = {
-            plate_path: ExecutionBatchMember()
+            plate_path: ActiveExecutionBatchMember()
             for plate_path in dict.fromkeys(str(path) for path in plate_paths)
         }
 
@@ -78,16 +124,16 @@ class ExecutionBatchRuntime:
 
     def is_active(self, plate_path: str) -> bool:
         member = self._members_by_plate.get(plate_path)
-        return member is not None and member.active
+        return member is not None and bool(member.active_plate_paths(plate_path))
 
     @property
     def active_plates(self) -> tuple[str, ...]:
         """Derive active members from batch membership and terminal outcomes."""
 
         return tuple(
-            plate_path
+            active_path
             for plate_path, member in self._members_by_plate.items()
-            if member.active
+            for active_path in member.active_plate_paths(plate_path)
         )
 
     def terminal_status(self, plate_path: str) -> type[TerminalExecutionStatus] | None:
@@ -99,11 +145,7 @@ class ExecutionBatchRuntime:
         member = self._members_by_plate.get(plate_path)
         if member is None:
             return None
-        if member.active:
-            raise RuntimeError("Cannot supersede an active execution batch member.")
-        self._members_by_plate[plate_path] = replace(
-            member, execution_id=None, superseded=True
-        )
+        self._members_by_plate[plate_path] = member.supersede()
         return member.execution_id
 
     def terminal_items(self) -> tuple[tuple[str, TerminalExecutionStatus], ...]:

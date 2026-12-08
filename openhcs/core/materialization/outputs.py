@@ -283,13 +283,16 @@ class Output:
             return self.content
         return ImagePayload.of(self.content).with_metadata(self.metadata)
 
-    def describes_image(self) -> bool:
-        """Whether this output carries image metadata to project for viewers."""
-        return self.metadata is not None
+    def with_image_metadata_or(self, *, on_metadata, on_plain):
+        """Invoke ``on_metadata(metadata)`` when image metadata is present, else ``on_plain()``."""
+        if self.metadata is None:
+            return on_plain()
+        return on_metadata(self.metadata)
 
-    def numbers_samples(self) -> bool:
-        """Whether this output already carries its per-axis sample numbers."""
-        return self.sample_numbers_by_axis is not None
+    def require_unnumbered_samples(self, message: str) -> None:
+        """Raise ``ValueError(message)`` when this output already carries sample numbering."""
+        if self.sample_numbers_by_axis is not None:
+            raise ValueError(message)
 
     @classmethod
     def from_metadata(
@@ -559,10 +562,13 @@ class ColumnarCsvOutput(Output):
         for name in self.content.columns:
             values = ColumnarRows.column_array(self.content.column_values(name))
             selected = name in rendered_columns or name in partition_fields
-            if not selected and self.options.declares_fields():
-                continue
-            mask = MeasurementSparseColumnarRows.present_mask(values)
-            if not selected and bool(np.any(mask)):
+            mask = self.options.present_mask_if_included(
+                values,
+                selected=selected,
+                present_mask_fn=MeasurementSparseColumnarRows.present_mask,
+                any_fn=np.any,
+            )
+            if mask is None:
                 continue
             if not bool(np.all(mask)):
                 presence[name] = np.packbits(mask).tobytes()
@@ -675,10 +681,9 @@ class ColumnarCsvOutput(Output):
                 raise ValueError(
                     "CSV partitions declare incompatible paths/schema/policy."
                 )
-            if output.numbers_samples():
-                raise ValueError(
-                    "CSV source numbering must be composed by its existing owner."
-                )
+            output.require_unnumbered_samples(
+                "CSV source numbering must be composed by its existing owner."
+            )
             if any(name not in output.content.columns for name in partition_fields):
                 raise ValueError(
                     "CSV partitions lack their declared source identity fields."
@@ -961,8 +966,8 @@ class RenderedColumnarCsvOutput(
             raise ValueError(
                 "Realized CSV partitions declare incompatible output ownership."
             )
-        if any(output.numbers_samples() for output in values):
-            raise ValueError(
+        for output in values:
+            output.require_unnumbered_samples(
                 "CSV source numbering must be composed by its existing owner."
             )
         if any(
@@ -1203,15 +1208,14 @@ def _direct_csv_mapping_rows(
     options: CsvOptions,
 ) -> tuple[Sequence[Mapping], tuple[str, ...]] | None:
     """Return existing mapping rows when generic extraction would be a no-op."""
-    if options.extracts_rows():
+    rows = options.direct_rows_if_unextracted(data)
+    if rows is None:
         return None
-    if not isinstance(data, (list, tuple)):
-        return None
-    if not data:
+    if not rows:
         if options.fields:
-            return data, tuple(options.fields)
+            return rows, tuple(options.fields)
         return None
-    first_row = data[0]
+    first_row = rows[0]
     if not isinstance(first_row, Mapping):
         return None
 
@@ -1229,15 +1233,12 @@ def _direct_csv_object_rows(
     options: CsvOptions,
 ) -> tuple[Sequence, tuple[str, ...]] | None:
     """Return object rows when declared fields let us avoid dict materialization."""
-    if (
-        options.extracts_rows()
-        or not options.has_fields()
-        or not isinstance(data, (list, tuple))
-    ):
+    rows = options.direct_rows_if_unextracted(data)
+    if rows is None or not options.has_fields():
         return None
-    if not data:
-        return data, tuple(options.fields)
-    first_row = data[0]
+    if not rows:
+        return rows, tuple(options.fields)
+    first_row = rows[0]
     if isinstance(first_row, Mapping):
         return None
     if not CsvObjectRowAuthority.accepts(first_row):

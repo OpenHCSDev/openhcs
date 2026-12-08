@@ -720,7 +720,11 @@ class ProducedImageMeasurementRecordMixin(CellProfilerMeasurementTableModule):
         cls, request: CellProfilerOutputRecordRequest
     ) -> ArtifactSpec | None:
 
-        image_specs = tuple(spec for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType) if spec.for_spec_primary_image_output_spec())
+        image_specs = tuple(
+            primary
+            for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType)
+            for primary in spec.as_primary_spec_tuple()
+        )
         if not image_specs:
             return None
         if len(image_specs) == 1:
@@ -776,7 +780,11 @@ class DeclaredImageOutputPayloadMeasurementRecordMixin(
     ) -> ImagePayloadMetadata:
 
         del rows
-        image_output_specs = tuple(spec for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType) if spec.for_spec_measurement_record_source_metadata())
+        image_output_specs = tuple(
+            primary
+            for spec in request.callable_contract.artifact_outputs.of_artifact_type(ImageArtifactType)
+            for primary in spec.as_primary_spec_tuple()
+        )
         if not image_output_specs:
             raise ValueError(
                 f"{cls.__name__} requires at least one declared image output."

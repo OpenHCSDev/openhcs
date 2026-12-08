@@ -4,9 +4,10 @@ from __future__ import annotations
 import dataclasses
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, fields, replace
 from typing import Self
 
+from openhcs.agent.dto.execution import CliFieldSpec
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest, AgentResultEnvelope
 from python_introspect import JsonObject
 
@@ -76,8 +77,23 @@ class KnowledgeBaseSectionSummary:
 
 @dataclass(frozen=True, slots=True)
 class KnowledgeBaseDocumentTarget:
-    document_id: str
-    section_id: str | None = None
+    document_id: str = field(
+        metadata={
+            "cli": CliFieldSpec(
+                positional=True,
+                help="Document id from `knowledge` / openhcs_list_knowledge_documents.",
+            ),
+        }
+    )
+    section_id: str | None = field(
+        default=None,
+        metadata={
+            "cli": CliFieldSpec(
+                flags=("--section-id",),
+                help="Optional section id from the document's section list.",
+            ),
+        },
+    )
 
     def find_section(
         self,
@@ -99,7 +115,15 @@ class KnowledgeBaseDocumentTarget:
 
 @dataclass(frozen=True, slots=True)
 class KnowledgeBaseContentBounds:
-    max_chars: int = 12_000
+    max_chars: int = field(
+        default=12_000,
+        metadata={
+            "cli": CliFieldSpec(
+                flags=("--max-chars",),
+                help="Maximum content characters returned from the selected document or section.",
+            ),
+        },
+    )
 
     def effective_max_chars(self, maximum: int) -> int:
         return max(1, min(self.max_chars, maximum))
@@ -122,22 +146,11 @@ class KnowledgeBaseDocumentRequest(AgentCliRequest):
 
     @classmethod
     def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
-        return (
-            AgentCliArgumentSpec(
-                field_name="document_id",
-                positional=True,
-                help="Document id from `knowledge` / openhcs_list_knowledge_documents.",
-            ),
-            AgentCliArgumentSpec(
-                field_name="section_id",
-                flags=("--section-id",),
-                help="Optional section id from the document's section list.",
-            ),
-            AgentCliArgumentSpec(
-                field_name="max_chars",
-                flags=("--max-chars",),
-                help="Maximum content characters returned from the selected document or section.",
-            ),
+        return tuple(
+            spec.to_argument_spec(f.name)
+            for owner in (KnowledgeBaseDocumentTarget, KnowledgeBaseContentBounds)
+            for f in fields(owner)
+            if (spec := f.metadata.get("cli")) is not None
         )
 
     @classmethod

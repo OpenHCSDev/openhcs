@@ -644,9 +644,11 @@ class SourceBindingMatchResolution:
             )
         return self.binding
 
-    @property
-    def owns_runtime_resolution(self) -> bool:
-        return self.binding is None
+    def when_bound(self, fn):
+        """Invoke ``fn(binding)`` when statically bound, else return ``None``."""
+        if self.binding is None:
+            return None
+        return fn(self.binding)
 
 
 class SourceBoundAnchorPatternPolicy(
@@ -918,12 +920,12 @@ class MetadataMatchedImageSetAnchorPatternPolicy(MatchedImageSetAnchorPatternPol
                 selector_bindings=selector_bindings,
                 source_context=source_context,
             )
-            if binding.owns_runtime_resolution:
-                return list(compatible)
-            key = self._metadata_image_set_key(
-                metadata,
-                binding=binding.require_binding(),
-                allow_missing=source_context.has_virtual_source_workspace,
+            key = binding.when_bound(
+                lambda resolved_binding: self._metadata_image_set_key(
+                    metadata,
+                    binding=resolved_binding,
+                    allow_missing=source_context.has_virtual_source_workspace,
+                )
             )
             if key is None:
                 return list(compatible)
@@ -1736,13 +1738,7 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
     def source_universe(self) -> SourceFileUniverse:
         """Resolve current-axis files through their declared source backend."""
         return SourceFileUniverse(
-            files=(
-                self.require_source_projection().pipeline_start_files(
-                    axis_id=self.plan.axis_id,
-                )
-                if self.uses_virtual_workspace_projection
-                else self.axis_files()
-            ),
+            files=self._source_universe_files(),
             backend=self.source_backend,
         )
 
@@ -1758,12 +1754,15 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
     def requires_step_input_selector_resolution(self) -> bool:
         return self.plan.source_universe_plan.requires_step_input_selector_resolution
 
-    @property
-    def uses_virtual_workspace_projection(self) -> bool:
-        return (
+    def _source_universe_files(self) -> tuple[str, ...]:
+        if (
             self.source_backend is Backend.VIRTUAL_WORKSPACE
             and self.source_projection is not None
-        )
+        ):
+            return self.source_projection.pipeline_start_files(
+                axis_id=self.plan.axis_id,
+            )
+        return self.axis_files()
 
     @property
     def uses_pipeline_start_binding_origin(self) -> bool:

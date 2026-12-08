@@ -593,9 +593,9 @@ def _parsed_target_units(
         bound_settings = module_type.bind_settings(module, binder=binder)
         parameters = signature(raw_callable).parameters
         artifact_parameters = frozenset(
-            binding.require_parameter_name()
+            artifact_binding.require_parameter_name()
             for binding in module_type.declared_setting_bindings()
-            if binding.declares_artifact
+            for artifact_binding in binding.as_artifact_binding_tuple()
         )
         behavior_kwargs = {
             name: value

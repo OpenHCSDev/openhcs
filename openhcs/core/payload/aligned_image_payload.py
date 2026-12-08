@@ -1196,12 +1196,40 @@ class AlignedImageSliceContext:
         """Return context for ordinary unnamed main-flow output."""
         return cls.main_flow(cls.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY)
 
-    @property
-    def is_anonymous_main_flow(self) -> bool:
-        return (
+    def require_named_context(self, message: str) -> None:
+        if (
             self.output_kind == self.MAIN_FLOW_OUTPUT_KIND
             and self.output_key == self.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY
             and self.artifact_kind is None
+        ):
+            raise ValueError(message)
+
+    def qualify_output_identity(
+        self,
+        output_identity: Any,
+        passthrough_identity: Any,
+    ) -> Any:
+        if (
+            self.output_kind == self.MAIN_FLOW_OUTPUT_KIND
+            and self.output_key == self.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY
+            and self.artifact_kind is None
+        ):
+            return passthrough_identity
+        return output_identity.with_filename_qualifier(self.output_key)
+
+    @classmethod
+    def all_anonymous_main_flow_contexts(
+        cls, contexts: Sequence[AlignedImageSliceContext]
+    ) -> bool:
+        return all(
+            context
+            == cls(
+                output_kind=cls.MAIN_FLOW_OUTPUT_KIND,
+                output_key=cls.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY,
+                projection_key=context.projection_key,
+                artifact_kind=None,
+            )
+            for context in contexts
         )
 
     def contextualize_image_payload(
@@ -1209,7 +1237,11 @@ class AlignedImageSliceContext:
     ) -> RuntimeArrayData:
         """Attach this named main-flow identity to an image payload."""
 
-        if self.is_anonymous_main_flow:
+        if (
+            self.output_kind == self.MAIN_FLOW_OUTPUT_KIND
+            and self.output_key == self.ANONYMOUS_MAIN_FLOW_OUTPUT_KEY
+            and self.artifact_kind is None
+        ):
             return payload
         metadata = payload.metadata
         return metadata.with_source_provenance(
@@ -1391,9 +1423,9 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
         passthrough_identity: Any,
     ) -> Any:
         """Qualify declared non-anonymous output surfaces by their output key."""
-        if not output_context.is_anonymous_main_flow:
-            return output_identity.with_filename_qualifier(output_context.output_key)
-        return passthrough_identity
+        return output_context.qualify_output_identity(
+            output_identity, passthrough_identity
+        )
 
     def main_output_slices(
         self, unstack: Any,
@@ -2098,10 +2130,12 @@ class ImageOutputBundle(AlignedImageStack):
 
     def __post_init__(self) -> None:
         super(ImageOutputBundle, self).__post_init__()
-        if not self.slice_contexts or any(
-            context.is_anonymous_main_flow for context in self.slice_contexts
-        ):
+        if not self.slice_contexts:
             raise ValueError(
+                "ImageOutputBundle requires one named context per image output."
+            )
+        for context in self.slice_contexts:
+            context.require_named_context(
                 "ImageOutputBundle requires one named context per image output."
             )
 

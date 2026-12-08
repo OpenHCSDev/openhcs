@@ -750,12 +750,10 @@ class ImagePayloadMetadata(
             and output_shape_yx is not None
             and source_shape_yx == output_shape_yx
         )
-        metadata = self._derived_metadata(data, plane_projection)
-        if (
-            not same_spatial_domain
-            and not output_metadata.source_spatial_domain.has_values
-        ):
-            metadata = metadata.without_spatial_domain()
+        metadata = output_metadata.source_spatial_domain.preserve_or_clear_metadata(
+            self._derived_metadata(data, plane_projection),
+            same_spatial_domain=same_spatial_domain,
+        )
         output_mask = data.mask
         if output_mask is None and same_spatial_domain:
             output_mask = project_image_mask_to_data_domain(

@@ -113,8 +113,20 @@ class ViewerControlResponse:
             raise ValueError("Viewer control response is missing a status field.")
         return ViewerProtocolStatus(str(status_value))
 
-    def succeeded(self) -> bool:
-        return self.status is ViewerProtocolStatus.SUCCESS
+    def require_succeeded(
+        self,
+        message: str,
+        *,
+        error: type[Exception] = RuntimeError,
+    ) -> ViewerControlResponse:
+        if self.status is not ViewerProtocolStatus.SUCCESS:
+            raise error(message)
+        return self
+
+    def dispatch_outcome(self, *, on_success, on_failure):
+        if self.status is ViewerProtocolStatus.SUCCESS:
+            return on_success()
+        return on_failure()
 
 
 @dataclass(frozen=True, slots=True)
