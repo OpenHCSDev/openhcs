@@ -13,6 +13,7 @@ from typing import Any
 
 from zmqruntime.messages import ExecuteRequest, MessageFields
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
@@ -38,68 +39,6 @@ class ZMQAuxiliaryParamField(Enum):
     PARTITION_VALUES = "partition_values"
     RUNTIME_OBSERVATION_EXPORT_PATH = "runtime_observation_export_path"
     RUNTIME_OBSERVATION_EXPORT_SCOPE = "runtime_observation_export_scope"
-
-
-class PartitionValuesPresence2(ABC):
-    """Presence family for partition_values in ZMQAuxiliaryExecutionParams._partition_values_from_transport."""
-
-    def for_partition_values_partition_values_from_transport(self) -> tuple[str, ...] | None:
-        """Apply partition_values presence in ZMQAuxiliaryExecutionParams._partition_values_from_transport."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: list[str] | tuple[str, ...] | str | int | None) -> PartitionValuesPresence2:
-        return AbsentPartitionValuesPresence2() if value is None else HeldPartitionValuesPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentPartitionValuesPresence2(PartitionValuesPresence2):
-    """Absent `PartitionValuesPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldPartitionValuesPresence2(PartitionValuesPresence2):
-    """Held `PartitionValuesPresence2` carrying its present value."""
-
-    value: list[str] | tuple[str, ...] | str | int
-
-    def for_partition_values_partition_values_from_transport(self) -> tuple[str, ...] | None:
-        if isinstance(self.value, list):
-            return tuple((str(axis_id) for axis_id in self.value))
-        if isinstance(self.value, tuple):
-            return tuple((str(axis_id) for axis_id in self.value))
-        raise TypeError(f'ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(self.value).__name__}.')
-
-
-class ValuePresence18(ABC):
-    """Presence family for value in ZMQAuxiliaryExecutionParams._path_from_transport."""
-
-    def for_value_path_from_transport(self) -> Path | None:
-        """Apply value presence in ZMQAuxiliaryExecutionParams._path_from_transport."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | Path | None) -> ValuePresence18:
-        return AbsentValuePresence18() if value is None else HeldValuePresence18(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence18(ValuePresence18):
-    """Absent `ValuePresence18` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldValuePresence18(ValuePresence18):
-    """Held `ValuePresence18` carrying its present value."""
-
-    value: str | Path
-
-    def for_value_path_from_transport(self) -> Path | None:
-        if isinstance(self.value, Path):
-            return self.value
-        if isinstance(self.value, str):
-            return Path(self.value)
-        raise TypeError(f'ZMQ config_params runtime observation export path must be a path string, got {type(self.value).__name__}.')
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,13 +125,13 @@ class ZMQAuxiliaryExecutionParams:
             return cls()
         return cls(
             partition_values=cls._partition_values_from_transport(
-                PartitionValuesPresence2.from_optional(config_params.get(ZMQAuxiliaryParamField.PARTITION_VALUES.value))
+                config_params.get(ZMQAuxiliaryParamField.PARTITION_VALUES.value)
             ),
             debug_execution_config=cls._debug_config_from_transport(config_params),
             runtime_observation_export_path=cls._path_from_transport(
-                ValuePresence18.from_optional(config_params.get(
+                config_params.get(
                     ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_PATH.value
-                ))
+                )
             ),
             runtime_observation_export_scope=cls._scope_from_transport(
                 config_params.get(
@@ -211,9 +150,15 @@ class ZMQAuxiliaryExecutionParams:
 
     @staticmethod
     def _partition_values_from_transport(
-        partition_values: PartitionValuesPresence2,
+        partition_values: list[str] | tuple[str, ...] | str | int | None,
     ) -> tuple[str, ...] | None:
-        return partition_values.for_partition_values_partition_values_from_transport()
+        for value in OptionalPresence.from_optional(partition_values):
+            if isinstance(value, (list, tuple)):
+                return tuple(str(axis_id) for axis_id in value)
+            raise TypeError(
+                f"ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(value).__name__}."
+            )
+        return None
 
     @staticmethod
     def _debug_config_from_transport(
@@ -226,8 +171,16 @@ class ZMQAuxiliaryExecutionParams:
         return DebugExecutionConfig.from_payload(payload)
 
     @staticmethod
-    def _path_from_transport(value: ValuePresence18) -> Path | None:
-        return value.for_value_path_from_transport()
+    def _path_from_transport(value: str | Path | None) -> Path | None:
+        for raw_path in OptionalPresence.from_optional(value):
+            if isinstance(raw_path, Path):
+                return raw_path
+            if isinstance(raw_path, str):
+                return Path(raw_path)
+            raise TypeError(
+                f"ZMQ config_params runtime observation export path must be a path string, got {type(raw_path).__name__}."
+            )
+        return None
 
 
 @dataclass(frozen=True, slots=True)

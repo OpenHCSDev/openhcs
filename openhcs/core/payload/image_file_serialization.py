@@ -249,34 +249,8 @@ class ImageFileRevision:
         return md5(content, usedforsecurity=False).hexdigest()
 
 
+from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
-
-
-class ConfiguredPresence(ABC):
-    """Presence family for configured in ImageFileFormat.storage_write_batches."""
-
-    def for_configured_storage_write_batches(self, path):
-        """Apply configured presence in ImageFileFormat.storage_write_batches."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: TiffConfig | None) -> ConfiguredPresence:
-        return AbsentConfiguredPresence() if value is None else HeldConfiguredPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentConfiguredPresence(ConfiguredPresence):
-    """Absent `ConfiguredPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldConfiguredPresence(ConfiguredPresence):
-    """Held `ConfiguredPresence` carrying its present value."""
-
-    value: TiffConfig
-
-    def for_configured_storage_write_batches(self, path):
-        return self.value if self.value.applies_to_path(path) else None
 
 
 class ImageFileFormat(
@@ -348,19 +322,25 @@ class ImageFileFormat(
         cls,
         payloads: Sequence[Any],
         paths: Sequence[str | Path],
-        configured: ConfiguredPresence,
+        configured: TiffConfig | None,
     ) -> tuple[tuple[tuple[int, ...], TiffConfig | None], ...]:
         """Batch compatible declared image codecs without changing output order."""
         if len(payloads) != len(paths):
             raise ValueError("Image storage payload/path cardinality mismatch.")
         batches = []
         for index, (payload, path) in enumerate(zip(payloads, paths, strict=True)):
+            applicable_config = next(
+                (
+                    cfg
+                    for cfg in OptionalPresence.from_optional(configured)
+                    if cfg.applies_to_path(path)
+                ),
+                None,
+            )
             config = (
                 cls.require_path(path).storage_config(
                     payload,
-                    (
-                        configured.for_configured_storage_write_batches(path)
-                    ),
+                    applicable_config,
                 )
                 if cls.is_image_path(path)
                 else None
@@ -802,42 +782,13 @@ class Float64ImagePayloadUint8Strategy(CompiledFloatImagePayloadUint8Strategy):
     value_type = np.float64
 
 
-class PathPresence2(ABC):
-    """Presence family for path in image_file_source_metadata."""
-
-    @abstractmethod
-    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
-        """Apply path presence in image_file_source_metadata."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Path | None) -> PathPresence2:
-        return AbsentPathPresence2() if value is None else HeldPathPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentPathPresence2(PathPresence2):
-    """Absent `PathPresence2` carrying no value."""
-
-    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
-        return ImageFileSourceMetadata()
-
-
-@dataclass(frozen=True)
-class HeldPathPresence2(PathPresence2):
-    """Held `PathPresence2` carrying its present value."""
-
-    value: Path
-
-    def for_path_image_file_source_metadata(self) -> ImageFileSourceMetadata:
-        if not self.value.exists() or not ImageFileFormat.is_image_path(self.value):
-            return ImageFileSourceMetadata()
-        return ImageFileFormat.require_path(self.value).source_metadata(self.value)
-
-
-def image_file_source_metadata(path: PathPresence2) -> ImageFileSourceMetadata:
+def image_file_source_metadata(path: Path | None) -> ImageFileSourceMetadata:
     """Return source metadata through the exact registered file format."""
-    return path.for_path_image_file_source_metadata()
+    for present_path in OptionalPresence.from_optional(path):
+        if not present_path.exists() or not ImageFileFormat.is_image_path(present_path):
+            return ImageFileSourceMetadata()
+        return ImageFileFormat.require_path(present_path).source_metadata(present_path)
+    return ImageFileSourceMetadata()
 
 
 def require_image_file_source_metadata(path: Path) -> ImageFileSourceMetadata:

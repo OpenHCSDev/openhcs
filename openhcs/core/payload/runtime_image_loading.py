@@ -11,7 +11,6 @@ from typing import Any
 import numpy as np
 
 from openhcs.core.payload.image_file_serialization import (
-    PathPresence2,
     image_file_source_metadata,
 )
 from openhcs.core.axes.axis_declarations import ColourAxis
@@ -69,7 +68,7 @@ class ImagePayloadSourceMetadataContext:
         image = ImagePayload.of(image)
         existing_metadata = image.metadata
         resolved_source_path = self.resolved_source_path()
-        source_metadata = image_file_source_metadata(PathPresence2.from_optional(resolved_source_path))
+        source_metadata = image_file_source_metadata(resolved_source_path)
         source_dtype = source_metadata.source_dtype
         source_voxel_spacing = SourceVoxelSpacing.from_source_metadata(
             MetadataPresence5.from_optional(self.source_identity.component_metadata)

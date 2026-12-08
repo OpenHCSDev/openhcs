@@ -8,11 +8,12 @@ from pathlib import Path
 import re
 from typing import ClassVar, Mapping, Sequence, TypeAlias
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_path_identity import source_path_identity
 from openhcs.core.components.parser_metaprogramming import MissingFilenameComponentError
-from openhcs.core.source.source_image_provenance import SourceImageIdentity
+from openhcs.core.source.source_image_provenance import SourceComponentMetadata, SourceImageIdentity
 from openhcs.core.source.source_metadata import ComponentPresence7, SourceMetadataFields
 from openhcs.core.source.source_matching import (
     source_component_metadata_items,
@@ -116,67 +117,6 @@ class FunctionOutputPathRequest:
             return identity
         split_component_values = owner._source_stack_identity_component_values(self.variable_components)
         return identity.for_identity_input_aligned_payload_identity(self, split_component_values, parsed_identity, owner)
-
-
-class PathPresence3(ABC):
-    """Presence family for path in FunctionOutputIdentity._extension_from_source."""
-
-    def for_path_extension_from_source(self, parser: FilenameParser, owner: type[FunctionOutputIdentity], identity_cache: FunctionOutputIdentityCache) -> str | None:
-        """Apply path presence in FunctionOutputIdentity._extension_from_source."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> PathPresence3:
-        return AbsentPathPresence3() if value is None else HeldPathPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentPathPresence3(PathPresence3):
-    """Absent `PathPresence3` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldPathPresence3(PathPresence3):
-    """Held `PathPresence3` carrying its present value."""
-
-    value: str
-
-    def for_path_extension_from_source(self, parser: FilenameParser, owner: type[FunctionOutputIdentity], identity_cache: FunctionOutputIdentityCache) -> str | None:
-        identity = owner._parsed_path_identity_with_cache(parser, self.value, source='source extension', identity_cache=identity_cache)
-        if identity is not None:
-            return identity.extension
-        return owner._extension_from_raw(Path(self.value).suffix)
-
-
-class MetadataPresence7(ABC):
-    """Presence family for metadata in FunctionOutputIdentity._identity_from_metadata."""
-
-    @abstractmethod
-    def for_metadata_identity_from_metadata(self):
-        """Apply metadata presence in FunctionOutputIdentity._identity_from_metadata."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: SourceComponentMetadata | None) -> MetadataPresence7:
-        return AbsentMetadataPresence7() if value is None else HeldMetadataPresence7(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence7(MetadataPresence7):
-    """Absent `MetadataPresence7` carrying no value."""
-
-    def for_metadata_identity_from_metadata(self):
-        return {}
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence7(MetadataPresence7):
-    """Held `MetadataPresence7` carrying its present value."""
-
-    value: SourceComponentMetadata
-
-    def for_metadata_identity_from_metadata(self):
-        return {component.name: SourceMetadataFields.canonical_component_value(ComponentPresence7.from_optional(component), value) for component, value in source_component_metadata_items(self.value)}
 
 
 @dataclass(frozen=True)
@@ -389,18 +329,28 @@ class FunctionOutputIdentity:
     @classmethod
     def _extension_from_path(
         cls,
-        path: PathPresence3,
+        path: str | None,
         *,
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
     ) -> str | None:
-        return path.for_path_extension_from_source(parser, cls, identity_cache)
+        for present_path in OptionalPresence.from_optional(path):
+            identity = cls._parsed_path_identity_with_cache(
+                parser,
+                present_path,
+                source="source extension",
+                identity_cache=identity_cache,
+            )
+            if identity is not None:
+                return identity.extension
+            return cls._extension_from_raw(Path(present_path).suffix)
+        return None
 
     @classmethod
     def _extension_from_source(
         cls,
         metadata: SourceComponentMetadata | None,
-        path: PathPresence3,
+        path: str | None,
         *,
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
@@ -425,9 +375,16 @@ class FunctionOutputIdentity:
     @classmethod
     def _component_values_from_source_metadata(
         cls,
-        metadata: MetadataPresence7,
+        metadata: SourceComponentMetadata | None,
     ) -> dict[str, FunctionOutputComponentValue]:
-        return metadata.for_metadata_identity_from_metadata()
+        for present_metadata in OptionalPresence.from_optional(metadata):
+            return {
+                component.name: SourceMetadataFields.canonical_component_value(
+                    ComponentPresence7.from_optional(component), value
+                )
+                for component, value in source_component_metadata_items(present_metadata)
+            }
+        return {}
 
     @classmethod
     def component_values_from_parsed(
@@ -574,10 +531,10 @@ class FunctionOutputIdentity:
             )
 
         identity = cls._identity_from_metadata(
-            MetadataPresence7.from_optional(metadata.source_component_metadata),
+            metadata.source_component_metadata,
             extension=cls._extension_from_source(
                 metadata.source_component_metadata,
-                PathPresence3.from_optional(metadata.source_path),
+                metadata.source_path,
                 parser=parser,
                 identity_cache=identity_cache,
             ),
@@ -631,10 +588,10 @@ class FunctionOutputIdentity:
         if len(represented_source_identities) == 1:
             source_identity = represented_source_identities[0]
             identity = cls._identity_from_metadata(
-                MetadataPresence7.from_optional(source_identity.component_metadata),
+                source_identity.component_metadata,
                 extension=cls._extension_from_source(
                     source_identity.component_metadata,
-                    PathPresence3.from_optional(source_identity.path),
+                    source_identity.path,
                     parser=parser,
                     identity_cache=identity_cache,
                 ),
@@ -692,10 +649,10 @@ class FunctionOutputIdentity:
             else None
         )
         identity = cls._identity_from_metadata(
-            MetadataPresence7.from_optional(metadata.source_component_metadata),
+            metadata.source_component_metadata,
             extension=cls._extension_from_source(
                 metadata.source_component_metadata,
-                PathPresence3.from_optional(metadata.source_path),
+                metadata.source_path,
                 parser=parser,
                 identity_cache=identity_cache,
             ),
@@ -867,10 +824,10 @@ class FunctionOutputIdentity:
         identity_cache: FunctionOutputIdentityCache,
     ) -> FunctionOutputIdentity:
         identity = cls._identity_from_metadata(
-            MetadataPresence7.from_optional(source_identity.component_metadata),
+            source_identity.component_metadata,
             extension=cls._extension_from_source(
                 source_identity.component_metadata,
-                PathPresence3.from_optional(source_identity.path),
+                source_identity.path,
                 parser=parser,
                 identity_cache=identity_cache,
             ),
@@ -963,7 +920,7 @@ class FunctionOutputIdentity:
             fallback_identity_path
         ):
             fallback_extension = cls._extension_from_path(
-                PathPresence3.from_optional(fallback_identity_path), parser=parser, identity_cache=identity_cache
+                fallback_identity_path, parser=parser, identity_cache=identity_cache
             )
             if fallback_extension is not None:
                 return fallback_extension
@@ -999,7 +956,7 @@ class FunctionOutputIdentity:
     @classmethod
     def _identity_from_metadata(
         cls,
-        metadata: MetadataPresence7,
+        metadata: SourceComponentMetadata | None,
         *,
         extension: str | None,
         source: str,

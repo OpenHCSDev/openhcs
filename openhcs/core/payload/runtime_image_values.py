@@ -121,37 +121,6 @@ class ImageUnitIntervalIntensityMetadata:
         return type(self)(scale=self.scale)
 
 
-class PlaneIndexPresence(ABC):
-    """Presence family for plane_index in ImagePayloadIntensityFields.project_intensity_proof."""
-
-    @abstractmethod
-    def for_plane_index_project_intensity_proof(self, owner: ImagePayloadIntensityFields) -> ImageUnitIntervalIntensityMetadata | None:
-        """Apply plane_index presence in ImagePayloadIntensityFields.project_intensity_proof."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> PlaneIndexPresence:
-        return AbsentPlaneIndexPresence() if value is None else HeldPlaneIndexPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPlaneIndexPresence(PlaneIndexPresence):
-    """Absent `PlaneIndexPresence` carrying no value."""
-
-    def for_plane_index_project_intensity_proof(self, owner: ImagePayloadIntensityFields) -> ImageUnitIntervalIntensityMetadata | None:
-        return owner.unit_interval_intensity.without_source_planes()
-
-
-@dataclass(frozen=True)
-class HeldPlaneIndexPresence(PlaneIndexPresence):
-    """Held `PlaneIndexPresence` carrying its present value."""
-
-    value: int
-
-    def for_plane_index_project_intensity_proof(self, owner: ImagePayloadIntensityFields) -> ImageUnitIntervalIntensityMetadata | None:
-        return owner.unit_interval_intensity.for_source_plane(self.value)
-
-
 @dataclass
 class ImagePayloadIntensityFields(ABC):
     """Current pixel intensity semantics, independent of provenance and placement.
@@ -212,11 +181,13 @@ class ImagePayloadIntensityFields(ABC):
             return None
         return self.unit_interval_intensity.scale_for_source_plane(plane_index)
 
-    def project_intensity_proof(self, plane_index: PlaneIndexPresence) -> ImageUnitIntervalIntensityMetadata | None:
+    def project_intensity_proof(self, plane_index: int | None) -> ImageUnitIntervalIntensityMetadata | None:
         """Select a plane's proof, or retain only the proof for the whole image."""
         if self.unit_interval_intensity is None:
             return None
-        return plane_index.for_plane_index_project_intensity_proof(self)
+        for index in OptionalPresence.from_optional(plane_index):
+            return self.unit_interval_intensity.for_source_plane(index)
+        return self.unit_interval_intensity.without_source_planes()
 
     def common_unit_interval_intensity_scale(self) -> int | None:
         """Return the common unit-interval quantization proof for this payload."""
@@ -256,7 +227,7 @@ class ImagePayloadIntensityFields(ABC):
         return self.replace_fields(
             unit_interval_intensity=(
                 source.unit_interval_intensity if plane_index is None
-                else source.project_intensity_proof(PlaneIndexPresence.from_optional(plane_index))
+                else source.project_intensity_proof(plane_index)
             )
         )
 
@@ -490,55 +461,6 @@ class ImagePayloadAxisFields(ABC):
             "Leading intensity normalization requires a declared plane axis."
         )
         self.axes.after_leading_axis_removed()
-
-
-class SourcePlaneIndicesPresence(ABC):
-    """Presence family for source_plane_indices in ImagePayloadMetadata.for_grouped_source_plane_projection."""
-
-    @abstractmethod
-    def for_source_plane_indices_for_grouped_source_plane_projection(
-        self,
-        runtime_plane_index: int,
-        metadata: ImagePayloadMetadata,
-    ) -> ImagePayloadMetadata:
-        """Apply source_plane_indices presence in ImagePayloadMetadata.for_grouped_source_plane_projection."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: tuple[int, ...] | None) -> SourcePlaneIndicesPresence:
-        return AbsentSourcePlaneIndicesPresence() if value is None else HeldSourcePlaneIndicesPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourcePlaneIndicesPresence(SourcePlaneIndicesPresence):
-    """Absent `SourcePlaneIndicesPresence` carrying no value."""
-
-    def for_source_plane_indices_for_grouped_source_plane_projection(
-        self,
-        runtime_plane_index: int,
-        metadata: ImagePayloadMetadata,
-    ) -> ImagePayloadMetadata:
-        return metadata.for_source_plane(runtime_plane_index)
-
-
-@dataclass(frozen=True)
-class HeldSourcePlaneIndicesPresence(SourcePlaneIndicesPresence):
-    """Held `SourcePlaneIndicesPresence` carrying its present value."""
-
-    value: tuple[int, ...]
-
-    def for_source_plane_indices_for_grouped_source_plane_projection(
-        self,
-        runtime_plane_index: int,
-        metadata: ImagePayloadMetadata,
-    ) -> ImagePayloadMetadata:
-        if len(self.value) == 1:
-            return metadata.for_source_plane(self.value[0])
-        if not self.value:
-            if metadata.has_plane_specific_values:
-                raise ValueError(f'Cannot assign one image metadata record to a runtime plane that represents multiple source planes: {self.value!r}.')
-            return metadata
-        return metadata.for_source_planes(self.value)
 
 
 @dataclass(slots=True)
@@ -927,7 +849,7 @@ class ImagePayloadMetadata(
         projected.axes = axes
         projected.source_plane_intensity_scales = ()
         projected.source_plane_dtypes = ()
-        projected.unit_interval_intensity = self.project_intensity_proof(AbsentPlaneIndexPresence())
+        projected.unit_interval_intensity = self.project_intensity_proof(None)
         projected.normalize_metadata_fields()
         return projected
 
@@ -1096,13 +1018,24 @@ class ImagePayloadMetadata(
     def for_grouped_source_plane_projection(
         self,
         *,
-        source_plane_indices: SourcePlaneIndicesPresence,
+        source_plane_indices: tuple[int, ...] | None,
         runtime_plane_index: int,
         runtime_plane_count: int | None = None,
     ) -> ImagePayloadMetadata:
         """Return metadata for a runtime plane that may group source planes."""
         metadata = self.with_indexed_source_plane_provenance(runtime_plane_count)
-        return source_plane_indices.for_source_plane_indices_for_grouped_source_plane_projection(runtime_plane_index, metadata)
+        for indices in OptionalPresence.from_optional(source_plane_indices):
+            if len(indices) == 1:
+                return metadata.for_source_plane(indices[0])
+            if not indices:
+                if metadata.has_plane_specific_values:
+                    raise ValueError(
+                        "Cannot assign one image metadata record to a runtime plane "
+                        f"that represents multiple source planes: {indices!r}."
+                    )
+                return metadata
+            return metadata.for_source_planes(indices)
+        return metadata.for_source_plane(runtime_plane_index)
 
 
     def without_spatial_domain(self) -> ImagePayloadMetadata:
@@ -2442,7 +2375,7 @@ class SourcePlaneImageMetadataProjection(ImageMetadataProjection):
             or self.metadata.source_dtype,
             source_provenance=provenance,
             unit_interval_intensity=self.metadata.project_intensity_proof(
-                PlaneIndexPresence.from_optional(self.plane_index)
+                self.plane_index
             ),
             source_plane_intensity_scales=(),
             source_plane_dtypes=(),

@@ -9,7 +9,6 @@ from polystore.filemanager import FileManager
 from openhcs._presence import OptionalPresence
 from openhcs.core.materialization.outputs import (
     BackendCallKwargs,
-    FallbackPresence,
     MaterializationValue,
     Output,
     RawBackendKwargs,
@@ -3368,7 +3367,7 @@ class MaterializationBatch:
                 writer,
                 tuple(
                     output.with_source_identity_fallback(
-                        FallbackPresence.from_optional(context.artifact_source_identity)
+                        context.artifact_source_identity
                     ).with_variable_components(context.variable_components)
                     for output in writer.outputs(
                         data, options, context, output_path_filter

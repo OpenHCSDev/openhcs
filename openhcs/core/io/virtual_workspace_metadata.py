@@ -17,9 +17,9 @@ from polystore.metadata_writer import MetadataConfig
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.axes.component_group_scope import (
-    ComponentPresence2,
     RuntimeExecutionAxisScope,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -174,7 +174,7 @@ class AtomicMetadataWriter:
                 subdirectory,
                 saved_image_paths=saved_paths,
                 reconcile_directory=(
-                    ReconcileDirectoryPresence.from_optional(subdirectory_name if projection_entries is None else None)
+                    subdirectory_name if projection_entries is None else None
                 ),
                 accepted_entries=accepted_entries,
             )
@@ -478,43 +478,6 @@ class _ExecutionScopeMapping:
         return fixed_components
 
 
-class ReconcileDirectoryPresence(ABC):
-    """Presence family for reconcile_directory in VirtualWorkspaceSourceProjectionEntries.publish_into_subdirectory."""
-
-    def for_reconcile_directory_publish_into_subdirectory(self, missing) -> None:
-        """Apply reconcile_directory presence in VirtualWorkspaceSourceProjectionEntries.publish_into_subdirectory."""
-        pass
-
-    @abstractmethod
-    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ReconcileDirectoryPresence:
-        return AbsentReconcileDirectoryPresence() if value is None else HeldReconcileDirectoryPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentReconcileDirectoryPresence(ReconcileDirectoryPresence):
-    """Absent `ReconcileDirectoryPresence` carrying no value."""
-
-    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
-        return True
-
-
-@dataclass(frozen=True)
-class HeldReconcileDirectoryPresence(ReconcileDirectoryPresence):
-    """Held `ReconcileDirectoryPresence` carrying its present value."""
-
-    value: str
-
-    def for_reconcile_directory_publish_into_subdirectory(self, missing) -> None:
-        raise MetadataWriteError(f'Saved images lack typed produced addresses: {sorted(missing)!r}.')
-
-    def for_reconcile_directory_publish_into_subdirectory_2(self, path, saved_set):
-        return path in saved_set or Path(path).parent != Path(self.value)
-
-
 @dataclass(frozen=True)
 class VirtualWorkspaceSourceProjectionEntries:
     """Validated nominal source projections keyed by canonical virtual path."""
@@ -632,7 +595,7 @@ class VirtualWorkspaceSourceProjectionEntries:
         subdirectory: dict[str, Any],
         *,
         saved_image_paths: Sequence[str],
-        reconcile_directory: ReconcileDirectoryPresence,
+        reconcile_directory: str | None = None,
         accepted_entries: VirtualWorkspaceSourceProjectionEntries | None = None,
     ) -> VirtualWorkspaceSourceProjectionEntries:
         """Publish current path views while retaining admitted durable records.
@@ -649,15 +612,20 @@ class VirtualWorkspaceSourceProjectionEntries:
         )
         saved_set = frozenset(saved_image_paths)
         missing = saved_set.difference(admitted.entries)
+        reconcile_presence = OptionalPresence.from_optional(reconcile_directory)
         if missing:
-            reconcile_directory.for_reconcile_directory_publish_into_subdirectory(missing)
+            for _ in reconcile_presence:
+                raise MetadataWriteError(
+                    f"Saved images lack typed produced addresses: {sorted(missing)!r}."
+                )
         retained = type(self)(
             MappingProxyType(
                 {
                     path: projection
                     for path, projection in admitted.entries.items()
-                    if (
-                        reconcile_directory.for_reconcile_directory_publish_into_subdirectory_2(path, saved_set)
+                    if all(
+                        path in saved_set or Path(path).parent != Path(directory)
+                        for directory in reconcile_presence
                     )
                 }
             )
@@ -804,7 +772,7 @@ class VirtualWorkspaceSourceProjectionEntries:
         return RuntimeExecutionAxisScope.from_raw(
             cls._required_text(value, "axis_id"),
             component=(
-                ComponentPresence2.from_optional(None if component is None else AxisFamily.active().named(str(component)))
+                None if component is None else AxisFamily.active().named(str(component))
             ),
             value=None if scope_value is None else str(scope_value),
             fixed_component_values=tuple(fixed_components),

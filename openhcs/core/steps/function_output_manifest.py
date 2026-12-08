@@ -24,7 +24,6 @@ from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
 )
 from openhcs.core.axes.component_group_scope import (
-    ComponentPresence2,
     RuntimeExecutionAxisScope,
 )
 from openhcs.core.source.source_binding_selection import (
@@ -133,7 +132,7 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
         )
         return RuntimeExecutionAxisScope.from_raw(
             plan.axis_id,
-            component=ComponentPresence2.from_optional(group_component if group_value is not None else None),
+            component=group_component if group_value is not None else None,
             value=group_value,
             fixed_component_values=tuple(
                 (component, str(value))

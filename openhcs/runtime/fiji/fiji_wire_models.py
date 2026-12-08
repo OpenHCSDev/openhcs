@@ -30,7 +30,6 @@ from openhcs.runtime.viewer.viewer_contract_types import (
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
-    PayloadPresence,
     SettlementFailed,
     SettlementRunning,
     ViewerComponentValueOrdering,
@@ -253,7 +252,7 @@ class FijiWireItem(WindowProjectionPayloadProvider):
 
     @property
     def payload_kind(self) -> FijiPayloadKind | None:
-        return FijiPayloadKind.from_payload(PayloadPresence.from_optional(self.payload.get("data_type")))
+        return FijiPayloadKind.from_payload(self.payload.get("data_type"))
 
     @property
     def payload_kind_text(self) -> str | None:

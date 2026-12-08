@@ -65,7 +65,6 @@ from openhcs.core.source.source_spatial_domain import (
 from openhcs.core.memory import MemoryType, runtime_slice_stack_geometry, stack_runtime_slices, unplanned_device
 from openhcs.core.payload.runtime_image_values import (
     RuntimeSliceProjectionDeclarationError,
-    SourcePlaneIndicesPresence,
 )
 from openhcs.core.artifacts.payloads import PayloadShape
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
@@ -1074,7 +1073,7 @@ class ObjectLabelValue(
         )
         projected_axis = self.plane_axis.projected_axis(projected_plane_count)
         slice_metadata = self.metadata.for_grouped_source_plane_projection(
-            source_plane_indices=SourcePlaneIndicesPresence.from_optional(source_plane_indices),
+            source_plane_indices=source_plane_indices,
             runtime_plane_index=slice_index,
             runtime_plane_count=slice_count,
         )

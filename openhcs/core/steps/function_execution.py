@@ -14,7 +14,6 @@ from openhcs.constants.constants import (
 )
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (
-    AbsentComponentPresence2,
     ComponentGroupScope,
     RuntimeExecutionAxisScope,
 )
@@ -560,7 +559,7 @@ class FunctionStepExecutor:
                 edge_plan=edge,
                 axis_scope=RuntimeExecutionAxisScope.from_raw(
                     plan.axis_id,
-                    component=AbsentComponentPresence2(),
+                    component=None,
                     value=None,
                 ),
                 backend=Backend.MEMORY.value,

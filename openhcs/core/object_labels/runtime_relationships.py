@@ -8,6 +8,7 @@ from collections.abc import (
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
@@ -350,38 +351,11 @@ class ObjectRelationship(
         return owner(records=(record_cls(self),))
 
 
-class SliceCountPresence(ABC):
-    """Presence family for slice_count in _directed_relationship_payload_fields."""
-
-    def for_slice_count_directed_relationship_payload_fields(self):
-        """Apply slice_count presence in _directed_relationship_payload_fields."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> SliceCountPresence:
-        return AbsentSliceCountPresence() if value is None else HeldSliceCountPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSliceCountPresence(SliceCountPresence):
-    """Absent `SliceCountPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSliceCountPresence(SliceCountPresence):
-    """Held `SliceCountPresence` carrying its present value."""
-
-    value: int
-
-    def for_slice_count_directed_relationship_payload_fields(self):
-        return int(self.value)
-
-
 def _directed_relationship_payload_fields(
     source_ids: Iterable[int],
     target_ids: Iterable[int],
     slice_indices: Iterable[int],
-    slice_count: SliceCountPresence,
+    slice_count: int | None,
     *,
     payload_name: str,
 ) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...], int | None]:
@@ -405,7 +379,10 @@ def _directed_relationship_payload_fields(
         )
     if any(index < 0 for index in normalized_slice_indices):
         raise ValueError(f"{payload_name} slice_indices cannot be negative.")
-    normalized_slice_count = slice_count.for_slice_count_directed_relationship_payload_fields()
+    normalized_slice_count = next(
+        (int(count) for count in OptionalPresence.from_optional(slice_count)),
+        None,
+    )
     if normalized_slice_count is not None and normalized_slice_count < 0:
         raise ValueError(f"{payload_name} slice_count cannot be negative.")
     if (
@@ -443,7 +420,7 @@ class DirectedObjectRelationshipPayload(
             self.source_ids,
             self.target_ids,
             self.slice_indices,
-            SliceCountPresence.from_optional(self.slice_count),
+            self.slice_count,
             payload_name=type(self).__name__,
         )
         for field_name, value in zip(
@@ -968,37 +945,6 @@ class ObjectInstanceKey:
         )
 
 
-class SliceCountPresence2(ABC):
-    """Presence family for slice_count in ObjectInstanceRelationship._domain."""
-
-    @abstractmethod
-    def for_slice_count_domain(self):
-        """Apply slice_count presence in ObjectInstanceRelationship._domain."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> SliceCountPresence2:
-        return AbsentSliceCountPresence2() if value is None else HeldSliceCountPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentSliceCountPresence2(SliceCountPresence2):
-    """Absent `SliceCountPresence2` carrying no value."""
-
-    def for_slice_count_domain(self):
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldSliceCountPresence2(SliceCountPresence2):
-    """Held `SliceCountPresence2` carrying its present value."""
-
-    value: int
-
-    def for_slice_count_domain(self):
-        return tuple(range(self.value)) if self.value > 1 else ()
-
-
 @dataclass(frozen=True)
 class ObjectInstanceRelationship:
     """Parent-child relationships keyed by typed object instance identity."""
@@ -1055,7 +1001,7 @@ class ObjectInstanceRelationship:
         return self._domain(
             self.source_keys,
             object_count=object_count,
-            slice_count=SliceCountPresence2.from_optional(self.slice_count),
+            slice_count=self.slice_count,
             declared_keys=declared_keys,
         )
 
@@ -1066,7 +1012,7 @@ class ObjectInstanceRelationship:
         return self._domain(
             self.target_keys,
             object_count=object_count,
-            slice_count=SliceCountPresence2.from_optional(self.slice_count),
+            slice_count=self.slice_count,
             declared_keys=declared_keys,
         )
 
@@ -1108,7 +1054,7 @@ class ObjectInstanceRelationship:
         keys: tuple[ObjectInstanceKey, ...],
         *,
         object_count: int,
-        slice_count: SliceCountPresence2,
+        slice_count: int | None,
         declared_keys: Iterable[ObjectInstanceKey],
     ) -> tuple[ObjectInstanceKey, ...]:
         declared_key_tuple = tuple(declared_keys)
@@ -1122,8 +1068,12 @@ class ObjectInstanceRelationship:
         max_object_id = max(max_object_id, int(object_count))
         if max_object_id <= 0:
             return ()
-        slice_indexes = (
-            slice_count.for_slice_count_domain()
+        slice_indexes = next(
+            (
+                tuple(range(count)) if count > 1 else ()
+                for count in OptionalPresence.from_optional(slice_count)
+            ),
+            (),
         ) or ObjectInstanceKey.slice_indexes_of(keys)
         if not slice_indexes:
             return ObjectInstanceKey.domain(range(1, max_object_id + 1))

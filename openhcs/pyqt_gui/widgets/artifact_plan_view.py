@@ -89,13 +89,10 @@ class ArtifactPlanViewRow:
         )
 
     def with_debug_ref(self, ref: DebugArtifactRef) -> ArtifactPlanViewRow:
-        shape = ref.for_ref_with_debug_ref()
-        dtype = ref.for_ref_with_debug_ref_2()
-        backend = ref.for_ref_with_debug_ref_3()
         return replace(
             self,
-            runtime_location=f"{backend}{ref.storage_ref}",
-            value_type=f"{shape}{dtype}".strip(),
+            runtime_location=ref.format_runtime_location(),
+            value_type=ref.format_value_type_summary(),
         )
 
     def for_row_with_runtime_notification(self, address):

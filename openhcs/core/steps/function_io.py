@@ -14,7 +14,6 @@ from polystore.zarr_batch import ZarrBatchAxis, ZarrBatchAxisRole, ZarrBatchLayo
 from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS, Backend
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.payload.image_file_serialization import (
-    ConfiguredPresence,
     ImageFileFormat,
     prepare_disk_image_payloads,
 )
@@ -296,7 +295,7 @@ def save_materialized_data(
     for indices, batch_config in ImageFileFormat.storage_write_batches(
         memory_data,
         materialized_paths,
-        ConfiguredPresence.from_optional(tiff_config),
+        tiff_config,
     ):
         filemanager.save_batch(
             [payloads[index] for index in indices],
