@@ -652,6 +652,9 @@ class MetadataHandler(ViewerMetadataHandlerABC, ABC):
 class GetPixelSizeMetadataHandler(MetadataHandler):
     """Shared get_pixel_size override beneath MetadataHandler."""
 
+    def source_voxel_spacing(self, dataset_root: Union[str, Path]) -> SourceVoxelSpacing:
+        return SourceVoxelSpacing.common(self._source_voxel_spacings(dataset_root))
+
     def get_pixel_size(self, dataset_root: Union[str, Path]) -> float:
         return SourceVoxelSpacing.require_physical_pixel_size(
             self._source_voxel_spacings(dataset_root)

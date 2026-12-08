@@ -127,9 +127,6 @@ class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
         """Retain the dataset's numeric view without asserting physical units."""
         return self.source_dataset(dataset_root).pixel_size
 
-    def source_voxel_spacing(self, dataset_root: Union[str, Path]) -> SourceVoxelSpacing:
-        return SourceVoxelSpacing.common(self._source_voxel_spacings(dataset_root))
-
     def _source_voxel_spacings(
         self, dataset_root: Union[str, Path]
     ) -> tuple[SourceVoxelSpacing, ...]:
@@ -212,12 +209,6 @@ class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetS
         )
         self.metadata_handler: MetadataHandler = self.source_metadata_handler
         super().__init__(parser=self.parser, metadata_handler=self.metadata_handler)
-
-    @property
-    def root_dir(self) -> str:
-        return FIELDS.DEFAULT_SUBDIRECTORY
-
-
 
     @property
     def compatible_backends(self) -> List[Backend]:

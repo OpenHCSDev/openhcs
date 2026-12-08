@@ -225,11 +225,6 @@ class CellProfilerAnalystProjectionBuilder:
     context: ExecutingContext | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.source_binding_plan, CompiledSourceBindingPlan):
-            raise TypeError(
-                "CellProfilerAnalystProjectionBuilder.source_binding_plan must be "
-                "CompiledSourceBindingPlan."
-            )
         if self.dialect is not None and not isinstance(
             self.dialect,
             CellProfilerDatabaseColumnDialect,

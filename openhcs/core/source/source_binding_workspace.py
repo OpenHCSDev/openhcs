@@ -526,13 +526,6 @@ class SourceBindingWorkspaceProjector:
     source_bindings: SourceBindingsConfig
     parser: object | None = None
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.source_bindings, SourceBindingsConfig):
-            raise TypeError(
-                "SourceBindingWorkspaceProjector.source_bindings must be "
-                f"SourceBindingsConfig, got {type(self.source_bindings).__name__}."
-            )
-
     def accept_prepared_projection(
         self, projection: VirtualWorkspaceSourceProjection
     ) -> VirtualWorkspaceSourceProjection:

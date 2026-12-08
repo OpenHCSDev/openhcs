@@ -204,6 +204,20 @@ class FijiSharedMemorySpec:
 
 
 @dataclass(frozen=True)
+class _FijiSharedMemoryWireFields:
+    shm_name: str
+    shape: Sequence[int]
+    dtype: np.dtype | str
+
+    def to_spec(self) -> FijiSharedMemorySpec:
+        return FijiSharedMemorySpec(
+            name=str(self.shm_name),
+            shape=tuple(self.shape),
+            dtype=np.dtype(self.dtype),
+        )
+
+
+@dataclass(frozen=True)
 class FijiImagePayload:
     """Typed image payload used inside Fiji hyperstack construction."""
 
@@ -214,13 +228,6 @@ class FijiImagePayload:
     @property
     def image_id(self) -> str | None:
         return None if self.transfer is None else self.transfer.image_id
-
-
-@dataclass(frozen=True)
-class _FijiWireItemSharedMemorySelfPayloadRecord:
-    shm_name: object
-    shape: object
-    dtype: object
 
 
 @dataclass(frozen=True)
@@ -286,16 +293,11 @@ class FijiWireItem(WindowProjectionPayloadProvider):
             or "shm_name" not in self.payload
         ):
             return None
-        _decoded_self_payload = _FijiWireItemSharedMemorySelfPayloadRecord(
-            shm_name=self.payload['shm_name'],
-            shape=self.payload['shape'],
-            dtype=self.payload['dtype'],
-        )
-        return FijiSharedMemorySpec(
-            name=str(_decoded_self_payload.shm_name),
-            shape=tuple(_decoded_self_payload.shape),
-            dtype=np.dtype(_decoded_self_payload.dtype),
-        )
+        return _FijiSharedMemoryWireFields(
+            shm_name=self.payload["shm_name"],
+            shape=self.payload["shape"],
+            dtype=self.payload["dtype"],
+        ).to_spec()
 
     def with_local_data(self, data: np.ndarray) -> FijiWireItem:
         copied = self.payload.copy()

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+import threading
 
 from polystore.filemanager import FileManager
 
@@ -57,7 +58,15 @@ class NapariStreamVisualizer(ManagedViewerLifecycleMixin):
 
     viewer_process_label = "Napari"
     detached_server_entrypoint = NAPARI_VIEWER_ENTRYPOINT
-    starts_in_background = True
+
+    def start_viewer(self) -> None:
+        """Start the Napari viewer process in a background daemon thread."""
+        threading.Thread(target=self.start_viewer_now, daemon=True).start()
+        logger.info(
+            "🔬 VISUALIZER: Starting %s viewer in the background on port %s",
+            self.viewer_process_label,
+            self.required_port,
+        )
 
     def __init__(
         self,

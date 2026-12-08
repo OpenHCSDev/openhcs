@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
@@ -1241,6 +1242,11 @@ class AgentCapabilityDeclaration(
         return profile.includes(cls)
 
     @classmethod
+    async def invoke_sync_with_progress(cls, dispatcher, fn, *args, **kwargs):
+        """Run synchronous capability work off the event loop while reporting progress."""
+        return await asyncio.to_thread(fn, *args, **kwargs)
+
+    @classmethod
     def as_jsonable(cls) -> dict[str, object]:
         return {
             "name": cls.name,
@@ -1359,6 +1365,11 @@ class MainThreadProgressCapability(ProgressAcknowledgedCapability):
     """Compose progress with Qt/ObjectState's original main-thread affinity."""
 
     progress_worker_thread_safe = False
+
+    @classmethod
+    async def invoke_sync_with_progress(cls, dispatcher, fn, *args, **kwargs):
+        """Run synchronous capability work on Qt's main-thread dispatcher."""
+        return await dispatcher.invoke(lambda: fn(*args, **kwargs))
 
 
 class FunctionCatalogCapability(ProgressAcknowledgedCapability):
@@ -2035,7 +2046,6 @@ class GenerateSyntheticPlateCapability(
 
 
 class InspectPlatePathCapability(ProgressAcknowledgedCapability, PlatePathCapability):
-    progress_worker_thread_safe = True
     name = "openhcs_inspect_plate_path"
     cli_command = "inspect-plate"
     title = "Inspect plate path"

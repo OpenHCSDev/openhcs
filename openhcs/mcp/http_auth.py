@@ -179,12 +179,32 @@ class McpHttpOAuthSettings:
 
 
 @dataclass(frozen=True)
-class _McpHttpResourceServerSettingsFromEnvironmentOsEnvironRecord:
-    OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK: object = None
-    OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL: object = ''
-    OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN: object = ''
-    OPENHCS_MCP_HTTP_BIND_HOST: object = '127.0.0.1'
-    OPENHCS_MCP_HTTP_BIND_PORT: object = '8000'
+class _McpHttpServerEnvironment:
+    OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK: str | None = None
+    OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL: str = ""
+    OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN: str = ""
+    OPENHCS_MCP_HTTP_BIND_HOST: str = "127.0.0.1"
+    OPENHCS_MCP_HTTP_BIND_PORT: str = "8000"
+
+    @classmethod
+    def from_environ(cls) -> _McpHttpServerEnvironment:
+        return cls(
+            OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK=os.environ.get(
+                "OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK"
+            ),
+            OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL=os.environ.get(
+                "OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL", ""
+            ),
+            OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN=os.environ.get(
+                "OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN", ""
+            ),
+            OPENHCS_MCP_HTTP_BIND_HOST=os.environ.get(
+                "OPENHCS_MCP_HTTP_BIND_HOST", "127.0.0.1"
+            ),
+            OPENHCS_MCP_HTTP_BIND_PORT=os.environ.get(
+                "OPENHCS_MCP_HTTP_BIND_PORT", "8000"
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,13 +299,7 @@ class McpHttpResourceServerSettings:
 
     @classmethod
     def from_environment(cls) -> McpHttpResourceServerSettings:
-        _decoded_os_environ = _McpHttpResourceServerSettingsFromEnvironmentOsEnvironRecord(
-            OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK=os.environ.get('OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK'),
-            OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL=os.environ.get('OPENHCS_MCP_HTTP_RESOURCE_DOCUMENTATION_URL', ''),
-            OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN=os.environ.get('OPENHCS_MCP_HTTP_OPENAI_DOMAIN_CHALLENGE_TOKEN', ''),
-            OPENHCS_MCP_HTTP_BIND_HOST=os.environ.get('OPENHCS_MCP_HTTP_BIND_HOST', '127.0.0.1'),
-            OPENHCS_MCP_HTTP_BIND_PORT=os.environ.get('OPENHCS_MCP_HTTP_BIND_PORT', '8000'),
-        )
+        _decoded_os_environ = _McpHttpServerEnvironment.from_environ()
         allow_insecure = (
             _decoded_os_environ.OPENHCS_MCP_HTTP_ALLOW_INSECURE_LOOPBACK == "1"
         )

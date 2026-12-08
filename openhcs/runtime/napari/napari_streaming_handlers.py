@@ -489,10 +489,8 @@ class NapariLayerSettlementState:
     def require_retirement_boundary(self) -> None:
         """Requested settlement must finish; unrequested intake can be cancelled."""
         with self._lock:
-            if (
-                (self.requested and self.phase.running)
-                or self.active_route is not None
-            ):
+            self.phase.require_not_running_for_retirement(requested=self.requested)
+            if self.active_route is not None:
                 raise RuntimeError("Cannot retire layers during active settlement.")
             if self.active_route_work_unit_active or self.intake_item_active:
                 raise RuntimeError("Cannot retire a native mutation in flight.")
@@ -1813,10 +1811,7 @@ class NapariLayerRouteStateStore:
                 self.layer_settlement is not None
                 and not self.layer_settlement.awaiting_updates
             ):
-                if self.layer_settlement.phase.running:
-                    raise RuntimeError(
-                        "Cannot queue a Napari layer update while settlement is active."
-                    )
+                self.layer_settlement.phase.require_not_running_for_pending_update()
                 self.layer_settlement = None
         self.layer_pending_updates[layer_key] = update
 

@@ -105,18 +105,7 @@ class ObjectRelationshipDeclaration(ArtifactSpecRelation):
         _require_name(self.target_role, "target_role")
         _require_name(self.source_id_field, "source_id_field")
         _require_name(self.target_id_field, "target_id_field")
-        if type(self.source_runtime_slice_offset) is not int:
-            raise TypeError(
-                "ObjectRelationshipDeclaration.source_runtime_slice_offset must be int."
-            )
-        if type(self.target_runtime_slice_offset) is not int:
-            raise TypeError(
-                "ObjectRelationshipDeclaration.target_runtime_slice_offset must be int."
-            )
-        if (
-            not isinstance(self.producer_module_number, int)
-            or self.producer_module_number < 1
-        ):
+        if self.producer_module_number < 1:
             raise ValueError(
                 "ObjectRelationshipDeclaration.producer_module_number must be a "
                 f"positive integer, got {self.producer_module_number!r}."
@@ -285,16 +274,6 @@ class ObjectRelationship(
         self.require_name()
         self.absorb_explicit_source_provenance(source_provenance_values)
         self.normalize_source_provenance_fields()
-        if not isinstance(self.declaration, ObjectRelationshipDeclaration):
-            raise TypeError(
-                "ObjectRelationship.declaration must be ObjectRelationshipDeclaration, "
-                f"got {type(self.declaration).__name__}."
-            )
-        if not isinstance(self.payload, DirectedObjectRelationshipPayload):
-            raise TypeError(
-                "ObjectRelationship.payload must be DirectedObjectRelationshipPayload, "
-                f"got {type(self.payload).__name__}."
-            )
 
     def runtime_slice_count(self) -> int | None:
         return self.payload.slice_count

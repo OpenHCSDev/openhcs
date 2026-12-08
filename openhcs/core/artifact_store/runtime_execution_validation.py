@@ -49,11 +49,6 @@ class RuntimeArtifactViewerPayloadExpectation:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "components", tuple(self.components))
-        if not isinstance(self.source_spatial_domain, SourceSpatialDomain):
-            raise TypeError(
-                "Runtime artifact viewer payload source_spatial_domain must be "
-                "SourceSpatialDomain."
-            )
 
     @property
     def identity_key(
@@ -182,20 +177,7 @@ class RuntimeArtifactExecutionExpectation:
             raise ValueError(
                 "Compiled artifact kinds have no exact owning axis expectation."
             )
-        if not isinstance(self.exports, RuntimeExportExpectation):
-            raise TypeError(
-                "RuntimeArtifactExecutionExpectation.exports must be "
-                f"RuntimeExportExpectation, got {type(self.exports).__name__}."
-            )
         self.artifact_viewer = tuple(self.artifact_viewer)
-        if any(
-            False
-            for item in self.artifact_viewer
-        ):
-            raise TypeError(
-                "RuntimeArtifactExecutionExpectation.artifact_viewer must contain "
-                "RuntimeArtifactViewerExpectation values."
-            )
         producers = tuple(item.producer_identity for item in self.artifact_viewer)
         if len(producers) != len(set(producers)):
             raise ValueError(
@@ -324,19 +306,6 @@ class RuntimeArtifactExecutionObservation:
                 for axis, records in self.records_by_axis.items()
             }
         )
-        if not isinstance(self.exports, RuntimeExportObservation):
-            raise TypeError(
-                "RuntimeArtifactExecutionObservation.exports must be "
-                f"RuntimeExportObservation, got {type(self.exports).__name__}."
-            )
-        if not isinstance(
-            self.source_image_set_identity_policy,
-            SourceImageSetIdentityPolicy,
-        ):
-            raise TypeError(
-                "RuntimeArtifactExecutionObservation source identity policy must use "
-                "SourceImageSetIdentityPolicy."
-            )
 
     @property
     def record_counts_by_axis(self) -> Mapping[str, Mapping[type[ArtifactType], int]]:

@@ -159,11 +159,6 @@ class CellProfilerModuleExecutor:
                 "CellProfilerModuleExecutor.raw_func must be callable, got "
                 f"{type(self.raw_func).__name__}."
             )
-        if not isinstance(self.callable_contract, CallableContract):
-            raise TypeError(
-                "CellProfilerModuleExecutor.callable_contract must be "
-                f"CallableContract, got {type(self.callable_contract).__name__}."
-            )
         self.callable_contract.require_processing_contract()
         runtime_adapter = self.callable_contract.runtime_adapter
         if (

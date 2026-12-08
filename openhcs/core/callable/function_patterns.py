@@ -219,7 +219,7 @@ class InvocationArtifactInputProjectionKey:
     input_index: int
 
     def __post_init__(self) -> None:
-        if type(self.input_index) is not int or self.input_index < 0:
+        if isinstance(self.input_index, bool) or self.input_index < 0:
             raise ValueError(
                 "Invocation artifact input projection input_index must be a "
                 f"non-negative integer, got {self.input_index!r}."

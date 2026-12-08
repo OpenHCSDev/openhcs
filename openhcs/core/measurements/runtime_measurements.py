@@ -84,8 +84,6 @@ class MeasurementTable(
         self.require_name()
         if self.source_image_name == "":
             raise ValueError("MeasurementTable.source_image_name cannot be empty.")
-        if not isinstance(self.subject, MeasurementSubject):
-            raise TypeError("MeasurementTable.subject requires MeasurementSubject.")
         if self.measurement_feature_owner is not None and (
             not isinstance(self.measurement_feature_owner, type)
             or not issubclass(
@@ -96,12 +94,6 @@ class MeasurementTable(
             raise TypeError(
                 "MeasurementTable.measurement_feature_owner requires a "
                 "RuntimeMeasurementFeatureOwner type."
-            )
-        if not isinstance(self.rows, ColumnarRows):
-            raise TypeError(
-                f"MeasurementTable {self.name!r} requires schema-bearing "
-                "ColumnarRows, "
-                f"got {type(self.rows).__name__}."
             )
         self.rows.validate_fields()
         self.validate_runtime_slice_axis()

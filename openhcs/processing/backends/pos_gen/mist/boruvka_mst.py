@@ -72,12 +72,25 @@ def _validate_mst_inputs(
             raise ValueError(f"Node index {max_node} exceeds num_nodes {num_nodes}")
 
 
-@dataclass(frozen=True)
-class _BuildMstGpuBoruvkaEdgeRecord:
-    from_: object
-    to: object
-    dx: object
-    dy: object
+@dataclass(frozen=True, kw_only=True)
+class MstNeighborEdge:
+    to: int
+    dx: float
+    dy: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class MstEdge(MstNeighborEdge):
+    from_: int
+
+    @classmethod
+    def from_mapping(cls, edge: dict[str, object]) -> MstEdge:
+        return cls(
+            from_=int(edge["from"]),
+            to=int(edge["to"]),
+            dx=float(edge["dx"]),
+            dy=float(edge["dy"]),
+        )
 
 
 def build_mst_gpu_boruvka(
@@ -200,25 +213,23 @@ def build_mst_gpu_boruvka(
         final_mst_count = max_edges
 
     for i in range(final_mst_count):
+        from_idx = int(mst_edges_from[i])
+        to_idx = int(mst_edges_to[i])
+        dx_val = float(mst_edges_dx[i])
+        dy_val = float(mst_edges_dy[i])
         edge = {
-            "from": int(mst_edges_from[i]),
-            "to": int(mst_edges_to[i]),
-            "dx": float(mst_edges_dx[i]),
-            "dy": float(mst_edges_dy[i]),
+            "from": from_idx,
+            "to": to_idx,
+            "dx": dx_val,
+            "dy": dy_val,
             "quality": 0.0,  # Could be stored if needed
         }
         selected_edges.append(edge)
 
         # Debug: Print first few edges
         if i < 3:
-            _decoded_edge = _BuildMstGpuBoruvkaEdgeRecord(
-                from_=edge['from'],
-                to=edge['to'],
-                dx=edge['dx'],
-                dy=edge['dy'],
-            )
             print(
-                f"  Edge {i}: {_decoded_edge.from_} -> {_decoded_edge.to}, dx={_decoded_edge.dx:.3f}, dy={_decoded_edge.dy:.3f}"
+                f"  Edge {i}: {from_idx} -> {to_idx}, dx={dx_val:.3f}, dy={dy_val:.3f}"
             )
 
     return {"edges": selected_edges}

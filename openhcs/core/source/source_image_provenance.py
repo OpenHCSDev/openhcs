@@ -283,11 +283,11 @@ class SourceImageIdentity:
 
 
 @dataclass(frozen=True)
-class _SourceImageProvenancePlaneFromMappingValuesRecord:
-    identity_kind: object
-    source_image_name: object = None
-    contributors: object = ()
-    identity: object = None
+class _ProvenancePlaneMapping:
+    identity_kind: str | None
+    source_image_name: str | None = None
+    contributors: Sequence[object] = ()
+    identity: int | None = None
 
 
 @dataclass(slots=True)
@@ -303,14 +303,6 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
 
     def __post_init__(self) -> None:
         self.contributors = tuple(self.contributors)
-        if any(
-            False
-            for contributor in self.contributors
-        ):
-            raise TypeError(
-                "Source-image provenance contributors must use the nominal "
-                "SourceImageProvenanceContributor type."
-            )
 
     @classmethod
     def from_mapping(
@@ -328,20 +320,25 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
         unknown = set(values) - fields
         if unknown:
             raise ValueError(f"Unknown provenance plane fields: {sorted(unknown)!r}.")
-        _decoded_values = _SourceImageProvenancePlaneFromMappingValuesRecord(
-            identity_kind=values.get('identity_kind', RuntimeSourceImageProvenancePlane.identity_kind if identities is None else None),
-            source_image_name=values.get('source_image_name'),
-            contributors=values.get('contributors', ()),
-            identity=values.get('identity'),
+        decoded = _ProvenancePlaneMapping(
+            identity_kind=values.get(
+                "identity_kind",
+                RuntimeSourceImageProvenancePlane.identity_kind
+                if identities is None
+                else None,
+            ),
+            source_image_name=values.get("source_image_name"),
+            contributors=values.get("contributors", ()),
+            identity=values.get("identity"),
         )
-        kind = _decoded_values.identity_kind
+        kind = decoded.identity_kind
         if not isinstance(kind, str) or kind not in cls.__registry__:
             raise ValueError(f"Unknown source-image provenance identity kind {kind!r}.")
-        name = _decoded_values.source_image_name
+        name = decoded.source_image_name
         validate_annotation_value(
             str | None, name, path="SourceProvenancePlane.source_image_name"
         )
-        contributors = _decoded_values.contributors
+        contributors = decoded.contributors
         if not isinstance(contributors, Sequence) or isinstance(
             contributors, (str, bytes, bytearray)
         ):
@@ -351,7 +348,7 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
                 key: values[key] for key in ("path", "component_metadata") if key in values
             }
         else:
-            index = _decoded_values.identity
+            index = decoded.identity
             if type(index) is not int or not 0 <= index < len(identities):
                 raise ValueError(
                     f"Invalid source-image provenance identity index {index!r}."

@@ -85,11 +85,6 @@ class SourceBindingsSource(
         )
 
     @property
-    def root_dir(self) -> str:
-        return FIELDS.DEFAULT_SUBDIRECTORY
-
-
-    @property
     def compatible_backends(self) -> list[Backend]:
         return [Backend.DISK]
 

@@ -867,10 +867,33 @@ class ObjectIntensityPreparedLabels:
 
 
 @dataclass(frozen=True)
-class _ObjectIntensityMeasurementContextFromRuntimeRequestKwargsRecord:
-    labels: object
-    object_intensity_backend_provider: object = None
-    slice_index: object = None
+class _ObjectIntensityRuntimeKwargs:
+    labels: ObjectLabelValue
+    object_intensity_backend_provider: BackendProviderInput = (
+        DEFAULT_CELLPROFILER_BACKEND_SELECTION
+    )
+    slice_index: int | None = None
+
+    @classmethod
+    def from_mapping(cls, kwargs: Mapping[str, object]) -> _ObjectIntensityRuntimeKwargs:
+        if "labels" not in kwargs:
+            raise ValueError("Object-intensity runtime kwargs are missing 'labels'.")
+        labels = kwargs["labels"]
+        if not isinstance(labels, ObjectLabelValue):
+            raise TypeError(
+                "Object-intensity runtime labels must be an already-projected "
+                f"ObjectLabelValue, got {type(labels).__name__}."
+            )
+        backend_provider = (
+            kwargs["object_intensity_backend_provider"]
+            if "object_intensity_backend_provider" in kwargs
+            else DEFAULT_CELLPROFILER_BACKEND_SELECTION
+        )
+        return cls(
+            labels=labels,
+            object_intensity_backend_provider=backend_provider,
+            slice_index=kwargs.get("slice_index"),
+        )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -908,24 +931,9 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
         cls, request: ObjectIntensityRuntimeRequest
     ) -> ObjectIntensityMeasurementContext:
         kwargs = request.kwargs
-        if "labels" not in kwargs:
-            raise ValueError("Object-intensity runtime kwargs are missing 'labels'.")
-        _decoded_kwargs = _ObjectIntensityMeasurementContextFromRuntimeRequestKwargsRecord(
-            labels=kwargs['labels'],
-            object_intensity_backend_provider=kwargs.get('object_intensity_backend_provider'),
-            slice_index=kwargs.get('slice_index'),
-        )
+        _decoded_kwargs = _ObjectIntensityRuntimeKwargs.from_mapping(kwargs)
         labels = _decoded_kwargs.labels
-        if not isinstance(labels, ObjectLabelValue):
-            raise TypeError(
-                "Object-intensity runtime labels must be an already-projected "
-                f"ObjectLabelValue, got {type(labels).__name__}."
-            )
-        backend_provider = (
-            _decoded_kwargs.object_intensity_backend_provider
-            if "object_intensity_backend_provider" in kwargs
-            else DEFAULT_CELLPROFILER_BACKEND_SELECTION
-        )
+        backend_provider = _decoded_kwargs.object_intensity_backend_provider
         prepared_labels = (
             kwargs[OBJECT_INTENSITY_PREPARED_LABELS_KWARG]
             if OBJECT_INTENSITY_PREPARED_LABELS_KWARG in kwargs

@@ -138,7 +138,6 @@ register_cleanup_callback(_EXECUTION_OWNED_VIEWER_PROCESSES.stop_all)
 
 class SettlementRunning(ViewerSettlePhase):
     name = "running"
-    running = True
 
     @classmethod
     def handle_begin_next(cls, owner):
@@ -149,6 +148,21 @@ class SettlementRunning(ViewerSettlePhase):
         owner.active_route_work_unit_count = 0
         owner.active_route_work_unit_active = False
         return (route_key, update)
+
+    @classmethod
+    def require_not_running_for_retirement(cls, *, requested: bool) -> None:
+        if requested:
+            raise RuntimeError("Cannot retire layers during active settlement.")
+
+    @classmethod
+    def require_not_running_for_pending_update(cls) -> None:
+        raise RuntimeError(
+            "Cannot queue a Napari layer update while settlement is active."
+        )
+
+    @classmethod
+    def advance_settlement_progress(cls, display_pipeline) -> None:
+        display_pipeline.settlement_progress()
 
 
 class SettlementFailed(NameFailedMixin, ViewerSettlePhase):
@@ -1473,15 +1487,23 @@ class ViewerControlPingMode(Enum):
 class ViewerLifecycle(ABC):
     """Who holds a managed viewer right now; each holder is a subclass."""
 
-    active: ClassVar[bool] = True
-    """A viewer is expected to answer on the port."""
-    owns_process: ClassVar[bool] = False
-    """This manager launched the viewer process and must stop it."""
-
     @classmethod
     @abstractmethod
     def is_running(cls, viewer: ManagedViewerLifecycleMixin) -> bool:
         """Whether the viewer still runs; stops the viewer when it does not."""
+
+    @classmethod
+    def launch_detached_if_stopped(cls, viewer: ManagedViewerLifecycleMixin) -> None:
+        """Start the detached viewer only when currently stopped."""
+        logger.warning("%s viewer is already running.", viewer.viewer_process_label)
+
+    @classmethod
+    def _rollback_unregistered_bootstrap(cls, viewer: ManagedViewerLifecycleMixin) -> None:
+        """Clean up an unregistered viewer after failed bootstrap."""
+        if viewer.has_process:
+            viewer.force_stop()
+            return
+        viewer.lifecycle = ViewerStopped
 
     @classmethod
     def rollback_failed_bootstrap(cls, viewer: ManagedViewerLifecycleMixin) -> None:
@@ -1496,18 +1518,17 @@ class ViewerLifecycle(ABC):
                 viewer.viewer_family.wire_value, port, stop=True, force=True,
             )
             return
-        if cls.owns_process or viewer.has_process:
-            viewer.force_stop()
-            return
-        viewer.lifecycle = ViewerStopped
+        cls._rollback_unregistered_bootstrap(viewer)
 
 
 class ViewerStopped(ViewerLifecycle):
-    active = False
-
     @classmethod
     def is_running(cls, viewer: ManagedViewerLifecycleMixin) -> bool:
         return False
+
+    @classmethod
+    def launch_detached_if_stopped(cls, viewer: ManagedViewerLifecycleMixin) -> None:
+        viewer.launch_and_adopt_detached_viewer()
 
 
 class ViewerConnectedExternal(ViewerLifecycle):
@@ -1534,7 +1555,9 @@ class ViewerConnectedExternal(ViewerLifecycle):
 class ViewerOwnedProcess(ViewerLifecycle):
     """Running a viewer process this manager launched."""
 
-    owns_process = True
+    @classmethod
+    def _rollback_unregistered_bootstrap(cls, viewer: ManagedViewerLifecycleMixin) -> None:
+        viewer.force_stop()
 
     @classmethod
     def is_running(cls, viewer: ManagedViewerLifecycleMixin) -> bool:
@@ -1693,7 +1716,6 @@ class ManagedViewerLifecycleMixin(
     viewer_registry_key: ClassVar[str | None] = None
     viewer_process_label: ClassVar[str] = "viewer"
     detached_server_entrypoint: ClassVar[DetachedViewerServerEntrypointSpec]
-    starts_in_background: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -1754,46 +1776,49 @@ class ManagedViewerLifecycleMixin(
         return self.viewer_family.title
 
     def start_viewer(self) -> None:
-        """Start the viewer process, in the background if this viewer declares so."""
+        """Start the viewer process."""
 
-        if self.starts_in_background:
-            threading.Thread(target=self.start_viewer_now, daemon=True).start()
-            logger.info(
-                "🔬 VISUALIZER: Starting %s viewer in the background on port %s",
-                self.viewer_process_label,
-                self.required_port,
-            )
-            return
         self.start_viewer_now()
 
     def start_viewer_now(self) -> None:
         """Start the detached viewer process and wait for it to spawn."""
 
         with self._lock:
-            port = self.required_port
             self.prepare_fresh_viewer_start()
-            if self.lifecycle.active:
-                logger.warning("%s viewer is already running.", self.viewer_process_label)
-                return
+            self.lifecycle.launch_detached_if_stopped(self)
+
+    def launch_and_adopt_detached_viewer(self) -> None:
+        """Spawn and adopt a detached viewer process while holding ``self._lock``."""
+
+        port = self.required_port
+        logger.info(
+            "🔬 VISUALIZER: Starting %s %s viewer (detached) on port %s",
+            self.persistence_label,
+            self.viewer_process_label,
+            port,
+        )
+        self.process = self.launch_detached_viewer()
+        if self.owned_viewer_process_is_alive():
+            self.lifecycle = ViewerOwnedProcess
             logger.info(
-                "🔬 VISUALIZER: Starting %s %s viewer (detached) on port %s",
-                self.persistence_label,
+                "🔬 VISUALIZER: %s viewer process started (PID: %s)",
                 self.viewer_process_label,
-                port,
+                self.process_pid_label,
             )
-            self.process = self.launch_detached_viewer()
-            if self.owned_viewer_process_is_alive():
-                self.lifecycle = ViewerOwnedProcess
-                logger.info(
-                    "🔬 VISUALIZER: %s viewer process started (PID: %s)",
-                    self.viewer_process_label,
-                    self.process_pid_label,
-                )
-            else:
-                logger.error(
-                    "🔬 VISUALIZER: Failed to start %s viewer process",
-                    self.viewer_process_label,
-                )
+        else:
+            logger.error(
+                "🔬 VISUALIZER: Failed to start %s viewer process",
+                self.viewer_process_label,
+            )
+
+    def log_settled_progress(self, progress: ViewerSettleProgress) -> None:
+        """Log completion of viewer layer settlement."""
+        logger.info(
+            "%s viewer settled %d/%d layer updates",
+            self.viewer_process_label,
+            progress.completed_update_count,
+            progress.total_update_count,
+        )
 
     def stop_viewer(self) -> None:
         """Stop the viewer process unless it is persistent."""
@@ -2123,13 +2148,7 @@ class ManagedViewerLifecycleMixin(
                     response.payload,
                 )
                 return False
-            if progress.phase.settled:
-                logger.info(
-                    "%s viewer settled %d/%d layer updates",
-                    self.viewer_process_label,
-                    progress.completed_update_count,
-                    progress.total_update_count,
-                )
+            if progress.phase.finish_settlement_wait(self, progress):
                 return True
 
             now = time.monotonic()

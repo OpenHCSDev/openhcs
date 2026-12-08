@@ -103,8 +103,6 @@ class RuntimeAnalysisTableOutput(PathWellIdMixin):
             raise ValueError(
                 "RuntimeAnalysisTableOutput.analysis_type cannot be empty."
             )
-        if not isinstance(self.csv_content, str):
-            raise TypeError("RuntimeAnalysisTableOutput.csv_content must be text.")
 
 
 class AnalysisTableSource(ABC):
@@ -248,10 +246,6 @@ class CsvAnalysisTableSource(AnalysisTableSource):
             "file_paths",
             tuple(Path(file_path) for file_path in self.file_paths),
         )
-        if not isinstance(self.well_resolver, AnalysisWellResolver):
-            raise TypeError(
-                "CsvAnalysisTableSource.well_resolver must be AnalysisWellResolver."
-            )
 
     def records(self) -> tuple[AnalysisTableRecord, ...]:
         return tuple(

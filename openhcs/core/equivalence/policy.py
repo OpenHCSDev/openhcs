@@ -165,11 +165,6 @@ class RuntimeEquivalencePolicy(RuntimePolicyNonNegativeFieldValidationMixin):
                 self.measurement_feature_name_mode
             ),
         )
-        if not isinstance(self.measurement_dialect, MeasurementDialect):
-            raise TypeError(
-                "RuntimeEquivalencePolicy.measurement_dialect must be "
-                f"MeasurementDialect, got {type(self.measurement_dialect).__name__}."
-            )
         object.__setattr__(
             self,
             "feature_numeric_tolerances",

@@ -441,10 +441,35 @@ class VirtualWorkspaceMapping:
 
 
 @dataclass(frozen=True)
-class _VirtualWorkspaceSourceProjectionEntriesOptionalExecutionScopeValueRecord:
-    fixed_component_values: object = ()
-    component: object = None
-    value: object = None
+class _ExecutionScopeMapping:
+    fixed_component_values: Sequence[object] = ()
+    component: str | None = None
+    value: str | None = None
+
+    def parsed_fixed_components(self) -> list[tuple[str, str]]:
+        fixed_value = self.fixed_component_values
+        if not isinstance(fixed_value, Sequence) or isinstance(
+            fixed_value, (str, bytes)
+        ):
+            raise RuntimeError(
+                "virtual_workspace source_projection execution_scope fixed "
+                "components must be a sequence."
+            )
+        fixed_components: list[tuple[str, str]] = []
+        for item in fixed_value:
+            if (
+                not isinstance(item, Sequence)
+                or isinstance(item, (str, bytes))
+                or len(item) != 2
+            ):
+                raise RuntimeError(
+                    "virtual_workspace source_projection execution_scope fixed "
+                    "components must be two-item sequences."
+                )
+            fixed_components.append(
+                (AxisFamily.active().named(str(item[0])), str(item[1]))
+            )
+        return fixed_components
 
 
 class ReconcileDirectoryPresence(ABC):
@@ -769,35 +794,14 @@ class VirtualWorkspaceSourceProjectionEntries:
                 "virtual_workspace source_projection execution_scope must be a "
                 "mapping."
             )
-        _decoded_value = _VirtualWorkspaceSourceProjectionEntriesOptionalExecutionScopeValueRecord(
-            fixed_component_values=value.get('fixed_component_values', ()),
-            component=value.get('component'),
-            value=value.get('value'),
+        decoded = _ExecutionScopeMapping(
+            fixed_component_values=value.get("fixed_component_values", ()),
+            component=value.get("component"),
+            value=value.get("value"),
         )
-        fixed_value = _decoded_value.fixed_component_values
-        if not isinstance(fixed_value, Sequence) or isinstance(
-            fixed_value, (str, bytes)
-        ):
-            raise RuntimeError(
-                "virtual_workspace source_projection execution_scope fixed "
-                "components must be a sequence."
-            )
-        fixed_components: list[tuple[str, str]] = []
-        for item in fixed_value:
-            if (
-                not isinstance(item, Sequence)
-                or isinstance(item, (str, bytes))
-                or len(item) != 2
-            ):
-                raise RuntimeError(
-                    "virtual_workspace source_projection execution_scope fixed "
-                    "components must be two-item sequences."
-                )
-            fixed_components.append(
-                (AxisFamily.active().named(str(item[0])), str(item[1]))
-            )
-        component = _decoded_value.component
-        scope_value = _decoded_value.value
+        fixed_components = decoded.parsed_fixed_components()
+        component = decoded.component
+        scope_value = decoded.value
         return RuntimeExecutionAxisScope.from_raw(
             cls._required_text(value, "axis_id"),
             component=(

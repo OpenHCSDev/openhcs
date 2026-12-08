@@ -64,6 +64,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowRoiSummaryResult,
     ViewerWindowRoiNumericStatistics,
     ViewerWindowRoiExample,
+    ViewerWindowRoiMetadataFields,
     ViewerWindowRoiPayloadSummary,
     ViewerWindowSnapshotRequest,
     ViewerWindowSnapshotResult,
@@ -333,14 +334,21 @@ class ZMQViewerWindowGateway(ViewerWindowGatewayABC):
         return dict(response)
 
 
-@dataclass(frozen=True)
-class _ViewerWindowServiceExampleRoiMetadataRecord:
-    label: object = None
-    area: object = None
-    centroid: object = None
-    bbox: object = None
-    perimeter: object = None
-    source_spatial_shape_yx: object = None
+@dataclass(frozen=True, kw_only=True)
+class _ViewerWindowRoiMetadata(ViewerWindowRoiMetadataFields):
+    centroid: JsonValue = None
+    bbox: JsonValue = None
+
+    @classmethod
+    def from_mapping(cls, metadata: Mapping[str, JsonValue]) -> _ViewerWindowRoiMetadata:
+        return cls(
+            label=metadata.get("label"),
+            area=metadata.get("area"),
+            centroid=metadata.get("centroid"),
+            bbox=metadata.get("bbox"),
+            perimeter=metadata.get("perimeter"),
+            source_spatial_shape_yx=metadata.get("source_spatial_shape_yx"),
+        )
 
 
 class ViewerWindowService:
@@ -1229,19 +1237,12 @@ class ViewerWindowService:
         metadata = shape_payload.get("metadata")
         if not isinstance(metadata, Mapping):
             metadata = {}
-        _decoded_metadata = _ViewerWindowServiceExampleRoiMetadataRecord(
-            label=metadata.get('label'),
-            area=metadata.get('area'),
-            centroid=metadata.get('centroid'),
-            bbox=metadata.get('bbox'),
-            perimeter=metadata.get('perimeter'),
-            source_spatial_shape_yx=metadata.get('source_spatial_shape_yx'),
-        )
+        decoded_metadata = _ViewerWindowRoiMetadata.from_mapping(metadata)
         return ViewerWindowRoiExample(
-            type=shape_payload.get("type"), label=_decoded_metadata.label,
-            area=_decoded_metadata.area, centroid_yx=_decoded_metadata.centroid,
-            bbox_yxyx=_decoded_metadata.bbox, perimeter=_decoded_metadata.perimeter,
-            source_spatial_shape_yx=_decoded_metadata.source_spatial_shape_yx,
+            type=shape_payload.get("type"), label=decoded_metadata.label,
+            area=decoded_metadata.area, centroid_yx=decoded_metadata.centroid,
+            bbox_yxyx=decoded_metadata.bbox, perimeter=decoded_metadata.perimeter,
+            source_spatial_shape_yx=decoded_metadata.source_spatial_shape_yx,
         )
 
     def validation_summary(

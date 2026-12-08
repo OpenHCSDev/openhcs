@@ -595,7 +595,7 @@ class CompileModeSnapshot(
 
     def is_execution_mode(self, context: RuntimeTreeExecutionModeContext) -> bool:
         del context
-        return False
+        return True
 
 
 class ExecutionEventSnapshot(CompileModeSnapshot):
@@ -603,10 +603,6 @@ class ExecutionEventSnapshot(CompileModeSnapshot):
 
     def matches(self, context: RuntimeTreeExecutionModeContext) -> bool:
         return context.has_execution_event
-
-    def is_execution_mode(self, context: RuntimeTreeExecutionModeContext) -> bool:
-        del context
-        return True
 
 
 class InitOnlyExecutionSnapshot(CompileModeSnapshot):
@@ -618,10 +614,6 @@ class InitOnlyExecutionSnapshot(CompileModeSnapshot):
             and not context.has_compile_event
             and not context.has_execution_event
         )
-
-    def is_execution_mode(self, context: RuntimeTreeExecutionModeContext) -> bool:
-        del context
-        return True
 
 
 class SubjectProjectionPresence(ABC):

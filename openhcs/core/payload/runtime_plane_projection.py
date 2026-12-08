@@ -783,8 +783,6 @@ class HeldProjectorPresence(ProjectorPresence):
         source_aliases: tuple[str, ...],
         owner: type[RuntimePlaneAxisValueProjection],
     ) -> RuntimePlaneAxisValueProjection | None:
-        if not isinstance(self.value, RuntimePlaneAxisProjector):
-            raise TypeError(f'Runtime plane-axis projection requires RuntimePlaneAxisProjector, got {type(self.value).__name__}.')
         source_aliases = tuple(source_aliases)
         axis_size = axis.axis_size(self.value, source_aliases)
         if axis_size is None:

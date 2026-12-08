@@ -11,7 +11,7 @@ from openhcs.core.object_labels.runtime_relationships import (
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import math
 from typing import Annotated, Any, ClassVar, NamedTuple, TYPE_CHECKING
@@ -1297,17 +1297,12 @@ class DistanceTrackObjectsMethodStrategy(TrackObjectsMethodStrategy):
         return request.for_request_reverse_relationship_pairs_2(backend)
 
 
-@dataclass(frozen=True)
-class _TrackObjectsTrackingStateRecord:
-    track_states: object
-    old_labels: object = None
-    old_object_numbers: object = _MISSING_KEY
-    max_object_number: object = 0
-
-    def require_old_object_numbers(self) -> object:
-        if self.old_object_numbers is _MISSING_KEY:
-            raise KeyError('old_object_numbers')
-        return self.old_object_numbers
+@dataclass
+class _TrackingLoopState:
+    track_states: dict[int, _TrackingObjectState] = field(default_factory=dict)
+    old_labels: np.ndarray | None = None
+    old_object_numbers: np.ndarray = field(default_factory=lambda: np.array([], int))
+    max_object_number: int = 0
 
 
 @required_axis_roles(TimeAxis)
@@ -1387,15 +1382,9 @@ def track_objects(
     relationship_slice_indices: list[int] = []
     for frame_index, current_labels in enumerate(label_frames):
         image_number = frame_index + 1
-        _decoded_tracking_state = _TrackObjectsTrackingStateRecord(
-            track_states=tracking_state['track_states'],
-            old_labels=tracking_state.get('old_labels'),
-            old_object_numbers=tracking_state.get('old_object_numbers', _MISSING_KEY),
-            max_object_number=tracking_state.get('max_object_number', 0),
-        )
-        old_labels = _decoded_tracking_state.old_labels
-        old_object_numbers = (_decoded_tracking_state.old_object_numbers if _decoded_tracking_state.old_object_numbers is not _MISSING_KEY else np.array([], int))
-        max_object_number = int(_decoded_tracking_state.max_object_number)
+        old_labels = tracking_state.old_labels
+        old_object_numbers = tracking_state.old_object_numbers
+        max_object_number = tracking_state.max_object_number
         frame_request = TrackingFrameRequest(
             current_labels=current_labels,
             old_labels=old_labels,
@@ -1434,7 +1423,7 @@ def track_objects(
             track_labels=new_labels,
             parent_object_numbers=parent_obj_nums,
             parent_image_numbers=parent_img_nums,
-            previous_object_states=_decoded_tracking_state.track_states,
+            previous_object_states=tracking_state.track_states,
         )
         new_object_count = int(np.sum(parent_obj_nums == 0))
         lost_object_count, split_count, merge_count = _tracking_transition_counts(
@@ -1455,9 +1444,9 @@ def track_objects(
                 centers,
             )
         )
-        tracking_state["old_labels"] = current_labels.copy()
-        tracking_state["old_object_numbers"] = new_labels.copy()
-        tracking_state["max_object_number"] = max_object_number
+        tracking_state.old_labels = current_labels.copy()
+        tracking_state.old_object_numbers = new_labels.copy()
+        tracking_state.max_object_number = max_object_number
     return TrackObjectsResult.from_frames(
         image=image,
         labels=labels,
@@ -1474,13 +1463,8 @@ def track_objects(
     )
 
 
-def _initial_tracking_state() -> dict[str, Any]:
-    return {
-        "old_labels": None,
-        "old_object_numbers": np.array([], int),
-        "max_object_number": 0,
-        "track_states": {},
-    }
+def _initial_tracking_state() -> _TrackingLoopState:
+    return _TrackingLoopState()
 
 
 def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
@@ -1501,11 +1485,11 @@ def _label_frames(labels: ObjectLabelValue) -> np.ndarray:
 
 
 @dataclass(frozen=True)
-class _TrackingObjectRowsPreviousStateRecord:
-    origin: object
-    previous: object
-    integrated_distance: object
-    lifetime: object
+class _TrackingObjectState:
+    origin: tuple[float, float]
+    previous: tuple[float, float]
+    integrated_distance: float
+    lifetime: int
 
 
 def _tracking_object_rows(
@@ -1516,10 +1500,10 @@ def _tracking_object_rows(
     track_labels: np.ndarray,
     parent_object_numbers: np.ndarray,
     parent_image_numbers: np.ndarray,
-    previous_object_states: dict[int, dict[str, Any]],
+    previous_object_states: dict[int, _TrackingObjectState],
 ) -> list[TrackingObjectMeasurement]:
     y_centers, x_centers = centers
-    next_object_states: dict[int, dict[str, Any]] = {}
+    next_object_states: dict[int, _TrackingObjectState] = {}
     rows: list[TrackingObjectMeasurement] = []
     for object_index, track_label in enumerate(track_labels):
         object_number = object_index + 1
@@ -1538,16 +1522,10 @@ def _tracking_object_rows(
             integrated_distance = 0.0
             lifetime = 1
         else:
-            _decoded_previous_state = _TrackingObjectRowsPreviousStateRecord(
-                origin=previous_state['origin'],
-                previous=previous_state['previous'],
-                integrated_distance=previous_state['integrated_distance'],
-                lifetime=previous_state['lifetime'],
-            )
-            origin = _decoded_previous_state.origin
-            previous = _decoded_previous_state.previous
-            integrated_distance = float(_decoded_previous_state.integrated_distance)
-            lifetime = int(_decoded_previous_state.lifetime) + 1
+            origin = previous_state.origin
+            previous = previous_state.previous
+            integrated_distance = previous_state.integrated_distance
+            lifetime = previous_state.lifetime + 1
         trajectory_y = y - float(previous[0])
         trajectory_x = x - float(previous[1])
         distance_traveled = float(np.hypot(trajectory_y, trajectory_x))
@@ -1558,12 +1536,12 @@ def _tracking_object_rows(
             if integrated_distance > 0.0
             else float("nan")
         )
-        next_object_states[object_number] = {
-            "origin": origin,
-            "previous": (y, x),
-            "integrated_distance": integrated_distance,
-            "lifetime": lifetime,
-        }
+        next_object_states[object_number] = _TrackingObjectState(
+            origin=origin,
+            previous=(y, x),
+            integrated_distance=integrated_distance,
+            lifetime=lifetime,
+        )
         rows.append(
             TrackingObjectMeasurement(
                 slice_index=slice_index,

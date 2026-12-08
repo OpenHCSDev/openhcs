@@ -754,9 +754,9 @@ def build_server(
                     async def invoke():
                         if iscoroutinefunction(fn):
                             return await fn(*args, **kwargs)
-                        if capability.progress_worker_thread_safe:
-                            return await asyncio.to_thread(fn, *args, **kwargs)
-                        return await dispatcher.invoke(lambda: fn(*args, **kwargs))
+                        return await capability.invoke_sync_with_progress(
+                            dispatcher, fn, *args, **kwargs
+                        )
 
                     try:
                         with _verbose_blocking_operation_diagnostics(capability):

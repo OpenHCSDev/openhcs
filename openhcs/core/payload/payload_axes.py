@@ -20,17 +20,17 @@ from typing import Any, ClassVar
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import to_jsonable
 
-from openhcs.core.axes.axis_declarations import AxisFamily, AxisRole, ColourAxis
+from openhcs.core.axes.axis_declarations import (
+    AxisFamily,
+    AxisRole,
+    ColourAxis,
+    HandleDeclaredRolesAxisRole,
+)
 from openhcs.core.axes.axis_declarations import Axis
 
 
-class SpatialAxis(AxisRole):
+class SpatialAxis(HandleDeclaredRolesAxisRole):
     """A spatial dimension, named by the payload's spatial domain."""
-
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
 
 class AxisSpec(ABC, metaclass=AutoRegisterMeta):
@@ -183,8 +183,6 @@ class PositionedAxis:
     position: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.spec, AxisSpec):
-            raise TypeError(f"PositionedAxis.spec must be an AxisSpec; got {self.spec!r}.")
         _require_position(self.position)
 
     def index(self, ndim: int) -> int:

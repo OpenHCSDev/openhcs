@@ -80,11 +80,30 @@ class BenchmarkDatasetCacheComparisonManifestPathResolverRootPathDispatchCase(Co
 
 
 @dataclass(frozen=True)
-class _ComparisonManifestPathResolverRootPathValueRecord:
-    env: object = None
-    path: object = None
+class _ManifestRootPathSpec:
+    env: str | None = None
+    path: str | None = None
     default_kind: object = None
     default: object = None
+
+    def resolve_raw_path(
+        self, name: str, value: Mapping[object, object], source_root: Path
+    ) -> str:
+        env_path = os.environ.get(self.env) if self.env is not None else None
+        if env_path is not None:
+            return env_path
+        if self.path is not None:
+            return self.path
+        dispatch_case_type = (
+            ComparisonManifestPathResolverRootPathDispatchCase.for_default_kind(
+                self.default_kind
+            )
+        )
+        if dispatch_case_type is None:
+            if isinstance(self.default, str):
+                return self.default
+            raise ValueError(f"Comparison manifest root {name!r} has no path.")
+        return dispatch_case_type().apply(name, value, source_root)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,31 +133,15 @@ class ComparisonManifestPathResolver:
         if isinstance(value, str):
             raw_path = value
         elif isinstance(value, Mapping):
-            _decoded_value = _ComparisonManifestPathResolverRootPathValueRecord(
-                env=value.get('env'),
-                path=value.get('path'),
-                default_kind=value.get('default_kind'),
-                default=value.get('default'),
+            env_value = value.get("env")
+            path_value = value.get("path")
+            spec = _ManifestRootPathSpec(
+                env=env_value if isinstance(env_value, str) else None,
+                path=path_value if isinstance(path_value, str) else None,
+                default_kind=value.get("default_kind"),
+                default=value.get("default"),
             )
-            env_name = _decoded_value.env
-            env_path = os.environ.get(env_name) if isinstance(env_name, str) else None
-            if env_path is not None:
-                raw_path = env_path
-            elif isinstance(_decoded_value.path, str):
-                raw_path = _decoded_value.path
-            else:
-                _dispatch_case_type = (
-                    ComparisonManifestPathResolverRootPathDispatchCase.for_default_kind(
-                        _decoded_value.default_kind
-                    )
-                )
-                if _dispatch_case_type is None:
-                    if isinstance(_decoded_value.default, str):
-                        raw_path = _decoded_value.default
-                    else:
-                        raise ValueError(f'Comparison manifest root {name!r} has no path.')
-                else:
-                    raw_path = _dispatch_case_type().apply(name, value, source_root)
+            raw_path = spec.resolve_raw_path(name, value, source_root)
         else:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
         path = Path(os.path.expandvars(raw_path)).expanduser()

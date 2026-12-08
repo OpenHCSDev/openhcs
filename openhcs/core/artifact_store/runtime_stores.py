@@ -212,11 +212,6 @@ class RuntimeArtifactQuery:
             raise ValueError("RuntimeArtifactQuery.name cannot be empty.")
         if not self.axis_id:
             raise ValueError("RuntimeArtifactQuery.axis_id cannot be empty.")
-        if not isinstance(self.target, RuntimeArtifactQueryTarget):
-            raise TypeError(
-                "RuntimeArtifactQuery.target must be RuntimeArtifactQueryTarget, "
-                f"got {type(self.target).__name__}."
-            )
 
     def matches(self, record: StoredRuntimeValue) -> bool:
         key = record.key
@@ -250,17 +245,6 @@ class RuntimeArtifactInput:
     )
 
     def __post_init__(self) -> None:
-        if not isinstance(self.edge_plan, InvocationArtifactInputEdgePlan):
-            raise TypeError(
-                "RuntimeArtifactInput.edge_plan must be an "
-                "InvocationArtifactInputEdgePlan, got "
-                f"{type(self.edge_plan).__name__}."
-            )
-        if not isinstance(self.axis_scope, RuntimeExecutionAxisScope):
-            raise TypeError(
-                "RuntimeArtifactInput.axis_scope must be a "
-                f"RuntimeExecutionAxisScope, got {type(self.axis_scope).__name__}."
-            )
         if not self.backend:
             raise ValueError("RuntimeArtifactInput.backend cannot be empty.")
         if self.edge_plan.storage_plan is None or self.edge_plan.projection is None:
@@ -683,21 +667,6 @@ class RuntimeArtifactBatch(RuntimeParameterDeclarationABC):
                     "RuntimeArtifactBatch.input_specs must contain ArtifactSpec "
                     f"values, got {type(spec).__name__}."
                 )
-
-        if not isinstance(
-            self.source_image_set_identity_policy,
-            SourceImageSetIdentityPolicy,
-        ):
-            raise TypeError(
-                "RuntimeArtifactBatch.source_image_set_identity_policy must be "
-                "SourceImageSetIdentityPolicy."
-            )
-
-        if not isinstance(self.source_binding_plan, CompiledSourceBindingPlan):
-            raise TypeError(
-                "RuntimeArtifactBatch.source_binding_plan must be "
-                "CompiledSourceBindingPlan."
-            )
 
         records_by_axis: dict[str, tuple[StoredRuntimeValue, ...]] = {}
         for axis_id, records in self.records_by_axis.items():

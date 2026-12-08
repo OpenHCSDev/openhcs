@@ -296,10 +296,6 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
             return []
         return list(self.get_grid_dimensions(dataset_root))
 
-    def source_voxel_spacing(self, dataset_root: Union[str, Path]) -> SourceVoxelSpacing:
-        """Preserve the stored source frame, including unknown/relative units."""
-        return SourceVoxelSpacing.common(self._source_voxel_spacings(dataset_root))
-
     def _source_voxel_spacings(
         self, dataset_root: Union[str, Path]
     ) -> tuple[SourceVoxelSpacing, ...]:

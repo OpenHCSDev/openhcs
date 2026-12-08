@@ -324,7 +324,6 @@ class PatternGroupExecutionScope:
 
     def _passes_producer_outputs_through(
         self,
-        processed_stack: ImagePayload,
         output_count: int,
         input_count: int,
     ) -> bool:
@@ -334,11 +333,37 @@ class PatternGroupExecutionScope:
         keep the exact producer declaration (context and filename qualifier)
         of the input file they are aligned to.
         """
-        if processed_stack.owns_output_surfaces:
-            return False
         if self._unwrapped_main_flow_output_context() is not None:
             return False
         return output_count == input_count
+
+    def attach_default_main_output_contexts(
+        self,
+        projected: tuple[tuple[Any, Any], ...],
+        matching_files: Sequence[str],
+    ) -> tuple[tuple[Any, Any], ...]:
+        output_payloads = tuple(payload for payload, _context in projected)
+        if self._passes_producer_outputs_through(
+            len(output_payloads), len(matching_files)
+        ):
+            slice_contexts = self._producer_output_contexts(matching_files)
+        else:
+            output_context = self._unwrapped_main_flow_output_context()
+            if output_context is None:
+                output_context = AlignedImageSliceContext.anonymous_main_flow()
+            slice_contexts = (output_context,) * len(output_payloads)
+        return tuple(zip(output_payloads, slice_contexts, strict=True))
+
+    def default_passed_through_records(
+        self,
+        matching_files: Sequence[str],
+        num_outputs: int,
+    ) -> tuple[Any, ...] | None:
+        if not self._passes_producer_outputs_through(num_outputs, len(matching_files)):
+            return None
+        return step_output_manifest(self.context).producer_output_records_for_paths(
+            self.execution_plan, matching_files, self.context.microscope_handler.parser
+        )
 
 
 class SourceProjectionPresence4(ABC):
@@ -955,19 +980,9 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             step_name=self.execution_plan.step_name,
             slices=len(projected),
         )
-        if processed_stack.owns_output_surfaces:
-            return projected
-        output_payloads = tuple(payload for payload, _context in projected)
-        if self._passes_producer_outputs_through(
-            processed_stack, len(output_payloads), len(matching_files)
-        ):
-            slice_contexts = self._producer_output_contexts(matching_files)
-        else:
-            output_context = self._unwrapped_main_flow_output_context()
-            if output_context is None:
-                output_context = AlignedImageSliceContext.anonymous_main_flow()
-            slice_contexts = (output_context,) * len(output_payloads)
-        return tuple(zip(output_payloads, slice_contexts, strict=True))
+        return processed_stack.attach_main_output_contexts(
+            projected, self, matching_files
+        )
 
     def _unstack_main_output(
         self, processed_data: Any, expected_count: int,
@@ -1002,7 +1017,6 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         matching_files: list[str],
         num_outputs: int,
         num_inputs: int,
-        explicit_output_surfaces: bool,
         passed_through_qualifier: str | None,
         processed_stack: RuntimeArrayData,
     ) -> _ResolvedOutputSlice:
@@ -1027,14 +1041,14 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                     f"{index} does not carry payload component identity."
                 ) from exc
             raise
-        if explicit_output_surfaces and not output_context.is_anonymous_main_flow:
-            output_identity = output_identity.with_filename_qualifier(
-                output_context.output_key
-            )
-        elif passed_through_qualifier is not None:
-            output_identity = output_identity.with_filename_qualifier(
-                passed_through_qualifier
-            )
+        passthrough_identity = (
+            output_identity.with_filename_qualifier(passed_through_qualifier)
+            if passed_through_qualifier is not None
+            else output_identity
+        )
+        output_identity = processed_stack.qualify_output_identity(
+            output_identity, output_context, passthrough_identity
+        )
         output_path_text = str(output_identity.path_for_request(output_path_request))
         img_slice = output_context.contextualize_image_payload(img_slice)
         output_metadata = img_slice.metadata
@@ -1070,7 +1084,6 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         unstack_started_at = time.perf_counter()
         projected_outputs = self._project_output_slices(processed_stack, matching_files)
         plan = self.execution_plan
-        explicit_output_surfaces = processed_stack.owns_output_surfaces
         stack_payload = processed_stack.output_stack_copy(
             projected_outputs,
             memory_type=plan.output_memory_type,
@@ -1097,14 +1110,8 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         output_slices = tuple(payload for payload, _context in projected_outputs)
         num_outputs = len(output_slices)
         num_inputs = len(matching_files)
-        passed_through_records = (
-            step_output_manifest(context).producer_output_records_for_paths(
-                self.execution_plan, matching_files, context.microscope_handler.parser
-            )
-            if self._passes_producer_outputs_through(
-                processed_stack, num_outputs, num_inputs
-            )
-            else None
+        passed_through_records = processed_stack.resolve_passed_through_records(
+            self, matching_files, num_outputs
         )
         passed_through_qualifiers = (
             (None,) * num_outputs
@@ -1143,7 +1150,6 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 matching_files=matching_files,
                 num_outputs=num_outputs,
                 num_inputs=num_inputs,
-                explicit_output_surfaces=explicit_output_surfaces,
                 passed_through_qualifier=passed_through_qualifiers[i],
                 processed_stack=processed_stack,
             )

@@ -28,11 +28,6 @@ class ArtifactKey:
                 "ArtifactKey.artifact_type must be an ArtifactType class; wire values "
                 "must be resolved before constructing the key."
             )
-        if not isinstance(self.scope, RuntimeExecutionAxisScope):
-            raise TypeError(
-                "ArtifactKey.scope must be a RuntimeExecutionAxisScope, got "
-                f"{type(self.scope).__name__}."
-            )
 
 
 @dataclass(frozen=True)

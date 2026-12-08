@@ -31,28 +31,14 @@ class PipelineDemoContribution:
     biological_question: str | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.demo_id, str) or not self.demo_id.strip():
+        if not self.demo_id.strip():
             raise ValueError("Pipeline demo contribution demo_id must be non-empty.")
-        if not isinstance(self.title, str) or not self.title.strip():
+        if not self.title.strip():
             raise ValueError("Pipeline demo contribution title must be non-empty.")
-        if not isinstance(self.plate_path, Path):
-            raise TypeError("Pipeline demo contribution plate_path must be a Path.")
-        if not isinstance(self.pipeline_config, PipelineConfig):
-            raise TypeError(
-                "Pipeline demo contribution pipeline_config must be PipelineConfig."
-            )
-        if (
-            type(self.pipeline_steps) is not tuple
-            or not self.pipeline_steps
-            or not all(True for step in self.pipeline_steps)
-        ):
+        if not self.pipeline_steps:
             raise TypeError(
                 "Pipeline demo contribution pipeline_steps must be a non-empty "
                 "tuple of FunctionStep declarations."
-            )
-        if type(self.supporting_presentation_identities) is not tuple:
-            raise TypeError(
-                "Pipeline demo supporting_presentation_identities must be a tuple."
             )
         if self.prepare is not None and not callable(self.prepare):
             raise TypeError("Pipeline demo contribution prepare must be callable.")

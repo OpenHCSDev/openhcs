@@ -108,7 +108,16 @@ class AxisRole(ABC):
         pass
 
 
-class PartitionAxis(AxisRole):
+class HandleDeclaredRolesAxisRole(AxisRole):
+    """Shared handle_declared_roles override beneath AxisRole."""
+
+    @classmethod
+    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
+        if cls not in roles:
+            roles.append(cls)
+
+
+class PartitionAxis(HandleDeclaredRolesAxisRole):
     """The parallel axis: one worker lane, filter target and reduction key per value."""
 
     cardinality = ExactlyOne
@@ -116,11 +125,6 @@ class PartitionAxis(AxisRole):
     @classmethod
     def handle_canonical_component_value(cls, value) -> str | int:
         return str(value)
-
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
     @classmethod
     def handle_value_text_for_component(cls, owner) -> str | None:
@@ -131,15 +135,10 @@ class PartitionAxis(AxisRole):
         return well
 
 
-class StackAxis(AxisRole):
+class StackAxis(HandleDeclaredRolesAxisRole):
     """Ordered planes; a "plane" is one slice along this axis."""
 
     cardinality = AtMostOne
-
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
     @classmethod
     def handle_execution_mode_2(cls) -> bool:
@@ -150,54 +149,29 @@ class StackAxis(AxisRole):
         return True
 
 
-class ColourAxis(AxisRole):
+class ColourAxis(HandleDeclaredRolesAxisRole):
     """Spectral or channel axis."""
 
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
-
-class TileAxis(AxisRole):
+class TileAxis(HandleDeclaredRolesAxisRole):
     """Spatial tiles or fields that together cover one partition."""
 
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
-
-class TimeAxis(AxisRole):
+class TimeAxis(HandleDeclaredRolesAxisRole):
     """Acquisition time."""
 
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
-
-class DefaultVariable(AxisRole):
+class DefaultVariable(HandleDeclaredRolesAxisRole):
     """Axes a step assembles along when it declares no variable axes."""
 
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
-
-class DefaultGroupBy(AxisRole):
+class DefaultGroupBy(HandleDeclaredRolesAxisRole):
     """The axis a step groups by when it declares no grouping."""
 
     cardinality = AtMostOne
 
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
-
-class GridAddressed(AxisRole):
+class GridAddressed(HandleDeclaredRolesAxisRole):
     """Values sit on a two-dimensional grid of rows and columns.
 
     The axis declares how one value spells its row and column and how row and
@@ -236,11 +210,6 @@ class GridAddressed(AxisRole):
             return cls.grid_position(*cls.grid_coordinates(value))
         except ValueError:
             return None
-
-    @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
 
     @classmethod
     def handle_validate_declaration(cls) -> None:

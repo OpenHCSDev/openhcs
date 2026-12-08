@@ -123,35 +123,41 @@ WELL_METADATA_TAG = "Well"
 
 
 @dataclass(frozen=True)
-class _CellProfilerDatabaseExportSettingsFromExportParametersRecord:
-    add_table_prefix: object
-    access_images_via_url: object
-    wants_group_fields: object
-    write_image_thumbnails: object
-    table_prefix: object = _MISSING_KEY
-    image_url_prepend: object = _MISSING_KEY
-    group_fields: object = _MISSING_KEY
-    thumbnail_image_names: object = _MISSING_KEY
+class _DatabaseExportParameterMapping:
+    add_table_prefix: bool
+    access_images_via_url: bool
+    wants_group_fields: bool
+    write_image_thumbnails: bool
+    table_prefix: str | None = None
+    image_url_prepend: str | None = None
+    group_fields: tuple[str, ...] | None = None
+    thumbnail_image_names: tuple[str, ...] | None = None
 
-    def require_table_prefix(self) -> object:
-        if self.table_prefix is _MISSING_KEY:
-            raise KeyError('table_prefix')
-        return self.table_prefix
-
-    def require_image_url_prepend(self) -> object:
-        if self.image_url_prepend is _MISSING_KEY:
-            raise KeyError('image_url_prepend')
-        return self.image_url_prepend
-
-    def require_group_fields(self) -> object:
-        if self.group_fields is _MISSING_KEY:
-            raise KeyError('group_fields')
-        return self.group_fields
-
-    def require_thumbnail_image_names(self) -> object:
-        if self.thumbnail_image_names is _MISSING_KEY:
-            raise KeyError('thumbnail_image_names')
-        return self.thumbnail_image_names
+    def apply_conditional_defaults(self, values: dict[str, Any]) -> None:
+        if self.add_table_prefix:
+            if self.table_prefix is None:
+                raise KeyError("table_prefix")
+            values["table_prefix"] = self.table_prefix
+        else:
+            values["table_prefix"] = ""
+        if self.access_images_via_url:
+            if self.image_url_prepend is None:
+                raise KeyError("image_url_prepend")
+            values["image_url_prepend"] = self.image_url_prepend
+        else:
+            values["image_url_prepend"] = ""
+        if self.wants_group_fields:
+            if self.group_fields is None:
+                raise KeyError("group_fields")
+            values["group_fields"] = self.group_fields
+        else:
+            values["group_fields"] = ()
+        if self.write_image_thumbnails:
+            if self.thumbnail_image_names is None:
+                raise KeyError("thumbnail_image_names")
+            values["thumbnail_image_names"] = self.thumbnail_image_names
+        else:
+            values["thumbnail_image_names"] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,32 +199,17 @@ class CellProfilerDatabaseExportSettings:
             for field in fields(cls)
             if field.name in parameters
         }
-        _decoded_parameters = _CellProfilerDatabaseExportSettingsFromExportParametersRecord(
-            add_table_prefix=parameters['add_table_prefix'],
-            access_images_via_url=parameters['access_images_via_url'],
-            wants_group_fields=parameters['wants_group_fields'],
-            write_image_thumbnails=parameters['write_image_thumbnails'],
-            table_prefix=parameters.get('table_prefix', _MISSING_KEY),
-            image_url_prepend=parameters.get('image_url_prepend', _MISSING_KEY),
-            group_fields=parameters.get('group_fields', _MISSING_KEY),
-            thumbnail_image_names=parameters.get('thumbnail_image_names', _MISSING_KEY),
+        decoded = _DatabaseExportParameterMapping(
+            add_table_prefix=parameters["add_table_prefix"],
+            access_images_via_url=parameters["access_images_via_url"],
+            wants_group_fields=parameters["wants_group_fields"],
+            write_image_thumbnails=parameters["write_image_thumbnails"],
+            table_prefix=parameters.get("table_prefix"),
+            image_url_prepend=parameters.get("image_url_prepend"),
+            group_fields=parameters.get("group_fields"),
+            thumbnail_image_names=parameters.get("thumbnail_image_names"),
         )
-        values["table_prefix"] = (
-            _decoded_parameters.require_table_prefix() if _decoded_parameters.add_table_prefix else ""
-        )
-        values["image_url_prepend"] = (
-            _decoded_parameters.require_image_url_prepend()
-            if _decoded_parameters.access_images_via_url
-            else ""
-        )
-        values["group_fields"] = (
-            _decoded_parameters.require_group_fields() if _decoded_parameters.wants_group_fields else ()
-        )
-        values["thumbnail_image_names"] = (
-            _decoded_parameters.require_thumbnail_image_names()
-            if _decoded_parameters.write_image_thumbnails
-            else ()
-        )
+        decoded.apply_conditional_defaults(values)
         return cls(**values)
 
     def __post_init__(self) -> None:
@@ -230,10 +221,7 @@ class CellProfilerDatabaseExportSettings:
             raise ValueError(
                 "CellProfilerDatabaseExportSettings.experiment_name is required."
             )
-        if isinstance(self.maximum_column_name_length, bool) or not isinstance(
-            self.maximum_column_name_length,
-            int,
-        ):
+        if isinstance(self.maximum_column_name_length, bool):
             raise TypeError(
                 "CellProfilerDatabaseExportSettings.maximum_column_name_length "
                 "must be an integer."

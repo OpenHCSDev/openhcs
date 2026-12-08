@@ -111,8 +111,6 @@ class GranularitySpectrumDescriptor:
     spectrum_index: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.spectrum_index, int):
-            raise TypeError("Granularity spectrum index must be an integer.")
         if self.spectrum_index < 1:
             raise ValueError(
                 f"Granularity spectrum index must be positive, got {self.spectrum_index}."

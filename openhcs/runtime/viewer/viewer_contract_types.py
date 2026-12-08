@@ -25,10 +25,6 @@ class ViewerSettlePhase(RegistryKeySkipIfNoKeyMixin12, ABC, metaclass=AutoRegist
 
     __registry__: ClassVar[dict[str, type[ViewerSettlePhase]]] = {}
 
-    running: ClassVar[bool] = False
-    """Display work is still queued or active."""
-    settled: ClassVar[bool] = False
-    """Every queued update is displayed."""
     idle_completion_percent: ClassVar[float] = 0.0
     """Completion reported when there were no updates to settle."""
 
@@ -41,11 +37,35 @@ class ViewerSettlePhase(RegistryKeySkipIfNoKeyMixin12, ABC, metaclass=AutoRegist
         """Dispatch behavior for begin_next."""
         return None
 
+    @classmethod
+    def require_not_running_for_retirement(cls, *, requested: bool) -> None:
+        """Reject layer retirement while a requested settlement is running."""
+        del requested
+
+    @classmethod
+    def require_not_running_for_pending_update(cls) -> None:
+        """Reject queuing a new pending layer update while settlement is running."""
+
+    @classmethod
+    def advance_settlement_progress(cls, display_pipeline) -> None:
+        """Advance display-pipeline settlement when a settlement is running."""
+        del display_pipeline
+
+    @classmethod
+    def finish_settlement_wait(cls, viewer, progress: ViewerSettleProgress) -> bool:
+        """Log and report whether settlement wait has finished."""
+        del viewer, progress
+        return False
+
 
 class SettlementComplete(ViewerSettlePhase):
     name = "complete"
-    settled = True
     idle_completion_percent = 100.0
+
+    @classmethod
+    def finish_settlement_wait(cls, viewer, progress: ViewerSettleProgress) -> bool:
+        viewer.log_settled_progress(progress)
+        return True
 
     @classmethod
     def validate(cls, progress: ViewerSettleProgress) -> None:

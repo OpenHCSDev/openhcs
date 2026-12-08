@@ -1635,7 +1635,7 @@ class RequestParameterName:
     value: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.value, str) or not self.value:
+        if not self.value:
             raise ValueError("request_parameter must be a non-empty string.")
 
 

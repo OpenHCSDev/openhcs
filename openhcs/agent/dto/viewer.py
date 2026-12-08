@@ -1585,16 +1585,22 @@ class ViewerWindowRoiNumericStatistics(ViewerProjectionRecord):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowRoiExample(ViewerProjectionRecord):
+class ViewerWindowRoiMetadataFields:
+    """Shared ROI analysis metadata fields carried across wire and projection records."""
+
+    label: JsonValue = None
+    area: JsonValue = None
+    perimeter: JsonValue = None
+    source_spatial_shape_yx: JsonValue = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ViewerWindowRoiExample(ViewerWindowRoiMetadataFields, ViewerProjectionRecord):
     """Known projection fields; analysis metadata values remain extensible JSON."""
 
     type: JsonValue = None
-    label: JsonValue = None
-    area: JsonValue = None
     centroid_yx: JsonValue = None
     bbox_yxyx: JsonValue = None
-    perimeter: JsonValue = None
-    source_spatial_shape_yx: JsonValue = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

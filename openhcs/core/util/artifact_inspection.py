@@ -142,14 +142,19 @@ class CompiledArtifactInspectionRequest(TypedWireMessage):
 
 
 @dataclass(frozen=True)
-class _CompiledArtifactInspectionResponseFromControlResponsePayloadRecord:
-    status: object = None
-    error: object = None
-    inspection: object = _MISSING_KEY
+class _ArtifactInspectionControlPayload:
+    status: str | None = None
+    error: str | None = None
+    inspection: CompiledArtifactInspection | None = None
 
-    def require_inspection(self) -> object:
-        if self.inspection is _MISSING_KEY:
-            raise KeyError('inspection')
+    def require_ok(self, raw_payload: Mapping[str, Any]) -> CompiledArtifactInspection:
+        if self.status != "ok":
+            raise RuntimeError(str(self.error or raw_payload))
+        if not isinstance(self.inspection, CompiledArtifactInspection):
+            raise TypeError(
+                "Compiled artifact inspection response requires "
+                f"CompiledArtifactInspection, got {type(self.inspection).__name__}."
+            )
         return self.inspection
 
 
@@ -167,17 +172,9 @@ class CompiledArtifactInspectionResponse:
         cls,
         payload: Mapping[str, Any],
     ) -> CompiledArtifactInspectionResponse:
-        _decoded_payload = _CompiledArtifactInspectionResponseFromControlResponsePayloadRecord(
-            status=payload.get('status'),
-            error=payload.get('error'),
-            inspection=payload.get('inspection', _MISSING_KEY),
+        decoded = _ArtifactInspectionControlPayload(
+            status=payload.get("status"),
+            error=payload.get("error"),
+            inspection=payload.get("inspection"),
         )
-        if _decoded_payload.status != "ok":
-            raise RuntimeError(str(_decoded_payload.error or payload))
-        inspection = _decoded_payload.require_inspection()
-        if not isinstance(inspection, CompiledArtifactInspection):
-            raise TypeError(
-                "Compiled artifact inspection response requires "
-                f"CompiledArtifactInspection, got {type(inspection).__name__}."
-            )
-        return cls(inspection=inspection)
+        return cls(inspection=decoded.require_ok(payload))

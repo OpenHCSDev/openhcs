@@ -276,27 +276,23 @@ class ImageMathModule(
         cls,
         module: ModuleBlock,
     ) -> tuple[SettingToKeywordBinding, ...]:
+        declared_bindings = cls.declared_artifact_bindings(
+            plan_type=ArtifactInputPlan, artifact_type=ImageArtifactType
+        )
         operation_value = optional_setting_value(module, cls.operation_setting)
         if operation_value is not None:
             operation_strategy = ImageMathOperationStrategy.for_operation(
                 ImageMathOperation.from_cellprofiler_literal(operation_value)
             )
-            if operation_strategy.single_image:
-                return cls.declared_artifact_bindings(
-                    plan_type=ArtifactInputPlan, artifact_type=ImageArtifactType
-                )[:1]
-        return tuple(
-            binding
-            for binding, setting in zip(
-                cls.declared_artifact_bindings(
-                    plan_type=ArtifactInputPlan, artifact_type=ImageArtifactType
-                ),
-                cls.image_operand_settings,
-                strict=True,
+            return operation_strategy.select_active_image_operand_bindings(
+                module,
+                declared_bindings=declared_bindings,
+                operand_settings=cls.image_operand_settings,
             )
-            if any(
-                split_symbol_names(value) for value in setting_values(module, setting)
-            )
+        return ImageMathOperationStrategy.select_multi_image_operand_bindings(
+            module,
+            declared_bindings=declared_bindings,
+            operand_settings=cls.image_operand_settings,
         )
 
     @classmethod
@@ -307,15 +303,14 @@ class ImageMathModule(
         available_image_count: int,
     ) -> tuple[str, ...]:
         operation_strategy = cls._operation_strategy_from_records(existing_records)
-        if operation_strategy is not None and operation_strategy.single_image:
-            count = 1
-        else:
-            explicit_positions = tuple(
-                position + 1
-                for position, setting in enumerate(cls.image_operand_settings)
-                if cls._image_names_for_setting_records(existing_records, setting)
+        if operation_strategy is not None:
+            count = operation_strategy.operand_setting_count(
+                cls, existing_records, available_image_count=available_image_count
             )
-            count = max((1, available_image_count, *explicit_positions))
+        else:
+            count = ImageMathOperationStrategy.multi_operand_setting_count(
+                cls, existing_records, available_image_count=available_image_count
+            )
         if count > len(cls.image_operand_settings):
             raise ValueError(
                 "ImageMath supports at most "
@@ -435,6 +430,51 @@ class RegistryKeyEnumMemberAttrMixin:
     operation_label: ClassVar[str | None] = None
 
 
+class SingleImageMathOperationMixin:
+    """Unary ImageMath operations that consume exactly one declared image operand."""
+
+    def select_active_image_operand_bindings(
+        self,
+        module: ModuleBlock,
+        *,
+        declared_bindings: tuple[SettingToKeywordBinding, ...],
+        operand_settings: tuple[str, ...],
+    ) -> tuple[SettingToKeywordBinding, ...]:
+        del module, operand_settings
+        return declared_bindings[:1]
+
+    def operand_setting_count(
+        self,
+        module_cls: type[ImageMathModule],
+        existing_records,
+        *,
+        available_image_count: int,
+    ) -> int:
+        del module_cls, existing_records, available_image_count
+        return 1
+
+    def validate_source_payload_count(self, payload_count: int) -> None:
+        if payload_count != 1:
+            raise ValueError(
+                f"ImageMath {self.operation.value!r} requires exactly "
+                f"one declared image operand, got {payload_count}."
+            )
+
+    def active_operand_count(self, prepared_operands: ImageMathPreparedOperands) -> int:
+        del prepared_operands
+        return 1
+
+    def prepare_initial_output(
+        self,
+        image: np.ndarray,
+        pixel_data: list[np.ndarray],
+        factors: tuple[float, ...],
+    ) -> np.ndarray:
+        del pixel_data
+        output = image.astype(np.float64, copy=True)
+        return self.for_binary_output_prepare_initial_output(factors, output)
+
+
 class ImageMathOperationStrategy(
     RegistryKeyEnumMemberAttrMixin,
     EnumKeyedStrategyMixin[MathOperation],
@@ -443,7 +483,6 @@ class ImageMathOperationStrategy(
 ):
     """Nominal owner for ImageMath operation arity, literals, and execution."""
 
-    single_image: ClassVar[bool] = False
     binary_output: ClassVar[bool] = False
 
     @staticmethod
@@ -454,16 +493,72 @@ class ImageMathOperationStrategy(
     def for_operation(cls, value: MathOperation) -> ImageMathOperationStrategy:
         return cls.for_enum_member(value)
 
+    @staticmethod
+    def select_multi_image_operand_bindings(
+        module: ModuleBlock,
+        *,
+        declared_bindings: tuple[SettingToKeywordBinding, ...],
+        operand_settings: tuple[str, ...],
+    ) -> tuple[SettingToKeywordBinding, ...]:
+        return tuple(
+            binding
+            for binding, setting in zip(declared_bindings, operand_settings, strict=True)
+            if any(
+                split_symbol_names(value) for value in setting_values(module, setting)
+            )
+        )
+
+    def select_active_image_operand_bindings(
+        self,
+        module: ModuleBlock,
+        *,
+        declared_bindings: tuple[SettingToKeywordBinding, ...],
+        operand_settings: tuple[str, ...],
+    ) -> tuple[SettingToKeywordBinding, ...]:
+        return self.select_multi_image_operand_bindings(
+            module,
+            declared_bindings=declared_bindings,
+            operand_settings=operand_settings,
+        )
+
+    @staticmethod
+    def multi_operand_setting_count(
+        module_cls: type[ImageMathModule],
+        existing_records,
+        *,
+        available_image_count: int,
+    ) -> int:
+        explicit_positions = tuple(
+            position + 1
+            for position, setting in enumerate(module_cls.image_operand_settings)
+            if module_cls._image_names_for_setting_records(existing_records, setting)
+        )
+        return max((1, available_image_count, *explicit_positions))
+
+    def operand_setting_count(
+        self,
+        module_cls: type[ImageMathModule],
+        existing_records,
+        *,
+        available_image_count: int,
+    ) -> int:
+        return self.multi_operand_setting_count(
+            module_cls, existing_records, available_image_count=available_image_count
+        )
+
+    def validate_source_payload_count(self, payload_count: int) -> None:
+        del payload_count
+
+    def active_operand_count(self, prepared_operands: ImageMathPreparedOperands) -> int:
+        return prepared_operands.image_count
+
     def prepare_initial_output(
         self,
         image: np.ndarray,
         pixel_data: list[np.ndarray],
         factors: tuple[float, ...],
     ) -> np.ndarray:
-        if self.single_image:
-            output = image.astype(np.float64, copy=True)
-            output = self.for_binary_output_prepare_initial_output(factors, output)
-            return output
+        del image, factors
         return pixel_data[0]
 
     @abstractmethod
@@ -636,10 +731,11 @@ class StandardDeviationImageMathOperationStrategy(ImageMathOperationStrategy):
         return np.std(np.array(pixel_data), axis=0)
 
 
-class InvertingImageMathOperationStrategy(ImageMathOperationStrategy):
+class InvertingImageMathOperationStrategy(
+    SingleImageMathOperationMixin,
+    ImageMathOperationStrategy,
+):
     """Template for CP ImageMath operations backed by skimage inversion."""
-
-    single_image = True
 
     def apply(
         self,
@@ -661,9 +757,11 @@ class ComplementImageMathOperationStrategy(InvertingImageMathOperationStrategy):
     operation = MathOperation.COMPLEMENT
 
 
-class LogTransformImageMathOperationStrategy(ImageMathOperationStrategy):
+class LogTransformImageMathOperationStrategy(
+    SingleImageMathOperationMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.LOG_TRANSFORM
-    single_image = True
 
     def apply(
         self,
@@ -675,9 +773,11 @@ class LogTransformImageMathOperationStrategy(ImageMathOperationStrategy):
         return np.log2(output_pixel_data + 1)
 
 
-class NoOpImageMathOperationStrategy(ImageMathOperationStrategy):
+class NoOpImageMathOperationStrategy(
+    SingleImageMathOperationMixin,
+    ImageMathOperationStrategy,
+):
     operation = MathOperation.NONE
-    single_image = True
 
     def apply(
         self,
@@ -735,11 +835,11 @@ class AndImageMathOperationStrategy(LogicalReductionImageMathOperationStrategy):
 
 
 class NotImageMathOperationStrategy(
+    SingleImageMathOperationMixin,
     BinaryOutputForBinaryOutputImageMathMixin,
     ImageMathOperationStrategy,
 ):
     operation = MathOperation.NOT
-    single_image = True
 
     def apply(
         self,
@@ -843,11 +943,7 @@ class ImageMathPreparedOperands:
         mask_policy: ImageMathMaskPolicy,
     ) -> ImageMathPreparedOperands:
         source_payloads = cls._source_payloads(image)
-        if operation_strategy.single_image and len(source_payloads) != 1:
-            raise ValueError(
-                f"ImageMath {operation_strategy.operation.value!r} requires exactly "
-                f"one declared image operand, got {len(source_payloads)}."
-            )
+        operation_strategy.validate_source_payload_count(len(source_payloads))
         operand_pixels = tuple(
             np.asarray(payload.data) for payload in source_payloads
         )
@@ -954,10 +1050,7 @@ def image_math(
         mask_policy=mask_policy,
     )
     pixel_data = []
-    if operation_strategy.single_image:
-        operand_count = 1
-    else:
-        operand_count = prepared_operands.image_count
+    operand_count = operation_strategy.active_operand_count(prepared_operands)
     for index in range(operand_count):
         pixel = prepared_operands.operand_pixel(index).astype(np.float64)
         factor = prepared_operands.factors[index]

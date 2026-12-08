@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Tuple
 
@@ -344,10 +345,18 @@ def ashlar_crop_gpu(img, offset, shape):
 
 
 @dataclass(frozen=True)
-class _ArrayEdgeAlignerGPUBuildSpanningTreeEdgeRecord:
-    from_: object
-    to: object
-    quality: object = None
+class _SpanningTreeEdge:
+    from_: int
+    to: int
+    quality: float = 0.0
+
+    @classmethod
+    def from_mapping(cls, edge: Mapping[str, object]) -> _SpanningTreeEdge:
+        return cls(
+            from_=int(edge["from"]),
+            to=int(edge["to"]),
+            quality=float(edge["quality"]) if "quality" in edge else 0.0,
+        )
 
 
 class ArrayEdgeAlignerGPU:
@@ -726,14 +735,10 @@ class ArrayEdgeAlignerGPU:
             self.spanning_tree.add_nodes_from(range(num_nodes))
 
             for edge in mst_result["edges"]:
-                _decoded_edge = _ArrayEdgeAlignerGPUBuildSpanningTreeEdgeRecord(
-                    from_=edge['from'],
-                    to=edge['to'],
-                    quality=edge.get('quality'),
-                )
-                t1, t2 = _decoded_edge.from_, _decoded_edge.to
+                decoded_edge = _SpanningTreeEdge.from_mapping(edge)
+                t1, t2 = decoded_edge.from_, decoded_edge.to
                 # Reconstruct error from quality
-                error = -_decoded_edge.quality if "quality" in edge else 0.0
+                error = -decoded_edge.quality
                 self.spanning_tree.add_edge(t1, t2, weight=error)
 
         except Exception as e:

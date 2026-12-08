@@ -465,23 +465,10 @@ class ViewerPayloadProjectionOptions:
     )
 
     def __post_init__(self) -> None:
-        if not isinstance(self.controls, ViewerPayloadControlOptions):
-            raise TypeError(
-                "Viewer payload projection controls must be "
-                "ViewerPayloadControlOptions."
-            )
         if self.max_total_shape_payloads is not None:
             ViewerPayloadControlOptions._validate_nonnegative_int(
                 self.max_total_shape_payloads,
                 "max_total_shape_payloads",
-            )
-        if not isinstance(
-            self.shape_payload_projection,
-            ViewerShapePayloadProjection,
-        ):
-            raise TypeError(
-                "Viewer payload shape_payload_projection must be a "
-                "ViewerShapePayloadProjection."
             )
 
 

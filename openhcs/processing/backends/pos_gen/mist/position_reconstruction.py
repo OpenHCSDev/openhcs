@@ -10,13 +10,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
-    _BuildMstGpuBoruvkaEdgeRecord,
+    MstEdge,
+    MstNeighborEdge,
     build_mst_gpu_boruvka,
 )
 from openhcs.utils.import_utils import optional_import_placeholder
-
-# For type checking only
-_MISSING_KEY = object()
 
 if TYPE_CHECKING:
     import cupy as cp
@@ -29,23 +27,6 @@ def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
     """Validate that the input is a CuPy array."""
     if not isinstance(array, cp.ndarray):
         raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
-
-
-@dataclass(frozen=True)
-class _RebuildPositionsFromMstGpuNeighborInfoRecord:
-    to: object
-    dx: object = _MISSING_KEY
-    dy: object = _MISSING_KEY
-
-    def require_dx(self) -> object:
-        if self.dx is _MISSING_KEY:
-            raise KeyError('dx')
-        return self.dx
-
-    def require_dy(self) -> object:
-        if self.dy is _MISSING_KEY:
-            raise KeyError('dy')
-        return self.dy
 
 
 def rebuild_positions_from_mst_gpu(
@@ -91,22 +72,17 @@ def rebuild_positions_from_mst_gpu(
     print(f"Anchor tile {anchor_tile_index}: (0.0, 0.0)")
 
     # Build adjacency list for efficient traversal
-    adjacency = [[] for _ in range(num_tiles)]
+    adjacency: list[list[MstNeighborEdge]] = [[] for _ in range(num_tiles)]
     for edge in edges:
-        _decoded_edge = _BuildMstGpuBoruvkaEdgeRecord(
-            from_=edge['from'],
-            to=edge['to'],
-            dx=edge['dx'],
-            dy=edge['dy'],
-        )
-        from_idx = _decoded_edge.from_
-        to_idx = _decoded_edge.to
-        dx = _decoded_edge.dx
-        dy = _decoded_edge.dy
+        decoded_edge = MstEdge.from_mapping(edge)
+        from_idx = decoded_edge.from_
+        to_idx = decoded_edge.to
+        dx = decoded_edge.dx
+        dy = decoded_edge.dy
 
         # Add bidirectional edges
-        adjacency[from_idx].append({"to": to_idx, "dx": dx, "dy": dy})
-        adjacency[to_idx].append({"to": from_idx, "dx": -dx, "dy": -dy})
+        adjacency[from_idx].append(MstNeighborEdge(to=to_idx, dx=dx, dy=dy))
+        adjacency[to_idx].append(MstNeighborEdge(to=from_idx, dx=-dx, dy=-dy))
 
     # Breadth-first traversal to set positions
     queue = [anchor_tile_index]
@@ -117,17 +93,12 @@ def rebuild_positions_from_mst_gpu(
 
         # Process all neighbors
         for neighbor_info in adjacency[current_tile]:
-            _decoded_neighbor_info = _RebuildPositionsFromMstGpuNeighborInfoRecord(
-                to=neighbor_info['to'],
-                dx=neighbor_info.get('dx', _MISSING_KEY),
-                dy=neighbor_info.get('dy', _MISSING_KEY),
-            )
-            neighbor_tile = _decoded_neighbor_info.to
+            neighbor_tile = neighbor_info.to
 
             if not visited[neighbor_tile]:
                 # Calculate neighbor position
-                dx = _decoded_neighbor_info.require_dx()
-                dy = _decoded_neighbor_info.require_dy()
+                dx = neighbor_info.dx
+                dy = neighbor_info.dy
                 neighbor_pos = current_pos + cp.array([dx, dy])
 
                 new_positions[neighbor_tile] = neighbor_pos

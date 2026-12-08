@@ -138,11 +138,6 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
     backend: str = Backend.MEMORY.value
 
     def __post_init__(self) -> None:
-        if not isinstance(self.request, RuntimeAdapterRequest):
-            raise TypeError(
-                "CellProfilerRuntimeAdapter.request must be RuntimeAdapterRequest, got "
-                f"{type(self.request).__name__}."
-            )
         if not self.backend:
             raise ValueError("CellProfilerRuntimeAdapter.backend cannot be empty.")
 

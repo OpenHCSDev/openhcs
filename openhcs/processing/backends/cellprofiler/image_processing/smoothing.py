@@ -1,7 +1,7 @@
 """Shared CellProfiler mask-normalized smoothing primitives."""
 
 from __future__ import annotations
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
@@ -1044,22 +1044,30 @@ def reducenoise(
 
 
 @dataclass(frozen=True)
-class _SmoothBatchKwargsRecord:
-    smoothing_method: object
-    smoothing_backend_provider: object
-    auto_object_size: object = True
-    object_size: object = 16.0
+class _SmoothBatchKwargs:
+    smoothing_method: SmoothingMethod
+    smoothing_backend_provider: BackendProviderInput
+    auto_object_size: bool = True
+    object_size: float = 16.0
+
+    @classmethod
+    def from_mapping(cls, kwargs: Mapping[str, Any]) -> _SmoothBatchKwargs:
+        return cls(
+            smoothing_method=kwargs.get(
+                "smoothing_method", SmoothingMethod.GAUSSIAN_FILTER
+            ),
+            smoothing_backend_provider=kwargs.get(
+                "smoothing_backend_provider", DEFAULT_CELLPROFILER_BACKEND_SELECTION
+            ),
+            auto_object_size=bool(kwargs.get("auto_object_size", True)),
+            object_size=float(kwargs.get("object_size", 16.0)),
+        )
 
 
 def smooth_batch(request: RuntimePure2DSliceBatchRequest) -> list[Any]:
     slices_2d = request.slices_2d
     kwargs = request.kwargs
-    _decoded_kwargs = _SmoothBatchKwargsRecord(
-        smoothing_method=kwargs.get('smoothing_method', SmoothingMethod.GAUSSIAN_FILTER),
-        smoothing_backend_provider=kwargs.get('smoothing_backend_provider', DEFAULT_CELLPROFILER_BACKEND_SELECTION),
-        auto_object_size=kwargs.get('auto_object_size', True),
-        object_size=kwargs.get('object_size', 16.0),
-    )
+    _decoded_kwargs = _SmoothBatchKwargs.from_mapping(kwargs)
     smoothing_method = _decoded_kwargs.smoothing_method
     pixel_stack = np.ascontiguousarray(
         np.stack(
