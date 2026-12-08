@@ -19,9 +19,9 @@ from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import ColorImageModeRenderer
-from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.worm_geometry import calculate_cumulative_lengths
+from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import (
     branchpoints,
-    calculate_cumulative_lengths,
     eight_connectivity,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worm_graph import (

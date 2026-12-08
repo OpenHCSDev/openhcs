@@ -29,9 +29,11 @@ from openhcs.agent.dto.pipeline import (
     PipelineValidationResult,
 )
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
-from openhcs.mcp.dev_client_rendering import (
+from openhcs.mcp.dev_client_render_options import (
     CodeDocumentRenderOptions,
     McpDevOutputRenderOptions,
+)
+from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     diagnostic_lines,
 )

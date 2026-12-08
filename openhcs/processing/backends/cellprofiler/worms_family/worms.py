@@ -71,7 +71,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_ta
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
-    eight_connectivity,
     skeletonize_worm_mask,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
@@ -79,6 +78,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
+from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import eight_connectivity
 from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection import (
     WormClusterPathSelectionPolicy,
     WormControlPointGeometry,

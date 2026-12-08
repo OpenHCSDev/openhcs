@@ -58,13 +58,15 @@ from formbridge.bridge.identities import (
     UiStateSurfaceIdentityDeclarationBase,
 )
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
-from openhcs.mcp.dev_client_rendering import (
+from openhcs.mcp.dev_client_render_options import (
     CatalogRenderOptions,
     CodeDocumentRenderOptions,
-    McpDevOutputRenderer,
     McpDevOutputRenderOptions,
     UiActionCatalogRenderOptions,
     WidgetTreeRenderOptions,
+)
+from openhcs.mcp.dev_client_rendering import (
+    McpDevOutputRenderer,
     diagnostic_lines,
 )
 

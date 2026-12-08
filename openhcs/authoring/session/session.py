@@ -122,6 +122,7 @@ from openhcs.core.execution.input_workspace import (
     mirror_input_workspace,
 )
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
+from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.io.pipeline_import import PipelineImporter
@@ -138,7 +139,6 @@ from openhcs.core.progress.debug_projection import (
     DebugRuntimeProjection,
     RuntimeProjectionBundle,
 )
-from openhcs.core.progress.projection import ExecutionRuntimeProjection
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope

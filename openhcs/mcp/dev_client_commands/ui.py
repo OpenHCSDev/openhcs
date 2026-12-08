@@ -41,12 +41,12 @@ from openhcs.mcp.dev_client_commanding import (
     StdinSourceCommandSpec,
     UiBridgeCommandSpec,
 )
-from openhcs.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
-from openhcs.mcp.dev_client_rendering import (
+from openhcs.mcp.dev_client_render_options import (
     JsonWidgetTree,
     OutlineWidgetTree,
     WidgetTreeOutputFormat,
 )
+from openhcs.mcp.dev_client_renderers.ui_bridge import UiSmokeRenderer
 
 
 class StateSurfaceCommandSpec(CapabilityBackedCommandSpec):

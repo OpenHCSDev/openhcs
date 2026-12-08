@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import math
+from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -11,9 +13,14 @@ from skimage.feature import blob_dog as local_max, canny
 from skimage.filters import median, threshold_li
 from skimage.morphology import skeletonize
 
+from openhcs.constants.constants import Backend
+
 
 def materialize_trace_visualizations(
-    data: List[np.ndarray], path: str, filemanager
+    data: List[np.ndarray],
+    path: str,
+    filemanager,
+    backend: str = Backend.DISK.value,
 ) -> str:
     """Materialize trace visualizations as individual TIFF files."""
 
@@ -23,9 +30,7 @@ def materialize_trace_visualizations(
         summary_content = (
             "No trace visualizations generated (return_trace_visualizations=False)\n"
         )
-        from openhcs.constants.constants import Backend
-
-        filemanager.save(summary_content, summary_path, Backend.DISK.value)
+        filemanager.save(summary_content, summary_path, backend)
         return summary_path
 
     # Generate output file paths based on the input path
@@ -46,8 +51,6 @@ def materialize_trace_visualizations(
             viz_uint8 = visualization
 
         # Save using filemanager
-        from openhcs.constants.constants import Backend
-
         filemanager.save(viz_uint8, viz_filename, Backend.DISK.value)
 
     # Return summary path
@@ -62,21 +65,126 @@ def materialize_trace_visualizations(
     return summary_path
 
 
+def _seed_random(
+    image: np.ndarray,
+    *,
+    num_seeds: int = 100,
+    min_sigma: float = 1.0,
+    max_sigma: float = 2.0,
+    threshold: float = 0.02,
+) -> Tuple[np.ndarray, np.ndarray]:
+    del min_sigma, max_sigma, threshold
+    return generate_random_seeds(image.shape, num_seeds)
+
+
+def _seed_blob_detection(
+    image: np.ndarray,
+    *,
+    num_seeds: int = 100,
+    min_sigma: float = 1.0,
+    max_sigma: float = 2.0,
+    threshold: float = 0.02,
+) -> Tuple[np.ndarray, np.ndarray]:
+    del num_seeds
+    edge_map = boundary_masking_blob(image, min_sigma, max_sigma, threshold)
+    return random_seed_by_edge_map(edge_map)
+
+
+def _seed_canny_edges(
+    image: np.ndarray,
+    *,
+    num_seeds: int = 100,
+    min_sigma: float = 1.0,
+    max_sigma: float = 2.0,
+    threshold: float = 0.02,
+) -> Tuple[np.ndarray, np.ndarray]:
+    del num_seeds, min_sigma, max_sigma, threshold
+    edge_map = boundary_masking_canny(image)
+    return random_seed_by_edge_map(edge_map)
+
+
+def _seed_growth_cones(
+    image: np.ndarray,
+    *,
+    num_seeds: int = 100,
+    min_sigma: float = 1.0,
+    max_sigma: float = 2.0,
+    threshold: float = 0.02,
+) -> Tuple[np.ndarray, np.ndarray]:
+    del num_seeds, min_sigma, max_sigma, threshold
+    return get_growth_cone_positions(image)
+
+
+def _render_none_visualization(
+    original_image: np.ndarray, graph: nx.Graph
+) -> np.ndarray:
+    del graph
+    return np.zeros_like(original_image, dtype=original_image.dtype)
+
+
+def _render_trace_only_visualization(
+    original_image: np.ndarray, graph: nx.Graph
+) -> np.ndarray:
+    trace_mask = np.zeros_like(original_image, dtype=np.uint8)
+    for u, v in graph.edges:
+        x1, y1 = u  # Nodes are stored as (x, y) tuples
+        x2, y2 = v  # Nodes are stored as (x, y) tuples
+        if 0 <= y1 < original_image.shape[0] and 0 <= x1 < original_image.shape[1]:
+            trace_mask[y1, x1] = 1
+        if 0 <= y2 < original_image.shape[0] and 0 <= x2 < original_image.shape[1]:
+            trace_mask[y2, x2] = 1
+    return trace_mask
+
+
 class SeedingMethod(Enum):
     """Seeding methods for neurite tracing."""
 
-    RANDOM = "random"  # Paper's original method - random seeds across entire image
-    BLOB_DETECTION = "blob"  # Enhanced method - seeds on detected blob structures
-    CANNY_EDGES = "canny"  # Alternative - seeds on Canny edge detection
-    GROWTH_CONES = "growth_cones"  # Alternative - seeds on detected growth cones
+    def __new__(cls, value: str, generator):
+        member = object.__new__(cls)
+        member._value_ = value
+        member._generator = generator
+        return member
+
+    RANDOM = ("random", _seed_random)
+    BLOB_DETECTION = ("blob", _seed_blob_detection)
+    CANNY_EDGES = ("canny", _seed_canny_edges)
+    GROWTH_CONES = ("growth_cones", _seed_growth_cones)
+
+    def generate_seeds(
+        self,
+        image: np.ndarray,
+        *,
+        num_seeds: int = 100,
+        min_sigma: float = 1.0,
+        max_sigma: float = 2.0,
+        threshold: float = 0.02,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Generate seed coordinates using this seeding method."""
+        return self._generator(
+            image,
+            num_seeds=num_seeds,
+            min_sigma=min_sigma,
+            max_sigma=max_sigma,
+            threshold=threshold,
+        )
 
 
 class VisualizationMode(Enum):
     """Visualization modes for trace output."""
 
-    NONE = "none"  # Return zeros array (no visualization)
-    TRACE_ONLY = "trace"  # Show only traced neurites (binary mask)
-    OVERLAY = "overlay"  # Show original image with traced neurites overlaid
+    def __new__(cls, value: str, renderer):
+        member = object.__new__(cls)
+        member._value_ = value
+        member._renderer = renderer
+        return member
+
+    NONE = ("none", _render_none_visualization)
+    TRACE_ONLY = ("trace", _render_trace_only_visualization)
+    OVERLAY = ("overlay", lambda img, graph: create_overlay_from_graph(img, graph))
+
+    def render(self, original_image: np.ndarray, graph: nx.Graph) -> np.ndarray:
+        """Render a 2D visualization array for this visualization mode."""
+        return self._renderer(original_image, graph)
 
 
 def normalize(img, percentile=99.9):
@@ -145,50 +253,6 @@ def generate_random_seeds(image_shape: Tuple[int, int], num_seeds: int = 100):
     seed_xx = np.random.randint(0, width, num_seeds)
     seed_yy = np.random.randint(0, height, num_seeds)
     return seed_xx, seed_yy
-
-
-def generate_seeds_by_method(
-    image: np.ndarray,
-    method: SeedingMethod = SeedingMethod.BLOB_DETECTION,
-    num_seeds: int = 100,
-    min_sigma: float = 1.0,
-    max_sigma: float = 2.0,
-    threshold: float = 0.02,
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Generate seeds using the specified method.
-
-    Args:
-        image: Input image for seed generation
-        method: Seeding method to use
-        num_seeds: Number of seeds for random method
-        min_sigma: Min sigma for blob detection
-        max_sigma: Max sigma for blob detection
-        threshold: Threshold for blob detection
-
-    Returns:
-        seed_xx, seed_yy: Arrays of seed coordinates
-    """
-    if method == SeedingMethod.RANDOM:
-        # Paper's original method - pure random seeding
-        return generate_random_seeds(image.shape, num_seeds)
-
-    elif method == SeedingMethod.BLOB_DETECTION:
-        # Enhanced method - seeds on detected blobs
-        edge_map = boundary_masking_blob(image, min_sigma, max_sigma, threshold)
-        return random_seed_by_edge_map(edge_map)
-
-    elif method == SeedingMethod.CANNY_EDGES:
-        # Alternative - seeds on Canny edges
-        edge_map = boundary_masking_canny(image)
-        return random_seed_by_edge_map(edge_map)
-
-    elif method == SeedingMethod.GROWTH_CONES:
-        # Alternative - seeds on growth cones
-        return get_growth_cone_positions(image)
-
-    else:
-        raise ValueError(f"Unknown seeding method: {method}")
 
 
 def get_growth_cone_positions(image):
@@ -274,59 +338,21 @@ def create_overlay_from_graph(
     return overlay
 
 
-def create_visualization_array(
-    original_image: np.ndarray, graph: nx.Graph, mode: VisualizationMode
-) -> np.ndarray:
-    """
-    Create visualization array based on the specified mode.
-
-    Args:
-        original_image: Original 2D image
-        graph: NetworkX graph with traced neurites
-        mode: Visualization mode
-
-    Returns:
-        2D array for visualization
-    """
-    if mode == VisualizationMode.NONE:
-        # Return zeros array
-        return np.zeros_like(original_image, dtype=original_image.dtype)
-
-    elif mode == VisualizationMode.TRACE_ONLY:
-        # Create binary mask with traced neurites
-        trace_mask = np.zeros_like(original_image, dtype=np.uint8)
-        for u, v in graph.edges:
-            x1, y1 = u  # Nodes are stored as (x, y) tuples
-            x2, y2 = v  # Nodes are stored as (x, y) tuples
-            # Bounds checking
-            if 0 <= y1 < original_image.shape[0] and 0 <= x1 < original_image.shape[1]:
-                trace_mask[y1, x1] = 1
-            if 0 <= y2 < original_image.shape[0] and 0 <= x2 < original_image.shape[1]:
-                trace_mask[y2, x2] = 1
-        return trace_mask
-
-    elif mode == VisualizationMode.OVERLAY:
-        # Use shared overlay function
-        return create_overlay_from_graph(original_image, graph)
-
-    else:
-        raise ValueError(f"Unknown visualization mode: {mode}")
-
-
 def _compile_hmm_analysis_results(
     combined_graph: nx.Graph,
     all_graphs: List[nx.Graph],
     image_shape: Tuple[int, int, int],
-    seeding_method,  # SeedingMethod enum
-    visualization_mode,  # VisualizationMode enum
+    seeding_method: SeedingMethod,
+    visualization_mode: VisualizationMode,
     chain_level: float,
     node_r: Optional[int],
     total_node: Optional[int],
     line_length_min: int,
+    *,
+    algorithm: str = "alvahmm_rrs_torbi",
+    gpu_accelerated: bool = True,
 ) -> Dict[str, Any]:
-    """Compile comprehensive HMM analysis results for torbi version."""
-    import io
-    from datetime import datetime
+    """Compile comprehensive HMM analysis results."""
 
     # Compute summary metrics from the graph
     num_nodes = combined_graph.number_of_nodes()
@@ -358,8 +384,8 @@ def _compile_hmm_analysis_results(
     }
 
     # Metadata
-    metadata = {
-        "algorithm": "alvahmm_rrs_torbi",
+    metadata: Dict[str, Any] = {
+        "algorithm": algorithm,
         "seeding_method": seeding_method.value,
         "visualization_mode": visualization_mode.value,
         "chain_level": chain_level,
@@ -368,8 +394,9 @@ def _compile_hmm_analysis_results(
         "line_length_min": line_length_min,
         "image_shape": image_shape,
         "processing_timestamp": datetime.now().isoformat(),
-        "gpu_accelerated": True,
     }
+    if gpu_accelerated:
+        metadata["gpu_accelerated"] = True
 
     graphml: str = ""
     edges: List[Dict[str, Any]] = []

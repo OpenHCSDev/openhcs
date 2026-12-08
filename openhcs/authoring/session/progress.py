@@ -28,6 +28,7 @@ from openhcs.authoring.session.progress_notifications import (
     LiveMeasurementAvailableNotification,
     RuntimeArtifactAvailableNotification,
 )
+from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.core.progress.types import ProgressEvent, as_execution_server_info
 from openhcs.core.progress.debug_projection import (
     RuntimeProjectionBuilder,
@@ -35,7 +36,6 @@ from openhcs.core.progress.debug_projection import (
     RuntimeProjectionSource,
 )
 from openhcs.core.progress.live_measurements import LiveMeasurementPayloadError
-from openhcs.core.progress.projection import ExecutionRuntimeProjection
 from openhcs.core.progress.runtime_artifacts import RuntimeArtifactPayloadError
 
 logger = logging.getLogger(__name__)

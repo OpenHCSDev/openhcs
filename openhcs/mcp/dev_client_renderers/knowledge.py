@@ -29,13 +29,13 @@ from openhcs.agent.dto.knowledge import (
     KnowledgeBaseSearchResult,
     KnowledgeBaseSectionSummary,
 )
-from openhcs.mcp.dev_client_rendering import (
+from openhcs.mcp.dev_client_render_options import (
     AuthoringContextRenderOptions,
     CatalogRenderOptions,
     CodeDocumentRenderOptions,
-    McpDevOutputRenderer,
     McpDevOutputRenderOptions,
 )
+from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 
 
 class KnowledgeCatalogRenderer(McpDevOutputRenderer):

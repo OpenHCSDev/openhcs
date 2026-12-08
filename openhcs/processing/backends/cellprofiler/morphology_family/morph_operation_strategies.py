@@ -28,7 +28,7 @@ from openhcs.processing.backends.cellprofiler.shared.structuring_elements import
     adapt_structuring_element_rank,
     build_structuring_element,
 )
-from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.worm_skeleton_tables import (
     branchpoints as _branchpoints,
     endpoints as _endpoints,
 )

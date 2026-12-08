@@ -14,7 +14,7 @@ from formbridge.services.zmq_server_info import (
     ViewerServerInfo,
 )
 
-from openhcs.core.progress.projection import ExecutionRuntimeProjection
+from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 
 
 @dataclass(frozen=True)

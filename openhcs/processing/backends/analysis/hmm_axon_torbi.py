@@ -5,9 +5,7 @@ from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
     VisualizationMode,
     _compile_hmm_analysis_results,
-    create_visualization_array,
     extract_graph,
-    generate_seeds_by_method,
     normalize,
 )
 
@@ -226,9 +224,8 @@ def trace_neurites_rrs_alva_torbi(
             im_axon = normalize(im_axon, percentile=percentile)
 
         # Generate seeds using selected method
-        seed_xx, seed_yy = generate_seeds_by_method(
+        seed_xx, seed_yy = seeding_method.generate_seeds(
             im_axon,
-            method=seeding_method,
             num_seeds=num_seeds,
             min_sigma=min_sigma,
             max_sigma=max_sigma,
@@ -253,9 +250,7 @@ def trace_neurites_rrs_alva_torbi(
 
         # Create visualization for this slice if requested
         if return_trace_visualizations:
-            visualization = create_visualization_array(
-                im_axon, graph, trace_visualization_mode
-            )
+            visualization = trace_visualization_mode.render(im_axon, graph)
             trace_visualizations.append(visualization)
 
     # Combine all graphs (for compatibility, return the first one)
