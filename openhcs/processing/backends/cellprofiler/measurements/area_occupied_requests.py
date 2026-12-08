@@ -23,8 +23,8 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.pipeline.function_contracts import resolved_callable_parameter
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerImageRequest
-from openhcs.interop.cellprofiler.runtime.measurement_recording import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.object_input_policies import ObjectLabelsInputBindingMixin
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import ObjectLabelDrivenPrimaryImageInputPolicy
 from openhcs.interop.cellprofiler.settings_binder import (

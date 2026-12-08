@@ -44,8 +44,8 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerServerLaunchRequest,
 )
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes, FijiDisplaySettings
+from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind
 from openhcs.runtime.viewer.viewer_protocol import (
-    FijiPayloadKind,
     ViewerBatchContextWireField,
     ViewerBatchWireField,
     ViewerControlResponseField,

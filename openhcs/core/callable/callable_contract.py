@@ -32,14 +32,16 @@ from python_introspect import (
 from openhcs.core.callable.callable_declaration_values import (
     CallableDeclaration,
     CallableNamespace,
-    CallableSignature,
-    DeclaredSignature,
-    _is_function_reference,
 )
 from openhcs.core.callable.callable_declarations import (
     CallableContractRuntimeCache,
     CallableImportIdentity,
     ImagePayloadConsumption,
+)
+from openhcs.core.callable.callable_declared_fields import (
+    CallableSignature,
+    DeclaredSignature,
+    _is_function_reference,
 )
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter

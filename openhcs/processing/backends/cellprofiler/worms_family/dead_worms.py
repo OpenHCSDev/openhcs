@@ -23,7 +23,7 @@ from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIden
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
 )

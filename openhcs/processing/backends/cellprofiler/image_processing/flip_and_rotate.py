@@ -22,8 +22,8 @@ from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    MeasurementFeatureRecord,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
 )

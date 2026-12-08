@@ -17,7 +17,7 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.interop.cellprofiler.runtime.measurement_recording import MeasurementFeatureRecord
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

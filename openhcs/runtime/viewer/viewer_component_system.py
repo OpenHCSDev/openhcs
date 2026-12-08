@@ -37,7 +37,7 @@ from openhcs.runtime.viewer.viewer_display import (
     NapariSlots,
     ViewerSlot,
 )
-from openhcs.runtime.viewer.viewer_protocol import ViewerComponentValueOrdering
+from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 ComponentValues: TypeAlias = dict[str, list[ComponentValue]]
 ComponentDomainKey: TypeAlias = str | tuple[str, ...] | tuple[str, tuple[str, ...]]
 ComponentModeMap: TypeAlias = dict[str, str]

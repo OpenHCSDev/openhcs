@@ -19,10 +19,8 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
-from openhcs.core.execution.compiled_step_plan import (
-    CompiledStepPlan,
-    OutputDirBackendMixin,
-)
+from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
+from openhcs.core.execution.step_plan_components import OutputDirBackendMixin
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries

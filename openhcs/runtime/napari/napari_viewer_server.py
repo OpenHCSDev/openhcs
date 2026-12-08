@@ -125,6 +125,12 @@ from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerMeasurementCoordinates,
     ViewerResultElementCoordinates,
 )
+from openhcs.runtime.viewer.viewer_payload_summary import (
+    ViewerArrayValueSummary,
+    ViewerPayloadField,
+    ViewerPayloadRecord,
+    ViewerPayloadSummary,
+)
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from openhcs.runtime.viewer.viewer_display import (
     NapariDisplaySettings,
@@ -189,11 +195,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerDescriptorField,
     ViewerLayerField,
     ViewerNavigationControlOptions,
-    ViewerPayloadField,
     ViewerPayloadProjectionOptions,
-    ViewerPayloadSummary,
-    ViewerArrayValueSummary,
-    ViewerPayloadRecord,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress

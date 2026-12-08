@@ -83,16 +83,18 @@ from openhcs.agent.services.viewer_window_gateway import (
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.runtime.viewer.viewer_control_protocol import ViewerControlField
 from openhcs.runtime.viewer.viewer_controls import ViewerNativeDimensions
+from openhcs.runtime.viewer.viewer_payload_summary import (
+    ViewerArrayValueSummary,
+    ViewerPayloadContent,
+    ViewerPayloadField,
+    ViewerPayloadSummary,
+)
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerControlResponseField,
     ViewerDescriptorField,
     ViewerIntensityWindowField,
     ViewerLayerField,
     ViewerLayerIsolationField,
-    ViewerPayloadContent,
-    ViewerPayloadField,
-    ViewerPayloadSummary,
-    ViewerArrayValueSummary,
 )
 
 OptionalViewerFieldT = TypeVar("OptionalViewerFieldT")

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from arraybridge import MemoryType
 
-from openhcs.core.execution.compiled_step_plan import FrameworkDeviceAssignment
+from openhcs.core.execution.step_plan_components import FrameworkDeviceAssignment
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 

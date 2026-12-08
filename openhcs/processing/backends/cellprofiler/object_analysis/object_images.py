@@ -13,6 +13,7 @@ from typing import Annotated, ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -41,9 +42,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    MeasurementFeatureRecord,
 )
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (

@@ -28,8 +28,8 @@ from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    MeasurementFeatureRecord,
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
 )

@@ -31,10 +31,8 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    FieldDerivedMeasurementFeatureModule,
-    NoObjectNameMeasurementRecordMixin,
-)
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
+from openhcs.interop.cellprofiler.runtime.measurement_recording import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
 )

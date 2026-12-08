@@ -18,6 +18,10 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
+from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
+    FieldDerivedMeasurementFeatureModule,
+    MeasurementFeatureRecord,
+)
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import (
     image_quality_focus_score,
     image_quality_haralick_correlation,
@@ -68,11 +72,7 @@ from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ImageMeasurementInputModule
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    FieldDerivedMeasurementFeatureModule,
-    MeasurementFeatureRecord,
-    SourceQualifiedInputPayloadMeasurementRecordMixin,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_recording import SourceQualifiedInputPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
     measurement_source_image_name_for_projected_slice,

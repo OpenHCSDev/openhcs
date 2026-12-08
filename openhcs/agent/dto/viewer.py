@@ -75,9 +75,11 @@ from openhcs.runtime.viewer.viewer_navigation_controls import (
     ViewerNavigationControlOptions,
     ViewerNavigationSelectionFields,
 )
-from openhcs.runtime.viewer.viewer_protocol import (
-    ViewerPayloadSummary,
+from openhcs.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadRecord,
+    ViewerPayloadSummary,
+)
+from openhcs.runtime.viewer.viewer_protocol import (
     ViewerProjectionRecord,
     ViewerControlResponseField,
     ViewerControlMessageType,
