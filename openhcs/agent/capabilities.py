@@ -228,7 +228,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowNativePresentationRequest,
     ViewerWindowNativePresentationResult,
 )
-from openhcs.core.debug.debug_runtime import RegistryKeySkipIfNoKeyMixin2
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 from python_introspect import JsonValue, to_jsonable
 from openhcs.core.util.jsonable import Jsonable, JsonableTypeMeta
@@ -375,14 +375,11 @@ class CapabilityTransport(Enum):
         return self._semantics_type().server_instructions()
 
 
-class LocalCapabilitySurfaceProfile(
-    RegistryKeySkipIfNoKeyMixin2,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class LocalCapabilitySurfaceProfile(KeyedAutoRegistry, registry_key="name"):
     """Registered local MCP surface policy over declared exposition metadata."""
 
     __registry__: ClassVar[dict[str, type[LocalCapabilitySurfaceProfile]]] = {}
+    title: ClassVar[str]
     distribution_base_extras: ClassVar[tuple[str, ...]] = ("mcp",)
 
     @classmethod
@@ -1198,8 +1195,8 @@ class AgentCapabilityDeclarationMeta(JsonableTypeMeta):
 
 
 class AgentCapabilityDeclaration(
-    RegistryKeySkipIfNoKeyMixin2,
-    ABC,
+    KeyedAutoRegistry,
+    registry_key="name",
     metaclass=AgentCapabilityDeclarationMeta,
 ):
     """Registered declaration for one agent-facing capability.
@@ -1207,6 +1204,8 @@ class AgentCapabilityDeclaration(
     The declaration class is the capability: transports, the registry and the
     CLI read it directly. Its execution shape is the declared ``invocation``.
     """
+
+    title: ClassVar[str]
 
     __registry__: ClassVar[dict[str, type[AgentCapabilityDeclaration]]] = {}
     description: ClassVar[str]

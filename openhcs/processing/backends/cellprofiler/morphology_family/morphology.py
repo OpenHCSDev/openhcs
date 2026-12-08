@@ -1443,19 +1443,10 @@ def combineobjects(
     )
 
 
-class RegistryKeySkipIfNoKeyMixin14:
-    """Shared __registry_key__, __skip_if_no_key__, function_name declarations."""
-
-    __registry_key__ = "function_name"
-    __skip_if_no_key__ = True
-    function_name: ClassVar[str | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
-class SplitOrMergeInputTopology(
-    RegistryKeySkipIfNoKeyMixin14,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class SplitOrMergeInputTopology(KeyedAutoRegistry, registry_key="function_name"):
     """Exact public callable ABI selected by SplitOrMergeObjects settings.
 
     Each topology is a subclass keyed by the function it runs.

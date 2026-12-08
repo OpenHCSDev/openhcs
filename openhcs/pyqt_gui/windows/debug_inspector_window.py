@@ -33,8 +33,10 @@ from openhcs.core.debug.debug_view_models import (
     DebugViewModel,
     DebugViewSection,
     DebugViewSectionDeclarationBase,
+    DebugViewSectionRenderer,
     DebugViewTable,
-    DebugViewTableProjectionDeclarationBase,
+    TableDebugViewSection,
+    TextDebugViewSection,
 )
 from openhcs.core.config.streaming_config_declarations import ViewerType
 
@@ -52,6 +54,36 @@ class DebugArtifactMaterializeRequest:
     """Typed request to export one debug artifact through the host GUI."""
 
     artifact_ref: DebugArtifactRef
+
+
+class _QtDebugSectionWidgetRenderer(DebugViewSectionRenderer[QWidget]):
+    """Build the Qt body widget for one polymorphic debug view section."""
+
+    def __init__(self, window: DebugInspectorWindow) -> None:
+        self._window = window
+
+    def render_table_section(self, section: TableDebugViewSection) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+        section_declaration = DebugViewSectionDeclarationBase.__registry__[section.kind]
+        if not section.table.rows:
+            layout.addWidget(
+                QLabel(
+                    section.table.empty_message
+                    or section_declaration.empty_message()
+                )
+            )
+        layout.addWidget(self._window._table_widget(section.table))
+        return widget
+
+    def render_text_section(self, section: TextDebugViewSection) -> QWidget:
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+        text = QTextEdit()
+        text.setReadOnly(True)
+        text.setPlainText(section.text)
+        layout.addWidget(text)
+        return widget
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,36 +199,12 @@ class DebugInspectorWindow(QDialog):
         self._layout.addWidget(self.tab_body, 1)
 
     def _section_widget(self, section: DebugViewSection) -> QWidget:
-        widget = QWidget()
-        layout = QVBoxLayout(widget)
-        section_declaration = DebugViewSectionDeclarationBase.__registry__[section.kind]
-        def _render_table(table: DebugViewTable) -> None:
-            if not table.rows:
-                layout.addWidget(
-                    QLabel(
-                        table.empty_message
-                        or section_declaration.empty_message()
-                    )
-                )
-            layout.addWidget(self._table_widget(table))
-
-        def _render_text(content: str) -> None:
-            text = QTextEdit()
-            text.setReadOnly(True)
-            text.setPlainText(content)
-            layout.addWidget(text)
-
-        section.render_content(
-            on_table=_render_table,
-            on_text=_render_text,
-            on_empty=lambda: layout.addWidget(QLabel(section_declaration.empty_message())),
-        )
-        return widget
+        return section.accept_renderer(_QtDebugSectionWidgetRenderer(self))
 
     def _section_actions_widget(self, section: DebugViewSection) -> QWidget | None:
-        if self.current_snapshot is None:
+        if self.current_snapshot is None or not section.supports_artifact_actions():
             return None
-        return section.for_section_section_actions_widget(self)
+        return self._artifact_actions_widget(self.current_snapshot)
 
     @staticmethod
     def _table_widget(table: DebugViewTable) -> QTableWidget:

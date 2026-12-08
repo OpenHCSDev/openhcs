@@ -460,10 +460,12 @@ class SourcePlaneDataset:
         identities[key] = value
 
 
-class SourceProjection:
+from openhcs._registry import KeyedAutoRegistry
+
+
+class SourceProjection(KeyedAutoRegistry, registry_key="projection_role"):
     """Nominal root for typed source projections."""
 
-    projection_role: ClassVar[type[SourceProjectionRole]]
     address: OpenHCSPlaneAddress | None
     ref: SourcePixelRef
     source_alias: str | None
@@ -472,6 +474,32 @@ class SourceProjection:
     component_labels: Mapping[str, str | None]
     image_metadata: ClassVar[ImagePayloadMetadata | None] = None
     execution_scope: ClassVar[RuntimeExecutionAxisScope | None] = None
+
+    @classmethod
+    def for_role(
+        cls, projection_role: type[SourceProjectionRole]
+    ) -> type[SourceProjection]:
+        """Return the concrete projection class registered for ``projection_role``."""
+        try:
+            return cls.__registry__[projection_role]
+        except KeyError as exc:
+            raise RuntimeError(
+                f"No SourceProjection class registered for {projection_role.__name__}."
+            ) from exc
+
+    @classmethod
+    def from_workspace_record(
+        cls,
+        *,
+        record: Mapping[str, object],
+        ref: SourcePixelRef,
+        source_metadata: SourceMetadataMapping,
+        component_labels: Mapping[str, str | None],
+        image_metadata: ImagePayloadMetadata | None,
+        decoder: Any,
+    ) -> SourceProjection:
+        """Decode one virtual-workspace projection record into this leaf type."""
+        raise NotImplementedError
 
     def artifact_result_directory(
         self, virtual_path: str, backend: str
@@ -668,6 +696,26 @@ class SourcePlaneProjection(SourceMediaProjectionFields, SourceProjection):
         if self.image_metadata is not None:
             payload[self.image_metadata_wire_field()] = to_jsonable(self.image_metadata)
 
+    @classmethod
+    def from_workspace_record(
+        cls,
+        *,
+        record: Mapping[str, object],
+        ref: SourcePixelRef,
+        source_metadata: SourceMetadataMapping,
+        component_labels: Mapping[str, str | None],
+        image_metadata: ImagePayloadMetadata | None,
+        decoder: Any,
+    ) -> SourcePlaneProjection:
+        return cls(
+            address=decoder._required_address(record),
+            ref=ref,
+            source_alias=decoder._optional_text(record, "source_alias"),
+            source_metadata=source_metadata,
+            component_labels=component_labels,
+            image_metadata=image_metadata,
+        )
+
     @property
     def payload_composition_alias(self) -> str | None:
         """Return this plane's alias for source-binding bundle composition."""
@@ -685,6 +733,30 @@ class SourceArtifactProjection(SourceMediaProjectionFields, SourceProjection):
     source_alias: str
     artifact_kind: type[ArtifactType]
     execution_scope: RuntimeExecutionAxisScope | None = None
+
+    @classmethod
+    def from_workspace_record(
+        cls,
+        *,
+        record: Mapping[str, object],
+        ref: SourcePixelRef,
+        source_metadata: SourceMetadataMapping,
+        component_labels: Mapping[str, str | None],
+        image_metadata: ImagePayloadMetadata | None,
+        decoder: Any,
+    ) -> SourceArtifactProjection:
+        return cls(
+            address=decoder._optional_address(record),
+            ref=ref,
+            source_alias=decoder._required_text(record, "source_alias"),
+            artifact_kind=ArtifactType.coerce(
+                decoder._required_text(record, "artifact_kind")
+            ),
+            source_metadata=source_metadata,
+            component_labels=component_labels,
+            image_metadata=image_metadata,
+            execution_scope=decoder._optional_execution_scope(record),
+        )
 
     def artifact_result_directory(
         self, virtual_path: str, backend: str

@@ -11,12 +11,12 @@ from typing import Any, ClassVar
 from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import MessageFields
 
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.constants.constants import (
     OrchestratorCompleted,
     OrchestratorExecFailed,
     OrchestratorReady,
     OrchestratorState,
-    RegistryKeySkipIfNoKeyMixin5,
 )
 
 
@@ -240,16 +240,14 @@ class ManagerExecutionState(str, Enum):
         return next_state, requested_force
 
 
-class TerminalExecutionStatus(
-    RegistryKeySkipIfNoKeyMixin5,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class TerminalExecutionStatus(KeyedAutoRegistry, registry_key="name"):
     """Terminal workflow status shared by UI, MCP, and dev-client polling.
 
     Each status is a subclass; ``name`` is its spelling on the wire, and
     ``serialized_aliases`` are other runtime spellings it is read from.
     """
+
+    status_prefix: ClassVar[str]
 
     counts_as_failed: ClassVar[bool]
     orchestrator_state: ClassVar[type[OrchestratorState]]

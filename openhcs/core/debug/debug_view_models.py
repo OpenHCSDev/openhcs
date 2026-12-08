@@ -12,13 +12,117 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from dataclasses import dataclass, fields
-from typing import ClassVar
+from typing import ClassVar, Generic, TypeVar
+
+_SectionRenderT = TypeVar("_SectionRenderT")
 
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import JsonValue, to_jsonable
 
+
+@dataclass(frozen=True, slots=True)
+class DebugViewTable:
+    """Small table-like payload for debug inspectors."""
+
+    columns: tuple[str, ...]
+    rows: tuple[tuple[str, ...], ...]
+    projection: str | None = None
+    empty_message: str | None = None
+
+    def supports_artifact_actions(self) -> bool:
+        """Whether this table's registered projection exposes artifact actions."""
+        if self.projection is None:
+            return False
+        table_declaration = DebugViewTableProjectionDeclarationBase.__registry__[
+            self.projection
+        ]
+        return table_declaration.supports_artifact_actions
+
+
+class DebugViewSectionRenderer(Generic[_SectionRenderT]):
+    """Polymorphic visitor surface implemented by GUI and CLI section renderers."""
+
+    def render_table_section(
+        self, section: TableDebugViewSection
+    ) -> _SectionRenderT:
+        raise NotImplementedError
+
+    def render_text_section(
+        self, section: TextDebugViewSection
+    ) -> _SectionRenderT:
+        raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class DebugViewSection(ABC):
+    """One named debug view section (polymorphic wire MemberFamily)."""
+
+    kind: str
+    title: str
+
+    @abstractmethod
+    def is_empty(self) -> bool:
+        """Whether this section carries no rows or text."""
+
+    @abstractmethod
+    def item_count(self) -> int:
+        """Count of displayable items in this section."""
+
+    @abstractmethod
+    def accept_renderer(
+        self, renderer: DebugViewSectionRenderer[_SectionRenderT]
+    ) -> _SectionRenderT:
+        """Dispatch to ``renderer`` according to this section's concrete subtype."""
+
+    def for_snapshot_declaration(
+        self, declaration: type[DebugViewSectionDeclarationBase]
+    ) -> DebugViewSection | None:
+        if self.is_empty():
+            return declaration.answer_show_empty_snapshot_section(self)
+        return self
+
+    def supports_artifact_actions(self) -> bool:
+        return False
+
+
+@dataclass(frozen=True)
+class TableDebugViewSection(DebugViewSection):
+    """Debug view section carrying a typed table payload."""
+
+    table: DebugViewTable
+
+    def is_empty(self) -> bool:
+        return not self.table.rows
+
+    def item_count(self) -> int:
+        return len(self.table.rows)
+
+    def supports_artifact_actions(self) -> bool:
+        return self.table.supports_artifact_actions()
+
+    def accept_renderer(
+        self, renderer: DebugViewSectionRenderer[_SectionRenderT]
+    ) -> _SectionRenderT:
+        return renderer.render_table_section(self)
+
+
+@dataclass(frozen=True)
+class TextDebugViewSection(DebugViewSection):
+    """Debug view section carrying a plain-text payload."""
+
+    text: str
+
+    def is_empty(self) -> bool:
+        return not self.text
+
+    def item_count(self) -> int:
+        return int(bool(self.text))
+
+    def accept_renderer(
+        self, renderer: DebugViewSectionRenderer[_SectionRenderT]
+    ) -> _SectionRenderT:
+        return renderer.render_text_section(self)
 
 
 class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
@@ -33,44 +137,30 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
 
     name: ClassVar[str | None] = None
     title_words: ClassVar[tuple[str, ...]]
+    section_type: ClassVar[type[DebugViewSection]]
 
     @classmethod
     def default_title(cls) -> str:
         return " ".join(cls.title_words)
 
     @classmethod
-    def section_for_snapshot(cls, snapshot: DebugSnapshot) -> DebugViewSection | None:
-        table = cls.table_for_snapshot(snapshot)
-        text = cls.text_for_snapshot(snapshot)
-        if table is None and text is None:
+    @abstractmethod
+    def payload_for_snapshot(cls, snapshot: object) -> object | None:
+        """Build raw payload for ``snapshot`` when this declaration applies."""
+
+    @classmethod
+    def section(cls, payload: object) -> DebugViewSection:
+        """Wrap a non-empty payload in this declaration's concrete section."""
+        assert cls.name is not None
+        return cls.section_type(cls.name, cls.default_title(), payload)
+
+    @classmethod
+    def section_for_snapshot(cls, snapshot: object) -> DebugViewSection | None:
+        """Build a section for ``snapshot`` when this declaration applies."""
+        payload = cls.payload_for_snapshot(snapshot)
+        if payload is None:
             return None
-        section = cls.section(table=table, text=text)
-        return section.for_snapshot_declaration(cls)
-
-    @classmethod
-    def section(
-        cls,
-        *,
-        table: DebugViewTable | None = None,
-        text: str | None = None,
-    ) -> DebugViewSection:
-        return DebugViewSection(
-            kind=cls.name, title=cls.default_title(), table=table, text=text
-        )
-
-    @classmethod
-    def table_for_snapshot(cls, snapshot: DebugSnapshot) -> DebugViewTable | None:
-        del snapshot
-        return None
-
-    @classmethod
-    def text_for_snapshot(cls, snapshot: DebugSnapshot) -> str | None:
-        del snapshot
-        return None
-
-    @classmethod
-    def show_empty_snapshot_section(cls) -> bool:
-        return False
+        return cls.section(payload).for_snapshot_declaration(cls)
 
     @classmethod
     @abstractmethod
@@ -78,9 +168,40 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         """Return section-level empty text."""
 
     @classmethod
-    def answer_show_empty_snapshot_section(cls, section):
-        """Answer show_empty_snapshot_section branch on openhcs.core.debug.debug_view_models.DebugViewSectionDeclarationBase."""
+    def answer_show_empty_snapshot_section(cls, section: DebugViewSection) -> DebugViewSection | None:
+        """Return ``section`` if empty snapshot sections are kept, else ``None``."""
+        del section
         return None
+
+
+class TableDebugViewSectionDeclaration(DebugViewSectionDeclarationBase):
+    """Debug section declaration whose payload is a table."""
+
+    section_type = TableDebugViewSection
+
+    @classmethod
+    def table_for_snapshot(cls, snapshot: object) -> DebugViewTable | None:
+        del snapshot
+        return None
+
+    @classmethod
+    def payload_for_snapshot(cls, snapshot: object) -> DebugViewTable | None:
+        return cls.table_for_snapshot(snapshot)
+
+
+class TextDebugViewSectionDeclaration(DebugViewSectionDeclarationBase):
+    """Debug section declaration whose payload is plain text."""
+
+    section_type = TextDebugViewSection
+
+    @classmethod
+    @abstractmethod
+    def text_for_snapshot(cls, snapshot: object) -> str | None:
+        """Build plain-text section content for ``snapshot``, or ``None``."""
+
+    @classmethod
+    def payload_for_snapshot(cls, snapshot: object) -> str | None:
+        return cls.text_for_snapshot(snapshot)
 
 
 class AvailableEmptySection:
@@ -163,77 +284,15 @@ class AvailableEmptyTable:
         return f"No {cls.empty_subject} are available."
 
 
-@dataclass(frozen=True, slots=True)
-class DebugViewTable:
-    """Small table-like payload for debug inspectors."""
+@dataclass(frozen=True, kw_only=True)
+class DebugCursorFields:
+    """Shared invocation-aware debug cursor coordinates."""
 
-    columns: tuple[str, ...]
-    rows: tuple[tuple[str, ...], ...]
-    projection: str | None = None
-    empty_message: str | None = None
-
-    def for_table_section_actions_widget(self, owner):
-        """Handle section.table presence for DebugInspectorWindow._section_actions_widget."""
-        if self.projection is None:
-            return None
-        table_declaration = DebugViewTableProjectionDeclarationBase.__registry__[self.projection]
-        if not table_declaration.supports_artifact_actions:
-            return None
-        return owner._artifact_actions_widget(owner.current_snapshot)
-
-
-@dataclass(frozen=True, slots=True)
-class DebugViewSection:
-    """One named debug view section."""
-
-    kind: str
-    title: str
-    table: DebugViewTable | None = None
-    text: str | None = None
-
-    def for_snapshot_declaration(
-        self, declaration: type[DebugViewSectionDeclarationBase]
-    ) -> DebugViewSection | None:
-        if (self.table is None or not self.table.rows) and not self.text:
-            return declaration.answer_show_empty_snapshot_section(self)
-        return self
-
-    def for_section_columns(self, owner) -> tuple[str, ...]:
-        """Handle section presence for RuntimeDebugInspectionRenderer._columns."""
-        if self.table is None:
-            return ()
-        return tuple((owner._bounded_cell(column) for column in self.table.columns))
-
-    def for_section_metadata_matches(self):
-        """Handle section presence for RuntimeDebugInspectionRenderer._metadata_matches."""
-        return None if self.table is None else self.table.empty_message
-
-    def for_section_rows(self, owner) -> tuple[tuple[str, ...], ...]:
-        """Handle section presence for RuntimeDebugInspectionRenderer._rows."""
-        if self.table is None:
-            return ()
-        return tuple((tuple((owner._bounded_cell(cell) for cell in row)) for row in self.table.rows))
-
-    def render_content(
-        self,
-        *,
-        on_table: Callable[[DebugViewTable], None],
-        on_text: Callable[[str], None],
-        on_empty: Callable[[], None],
-    ) -> None:
-        """Dispatch section table, text, or empty-state rendering."""
-        if self.table is not None:
-            on_table(self.table)
-        if self.text is not None:
-            on_text(self.text)
-        if self.table is None and self.text is None:
-            on_empty()
-
-    def for_section_section_actions_widget(self, owner):
-        """Handle section presence for DebugInspectorWindow._section_actions_widget."""
-        if self.table is None:
-            return None
-        return self.table.for_table_section_actions_widget(owner)
+    step_index: int
+    step_scope_id: str | None
+    group_key: str | None
+    invocation_key: str | None
+    pattern_group_identity: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

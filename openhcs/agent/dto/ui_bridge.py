@@ -20,6 +20,7 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
+from openhcs.core.debug.debug_view_models import DebugCursorFields
 from openhcs.core.progress.types import ProgressIdentity
 from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
@@ -170,13 +171,8 @@ class ForActionOverviewSectionsUiDebugActionState(UiDebugActionState):
         return (self,)
 
 
-@dataclass(frozen=True, slots=True)
-class UiDebugCursorState:
-    step_index: int
-    step_scope_id: str | None
-    group_key: str | None
-    invocation_key: str | None
-    pattern_group_identity: str | None
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UiDebugCursorState(DebugCursorFields):
     dirty: bool = False
 
 

@@ -205,18 +205,18 @@ class NativeImageMeasurement:
             data_offset += length
             world_offset += world_length
         return ViewerPolylineMeasurement(
-            vertices,
-            world,
-            sum(lengths),
-            hypot(*(b - a for a, b in zip(vertices[0], vertices[-1]))),
-            sum(world_lengths),
-            hypot(*(b - a for a, b in zip(world[0], world[-1]))),
-            tuple(data_distances),
-            tuple(world_distances),
-            tuple(profiles),
-            ViewerIntensityStatistics.from_pixels(np.asarray(profiles)),
-            request.line_width,
-            request.interpolation_order,
+            vertices_yx=vertices,
+            world_vertices=world,
+            data_length=sum(lengths),
+            data_chord_length=hypot(*(b - a for a, b in zip(vertices[0], vertices[-1]))),
+            world_length=sum(world_lengths),
+            world_chord_length=hypot(*(b - a for a, b in zip(world[0], world[-1]))),
+            profile_distance_data=tuple(data_distances),
+            profile_distance_world=tuple(world_distances),
+            profile_values=tuple(profiles),
+            statistics=ViewerIntensityStatistics.from_pixels(np.asarray(profiles)),
+            line_width=request.line_width,
+            interpolation_order=request.interpolation_order,
         )
 
     @staticmethod
@@ -355,19 +355,23 @@ class NativeImageMeasurement:
             else None
         )
         return ViewerRegionMeasurement(
-            request.vertices_yx,
-            world,
-            geometries[0],
-            world_area,
-            world_perimeter,
-            4 * pi * world_area / world_perimeter**2,
-            raster,
-            statistics,
-            request.background_vertices_yx,
-            background,
-            threshold,
-            support_count,
-            support_count / statistics.count if support_count is not None else None,
-            statistics.mean - background.mean if background is not None else None,
-            request.background_sigma,
+            vertices_yx=request.vertices_yx,
+            world_vertices=world,
+            polygon=geometries[0],
+            world_area=world_area,
+            world_perimeter=world_perimeter,
+            world_roundness=4 * pi * world_area / world_perimeter**2,
+            raster=raster,
+            statistics=statistics,
+            background_vertices_yx=request.background_vertices_yx,
+            background_statistics=background,
+            support_threshold=threshold,
+            support_count=support_count,
+            support_fraction=(
+                support_count / statistics.count if support_count is not None else None
+            ),
+            foreground_minus_background_mean=(
+                statistics.mean - background.mean if background is not None else None
+            ),
+            background_sigma=request.background_sigma,
         )

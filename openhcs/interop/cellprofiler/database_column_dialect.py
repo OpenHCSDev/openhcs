@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
@@ -340,9 +340,8 @@ class CellProfilerColumnNameMapping:
 
 
 class CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(
-    RegistryKeySkipIfNoKeyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="case",
 ):
     __registry__: ClassVar[dict[object, type[CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase]]] = {}
 

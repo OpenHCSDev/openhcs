@@ -9,10 +9,10 @@ from typing import Any
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
-    RegistryKeySkipIfNoKeyMixin7,
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -39,11 +39,7 @@ class SelectedSingletonRuntimeSlice(SingletonRuntimeSlice):
         return RuntimeSliceProjection.kwargs_for_slice(kwargs, self.plane_projection)
 
 
-class ObjectLabelInputExecutionMode(
-    RegistryKeySkipIfNoKeyMixin7,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class ObjectLabelInputExecutionMode(KeyedAutoRegistry, registry_key="key"):
     """How a callable consumes object-label special-input domains."""
 
     @classmethod

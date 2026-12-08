@@ -33,7 +33,6 @@ from pydantic import StrictInt
 from polystore.backend_registry import register_cleanup_callback
 from polystore.streaming_constants import StreamingDataType
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.mcp.client_registration import NameFailedMixin
 from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentMetadataPayload
 from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerControlResponse,
@@ -166,8 +165,9 @@ class SettlementRunning(ViewerSettlePhase):
         display_pipeline.settlement_progress()
 
 
-class SettlementFailed(NameFailedMixin, ViewerSettlePhase):
-    pass
+class SettlementFailed(ViewerSettlePhase):
+    name = "failed"
+    failed = True
 
 
 class ViewerFieldAbsent:

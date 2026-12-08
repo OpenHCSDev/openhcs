@@ -18,22 +18,17 @@ from arraybridge.types import (
 from polystore.constants import Backend
 
 
-class RegistryKeySkipIfNoKeyMixin5:
-    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str | None] = None
-    status_prefix: ClassVar[str]
+from openhcs._registry import KeyedAutoRegistry
 
 
-class OrchestratorState(RegistryKeySkipIfNoKeyMixin5, ABC, metaclass=AutoRegisterMeta):
+class OrchestratorState(KeyedAutoRegistry, registry_key="name"):
     """One lifecycle state of a dataset's orchestrator.
 
     Each state is a subclass declaring what it allows; ``name`` is its spelling
     on the wire and in status text.
     """
 
+    status_prefix: ClassVar[str]
     has_completed_initialization: ClassVar[bool]
     skips_initialization: ClassVar[bool]
     allows_execution: ClassVar[bool]

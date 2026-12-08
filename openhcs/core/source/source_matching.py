@@ -193,21 +193,13 @@ class SourceImageSetIdentity:
         return cls((("source_path", source_path_identity_key(fallback_source_path)),))
 
 
-class RegistryKeySkipIfNoKeyMixin3:
-    """Shared __registry_key__, __skip_if_no_key__, registry_key declarations."""
-
-    __slots__ = ()
-
-    __registry_key__ = "registry_key"
-    __skip_if_no_key__ = True
-    registry_key: ClassVar[str | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)
 class SourceImageSetIdentityPairPredicate(
-    RegistryKeySkipIfNoKeyMixin3,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="registry_key",
 ):
     """Base predicate over one source image-set identity pair."""
 

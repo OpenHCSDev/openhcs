@@ -32,7 +32,12 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateResult,
     ViewerWindowValidationSummaryResult,
 )
-from openhcs.core.debug.debug_view_models import DebugViewSection
+from openhcs.core.debug.debug_view_models import (
+    DebugViewSection,
+    DebugViewSectionRenderer,
+    TableDebugViewSection,
+    TextDebugViewSection,
+)
 from openhcs.mcp.dev_client_rendering import (
     CatalogRenderOptions,
     McpDevOutputRenderer,
@@ -683,37 +688,145 @@ class RuntimeExecutionStatusRenderer(McpDevOutputRenderer):
         return "\n".join(lines)
 
 
-class TextPresence(ABC):
-    """Presence family for text in RuntimeDebugInspectionRenderer._text_matches."""
+@dataclass(frozen=True, slots=True)
+class _DebugSectionRenderPlan(ABC):
+    """Pre-filtered render plan for one debug view section."""
+
+    section: DebugViewSection
+    matches: bool
+    matched_items: int
 
     @abstractmethod
-    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
-        """Apply text presence in RuntimeDebugInspectionRenderer._text_matches."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> TextPresence:
-        return AbsentTextPresence() if value is None else HeldTextPresence(value)
+    def render_lines(self, remaining: int) -> tuple[list[str], int]:
+        """Render bounded lines for this section given ``remaining`` item budget."""
 
 
-@dataclass(frozen=True)
-class AbsentTextPresence(TextPresence):
-    """Absent `TextPresence` carrying no value."""
+@dataclass(frozen=True, slots=True)
+class _TableDebugSectionRenderPlan(_DebugSectionRenderPlan):
+    columns: tuple[str, ...]
+    total_rows: int
+    matching_rows: tuple[tuple[str, ...], ...]
+    empty_message: str | None
 
-    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
-        return False
+    def render_lines(self, remaining: int) -> tuple[list[str], int]:
+        renderer = RuntimeDebugInspectionRenderer
+        visible_rows = self.matching_rows[:remaining]
+        shown_items = len(visible_rows)
+        if self.matched_items > 0 and shown_items == 0:
+            return [], 0
+        lines = [
+            renderer._section_header(
+                self.section,
+                matching_items=self.matched_items,
+                shown_items=shown_items,
+            ),
+            f"Columns ({len(self.columns)}): "
+            + (" | ".join(self.columns) if self.columns else "<none>"),
+            (
+                f"Rows: total={self.total_rows} matched={self.matched_items} "
+                f"shown={shown_items} "
+                f"truncated={max(self.matched_items - shown_items, 0)}"
+            ),
+            *("- " + " | ".join(row) for row in visible_rows),
+        ]
+        if self.total_rows == 0 and self.empty_message:
+            lines.append(f"Empty: {renderer.quoted(self.empty_message)}")
+        return lines, shown_items
 
 
-@dataclass(frozen=True)
-class HeldTextPresence(TextPresence):
-    """Held `TextPresence` carrying its present value."""
+@dataclass(frozen=True, slots=True)
+class _TextDebugSectionRenderPlan(_DebugSectionRenderPlan):
+    text: str
+    text_matches: bool
 
-    value: str
+    def render_lines(self, remaining: int) -> tuple[list[str], int]:
+        renderer = RuntimeDebugInspectionRenderer
+        show_text = self.text_matches and remaining > 0
+        shown_items = int(show_text)
+        if self.matched_items > 0 and shown_items == 0:
+            return [], 0
+        lines = [
+            renderer._section_header(
+                self.section,
+                matching_items=self.matched_items,
+                shown_items=shown_items,
+            )
+        ]
+        if self.text_matches:
+            compact_text = " ".join(self.text.split())
+            visible_text = renderer._bounded_text(compact_text) if show_text else ""
+            lines.append(
+                "Text: "
+                f"chars={len(compact_text)} shown={len(visible_text)} "
+                f"truncated={max(len(compact_text) - len(visible_text), 0)}"
+            )
+            if visible_text:
+                lines.append(f"- {visible_text}")
+        return lines, shown_items
 
-    def for_text_text_matches(self, contains: str | None, section: DebugViewSection, owner: type[RuntimeDebugInspectionRenderer]) -> bool:
-        if not contains or owner._metadata_matches(section, contains):
-            return True
-        return contains.casefold() in self.value.casefold()
+
+class _DebugSectionRenderPlanner(DebugViewSectionRenderer[_DebugSectionRenderPlan]):
+    """Plan filtering, item counts, and line rendering in one pass per section."""
+
+    def __init__(self, contains: str | None) -> None:
+        self._contains = contains
+
+    def render_table_section(
+        self, section: TableDebugViewSection
+    ) -> _TableDebugSectionRenderPlan:
+        renderer = RuntimeDebugInspectionRenderer
+        columns = tuple(renderer._bounded_cell(col) for col in section.table.columns)
+        rows = tuple(
+            tuple(renderer._bounded_cell(cell) for cell in row)
+            for row in section.table.rows
+        )
+        metadata = " ".join(
+            (
+                renderer.text(section.kind),
+                section.title,
+                " ".join(columns),
+                renderer.text(section.table.empty_message),
+            )
+        )
+        meta_matches = not self._contains or (
+            self._contains.casefold() in metadata.casefold()
+        )
+        if meta_matches:
+            matching_rows = rows
+        else:
+            needle = self._contains.casefold()
+            matching_rows = tuple(
+                row for row in rows if needle in " | ".join(row).casefold()
+            )
+        return _TableDebugSectionRenderPlan(
+            section=section,
+            matches=meta_matches or bool(matching_rows),
+            matched_items=len(matching_rows),
+            columns=columns,
+            total_rows=len(rows),
+            matching_rows=matching_rows,
+            empty_message=section.table.empty_message,
+        )
+
+    def render_text_section(
+        self, section: TextDebugViewSection
+    ) -> _TextDebugSectionRenderPlan:
+        renderer = RuntimeDebugInspectionRenderer
+        metadata = f"{renderer.text(section.kind)} {section.title}"
+        meta_matches = not self._contains or (
+            self._contains.casefold() in metadata.casefold()
+        )
+        text_matches = bool(
+            section.text
+            and (meta_matches or self._contains.casefold() in section.text.casefold())
+        )
+        return _TextDebugSectionRenderPlan(
+            section=section,
+            matches=meta_matches or text_matches,
+            matched_items=int(text_matches),
+            text=section.text,
+            text_matches=text_matches,
+        )
 
 
 class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
@@ -732,23 +845,18 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
         view_model = payload.view_model
         if view_model is None:
             return cls.unavailable_summary
-        contains = options.contains
+        planner = _DebugSectionRenderPlanner(options.contains)
         sections = view_model.sections
-        matching_sections = tuple(
-            section for section in sections if cls._section_matches(section, contains)
-        )
-        total_items = sum(cls._item_count(section) for section in sections)
-        matched_items = sum(
-            cls._matched_item_count(section, contains) for section in matching_sections
-        )
+        plans = tuple(section.accept_renderer(planner) for section in sections)
+        matching_plans = tuple(plan for plan in plans if plan.matches)
+        total_items = sum(section.item_count() for section in sections)
+        matched_items = sum(plan.matched_items for plan in matching_plans)
         remaining = max(options.limit, 0)
         shown_items = 0
         shown_sections = 0
         body_lines: list[str] = []
-        for section in matching_sections:
-            section_lines, section_shown_items = cls._section_lines(
-                section, contains=contains, remaining=remaining
-            )
+        for plan in matching_plans:
+            section_lines, section_shown_items = plan.render_lines(remaining)
             if not section_lines:
                 continue
             shown_sections += 1
@@ -766,7 +874,7 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
                 f"persistent={connection.persistent} "
                 f"title={cls.quoted(view_model.title)}",
                 "Sections: "
-                f"total={len(sections)} matched={len(matching_sections)} "
+                f"total={len(sections)} matched={len(matching_plans)} "
                 f"shown={shown_sections}",
                 "Items: "
                 f"total={total_items} matched={matched_items} shown={shown_items} "
@@ -778,117 +886,20 @@ class RuntimeDebugInspectionRenderer(McpDevOutputRenderer):
         )
 
     @classmethod
-    def _section_lines(
+    def _section_header(
         cls,
         section: DebugViewSection,
         *,
-        contains: str | None,
-        remaining: int,
-    ) -> tuple[list[str], int]:
-        rows = cls._rows(section)
-        matching_rows = cls._matching_rows(section, rows, contains)
-        visible_rows = matching_rows[:remaining]
-        text = section.text or None
-        text_matches = cls._text_matches(section, TextPresence.from_optional(text), contains)
-        show_text = text_matches and len(visible_rows) < remaining
-        shown_items = len(visible_rows) + int(show_text)
-        matching_items = len(matching_rows) + int(text_matches)
-        if matching_items > 0 and shown_items == 0:
-            return [], 0
-
-        lines = [
+        matching_items: int,
+        shown_items: int,
+    ) -> str:
+        return (
             "Section: "
             f"kind={cls._bounded_cell(section.kind)} "
             f"title={cls.quoted(section.title)} "
-            f"items={cls._item_count(section)} "
+            f"items={section.item_count()} "
             f"matched={matching_items} shown={shown_items} "
             f"truncated={max(matching_items - shown_items, 0)}"
-        ]
-        table = section.table
-        if table is not None:
-            columns = cls._columns(section)
-            lines.append(
-                f"Columns ({len(columns)}): "
-                + (" | ".join(columns) if columns else "<none>")
-            )
-            lines.append(
-                "Rows: "
-                f"total={len(rows)} matched={len(matching_rows)} "
-                f"shown={len(visible_rows)} "
-                f"truncated={max(len(matching_rows) - len(visible_rows), 0)}"
-            )
-            lines.extend("- " + " | ".join(row) for row in visible_rows)
-            if not rows and table.empty_message:
-                lines.append(f"Empty: {cls.quoted(table.empty_message)}")
-        if text is not None and text_matches:
-            compact_text = " ".join(text.split())
-            visible_text = cls._bounded_text(compact_text) if show_text else ""
-            lines.append(
-                "Text: "
-                f"chars={len(compact_text)} shown={len(visible_text)} "
-                f"truncated={max(len(compact_text) - len(visible_text), 0)}"
-            )
-            if visible_text:
-                lines.append(f"- {visible_text}")
-        return lines, shown_items
-
-    @classmethod
-    def _columns(cls, section: DebugViewSection) -> tuple[str, ...]:
-        return section.for_section_columns(cls)
-
-    @classmethod
-    def _rows(cls, section: DebugViewSection) -> tuple[tuple[str, ...], ...]:
-        return section.for_section_rows(cls)
-
-    @classmethod
-    def _matching_rows(
-        cls,
-        section: DebugViewSection,
-        rows: tuple[tuple[str, ...], ...],
-        contains: str | None,
-    ) -> tuple[tuple[str, ...], ...]:
-        if not contains or cls._metadata_matches(section, contains):
-            return rows
-        needle = contains.casefold()
-        return tuple(row for row in rows if needle in " | ".join(row).casefold())
-
-    @classmethod
-    def _text_matches(
-        cls,
-        section: DebugViewSection,
-        text: TextPresence,
-        contains: str | None,
-    ) -> bool:
-        return text.for_text_text_matches(contains, section, cls)
-
-    @classmethod
-    def _section_matches(cls, section: DebugViewSection, contains: str | None) -> bool:
-        if not contains or cls._metadata_matches(section, contains):
-            return True
-        return bool(
-            cls._matching_rows(section, cls._rows(section), contains)
-        ) or cls._text_matches(section, TextPresence.from_optional(section.text or None), contains)
-
-    @classmethod
-    def _metadata_matches(cls, section: DebugViewSection, contains: str) -> bool:
-        metadata = " ".join(
-            (
-                cls.text(section.kind),
-                section.title,
-                " ".join(cls._columns(section)),
-                cls.text(section.for_section_metadata_matches()),
-            )
-        )
-        return contains.casefold() in metadata.casefold()
-
-    @classmethod
-    def _item_count(cls, section: DebugViewSection) -> int:
-        return len(cls._rows(section)) + int(bool(section.text))
-
-    @classmethod
-    def _matched_item_count(cls, section: DebugViewSection, contains: str | None) -> int:
-        return len(cls._matching_rows(section, cls._rows(section), contains)) + int(
-            cls._text_matches(section, TextPresence.from_optional(section.text or None), contains)
         )
 
     @classmethod

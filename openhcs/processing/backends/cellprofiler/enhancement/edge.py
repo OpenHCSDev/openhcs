@@ -201,18 +201,13 @@ class EdgeEnhancementRequest(EdgeEnhancementStrategyFields):
         )
 
 
-class RegistryKeySkipIfNoKeyMixin13:
-    """Shared __registry_key__, __skip_if_no_key__, strategy_label declarations."""
-
-    __registry_key__ = "strategy_label"
-    __skip_if_no_key__ = True
-    strategy_label: ClassVar[str | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
 class EdgeEnhancementStrategy(
-    RegistryKeySkipIfNoKeyMixin13,
+    KeyedAutoRegistry,
     PersistentNumbaKernelPreparation,
-    metaclass=AutoRegisterMeta,
+    registry_key="strategy_label",
 ):
     """Nominal dispatch point for one backend/method/direction edge algorithm."""
 

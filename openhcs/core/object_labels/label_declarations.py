@@ -5,7 +5,7 @@ from enum import Enum
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.sidecars import RegistryKeySkipIfNoKeyMixin6
+from openhcs._registry import KeyedAutoRegistry
 
 
 class ObjectLabelRepresentation(str, Enum):
@@ -23,7 +23,7 @@ class ObjectLabelRepresentation(str, Enum):
         return self is ObjectLabelRepresentation.SPARSE_IJV
 
 
-class ObjectLabelVariant(RegistryKeySkipIfNoKeyMixin6, ABC, metaclass=AutoRegisterMeta):
+class ObjectLabelVariant(KeyedAutoRegistry, registry_key="name"):
     """A named label array carried beside an object set's final labels.
 
     The kernel declares only the final labels; a domain declares further

@@ -1,7 +1,7 @@
 """Shared CellProfiler color literal semantics."""
 
 from __future__ import annotations
-from openhcs.core.payload.image_file_serialization import RegistryKeySkipIfNoKeyMixin11
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -1240,11 +1240,7 @@ class UnmixColorsModule(
         return normalized
 
 
-class CellProfilerColorFormat(
-    RegistryKeySkipIfNoKeyMixin11,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class CellProfilerColorFormat(KeyedAutoRegistry, registry_key="format_key"):
     """Nominal parser family for CellProfiler RGB color literals."""
 
     @classmethod

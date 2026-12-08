@@ -730,29 +730,10 @@ class VirtualWorkspaceSourceProjectionEntries:
             raise RuntimeError(
                 "virtual_workspace source_projection has an unknown projection_role."
             ) from exc
-        address_value = record.get("address")
-        if address_value is None:
-            address = None
-        elif isinstance(address_value, Mapping):
-            address = OpenHCSPlaneAddress(
-                (axis, cls._required_text(address_value, axis.name))
-                for axis in AxisFamily.active().axes
-            )
-
-        else:
-            raise RuntimeError(
-                "virtual_workspace source_projection address must be a mapping or "
-                "null."
-            )
-        if projection_role is PrimaryPlaneRole and address is None:
-            raise RuntimeError(
-                "Primary source projections require a complete plane address."
-            )
         ref_value = record.get("ref")
         ref = SourcePixelRef.from_workspace_mapping(ref_value)
         source_metadata = cls._optional_metadata(record, "source_metadata")
         component_labels = cls._optional_component_labels(record)
-        source_alias = cls._optional_text(record, "source_alias")
         image_metadata_value = record.get(SourcePlaneProjection.image_metadata_wire_field())
         if image_metadata_value is not None and not isinstance(image_metadata_value, Mapping):
             raise TypeError("Persisted image metadata must be a mapping.")
@@ -760,35 +741,44 @@ class VirtualWorkspaceSourceProjectionEntries:
             None if image_metadata_value is None else
             ImagePayloadMetadata.from_mapping(image_metadata_value)
         )
-        def _build_artifact_projection() -> SourceProjection:
-            if source_alias is None:
-                raise RuntimeError(
-                    "Source-artifact projection records require source_alias."
-                )
-            artifact_kind = cls._required_text(record, "artifact_kind")
-            return SourceArtifactProjection(
-                address=address,
-                ref=ref,
-                source_alias=source_alias,
-                artifact_kind=ArtifactType.coerce(artifact_kind),
-                source_metadata=source_metadata,
-                component_labels=component_labels,
-                image_metadata=image_metadata,
-                execution_scope=cls._optional_execution_scope(record),
-            )
-
-        projection: SourceProjection = projection_role.select_projection_branch(
-            on_primary_plane=lambda: SourcePlaneProjection(
-                address=address,
-                ref=ref,
-                source_alias=source_alias,
-                source_metadata=source_metadata,
-                component_labels=component_labels,
-                image_metadata=image_metadata,
-            ),
-            on_artifact=_build_artifact_projection,
+        projection = SourceProjection.for_role(projection_role).from_workspace_record(
+            record=record,
+            ref=ref,
+            source_metadata=source_metadata,
+            component_labels=component_labels,
+            image_metadata=image_metadata,
+            decoder=cls,
         )
         return virtual_path, projection
+
+    @classmethod
+    def _optional_address(
+        cls,
+        record: Mapping[str, JsonValue],
+    ) -> OpenHCSPlaneAddress | None:
+        address_value = record.get("address")
+        if address_value is None:
+            return None
+        if isinstance(address_value, Mapping):
+            return OpenHCSPlaneAddress(
+                (axis, cls._required_text(address_value, axis.name))
+                for axis in AxisFamily.active().axes
+            )
+        raise RuntimeError(
+            "virtual_workspace source_projection address must be a mapping or null."
+        )
+
+    @classmethod
+    def _required_address(
+        cls,
+        record: Mapping[str, JsonValue],
+    ) -> OpenHCSPlaneAddress:
+        address = cls._optional_address(record)
+        if address is None:
+            raise RuntimeError(
+                "Primary source projections require a complete plane address."
+            )
+        return address
 
     @classmethod
     def _optional_execution_scope(

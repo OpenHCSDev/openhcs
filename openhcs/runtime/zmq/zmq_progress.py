@@ -9,6 +9,7 @@ from typing import Self
 
 from openhcs.core.progress.types import ProgressEvent, ProgressExecutionContext, ProgressQueue
 from openhcs.core.progress.types import (
+    BackgroundProgressHeartbeat,
     CompileProgressPhase,
     FailedProgressStatus,
     InitProgressPhase,
@@ -162,29 +163,13 @@ class ZMQProgressEmitter(ProgressExecutionContext):
             )
 
 
-@dataclass(slots=True)
-class ZMQCompileProgressHeartbeat:
+@dataclass(kw_only=True)
+class ZMQCompileProgressHeartbeat(BackgroundProgressHeartbeat):
     """Periodic compile progress heartbeat during long synchronous compilation."""
 
     progress_emitter: ZMQProgressEmitter
     step_count: int
     interval_seconds: float = 2.0
-    _stop_event: threading.Event = field(init=False, repr=False)
-    _thread: threading.Thread | None = field(init=False, default=None, repr=False)
 
-    def __post_init__(self) -> None:
-        self._stop_event = threading.Event()
-
-    def __enter__(self) -> Self:
-        self._thread = threading.Thread(target=self._run, daemon=True)
-        self._thread.start()
-        return self
-
-    def __exit__(self, exc_type, exc_value, traceback) -> None:
-        self._stop_event.set()
-        if self._thread is not None:
-            self._thread.join(timeout=self.interval_seconds + 1.0)
-
-    def _run(self) -> None:
-        while not self._stop_event.wait(self.interval_seconds):
-            self.progress_emitter.compile_heartbeat(self.step_count)
+    def _on_tick(self) -> None:
+        self.progress_emitter.compile_heartbeat(self.step_count)

@@ -59,19 +59,10 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 
-class RegistryKeySkipIfNoKeyMixin7:
-    """Shared __registry_key__, __skip_if_no_key__, key declarations."""
-
-    __registry_key__ = "key"
-    __skip_if_no_key__ = True
-    key: ClassVar[str | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
-class ImagePayloadExecutionMode(
-    RegistryKeySkipIfNoKeyMixin7,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class ImagePayloadExecutionMode(KeyedAutoRegistry, registry_key="key"):
     """How a runtime executor should interpret a resolved image payload."""
 
     whole_stack: ClassVar[bool] = False

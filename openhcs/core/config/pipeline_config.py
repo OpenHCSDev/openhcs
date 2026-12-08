@@ -130,9 +130,14 @@ class MaterializationBackend(ABC, metaclass=AutoRegisterMeta):
     backend: ClassVar[Backend]
 
     @classmethod
-    def when_materializing_to_zarr(cls, action: Callable[[], None]) -> None:
-        """Run ``action`` only when this backend materializes to a Zarr store."""
-        del action
+    def configure_input_conversion(cls, session: object, compiler: object) -> None:
+        """Configure pre-step input conversion when this backend requires one."""
+        del session, compiler
+
+    @classmethod
+    def declare_materialization_stores(cls, session: object) -> None:
+        """Declare backend-specific materialization stores on ``session``."""
+        del session
 
 
 class MaterializeAuto(MaterializationBackend):
@@ -149,8 +154,24 @@ class MaterializeToZarr(MaterializationBackend):
     backend = Backend.ZARR
 
     @classmethod
-    def when_materializing_to_zarr(cls, action: Callable[[], None]) -> None:
-        action()
+    def configure_input_conversion(cls, session: object, compiler: object) -> None:
+        compiler._configure_input_conversion_for_backend(session, cls.backend)
+
+    @classmethod
+    def declare_materialization_stores(cls, session: object) -> None:
+        last_step_index = session.step_count - 1
+        session.plan(last_step_index).zarr_config = {
+            "all_wells": session.orchestrator.get_component_keys(
+                AxisFamily.active().partition_axis(),
+                resolved_config=session.global_config,
+            ),
+            "needs_initialization": True,
+        }
+        logger.debug(
+            "Step %r will use zarr backend for axis %s",
+            session.pipeline.steps[last_step_index].name,
+            session.axis_id,
+        )
 
 
 class MaterializeToDisk(MaterializationBackend):

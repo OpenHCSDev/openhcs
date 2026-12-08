@@ -1949,9 +1949,8 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         """Return declared plane count when this payload is an ObjectLabelValue."""
         return None
 
-    def overlay_objects_execution_mode(self, default: Any, full_stack: Any) -> Any:
-        """Return execution mode requested by object-label domain scope."""
-        del full_stack
+    def resolve_label_execution_mode(self, default: Any) -> Any:
+        """Resolve the image execution mode requested by this payload's label scope."""
         return default
 
     def restore_masked_planes(self, masked_planes: tuple[Any, ...]) -> Any:

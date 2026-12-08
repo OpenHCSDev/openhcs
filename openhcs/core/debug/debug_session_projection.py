@@ -18,11 +18,11 @@ from openhcs.core.execution.execution_state import (
     TerminalExecutionStatus,
     parse_terminal_status,
 )
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.debug.debug_runtime import (
     DebugSession,
     DebugSnapshot,
     DebugTerminalSummary,
-    RegistryKeySkipIfNoKeyMixin2,
 )
 from openhcs.core.execution.execution_state import ManagerExecutionState
 
@@ -182,13 +182,14 @@ class DebugSessionProjectionContext:
         return self.target.pipeline_scope_id
 
 
-class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegisterMeta):
+class DebugSessionPhase(KeyedAutoRegistry, registry_key="name"):
     """One debugger session phase; ``name`` is its spelling for UI and MCP.
 
     Subclasses are declared in evaluation order.
     """
 
     __registry__: ClassVar[dict[str, type[DebugSessionPhase]]] = {}
+    title: ClassVar[str]
 
     detail: ClassVar[str]
     status_prefix: ClassVar[str] = ""
