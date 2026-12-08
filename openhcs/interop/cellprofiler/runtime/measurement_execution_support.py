@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
+from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
@@ -185,12 +186,7 @@ def object_measurement_batch_group_key(
     labels: RuntimeCallableArgument,
 ) -> tuple[Hashable, ...] | None:
     """Return a batch key only for labels with explicit object-label semantics."""
-    if not isinstance(labels, ObjectLabelValue):
-        return None
-    return (
-        ("object_artifact", object_spec.ref()),
-        ("object_labels", labels.object_label_semantic_identity()),
-    )
+    return ImagePayload.of(labels).object_measurement_batch_group_key(object_spec)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -204,12 +200,13 @@ class PreparedObjectMeasurementInvocation(RuntimeBatchInvocationRequest):
 
     def handle_object_intensity_prepared_labels_for_batch_group(self, ObjectIntensityMeasurementContext, ObjectIntensityPreparedLabels):
         context = ObjectIntensityMeasurementContext.from_runtime_request(self)
-        labels = self.completion_label_payload
-        if not isinstance(labels, ObjectLabelValue):
-            return None
-        if labels.plane_axis.one_plane_per_source_binding:
-            return None
-        return ObjectIntensityPreparedLabels.from_measurement(image=self.image.data, labels=labels, slice_index=context.slice_index)
+        return ImagePayload.of(
+            self.completion_label_payload
+        ).prepare_batch_object_intensity_labels(
+            image_data=self.image.data,
+            slice_index=context.slice_index,
+            factory=ObjectIntensityPreparedLabels.from_measurement,
+        )
 
     def handle_object_label_context(self, label_payload):
         return self.completion_label_payload

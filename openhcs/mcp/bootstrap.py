@@ -50,20 +50,6 @@ class McpBootstrapFailurePhase(str, Enum):
     RUN_SERVER = "run_server"
 
 
-@dataclass(frozen=True, slots=True)
-class McpBootstrapFailurePayload:
-    """Structured startup failure payload exposed over MCP."""
-
-    schema_version: str
-    ok: bool
-    status: str
-    service: str
-    phase: McpBootstrapFailurePhase
-    exception_type: str
-    message: str
-    hint: str
-
-
 class McpBootstrapFailurePayloadWire(TypedDict):
     """FastMCP-compatible wire schema for bootstrap failure payloads."""
 
@@ -81,29 +67,16 @@ class McpBootstrapFailurePayloadAuthority:
     """Authoritative projection for MCP bootstrap failure payloads."""
 
     @staticmethod
-    def from_failure(failure: McpBootstrapFailure) -> McpBootstrapFailurePayload:
-        return McpBootstrapFailurePayload(
+    def as_wire(failure: McpBootstrapFailure) -> McpBootstrapFailurePayloadWire:
+        return McpBootstrapFailurePayloadWire(
             schema_version=MCP_BOOTSTRAP_SCHEMA_VERSION,
             ok=False,
             status="unavailable",
             service="openhcs.mcp",
-            phase=failure.phase,
+            phase=failure.phase.value,
             exception_type=failure.exception_type,
             message=failure.message,
             hint=MCP_BOOTSTRAP_FAILURE_HINT,
-        )
-
-    @staticmethod
-    def as_wire(payload: McpBootstrapFailurePayload) -> McpBootstrapFailurePayloadWire:
-        return McpBootstrapFailurePayloadWire(
-            schema_version=payload.schema_version,
-            ok=payload.ok,
-            status=payload.status,
-            service=payload.service,
-            phase=payload.phase.value,
-            exception_type=payload.exception_type,
-            message=payload.message,
-            hint=payload.hint,
         )
 
 
@@ -128,8 +101,7 @@ class McpBootstrapFailure:
         )
 
     def payload(self) -> McpBootstrapFailurePayloadWire:
-        payload = McpBootstrapFailurePayloadAuthority.from_failure(self)
-        return McpBootstrapFailurePayloadAuthority.as_wire(payload)
+        return McpBootstrapFailurePayloadAuthority.as_wire(self)
 
 
 def build_bootstrap_failure_server(

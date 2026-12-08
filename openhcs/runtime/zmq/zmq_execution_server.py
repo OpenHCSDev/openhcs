@@ -456,13 +456,8 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
 
         request_payload.compile_control.validate()
         self._cleanup_compiled_artifacts()
-        if request_payload.compile_artifact_id is not None:
-            artifact = self._compiled_artifacts.get(request_payload.compile_artifact_id)
-            if artifact is None:
-                raise ValueError(
-                    f"Missing compile artifact '{request_payload.compile_artifact_id}'. "
-                    "Re-run compilation before execution."
-                )
+        artifact = request_payload.resolve_compiled_artifact(self._compiled_artifacts)
+        if artifact is not None:
             auxiliary = ZMQAuxiliaryExecutionParams.from_transport(
                 request_payload.config_transport.config_params
             )

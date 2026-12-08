@@ -276,13 +276,19 @@ class HeldImageMetadataPresence(ImageMetadataPresence):
 
 
 @dataclass(frozen=True, kw_only=True)
-class ViewerPayloadControlOptions:
-    """Caller-declared payload selection and inspection controls."""
+class SampleControlFields:
+    """Shared route and array-value controls for viewer payload/sample requests."""
 
     route_key: str | None = None
-    axis_indices: ViewerPayloadAxisIndices | None = None
     include_array_values: bool = False
     max_array_elements: int = 4096
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerPayloadControlOptions(SampleControlFields):
+    """Caller-declared payload selection and inspection controls."""
+
+    axis_indices: ViewerPayloadAxisIndices | None = None
     array_slices: tuple[tuple[int, int], ...] | None = None
     include_shape_payloads: bool = True
     max_shape_payloads: int = 256
@@ -814,7 +820,24 @@ class ViewerRegionMeasurement:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ViewerNavigationControlOptions:
+class FeatureSelectionFields:
+    """Shared feature-row count and selected-index state."""
+
+    feature_row_count: int = 0
+    selected_data_indices: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerNavigationSelectionFields:
+    """Shared layer visibility, selection, and feature-row controls."""
+
+    visible: bool | None = None
+    selected: bool | None = None
+    data_index: int | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
     """Formal viewer navigation controls shared by agent and viewer runtimes."""
 
     DATA_INDEX_SEMANTICS: ClassVar[str] = (
@@ -824,9 +847,6 @@ class ViewerNavigationControlOptions:
 
     route_key: str
     axis_indices: Mapping[str, int] = field(default_factory=dict)
-    visible: bool | None = None
-    selected: bool | None = None
-    data_index: int | None = None
     display_axes: tuple[str, str] | None = None
 
     def __post_init__(self) -> None:

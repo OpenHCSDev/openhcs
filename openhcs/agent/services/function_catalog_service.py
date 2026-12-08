@@ -1124,13 +1124,9 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
                         metadata.func,
                         contract,
                     ),
-                    compact_entry=replace(
-                        entry,
+                    compact_entry=entry.with_compact_presentation(
                         signature=CompactSignature.render(signature, entry.name),
-                        summary=(
-                            None if entry.summary is None
-                            else CompactSummary.bounded(entry.summary)
-                        ),
+                        bound_summary=CompactSummary.bounded,
                     ),
                 )
             )

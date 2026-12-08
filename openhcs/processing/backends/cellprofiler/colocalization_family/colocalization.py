@@ -1723,18 +1723,7 @@ class ColocalizationImagePairContext:
     @staticmethod
     def measurement_pixels(image: object) -> np.ndarray:
         """Return stacked image pixels for colocalization measurement."""
-        image_data = ImagePayload.of(image).data
-        if isinstance(image_data, AlignedImageStack):
-            return np.stack(
-                tuple(
-                    (
-                        np.asarray(slice_payload.data)
-                        for slice_payload in image_data.slices
-                    )
-                ),
-                axis=0,
-            )
-        return np.asarray(image_data)
+        return np.asarray(ImagePayload.of(image).stacked_measurement_pixels())
 
     @classmethod
     def cellprofiler_float_pixels(cls, image: object) -> np.ndarray:

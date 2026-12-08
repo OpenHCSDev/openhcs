@@ -37,7 +37,8 @@ from openhcs.core.memory import (
     unplanned_device,
     runtime_slice_stack_geometry,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata, ImagePayloadSliceProjector, ImagePayloadSourceSpatialDomainAdapter, project_image_mask_to_data_domain
+from openhcs._presence import OptionalPresence
+from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata, ImagePayloadSliceProjector, ImagePayloadSourceSpatialDomainAdapter, owned_runtime_value, project_image_mask_to_data_domain
 
 
 from openhcs.core.payload.runtime_array_values import array_geometry
@@ -217,9 +218,7 @@ class FullStackExecution(ImagePayloadExecutionMode):
         label_source = context.labels
         if isinstance(request, PreparedObjectMeasurementInvocation):
             label_source = request.completion_label_payload
-        label_identity: tuple[tuple[str, Hashable], ...] = ()
-        if isinstance(label_source, ObjectLabelValue):
-            label_identity = (('object_labels', label_source.object_label_semantic_identity()),)
+        label_identity = ImagePayload.of(label_source).object_label_semantic_identity_items()
         return (('semantic_group_key', semantic_group_key), *label_identity, *context.batch_key_items())
 
 
@@ -391,7 +390,7 @@ class AlignedStackExecution(ImagePayloadExecutionMode):
         memory_type = detect_memory_type(image.slices[0].data)
         if canonical_specs:
             if all(
-                isinstance(output, AlignedImageStack)
+                ImagePayload.of(output).is_aligned_image_stack
                 for output in result_batch.main_outputs
             ):
                 aligned_main_output = Pure2DAuxiliaryOutputAggregator.aggregate(
@@ -1604,6 +1603,14 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
             )
         return matches[0] if matches else None
 
+    def restore_masked_planes(self, masked_planes: tuple[Any, ...]) -> Any:
+        if len(masked_planes) != len(self.slices):
+            raise ValueError(
+                "Aligned image result cardinality must exactly match its owner: "
+                f"{len(masked_planes)} != {len(self.slices)}."
+            )
+        return self.with_slices(masked_planes)
+
 
 class LabelPayloadPresence(ABC):
     """Presence family for label_payload in AlignedImageStack.handle_labels_for_image_2."""
@@ -1743,17 +1750,102 @@ class AlignedImageStack(ImagePayloadSliceStack):
             return labels
         return label_payload.for_label_payload_handle_labels_for_image_2_2(self, labels)
 
+    is_aligned_image_stack: ClassVar[bool] = True
+
     def handle_validate_aligned_stack(self, slice_count, labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet, label_payload: ObjectLabelValue | None):
         """Dispatch behavior for validate_aligned_stack."""
-        if isinstance(labels, RuntimeSliceAlignedValueSet):
-            if labels.slice_count != slice_count:
-                raise ValueError(f'Runtime-slice-aligned labels must match the aligned image count: {labels.slice_count} != {slice_count}.')
-            label_slices = labels.values
-        else:
-            if label_payload is None or label_payload.runtime_slice_plane_count() != slice_count:
-                raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
-            label_slices = tuple((label_payload.with_projected_plane(object_label_project_plane(label_payload.labels, index, plane_count=slice_count), index) for index in range(slice_count)))
-        return label_slices
+        return owned_runtime_value(labels).aligned_stack_label_slices(
+            slice_count,
+            label_payload=label_payload,
+            project_plane=object_label_project_plane,
+        )
+
+    def stacked_measurement_pixels(self) -> Any:
+        return np.stack(
+            tuple(np.asarray(slice_payload.data) for slice_payload in self.slices),
+            axis=0,
+        )
+
+    def project_main_flow_input(
+        self,
+        spec: Any,
+        *,
+        primary_image_inputs: tuple[Any, ...],
+    ) -> Any:
+        if self.slice_contexts:
+            payload = self.output_payload(spec.ref())
+            if payload is None:
+                raise ValueError(
+                    "Aligned main-flow payload does not carry callable input "
+                    f"{spec.ref()!r}; carried contexts are "
+                    f"{self.slice_contexts!r}."
+                )
+            return payload
+        return super().project_main_flow_input(
+            spec,
+            primary_image_inputs=primary_image_inputs,
+        )
+
+    def project_stack_broadcast_source(
+        self,
+        source_ref: Any,
+        *,
+        module_name: str,
+    ) -> Any:
+        if self.slice_contexts:
+            payload = self.output_payload(source_ref)
+            if payload is None:
+                raise ValueError(
+                    f"{module_name} current main flow does not carry declared "
+                    f"stack-broadcast source {source_ref!r}."
+                )
+            return payload
+        return super().project_stack_broadcast_source(
+            source_ref,
+            module_name=module_name,
+        )
+
+    def parameter_edge_values(self, edge_count: int) -> tuple[Any, ...] | None:
+        if edge_count > 1:
+            return self.slices
+        return super().parameter_edge_values(edge_count)
+
+    def validate_measurement_plane_projection(
+        self,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        aligned_projection = RuntimeSliceProjection.preserved_context_for_value(self)
+        if aligned_projection is None or not plane_projection.matches_aligned_projection(
+            aligned_projection
+        ):
+            raise ValueError(
+                "Aligned measurement image runtime plane projection changed "
+                f"during alignment: {aligned_projection!r} != "
+                f"{plane_projection!r}."
+            )
+        return plane_projection
+
+    def merge_named_image_outputs(
+        self,
+        replacement: Any,
+        outputs: Any,
+    ) -> Any:
+        if not self.slice_contexts:
+            return replacement
+        return ImagePayload.of(replacement).merge_into_aligned_stack(self, outputs)
+
+    def canonical_return_output_slices(
+        self,
+        *,
+        canonical_specs: tuple[Any, ...],
+        function_name: str,
+        plane_projection: OptionalPresence[RuntimePlaneAxisValueProjection],
+        slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
+    ) -> tuple[Any, ...] | None:
+        del canonical_specs, function_name, plane_projection, slice_value_for_plane
+        if self.slice_contexts:
+            return None
+        return self.slices
 
     def measurement_source_spatial_adapter(self) -> SourceSpatialDomainAdapter | None:
         return self.first_slice_source_spatial_adapter()
@@ -2128,6 +2220,61 @@ class ImageOutputBundle(AlignedImageStack):
         """Project each named output through its shared declared runtime axis."""
         return context.axis.for_one_plane_per_runtime_slice_value_for_slice(context, self, RuntimeSliceProjection)
 
+    def primary_input_payload_for_edge(
+        self,
+        spec_ref: Any,
+        *,
+        edge_count: int,
+    ) -> Any:
+        del edge_count
+        return self.output_payload(spec_ref)
+
+    def retained_primary_input_payloads(
+        self,
+        payloads: tuple[Any, ...],
+    ) -> tuple[Any, ...]:
+        del payloads
+        return ()
+
+    def merge_into_aligned_stack(
+        self,
+        current_image: Any,
+        outputs: Any,
+    ) -> Any:
+        if len(self.slices) != len(outputs):
+            raise ValueError(
+                "Recorded image main-flow output count must match its active "
+                f"compiled plans: {len(self.slices)} != {len(outputs)}."
+            )
+        slices = list(current_image.slices)
+        contexts = list(current_image.slice_contexts)
+        for (output_plan, _spec), output_slice, output_context in zip(
+            outputs,
+            self.slices,
+            self.slice_contexts,
+            strict=True,
+        ):
+            source_ref = output_plan.source_context_source()
+            if source_ref is None:
+                return self
+            source_indices = tuple(
+                index
+                for index, context in enumerate(contexts)
+                if context.matches_artifact_ref(source_ref)
+            )
+            if len(source_indices) > 1:
+                raise ValueError(
+                    "Named main-flow carrier has duplicate exact source context "
+                    f"for {source_ref!r}."
+                )
+            if len(source_indices) == 1:
+                slices[source_indices[0]] = output_slice
+                contexts[source_indices[0]] = output_context
+            else:
+                slices.append(output_slice)
+                contexts.append(output_context)
+        return ImageOutputBundle(tuple(slices), tuple(contexts))
+
     def __post_init__(self) -> None:
         super(ImageOutputBundle, self).__post_init__()
         if not self.slice_contexts:
@@ -2234,11 +2381,11 @@ def compose_aligned_image_payload(
             execution_mode=AlignedStackExecution,
         )
     aligned_payloads = tuple(
-        payload for payload in image_payloads if isinstance(payload, AlignedImageStack)
+        payload for payload in image_payloads if payload.is_aligned_image_stack
     )
     if aligned_payloads:
         aligned_inputs = tuple(
-            isinstance(payload, AlignedImageStack) for payload in image_payloads
+            payload.is_aligned_image_stack for payload in image_payloads
         )
         slice_counts = tuple(len(payload.slices) for payload in aligned_payloads)
         if len(set(slice_counts)) != 1:

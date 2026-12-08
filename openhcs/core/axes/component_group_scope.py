@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Hashable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
@@ -749,6 +749,17 @@ class RuntimeExecutionAxisScope:
             return None
         resolved_component = AxisFamily.active().require(component)
         return resolved_component.handle_value_text_for_component(self)
+
+    def matches_component_value(
+        self,
+        component: type[Axis] | None,
+        *,
+        on_match: Callable[[str], bool],
+    ) -> bool:
+        """Evaluate ``on_match(value_text)`` when this scope matches ``component`` with a value."""
+        if self.component is not component or self.value_text is None:
+            return False
+        return on_match(self.value_text)
 
     @property
     def has_fixed_components(self) -> bool:

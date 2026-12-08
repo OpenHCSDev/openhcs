@@ -208,6 +208,47 @@ class RuntimeSliceAlignedValueSet(
             )
         )
 
+    def align_for_measurement_image(
+        self,
+        image_payload: Any,
+        *,
+        raw_labels: Any,
+        label_payload: Any = None,
+    ) -> Any:
+        del raw_labels, label_payload
+        return image_payload.validate_slice_aligned_measurement_labels(self)
+
+    def validate_for_measurement_image(
+        self,
+        image_payload: Any,
+        *,
+        raw_labels: Any,
+        label_payload: Any,
+        validate_dense_pair: Any,
+    ) -> None:
+        del raw_labels
+        image_payload.validate_slice_aligned_measurement_labels(self)
+        image_payload.validate_measurement_alignment(
+            self,
+            label_payload=label_payload,
+            validate_dense_pair=validate_dense_pair,
+        )
+
+    def aligned_stack_label_slices(
+        self,
+        slice_count: int,
+        *,
+        label_payload: Any,
+        project_plane: Any,
+    ) -> tuple[Any, ...]:
+        del label_payload, project_plane
+        if self.slice_count != slice_count:
+            raise ValueError(
+                "Runtime-slice-aligned labels must match the aligned image count: "
+                f"{self.slice_count} != {slice_count}."
+            )
+        return self.values
+
 
 @dataclass(frozen=True, slots=True)
 class RuntimeSliceAlignedValues(RuntimeSliceAlignedValueSet[SliceValueT]):

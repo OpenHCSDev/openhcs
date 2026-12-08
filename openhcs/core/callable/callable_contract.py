@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 import inspect
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterable, MutableMapping
+from collections.abc import Callable, Iterable, MutableMapping, Set as AbstractSet
 from dataclasses import MISSING, asdict, dataclass, fields, is_dataclass
 from functools import cache, wraps
 from pathlib import Path
@@ -18,9 +18,11 @@ from typing import (
     Any,
     ClassVar,
     Mapping,
+    Self,
     get_args,
     get_type_hints,
 )
+from openhcs._presence import OptionalPresence
 
 from arraybridge import MemoryContractAttribute, MemoryType
 from pycodify import PythonSourceLiteral
@@ -640,6 +642,51 @@ class CallableDeclaration:
                 return dataclasses.replace(self, processing_contract=inherited)
         return self
 
+    def retain_pure2d_main_flow_payload(
+        self,
+        source_payload: Any,
+        *,
+        fallback: Callable[[], Any],
+    ) -> Any:
+        """Retain full plane context when this declaration wraps a raw processing function."""
+        if self.raw_processing_function is not None:
+            return source_payload
+        return fallback()
+
+    def with_processing_contract_or(
+        self,
+        *,
+        on_present: Callable[[], Any],
+        on_absent: Callable[[], Any],
+    ) -> Any:
+        """Dispatch on whether this declaration owns a processing contract."""
+        if self.processing_contract is not None:
+            return on_present()
+        return on_absent()
+
+    def validated_for_registry(
+        self,
+        valid_memory_type_names: AbstractSet[str],
+        *,
+        on_invalid_names: Callable[[], None],
+    ) -> Self | None:
+        """Validate declared memory types for registry discovery; return self when valid."""
+        plate_scoped = self.execution_scope.is_plate
+        if not plate_scoped:
+            if self.input_memory_type is None or self.output_memory_type is None:
+                return None
+            if (
+                self.input_memory_type not in valid_memory_type_names
+                or self.output_memory_type not in valid_memory_type_names
+            ):
+                on_invalid_names()
+                return None
+        try:
+            self.declared_memory_types
+        except ValueError:
+            return None
+        return self
+
 
 @dataclass(frozen=True, kw_only=True)
 class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
@@ -814,48 +861,14 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
             return returned_output
         canonical_output, trailing_outputs = split_runtime_output(returned_output)
         canonical_output = owned_runtime_value(canonical_output)
-        if isinstance(canonical_output, AlignedImageStack):
-            if canonical_output.slice_contexts:
-                return returned_output
-            output_values = canonical_output.slices
-        else:
-            projection = plane_projection
-            function_name = self.function_name
-            if projection is None:
-                raise RuntimeSliceProjectionDeclarationError(
-                    f"{function_name} declares {len(canonical_specs)} canonical "
-                    "outputs but returned a non-aligned payload without a "
-                    "compiled plane projection."
-                )
-            projection.require_complete_axis(
-                message=(
-                    f"{function_name} declares {len(canonical_specs)} canonical "
-                    "outputs after the compiled plane projection already selected "
-                    "plane {plane_index}."
-                ),
-                error=RuntimeSliceProjectionDeclarationError,
-            )
-            if projection.axis_size != len(canonical_specs):
-                raise ValueError(
-                    f"{function_name} declares {len(canonical_specs)} canonical "
-                    "outputs but its compiled plane projection declares "
-                    f"{projection.axis_size} value(s)."
-                )
-            output_axis = canonical_output.metadata.plane_axis
-            if output_axis is not projection.axis:
-                raise RuntimeSliceProjectionDeclarationError(
-                    f"{function_name} declares {len(canonical_specs)} canonical "
-                    "outputs but its returned payload does not declare the "
-                    f"compiled {projection.axis.name!r} plane axis; got "
-                    f"{output_axis!r}."
-                )
-            output_values = tuple(
-                RuntimeSliceProjection.value_for_slice(
-                    canonical_output,
-                    projection.selected_plane(output_index),
-                )
-                for output_index in range(projection.axis_size)
-            )
+        output_values = canonical_output.canonical_return_output_slices(
+            canonical_specs=canonical_specs,
+            function_name=self.function_name,
+            plane_projection=OptionalPresence.from_optional(plane_projection),
+            slice_value_for_plane=RuntimeSliceProjection.value_for_slice,
+        )
+        if output_values is None:
+            return returned_output
         if len(output_values) != len(canonical_specs):
             raise ValueError(
                 f"{self.function_name} returned {len(output_values)} "

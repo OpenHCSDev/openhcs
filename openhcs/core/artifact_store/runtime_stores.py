@@ -74,6 +74,12 @@ class RuntimeArtifactLocation:
             table_row_count=None if shape is None else shape[1],
         )
 
+    def saved_table_shape(self) -> tuple[tuple[str, ...], int] | None:
+        """Return persisted table header and row count when this location owns a saved table."""
+        if self.table_header is None or self.table_row_count is None:
+            return None
+        return (self.table_header, self.table_row_count)
+
 
 @dataclass(frozen=True)
 class RuntimeStoreObservationCursor:
@@ -125,13 +131,13 @@ class RuntimeArtifactDynamicComponentTarget(RuntimeArtifactQueryTarget):
         )
 
     def matches(self, record: StoredRuntimeValue) -> bool:
-        scope = record.key.scope
-        producer_scope = self.input_plan.group_scope
-        if scope.component is not producer_scope.component or scope.value_text is None:
-            return False
-        return record.location == RuntimeArtifactLocation(
-            path=self.input_plan.path_for_runtime_query(scope.value_text),
-            backend=self.backend,
+        return record.key.scope.matches_component_value(
+            self.input_plan.group_scope.component,
+            on_match=lambda value_text: record.location
+            == RuntimeArtifactLocation(
+                path=self.input_plan.path_for_runtime_query(value_text),
+                backend=self.backend,
+            ),
         )
 
 

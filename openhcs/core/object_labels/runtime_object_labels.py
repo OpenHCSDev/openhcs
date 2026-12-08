@@ -1253,6 +1253,78 @@ class ObjectLabelValue(
     def handle_cellprofiler_profile_payload_fields(self):
         return ObjectLabelStorageStrategy.for_value(self).label_shape(self)
 
+    def dense_label_array(self) -> Any:
+        return object_label_dense_array(self)
+
+    def source_payload_for_label_projection(
+        self,
+        source_payload: Any,
+        *,
+        raw_labels: Any,
+        dense_array_fn: Callable[[Any], Any],
+    ) -> Any:
+        del raw_labels, dense_array_fn
+        return source_payload
+
+    def projected_label_output(
+        self,
+        projected_payload: Any,
+        *,
+        dense_array_fn: Callable[[Any], Any],
+    ) -> Any:
+        del dense_array_fn
+        return projected_payload
+
+    def variant_data_for_source_context(
+        self,
+        source_payload: Any,
+        request_labels: Any,
+        raw_labels: Any,
+        replacement_fn: Callable[[Any, Any], Any],
+    ) -> Any:
+        del source_payload, request_labels, raw_labels, replacement_fn
+        return self.variant_data
+
+    def object_label_semantic_identity_items(self) -> tuple[tuple[str, Hashable], ...]:
+        return (("object_labels", self.object_label_semantic_identity()),)
+
+    def object_measurement_batch_group_key(
+        self,
+        object_spec: Any,
+    ) -> tuple[Hashable, ...] | None:
+        return (
+            ("object_artifact", object_spec.ref()),
+            ("object_labels", self.object_label_semantic_identity()),
+        )
+
+    def prepare_batch_object_intensity_labels(
+        self,
+        *,
+        image_data: Any,
+        slice_index: int | None,
+        factory: Callable[..., Any],
+    ) -> Any:
+        return self.plane_axis.prepare_batch_object_intensity_labels(
+            labels=self,
+            image_data=image_data,
+            slice_index=slice_index,
+            factory=factory,
+        )
+
+    def prepared_measurement_row_identity(self, identity_value: Any) -> Any:
+        return identity_value
+
+    def object_label_parent_voxel_spacing(self) -> SourceVoxelSpacing:
+        return self.parent_image_source_voxel_spacing
+
+    def object_label_runtime_slice_plane_count(self) -> int | None:
+        return self.runtime_slice_plane_count()
+
+    def overlay_objects_execution_mode(self, default: Any, full_stack: Any) -> Any:
+        return self.object_label_domain().scope.overlay_objects_execution_mode(
+            default, full_stack
+        )
+
 
 def object_label_source_context_provenance(
     label: ObjectLabelValue,

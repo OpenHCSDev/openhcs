@@ -25,6 +25,7 @@ from openhcs.core.callable.runtime_adapters import (
     RuntimeImageExecutionContext,
 )
 from openhcs.core.payload.runtime_image_values import (
+    ImagePayload,
     ImagePayloadMetadata,
 )
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -281,12 +282,12 @@ class CellProfilerImageRequest(
             value = self.kwargs[parameter_name]
             if isinstance(value, tuple):
                 values = value
-            elif len(parameter_edges) > 1 and isinstance(value, AlignedImageStack):
-                values = value.slices
-            elif len(parameter_edges) == 1:
-                return value
             else:
-                return None
+                values = ImagePayload.of(value).parameter_edge_values(len(parameter_edges))
+                if values is None:
+                    return None
+                if len(parameter_edges) == 1:
+                    return value
             if len(values) != len(parameter_edges):
                 return None
             input_index = next(
@@ -298,10 +299,10 @@ class CellProfilerImageRequest(
                 continue
             if self.primary_input_payloads:
                 return self.primary_input_payloads[index]
-            if isinstance(self.payload, ImageOutputBundle):
-                return self.payload.output_payload(edge.spec.ref())
-            if len(self.primary_input_edges) == 1:
-                return self.payload
+            return ImagePayload.of(self.payload).primary_input_payload_for_edge(
+                edge.spec.ref(),
+                edge_count=len(self.primary_input_edges),
+            )
         return None
 
 
@@ -453,36 +454,9 @@ class CellProfilerMeasurementImage(
 
         plane_projection = self.plane_projection
         if plane_projection is not None:
-            if isinstance(image, AlignedImageStack):
-                aligned_projection = RuntimeSliceProjection.preserved_context_for_value(
-                    image
-                )
-                if (
-                    aligned_projection is None
-                    or aligned_projection.axis is not plane_projection.axis
-                    or not aligned_projection.selects_same_planes(plane_projection)
-                    or aligned_projection.axis_size != plane_projection.axis_size
-                ):
-                    raise ValueError(
-                        "Aligned measurement image runtime plane projection changed "
-                        f"during alignment: {aligned_projection!r} != "
-                        f"{plane_projection!r}."
-                    )
-            else:
-                image_plane_axis = image.metadata.plane_axis
-                if image_plane_axis.choose_by_leading(leading=False, unstacked=True):
-                    plane_projection = None
-                elif image_plane_axis is not plane_projection.axis:
-                    raise ValueError(
-                        "Aligned measurement image plane axis conflicts with its "
-                        f"execution projection: {image_plane_axis.name!r} != "
-                        f"{plane_projection.axis.name!r}."
-                    )
-                else:
-                    plane_projection.validate_shape(
-                        array_geometry(image).shape,
-                        value_name="Aligned measurement image",
-                    )
+            plane_projection = ImagePayload.of(
+                image
+            ).validate_measurement_plane_projection(plane_projection)
         return replace(
             self,
             payload=image,

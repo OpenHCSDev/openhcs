@@ -56,6 +56,16 @@ class ExecutionOutputSummary:
             }
         )
 
+    def auto_add_output_root(self) -> str | None:
+        """Return the output dataset root to auto-add, or None when disabled/empty."""
+        if self.auto_add_output_dataset is None:
+            raise RuntimeError(
+                "Missing auto-add flag in completion result; expected from compile context."
+            )
+        if not self.auto_add_output_dataset or not self.output_dataset_root:
+            return None
+        return str(self.output_dataset_root)
+
     def results_summary_fields(self) -> dict[str, object]:
         """Project only declared output-plate values for wire enrichment."""
 

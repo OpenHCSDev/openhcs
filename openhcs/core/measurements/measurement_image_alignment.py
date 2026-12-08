@@ -165,11 +165,12 @@ class MeasurementImageLabelAlignmentRequest:
         )
         if projection is None:
             return self
-        source_payload = self.label_payload
-        if not isinstance(self.labels, ObjectLabelValue):
-            source_labels = object_label_dense_array(source_payload)
-            if self.labels is not source_labels:
-                source_payload = source_payload.with_measurement_labels(self.labels)
+        labels_payload = ImagePayload.of(self.labels)
+        source_payload = labels_payload.source_payload_for_label_projection(
+            self.label_payload,
+            raw_labels=self.labels,
+            dense_array_fn=object_label_dense_array,
+        )
         payload_projection = RuntimeSliceProjection.value_for_slice(
             source_payload,
             replace(
@@ -191,10 +192,9 @@ class MeasurementImageLabelAlignmentRequest:
         return replace(
             self,
             source=source,
-            labels=(
-                payload_projection
-                if isinstance(self.labels, ObjectLabelValue)
-                else object_label_dense_array(payload_projection)
+            labels=labels_payload.projected_label_output(
+                payload_projection,
+                dense_array_fn=object_label_dense_array,
             ),
             label_payload=payload_projection,
         )
@@ -207,10 +207,9 @@ class MeasurementImageLabelAlignmentRequest:
         label_payload: ObjectLabelValue | None = None,
     ) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
         image_payload = owned_runtime_value(image)
-        if isinstance(labels, RuntimeSliceAlignedValueSet):
-            return image_payload.validate_slice_aligned_measurement_labels(labels)
-        return image_payload.align_measurement_labels(
-            labels,
+        return owned_runtime_value(labels).align_for_measurement_image(
+            image_payload,
+            raw_labels=labels,
             label_payload=label_payload,
         )
 
@@ -287,10 +286,9 @@ class MeasurementImageLabelAlignmentRequest:
     ) -> None:
         """Validate shape only after nominal alignment behavior was selected."""
         image_payload = owned_runtime_value(image)
-        if isinstance(labels, RuntimeSliceAlignedValueSet):
-            image_payload.validate_slice_aligned_measurement_labels(labels)
-        image_payload.validate_measurement_alignment(
-            labels,
+        owned_runtime_value(labels).validate_for_measurement_image(
+            image_payload,
+            raw_labels=labels,
             label_payload=label_payload,
             validate_dense_pair=cls.validate_dense_pair,
         )
@@ -304,11 +302,7 @@ class MeasurementImageLabelAlignmentRequest:
     ) -> None:
         """Require exact dense shapes after nominal source-domain projection."""
         image_data = ImagePayload.of(image).data
-        label_data = (
-            object_label_dense_array(labels)
-            if isinstance(labels, ObjectLabelValue)
-            else labels
-        )
+        label_data = ImagePayload.of(labels).dense_label_array()
         if not isinstance(image_data, np.ndarray) or not isinstance(
             label_data, np.ndarray
         ):
@@ -363,7 +357,7 @@ class MeasurementImageLabelAlignmentRequest:
             RuntimeProfileLogger.log(logger, 'measurement_object_labels_image_alignment', image_align_timer.elapsed(), reference_domain=reference_domain.name, align_image_to_labels=self.align_image_to_labels, aligned_type=type(aligned_image).__name__)
         label_align_timer = RuntimeProfileTimer.start()
         aligned_measurement_labels = reference_domain.for_labels_follow_image_from_request(self, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload)
-        measurement_labels = object_label_dense_array(aligned_measurement_labels) if isinstance(aligned_measurement_labels, ObjectLabelValue) else aligned_measurement_labels
+        measurement_labels = ImagePayload.of(aligned_measurement_labels).dense_label_array()
         if profile_enabled:
             RuntimeProfileLogger.log(logger, 'measurement_object_labels_label_alignment', label_align_timer.elapsed(), reference_domain=reference_domain.name, labels_reused=aligned_measurement_labels is source_projected_labels)
         completion_timer = RuntimeProfileTimer.start()
@@ -425,15 +419,12 @@ class PreparedMeasurementObjectLabels:
     ) -> ObjectLabelValue:
         """Attach measurement-image source context to projected object labels."""
         source_variants = source_payload.variant_data
-        if isinstance(source_projected_labels, ObjectLabelValue):
-            variants = source_projected_labels.variant_data
-        elif source_projected_labels is request.labels:
-            variants = source_variants
-        else:
-            variants = ObjectLabelVariantData.compatible_replacement(
-                source_payload,
-                source_projected_labels,
-            )
+        variants = ImagePayload.of(source_projected_labels).variant_data_for_source_context(
+            source_payload,
+            request.labels,
+            source_projected_labels,
+            ObjectLabelVariantData.compatible_replacement,
+        )
         metadata = request.image.metadata
         payload_domain = source_payload.object_label_source_spatial_domain()
         source_spatial_domain = (

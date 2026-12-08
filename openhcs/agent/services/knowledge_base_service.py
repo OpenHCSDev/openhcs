@@ -1074,7 +1074,7 @@ class KnowledgeBaseService:
                 ranked_hits,
                 key=lambda item: (
                     -item[0],
-                    item[2].section is not None,
+                    item[2].section_sort_rank(),
                     item[1],
                 ),
             )[:hit_limit]

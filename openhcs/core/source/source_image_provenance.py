@@ -154,6 +154,15 @@ class SourceImageIdentity:
         """Whether this identity addresses the image by parsed components."""
         return self.component_metadata is not None
 
+    def canonicalized_component_metadata(
+        self,
+        transform: Callable[[SourceComponentMetadata], SourceComponentMetadata],
+    ) -> SourceComponentMetadata | None:
+        """Apply ``transform`` when this identity owns parsed component metadata."""
+        if self.component_metadata is None:
+            return None
+        return transform(self.component_metadata)
+
     def __post_init__(self) -> None:
         self.path = normalize_source_path(SourcePathPresence.from_optional(self.path))
         if self.component_metadata is not None:
@@ -463,6 +472,12 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
         renamed_planes.append(RuntimeSourceImageProvenancePlane(self.source_identity, contributors, plane_names[runtime_index]))
         runtime_index += 1
         return runtime_index
+
+    def named_address_key(self) -> tuple[str, str | None] | None:
+        """Return ``(source_image_name, path)`` when this plane has a named addressable source."""
+        if self.source_image_name is None or not self.source_identity.addressable:
+            return None
+        return (self.source_image_name, self.source_identity.path)
 
 
 @dataclass(slots=True)
@@ -855,14 +870,8 @@ class SourceImageProvenancePlanes(MappingJsonable):
             # runtime slice. Removed axes represent source identities, not the
             # number of routes through which those sources contributed pixels.
             # Read current addresses; the identity snapshot can predate edits.
-            if (
-                contributor.source_image_name is not None
-                and contributor.source_identity.addressable
-            ):
-                address = (
-                    contributor.source_image_name,
-                    contributor.source_identity.path,
-                )
+            address = contributor.named_address_key()
+            if address is not None:
                 same_address = named_addresses.setdefault(address, [])
                 if any(
                     existing.source_identity.component_metadata
@@ -890,11 +899,11 @@ class SourceImageProvenancePlanes(MappingJsonable):
         )
 
 
-class SourceImageProvenance(PlaneProvenance, Jsonable):
+class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
     """Source-image identity carried by image and object-label payloads."""
 
     __slots__ = (
-        "source_identity",
+        "_source_identity",
         "source_image_provenance_planes",
         "source_image_names",
         "_equality_identity",
@@ -914,15 +923,14 @@ class SourceImageProvenance(PlaneProvenance, Jsonable):
         source_image_provenance_planes: SourceImageProvenancePlanes | None = None,
         source_image_names: tuple[str, ...] = (),
     ) -> None:
-        self.source_identity = SourceImageIdentity(
-            source_path, source_component_metadata
-        )
+        SourceImageIdentity.__init__(self, source_path, source_component_metadata)
+        self._source_identity = SourceImageIdentity(self.path, self.component_metadata)
         self.source_image_provenance_planes = (
             source_image_provenance_planes or SourceImageProvenancePlanes()
         )
         self.source_image_names = tuple(str(name) for name in source_image_names)
         self._equality_identity = (
-            self.source_identity.identity,
+            self._identity,
             self.source_image_provenance_planes.identity,
             self.source_image_names,
         )
@@ -994,20 +1002,7 @@ class SourceImageProvenance(PlaneProvenance, Jsonable):
                 common[name] = values[0]
         if not common:
             return None
-        owner = (
-            metadata[0]
-            if metadata
-            and all(
-                isinstance(fields, OwnedSourceMetadataFields) for fields in metadata
-            )
-            else {}
-        )
-        derived = SourceMetadataFields.derived_mapping(owner, common)
-        return (
-            derived
-            if isinstance(derived, OwnedSourceMetadataFields)
-            else MappingProxyType(derived)
-        )
+        return SourceMetadataFields.derived_common_snapshot(metadata, common)
 
     @staticmethod
     def _composition_component_metadata(
@@ -1088,12 +1083,16 @@ class SourceImageProvenance(PlaneProvenance, Jsonable):
         return result
 
     @property
+    def source_identity(self) -> SourceImageIdentity:
+        return self._source_identity
+
+    @property
     def source_path(self) -> str | None:
-        return self.source_identity.path
+        return self.path
 
     @property
     def source_component_metadata(self) -> SourceComponentMetadata | None:
-        return self.source_identity.component_metadata
+        return self.component_metadata
 
     @property
     def has_values(self) -> bool:
@@ -1972,17 +1971,7 @@ def source_component_metadata_consensus(
             and all(value == present_values[0] for value in present_values)
             else None
         )
-    owner = (
-        metadata_values[0]
-        if all(
-            isinstance(metadata, OwnedSourceMetadataFields)
-            for metadata in metadata_values
-        )
-        else {}
-    )
-    return SourceMetadataFields.readonly_snapshot(
-        SourceMetadataFields.derived_mapping(owner, consensus)
-    )
+    return SourceMetadataFields.derived_common_snapshot(metadata_values, consensus)
 
 
 def common_source_path(paths: Sequence[str | None]) -> str | None:

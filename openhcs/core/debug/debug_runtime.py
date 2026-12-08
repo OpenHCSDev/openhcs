@@ -562,19 +562,14 @@ class DebugArtifactRef:
 
     def for_artifact_ref_artifact_available(self, owner: DebugArtifactHydrationContext) -> bool:
         """Handle artifact_ref presence for DebugArtifactHydrationContext.artifact_available."""
-        if self.storage_backend is not None and owner.filemanager is not None:
-            try:
-                return owner.filemanager.exists(self.storage_ref, self.storage_backend)
-            except (OSError, LookupError, RuntimeError, TypeError, ValueError):
-                return False
+        if self.storage_backend is not None:
+            return owner.exists_in_storage_or_local(self.storage_ref, self.storage_backend)
         return Path(self.storage_ref).exists()
 
     def for_artifact_ref_content_digest(self, owner: DebugArtifactHydrationContext) -> str | None:
         """Handle artifact_ref presence for DebugArtifactHydrationContext.content_digest."""
-        if self.storage_backend is not None and owner.filemanager is not None:
-            vfs_digest = owner._vfs_content_digest(self)
-            if vfs_digest is not None:
-                return vfs_digest
+        if self.storage_backend is not None:
+            return owner.resolve_vfs_or_local_content_digest(self)
         return owner._local_content_digest(self.storage_ref)
 
     def for_artifact_ref_content_matches(self, owner: DebugArtifactHydrationContext) -> bool:
@@ -1134,6 +1129,30 @@ class DebugArtifactHydrationContext:
         if isinstance(context, DebugExecutionContext):
             return cls(filemanager=context.filemanager)
         return cls()
+
+    def exists_in_storage_or_local(
+        self,
+        storage_ref: str,
+        storage_backend: str,
+    ) -> bool:
+        """Check whether an artifact exists in VFS storage (when bound) or on local disk."""
+        if self.filemanager is not None:
+            try:
+                return self.filemanager.exists(storage_ref, storage_backend)
+            except (OSError, LookupError, RuntimeError, TypeError, ValueError):
+                return False
+        return Path(storage_ref).exists()
+
+    def resolve_vfs_or_local_content_digest(
+        self,
+        artifact_ref: DebugArtifactRef,
+    ) -> str | None:
+        """Compute an artifact digest from VFS storage when bound, falling back to local disk."""
+        if self.filemanager is not None:
+            vfs_digest = self._vfs_content_digest(artifact_ref)
+            if vfs_digest is not None:
+                return vfs_digest
+        return self._local_content_digest(artifact_ref.storage_ref)
 
     def artifact_available(self, artifact_ref: DebugArtifactRef) -> bool:
         return artifact_ref.for_artifact_ref_artifact_available(self)

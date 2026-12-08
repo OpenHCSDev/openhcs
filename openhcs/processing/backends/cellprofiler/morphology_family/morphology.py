@@ -1332,11 +1332,7 @@ def mask_objects(
         invert_mask=invert_mask,
         relationship_backend=relationship_backend,
     )
-    stack_slice_count = (
-        labels.runtime_slice_plane_count()
-        if isinstance(labels, ObjectLabelValue)
-        else None
-    )
+    stack_slice_count = ImagePayload.of(labels).object_label_runtime_slice_plane_count()
     if stack_slice_count is not None:
         (label_stack, mask_stack), stack_adapters = (
             SourceSpatialDomainAdapter.aligned_values((labels, mask))

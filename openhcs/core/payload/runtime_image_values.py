@@ -1,6 +1,7 @@
 """Nominal runtime image payload values and metadata."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.payload.plane_provenance import PlaneMetadata
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, ProjectorPresence
@@ -9,6 +10,7 @@ from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from abc import ABC, abstractmethod
 from collections.abc import (
     Callable,
+    Hashable,
     Iterable,
     Sequence,
 )
@@ -1862,6 +1864,8 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
             adapter_fn,
         )
 
+    is_aligned_image_stack: ClassVar[bool] = False
+
     def validate_measurement_alignment(
         self,
         labels: object,
@@ -1871,6 +1875,231 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     ) -> None:
         """Validate shape agreement between this image and aligned object labels."""
         validate_dense_pair(self, labels, label_payload=label_payload)
+
+    def dense_label_array(self) -> Any:
+        """Return dense pixel/label array data owned by this payload."""
+        return self.data
+
+    def source_payload_for_label_projection(
+        self,
+        source_payload: Any,
+        *,
+        raw_labels: Any,
+        dense_array_fn: Callable[[Any], Any],
+    ) -> Any:
+        """Return the label payload carrier updated with ``raw_labels`` when non-nominal."""
+        if raw_labels is not dense_array_fn(source_payload):
+            return source_payload.with_measurement_labels(raw_labels)
+        return source_payload
+
+    def projected_label_output(
+        self,
+        projected_payload: Any,
+        *,
+        dense_array_fn: Callable[[Any], Any],
+    ) -> Any:
+        """Return dense or nominal projected labels matching this receiver's kind."""
+        return dense_array_fn(projected_payload)
+
+    def variant_data_for_source_context(
+        self,
+        source_payload: Any,
+        request_labels: Any,
+        raw_labels: Any,
+        replacement_fn: Callable[[Any, Any], Any],
+    ) -> Any:
+        """Resolve label variant data for measurement source-context attachment."""
+        if raw_labels is request_labels:
+            return source_payload.variant_data
+        return replacement_fn(source_payload, raw_labels)
+
+    def object_label_semantic_identity_items(self) -> tuple[tuple[str, Hashable], ...]:
+        """Return semantic identity items when this payload is an ObjectLabelValue."""
+        return ()
+
+    def object_measurement_batch_group_key(
+        self,
+        object_spec: Any,
+    ) -> tuple[Hashable, ...] | None:
+        """Return an object-measurement batch key only for explicit ObjectLabelValues."""
+        del object_spec
+        return None
+
+    def prepare_batch_object_intensity_labels(
+        self,
+        *,
+        image_data: Any,
+        slice_index: int | None,
+        factory: Callable[..., Any],
+    ) -> Any:
+        """Prepare batch-shared intensity labels when this payload is an ObjectLabelValue."""
+        del image_data, slice_index, factory
+        return None
+
+    def prepared_measurement_row_identity(self, identity_value: Any) -> Any:
+        """Return ``identity_value`` only when this source is an ObjectLabelValue."""
+        del identity_value
+        return None
+
+    def object_label_parent_voxel_spacing(self) -> SourceVoxelSpacing:
+        """Return parent-image voxel spacing declared by an ObjectLabelValue."""
+        return SourceVoxelSpacing()
+
+    def object_label_runtime_slice_plane_count(self) -> int | None:
+        """Return declared plane count when this payload is an ObjectLabelValue."""
+        return None
+
+    def overlay_objects_execution_mode(self, default: Any, full_stack: Any) -> Any:
+        """Return execution mode requested by object-label domain scope."""
+        del full_stack
+        return default
+
+    def restore_masked_planes(self, masked_planes: tuple[Any, ...]) -> Any:
+        """Restore masked image planes through this payload's declared owner."""
+        if len(masked_planes) == 1:
+            return masked_planes[0]
+        raise ValueError(
+            "Multiple masked image planes require an AlignedImageStack owner; "
+            f"got {len(masked_planes)} unowned planes."
+        )
+
+    def stacked_measurement_pixels(self) -> Any:
+        """Return measurement pixel data stacked across slices when aligned."""
+        return self.data
+
+    def project_main_flow_input(
+        self,
+        spec: Any,
+        *,
+        primary_image_inputs: tuple[Any, ...],
+    ) -> Any:
+        """Project one exact callable input from this main-flow image payload."""
+        metadata = self.metadata
+        if (
+            len(primary_image_inputs) == 1
+            and primary_image_inputs[0] == spec
+            and metadata.source_provenance.source_plane_count == 0
+        ):
+            return self
+        return metadata.project_declared_source_image(self, spec.name)
+
+    def project_stack_broadcast_source(
+        self,
+        source_ref: Any,
+        *,
+        module_name: str,
+    ) -> Any:
+        """Resolve one stack-broadcast source from this main-flow image payload."""
+        del module_name
+        return self.metadata.project_declared_source_image(self, source_ref.name)
+
+    def parameter_edge_values(self, edge_count: int) -> tuple[Any, ...] | None:
+        """Return per-edge input values when matching ``edge_count``."""
+        return (self,) if edge_count == 1 else None
+
+    def primary_input_payload_for_edge(
+        self,
+        spec_ref: Any,
+        *,
+        edge_count: int,
+    ) -> Any:
+        """Return the primary input payload bound to ``spec_ref``."""
+        del spec_ref
+        return self if edge_count == 1 else None
+
+    def validate_measurement_plane_projection(
+        self,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Validate measurement plane projection against this payload's plane axis."""
+        image_plane_axis = self.metadata.plane_axis
+        if image_plane_axis.choose_by_leading(leading=False, unstacked=True):
+            return None
+        if image_plane_axis is not plane_projection.axis:
+            raise ValueError(
+                "Aligned measurement image plane axis conflicts with its "
+                f"execution projection: {image_plane_axis.name!r} != "
+                f"{plane_projection.axis.name!r}."
+            )
+        plane_projection.validate_shape(
+            self.geometry.shape,
+            value_name="Aligned measurement image",
+        )
+        return plane_projection
+
+    def retained_primary_input_payloads(
+        self,
+        payloads: tuple[Any, ...],
+    ) -> tuple[Any, ...]:
+        """Return primary input payloads to retain when dense composition discarded contexts."""
+        if len(payloads) == 1 and self is payloads[0]:
+            return ()
+        return tuple(payloads)
+
+    def merge_named_image_outputs(
+        self,
+        replacement: Any,
+        outputs: Any,
+    ) -> Any:
+        """Merge named image outputs when this carrier owns aligned slice contexts."""
+        del outputs
+        return replacement
+
+    def merge_into_aligned_stack(
+        self,
+        current_image: Any,
+        outputs: Any,
+    ) -> Any:
+        """Merge this replacement payload into an existing aligned stack."""
+        del current_image, outputs
+        return self
+
+    def canonical_return_output_slices(
+        self,
+        *,
+        canonical_specs: tuple[Any, ...],
+        function_name: str,
+        plane_projection: OptionalPresence[RuntimePlaneAxisValueProjection],
+        slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
+    ) -> tuple[Any, ...] | None:
+        """Extract canonical return output slices, or None if already contextualized."""
+        def _missing_projection() -> RuntimePlaneAxisValueProjection:
+            raise RuntimeSliceProjectionDeclarationError(
+                f"{function_name} declares {len(canonical_specs)} canonical "
+                "outputs but returned a non-aligned payload without a "
+                "compiled plane projection."
+            )
+
+        resolved_projection = plane_projection.or_else(_missing_projection)
+        resolved_projection.require_complete_axis(
+            message=(
+                f"{function_name} declares {len(canonical_specs)} canonical "
+                "outputs after the compiled plane projection already selected "
+                "plane {plane_index}."
+            ),
+            error=RuntimeSliceProjectionDeclarationError,
+        )
+        if resolved_projection.axis_size != len(canonical_specs):
+            raise ValueError(
+                f"{function_name} declares {len(canonical_specs)} canonical "
+                "outputs but its compiled plane projection declares "
+                f"{resolved_projection.axis_size} value(s)."
+            )
+        output_axis = self.metadata.plane_axis
+        if output_axis is not resolved_projection.axis:
+            raise RuntimeSliceProjectionDeclarationError(
+                f"{function_name} declares {len(canonical_specs)} canonical "
+                "outputs but its returned payload does not declare the "
+                f"compiled {resolved_projection.axis.name!r} plane axis; got "
+                f"{output_axis!r}."
+            )
+        return tuple(
+            slice_value_for_plane(
+                self,
+                resolved_projection.selected_plane(output_index),
+            )
+            for output_index in range(resolved_projection.axis_size)
+        )
 
 
 @dataclass(frozen=True)

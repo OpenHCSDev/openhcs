@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, fields, replace
 from functools import partial
 from enum import Enum
 from pathlib import Path
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 
 from arraybridge import MemoryType
@@ -259,6 +259,28 @@ class InvocationArtifactInputEdgePlan:
     def reads_stored_records(self) -> bool:
         """The edge is fed by records of a stored producer, through a projection."""
         return self.storage_plan is not None and self.projection is not None
+
+    @staticmethod
+    def storage_plans_by_ref(
+        edges: Iterable[InvocationArtifactInputEdgePlan],
+    ) -> dict[Any, ArtifactInputPlan]:
+        """Collect stored artifact input plans keyed by their artifact ref."""
+        return {
+            edge.storage_plan.ref(): edge.storage_plan
+            for edge in edges
+            if edge.storage_plan is not None
+        }
+
+    def resolve_main_flow_source_name(
+        self,
+        *,
+        on_projected: Callable[[MainFlowInputProjection], str],
+        on_direct: Callable[[], str],
+    ) -> str:
+        """Dispatch source-name lookup on whether this edge declares a main-flow projection."""
+        if self.main_flow_projection is not None:
+            return on_projected(self.main_flow_projection)
+        return on_direct()
 
     @staticmethod
     def source_projection(

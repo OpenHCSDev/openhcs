@@ -153,6 +153,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerStreamingDataTypeHandlerMeta,
 )
 from openhcs.runtime.viewer.viewer_controls import (
+    FeatureSelectionFields,
     ViewerFeatureMeasurementControlOptions,
     ViewerMeasurementCoordinates,
     ViewerPolylineControlOptions,
@@ -2555,50 +2556,67 @@ class NapariLayerDisplayPipeline:
             route_key,
             state,
         ) in self.server.layer_route_state.mounted_dimension_states():
-            if route_key == updated_route_key or state.presentation is None:
+            if route_key == updated_route_key:
                 continue
             items = self.server.component_groups.existing_items_for(route_key)
             if not items:
                 continue
-            layout = self.server.layer_route_state.shared_display_layout(
-                state.presentation.layout
-            )
-            if display_layout is not None:
-                layout = layout.with_shared_stack_axes((display_layout,))
-            axis_projection_semantics = state.presentation.for_display_layout(layout)
-            aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
-                items,
-                axis_projection_semantics,
-            )
-            projection = self.display_axis_projection(
-                route_key,
-                axis_projection_semantics,
-                items,
-                aggregate_axis_bindings,
-                publish=False,
-                viewer_component_values=viewer_component_values,
-            )
-            presentation = replace(state.presentation, layout=layout, projection=projection)
-            request = NapariRematerializationRequest(
-                pipeline=self,
-                items=items,
-                presentation=presentation,
-                display_config=state.display_config,
-                original_presentation=state.presentation,
-                native_frame=self.server.viewer.dims,
-            )
-            if (
-                request.requires_rematerialization
-                and not request.slots_changed
-                and not rematerialize
-            ):
-                raise ValueError(
-                    "Napari shared semantic axis expansion requires route "
-                    f"{route_key!r} to be rematerialized; old component shape="
-                    f"{state.presentation.aligned_component_shape()!r}, new="
-                    f"{presentation.aligned_component_shape()!r}."
+
+            def _build_rematerialization_request(
+                current_presentation: NapariAxisPresentation,
+                *,
+                _route_key: str = route_key,
+                _state: NapariDimensionLayerState = state,
+                _items: tuple[NapariStreamLayerItem, ...] = items,
+            ) -> NapariRematerializationRequest:
+                layout = self.server.layer_route_state.shared_display_layout(
+                    current_presentation.layout
                 )
-            requests.append(request)
+                if display_layout is not None:
+                    layout = layout.with_shared_stack_axes((display_layout,))
+                axis_projection_semantics = current_presentation.for_display_layout(layout)
+                aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
+                    _items,
+                    axis_projection_semantics,
+                )
+                projection = self.display_axis_projection(
+                    _route_key,
+                    axis_projection_semantics,
+                    _items,
+                    aggregate_axis_bindings,
+                    publish=False,
+                    viewer_component_values=viewer_component_values,
+                )
+                presentation = replace(
+                    current_presentation, layout=layout, projection=projection
+                )
+                request = NapariRematerializationRequest(
+                    pipeline=self,
+                    items=_items,
+                    presentation=presentation,
+                    display_config=_state.display_config,
+                    original_presentation=current_presentation,
+                    native_frame=self.server.viewer.dims,
+                )
+                if (
+                    request.requires_rematerialization
+                    and not request.slots_changed
+                    and not rematerialize
+                ):
+                    raise ValueError(
+                        "Napari shared semantic axis expansion requires route "
+                        f"{_route_key!r} to be rematerialized; old component shape="
+                        f"{current_presentation.aligned_component_shape()!r}, new="
+                        f"{presentation.aligned_component_shape()!r}."
+                    )
+                return request
+
+            request = state.with_presentation_or(
+                on_present=_build_rematerialization_request,
+                on_absent=lambda: None,
+            )
+            if request is not None:
+                requests.append(request)
 
         if not apply or not requests:
             return
@@ -2797,11 +2815,7 @@ class NapariLayerDisplayPipeline:
         self,
         settlement: NapariLayerSettlementState,
     ) -> None:
-        if (
-            settlement.failed
-            or settlement.active_route is not None
-            or settlement.awaiting_updates
-        ):
+        if not settlement.can_schedule_next_update():
             return
         if settlement.completed_update_count == len(settlement.updates):
             try:
@@ -3107,12 +3121,10 @@ class ShapeCoordinateBounds:
 
 
 @dataclass(frozen=True)
-class NapariResultElementSelectionState:
+class NapariResultElementSelectionState(FeatureSelectionFields):
     """Observed native feature-row selection for one mounted Napari layer."""
 
     supported: bool
-    feature_row_count: int = 0
-    selected_data_indices: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -4735,10 +4747,12 @@ class NapariViewerPayloadProjection(
         dimension_state: NapariDimensionLayerState,
         payload_budget: _NapariShapePayloadBudget,
     ) -> tuple[dict[str, NapariWireValue], ...]:
-        if dimension_state.presentation is None:
+        records: list[dict[str, NapariWireValue]] = []
+
+        def _without_presentation() -> None:
             if not self.axis_indices_match((), dimension_state):
-                return ()
-            return (
+                return
+            records.append(
                 self.record_for_item(
                     item,
                     route_key,
@@ -4746,33 +4760,38 @@ class NapariViewerPayloadProjection(
                     (),
                     AbsentAggregateAxisBindingsPresence(),
                     payload_budget,
-                ),
-            )
-
-        aggregate_axis_bindings = dimension_state.presentation.aggregate_axis_bindings
-        aggregate_index_tuples = self.aggregate_index_tuples(aggregate_axis_bindings)
-        records: list[dict[str, NapariWireValue]] = []
-        for aggregate_indices in aggregate_index_tuples:
-            components = aggregate_axis_bindings.item_component_values(
-                item,
-                aggregate_indices,
-            )
-            axis_indices = dimension_state.presentation.projection.coordinate_index(
-                components,
-                context="Napari payload inspection",
-            )
-            if not self.axis_indices_match(axis_indices, dimension_state):
-                continue
-            records.append(
-                self.record_for_item(
-                    item,
-                    route_key,
-                    aggregate_indices,
-                    axis_indices,
-                    AggregateAxisBindingsPresence.from_optional(aggregate_axis_bindings),
-                    payload_budget,
                 )
             )
+
+        def _with_presentation(presentation: NapariAxisPresentation) -> None:
+            aggregate_axis_bindings = presentation.aggregate_axis_bindings
+            aggregate_index_tuples = self.aggregate_index_tuples(aggregate_axis_bindings)
+            for aggregate_indices in aggregate_index_tuples:
+                components = aggregate_axis_bindings.item_component_values(
+                    item,
+                    aggregate_indices,
+                )
+                axis_indices = presentation.projection.coordinate_index(
+                    components,
+                    context="Napari payload inspection",
+                )
+                if not self.axis_indices_match(axis_indices, dimension_state):
+                    continue
+                records.append(
+                    self.record_for_item(
+                        item,
+                        route_key,
+                        aggregate_indices,
+                        axis_indices,
+                        AggregateAxisBindingsPresence.from_optional(aggregate_axis_bindings),
+                        payload_budget,
+                    )
+                )
+
+        dimension_state.with_presentation_or(
+            on_present=_with_presentation,
+            on_absent=_without_presentation,
+        )
         return tuple(records)
 
     def axis_indices_match(
