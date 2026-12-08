@@ -105,12 +105,20 @@ class FilterObjectsMeasurementLimitWindow(MeasurementLimitBoundsFields):
 
     @property
     def retained_ids(self) -> list[int]:
+        lower = (
+            self.min_value
+            if self.use_minimum and self.min_value is not None
+            else -np.inf
+        )
+        upper = (
+            self.max_value
+            if self.use_maximum and self.max_value is not None
+            else np.inf
+        )
         return list(
             self.values.ids_within_limits(
-                min_value=self.min_value,
-                max_value=self.max_value,
-                use_minimum=self.use_minimum,
-                use_maximum=self.use_maximum,
+                min_value=lower,
+                max_value=upper,
             )
         )
 

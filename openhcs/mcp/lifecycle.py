@@ -167,19 +167,9 @@ class McpProcessRecoveryStatus(McpProcessRecoveryFields):
     hint: str | None
 
     @property
-    def reconnect_required(self) -> bool:
-        """A restarted stdio server is a new session, so the client reconnects."""
-        return self.restart_required
-
-    @property
     def reconnect_owner(self) -> str | None:
         """Who opens the new stdio session: in MCP, always the client."""
         return "mcp_client" if self.restart_required else None
-
-    @property
-    def retry_after_reconnect(self) -> bool:
-        """The refused call is safe to repeat on the new session."""
-        return self.restart_required
 
     def resolved_stale_path(
         self, stale_source_paths: Sequence[Path], fallback_path: Path

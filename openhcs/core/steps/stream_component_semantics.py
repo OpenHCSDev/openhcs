@@ -109,7 +109,8 @@ class StreamImagePayloadMetadataProjector:
     ) -> tuple[tuple[int, ...], ...]:
         """Group ordered items by the metadata common to one wire batch."""
         return cls.partition_item_fields(
-            cls.item_fields(metadata, component_order) for metadata in metadata_items
+            {} if metadata is None else cls.item_fields(metadata, component_order)
+            for metadata in metadata_items
         )
 
     @staticmethod
@@ -130,7 +131,7 @@ class StreamImagePayloadMetadataProjector:
     @classmethod
     def item_fields(
         cls,
-        metadata: ImagePayloadMetadata | None,
+        metadata: ImagePayloadMetadata,
         component_order: tuple[str, ...],
     ) -> dict[str, ViewerWireValue]:
         """Project main-flow metadata through its existing component order."""
@@ -148,7 +149,7 @@ class StreamImagePayloadMetadataProjector:
     @classmethod
     def item_fields_for_plane_components(
         cls,
-        metadata: ImagePayloadMetadata | None,
+        metadata: ImagePayloadMetadata,
         plane_components: tuple[type[Axis], ...],
     ) -> dict[str, ViewerWireValue]:
         """Project retained image planes, with compiler-owned singleton identity."""
@@ -162,31 +163,28 @@ class StreamImagePayloadMetadataProjector:
     @classmethod
     def _item_fields(
         cls,
-        metadata: ImagePayloadMetadata | None,
+        metadata: ImagePayloadMetadata,
         plane_components: tuple[type[Axis], ...],
         *,
         project_singleton: bool,
     ) -> dict[str, ViewerWireValue]:
-        if metadata is not None:
-            present_metadata = metadata
-            item_fields = present_metadata.source_spatial_domain.to_viewer_wire_mapping()
-            item_fields[ViewerWireField.IMAGE_METADATA.value] = (
-                present_metadata.to_viewer_image_metadata()
+        item_fields = metadata.source_spatial_domain.to_viewer_wire_mapping()
+        item_fields[ViewerWireField.IMAGE_METADATA.value] = (
+            metadata.to_viewer_image_metadata()
+        )
+        colour_axis_position = metadata.axis_position(ColourAxis)
+        if colour_axis_position is not None:
+            item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = (
+                colour_axis_position
             )
-            colour_axis_position = present_metadata.axis_position(ColourAxis)
-            if colour_axis_position is not None:
-                item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = (
-                    colour_axis_position
-                )
-            return present_metadata.plane_axis.populate_stream_plane_fields(
-                present_metadata,
-                item_fields,
-                project_singleton=project_singleton,
-                plane_components=plane_components,
-                owner=cls,
-                wire_field=ViewerWireField,
-            )
-        return {}
+        return metadata.plane_axis.populate_stream_plane_fields(
+            metadata,
+            item_fields,
+            project_singleton=project_singleton,
+            plane_components=plane_components,
+            owner=cls,
+            wire_field=ViewerWireField,
+        )
 
     @staticmethod
     def _singleton_plane_component_values(

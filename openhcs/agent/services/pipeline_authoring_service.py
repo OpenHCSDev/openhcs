@@ -158,8 +158,10 @@ class PipelineAuthoringService:
         steps: Sequence[FunctionStepSpec] = (),
         pipeline_config_id: str | None = None,
     ) -> PipelineRef:
-        resolved_pipeline_config_id = self._resolved_pipeline_config_id(
-            pipeline_config_id
+        resolved_pipeline_config_id = (
+            self._config_service.create_default("pipeline").config_id
+            if pipeline_config_id is None
+            else self._validate_pipeline_config_id(pipeline_config_id)
         )
         pipeline_id = f"pipeline-{next(self._counter)}"
         spec = PipelineSpec(
@@ -210,7 +212,11 @@ class PipelineAuthoringService:
             description=description,
             enabled=enabled,
             debug_pause=debug_pause,
-            step_config_overrides=_step_config_patches(step_config_overrides),
+            step_config_overrides=(
+                {}
+                if step_config_overrides is None
+                else _step_config_patches(step_config_overrides)
+            ),
         )
 
     def get_pipeline(self, pipeline_ref: PipelineRef | str) -> PipelineSpec:
@@ -325,20 +331,17 @@ class PipelineAuthoringService:
             ),
         )
 
-    def _resolved_pipeline_config_id(
+    def _validate_pipeline_config_id(
         self,
-        pipeline_config_id: str | None,
+        pipeline_config_id: str,
     ) -> str:
-        if pipeline_config_id is not None:
-            resolved_id = pipeline_config_id
-            pipeline_config = self._config_service.resolve_ref(resolved_id)
-            if not isinstance(pipeline_config, PipelineConfig):
-                raise TypeError(
-                    "pipeline_config_id must resolve to PipelineConfig; "
-                    f"got {type(pipeline_config).__name__}."
-                )
-            return resolved_id
-        return self._config_service.create_default("pipeline").config_id
+        pipeline_config = self._config_service.resolve_ref(pipeline_config_id)
+        if not isinstance(pipeline_config, PipelineConfig):
+            raise TypeError(
+                "pipeline_config_id must resolve to PipelineConfig; "
+                f"got {type(pipeline_config).__name__}."
+            )
+        return pipeline_config_id
 
     def _to_function_step(self, step_spec: FunctionStepSpec) -> FunctionStep:
         if not step_spec.functions:
@@ -430,30 +433,27 @@ def _step_config_kwargs(step_spec: FunctionStepSpec) -> dict[str, StepConfig]:
 
 
 def _step_config_patches(
-    values_by_field_name: Mapping[str, JsonObject] | None,
+    values_by_field_name: Mapping[str, JsonObject],
 ) -> dict[str, ConfigPatch]:
-    if values_by_field_name is not None:
-        overrides = values_by_field_name
-        class_by_field_name = AbstractStep.config_classes_by_field_name()
-        unknown = tuple(
-            field_name
-            for field_name in overrides
-            if field_name not in class_by_field_name
+    class_by_field_name = AbstractStep.config_classes_by_field_name()
+    unknown = tuple(
+        field_name
+        for field_name in values_by_field_name
+        if field_name not in class_by_field_name
+    )
+    if unknown:
+        valid_fields = ", ".join(sorted(class_by_field_name))
+        raise ValueError(
+            f"Unknown OpenHCS step config override field(s): {', '.join(unknown)}. "
+            f"Valid fields: {valid_fields}."
         )
-        if unknown:
-            valid_fields = ", ".join(sorted(class_by_field_name))
-            raise ValueError(
-                f"Unknown OpenHCS step config override field(s): {', '.join(unknown)}. "
-                f"Valid fields: {valid_fields}."
-            )
-        return {
-            field_name: ConfigPatch(
-                config_type=class_by_field_name[field_name].__name__,
-                values=dict(values),
-            )
-            for field_name, values in overrides.items()
-        }
-    return {}
+    return {
+        field_name: ConfigPatch(
+            config_type=class_by_field_name[field_name].__name__,
+            values=dict(values),
+        )
+        for field_name, values in values_by_field_name.items()
+    }
 
 
 def _step_config_class_by_config_type() -> dict[str, type[StepConfig]]:

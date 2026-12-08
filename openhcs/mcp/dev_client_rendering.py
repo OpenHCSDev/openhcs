@@ -353,16 +353,13 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
     @classmethod
     def for_output_contract(
         cls,
-        output_contract: type | None,
+        output_contract: type,
     ) -> type[McpDevOutputRenderer] | None:
-        if output_contract is not None:
-            contract = output_contract
-            ensure_dev_client_renderers_registered()
-            return next(
-                (cls.__registry__[owner] for owner in contract.__mro__ if owner in cls.__registry__),
-                None,
-            )
-        return None
+        ensure_dev_client_renderers_registered()
+        return next(
+            (cls.__registry__[owner] for owner in output_contract.__mro__ if owner in cls.__registry__),
+            None,
+        )
 
     @classmethod
     def render(cls, response, options: McpDevOutputRenderOptions | None = None) -> str:

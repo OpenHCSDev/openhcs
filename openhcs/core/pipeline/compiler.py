@@ -1661,13 +1661,14 @@ def _resolve_step_axis_filters(
             provenance = pipeline.step_provenance[step_index].get(
                 f"{field_name}.partition_filter"
             )
-            source_type = provenance[1] if provenance is not None else None
-            if not config.accepts_partition_filter_provenance(source_type):
+            if provenance is not None and not config.accepts_partition_filter_provenance(
+                provenance[1]
+            ):
                 logger.debug(
                     "Ignoring %s.%s inherited from sibling policy %s",
                     type(config).__name__,
                     "partition_filter",
-                    source_type.__name__ if source_type is not None else "unknown",
+                    provenance[1].__name__,
                 )
                 continue
             resolved_axis_values = PartitionFilterProcessor.resolve_filter_with_mode(

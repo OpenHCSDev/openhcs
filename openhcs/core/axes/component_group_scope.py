@@ -821,27 +821,16 @@ class RuntimeExecutionAxisScope:
         """Project this execution identity onto an output's single group key."""
 
         key = output_scope.single_key()
-        return self.for_group_coordinate(
-            None if key is None else output_scope.component, key
-        )
+        if key is None:
+            return self.without_group_coordinate()
+        return self.for_group_coordinate(output_scope.component, key)
 
-    def for_group_coordinate(
+    def _fixed_values_for_retargeting(
         self,
-        component: type[Axis] | None,
-        value: SourceMetadataScalar,
-    ) -> RuntimeExecutionAxisScope:
-        """Project this execution identity onto one artifact group coordinate."""
-
-        resolved_component = (
-            None if component is None else AxisFamily.active().require(component)
-        )
-        if (resolved_component is None) != (value is None):
-            raise ValueError(
-                "Artifact group component and value must be declared together."
-            )
-        resolved_value = None if value is None else str(value)
+        target_component: type[Axis] | None,
+    ) -> dict[type[Axis], str]:
         fixed_values = dict(self.fixed_component_values)
-        if self.component is not None and self.component is not resolved_component:
+        if self.component is not None and self.component is not target_component:
             existing = fixed_values.get(self.component)
             if existing is not None and existing != self.require_value_text():
                 raise ValueError(
@@ -849,23 +838,48 @@ class RuntimeExecutionAxisScope:
                     f"identity for {self.component.name!r}."
                 )
             fixed_values[self.component] = self.require_value_text()
-        if resolved_component is not None:
-            existing = fixed_values.pop(resolved_component, None)
-            if existing is not None and existing != resolved_value:
-                raise ValueError(
-                    "Artifact group coordinate conflicts with fixed runtime identity "
-                    f"for {resolved_component.name!r}: {existing!r} != "
-                    f"{resolved_value!r}."
-                )
-            if (
-                self.component is resolved_component
-                and self.value_text != resolved_value
-            ):
-                raise ValueError(
-                    "Artifact group coordinate conflicts with runtime execution group "
-                    f"for {resolved_component.name!r}: {self.value_text!r} != "
-                    f"{resolved_value!r}."
-                )
+        return fixed_values
+
+    def without_group_coordinate(self) -> RuntimeExecutionAxisScope:
+        """Drop the active group coordinate while retaining fixed runtime identity."""
+        fixed_values = self._fixed_values_for_retargeting(None)
+        return type(self).from_raw(
+            self.axis_id,
+            component=None,
+            value=None,
+            fixed_component_values=tuple(fixed_values.items()),
+        )
+
+    def for_group_coordinate(
+        self,
+        component: type[Axis],
+        value: SourceMetadataScalar,
+    ) -> RuntimeExecutionAxisScope:
+        """Project this execution identity onto one artifact group coordinate."""
+
+        resolved_component = AxisFamily.active().require(component)
+        if value is None:
+            raise ValueError(
+                "Artifact group component and value must be declared together."
+            )
+        resolved_value = str(value)
+        fixed_values = self._fixed_values_for_retargeting(resolved_component)
+        existing = fixed_values.pop(resolved_component, None)
+        if existing is not None and existing != resolved_value:
+            raise ValueError(
+                "Artifact group coordinate conflicts with fixed runtime identity "
+                f"for {resolved_component.name!r}: {existing!r} != "
+                f"{resolved_value!r}."
+            )
+        if (
+            self.component is resolved_component
+            and self.value_text != resolved_value
+        ):
+            raise ValueError(
+                "Artifact group coordinate conflicts with runtime execution group "
+                f"for {resolved_component.name!r}: {self.value_text!r} != "
+                f"{resolved_value!r}."
+            )
         return type(self).from_raw(
             self.axis_id,
             component=resolved_component,

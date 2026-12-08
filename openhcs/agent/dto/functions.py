@@ -784,10 +784,6 @@ class FunctionDetailControlResponse(FunctionCatalogControlResponseBase[FunctionD
 
     value_type = FunctionDetail
 
-    @property
-    def detail(self) -> FunctionDetail:
-        return self.value
-
 
 class FunctionReferenceControlResponse(
     FunctionCatalogControlResponseBase[FunctionReference]
@@ -795,10 +791,6 @@ class FunctionReferenceControlResponse(
     """Typed response carrying one server-owned compiler reference."""
 
     value_type = FunctionReference
-
-    @property
-    def reference(self) -> FunctionReference:
-        return self.value
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -848,19 +840,11 @@ class CustomFunctionRegistrationControlResponse(
 
     value_type = CustomFunctionRegistrationResult
 
-    @property
-    def result(self) -> CustomFunctionRegistrationResult:
-        return self.value
-
 
 class CustomFunctionRegistrationDestinationControlResponse(
     FunctionCatalogControlResponseBase[CustomFunctionRegistrationDestination]
 ):
     value_type = CustomFunctionRegistrationDestination
-
-    @property
-    def destination(self) -> CustomFunctionRegistrationDestination:
-        return self.value
 
 
 class CustomFunctionRegistrationObservationControlResponse(

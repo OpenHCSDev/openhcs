@@ -117,7 +117,7 @@ class SaveImagesFilenameMethod(CellProfilerLiteralEnumMixin, str, Enum):
     def relative_path_template(
         self,
         *,
-        directory: str | None,
+        directory: str = "",
         single_name: str,
         sequential_prefix: str,
         sequential_digits: int,
@@ -218,16 +218,14 @@ class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
         )
 
     @classmethod
-    def relative_directory_from_literal(cls, value: str | None) -> str | None:
+    def relative_directory_from_literal(cls, value: str) -> str | None:
         """Lower one CellProfiler output location to a relative directory."""
-        if value is not None:
-            raw_value = value
-            if (normalized := _optional_text(raw_value)) is not None:
-                if "|" not in normalized:
-                    return normalized
-                location_literal, directory_literal = normalized.split("|", 1)
-                location = coerce_cellprofiler_enum(cls, location_literal)
-                return location.resolve_relative_directory(directory_literal, raw_value)
+        if (normalized := _optional_text(value)) is not None:
+            if "|" not in normalized:
+                return normalized
+            location_literal, directory_literal = normalized.split("|", 1)
+            location = coerce_cellprofiler_enum(cls, location_literal)
+            return location.resolve_relative_directory(directory_literal, value)
         return None
 
 
@@ -303,10 +301,10 @@ def _parse_output_location_setting(value: str) -> str | None:
     return SaveImagesOutputLocation.relative_directory_from_literal(value)
 
 
-def _relative_template(directory: str | None, filename: str) -> str:
+def _relative_template(directory: str, filename: str) -> str:
     if not filename:
         raise ValueError("SaveImages filename cannot be empty.")
-    return filename if directory is None else str(PurePosixPath(directory) / filename)
+    return filename if not directory else str(PurePosixPath(directory) / filename)
 
 
 def _image_payload_as_uint16(payload: object) -> np.ndarray:
@@ -861,11 +859,14 @@ class SaveImagesModule(
             optional_setting_value(module, cls.single_file_name_setting) or "SavedImage"
         ).strip()
         sequential_prefix = single_name
-        directory = SaveImagesOutputLocation.relative_directory_from_literal(
-            optional_setting_value(module, cls.output_location_setting)
+        raw_location = optional_setting_value(module, cls.output_location_setting)
+        directory = (
+            None
+            if raw_location is None
+            else SaveImagesOutputLocation.relative_directory_from_literal(raw_location)
         )
         relative_path_template = filename_method.relative_path_template(
-            directory=directory,
+            directory=directory or "",
             single_name=single_name,
             sequential_prefix=sequential_prefix,
             sequential_digits=digits,
@@ -911,7 +912,7 @@ def _recorded_save_images_rows(
     append_suffix: bool,
     filename_suffix: str,
     file_format: SaveImagesFileFormat,
-    output_location: str | None,
+    output_location: str = "",
     context: ExecutingContext | None,
 ) -> DataclassMeasurementColumnarRows:
     suffix = filename_suffix if append_suffix else ""
@@ -1066,7 +1067,7 @@ def save_images_with_measurements(
         append_suffix=append_suffix,
         filename_suffix=filename_suffix,
         file_format=file_format,
-        output_location=output_location,
+        output_location=output_location or "",
         context=context,
     )
     return image, converted, rows

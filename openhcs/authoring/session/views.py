@@ -195,14 +195,18 @@ class DatasetActivity:
         phase = self.debug_phase
         if phase is not None and phase.status_prefix:
             return phase.status_prefix
-        return PlateStatusPresenter.build_status_prefix(
-            orchestrator_state=self.orchestrator_state,
+        if self.runtime is not None:
+            return self.runtime.formatted_status
+        pending_prefix = PlateStatusPresenter.pending_status_prefix(
             is_init_pending=self.scope_id in self.session.init_pending,
             is_compile_pending=self.scope_id in self.session.compile_pending,
             is_execution_active=self.execution_active,
-            terminal_status=self.terminal_status,
-            runtime_projection=self.runtime,
         )
+        if pending_prefix is not None:
+            return pending_prefix
+        if self.terminal_status is not None:
+            return self.terminal_status.status_prefix
+        return "" if self.orchestrator_state is None else self.orchestrator_state.status_prefix
 
 
 class DatasetListView(SessionView):

@@ -258,7 +258,11 @@ def _stain_definitions(
         (
             StainDefinition(
                 stain=stain_name,
-                custom_absorbance=_coerce_custom_absorbance(custom_absorbance),
+                custom_absorbance=(
+                    None
+                    if custom_absorbance is None
+                    else _coerce_custom_absorbance(custom_absorbance)
+                ),
             )
             for stain_name, custom_absorbance in zip(
                 stain_names, custom_absorbances, strict=True
@@ -320,10 +324,7 @@ def _normalized_absorbance(absorbance: Sequence[float]) -> np.ndarray:
 
 
 def _coerce_custom_absorbance(
-    absorbance: Sequence[float] | None,
-) -> tuple[float, float, float] | None:
-    if absorbance is not None:
-        values = absorbance
-        red, green, blue = values
-        return (float(red), float(green), float(blue))
-    return None
+    absorbance: Sequence[float],
+) -> tuple[float, float, float]:
+    red, green, blue = absorbance
+    return (float(red), float(green), float(blue))

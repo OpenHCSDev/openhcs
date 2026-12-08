@@ -328,29 +328,26 @@ class FunctionOutputIdentity:
     @classmethod
     def _extension_from_path(
         cls,
-        path: str | None,
+        path: str,
         *,
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
     ) -> str | None:
-        if path is not None:
-            present_path = path
-            identity = cls._parsed_path_identity_with_cache(
-                parser,
-                present_path,
-                source="source extension",
-                identity_cache=identity_cache,
-            )
-            if identity is not None:
-                return identity.extension
-            return cls._extension_from_raw(Path(present_path).suffix)
-        return None
+        identity = cls._parsed_path_identity_with_cache(
+            parser,
+            path,
+            source="source extension",
+            identity_cache=identity_cache,
+        )
+        if identity is not None:
+            return identity.extension
+        return cls._extension_from_raw(Path(path).suffix)
 
     @classmethod
     def _extension_from_source(
         cls,
         metadata: SourceComponentMetadata | None,
-        path: str | None,
+        path: str | None = None,
         *,
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
@@ -359,6 +356,8 @@ class FunctionOutputIdentity:
         extension = cls._extension_from_metadata(metadata)
         if extension is not None:
             return extension
+        if path is None:
+            return None
         return cls._extension_from_path(
             path, parser=parser, identity_cache=identity_cache
         )

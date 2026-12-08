@@ -245,11 +245,16 @@ class ConfigService:
         path_prefix: str | None = None,
     ) -> ConfigSchema:
         declaration = agent_config_declaration_from_request(config_type)
-        normalized_prefix = _normalized_schema_path_prefix(path_prefix)
+        normalized_prefix = (
+            None
+            if path_prefix is None
+            else _normalized_schema_path_prefix(path_prefix)
+        )
         reflected_fields = declaration.reflected_fields()
-        selected_fields = _selected_schema_fields(
-            reflected_fields,
-            normalized_prefix,
+        selected_fields = (
+            _root_schema_fields(reflected_fields)
+            if normalized_prefix is None
+            else _selected_schema_fields(reflected_fields, normalized_prefix)
         )
         return ConfigSchema(
             schema_version=SCHEMA_VERSION,
@@ -719,35 +724,34 @@ def _function_step_config_field_schema() -> tuple[ConfigFieldSchema, ...]:
     return tuple((*direct_fields, *nested_fields))
 
 
-def _normalized_schema_path_prefix(path_prefix: str | None) -> str | None:
-    if path_prefix is not None:
-        raw_prefix = path_prefix
-        normalized = raw_prefix.strip().strip(".")
-        return normalized or None
-    return None
+def _normalized_schema_path_prefix(path_prefix: str) -> str | None:
+    return path_prefix.strip().strip(".") or None
 
 
-def _selected_schema_fields(
+def _root_schema_fields(
     reflected_fields: tuple[ConfigFieldSchema, ...],
-    path_prefix: str | None,
 ) -> tuple[ConfigFieldSchema, ...]:
-    if path_prefix is not None:
-        prefix = path_prefix
-        selected = tuple(
-            field
-            for field in reflected_fields
-            if field.path == prefix
-            or field.path.startswith(f"{prefix}.")
-            or field.path.startswith(f"{prefix}[]")
-        )
-        if not selected:
-            raise ValueError(f"Unknown config schema path_prefix: {prefix!r}")
-        return selected
     return tuple(
         field
         for field in reflected_fields
         if "." not in field.path and "[]" not in field.path
     )
+
+
+def _selected_schema_fields(
+    reflected_fields: tuple[ConfigFieldSchema, ...],
+    path_prefix: str,
+) -> tuple[ConfigFieldSchema, ...]:
+    selected = tuple(
+        field
+        for field in reflected_fields
+        if field.path == path_prefix
+        or field.path.startswith(f"{path_prefix}.")
+        or field.path.startswith(f"{path_prefix}[]")
+    )
+    if not selected:
+        raise ValueError(f"Unknown config schema path_prefix: {path_prefix!r}")
+    return selected
 
 
 def _field_schema_tree(

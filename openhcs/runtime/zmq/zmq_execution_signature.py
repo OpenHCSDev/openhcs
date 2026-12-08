@@ -128,42 +128,37 @@ class ZMQAuxiliaryExecutionParams:
         if not config_params:
             return cls()
         return cls(
-            partition_values=cls._partition_values_from_transport(
-                config_params.get(ZMQAuxiliaryParamField.PARTITION_VALUES.value)
-            ),
+            partition_values=cls._partition_values_from_transport(config_params),
             debug_execution_config=cls._debug_config_from_transport(config_params),
-            runtime_observation_export_path=cls._path_from_transport(
-                config_params.get(
-                    ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_PATH.value
-                )
-            ),
-            runtime_observation_export_scope=cls._scope_from_transport(
-                config_params.get(
-                    ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_SCOPE.value
-                )
-            ),
+            runtime_observation_export_path=cls._path_from_transport(config_params),
+            runtime_observation_export_scope=cls._scope_from_transport(config_params),
         )
 
     @staticmethod
     def _scope_from_transport(
-        value: str | None,
+        config_params: Mapping[str, Any],
     ) -> type[observation_export_scope.ZMQRuntimeObservationExportScope]:
+        value = config_params.get(
+            ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_SCOPE.value
+        )
         if value is None:
             return observation_export_scope.ExportRuntimeValues
         return observation_export_scope.ZMQRuntimeObservationExportScope.named(value)
 
     @staticmethod
     def _partition_values_from_transport(
-        partition_values: list[str] | tuple[str, ...] | str | int | None,
+        config_params: Mapping[str, Any],
     ) -> tuple[str, ...] | None:
-        if partition_values is not None:
-            value = partition_values
-            if isinstance(value, (list, tuple)):
-                return tuple(str(axis_id) for axis_id in value)
-            raise TypeError(
-                f"ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(value).__name__}."
-            )
-        return None
+        partition_values = config_params.get(
+            ZMQAuxiliaryParamField.PARTITION_VALUES.value
+        )
+        if partition_values is None:
+            return None
+        if isinstance(partition_values, (list, tuple)):
+            return tuple(str(axis_id) for axis_id in partition_values)
+        raise TypeError(
+            f"ZMQ config_params partition_values must be a concrete axis-id sequence, got {type(partition_values).__name__}."
+        )
 
     @staticmethod
     def _debug_config_from_transport(
@@ -176,17 +171,19 @@ class ZMQAuxiliaryExecutionParams:
         return DebugExecutionConfig.from_payload(payload)
 
     @staticmethod
-    def _path_from_transport(value: str | Path | None) -> Path | None:
-        if value is not None:
-            raw_path = value
-            if isinstance(raw_path, Path):
-                return raw_path
-            if isinstance(raw_path, str):
-                return Path(raw_path)
-            raise TypeError(
-                f"ZMQ config_params runtime observation export path must be a path string, got {type(raw_path).__name__}."
-            )
-        return None
+    def _path_from_transport(config_params: Mapping[str, Any]) -> Path | None:
+        value = config_params.get(
+            ZMQAuxiliaryParamField.RUNTIME_OBSERVATION_EXPORT_PATH.value
+        )
+        if value is None:
+            return None
+        if isinstance(value, Path):
+            return value
+        if isinstance(value, str):
+            return Path(value)
+        raise TypeError(
+            f"ZMQ config_params runtime observation export path must be a path string, got {type(value).__name__}."
+        )
 
 
 @dataclass(frozen=True, slots=True)

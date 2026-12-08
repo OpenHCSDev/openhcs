@@ -306,23 +306,13 @@ class ObjectLabelMeasurementValues:
     def ids_within_limits(
         self,
         *,
-        min_value: float | None,
-        max_value: float | None,
-        use_minimum: bool,
-        use_maximum: bool,
+        min_value: float = -np.inf,
+        max_value: float = np.inf,
     ) -> tuple[int, ...]:
         """Return object IDs whose finite values satisfy configured bounds."""
         if not self.object_ids:
             return ()
-        hits = np.isfinite(self.values)
-        if use_minimum:
-            if min_value is not None:
-                lower = min_value
-                hits[self.values < lower] = False
-        if use_maximum:
-            if max_value is not None:
-                upper = max_value
-                hits[self.values > upper] = False
+        hits = np.isfinite(self.values) & (self.values >= min_value) & (self.values <= max_value)
         return tuple(
             (
                 object_id

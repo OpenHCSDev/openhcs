@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from formbridge.contracts import AgentCliRequest
+
 
 SCHEMA_VERSION = "openhcs.agent.v1"
 
@@ -58,3 +60,11 @@ class EnabledStepOptionsFields(StepDescriptionPauseFields):
     """Shared enabled flag alongside description and debug-pause options."""
 
     enabled: bool = True
+
+
+class FromCliFieldsAgentCliRequest(AgentCliRequest):
+    """Agent CLI request whose CLI constructor is ``from_cli_fields``."""
+
+    @classmethod
+    def agent_cli_factory(cls):
+        return cls.from_cli_fields

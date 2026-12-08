@@ -424,26 +424,18 @@ class ObjectMeasurementOutputRecorder:
         self.complete_rows_seconds += time.perf_counter() - complete_rows_started_at
         return measurement_rows
 
-    def project_owned_rows(
+    def _finalize_owned_rows(
         self,
         rows: ColumnarRows,
         *,
+        ownership: MeasurementRowOwnership,
         measurement_image: CellProfilerMeasurementImage,
-        row_object_name: str | None,
     ) -> ColumnarRows:
-        ownership = self.row_policy.row_ownership(
-            measurement_image=measurement_image,
-            measurement_images=self.measurement_images,
-            object_name=row_object_name,
-            object_inputs=self.object_inputs,
-            contains_image_measurement_rows=bool(self.image_measurement_rows),
-        )
         owned_rows = ownership.annotate_rows(rows)
-        owned_rows = self.module_type.prepare_measurement_record_rows(
+        return self.module_type.prepare_measurement_record_rows(
             owned_rows,
             source_image_name=measurement_image.source_image_name,
         )
-        return owned_rows
 
     def record_non_object_rows(
         self,
@@ -453,10 +445,14 @@ class ObjectMeasurementOutputRecorder:
         if not rows.row_count():
             return
         annotate_started_at = time.perf_counter()
-        projected_rows = self.project_owned_rows(
-            rows,
+        ownership = self.row_policy.row_ownership_for_image(
             measurement_image=measurement_image,
-            row_object_name=None,
+            measurement_images=self.measurement_images,
+        )
+        projected_rows = self._finalize_owned_rows(
+            rows,
+            ownership=ownership,
+            measurement_image=measurement_image,
         )
         self.image_measurement_rows.append(projected_rows)
         self.annotate_seconds += time.perf_counter() - annotate_started_at
@@ -468,10 +464,17 @@ class ObjectMeasurementOutputRecorder:
         measurement_image: CellProfilerMeasurementImage,
     ) -> None:
         annotate_started_at = time.perf_counter()
-        projected_rows = self.project_owned_rows(
-            rows,
+        ownership = self.row_policy.row_ownership(
             measurement_image=measurement_image,
-            row_object_name=object_spec.name,
+            measurement_images=self.measurement_images,
+            object_name=object_spec.name,
+            object_inputs=self.object_inputs,
+            contains_image_measurement_rows=bool(self.image_measurement_rows),
+        )
+        projected_rows = self._finalize_owned_rows(
+            rows,
+            ownership=ownership,
+            measurement_image=measurement_image,
         )
         self.columnar_rows.append(projected_rows)
         self.annotate_seconds += time.perf_counter() - annotate_started_at

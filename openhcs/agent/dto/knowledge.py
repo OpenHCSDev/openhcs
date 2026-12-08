@@ -7,8 +7,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, Self
 
+from openhcs.agent.dto.common import FromCliFieldsAgentCliRequest
 from openhcs.agent.dto.execution import CliFieldSpec
-from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest, AgentResultEnvelope
+from formbridge.contracts import AgentCliArgumentSpec, AgentResultEnvelope
 from python_introspect import JsonObject
 
 
@@ -136,13 +137,9 @@ class KnowledgeBaseContentBounds:
 
 
 @dataclass(frozen=True, slots=True)
-class KnowledgeBaseDocumentRequest(AgentCliRequest):
+class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest):
     target: KnowledgeBaseDocumentTarget
     bounds: KnowledgeBaseContentBounds = KnowledgeBaseContentBounds()
-
-    @classmethod
-    def agent_cli_factory(cls):
-        return cls.from_cli_fields
 
     @classmethod
     def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
@@ -205,13 +202,9 @@ class KnowledgeBaseDocumentRequest(AgentCliRequest):
 
 
 @dataclass(frozen=True, slots=True)
-class KnowledgeBaseSearchRequest(AgentCliRequest):
+class KnowledgeBaseSearchRequest(FromCliFieldsAgentCliRequest):
     query: str
     limit: int = 10
-
-    @classmethod
-    def agent_cli_factory(cls):
-        return cls.from_cli_fields
 
     @classmethod
     def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:

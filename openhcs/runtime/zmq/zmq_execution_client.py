@@ -736,7 +736,7 @@ class FunctionCatalogExecutionClient(
 
 
         response = self._send_function_catalog_control_request(request)
-        return FunctionDetailControlResponse.from_control_response(response).detail
+        return FunctionDetailControlResponse.from_control_response(response).value
 
     def get_function_reference(
         self,
@@ -748,7 +748,7 @@ class FunctionCatalogExecutionClient(
         response = self._send_function_catalog_control_request(request)
         return FunctionReferenceControlResponse.from_control_response(
             response
-        ).reference
+        ).value
 
     def register_custom_function(
         self,
@@ -769,7 +769,7 @@ class FunctionCatalogExecutionClient(
         )
         return CustomFunctionRegistrationControlResponse.from_control_response(
             response
-        ).result
+        ).value
 
     def custom_function_registration_destination(
         self,
@@ -785,7 +785,7 @@ class FunctionCatalogExecutionClient(
         return (
             CustomFunctionRegistrationDestinationControlResponse.from_control_response(
                 response
-            ).destination
+            ).value
         )
 
     def observe_custom_function_registration(

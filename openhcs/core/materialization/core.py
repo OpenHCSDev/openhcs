@@ -61,7 +61,6 @@ from openhcs.core.materialization.tiff_stack_metadata import (
 import json
 import logging
 import re
-import string
 from collections.abc import Callable, Mapping, Sequence, Sized
 from dataclasses import dataclass, replace
 from functools import singledispatch
@@ -87,6 +86,8 @@ from openhcs.core.materialization.options import (
     FileBundleOptions,
     FileOutputOptions,
     ImageFileOptions,
+    _NAMED_PATH_BACKREFERENCE,
+    _PATH_TEMPLATE_FORMATTER,
     JsonOptions,
     PointROIOptions,
     ROIOptions,
@@ -504,10 +505,6 @@ register_single_file_writer(
 )
 
 
-_NAMED_PATH_BACKREFERENCE = re.compile(r"\\g<(?P<name>[^>]+)>")
-_PATH_TEMPLATE_FORMATTER = string.Formatter()
-
-
 def _normalized_relative_materialization_path(value: object) -> PurePosixPath:
     """Validate and normalize one platform-neutral relative output path."""
     if not isinstance(value, str):
@@ -540,29 +537,6 @@ def _image_template_candidate_path(template: str) -> PurePosixPath:
     )
     candidate = _format_image_sequence_index(candidate, 1)
     return _normalized_relative_materialization_path(candidate)
-
-
-def _image_template_uses_source_metadata(template: str | None) -> bool:
-    """Return whether one image path template requires per-item source metadata."""
-
-    return (
-        template is not None
-        and _NAMED_PATH_BACKREFERENCE.search(template) is not None
-    )
-
-
-def _image_template_uses_sequence_index(template: str | None) -> bool:
-    """Return whether one image path template declares per-item numbering."""
-
-    if template is None:
-        return False
-    return any(
-        field_name == "index"
-        for _literal, field_name, _format_spec, _conversion in _PATH_TEMPLATE_FORMATTER.parse(
-            template
-        )
-        if field_name is not None
-    )
 
 
 def _format_image_sequence_index(template: str, sequence_index: int) -> str:
@@ -656,12 +630,8 @@ def image_file_emits_variable_component_planes(
     options: ImageFileOptions,
     data: MaterializationValue,
 ) -> bool:
-    if not (
-        options.filename_identity.handle_image_file_emits_variable_component_planes(
-            options,
-            _image_template_uses_sequence_index,
-            _image_template_uses_source_metadata,
-        )
+    if not options.filename_identity.handle_image_file_emits_variable_component_planes(
+        options
     ):
         return False
     return len(MaterializationInput.from_image_value(data, options).items) > 1
@@ -1166,9 +1136,7 @@ class MaterializationBatch:
             (
                 writer,
                 tuple(
-                    output.with_source_identity_fallback(
-                        context.artifact_source_identity
-                    ).with_variable_components(context.variable_components)
+                    context.apply_output_context(output)
                     for output in writer.outputs(data, options, context)
                 ),
             )

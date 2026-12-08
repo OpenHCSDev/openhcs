@@ -1104,9 +1104,18 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         # before this immutable detail snapshot is assembled.
         runtime_contract = _runtime_contract_summary(func, contract)
         doc = PARAMETER_DOCUMENTATION_POLICY.detail_doc(func, metadata.doc, contract)
-        bounded_doc, doc_truncated, effective_max_doc_chars = _bounded_detail_doc(
-            doc, max_doc_chars=max_doc_chars
-        )
+        if doc is None:
+            bounded_doc, doc_truncated, effective_max_doc_chars = (
+                None,
+                False,
+                max_doc_chars,
+            )
+        elif max_doc_chars is None:
+            bounded_doc, doc_truncated, effective_max_doc_chars = (doc, False, None)
+        else:
+            bounded_doc, doc_truncated, effective_max_doc_chars = _bounded_detail_doc(
+                doc, max_doc_chars=max_doc_chars
+            )
         return FunctionDetail(
             schema_version=SCHEMA_VERSION,
             entry=self._entry(
@@ -1479,19 +1488,13 @@ def _pattern_compatibility_rule(
 
 
 def _bounded_detail_doc(
-    doc: str | None, *, max_doc_chars: int | None
-) -> tuple[str | None, bool, int | None]:
-    if doc is not None:
-        text = doc
-        if max_doc_chars is not None:
-            limit = max_doc_chars
-            effective_max_doc_chars = max(0, min(limit, MAX_FUNCTION_DETAIL_DOC_CHARS))
-            if len(text) <= effective_max_doc_chars:
-                return (text, False, effective_max_doc_chars)
-            return (
-                text[:effective_max_doc_chars].rstrip(),
-                True,
-                effective_max_doc_chars,
-            )
-        return (text, False, None)
-    return (None, False, max_doc_chars)
+    doc: str, *, max_doc_chars: int
+) -> tuple[str, bool, int]:
+    effective_max_doc_chars = max(0, min(max_doc_chars, MAX_FUNCTION_DETAIL_DOC_CHARS))
+    if len(doc) <= effective_max_doc_chars:
+        return (doc, False, effective_max_doc_chars)
+    return (
+        doc[:effective_max_doc_chars].rstrip(),
+        True,
+        effective_max_doc_chars,
+    )

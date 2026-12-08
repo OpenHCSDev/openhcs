@@ -313,10 +313,10 @@ class CapabilityBackedCommandSpec(McpDevCommandSpec):
 
     def output_renderer(self) -> type[McpDevOutputRenderer] | None:
         output_contract = self.capability.output_contract
+        if output_contract is None:
+            return None
         return McpDevOutputRenderer.for_output_contract(
-            None
-            if output_contract is None
-            else require_agent_type_contract(output_contract)
+            require_agent_type_contract(output_contract)
         )
 
     def configure_reflected_parser(self, parser: argparse.ArgumentParser) -> None:

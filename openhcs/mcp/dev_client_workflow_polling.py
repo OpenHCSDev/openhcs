@@ -132,11 +132,9 @@ class WorkflowStatePollPolicy:
     def can_evaluate(
         self,
         result: McpDevToolResult,
-        baseline: WorkflowPollBaseline | None,
+        baseline: WorkflowPollBaseline,
     ) -> bool:
         """Return whether this observation can prove workflow terminality."""
-        if baseline is None:
-            return True
         return baseline.changed_by(result) or self.operation.terminal_state_is_idempotent
 
 

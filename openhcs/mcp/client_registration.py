@@ -807,22 +807,23 @@ def _atomic_write_bytes(path: Path, payload: bytes, *, mode: int) -> None:
         temporary_path.unlink(missing_ok=True)
 
 
-def _atomic_config_write(
+def _atomic_config_create(path: Path, rendered: str) -> None:
+    """Atomically publish a new client configuration file."""
+    _atomic_write_bytes(path, rendered.encode("utf-8"), mode=_CONFIG_MODE)
+
+
+def _atomic_config_replace(
     path: Path,
     rendered: str,
     *,
-    original: bytes | None,
-) -> str | None:
+    original: bytes,
+) -> str:
     """Back up an existing config, then atomically publish its replacement."""
-    mode = _CONFIG_MODE
-    backup_path: Path | None = None
-    if original is not None:
-        existing_bytes = original
-        mode = path.stat().st_mode & 511
-        backup_path = path.with_name(f"{path.name}.openhcs.bak")
-        _atomic_write_bytes(backup_path, existing_bytes, mode=mode)
+    mode = path.stat().st_mode & 511
+    backup_path = path.with_name(f"{path.name}.openhcs.bak")
+    _atomic_write_bytes(backup_path, original, mode=mode)
     _atomic_write_bytes(path, rendered.encode("utf-8"), mode=mode)
-    return os.fspath(backup_path) if backup_path is not None else None
+    return os.fspath(backup_path)
 
 
 def _read_config(path: Path) -> tuple[str, bytes | None]:
@@ -883,13 +884,14 @@ def _update_codex_toml(
     server.add("args", list(launcher.arguments))
     servers[OPENHCS_MCP_SERVER_NAME] = server
     rendered = tomlkit.dumps(document)
-    backup_path = _atomic_config_write(path, rendered, original=original)
+    if original is None:
+        _atomic_config_create(path, rendered)
+        status, backup_path = ClientRegistered, None
+    else:
+        backup_path = _atomic_config_replace(path, rendered, original=original)
+        status = ClientUpdated
     return ClientConfigMutation(
-        status=(
-            ClientUpdated
-            if original is not None
-            else ClientRegistered
-        ),
+        status=status,
         config_path=os.fspath(path),
         backup_path=backup_path,
         message=(
@@ -934,13 +936,14 @@ def _update_json_mcp_servers(
 
     servers[OPENHCS_MCP_SERVER_NAME] = desired
     rendered = f"{json.dumps(document, indent=2, ensure_ascii=False)}\n"
-    backup_path = _atomic_config_write(path, rendered, original=original)
+    if original is None:
+        _atomic_config_create(path, rendered)
+        status, backup_path = ClientRegistered, None
+    else:
+        backup_path = _atomic_config_replace(path, rendered, original=original)
+        status = ClientUpdated
     return ClientConfigMutation(
-        status=(
-            ClientUpdated
-            if original is not None
-            else ClientRegistered
-        ),
+        status=status,
         config_path=os.fspath(path),
         backup_path=backup_path,
         message="Registered OpenHCS in the client's MCP configuration.",

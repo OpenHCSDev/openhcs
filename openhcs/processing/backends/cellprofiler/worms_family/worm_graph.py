@@ -433,8 +433,12 @@ class WormClusterPathSelectionPolicy:
             segment_lengths=graph.segment_lengths,
             overlap_weight=self.overlap_weight,
             leftover_weight=self.leftover_weight,
-            max_worms=_cluster_max_worms(
-                self.component_area, median_worm_area=self.median_worm_area
+            max_worms=(
+                1
+                if self.median_worm_area is None
+                else _cluster_max_worms(
+                    self.component_area, median_worm_area=self.median_worm_area
+                )
             ),
         ).select()
         return [
@@ -444,14 +448,11 @@ class WormClusterPathSelectionPolicy:
 
 
 def _cluster_max_worms(
-    component_area: int, *, median_worm_area: float | None
+    component_area: int, *, median_worm_area: float
 ) -> int:
-    if median_worm_area is not None:
-        area = median_worm_area
-        if area <= 0:
-            return 1
-        return max(1, int(np.ceil(component_area / area)))
-    return 1
+    if median_worm_area <= 0:
+        return 1
+    return max(1, int(np.ceil(component_area / median_worm_area)))
 
 
 @dataclass(frozen=True, slots=True)
