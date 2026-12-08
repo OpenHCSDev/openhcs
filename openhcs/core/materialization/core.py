@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from polystore.filemanager import FileManager
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.materialization.outputs import (
     BackendCallKwargs,
     FallbackPresence,
@@ -347,40 +348,6 @@ class SourceComponentMetadataStemAuthority:
         }
 
 
-class ContextPresence2(ABC):
-    """Presence family for context in SourceStemAuthoritySelection.from_processing_context."""
-
-    @abstractmethod
-    def for_context_from_processing_context(self, owner: type[SourceStemAuthoritySelection]) -> SourceStemAuthoritySelection:
-        """Apply context presence in SourceStemAuthoritySelection.from_processing_context."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ExecutingContext | None) -> ContextPresence2:
-        return AbsentContextPresence2() if value is None else HeldContextPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentContextPresence2(ContextPresence2):
-    """Absent `ContextPresence2` carrying no value."""
-
-    def for_context_from_processing_context(self, owner: type[SourceStemAuthoritySelection]) -> SourceStemAuthoritySelection:
-        return owner(parser=None)
-
-
-@dataclass(frozen=True)
-class HeldContextPresence2(ContextPresence2):
-    """Held `ContextPresence2` carrying its present value."""
-
-    value: ExecutingContext
-
-    def for_context_from_processing_context(self, owner: type[SourceStemAuthoritySelection]) -> SourceStemAuthoritySelection:
-        microscope_handler = self.value.microscope_handler
-        if microscope_handler is None:
-            return owner(parser=None)
-        return owner(parser=microscope_handler.parser)
-
-
 @dataclass(frozen=True)
 class SourceStemAuthoritySelection:
     """Available source-stem inputs for one materialization context."""
@@ -390,9 +357,14 @@ class SourceStemAuthoritySelection:
     @classmethod
     def from_processing_context(
         cls,
-        context: ContextPresence2,
+        context: ExecutingContext | None,
     ) -> SourceStemAuthoritySelection:
-        return context.for_context_from_processing_context(cls)
+        for present_context in OptionalPresence.from_optional(context):
+            microscope_handler = present_context.microscope_handler
+            if microscope_handler is None:
+                return cls(parser=None)
+            return cls(parser=microscope_handler.parser)
+        return cls(parser=None)
 
     def has_parser(self) -> bool:
         return self.parser is not None
@@ -401,37 +373,6 @@ class SourceStemAuthoritySelection:
         if self.parser is None:
             raise ValueError("Parser-backed source-stem authority requires a parser.")
         return self.parser
-
-
-class ReferenceSourceStemPresence(ABC):
-    """Presence family for reference_source_stem in SourceStemAuthority.source_replacement_stems."""
-
-    @abstractmethod
-    def for_reference_source_stem_source_replacement_stems(self) -> tuple[str, ...]:
-        """Apply reference_source_stem presence in SourceStemAuthority.source_replacement_stems."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ReferenceSourceStemPresence:
-        return AbsentReferenceSourceStemPresence() if value is None else HeldReferenceSourceStemPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentReferenceSourceStemPresence(ReferenceSourceStemPresence):
-    """Absent `ReferenceSourceStemPresence` carrying no value."""
-
-    def for_reference_source_stem_source_replacement_stems(self) -> tuple[str, ...]:
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldReferenceSourceStemPresence(ReferenceSourceStemPresence):
-    """Held `ReferenceSourceStemPresence` carrying its present value."""
-
-    value: str
-
-    def for_reference_source_stem_source_replacement_stems(self) -> tuple[str, ...]:
-        return (self.value,)
 
 
 class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySelection]):
@@ -450,7 +391,7 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         context: ExecutingContext | None,
     ) -> SourceStemAuthority:
         return cls.for_context(
-            SourceStemAuthoritySelection.from_processing_context(ContextPresence2.from_optional(context)),
+            SourceStemAuthoritySelection.from_processing_context(context),
             error_subject="source-stem authority selection",
         )
 
@@ -489,7 +430,7 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         for source_stem in self.source_replacement_stems(
             path_name,
             metadata,
-            ReferenceSourceStemPresence.from_optional(reference_source_stem),
+            reference_source_stem,
             reference_metadata,
         ):
             if path_name.startswith(source_stem):
@@ -500,11 +441,11 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         self,
         path_name: str,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: ReferenceSourceStemPresence,
+        reference_source_stem: str | None,
         reference_metadata: ImagePayloadMetadata | None,
     ) -> tuple[str, ...]:
         del path_name, metadata, reference_metadata
-        return reference_source_stem.for_reference_source_stem_source_replacement_stems()
+        return tuple(OptionalPresence.from_optional(reference_source_stem))
 
     @abstractmethod
     def source_component_metadata_stem(
@@ -640,7 +581,7 @@ class ParserBackedSourceStemAuthority(PathOnlySourceStemAuthority):
         self,
         path_name: str,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: ReferenceSourceStemPresence,
+        reference_source_stem: str | None,
         reference_metadata: ImagePayloadMetadata | None,
     ) -> tuple[str, ...]:
         prefix_metadata = metadata
@@ -730,33 +671,6 @@ class ParserBackedSourceStemAuthority(PathOnlySourceStemAuthority):
         )
 
 
-class MetadataPresence3(ABC):
-    """Presence family for metadata in ROIMaterializationArchiveIdentity.from_metadata."""
-
-    def for_metadata_from_metadata(self):
-        """Apply metadata presence in ROIMaterializationArchiveIdentity.from_metadata."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: ImagePayloadMetadata | None) -> MetadataPresence3:
-        return AbsentMetadataPresence3() if value is None else HeldMetadataPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence3(MetadataPresence3):
-    """Absent `MetadataPresence3` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence3(MetadataPresence3):
-    """Held `MetadataPresence3` carrying its present value."""
-
-    value: ImagePayloadMetadata
-
-    def for_metadata_from_metadata(self):
-        return self.value.source_provenance.scalar_source_identity
-
-
 @dataclass(frozen=True)
 class ROIMaterializationArchiveIdentity:
     """Archive path plus stream-visible source identity for one ROI output."""
@@ -769,14 +683,16 @@ class ROIMaterializationArchiveIdentity:
         cls,
         *,
         path: str,
-        metadata: MetadataPresence3,
+        metadata: ImagePayloadMetadata | None,
     ) -> ROIMaterializationArchiveIdentity:
-        return cls(
-            path=path,
-            source_identity=(
-                metadata.for_metadata_from_metadata()
+        source_identity = next(
+            (
+                present_metadata.source_provenance.scalar_source_identity
+                for present_metadata in OptionalPresence.from_optional(metadata)
             ),
+            None,
         )
+        return cls(path=path, source_identity=source_identity)
 
     @property
     def component_address_identity(self) -> SourceComponentIdentity | None:
@@ -1492,7 +1408,7 @@ class MaterializationContext(MaterializationTargetIdentityFields):
         qualifier = self.materialization_spec.filename_qualifier(self.output_plan)
         if qualifier is None:
             return None
-        parser = SourceStemAuthoritySelection.from_processing_context(ContextPresence2.from_optional(self.context)).required_parser()
+        parser = SourceStemAuthoritySelection.from_processing_context(self.context).required_parser()
         identity = FunctionOutputIdentity.from_filename_metadata(parser, metadata)
         if identity is None:
             raise ValueError("Retained image output has no addressable source filename identity.")
@@ -1877,80 +1793,26 @@ def _image_template_candidate_path(template: str) -> PurePosixPath:
     return _normalized_relative_materialization_path(candidate)
 
 
-class TemplatePresence(ABC):
-    """Presence family for template in _image_template_uses_source_metadata."""
-
-    @abstractmethod
-    def for_template_image_template_uses_source_metadata(self) -> bool:
-        """Apply template presence in _image_template_uses_source_metadata."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> TemplatePresence:
-        return AbsentTemplatePresence() if value is None else HeldTemplatePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentTemplatePresence(TemplatePresence):
-    """Absent `TemplatePresence` carrying no value."""
-
-    def for_template_image_template_uses_source_metadata(self) -> bool:
-        return False
-
-
-@dataclass(frozen=True)
-class HeldTemplatePresence(TemplatePresence):
-    """Held `TemplatePresence` carrying its present value."""
-
-    value: str
-
-    def for_template_image_template_uses_source_metadata(self) -> bool:
-        return _NAMED_PATH_BACKREFERENCE.search(self.value) is not None
-
-
-def _image_template_uses_source_metadata(template: TemplatePresence) -> bool:
+def _image_template_uses_source_metadata(template: str | None) -> bool:
     """Return whether one image path template requires per-item source metadata."""
 
-    return (
-        template.for_template_image_template_uses_source_metadata()
+    return any(
+        _NAMED_PATH_BACKREFERENCE.search(present_template) is not None
+        for present_template in OptionalPresence.from_optional(template)
     )
 
 
-class TemplatePresence2(ABC):
-    """Presence family for template in _image_template_uses_sequence_index."""
-
-    @abstractmethod
-    def for_template_image_template_uses_sequence_index(self) -> bool:
-        """Apply template presence in _image_template_uses_sequence_index."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> TemplatePresence2:
-        return AbsentTemplatePresence2() if value is None else HeldTemplatePresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentTemplatePresence2(TemplatePresence2):
-    """Absent `TemplatePresence2` carrying no value."""
-
-    def for_template_image_template_uses_sequence_index(self) -> bool:
-        return False
-
-
-@dataclass(frozen=True)
-class HeldTemplatePresence2(TemplatePresence2):
-    """Held `TemplatePresence2` carrying its present value."""
-
-    value: str
-
-    def for_template_image_template_uses_sequence_index(self) -> bool:
-        return any((field_name == 'index' for _literal, field_name, _format_spec, _conversion in _PATH_TEMPLATE_FORMATTER.parse(self.value) if field_name is not None))
-
-
-def _image_template_uses_sequence_index(template: TemplatePresence2) -> bool:
+def _image_template_uses_sequence_index(template: str | None) -> bool:
     """Return whether one image path template declares per-item numbering."""
 
-    return template.for_template_image_template_uses_sequence_index()
+    return any(
+        field_name == "index"
+        for present_template in OptionalPresence.from_optional(template)
+        for _literal, field_name, _format_spec, _conversion in _PATH_TEMPLATE_FORMATTER.parse(
+            present_template
+        )
+        if field_name is not None
+    )
 
 
 def _format_image_sequence_index(template: str, sequence_index: int) -> str:
@@ -2016,10 +1878,9 @@ def _image_relative_output_path(
             _normalized_relative_materialization_path(str(scoped_relative_path)),
         )
 
-    return options.resolve_template_or_default(
-        on_template=_expand_template,
-        on_default=lambda: context.paths(options).primary_output_path(options),
-    )
+    for template in options.relative_path_template_presence:
+        return _expand_template(template)
+    return context.paths(options).primary_output_path(options)
 
 
 class ImageFileCandidatePathAuthority:
@@ -2031,15 +1892,18 @@ class ImageFileCandidatePathAuthority:
             raise TypeError(
                 "ImageFileCandidatePathAuthority requires ImageFileOptions."
             )
-        candidate = options.resolve_template_or_default(
-            on_template=lambda template: _relative_materialization_output_path(
-                base_path,
-                _image_template_candidate_path(template),
+        candidate = next(
+            (
+                _relative_materialization_output_path(
+                    base_path,
+                    _image_template_candidate_path(template),
+                )
+                for template in options.relative_path_template_presence
             ),
-            on_default=lambda: PathHelper(base_path, options).primary_output_path(
-                options
-            ),
+            None,
         )
+        if candidate is None:
+            candidate = PathHelper(base_path, options).primary_output_path(options)
         ImageFileFormat.require_path(candidate)
         return (candidate,)
 
@@ -2051,12 +1915,8 @@ def image_file_emits_variable_component_planes(
     if not (
         options.filename_identity.handle_image_file_emits_variable_component_planes(
             options,
-            lambda template: _image_template_uses_sequence_index(
-                TemplatePresence2.from_optional(template)
-            ),
-            lambda template: _image_template_uses_source_metadata(
-                TemplatePresence.from_optional(template)
-            ),
+            _image_template_uses_sequence_index,
+            _image_template_uses_source_metadata,
         )
     ):
         return False
@@ -2115,27 +1975,30 @@ def write_image_file(
     )
     outputs = []
     for sequence_index, item in enumerate(projected_items, start=1):
-        def _default_output_path(_item=item) -> str:
-            if preserves_planned_path:
-                return paths.primary_output_path(options)
-            filename = context.named_source_filename(
-                _item.metadata, options.primary_output_suffix
-            )
-            if filename is None:
-                filename = (
-                    source_stem_authority.required_source_stem(
-                        _item.metadata, context.artifact_filename_identity,
-                    )
-                    + options.primary_output_suffix
+        path = next(
+            (
+                _image_relative_output_path(
+                    item.value, options, context, sequence_index=sequence_index,
                 )
-            return str(paths.parent / filename)
-
-        path = options.resolve_template_or_default(
-            on_template=lambda _template, _item=item, _idx=sequence_index: _image_relative_output_path(
-                _item.value, options, context, sequence_index=_idx,
+                for _template in options.relative_path_template_presence
             ),
-            on_default=_default_output_path,
+            None,
         )
+        if path is None:
+            if preserves_planned_path:
+                path = paths.primary_output_path(options)
+            else:
+                filename = context.named_source_filename(
+                    item.metadata, options.primary_output_suffix
+                )
+                if filename is None:
+                    filename = (
+                        source_stem_authority.required_source_stem(
+                            item.metadata, context.artifact_filename_identity,
+                        )
+                        + options.primary_output_suffix
+                    )
+                path = str(paths.parent / filename)
         outputs.append((path, item))
     output_paths = tuple(path for path, _item in outputs)
     if len(set(output_paths)) != len(output_paths):
@@ -2354,7 +2217,7 @@ class ComponentAddressedCombinedROIMaterializationTargetPolicy(
             ROIMaterializationTarget(
                 archive=ROIMaterializationArchiveIdentity.from_metadata(
                     path=request.paths.primary_output_path(request.options),
-                    metadata=MetadataPresence3.from_optional(item.metadata),
+                    metadata=item.metadata,
                 ),
                 items=(item,),
             ),
@@ -2393,7 +2256,7 @@ class ProjectedROIMaterializationTargetPolicy(CombinedROIMaterializationTargetPo
                         reference_source_stem=path_context.reference_source_stem,
                         reference_metadata=path_context.reference_metadata,
                     ),
-                    metadata=MetadataPresence3.from_optional(item.metadata),
+                    metadata=item.metadata,
                 ),
                 items=(item,),
             )

@@ -353,12 +353,11 @@ class ImageOutputRecorder(CellProfilerOutputRecorder):
         output_value = module_type.output_value(request)
         source_payload = module_type.source_payload(request)
         value = request.source.contextualize_recorded_output(
-            on_unprojected=lambda: request.output_plan.artifact_type.contextualize_output(
-                source_payload, output_value, request.output_plan, None,
-            ),
-            on_projected=lambda: request.output_plan.artifact_type.contextualize_output_from_projector(
-                source_payload, output_value, request.output_plan, request.adapter,
-            ),
+            artifact_type=request.output_plan.artifact_type,
+            source_payload=source_payload,
+            output_value=output_value,
+            output_plan=request.output_plan,
+            adapter=request.adapter,
         )
         request.adapter.add_image(
             request.spec.name,

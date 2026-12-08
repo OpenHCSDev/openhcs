@@ -294,52 +294,48 @@ class CellProfilerObjectMeasurementRowPolicy(
         self, rows: ColumnarRows
     ) -> tuple[ColumnarRows, ColumnarRows]:
         """Partition object-scoped measurement rows from image-scoped rows."""
-        def _split_mixed() -> tuple[ColumnarRows, ColumnarRows]:
-            object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
-            non_object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
-            for row_mapping in rows.iter_row_mappings():
-                if self.row_is_object_scoped(row_mapping):
-                    object_rows.append(row_mapping)
-                else:
-                    non_object_rows.append(row_mapping)
-            if not non_object_rows:
-                return (
-                    rows,
-                    MeasurementSparseColumnarRows.from_rows(
-                        (),
-                        fields=rows.fields,
-                    ),
-                )
-            if not object_rows:
-                return (
-                    MeasurementSparseColumnarRows.from_rows(
-                        (),
-                        fields=rows.fields,
-                        object_row_identity=rows.object_row_identity,
-                    ),
-                    rows,
-                )
+        if rows.is_declared_object_domain_only:
             return (
+                rows,
+                MeasurementSparseColumnarRows.from_rows((), fields=rows.fields),
+            )
+        object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
+        non_object_rows: list[Mapping[str, RuntimeCallableArgument]] = []
+        for row_mapping in rows.iter_row_mappings():
+            if self.row_is_object_scoped(row_mapping):
+                object_rows.append(row_mapping)
+            else:
+                non_object_rows.append(row_mapping)
+        if not non_object_rows:
+            return (
+                rows,
                 MeasurementSparseColumnarRows.from_rows(
-                    tuple(object_rows),
-                    fields=rows.fields,
-                    declared_object_measurement_domain_covered=(
-                        rows.covers_declared_object_measurement_domain
-                    ),
-                    object_row_identity=rows.object_row_identity,
-                ),
-                MeasurementSparseColumnarRows.from_rows(
-                    tuple(non_object_rows),
+                    (),
                     fields=rows.fields,
                 ),
             )
-
-        return rows.split_declared_object_rows_or(
-            on_declared_object_domain=lambda declared_rows: (
-                declared_rows,
-                MeasurementSparseColumnarRows.from_rows((), fields=declared_rows.fields),
+        if not object_rows:
+            return (
+                MeasurementSparseColumnarRows.from_rows(
+                    (),
+                    fields=rows.fields,
+                    object_row_identity=rows.object_row_identity,
+                ),
+                rows,
+            )
+        return (
+            MeasurementSparseColumnarRows.from_rows(
+                tuple(object_rows),
+                fields=rows.fields,
+                declared_object_measurement_domain_covered=(
+                    rows.covers_declared_object_measurement_domain
+                ),
+                object_row_identity=rows.object_row_identity,
             ),
-            on_mixed=_split_mixed,
+            MeasurementSparseColumnarRows.from_rows(
+                tuple(non_object_rows),
+                fields=rows.fields,
+            ),
         )
 
     def table_source_image_name(

@@ -32,13 +32,13 @@ class DebugSnapshotAvailableNotification:
         record = DebugProgressRecord.from_progress_event(event)
         if record is None:
             return None
-        return record.context.with_snapshot_id(
-            lambda _snapshot_id: cls(
+        for _snapshot_id in record.context.snapshot_id_presence:
+            return cls(
                 progress_event=event,
                 debug_context=record.context,
                 snapshot=_read_debug_snapshot(record.context, zmq_client=zmq_client),
             )
-        )
+        return None
 
     def for_notification_record_debug_snapshot(self, scope_id, owner) -> None:
         """Handle notification presence for Session.record_debug_snapshot."""
@@ -54,19 +54,11 @@ def _read_debug_snapshot(
 ) -> DebugSnapshot | None:
     if zmq_client is None:
         return None
-    def _fetch(snapshot_id: str, snapshot_store_ref: str) -> DebugSnapshot | None:
-        try:
-            return zmq_client.get_debug_snapshot(
-                debug_session_id=debug_context.debug_session_id,
-                snapshot_id=snapshot_id,
-                snapshot_store_ref=snapshot_store_ref,
-                snapshot_store_backend=debug_context.snapshot_store_backend,
-            )
-        except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
-            logger.debug("Server debug snapshot readback failed: %s", error)
-            return None
-
-    return debug_context.with_readable_snapshot(_fetch)
+    try:
+        return debug_context.read_snapshot(zmq_client)
+    except (OSError, TimeoutError, LookupError, RuntimeError, TypeError, ValueError) as error:
+        logger.debug("Server debug snapshot readback failed: %s", error)
+        return None
 
 
 @dataclass(frozen=True, slots=True)

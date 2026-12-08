@@ -209,13 +209,13 @@ class RuntimeMeasurementFeatureKey:
         self,
         expected_subject: RuntimeMeasurementSubjectKey,
         *,
-        is_value_label: Callable[[str], bool],
+        statistic_owner: object,
     ) -> bool:
         """Whether this key targets ``expected_subject`` with no source qualifier and a value statistic."""
         return (
             self.subject == expected_subject
             and self.source_name is None
-            and is_value_label(self.statistic)
+            and statistic_owner.is_value_label(self.statistic)
         )
 
     def __hash__(self) -> int:

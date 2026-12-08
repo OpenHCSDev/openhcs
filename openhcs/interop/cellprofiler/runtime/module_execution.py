@@ -787,17 +787,11 @@ class CellProfilerModuleExecutor:
                     else None
                 )
                 if edge is not None:
-                    source_name = edge.resolve_main_flow_source_name(
-                        on_projected=lambda projection: image_strategy.source_image_name(
-                            spec,
-                            projected_binding.main_flow_value(
-                                spec,
-                                projection=projection,
-                            ),
-                        ),
-                        on_direct=lambda: image_strategy.source_image_name_from_value(
-                            measurement_image.payload
-                        ),
+                    source_name = edge.main_flow_source_image_name(
+                        spec=spec,
+                        projected_binding=projected_binding,
+                        measurement_payload=measurement_image.payload,
+                        image_strategy=image_strategy,
                     )
                 else:
                     source_name = image_strategy.source_image_name_from_value(

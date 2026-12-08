@@ -35,6 +35,33 @@ class DebugActionDisabledReason(AgentError):
         return AgentError(code=self.code, message=self.message, hint=self.hint)
 
     @classmethod
+    def for_missing_target(cls) -> DebugActionDisabledReason:
+        return cls(
+            code="debug_target_required",
+            message="Debug controls require a selected plate.",
+            hint=(
+                "Use datasets.state to select a plate, initialize it, compile it, "
+                "then read pipeline_debug_toolbar.session."
+            ),
+        )
+
+    @classmethod
+    def for_uninitialized_target(cls) -> DebugActionDisabledReason:
+        return cls(
+            code="debug_initialization_required",
+            message="Debug controls require an initialized selected plate.",
+            hint="Run the selected-plate init workflow before invoking debug controls.",
+        )
+
+    @classmethod
+    def for_uncompiled_target(cls) -> DebugActionDisabledReason:
+        return cls(
+            code="debug_compile_required",
+            message="Debug controls require a compiled selected plate.",
+            hint="Run the selected-plate compile workflow before invoking debug controls.",
+        )
+
+    @classmethod
     def for_missing_debug_session(
         cls,
         label: str,
@@ -347,7 +374,8 @@ class ActiveDebugSessionRequiredMixin:
         context: DebugSessionProjectionContext,
     ) -> DebugActionDisabledReason | None:
         return context.active_session_disabled_reason(
-            lambda: DebugActionDisabledReason.for_missing_debug_session(cls.label)
+            DebugActionDisabledReason,
+            cls.label,
         )
 
 
@@ -401,14 +429,13 @@ class StopDebugSessionAction(PipelineDebugCommandActionDeclaration):
         cls,
         context: DebugSessionProjectionContext,
     ) -> DebugActionDisabledReason | None:
-        reason = context.active_session_disabled_reason(
-            lambda: DebugActionDisabledReason.for_missing_debug_session(
-                cls.label,
-                requirement="an active or pending debug execution",
-            )
+        disabled = context.active_session_disabled_reason(
+            DebugActionDisabledReason,
+            cls.label,
+            requirement="an active or pending debug execution",
         )
-        if reason is not None:
-            return reason
+        if disabled is not None:
+            return disabled
         return cls.answer_requires_active_debug_session(context)
 
 

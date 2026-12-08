@@ -700,52 +700,15 @@ class CellProfilerModule(
         consumed_identity_kwargs: list[str] = []
 
         for position, binding in enumerate(declared_bindings):
-            parameter_name = binding.require_parameter_name()
-
-            def _bind_artifact(
-                artifact_binding,
-                _pos: int = position,
-                _param_name: str = parameter_name,
-            ) -> None:
-                if _param_name not in explicit_kwargs:
-                    return
-                records_by_position[_pos] = artifact_binding.records_from_kwargs(
-                    explicit_kwargs
-                )
-                consumed_identity_kwargs.append(_param_name)
-
-            def _bind_setting(
-                setting_binding,
-                _pos: int = position,
-                _param_name: str = parameter_name,
-            ) -> None:
-                parameter = signature.parameters.get(_param_name)
-                if parameter is None:
-                    if _param_name not in explicit_kwargs:
-                        return
-                    records_by_position[_pos] = setting_binding.records_from_kwargs(
-                        explicit_kwargs
-                    )
-                    consumed_identity_kwargs.append(_param_name)
-                    return
-                if _param_name in explicit_kwargs:
-                    value = explicit_kwargs[_param_name]
-                elif parameter.default is not inspect.Parameter.empty:
-                    value = parameter.default
-                else:
-                    raise ValueError(
-                        f"CellProfiler module {cls.module_name!r} requires public "
-                        f"kwarg {_param_name!r} for setting "
-                        f"{setting_names(setting_binding.setting_name)[0]!r}."
-                    )
-                records_by_position[_pos] = setting_binding.records_from_kwargs(
-                    {_param_name: value}
-                )
-
-            binding.dispatch_artifact_or_setting(
-                on_artifact=_bind_artifact,
-                on_setting=_bind_setting,
+            resolved_records, consumed_name = binding.resolve_invocation_records(
+                explicit_kwargs=explicit_kwargs,
+                signature_parameters=signature.parameters,
+                module_name=cls.module_name,
             )
+            if resolved_records:
+                records_by_position[position] = resolved_records
+            if consumed_name is not None:
+                consumed_identity_kwargs.append(consumed_name)
 
         records = [
             record

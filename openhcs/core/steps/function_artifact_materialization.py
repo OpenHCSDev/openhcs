@@ -612,8 +612,8 @@ class RuntimeArtifactMaterialization:
             source_identity = (
                 provenance.scalar_source_identity.with_parsed_path_components(parser)
             )
-            component_metadata = source_identity.canonicalized_component_metadata(
-                lambda raw_metadata: SourceMetadataFields.with_fields(
+            for raw_metadata in source_identity.component_metadata_presence:
+                component_metadata = SourceMetadataFields.with_fields(
                     raw_metadata,
                     {},
                     components=(
@@ -628,8 +628,6 @@ class RuntimeArtifactMaterialization:
                         )
                     ),
                 )
-            )
-            if component_metadata is not None:
                 metadata = metadata.with_source_provenance(
                     provenance.with_source_component_metadata(component_metadata)
                 )

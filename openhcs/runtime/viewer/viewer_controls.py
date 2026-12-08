@@ -11,6 +11,7 @@ from numbers import Real
 from typing import Any, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
+from openhcs._presence import OptionalPresence
 from polystore.streaming.identity import (
     StreamProducerIdentity,
     StreamProducerPayloadMapping,
@@ -850,27 +851,24 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
     axis_indices: Mapping[str, int] = field(default_factory=dict)
     display_axes: tuple[str, str] | None = None
 
-    def resolve_display_axes(
-        self,
-        resolver: Callable[[tuple[str, str]], Any],
-    ) -> Any | None:
-        """Compute display order via ``resolver`` when ``display_axes`` is declared."""
-        if self.display_axes is None:
-            return None
-        return resolver(self.display_axes)
+    @property
+    def display_axes_presence(self) -> OptionalPresence[tuple[str, str]]:
+        """Return zero-or-one presence of explicitly requested display axes."""
+        return OptionalPresence.from_optional(self.display_axes)
 
-    def resolve_data_index_axis_indices(
+    @property
+    def data_index_presence(self) -> OptionalPresence[int]:
+        """Return zero-or-one presence of an explicitly requested feature data_index."""
+        return OptionalPresence.from_optional(self.data_index)
+
+    def with_validated_data_index_axis_indices(
         self,
         *,
         current_visible: bool,
         current_selected: bool,
-        require_data_index: Callable[[int], None],
-        resolve_axis_indices: Callable[[int], Mapping[str, int]],
+        result_axis_indices: Mapping[str, int],
     ) -> ViewerNavigationControlOptions:
-        """Validate and merge feature-row axis coordinates when ``data_index`` is declared."""
-        if self.data_index is None:
-            return self
-        require_data_index(self.data_index)
+        """Validate visibility/selection and merge feature-row axis coordinates."""
         target_visible = current_visible if self.visible is None else self.visible
         target_selected = current_selected if self.selected is None else self.selected
         if not target_visible or not target_selected:
@@ -878,7 +876,6 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
                 "Viewer data_index requires the target result layer to be "
                 "visible and selected."
             )
-        result_axis_indices = resolve_axis_indices(self.data_index)
         conflicts = {
             axis_name: (result_index, self.axis_indices[axis_name])
             for axis_name, result_index in result_axis_indices.items()

@@ -126,23 +126,24 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
         display_semantics = self.values.stream_request.display_semantics
         parser = self.values.stream_request.source.identity.microscope_handler.parser
         for output in outputs:
-            def _project_image_output(metadata, _output=output) -> list[Output]:
+            projected_for_output: list[Output] = [output]
+            for metadata in output.image_metadata_presence:
                 items = StreamImagePayloadMetadataProjector.payload_items_for_display(
-                    _output.content,
+                    output.content,
                     metadata=metadata,
-                    plane_components=_output.variable_components,
+                    plane_components=output.variable_components,
                     component_modes=display_semantics.component_modes,
-                    source_description=_output.path,
+                    source_description=output.path,
                 )
-                if len(items) == 1 and items[0].value is _output.content:
-                    return [_output]
-                output_path = Path(_output.path)
+                if len(items) == 1 and items[0].value is output.content:
+                    break
+                output_path = Path(output.path)
                 projected: list[Output] = []
                 for item in items:
                     identity = FunctionOutputIdentity.from_metadata(
                         parser,
                         item.metadata,
-                        fallback_identity_path=_output.path,
+                        fallback_identity_path=output.path,
                     )
                     if identity is None:
                         raise ValueError("Projected viewer output requires a filename identity.")
@@ -150,20 +151,14 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
                     filename = identity.with_filename_qualifier(output_path.stem).filename(parser)
                     projected.append(
                         replace(
-                            _output,
+                            output,
                             path=str(output_path.parent / filename),
                             content=item.data,
                             metadata=item.metadata,
                         )
                     )
-                return projected
-
-            result.extend(
-                output.with_image_metadata_or(
-                    on_metadata=_project_image_output,
-                    on_plain=lambda _output=output: [_output],
-                )
-            )
+                projected_for_output = projected
+            result.extend(projected_for_output)
         return tuple(result)
 
     def _output_fields(

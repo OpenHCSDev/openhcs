@@ -166,12 +166,10 @@ class FunctionStep(AbstractStep):
                     if native_images:
                         next_main_flow = ArtifactSpecCollection((spec.for_plan_type(ArtifactInputPlan) for spec in native_images))
                     else:
-                        next_main_flow = invocation.contract.with_processing_contract_or(
-                            on_present=lambda: ArtifactSpecCollection(
+                        for _contract in invocation.contract.processing_contract_presence:
+                            next_main_flow = ArtifactSpecCollection(
                                 (ArtifactSpec.input(unnamed_main_flow_artifact_name(step_index, invocation.key), ImageArtifactType),)
-                            ),
-                            on_absent=lambda: group_context.main_flow_artifacts,
-                        )
+                            )
                     group_context = group_context.advance_artifact_graph(native_graph, main_flow_artifacts=next_main_flow)
                     continue
                 scope = invocation.contract.execution_scope

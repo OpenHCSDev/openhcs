@@ -538,7 +538,7 @@ class HelpWindow(QDialog):
             return
         title, leading_heading, source_path = document.resolved_presentation_header(
             default_title="Knowledge document",
-            resolve_source_path=self.knowledge_service.document_source_path,
+            knowledge_service=self.knowledge_service,
         )
         self.document_title.setText(title)
         rendered_document = HelpDocument(

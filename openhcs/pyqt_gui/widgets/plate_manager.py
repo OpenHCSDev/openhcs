@@ -401,7 +401,7 @@ class PlateManagerWidget(
             tuple(self.plates), self.session.global_config.path_planning_config
         ).get(scope_id)
         if relation is not None:
-            source_obj = relation.resolve_source_scope(ObjectStateRegistry.get_object)
+            source_obj = relation.resolve_source_scope(ObjectStateRegistry)
             if source_obj is not None:
                 return source_obj
         orchestrator = ObjectStateRegistry.get_object(scope_id)

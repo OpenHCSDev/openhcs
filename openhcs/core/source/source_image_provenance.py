@@ -15,6 +15,7 @@ from typing import Any, ClassVar, Generic, Self, TypeVar, get_type_hints
 from metaclass_registry import AutoRegisterMeta
 from python_introspect.validation import validate_annotation_value
 from python_introspect import to_jsonable
+from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import Jsonable, MappingJsonable
 
 from openhcs.core.dataset_sources.interfaces import FilenameParser
@@ -154,14 +155,12 @@ class SourceImageIdentity:
         """Whether this identity addresses the image by parsed components."""
         return self.component_metadata is not None
 
-    def canonicalized_component_metadata(
+    @property
+    def component_metadata_presence(
         self,
-        transform: Callable[[SourceComponentMetadata], SourceComponentMetadata],
-    ) -> SourceComponentMetadata | None:
-        """Apply ``transform`` when this identity owns parsed component metadata."""
-        if self.component_metadata is None:
-            return None
-        return transform(self.component_metadata)
+    ) -> OptionalPresence[SourceComponentMetadata]:
+        """Return zero-or-one presence of this identity's parsed component metadata."""
+        return OptionalPresence.from_optional(self.component_metadata)
 
     def __post_init__(self) -> None:
         self.path = normalize_source_path(SourcePathPresence.from_optional(self.path))

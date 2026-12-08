@@ -100,27 +100,27 @@ class DebugSessionProjectionContext:
             and self.target.compiled
         )
 
-    def target_disabled_reason(
-        self,
-        *,
-        missing_target: Callable[[], _ReasonT],
-        uninitialized: Callable[[], _ReasonT],
-        uncompiled: Callable[[], _ReasonT],
-    ) -> _ReasonT | None:
-        if self.target is None:
-            return missing_target()
-        if not self.target.initialized:
-            return uninitialized()
-        if not self.target.compiled:
-            return uncompiled()
-        return None
-
     def active_session_disabled_reason(
         self,
-        make_reason: Callable[[], _ReasonT],
-    ) -> _ReasonT | None:
-        if self.active_session is None:
-            return make_reason()
+        reason_cls: object,
+        action_label: str,
+        *,
+        requirement: str = "an active debug session",
+    ) -> object | None:
+        if self.active_session is not None:
+            return None
+        return reason_cls.for_missing_debug_session(
+            action_label,
+            requirement=requirement,
+        )
+
+    def target_disabled_reason(self, reason_cls: object) -> object | None:
+        if self.target is None:
+            return reason_cls.for_missing_target()
+        if not self.target.initialized:
+            return reason_cls.for_uninitialized_target()
+        if not self.target.compiled:
+            return reason_cls.for_uncompiled_target()
         return None
 
     def matches_pending_execution(self) -> bool:

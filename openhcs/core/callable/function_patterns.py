@@ -270,16 +270,24 @@ class InvocationArtifactInputEdgePlan:
             if edge.storage_plan is not None
         }
 
-    def resolve_main_flow_source_name(
+    def main_flow_source_image_name(
         self,
         *,
-        on_projected: Callable[[MainFlowInputProjection], str],
-        on_direct: Callable[[], str],
+        spec: ArtifactSpec,
+        projected_binding: Any,
+        measurement_payload: Any,
+        image_strategy: Any,
     ) -> str:
-        """Dispatch source-name lookup on whether this edge declares a main-flow projection."""
+        """Resolve the measurement source-image name for this artifact input edge."""
         if self.main_flow_projection is not None:
-            return on_projected(self.main_flow_projection)
-        return on_direct()
+            return image_strategy.source_image_name(
+                spec,
+                projected_binding.main_flow_value(
+                    spec,
+                    projection=self.main_flow_projection,
+                ),
+            )
+        return image_strategy.source_image_name_from_value(measurement_payload)
 
     @staticmethod
     def source_projection(

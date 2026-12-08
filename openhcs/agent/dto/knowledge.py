@@ -287,14 +287,14 @@ class KnowledgeBaseDocument(AgentResultEnvelope):
         self,
         *,
         default_title: str,
-        resolve_source_path: Callable[[KnowledgeBaseDocumentSummary], Any],
+        knowledge_service: Any,
     ) -> tuple[str, str, Any]:
         """Return ``(title, leading_heading, source_path)`` for display."""
         title = default_title
         source_path = None
         if self.document is not None:
             title = self.document.title
-            source_path = resolve_source_path(self.document)
+            source_path = knowledge_service.document_source_path(self.document)
         leading_heading = title
         if self.selected_section_id is not None:
             section = next(
