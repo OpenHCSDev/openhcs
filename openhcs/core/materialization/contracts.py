@@ -38,7 +38,7 @@ from openhcs.core.payload.runtime_slice_projection import (
     RuntimeProjectionPlaneMetadata,
     RuntimeProjectionSourceIdentityRequest,
 )
-from openhcs.core.source.source_image_provenance import SourceImageIdentity
+from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_path_identity import source_path_identity
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig

@@ -9,9 +9,9 @@ import numpy as np
 
 from openhcs.agent.dto.execution import ArtifactPlanInspection
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array
 from openhcs.core.source.source_matching import source_component_metadata_value
 from openhcs.core.source.source_bindings import (
     PrimaryPlaneRole,

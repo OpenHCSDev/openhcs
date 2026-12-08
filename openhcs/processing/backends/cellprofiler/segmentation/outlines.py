@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
+from openhcs.core.object_labels.object_label_storage import (
+    ObjectLabelStorageStrategy,
+    object_label_dense_array,
+)
 from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
@@ -48,11 +52,7 @@ from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    ObjectLabelStorageStrategy,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (

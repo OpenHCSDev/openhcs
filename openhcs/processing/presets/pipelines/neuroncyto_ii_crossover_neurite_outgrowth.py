@@ -28,7 +28,7 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
@@ -50,13 +50,13 @@ from openhcs.core.source.source_matchers import (
 from openhcs.core.source.source_metadata import SourceFilterClause
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels
+from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     NeuriteIllumination,
     PixelCellBodySettings,
     PixelNuclearSettings,
     PixelOutgrowthSettings,
 )
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import NEURITE_MORPHOLOGY_OUTPUT
 from openhcs.processing.backends.processors.numpy_processor import (
     percentile_normalize_plane,
 )

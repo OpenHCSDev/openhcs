@@ -20,10 +20,8 @@ from typing import Any
 from typing import ClassVar
 import numpy as np
 
-from openhcs.core.source.source_image_provenance import (
-    SourceImageProvenance,
-    SourcePlaneIndexedProvenanceExpansion,
-)
+from openhcs.core.source.source_image_provenance import SourceImageProvenance
+from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 
 

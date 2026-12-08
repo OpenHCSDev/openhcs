@@ -6,7 +6,7 @@ from typing import ClassVar
 
 import numpy as np
 
-from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.image_shapes import trailing_spatial_factors
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,

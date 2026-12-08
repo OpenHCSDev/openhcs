@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -48,10 +49,7 @@ from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.measurement_row_materialization import (
     ObjectMeasurementColumnarRows,
 )

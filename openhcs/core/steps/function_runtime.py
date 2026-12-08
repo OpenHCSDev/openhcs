@@ -9,6 +9,12 @@ from abc import ABC, abstractmethod
 
 
 from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
+from openhcs.core.payload.aligned_image_contexts import (
+    AlignedImageSliceContext,
+    ImagePayloadStackComposition,
+)
+from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
+from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
 )
@@ -53,11 +59,6 @@ from openhcs.core.debug.debug_runtime import (
     debug_event_sink_from_context,
 )
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, MainFlowInputProjection, RuntimeComponentValue, RuntimeInvocationDomain
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageSliceContext,
-    ImageOutputBundle,
-    ImagePayloadStackComposition,
-)
 from openhcs.core.payload.runtime_slice_memory import (
     unstack_runtime_slices,
 )
@@ -78,9 +79,6 @@ from openhcs.core.payload.runtime_slice_alignment import (
     RuntimeSliceAlignedValueSet,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_image_provenance import (
-    SourceImageIdentity,
-)
 from openhcs.core.source.source_binding_selection import (
     SourceBindingCandidateMatcher,
     SourceBindingMatchedImageSet,

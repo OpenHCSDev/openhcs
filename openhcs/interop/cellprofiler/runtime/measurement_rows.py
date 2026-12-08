@@ -17,6 +17,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementProjectedColumnarRows,
 )
+from openhcs.core.object_labels.object_label_storage import (
+    object_label_axis_centers,
+    object_label_project_plane,
+)
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -35,11 +39,7 @@ from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueP
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_axis_centers,
-    object_label_project_plane,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerMeasurementFeatureOwner,
     FormattingMeasurementFeatureTemplate,

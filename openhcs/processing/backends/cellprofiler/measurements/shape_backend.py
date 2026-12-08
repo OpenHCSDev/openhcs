@@ -26,6 +26,10 @@ class ShapeMeasurementBackendStrategy(
 ):
     """Shape-measurement operations keyed by OpenHCS memory type/provider."""
 
+    __registry_config__ = CellProfilerBackendStrategyMixin.package_registry_config(
+        "openhcs.processing.backends.cellprofiler.measurements"
+    )
+
 
     @abstractmethod
     def form_factor_values(

@@ -34,15 +34,13 @@ from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
 from openhcs.core.memory.decorators import numpy
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-    object_label_dense_array,
     object_label_value_with_dense_labels,
 )
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows

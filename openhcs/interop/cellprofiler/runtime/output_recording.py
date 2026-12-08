@@ -24,15 +24,14 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.callable.callable_contract import CallableContract
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
+from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageSliceContext,
-    ImageOutputBundle,
-)
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
@@ -49,10 +48,7 @@ from openhcs.interop.cellprofiler.runtime.main_flow import (
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     single_source_name,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelSet,
-    ObjectLabelValue,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_output_matching import RuntimeMatchedOutput
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter

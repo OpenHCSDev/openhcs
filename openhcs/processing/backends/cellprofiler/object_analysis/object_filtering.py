@@ -19,6 +19,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
@@ -106,7 +107,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-    object_label_dense_array,
     object_label_value_with_dense_labels,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (

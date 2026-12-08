@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
 import time
@@ -32,7 +34,6 @@ from openhcs.core.object_labels.runtime_relationships import (
 from openhcs.interop.cellprofiler.object_label_variants import SmallRemovedLabels
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.core.payload.aligned_image_payload import AlignedImageStack
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -57,7 +58,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     ObjectLabelPayload,
     ObjectLabelValue,
-    object_label_dense_array,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     RepeatedSettingSequence,

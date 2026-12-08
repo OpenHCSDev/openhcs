@@ -20,6 +20,7 @@ from typing import Any, TypeAlias
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import Enableable
@@ -34,7 +35,6 @@ from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
 )
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.callable.processing_preparation import CallablePreparation
 from openhcs.core.callable.function_reference import FunctionReference

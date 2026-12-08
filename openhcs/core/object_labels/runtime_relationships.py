@@ -12,6 +12,11 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
+from openhcs.core.object_labels.object_label_storage import (
+    object_label_dense_array,
+    object_label_sparse_ijv_rows,
+    object_label_storage_is_sparse_ijv,
+)
 from openhcs.core.object_labels.runtime_relationship_values import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,  # noqa: F401
@@ -43,7 +48,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelD
 from openhcs.core.object_labels.runtime_object_label_domains import dense_object_label_id_domain
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceIdentityProjectableValue
 import numpy as np
-from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array, object_label_storage_is_sparse_ijv, object_label_sparse_ijv_rows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.artifacts.plans import ArtifactSpecRef

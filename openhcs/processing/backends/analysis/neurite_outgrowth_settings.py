@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-import heapq
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import ClassVar, Sequence
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
-from skimage.segmentation import expand_labels
 
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
@@ -24,39 +19,60 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions, SpatialGraphROIOptions
+from openhcs.core.materialization.options import CsvOptions
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
-from openhcs.core.object_labels.runtime_object_labels import (
-    object_label_dense_array,
-    object_label_value_with_dense_labels,
-)
+from openhcs.core.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
-from openhcs.core.source.source_metadata import (
-    SourceVoxelSpacing,
-    SourceVoxelSpacingUnit,
-)
+from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.processing.backends.analysis.count_cells_simple import (
     MetaXpressWavelengthSettings,
     segment_metaxpress_round_objects,
 )
 from openhcs.processing.backends.analysis.metaxpress_utils import local_background_response
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
+from openhcs.processing.backends.analysis.neurite_outgrowth_analysis import (
+    _analyze_owned_topology,
+    _analyze_topology,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_MORPHOLOGY_OUTPUT,
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
     UNIFIED_NEURONS_OUTPUT,
     NeuriteAdmissionPlanes,
-    NeuriteAdmissionResult,
-    NeuriteDiagnosticPlanes,
-    _analyze_owned_topology,
-    _analyze_topology,
-    _build_neurite_morphology_graph,
-    _expand_skeleton_ownership,
     _neurite_qa_checkpoint_output,
     _raw_processing_leaf,
-    _render_owned_skeleton,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_graph import (
+    _build_neurite_morphology_graph,
     _repair_signal_supported_skeleton,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
+    NeuriteOutgrowthCellResult,
+    NeuriteOutgrowthSummary,
+    NeuriteOwnershipPlanes,
+    NeuriteTopologyClass,
+    _build_cell_results,
+    _build_summary,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
+    _adopt_secondary_owned_path_segments,
+    _cell_body_contract_candidates,
+    _cellprofiler_adaptive_window,
+    _cellprofiler_foreground_image,
+    _nuclear_supported_body_candidates,
+    _physically_soma_rooted_owner_mask,
+    _qualify_nuclear_cell_bodies,
+    _relabel,
+    _render_crossing_support,
+    _render_topology_path_mask,
+    _seeded_candidate_components,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
+    NeuriteAdmissionResult,
+    _expand_skeleton_ownership,
+    _render_owned_skeleton,
     _TopologyResult,
 )
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import (
@@ -67,11 +83,9 @@ from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement im
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
 from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import identify_primary_objects
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
-    SecondaryMethod,
-    identify_secondary_objects,
-    secondary_propagation_backend,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import secondary_propagation_backend
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdScope,
@@ -305,13 +319,21 @@ class CellProfilerNeuriteEngineProfile:
                 labels=cell_body_labels,
             ).payload()
         else:
-            cell_body_payload = _identify_cell_bodies_cellprofiler(
-                body_image,
-                cell_body,
-                coordinate_scale,
-                bright_objects=bright_objects,
-                nuclei_labels=nuclei_labels if use_nuclear_stain else None,
-            )
+            if use_nuclear_stain:
+                cell_body_payload = _identify_nuclear_supported_cell_bodies_cellprofiler(
+                    body_image,
+                    cell_body,
+                    coordinate_scale,
+                    bright_objects=bright_objects,
+                    nuclei_labels=nuclei_labels,
+                )
+            else:
+                cell_body_payload = _identify_cell_bodies_cellprofiler(
+                    body_image,
+                    cell_body,
+                    coordinate_scale,
+                    bright_objects=bright_objects,
+                )
             cell_body_labels = object_label_dense_array(
                 cell_body_payload,
                 dtype=np.int32,
@@ -631,21 +653,6 @@ class CellProfilerNeuriteEngineProfile:
                 NeuriteTopologyClass.render(topology, cell_body_labels),
             ).selected_outputs(neurite_channel_index),
             neurite_morphology,
-        )
-
-
-class PixelMetricCoordinates:
-    """Independent pixel-analysis/export capability composed with the CP recipe."""
-
-    @staticmethod
-    def analysis_spacing() -> SourceVoxelSpacing:
-        return SourceVoxelSpacing((1.0, 1.0), unit=SourceVoxelSpacingUnit.PIXELS)
-
-    @classmethod
-    def morphology_output(cls) -> ArtifactSpec:
-        return replace(
-            super().morphology_output(),
-            materialization=MaterializationSpec(SpatialGraphROIOptions()),
         )
 
 
@@ -1062,100 +1069,6 @@ class PixelNuclearSettings(MetaXpressNuclearSettings):
     """Maximum nuclear-object width in pixels."""
 
 
-@dataclass(frozen=True, kw_only=True)
-class NeuriteOutgrowthMetricFields:
-    """Shared coordinate unit, total outgrowth, and straightness metrics."""
-
-    coordinate_unit: SourceVoxelSpacingUnit
-    total_outgrowth: float
-    straightness: float
-
-
-@dataclass(frozen=True, kw_only=True)
-class NeuriteOutgrowthSummary(NeuriteOutgrowthMetricFields):
-    """MetaXpress-style image-level neurite measurements."""
-
-    neurite_channel_index: int
-    cell_body_channel_index: int
-    nuclear_channel_index: int
-    number_of_cells: int
-    mean_outgrowth_per_cell: float
-    total_processes: int
-    mean_processes_per_cell: float
-    total_branches: int
-    mean_branches_per_cell: float
-    total_cell_body_area: float
-    mean_cell_body_area: float
-    cells_significant_growth: int
-    percent_cells_significant_growth: float
-    mean_outgrowth_average_intensity: float
-    resolved_crossovers: int
-    candidate_trace_pixels: int
-    rooted_candidate_trace_pixels: int
-    unrooted_candidate_trace_pixels: int
-    rooted_candidate_trace_yield: float
-    initial_topology_owned_trace_pixels: int
-    secondary_adopted_trace_pixels: int
-    signal_repaired_trace_pixels: int
-    crossing_core_trace_pixels: int
-    final_topology_dropped_trace_pixels: int
-    final_topology_dropped_crossing_support_trace_pixels: int
-    final_topology_dropped_unrooted_path_trace_pixels: int
-    final_topology_dropped_physically_rooted_path_trace_pixels: int
-    final_topology_dropped_physically_unrooted_path_trace_pixels: int
-    final_topology_dropped_unrepresented_trace_pixels: int
-    final_topology_added_trace_pixels: int
-    final_topology_owned_trace_pixels: int
-    published_owned_trace_pixels: int
-    secondary_owned_unrooted_trace_pixels: int
-    secondary_unowned_unrooted_trace_pixels: int
-    candidate_mask_pixels: int
-    rooted_candidate_mask_pixels: int
-    unrooted_residual_pixels: int
-    secondary_owned_residual_pixels: int
-    secondary_unowned_residual_pixels: int
-    secondary_owned_residual_fraction: float
-    branch_pruned_trace_pixels: int = 0
-    """Owned pixels deliberately pruned after topology; distinct from rooting loss."""
-
-
-@dataclass(frozen=True, kw_only=True)
-class NeuriteOutgrowthCellResult(NeuriteOutgrowthMetricFields):
-    """Cell measurements of the final soma-rooted neurite topology.
-
-    A process is the owned path partition reached from one soma-adjacent root.
-    Count, total, mean, median and maximum all describe those same process
-    lengths, including their branches. Lengths use ``coordinate_unit`` and areas
-    its square. The physical declaration requires micrometer calibration; the
-    pixel declaration measures source pixels without asserting calibration.
-    No independent seed-relative skeleton measurement rescales the values.
-    """
-
-    slice_index: int
-    cell: int
-    processes: int
-    mean_process_length: float
-    median_process_length: float
-    max_process_length: float
-    branches: int
-    cell_body_area: float
-    mean_outgrowth_intensity: float
-    significant_growth: bool
-
-
-@dataclass(frozen=True)
-class NeuronalCellBodySummary:
-    """Image-level neuronal soma count independent of axon ownership."""
-
-    cell_body_channel_index: int
-    nuclear_channel_index: int
-    nuclei_detected: int
-    neuronal_cell_body_count: int
-    total_cell_body_area_um2: float
-    mean_cell_body_area_um2: float
-    mean_cell_body_intensity: float
-
-
 NEURITE_SUMMARY_OUTPUT = ArtifactSpec.output(
     "neurite_outgrowth_summary",
     MeasurementsArtifactType,
@@ -1236,104 +1149,14 @@ NEURITE_TOPOLOGY_ADDED_TRACE_OUTPUT = _neurite_qa_checkpoint_output(
 )
 
 
-@dataclass(frozen=True)
-class NeuriteOwnershipPlanes(NeuriteDiagnosticPlanes):
-    """Owner labels at each graph stage, and the final topology classes.
-
-    The owner traces are execution snapshots, not an alternative ownership
-    decision. Repaired trace excludes soma interiors, matching the consumed
-    final graph input; initial and adopted trace preserve the corresponding
-    inputs. ``topology_class`` marks each final trace pixel with one
-    ``NeuriteTopologyClass`` value (path, endpoint, soma attachment, branch
-    point, crossing), so a viewer can overlay where crossings and branch
-    points are without reserving values in the neuron ID images.
-    """
-
-    initial_owned_trace: np.ndarray
-    adopted_owned_trace: np.ndarray
-    repaired_owned_trace: np.ndarray
-    topology_class: np.ndarray
-
-
-class NeuriteTopologyClass(ABC, metaclass=AutoRegisterMeta):
-    """One class of the topology-class plane.
-
-    Owner label images hold neuron IDs, so topology cannot be drawn into them.
-    The topology-class plane shows it instead: each class owns its plane value
-    and the pixels it marks in the final topology. Classes paint in ascending
-    value, so where two apply the higher one shows; a crossing is painted last
-    and is never shown as a branch point.
-    """
-
-    __registry_key__ = "plane_value"
-    __skip_if_no_key__ = True
-    plane_value: ClassVar[int | None] = None
-
-    @classmethod
-    def class_name(cls) -> str:
-        name = cls.__name__.removeprefix("Topology")
-        return "".join(
-            f"_{letter.lower()}" if letter.isupper() and index else letter.lower()
-            for index, letter in enumerate(name)
-        )
-
-    @classmethod
-    def value_table(cls) -> dict[str, int]:
-        return {
-            member.class_name(): int(value)
-            for value, member in sorted(cls.__registry__.items())
-        }
-
-    @classmethod
-    def render(
-        cls, topology: _TopologyResult, cell_body_labels: np.ndarray,
-    ) -> np.ndarray:
-        plane = np.zeros(cell_body_labels.shape, dtype=np.uint8)
-        for value, member in sorted(cls.__registry__.items()):
-            pixels = member.pixels(topology, cell_body_labels)
-            plane[tuple(pixels.T)] = value
-        return plane
-
-    @staticmethod
-    @abstractmethod
-    def pixels(topology: _TopologyResult, cell_body_labels: np.ndarray) -> np.ndarray:
-        """Return the (N, 2) pixels this class marks."""
-
-
-def _cellprofiler_foreground_image(
-    image: np.ndarray,
-    *,
-    bright_objects: bool,
-) -> np.ndarray:
-    """Present both illumination modes as bright foreground to CP leaves."""
-
-    image_array = np.asarray(image)
-    if bright_objects:
-        return image_array
-    return np.max(image_array) - image_array
-
-
-def _cellprofiler_adaptive_window(
-    reference_width_px: float,
-    image_shape: Sequence[int],
-) -> int:
-    """Choose a stable CP threshold neighborhood from the declared body scale."""
-
-    minimum_window = max(16, int(np.ceil(2.0 * reference_width_px)))
-    scale_window = 1 << (minimum_window - 1).bit_length()
-    maximum_window = max(1, min(int(size) for size in image_shape[:2]) // 2)
-    return min(scale_window, maximum_window)
-
-
-def _identify_cell_bodies_cellprofiler(
+def _detect_cell_body_candidates_cellprofiler(
     image: np.ndarray,
     settings: MetaXpressCellBodySettings,
     coordinate_scale: float,
     *,
     bright_objects: bool,
-    nuclei_labels: np.ndarray | None = None,
 ):
-    """Detect with CP IPO, then apply the MetaXpress-owned body predicates."""
+    """Detect CP IPO candidates and apply the MetaXpress-owned body predicates."""
 
     maximum_width_px = settings.maximum_width_px(coordinate_scale)
     _, _, detected_payload, *_ = _raw_processing_leaf(identify_primary_objects)(
@@ -1357,7 +1180,52 @@ def _identify_cell_bodies_cellprofiler(
         response,
         coordinate_scale,
     )
+    return detected_payload, detected_labels, response, contract_candidates, maximum_width_px
 
+
+def _identify_cell_bodies_cellprofiler(
+    image: np.ndarray,
+    settings: MetaXpressCellBodySettings,
+    coordinate_scale: float,
+    *,
+    bright_objects: bool,
+):
+    """Detect with CP IPO, then apply the MetaXpress-owned body predicates."""
+
+    detected_payload, detected_labels, _response, contract_candidates, _max_w = (
+        _detect_cell_body_candidates_cellprofiler(
+            image,
+            settings,
+            coordinate_scale,
+            bright_objects=bright_objects,
+        )
+    )
+    filtered_labels = _relabel(detected_labels, contract_candidates.copy())
+    return object_label_value_with_dense_labels(
+        detected_payload,
+        filtered_labels,
+        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
+    )
+
+
+def _identify_nuclear_supported_cell_bodies_cellprofiler(
+    image: np.ndarray,
+    settings: MetaXpressCellBodySettings,
+    coordinate_scale: float,
+    *,
+    bright_objects: bool,
+    nuclei_labels: np.ndarray,
+):
+    """Detect CP IPO body candidates and retain those supported by nuclear seeds."""
+
+    detected_payload, detected_labels, response, contract_candidates, maximum_width_px = (
+        _detect_cell_body_candidates_cellprofiler(
+            image,
+            settings,
+            coordinate_scale,
+            bright_objects=bright_objects,
+        )
+    )
     candidate_labels = np.where(
         contract_candidates[detected_labels],
         detected_labels,
@@ -1371,100 +1239,14 @@ def _identify_cell_bodies_cellprofiler(
         intensity_threshold=settings.intensity_above_local_background,
     )
     keep = contract_candidates.copy()
-    if nuclear_supported is not None:
-        for label in np.flatnonzero(contract_candidates):
-            keep[label] = label < nuclear_supported.size and nuclear_supported[label]
+    for label in np.flatnonzero(contract_candidates):
+        keep[label] = label < nuclear_supported.size and nuclear_supported[label]
     filtered_labels = _relabel(detected_labels, keep)
     return object_label_value_with_dense_labels(
         detected_payload,
         filtered_labels,
         domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
     )
-
-
-def _cell_body_contract_candidates(
-    labels: np.ndarray,
-    response: np.ndarray,
-    *,
-    minimum_area_px: float,
-    minimum_inscribed_diameter_px: float,
-    maximum_width_px: float,
-    intensity_threshold: float,
-) -> np.ndarray:
-    """Return label-indexed MetaXpress soma-contract qualification."""
-
-    keep = np.zeros(int(labels.max()) + 1, dtype=bool)
-    for region in regionprops(labels):
-        row_slice, column_slice = region.slice
-        region_slice = (
-            slice(
-                max(0, row_slice.start - 1), min(labels.shape[0], row_slice.stop + 1)
-            ),
-            slice(
-                max(0, column_slice.start - 1),
-                min(labels.shape[1], column_slice.stop + 1),
-            ),
-        )
-        region_mask = labels[region_slice] == region.label
-        region_response = response[region_slice][region_mask]
-        maximum_inscribed_diameter_px = (
-            2.0 * float(np.max(ndi.distance_transform_edt(region_mask))) - 1.0
-        )
-        if (
-            region.area < minimum_area_px
-            or maximum_inscribed_diameter_px < minimum_inscribed_diameter_px
-            or region.axis_minor_length > maximum_width_px
-        ):
-            continue
-        if (
-            region_response.size
-            and float(np.mean(region_response)) >= intensity_threshold
-        ):
-            keep[region.label] = True
-    return keep
-
-
-def _nuclear_supported_body_candidates(
-    detected_labels: np.ndarray,
-    response: np.ndarray,
-    nuclei_labels: np.ndarray | None,
-    *,
-    maximum_width_px: float,
-    intensity_threshold: float,
-) -> np.ndarray | None:
-    """Map valid nuclear seeds onto contract-qualified CP body candidates."""
-
-    if nuclei_labels is not None:
-        present_nuclei = nuclei_labels
-        supported = np.zeros(int(detected_labels.max()) + 1, dtype=bool)
-        if not np.any(detected_labels):
-            return supported
-        distance, nearest = ndi.distance_transform_edt(
-            detected_labels == 0, return_indices=True
-        )
-        foreground_distance = ndi.distance_transform_edt(
-            response >= intensity_threshold
-        )
-        maximum_seed_distance = maximum_width_px / 2.0
-        for nucleus in regionprops(present_nuclei):
-            centroid = tuple(
-                int(np.clip(round(value), 0, detected_labels.shape[axis] - 1))
-                for axis, value in enumerate(nucleus.centroid)
-            )
-            if distance[centroid] > maximum_seed_distance:
-                continue
-            foreground_radius = float(foreground_distance[centroid])
-            if foreground_radius <= 0:
-                continue
-            local_foreground_width = 2.0 * foreground_radius - 1.0
-            if local_foreground_width > maximum_width_px:
-                continue
-            nearest_position = tuple(indices[centroid] for indices in nearest)
-            candidate = int(detected_labels[nearest_position])
-            if candidate > 0:
-                supported[candidate] = True
-        return supported
-    return None
 
 
 def _identify_neurites_cellprofiler(
@@ -1530,29 +1312,6 @@ def _identify_neurites_cellprofiler(
     )
 
 
-def _seeded_candidate_components(
-    candidate_mask: np.ndarray,
-    seed_mask: np.ndarray,
-) -> np.ndarray:
-    """Retain permissive connected components containing stricter seed pixels."""
-
-    candidates = np.asarray(candidate_mask, dtype=bool)
-    seeds = np.asarray(seed_mask, dtype=bool)
-    if candidates.shape != seeds.shape:
-        raise ValueError("candidate_mask and seed_mask must have the same shape")
-    candidate_labels, candidate_count = ndi.label(
-        candidates,
-        structure=np.ones((3, 3), dtype=bool),
-    )
-    if candidate_count == 0:
-        return np.zeros(candidates.shape, dtype=bool)
-    seeded_labels = np.unique(candidate_labels[seeds & candidates])
-    keep = np.zeros(candidate_count + 1, dtype=bool)
-    keep[seeded_labels] = True
-    keep[0] = False
-    return keep[candidate_labels]
-
-
 def _identify_cell_body_growth_regions_cellprofiler(
     image: np.ndarray,
     cell_body_payload,
@@ -1610,69 +1369,6 @@ def _propagate_neurite_owner_regions(
         bodies,
         support,
         CELLPROFILER_NEURITE_ENGINE_PROFILE.secondary_regularization_factor,
-    )
-
-
-def _adopt_secondary_owned_path_segments(
-    topology: _TopologyResult,
-    owner_skeleton: np.ndarray,
-    secondary_owner_regions: np.ndarray,
-) -> np.ndarray:
-    """Partition unowned logical paths by secondary soma ownership.
-
-    Raw connected components are not ownership units: a dense component can
-    contain multiple branches or resolved crossing arms belonging to different
-    neurons. The topology owns the first decomposition, while the propagated
-    secondary labels own the finer boundary between soma territories along an
-    otherwise uninterrupted path. Rooted paths retain their stronger topology
-    assignment. Unowned path pixels adopt their positive secondary owner and
-    are subsequently required to reconnect to that owner's soma through
-    continuous signal support. Crossing cores remain temporary physical
-    support and are never assigned here.
-    """
-
-    adopted = np.asarray(owner_skeleton, dtype=np.int32).copy()
-    secondary = np.asarray(secondary_owner_regions, dtype=np.int32)
-    if adopted.shape != secondary.shape:
-        raise ValueError(
-            "owner_skeleton and secondary_owner_regions must have the same shape"
-        )
-
-    for path_index, coordinates in enumerate(topology.path_coordinates):
-        if path_index in topology.crossing_core_paths or not len(coordinates):
-            continue
-        path_owner = int(topology.path_owners[path_index])
-        if path_owner > 0:
-            continue
-        secondary_path = secondary[tuple(coordinates.T)]
-        current = adopted[tuple(coordinates.T)]
-        assignable = (current == 0) & (secondary_path > 0)
-        adopted[tuple(coordinates[assignable].T)] = secondary_path[assignable]
-    return adopted
-
-
-def _qualify_nuclear_cell_bodies(
-    cell_body_payload,
-    cell_body_labels: np.ndarray,
-    secondary_owner_regions: np.ndarray,
-):
-    """Keep DAPI candidates that expand into declared neuronal cytoplasm."""
-
-    label_count = int(cell_body_labels.max())
-    body_areas = np.bincount(
-        cell_body_labels.ravel(),
-        minlength=label_count + 1,
-    )
-    secondary_areas = np.bincount(
-        secondary_owner_regions.ravel(),
-        minlength=label_count + 1,
-    )
-    keep = np.zeros(label_count + 1, dtype=bool)
-    keep[1:] = secondary_areas[1:] > body_areas[1:]
-    return object_label_value_with_dense_labels(
-        cell_body_payload,
-        _relabel(cell_body_labels, keep),
-        domain_declaration=PresentObjectLabelIdsDomainDeclaration(),
     )
 
 
@@ -1779,343 +1475,3 @@ def _derive_signal_cell_bodies(
     # gate. Keep nuclear identities here; the caller owns dense relabelling.
     keep = settings.contract_candidates(bodies, response, coordinate_scale)
     return np.where(keep[bodies], bodies, 0).astype(np.int32, copy=False)
-
-
-def _relabel(labels: np.ndarray, keep: np.ndarray) -> np.ndarray:
-    mapping = np.zeros(len(keep), dtype=np.int32)
-    kept_labels = np.flatnonzero(keep)
-    mapping[kept_labels] = np.arange(1, len(kept_labels) + 1, dtype=np.int32)
-    return mapping[labels]
-
-
-def _render_topology_path_mask(
-    shape: tuple[int, int],
-    topology: _TopologyResult,
-) -> np.ndarray:
-    """Render every graph path independently of its final rooted owner."""
-
-    path_mask = np.zeros(shape, dtype=bool)
-    for coordinates in topology.path_coordinates:
-        path_mask[tuple(coordinates.T)] = True
-    return path_mask
-
-
-def _physically_soma_rooted_owner_mask(
-    owner_skeleton: np.ndarray,
-    cell_body_labels: np.ndarray,
-    *,
-    maximum_root_distance: int,
-) -> np.ndarray:
-    """Mark same-owner pixel components that reach their soma neighborhood."""
-
-    owned = np.asarray(owner_skeleton, dtype=np.int32)
-    bodies = np.asarray(cell_body_labels, dtype=np.int32)
-    if owned.shape != bodies.shape:
-        raise ValueError("owner_skeleton and cell_body_labels must have the same shape")
-    if maximum_root_distance < 0:
-        raise ValueError("maximum_root_distance must be >= 0")
-
-    expanded_bodies = expand_labels(bodies, distance=maximum_root_distance)
-    connectivity = np.ones((3, 3), dtype=bool)
-    rooted = np.zeros(owned.shape, dtype=bool)
-    body_regions = {int(region.label): region for region in regionprops(bodies)}
-    for owner_region in regionprops(owned):
-        owner = int(owner_region.label)
-        bounds = [owner_region.bbox]
-        body_region = body_regions.get(owner)
-        if body_region is not None:
-            bounds.append(body_region.bbox)
-        owner_slice = (
-            slice(
-                max(0, min(bound[0] for bound in bounds) - maximum_root_distance),
-                min(
-                    owned.shape[0],
-                    max(bound[2] for bound in bounds) + maximum_root_distance,
-                ),
-            ),
-            slice(
-                max(0, min(bound[1] for bound in bounds) - maximum_root_distance),
-                min(
-                    owned.shape[1],
-                    max(bound[3] for bound in bounds) + maximum_root_distance,
-                ),
-            ),
-        )
-        local_components, _ = ndi.label(
-            owned[owner_slice] == owner,
-            structure=connectivity,
-        )
-        root_components = np.unique(
-            local_components[expanded_bodies[owner_slice] == owner]
-        )
-        root_components = root_components[root_components > 0]
-        if root_components.size:
-            rooted[owner_slice] |= np.isin(local_components, root_components)
-    return rooted
-
-
-def _render_crossing_support(
-    shape: tuple[int, int],
-    topology: _TopologyResult,
-) -> np.ndarray:
-    """Render rooted crossover arms plus a temporary physical core."""
-
-    support = np.zeros(shape, dtype=np.int32)
-    for path_index in sorted(topology.crossing_paths):
-        owner = int(topology.path_owners[path_index])
-        if owner <= 0:
-            continue
-        coordinates = topology.path_coordinates[path_index]
-        empty = support[tuple(coordinates.T)] == 0
-        support[tuple(coordinates[empty].T)] = owner
-    if not np.any(support) or not topology.crossing_core_paths:
-        return support
-
-    _, nearest = ndi.distance_transform_edt(
-        support == 0,
-        return_indices=True,
-    )
-    nearest_owner = support[tuple(nearest)]
-    for path_index in sorted(topology.crossing_core_paths):
-        coordinates = topology.path_coordinates[path_index]
-        support[tuple(coordinates.T)] = nearest_owner[tuple(coordinates.T)]
-    return support
-
-
-def _build_cell_results(
-    cell_body_labels: np.ndarray,
-    neurite_skeleton: np.ndarray,
-    owner_outgrowth: np.ndarray,
-    neurite_image: np.ndarray,
-    topology: _TopologyResult,
-    significant_growth_threshold: float,
-    coordinate_spacing: SourceVoxelSpacing,
-    *,
-    slice_index: int,
-) -> list[NeuriteOutgrowthCellResult]:
-    coordinate_scale = coordinate_spacing.isotropic_xy_spacing
-    cell_count = int(cell_body_labels.max())
-    body_areas = np.bincount(cell_body_labels.ravel(), minlength=cell_count + 1).astype(
-        float
-    )
-    body_areas *= coordinate_scale**2
-    outgrowth_labels = owner_outgrowth.ravel()
-    outgrowth_pixel_counts = np.bincount(
-        outgrowth_labels,
-        minlength=cell_count + 1,
-    )
-    outgrowth_intensity_sums = np.bincount(
-        outgrowth_labels,
-        weights=np.asarray(neurite_image, dtype=float).ravel(),
-        minlength=cell_count + 1,
-    )
-    # The label image draws a shared crossing pixel, and the outgrowth nearest
-    # to it, for one owner. Every neuron whose path traverses that pixel
-    # carries the signal there, so it counts for each of them.
-    shared_trace_owners = topology.shared_trace_owners()
-    if shared_trace_owners:
-        _, nearest = ndi.distance_transform_edt(
-            neurite_skeleton == 0, return_indices=True,
-        )
-        shared_pixels = np.array(list(shared_trace_owners))
-        shared_trace = np.zeros(neurite_skeleton.shape, dtype=np.int64)
-        shared_trace[tuple(shared_pixels.T)] = np.arange(1, len(shared_pixels) + 1)
-        nearest_shared = np.where(owner_outgrowth > 0, shared_trace[tuple(nearest)], 0)
-        for index in np.flatnonzero(nearest_shared.ravel()):
-            pixel = tuple(shared_pixels[nearest_shared.flat[index] - 1])
-            for owner in shared_trace_owners[pixel]:
-                if owner != outgrowth_labels[index] and owner <= cell_count:
-                    outgrowth_pixel_counts[owner] += 1
-                    outgrowth_intensity_sums[owner] += float(neurite_image.flat[index])
-    results = []
-    path_lengths = topology.path_lengths
-    path_euclidean_lengths = topology.path_euclidean_lengths
-
-    for cell in range(1, cell_count + 1):
-        path_indexes = np.flatnonzero(topology.path_owners == cell)
-        roots = topology.root_paths_by_cell.get(cell, ())
-        process_lengths = _measure_process_lengths(cell, roots, topology, path_lengths)
-        total_outgrowth = float(np.sum(process_lengths))
-        process_count = len(process_lengths)
-        curve_length = float(np.sum(path_lengths[path_indexes]))
-        euclidean_length = float(np.sum(path_euclidean_lengths[path_indexes]))
-        straightness = euclidean_length / curve_length if curve_length else 0.0
-        mean_intensity = (
-            float(outgrowth_intensity_sums[cell] / outgrowth_pixel_counts[cell])
-            if outgrowth_pixel_counts[cell]
-            else 0.0
-        )
-        results.append(
-            NeuriteOutgrowthCellResult(
-                slice_index=slice_index,
-                cell=cell,
-                coordinate_unit=coordinate_spacing.unit,
-                total_outgrowth=total_outgrowth,
-                processes=process_count,
-                mean_process_length=(
-                    total_outgrowth / process_count if process_count else 0.0
-                ),
-                median_process_length=(
-                    float(np.median(process_lengths)) if process_lengths else 0.0
-                ),
-                max_process_length=(
-                    float(np.max(process_lengths)) if process_lengths else 0.0
-                ),
-                branches=len(topology.branch_nodes_by_cell.get(cell, ())),
-                straightness=straightness,
-                cell_body_area=float(body_areas[cell]),
-                mean_outgrowth_intensity=mean_intensity,
-                significant_growth=(total_outgrowth > significant_growth_threshold),
-            )
-        )
-    return results
-
-
-def _measure_process_lengths(
-    cell: int,
-    roots: Sequence[int],
-    topology: _TopologyResult,
-    path_lengths: np.ndarray,
-) -> list[float]:
-    if not roots:
-        return []
-    root_owner = np.full(len(path_lengths), -1, dtype=int)
-    distances = np.full(len(path_lengths), np.inf, dtype=float)
-    queue: list[tuple[float, int, int]] = []
-    for root_number, path_index in enumerate(sorted(set(roots))):
-        heapq.heappush(queue, (0.0, root_number, path_index))
-
-    while queue:
-        distance, process, path_index = heapq.heappop(queue)
-        if topology.path_owners[path_index] != cell:
-            continue
-        if distance > distances[path_index]:
-            continue
-        if distance == distances[path_index] and root_owner[path_index] <= process:
-            continue
-        distances[path_index] = distance
-        root_owner[path_index] = process
-        for neighbor in topology.transitions[path_index]:
-            if topology.path_owners[neighbor] != cell:
-                continue
-            next_distance = distance + 0.5 * (
-                path_lengths[path_index] + path_lengths[neighbor]
-            )
-            if next_distance <= distances[neighbor]:
-                heapq.heappush(queue, (next_distance, process, neighbor))
-
-    process_lengths = np.zeros(len(set(roots)), dtype=float)
-    for path_index, process in enumerate(root_owner):
-        if process >= 0:
-            process_lengths[process] += path_lengths[path_index]
-    return [float(length) for length in process_lengths if length > 0]
-
-
-def _build_summary(
-    cell_results: Sequence[NeuriteOutgrowthCellResult],
-    *,
-    coordinate_unit: SourceVoxelSpacingUnit,
-    neurite_channel_index: int,
-    cell_body_channel_index: int,
-    nuclear_channel_index: int,
-    resolved_crossovers: int,
-    mean_outgrowth_average_intensity: float,
-    candidate_trace_pixels: int,
-    rooted_candidate_trace_pixels: int,
-    unrooted_candidate_trace_pixels: int,
-    rooted_candidate_trace_yield: float,
-    initial_topology_owned_trace_pixels: int,
-    secondary_adopted_trace_pixels: int,
-    signal_repaired_trace_pixels: int,
-    crossing_core_trace_pixels: int,
-    final_topology_dropped_trace_pixels: int,
-    final_topology_dropped_crossing_support_trace_pixels: int,
-    final_topology_dropped_unrooted_path_trace_pixels: int,
-    final_topology_dropped_physically_rooted_path_trace_pixels: int,
-    final_topology_dropped_physically_unrooted_path_trace_pixels: int,
-    final_topology_dropped_unrepresented_trace_pixels: int,
-    final_topology_added_trace_pixels: int,
-    final_topology_owned_trace_pixels: int,
-    branch_pruned_trace_pixels: int,
-    published_owned_trace_pixels: int,
-    secondary_owned_unrooted_trace_pixels: int,
-    secondary_unowned_unrooted_trace_pixels: int,
-    candidate_mask_pixels: int,
-    rooted_candidate_mask_pixels: int,
-    unrooted_residual_pixels: int,
-    secondary_owned_residual_pixels: int,
-    secondary_unowned_residual_pixels: int,
-    secondary_owned_residual_fraction: float,
-) -> NeuriteOutgrowthSummary:
-    cell_count = len(cell_results)
-    total_outgrowth = float(sum(row.total_outgrowth for row in cell_results))
-    total_processes = int(sum(row.processes for row in cell_results))
-    total_branches = int(sum(row.branches for row in cell_results))
-    total_body_area = float(sum(row.cell_body_area for row in cell_results))
-    significant_count = sum(row.significant_growth for row in cell_results)
-    return NeuriteOutgrowthSummary(
-        neurite_channel_index=neurite_channel_index,
-        cell_body_channel_index=cell_body_channel_index,
-        nuclear_channel_index=nuclear_channel_index,
-        number_of_cells=cell_count,
-        coordinate_unit=coordinate_unit,
-        total_outgrowth=total_outgrowth,
-        mean_outgrowth_per_cell=(
-            total_outgrowth / cell_count if cell_count else 0.0
-        ),
-        total_processes=total_processes,
-        mean_processes_per_cell=(total_processes / cell_count if cell_count else 0.0),
-        total_branches=total_branches,
-        mean_branches_per_cell=(total_branches / cell_count if cell_count else 0.0),
-        total_cell_body_area=total_body_area,
-        mean_cell_body_area=(total_body_area / cell_count if cell_count else 0.0),
-        straightness=(
-            float(np.mean([row.straightness for row in cell_results]))
-            if cell_results
-            else 0.0
-        ),
-        cells_significant_growth=int(significant_count),
-        percent_cells_significant_growth=(
-            100.0 * significant_count / cell_count if cell_count else 0.0
-        ),
-        mean_outgrowth_average_intensity=mean_outgrowth_average_intensity,
-        resolved_crossovers=resolved_crossovers,
-        candidate_trace_pixels=candidate_trace_pixels,
-        rooted_candidate_trace_pixels=rooted_candidate_trace_pixels,
-        unrooted_candidate_trace_pixels=unrooted_candidate_trace_pixels,
-        rooted_candidate_trace_yield=rooted_candidate_trace_yield,
-        initial_topology_owned_trace_pixels=initial_topology_owned_trace_pixels,
-        secondary_adopted_trace_pixels=secondary_adopted_trace_pixels,
-        signal_repaired_trace_pixels=signal_repaired_trace_pixels,
-        crossing_core_trace_pixels=crossing_core_trace_pixels,
-        final_topology_dropped_trace_pixels=final_topology_dropped_trace_pixels,
-        final_topology_dropped_crossing_support_trace_pixels=(
-            final_topology_dropped_crossing_support_trace_pixels
-        ),
-        final_topology_dropped_unrooted_path_trace_pixels=(
-            final_topology_dropped_unrooted_path_trace_pixels
-        ),
-        final_topology_dropped_physically_rooted_path_trace_pixels=(
-            final_topology_dropped_physically_rooted_path_trace_pixels
-        ),
-        final_topology_dropped_physically_unrooted_path_trace_pixels=(
-            final_topology_dropped_physically_unrooted_path_trace_pixels
-        ),
-        final_topology_dropped_unrepresented_trace_pixels=(
-            final_topology_dropped_unrepresented_trace_pixels
-        ),
-        final_topology_added_trace_pixels=final_topology_added_trace_pixels,
-        final_topology_owned_trace_pixels=final_topology_owned_trace_pixels,
-        branch_pruned_trace_pixels=branch_pruned_trace_pixels,
-        published_owned_trace_pixels=published_owned_trace_pixels,
-        secondary_owned_unrooted_trace_pixels=(secondary_owned_unrooted_trace_pixels),
-        secondary_unowned_unrooted_trace_pixels=(
-            secondary_unowned_unrooted_trace_pixels
-        ),
-        candidate_mask_pixels=candidate_mask_pixels,
-        rooted_candidate_mask_pixels=rooted_candidate_mask_pixels,
-        unrooted_residual_pixels=unrooted_residual_pixels,
-        secondary_owned_residual_pixels=secondary_owned_residual_pixels,
-        secondary_unowned_residual_pixels=secondary_unowned_residual_pixels,
-        secondary_owned_residual_fraction=secondary_owned_residual_fraction,
-    )

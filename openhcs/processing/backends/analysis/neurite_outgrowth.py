@@ -16,6 +16,23 @@ import numpy as np
 from skimage.measure import regionprops
 
 from openhcs.core.materialization.contracts import MaterializationSpec
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
+    NEURITE_OBJECT_LABEL_MATERIALIZATION,
+    NeuriteAdmissionPlanes,
+    _raw_processing_leaf,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
+    NeuriteOwnershipPlanes,
+    NeuriteTopologyClass,
+    NeuronalCellBodySummary,
+    PixelMetricCoordinates,
+)
+from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
+    _cellprofiler_adaptive_window,
+    _cellprofiler_foreground_image,
+    _relabel,
+)
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
     NUCLEI_OUTPUT,
@@ -24,22 +41,10 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     MetaXpressNuclearSettings,
     MetaXpressOutgrowthSettings,
     NeuriteIllumination,
-    NeuriteOwnershipPlanes,
-    NeuriteTopologyClass,
-    NeuronalCellBodySummary,
     PixelCellBodySettings,
-    PixelMetricCoordinates,
     PixelNuclearSettings,
     PixelOutgrowthSettings,
-    _cellprofiler_adaptive_window,
-    _cellprofiler_foreground_image,
     _identify_cell_bodies_cellprofiler,
-    _relabel,
-)
-from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
-    NEURITE_OBJECT_LABEL_MATERIALIZATION,
-    NeuriteAdmissionPlanes,
-    _raw_processing_leaf,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
@@ -63,10 +68,7 @@ from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
 from openhcs.core.object_labels.runtime_object_label_domains import (
     PresentObjectLabelIdsDomainDeclaration,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    object_label_dense_array,
-    object_label_value_with_dense_labels,
-)
+from openhcs.core.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.materialization.options import CsvOptions

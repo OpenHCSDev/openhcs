@@ -1149,6 +1149,11 @@ class SourceVoxelSpacing:
         """Retain nominal spacing or validate authored coordinate values."""
         return value if isinstance(value, cls) else cls(tuple(value))
 
+    @classmethod
+    def unit_pixels(cls, ndim: int = 2) -> SourceVoxelSpacing:
+        """Return unit pixel spacing for ``ndim`` spatial axes."""
+        return cls((1.0,) * ndim, unit=SourceVoxelSpacingUnit.PIXELS)
+
     @property
     def has_values(self) -> bool:
         return bool(self.values_zyx)

@@ -8,7 +8,7 @@ from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
-from metaclass_registry import AutoRegisterMeta
+from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
@@ -32,8 +32,12 @@ LabelBoundingBoxes = list[LabelBoundingBox]
 class ConnectedComponentConnectivity(ABC, metaclass=AutoRegisterMeta):
     """Registered structuring-element policy for connected components."""
 
-    __registry_key__ = "connectivity"
-    __skip_if_no_key__ = True
+    __registry_config__ = RegistryConfig(
+        registry_dict=LazyDiscoveryDict(enable_cache=False),
+        key_attribute="connectivity",
+        skip_if_no_key=True,
+        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+    )
     connectivity: ClassVar[int | None] = None
     structure_builder: ClassVar[ConnectivityStructureBuilder | None] = None
 
@@ -72,6 +76,10 @@ class MorphologyBackendStrategy(
     metaclass=AutoRegisterMeta,
 ):
     """Nominal morphology operations keyed by OpenHCS memory type."""
+
+    __registry_config__ = CellProfilerBackendStrategyMixin.package_registry_config(
+        "openhcs.processing.backends.cellprofiler.morphology_family"
+    )
 
 
     @classmethod

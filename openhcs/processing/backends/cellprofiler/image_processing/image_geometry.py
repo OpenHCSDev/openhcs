@@ -569,7 +569,7 @@ class TileModule(ValidatedHighConfidenceModule, CellProfilerModule):
 from dataclasses import dataclass
 from typing import Any
 import numpy as np
-from openhcs.core.payload.aligned_image_payload import ImagePayloadSliceStack
+from openhcs.core.payload.aligned_image_stacks import ImagePayloadSliceStack
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.image_shapes import (
@@ -577,9 +577,7 @@ from openhcs.core.payload.image_shapes import (
 )
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.object_labels.runtime_object_labels import (
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )

@@ -4,6 +4,10 @@ from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.object_labels.object_label_storage import (
+    dense_label_centers_2d_numba,
+    object_label_dense_array,
+)
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -60,11 +64,7 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    dense_label_centers_2d_numba,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
 from openhcs.core.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,

@@ -44,11 +44,15 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSliceInvariantValue,
     RuntimeSliceProjectableValue,
 )
-from openhcs.core.source.source_image_provenance import SourceImageProvenance, SourceImageProvenanceFields, SourcePlaneIndexedProvenanceExpansion
+from openhcs.core.source.source_image_provenance import (
+    SourceImageProvenance,
+    SourceImageProvenanceFields,
+)
 from openhcs.core.source.source_metadata import (
     SourceVoxelSpacing,
     SourceVoxelSpacingFields,
 )
+from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_spatial_domain import (
     FillValue,
     SourceSpatialDomain,

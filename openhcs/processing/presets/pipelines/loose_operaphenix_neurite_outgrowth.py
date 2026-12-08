@@ -25,7 +25,7 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.constants.input_source import ReadPipelineStart
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
@@ -53,7 +53,7 @@ from openhcs.core.source.source_metadata import SourceFilterClause, SourceVoxelS
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features
-from openhcs.processing.backends.cellprofiler.intensity_family.intensity import measure_image_intensity
+from openhcs.processing.backends.cellprofiler.intensity_family.image_intensity import measure_image_intensity
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_export import export_to_spreadsheet
 from openhcs.processing.backends.cellprofiler.morphology_family.medial_axis import medialaxis
 from openhcs.processing.backends.cellprofiler.morphology_family.skeleton import measure_object_skeleton_with_branchpoint_image

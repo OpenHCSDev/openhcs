@@ -1,6 +1,10 @@
 """Typed CellProfiler invocation records and execution-mode utilities."""
 
 from __future__ import annotations
+from openhcs.core.payload.aligned_image_stacks import (
+    AlignedImageStack,
+    ImageOutputBundle,
+)
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
@@ -11,7 +15,6 @@ from typing import ClassVar
 import numpy as np
 
 from openhcs.core.axes.alias_property import AliasProperty
-from openhcs.core.payload.aligned_image_payload import (AlignedImageStack, ImageOutputBundle)
 from openhcs.core.equivalence.keys import RuntimeMeasurementSourcePair
 from openhcs.core.measurements.measurement_image_alignment import (
     MeasurementImageAlignmentSource,

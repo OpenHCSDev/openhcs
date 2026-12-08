@@ -1,6 +1,7 @@
 """CellProfiler display module declarations and implementations."""
 
 from __future__ import annotations
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -32,10 +33,7 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

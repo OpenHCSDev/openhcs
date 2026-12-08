@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.measurements.measurement_table_joins import join_measurement_tables
+from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
@@ -36,10 +37,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelSet,
-    ObjectLabelValue,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,

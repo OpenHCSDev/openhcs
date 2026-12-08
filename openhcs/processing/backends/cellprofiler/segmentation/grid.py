@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
@@ -42,7 +43,6 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
-    object_label_dense_array,
 )
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,

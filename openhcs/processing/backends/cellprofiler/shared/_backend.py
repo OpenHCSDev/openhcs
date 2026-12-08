@@ -19,13 +19,13 @@ from functools import lru_cache
 from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
+from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
+from openhcs.core.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.processing_preparation import PersistentNumbaKernelPreparation
-from openhcs.core.object_labels.runtime_object_labels import DenseArrayObjectLabelStorageStrategy
 
 _BACKEND_KEY_SEPARATOR = ":"
 _SELECTION_SUFFIXES = ("BackendProvider", "BackendSelection")
@@ -345,6 +345,17 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
     memory_type: ClassVar[MemoryType | None] = None
     backend_provider: ClassVar[type[BackendProvider]]
     is_default_backend: ClassVar[bool] = False
+
+    @classmethod
+    def package_registry_config(cls, discovery_package: str) -> RegistryConfig:
+        """Build a lazy package-discovering registry config for one backend family."""
+        return RegistryConfig(
+            registry_dict=LazyDiscoveryDict(enable_cache=False),
+            key_attribute="backend_key",
+            key_extractor=_backend_key,
+            skip_if_no_key=True,
+            discovery_package=discovery_package,
+        )
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)

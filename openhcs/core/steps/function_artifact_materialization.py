@@ -29,10 +29,8 @@ from openhcs.core.materialization.viewer_stream_kwargs import ViewerStreamBacken
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, RuntimeArtifactLocation, RuntimeValueStore
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_image_provenance import (
-    SourceImageIdentity,
-    SourceImageProvenanceFields,
-)
+from openhcs.core.source.source_image_identity import SourceImageIdentity
+from openhcs.core.source.source_image_provenance import SourceImageProvenanceFields
 from openhcs.core.source.source_matching import (
     source_component_metadata_items,
 )

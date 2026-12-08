@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -46,7 +47,6 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
 )
 
 from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
     FullStackExecution,
     ImagePayloadExecutionMode,
 )

@@ -75,10 +75,8 @@ from python_introspect import JsonValue, to_jsonable
 import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_image_provenance import (
-    SourceImageIdentity,
-    SourceImageProvenance,
-)
+from openhcs.core.source.source_image_identity import SourceImageIdentity
+from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_matching import source_metadata_value
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.options import (

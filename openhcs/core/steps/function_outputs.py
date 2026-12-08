@@ -39,7 +39,7 @@ from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_image_provenance import SourceImageIdentity
+from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,

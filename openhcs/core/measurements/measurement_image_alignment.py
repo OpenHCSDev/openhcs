@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.payload.aligned_image_stacks import (
+    AlignedImageStack,
+    ImageOutputBundle,
+)
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 import logging
@@ -12,14 +17,9 @@ from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    ImageOutputBundle,
-)
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     ObjectLabelVariantData,
-    object_label_dense_array,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileTimer
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection

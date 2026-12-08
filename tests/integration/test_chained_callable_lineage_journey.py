@@ -1,5 +1,6 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.progress.types import ProgressExecutionContext
 from csv import DictReader
 from inspect import unwrap
@@ -28,7 +29,6 @@ from openhcs.core.orchestrator.execution_result import (
 )
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactQuery
 from openhcs.core.source.source_bindings import (
     ComponentSelector,

@@ -75,10 +75,11 @@ class ViewerStreamingDataTypeHandlerMeta(AutoRegisterMeta):
             for base in bases
         )
         if starts_backend_family:
-            registry = LazyDiscoveryDict()
+            registry = LazyDiscoveryDict(enable_cache=False)
             attrs["__registry__"] = registry
             attrs["__registry_key__"] = mcs.REGISTRY_KEY
             attrs["__skip_if_no_key__"] = True
+            discovery_package = attrs.get("__module__", "").rpartition(".")[0] or None
             return super().__new__(
                 mcs,
                 name,
@@ -89,6 +90,7 @@ class ViewerStreamingDataTypeHandlerMeta(AutoRegisterMeta):
                     key_attribute=mcs.REGISTRY_KEY,
                     skip_if_no_key=True,
                     registry_name=f"{name} streaming data type",
+                    discovery_package=discovery_package,
                 ),
             )
         return super().__new__(mcs, name, bases, attrs)

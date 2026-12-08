@@ -52,7 +52,7 @@ from openhcs.core.payload.runtime_tabular_values import (
     measurement_row_mapping,
     supports_measurement_row_mapping,
 )
-from openhcs.core.source.source_image_provenance import (
+from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
