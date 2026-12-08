@@ -24,13 +24,15 @@ from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.flagging_plan import (
+from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria import (
     CombinationChoice,
     FlagDefinition,
+    MeasurementSource,
+)
+from openhcs.processing.backends.cellprofiler.io_and_display.flagging_plan import (
     FlagImageInputPolicy,
     FlagImagePlan,
     FlagResult,
-    MeasurementSource,
     _FlagImageMeasurementTablesRuntimeParameter,
 )
 

@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence, Sized
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar, TypeAlias
+from typing import ClassVar, TypeAlias
 
 import numpy as np
 from napari.utils.transforms import Affine
@@ -46,9 +46,8 @@ from openhcs.runtime.viewer.viewer_protocol import (
 )
 from openhcs.core.axes.axis_declarations import ColourAxis
 
-if TYPE_CHECKING:
-    from qtpy.QtWidgets import QWidget
-    from polystore.streaming.receivers.napari import NapariBatchProcessor
+from polystore.streaming.receivers.napari import NapariBatchProcessor
+from qtpy.QtWidgets import QWidget
 
 
 logger = logging.getLogger(__name__)

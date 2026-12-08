@@ -19,11 +19,13 @@ from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CellProfilerMeasurementDialect
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_option_types import (
     SpreadsheetColumnSelection,
     SpreadsheetDelimiter,
-    SpreadsheetFileSelection,
     SpreadsheetNanRepresentation,
+)
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import (
+    SpreadsheetFileSelection,
     _coerce_enum,
 )
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables import (

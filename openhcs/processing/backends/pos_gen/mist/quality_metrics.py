@@ -7,22 +7,13 @@ from __future__ import annotations
 
 
 import logging
-from typing import TYPE_CHECKING, Dict, List, Tuple
+from typing import Dict, List, Tuple
 
+from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from openhcs.utils.import_utils import optional_import_placeholder
-
-# For type checking only
-if TYPE_CHECKING:
-    import cupy as cp
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
-
-
-def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
-    """Validate that the input is a CuPy array."""
-    if not isinstance(array, cp.ndarray):
-        raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
 
 
 def compute_correlation_quality_gpu(region1: cp.ndarray, region2: cp.ndarray) -> float:  # type: ignore
@@ -149,7 +140,7 @@ def compute_adaptive_threshold(correlations: cp.ndarray) -> float:  # type: igno
     Returns:
         Adaptive threshold value as float
     """
-    _validate_cupy_array(correlations, "correlations")
+    validate_cupy_array(correlations, "correlations")
 
     # Sample random non-adjacent pairs for null distribution
     # Use 99th percentile as threshold (following ASHLAR approach)
@@ -186,7 +177,7 @@ def estimate_stage_parameters(
     Returns:
         Tuple of (repeatability, backlash) as floats
     """
-    _validate_cupy_array(displacements, "displacements")
+    validate_cupy_array(displacements, "displacements")
 
     # Estimate repeatability as MAD (Median Absolute Deviation) of displacements
     median_displacement = cp.median(displacements)

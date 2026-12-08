@@ -23,11 +23,11 @@ from openhcs.agent.dto.pipeline import (
     PipelineSourceRenderRequest,
     PipelineValidationRequest,
 )
-from openhcs.mcp.dev_client_cli_options import (
+from openhcs.mcp.dev_client_cli_models import (
     McpDevToolCall,
-    McpToolArguments,
     PositionalOptionAlias,
 )
+from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_pipeline_source_options,
     add_request_factory_option,

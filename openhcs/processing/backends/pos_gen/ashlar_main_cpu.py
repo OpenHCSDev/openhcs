@@ -8,7 +8,7 @@ to accept arrays directly.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Tuple, List
+from typing import Tuple, List
 import numpy as np
 import pandas as pd
 
@@ -24,8 +24,6 @@ from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
 )
 
 
-if TYPE_CHECKING:
-    pass
 
 logger = logging.getLogger(__name__)
 

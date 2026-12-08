@@ -21,7 +21,7 @@ from openhcs.mcp.bootstrap import (
     MCP_SERVE_TRANSPORT_SOCKET,
     MCP_SOCKET_PATH_ARGUMENT,
 )
-from openhcs.mcp.dev_client_cli_options import McpDevToolCall
+from openhcs.mcp.dev_client_cli_models import McpDevToolCall
 from openhcs.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolListResponse,

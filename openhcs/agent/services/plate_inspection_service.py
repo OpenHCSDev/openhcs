@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
@@ -33,6 +32,10 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionStatus,
 )
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
+from openhcs.agent.services.plate_inspection_advice_policy import (
+    PlateInspectionHandlerCandidateProjection,
+    PlateInspectionWorkflowAdvicePolicy,
+)
 from openhcs.agent.services.plate_inspection_components import (
     _PLATE_METADATA_ERRORS,
     PlateInspectionBackendProjection,
@@ -45,12 +48,10 @@ from openhcs.agent.services.plate_inspection_components import (
 from openhcs.agent.services.plate_inspection_policies import (
     PlateInspectionContext,
     PlateInspectionFileManagerFactory,
-    PlateInspectionHandlerCandidateProjection,
     PlateInspectionParseCoverage,
     PlateInspectionPathPlanningConfigProvider,
     PlateInspectionStatusPolicy,
     PlateInspectionText,
-    PlateInspectionWorkflowAdvicePolicy,
     PlateInspectionWorkspacePreparationPolicy,
 )
 from openhcs.constants.constants import Backend
@@ -81,8 +82,7 @@ from openhcs.core.dataset_sources.interfaces import (
     FilenameParser,
 )
 
-if TYPE_CHECKING:
-    from polystore.filemanager import FileManager
+from polystore.filemanager import FileManager
 
 
 class PlateInspectionService:

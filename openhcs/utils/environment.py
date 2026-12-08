@@ -10,12 +10,10 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping, MutableMapping
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from openhcs.resources.brand import BRAND_PRODUCT_NAME
 
-if TYPE_CHECKING:
-    from formbridge.runtime_platform import AgentRuntimePlatform
+from formbridge.runtime_platform import AgentRuntimePlatform
 
 
 BOOL_TRUE_STRINGS = frozenset({"1", "true", "yes", "on"})

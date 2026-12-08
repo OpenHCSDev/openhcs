@@ -7,7 +7,6 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from openhcs.utils.import_utils import optional_import_placeholder
 
@@ -15,20 +14,11 @@ from openhcs.processing.backends.pos_gen.mist.gpu_kernels import (
     launch_find_minimum_edges_kernel,
     launch_reset_flatten_kernel,
     launch_union_components_kernel,
+    validate_cupy_array,
 )
-
-# For type checking only
-if TYPE_CHECKING:
-    import cupy as cp
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
-
-
-def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
-    """Validate that the input is a CuPy array."""
-    if not isinstance(array, cp.ndarray):
-        raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
 
 
 def _validate_mst_inputs(
@@ -56,7 +46,7 @@ def _validate_mst_inputs(
     ]
 
     for array, name in zip(arrays, names):
-        _validate_cupy_array(array, name)
+        validate_cupy_array(array, name)
 
     # Check all arrays have same length
     lengths = [len(arr) for arr in arrays]

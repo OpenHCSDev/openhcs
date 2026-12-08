@@ -65,10 +65,10 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
 )
 from openhcs.processing.backends.analysis.skan_axon_analysis import (
     SKELETON_VISUALIZATIONS_OUTPUT,
-    ThresholdMethod,
     skan_axon_skeletonize_and_analyze,
 )
 from openhcs.processing.backends.analysis.skan_axon_metrics import AnalysisDimension
+from openhcs.processing.backends.analysis.skan_axon_segmentation import ThresholdMethod
 from openhcs.processing.backends.processors.numpy_processor import tophat
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
 from openhcs.core.axes.axis_declarations import Ungrouped

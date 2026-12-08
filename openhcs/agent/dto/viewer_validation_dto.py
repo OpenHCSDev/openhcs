@@ -22,7 +22,7 @@ from openhcs.agent.dto.viewer_window_control_request import (
     ViewerWindowControlRequest,
 )
 from openhcs.core.config.streaming_config_declarations import ViewerType
-from openhcs.runtime.viewer.viewer_controls import ViewerStateControlOptions
+from openhcs.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 
 
 @dataclass(frozen=True, slots=True)
