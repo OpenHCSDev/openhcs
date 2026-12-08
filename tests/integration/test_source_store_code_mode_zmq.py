@@ -29,6 +29,10 @@ from openhcs.core.config.pipeline_config import (
     LazyStepSourceBindingsConfig,
 )
 from openhcs.core.dataset_sources.source import AutoDetectedSource
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
+    TextEquals,
+)
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
@@ -36,9 +40,7 @@ from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_bindings import (
     NamedSourceBinding,
-    SourceFileName,
     SourceSelector,
-    TextEquals,
 )
 from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataFields
 from openhcs.core.steps.function_step import FunctionStep

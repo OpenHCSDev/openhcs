@@ -3,6 +3,8 @@
 from __future__ import annotations
 from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -50,8 +52,6 @@ from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     DataclassMeasurementColumnarRows,
-    MeasurementSparseColumnarRows,
-    measurement_row_has_object_identity,
 )
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, required_axis_roles, special_inputs)

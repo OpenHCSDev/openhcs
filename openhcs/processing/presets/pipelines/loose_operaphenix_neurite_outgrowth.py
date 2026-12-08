@@ -42,11 +42,13 @@ from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepCo
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
     NamedSourceBinding,
-    SourceFileName,
-    TextEquals,
     SourceSelector,
 )
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
+    TextEquals,
+)
 from openhcs.core.source.source_metadata import SourceFilterClause, SourceVoxelSpacing
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE

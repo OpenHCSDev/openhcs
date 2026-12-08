@@ -15,10 +15,8 @@ from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
 from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.debug.debug_runtime import (
-    DebugCommandType,
-    DebugCursor,
-)
+from openhcs.core.debug.debug_runtime import DebugCommandType
+from openhcs.core.debug.debug_types import DebugCursor
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.callable.function_patterns import (
     FunctionNameGroupKeyMixin,

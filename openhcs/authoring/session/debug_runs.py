@@ -11,13 +11,13 @@ from python_introspect import project_dataclass
 from openhcs.authoring.session.compilation import DatasetPipelineRequest, run_blocking
 from openhcs.authoring.session.events import StatusReported
 from openhcs.core.debug.debug_runtime import (
-    DebugArtifactExportResponse,
     DebugArtifactRef,
     DebugCommandType,
     DebugExecutionConfig,
     DebugPausedWorkerStatus,
     DebugReplayMode,
 )
+from openhcs.core.debug.debug_types import DebugArtifactExportResponse
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionRequestBuilder
 from openhcs.core.debug.debug_runtime import WarmArtifactReplay
 

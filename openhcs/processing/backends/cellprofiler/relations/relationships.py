@@ -743,11 +743,9 @@ from openhcs.core.measurements.measurement_feature_queries import (
     MeasurementFeatureQuery,
     MeasurementFeatureValueIndex,
 )
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementSparseColumnarRows,
-    measurement_object_label,
-)
+from openhcs.core.measurements.measurement_row_values import measurement_object_label
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects

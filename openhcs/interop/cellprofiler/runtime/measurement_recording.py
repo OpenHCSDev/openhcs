@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -40,7 +41,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementProjectedColumnarRows,
     MeasurementRowsAxisProjection,
-    MeasurementSparseColumnarRows,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable

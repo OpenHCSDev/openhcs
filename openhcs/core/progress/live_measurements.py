@@ -11,10 +11,8 @@ from typing import Any, ClassVar, cast
 import numpy as np
 
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.progress.types import ProgressContextPayload
-from openhcs.core.measurements.measurement_row_materialization import (
-    is_structural_missing_measurement_cell,
-)
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,

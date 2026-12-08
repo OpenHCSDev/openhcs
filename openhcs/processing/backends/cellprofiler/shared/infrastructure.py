@@ -19,14 +19,14 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.source.imported_metadata_table import (
+    ImportedMetadataJoin,
+    ImportedMetadataTable,
+)
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
     ImagePlaneSource,
-    ImportedMetadataJoin,
-    ImportedMetadataTable,
     MetadataSelector,
-    FromFileName,
-    FromFolderName,
     NamedSourceBinding,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
@@ -35,24 +35,28 @@ from openhcs.core.source.source_bindings import (
     BroadcastSource,
     FromPipelineStart,
     MatchedSource,
-    PathIsImage,
-    PathIsTif,
     PrimaryPlaneRole,
     SourceArtifactRole,
     SourceBindingOrigin,
-    SourceFileName,
     SourceProjectionRole,
     SourceSelector,
     SourceSetRole,
+)
+from openhcs.core.config.pipeline_config import SourceBindingsConfig
+from openhcs.core.source.source_matchers import (
+    FromFileName,
+    FromFolderName,
+    PathIsImage,
+    PathIsTif,
+    SourceFileName,
     TextContains,
     TextContainsRegex,
     TextDoesNotContain,
-    TextEquals,
     TextEndsWith,
+    TextEquals,
     TextMatchType,
     TextStartsWith,
 )
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_matching import source_metadata_component
 from openhcs.core.source.source_metadata import (
     MetadataExtractionRule,

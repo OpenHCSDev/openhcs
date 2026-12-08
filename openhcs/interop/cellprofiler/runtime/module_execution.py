@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.measurement_table_joins import joined_measurement_source_provenance
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
 )
@@ -33,8 +35,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementRowOwnership,
-    MeasurementSparseColumnarRows,
-    joined_measurement_source_provenance,
 )
 from openhcs.core.callable.object_label_execution_modes import (
     NoSingletonRuntimeSlice,

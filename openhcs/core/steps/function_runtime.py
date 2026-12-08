@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 
 
 from openhcs._presence import OptionalPresence
+from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
 )
@@ -45,7 +46,13 @@ from openhcs.core.axes.component_group_scope import (
 )
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.debug.debug_runtime import DebugCursor, DebugEvent, DebugArtifactRefProjection, DebugEventSink, DebugInvocationParameter, NoOpDebugEventSink, debug_event_sink_from_context
+from openhcs.core.debug.debug_runtime import (
+    DebugEvent,
+    DebugArtifactRefProjection,
+    DebugEventSink,
+    NoOpDebugEventSink,
+    debug_event_sink_from_context,
+)
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, MainFlowInputProjection, RuntimeComponentValue, RuntimeInvocationDomain
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageSliceContext,

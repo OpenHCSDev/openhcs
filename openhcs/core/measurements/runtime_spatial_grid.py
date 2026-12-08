@@ -12,6 +12,7 @@ from typing import Any, Self
 import numpy as np
 
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_spatial_domain import SpatialShapeYX
@@ -20,7 +21,6 @@ from openhcs.core.source.source_image_provenance import SourceImageProvenance, S
 
 from enum import Enum
 from openhcs.core.axes.alias_property import AliasProperty
-from openhcs.core.measurements.measurement_row_materialization import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementScope, MeasurementSubject, MeasurementRowAxisField
 
 SPATIAL_GRID_DEFAULT_SLICE_INDEX = 0

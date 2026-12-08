@@ -11,14 +11,12 @@ from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlR
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
 import logging
-import os
 import pickle
 import queue
-import sys
 import threading
 import weakref
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Hashable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import Future, InvalidStateError
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
@@ -26,9 +24,7 @@ from enum import Enum
 from functools import partial
 from itertools import product
 from math import ceil
-from numbers import Integral
-from types import MappingProxyType
-from typing import ClassVar, Generic, Sequence, TypeAlias, TypeVar, cast
+from typing import ClassVar, Generic, Sequence, cast
 
 import numpy as np
 import zmq
@@ -53,7 +49,6 @@ from polystore.streaming.receivers.napari.viewport_presentation import (
 )
 from polystore.streaming_constants import StreamingDataType
 from qtpy.QtCore import Qt, QTimer
-from qtpy.QtWidgets import QDockWidget
 from napari.layers import Image
 from napari.layers.base._base_constants import Blending
 from napari.utils.colormaps import ensure_colormap
@@ -72,12 +67,67 @@ from zmqruntime.viewer_protocol import (
     ViewerSourceSpatialDomainPayload,
 )
 
-from openhcs.core.axes.axis_declarations import PartitionAxis, StackAxis
+from openhcs.core.axes.axis_declarations import StackAxis
 from openhcs.agent.dto.viewer import (
     ViewerWindowDescriptor, ViewerWindowLayerRetirementRequest,
 )
 from openhcs.napari_roi_manager import QRoiManager
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.runtime.napari.napari_layer_display_arrays import (
+    _build_nd_image_array,
+    _build_nd_points,
+)
+from openhcs.runtime.napari.napari_layer_kinds import (
+    NapariImageLayer,
+    NapariImageLayerPresentationPolicy,
+    NapariLayerKind,
+    NapariPointsLayer,
+)
+from openhcs.runtime.napari.napari_layer_route_state import (
+    NapariLayerRouteStateStore,
+    NapariLayerSettlementState,
+    NapariPendingLayerUpdate,
+)
+from openhcs.runtime.napari.napari_result_selection import (
+    _DEFAULT_RESULT_SELECTION_HIGHLIGHT_COLOR,
+    _DEFAULT_RESULT_SELECTION_HIGHLIGHT_THICKNESS,
+    _NAPARI_STOCK_HIGHLIGHT_COLOR,
+    NapariResultElementSelections,
+    NapariResultElementSelectionState,
+    NapariResultSelectionGroupBinding,
+    NapariResultSelectionGroupIndex,
+    NapariResultSelectionGroups,
+    NapariResultSelectionSurface,
+)
+from openhcs.runtime.napari.napari_shape_layer_payload import (
+    NapariShapeColorProjection,
+    NapariShapeLayerPayload,
+    VisualMetadataField,
+)
+from openhcs.runtime.napari.napari_viewer_models import (
+    _ACK_ERROR,
+    _ACK_SUCCESS,
+    _NAPARI_LAYER_UPDATES,
+    DEFAULT_DIRECT_IMAGE_PATH,
+    DEFAULT_IMAGE_DATA_TYPE,
+    NAPARI_SETTLEMENT_UPDATE_YIELD_MS,
+    ActiveNonOpenHCSLayerRoute,
+    ActiveStreamRoute,
+    CompatibleStreamRoute,
+    MissingRoute,
+    NapariBatchPayload,
+    NapariDimensionLabelRouteResolution,
+    NapariImmediateLayerDisplayWork,
+    NapariLayerDisplayWork,
+    NapariStreamMessageReply,
+    NapariViewerProjectionRequestT,
+    NapariWireValue,
+    PayloadMap,
+    SelectedOpenHCSLayerRoute,
+    ShapeCoordinateBounds,
+    ShapePayload,
+    UpdatedOpenHCSLayerRoute,
+    _NapariShapePayloadBudget,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
@@ -89,8 +139,6 @@ from openhcs.runtime.viewer.viewer_snapshot import (
     ViewerWindowSnapshotService,
 )
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
-from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
 from openhcs.runtime.viewer.viewer_display import (
     NapariDisplaySettings,
     NapariSlots,
@@ -100,16 +148,12 @@ from openhcs.core.payload.runtime_image_values import (
 )
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import NapariViewer
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.viewer.viewer_control_actions import (
     MessageTypeRegistryMixin,
     ViewerControlAction,
     ViewerServerPort,
 )
 from openhcs.runtime.napari.napari_streaming_handlers import (
-    NapariImageLayer,
-    NapariLayerKind,
-    NapariPointsLayer,
     DimensionLabelMap,
     LayerData,
     LayerKwargValue,
@@ -119,43 +163,31 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariBatchProcessorStore,
     NapariComponentGroupStore,
     NapariDimensionLayerState,
-    NapariImageLayerPresentationPolicy,
     NapariImagePayloadAxisLabelPolicy,
     NapariNativeWindowPresentation,
     NapariLayerBatchDebouncePolicy,
     NapariLayerHandle,
-    NapariLayerRouteStateStore,
-    NapariLayerSettlementState,
-    NapariLayerUpdates,
-    NapariPendingLayerUpdate,
-    NapariShapeColorProjection,
-    NapariShapeLayerPayload,
     NapariShapesLayerHandle,
     NapariStreamLayerAddress,
     NapariStreamLayerItem,
     NapariStreamLayerMetadataFields,
     NapariViewerLayerCreator,
-    VisualMetadataField,
 )
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
-    ViewerBatchPayloadFields,
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
     ViewerComponentLayout,
     ViewerComponentNameMetadata,
     ViewerComponentValueDomainPayload,
-    ViewerDisplayBatchContext,
     ViewerLayerAxisProjection,
     ViewerLayerAxisProjectionRequestBuilder,
     ViewerLayerAxisProjector,
-    ViewerMappingDisplayConfigInput,
     ViewerRouteComponentValueTracker,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
 from openhcs.runtime.viewer.viewer_controls import (
-    FeatureSelectionFields,
     ViewerFeatureMeasurementControlOptions,
     ViewerMeasurementCoordinates,
     ViewerPolylineControlOptions,
@@ -197,7 +229,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadSummary,
     ViewerArrayValueSummary,
     ViewerPayloadRecord,
-    ViewerQtEnvironmentPolicy,
     ViewerStateControlOptions,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
@@ -221,254 +252,6 @@ if napari is None:
 
 
 logger = logging.getLogger(__name__)
-_NAPARI_LAYER_UPDATES = NapariLayerUpdates()
-DEFAULT_DIRECT_IMAGE_PATH = "<direct_napari_image>"
-DEFAULT_IMAGE_DATA_TYPE = "image"
-_DEFAULT_WINDOW_SCREEN_FRACTION = 0.9
-_FEATURE_TABLE_HEIGHT_FRACTION = 0.32
-_DEFAULT_RESULT_SELECTION_HIGHLIGHT_THICKNESS = 4
-_NAPARI_STOCK_HIGHLIGHT_COLOR = (0.0, 0.6, 1.0, 1.0)
-_DEFAULT_RESULT_SELECTION_HIGHLIGHT_COLOR = (1.0, 0.82, 0.0, 1.0)
-
-NapariWireValue: TypeAlias = (
-    str | int | float | bool | np.ndarray | np.dtype | tuple | list | dict | None
-)
-NapariBatchImagePayloads: TypeAlias = list[Mapping[str, NapariWireValue]]
-NapariComponentModeMap: TypeAlias = dict[str, str]
-NapariComponentGroups: TypeAlias = dict[str, list[NapariStreamLayerItem]]
-NapariViewerProjectionRequestT = TypeVar("NapariViewerProjectionRequestT")
-
-
-@dataclass(frozen=True)
-class NapariResultSelectionSurface:
-    """One native mount and the event subscriptions owned by that mount."""
-
-    dock: QDockWidget
-    manager: QRoiManager
-    subscriptions: ExitStack = field(default_factory=ExitStack, init=False, repr=False, compare=False)
-
-    def connect_event(self, emitter, callback: Callable) -> None:
-        """Keep each non-Qt event connection within this mount's lifetime."""
-
-        emitter.connect(callback)
-        self.subscriptions.callback(emitter.disconnect, callback)
-
-    def release(self) -> None:
-        """Disconnect observers before disposing their native presentation."""
-
-        self.subscriptions.close()
-
-
-def _apply_default_window_layout(viewer, result_selection_dock) -> None:
-    """Give the image canvas and authoritative ROI table useful space."""
-
-    qt_window = result_selection_dock.window()
-    available_geometry = qt_window.screen().availableGeometry()
-    target_width = min(
-        available_geometry.width(),
-        max(
-            qt_window.width(),
-            round(available_geometry.width() * _DEFAULT_WINDOW_SCREEN_FRACTION),
-        ),
-    )
-    target_height = min(
-        available_geometry.height(),
-        max(
-            qt_window.height(),
-            round(available_geometry.height() * _DEFAULT_WINDOW_SCREEN_FRACTION),
-        ),
-    )
-
-    bottom_area = Qt.DockWidgetArea.BottomDockWidgetArea
-    qt_window.setCorner(Qt.Corner.BottomLeftCorner, bottom_area)
-    qt_window.setCorner(Qt.Corner.BottomRightCorner, bottom_area)
-    qt_window.addDockWidget(bottom_area, result_selection_dock)
-    qt_window.showNormal()
-    qt_window.resize(target_width, target_height)
-    qt_window.resizeDocks(
-        [result_selection_dock],
-        [round(target_height * _FEATURE_TABLE_HEIGHT_FRACTION)],
-        Qt.Orientation.Vertical,
-    )
-
-
-def _apply_scope_accent_styling(result_selection_dock, scope_accent_color: str) -> None:
-    """Mark one viewer with the exact accent projected by its owning UI scope."""
-
-    from qtpy.QtGui import QColor
-
-    accent = QColor(scope_accent_color)
-    if not accent.isValid():
-        raise ValueError(f"Invalid scope accent color: {scope_accent_color!r}")
-    canonical_color = accent.name().lower()
-    qt_window = result_selection_dock.window()
-    qt_window.setProperty("openhcs_scope_accent_color", canonical_color)
-    existing_style = qt_window.styleSheet()
-    scope_style = f"QMainWindow {{ border: 6px solid {canonical_color}; }}"
-    qt_window.setStyleSheet(f"{existing_style}\n{scope_style}".strip())
-
-
-class NapariWireField(str, Enum):
-    """Wire keys used by Napari stream and ROI payloads."""
-
-    CENTER = "center"
-    COORDINATES = "coordinates"
-    RADII = "radii"
-
-
-@dataclass(frozen=True)
-class PayloadMap:
-    """Typed accessor for one JSON-derived payload mapping."""
-
-    payload: Mapping[str, NapariWireValue]
-    context: str
-
-    def required(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> NapariWireValue:
-        if field.value not in self.payload:
-            raise ValueError(
-                f"{self.context} missing required payload field '{field.value}'"
-            )
-        return self.payload[field.value]
-
-    def optional(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> NapariWireValue | None:
-        if field.value in self.payload:
-            return self.payload[field.value]
-        return None
-
-    def required_mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> Mapping[str, NapariWireValue]:
-        return self._mapping(field, self.required(field))
-
-    def optional_mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-    ) -> Mapping[str, NapariWireValue]:
-        if field.value not in self.payload:
-            return {}
-        return self._mapping(field, self.payload[field.value])
-
-    def _mapping(
-        self,
-        field: NapariWireField | ViewerBatchWireField,
-        value: NapariWireValue,
-    ) -> Mapping[str, NapariWireValue]:
-        if not isinstance(value, dict):
-            raise TypeError(
-                f"{self.context} field '{field.value}' must be a dict, "
-                f"got {type(value).__name__}"
-            )
-        return value
-
-
-def _napari_wire_str_mapping(
-    payload: Mapping[str, NapariWireValue],
-    field: NapariWireField,
-    context: str,
-) -> Mapping[str, str]:
-    result: dict[str, str] = {}
-    for key, value in payload.items():
-        if not isinstance(key, str):
-            raise TypeError(
-                f"{context} field '{field.value}' must use string keys, "
-                f"got {type(key).__name__}"
-            )
-        if not isinstance(value, str):
-            raise TypeError(
-                f"{context} field '{field.value}' values must be strings, "
-                f"got {type(value).__name__}"
-            )
-        result[key] = value
-    return result
-
-
-@dataclass(frozen=True)
-class ShapePayload:
-    """Typed view of one Napari ROI shape payload."""
-
-    payload: Mapping[str, NapariWireValue]
-
-    @property
-    def shape_type(self) -> str:
-        return str(
-            PayloadMap(self.payload, "Napari shape payload").required(
-                ViewerBatchWireField.TYPE
-            )
-        )
-
-    @property
-    def coordinates(self) -> LayerData:
-        return PayloadMap(self.payload, "Napari shape payload").required(
-            NapariWireField.COORDINATES
-        )
-
-    @property
-    def metadata(self) -> VisualMetadata:
-        return VisualMetadata(
-            PayloadMap(self.payload, "Napari shape payload").optional_mapping(
-                ViewerWireField.METADATA
-            )
-        )
-
-
-@dataclass(frozen=True)
-class VisualMetadata:
-    """Optional display metadata attached to one shape payload."""
-
-    metadata: Mapping[str, NapariWireValue]
-
-    def value(
-        self,
-        field: VisualMetadataField,
-        default: NapariWireValue,
-    ) -> NapariWireValue:
-        if field.value in self.metadata:
-            return self.metadata[field.value]
-        return default
-
-
-@dataclass(frozen=True)
-class NapariBatchPayload(ViewerDisplayBatchContext[NapariDisplaySettings]):
-    """Typed view of an incoming batch message."""
-
-    images: NapariBatchImagePayloads
-    msg_type: ViewerBatchMessageType
-
-    @classmethod
-    def from_json_payload(
-        cls,
-        data: Mapping[str, NapariWireValue],
-    ) -> NapariBatchPayload:
-        fields = ViewerBatchPayloadFields(data, "Napari batch message")
-        display_config_payload = fields.required_mapping(
-            ViewerBatchWireField.DISPLAY_CONFIG
-        )
-        component_axis_semantics = fields.component_axis_semantics(
-            ViewerMappingDisplayConfigInput(display_config_payload),
-            context="Napari component value domain",
-        )
-        component_names_metadata = fields.optional_component_names_metadata(
-            declared_axes=component_axis_semantics.layout.declared_axes,
-            context="Napari component-name metadata",
-        )
-        return cls(
-            msg_type=fields.message_type(),
-            images=fields.required_mapping_items(ViewerBatchWireField.IMAGES),
-            viewer_display_config=NapariDisplaySettings.from_display_payload(
-                display_config_payload
-            ),
-            store=component_names_metadata.store,
-            declared_axes=component_names_metadata.declared_axes,
-            entries=component_axis_semantics.entries,
-            layout=component_axis_semantics.layout,
-        )
 
 
 @dataclass(frozen=True)
@@ -602,41 +385,6 @@ class NapariAcceptedControlRequest:
         server.display_pipeline.native_frame_completion(
             include_hidden=include_hidden,
         ).add_done_callback(applied)
-
-
-@dataclass(frozen=True)
-class NapariStreamMessageReply:
-    """Reply sent on the Napari REP socket for one stream message."""
-
-    status: ViewerProtocolStatus
-    msg_type: ViewerBatchMessageType | None
-    error: str | None = None
-
-    @classmethod
-    def success(
-        cls,
-        msg_type: ViewerBatchMessageType | None,
-    ) -> NapariStreamMessageReply:
-        return cls(ViewerProtocolStatus.SUCCESS, msg_type)
-
-    @classmethod
-    def failure(
-        cls,
-        msg_type: ViewerBatchMessageType | None,
-        error: str,
-    ) -> NapariStreamMessageReply:
-        return cls(ViewerProtocolStatus.ERROR, msg_type, error)
-
-    def to_wire_mapping(self) -> dict[str, NapariWireValue]:
-        reply: dict[str, NapariWireValue] = {
-            ViewerControlResponseField.STATUS.value: self.status.value,
-            ViewerBatchWireField.TYPE.value: (
-                self.msg_type.value if self.msg_type is not None else None
-            ),
-        }
-        if self.error is not None:
-            reply[ViewerControlResponseField.MESSAGE.value] = self.error
-        return reply
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -838,11 +586,6 @@ class NapariImagePayload(NapariStreamLayerContext):
         if self.direct_data is not None:
             return np.array(self.direct_data, dtype=self.dtype).reshape(self.image_shape)
         raise ValueError('No image data in message')
-
-
-_ACK_ERROR = ViewerProtocolStatus.ERROR.value
-_ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
-NAPARI_SETTLEMENT_UPDATE_YIELD_MS = 10
 
 
 class NapariImagePayloadLayoutRole(str, Enum):
@@ -1137,184 +880,6 @@ class NapariComponentAwareDisplayCoordinator:
 _NAPARI_PAYLOAD_DATA_LOADER = NapariPayloadDataLoader()
 _NAPARI_COMPONENT_DISPLAY_COORDINATOR = NapariComponentAwareDisplayCoordinator()
 
-# ZMQ connection delay (ms)
-ZMQ_CONNECTION_DELAY_MS = 100  # Brief delay for ZMQ connection to establish
-
-
-def _build_nd_points(
-    layer_items: list[NapariStreamLayerItem],
-    axis_projection: ViewerLayerAxisProjection,
-    stack_components: tuple[str, ...],
-):
-    """
-    Build nD points by prepending stack component indices to 2D point coordinates.
-
-    Args:
-        layer_items: List of items with 'data' (list of point coordinate arrays) and 'components'
-        axis_projection: Projected component axes and their value domains.
-
-    Returns:
-        Tuple of (all_points_nd, all_properties)
-    """
-    all_points_nd = []
-    all_properties = {
-        "label": [], "component": [], NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE: [],
-    }
-    point_metadata: list[Mapping[str, NapariWireValue]] = []
-
-    for item in layer_items:
-        points_data = item.data
-        prepend_dims = list(
-            axis_projection.coordinate_index(
-                item.address.components,
-                context="Napari points item",
-            )
-        )
-
-        for member_index, shape_dict in enumerate(points_data):
-            shape_payload = ShapePayload(shape_dict)
-            if shape_payload.shape_type != "points":
-                continue
-
-            coordinates = shape_payload.coordinates
-            metadata = shape_payload.metadata
-            fractional_z = ROIFractionalZ.decode(metadata.metadata)
-            z_axis_index = None
-            if fractional_z is not None:
-                try:
-                    (stack_component,) = stack_components
-                    z_axis_index = axis_projection.projected_axis_components.index(
-                        stack_component
-                    )
-                except ValueError as exc:
-                    raise ValueError(
-                        "Fractional-Z point ROI requires a projected stack axis."
-                    ) from exc
-
-            for coordinate_index, coord in enumerate(coordinates):
-                point_dims = prepend_dims.copy()
-                if z_axis_index is not None and fractional_z is not None:
-                    point_dims[z_axis_index] += fractional_z.value
-                nd_coord = point_dims + list(coord)
-                all_points_nd.append(nd_coord)
-
-                all_properties["label"].append(
-                    metadata.value(VisualMetadataField.LABEL, "")
-                )
-                all_properties["component"].append(
-                    metadata.value(VisualMetadataField.COMPONENT, 0)
-                )
-                point_metadata.append(
-                    ROIArchiveSourceMetadata.feature_metadata(metadata.metadata)
-                )
-                all_properties[NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE].append(
-                    item.element_identity(member_index, coordinate_index)
-                )
-
-    excluded = {
-        "label",
-        "component",
-        ROIFractionalZ.FIELD,
-        NapariStreamLayerItem.ELEMENT_IDENTITY_FEATURE,
-    }
-    feature_fields = {
-        key
-        for values in point_metadata
-        for key, value in values.items()
-        if key not in excluded and isinstance(value, (str, int, float, bool))
-    }
-    for field in sorted(feature_fields):
-        if all(
-            field in values and isinstance(values[field], (str, int, float, bool))
-            for values in point_metadata
-        ):
-            all_properties[field] = [values[field] for values in point_metadata]
-
-    points_array = np.empty((0, 2 + len(axis_projection.projected_axis_components)))
-    if all_points_nd:
-        points_array = np.array(all_points_nd)
-    return points_array, all_properties
-
-
-def _build_nd_image_array(
-    layer_items: list[NapariStreamLayerItem],
-    axis_projection: ViewerLayerAxisProjection,
-    aggregate_axis_bindings: NapariAggregateAxisBindingSet | None = None,
-):
-    """
-    Build nD image array by stacking images along stack component dimensions.
-
-    Args:
-        layer_items: List of items with 'data' (image arrays) and 'components'
-        axis_projection: Projected component axes and their value domains.
-
-    Returns:
-        np.ndarray: Stacked image array
-    """
-    projected_axis_components = axis_projection.projected_axis_components
-    component_values = axis_projection.component_values
-    if aggregate_axis_bindings is None:
-        aggregate_axis_bindings = NapariAggregateAxisBindingSet()
-    logger.info(
-        f"🔬 NAPARI PROCESS: Building nD array with axis_components={projected_axis_components}, component_values={component_values}"
-    )
-
-    first_img = layer_items[0].data
-    payload_shape = tuple(int(axis) for axis in first_img.shape)
-    residual_payload_shape = tuple(
-        extent
-        for index, extent in enumerate(payload_shape)
-        if index not in aggregate_axis_bindings.payload_axes
-    )
-    stack_shape = axis_projection.axis_shape() + residual_payload_shape
-    stacked_array = np.zeros(stack_shape, dtype=first_img.dtype)
-    occupied_indices: set[tuple[int, ...]] = set()
-    logger.info(
-        f"🔬 NAPARI PROCESS: Created nD array with shape {stack_shape} from {len(layer_items)} items"
-    )
-
-    for img in layer_items:
-        for payload_indices in product(
-            *(range(binding.extent) for binding in aggregate_axis_bindings.bindings)
-        ):
-            components = aggregate_axis_bindings.item_component_values(
-                img,
-                payload_indices,
-            )
-            indices = axis_projection.coordinate_index(
-                components,
-                context="Napari image item",
-            )
-            if indices in occupied_indices:
-                raise ValueError(
-                    "Duplicate Napari image item for projected coordinate "
-                    f"{indices!r} on axes {projected_axis_components!r}."
-                )
-            occupied_indices.add(indices)
-            logger.debug(
-                "🔬 NAPARI PROCESS: Placing image at indices %s, components=%s",
-                indices,
-                components,
-            )
-            if payload_indices:
-                stacked_array[indices] = img.data[payload_indices]
-            else:
-                stacked_array[indices] = img.data
-
-    missing_indices = axis_projection.expected_indices() - occupied_indices
-    if missing_indices:
-        raise ValueError(
-            "Napari image stack missing routed image(s) for projected coordinate(s) "
-            f"{sorted(missing_indices)!r} on axes {projected_axis_components!r}."
-        )
-    logger.info(
-        "🔬 NAPARI PROCESS: Image route coverage complete for axes=%s positions=%d gaps=%d",
-        projected_axis_components,
-        len(occupied_indices),
-        len(missing_indices),
-    )
-    return stacked_array
-
 
 class NapariLayerTitles:
     """Build visible titles from producer identity and layer-routed components."""
@@ -1358,48 +923,6 @@ class NapariLayerTitles:
         if not layer_route_state.title_collides(route_key, title):
             return title
         return f"{title} [{StreamProducerDisplayNameAuthority.disambiguation_label(producer)}]"
-
-
-class NapariDimensionLabelRouteSource(ABC):
-    """Why a route owns Napari's dimension labels; each reason is a subclass."""
-
-    description: ClassVar[str]
-    """The reason as logged."""
-    unresolved: ClassVar[bool] = False
-    """No route could be chosen from the viewer's context."""
-
-
-class SelectedOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "selected OpenHCS layer"
-
-
-class UpdatedOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "updated OpenHCS layer"
-
-
-class ActiveStreamRoute(NapariDimensionLabelRouteSource):
-    description = "active stream layer context"
-
-
-class CompatibleStreamRoute(NapariDimensionLabelRouteSource):
-    description = "compatible stream layer context"
-
-
-class ActiveNonOpenHCSLayerRoute(NapariDimensionLabelRouteSource):
-    description = "active non-OpenHCS layer"
-
-
-class MissingRoute(NapariDimensionLabelRouteSource):
-    description = "missing"
-    unresolved = True
-
-
-@dataclass(frozen=True)
-class NapariDimensionLabelRouteResolution:
-    """Resolved dimension-label route plus the reason it was selected."""
-
-    route_key: str | None
-    source: type[NapariDimensionLabelRouteSource]
 
 
 class NapariDimensionLabelStore:
@@ -1874,28 +1397,6 @@ class NapariRematerializationRequest(NapariLayerDisplayRequest):
 
     def reconcile_peers(self) -> None:
         pass
-
-
-class NapariLayerDisplayWork(ABC):
-    """One handler-owned display operation advanced in bounded Qt work units."""
-
-    @abstractmethod
-    def advance(self) -> bool:
-        """Execute one bounded unit and return whether the operation is complete."""
-
-
-@dataclass(slots=True)
-class NapariImmediateLayerDisplayWork(NapariLayerDisplayWork):
-    """Adapt an existing atomic display handler to the bounded-work contract."""
-
-    callback: Callable[[], None]
-    complete: bool = False
-
-    def advance(self) -> bool:
-        if not self.complete:
-            self.callback()
-            self.complete = True
-        return True
 
 
 class NapariLayerDisplayHandler(
@@ -2964,368 +2465,6 @@ class NapariResidentFrameMutationControlAction(NapariAppliedFrameControlAction):
                 return self.handle(server, request.message)
 
         request.complete_from(server, mutate)
-
-
-@dataclass(frozen=True)
-class ShapeCoordinateBounds:
-    """Aggregate YX coordinate bounds for Napari shape payload state."""
-
-    min_y: float | None
-    min_x: float | None
-    max_y: float | None
-    max_x: float | None
-    coordinate_count: int = 0
-
-    @classmethod
-    def empty(cls) -> ShapeCoordinateBounds:
-        return cls(None, None, None, None, 0)
-
-    @property
-    def has_coordinates(self) -> bool:
-        return self.coordinate_count > 0
-
-    def union(self, other: ShapeCoordinateBounds) -> ShapeCoordinateBounds:
-        if not self.has_coordinates:
-            return other
-        if not other.has_coordinates:
-            return self
-        return type(self)(
-            min_y=min(float(self.min_y), float(other.min_y)),
-            min_x=min(float(self.min_x), float(other.min_x)),
-            max_y=max(float(self.max_y), float(other.max_y)),
-            max_x=max(float(self.max_x), float(other.max_x)),
-            coordinate_count=self.coordinate_count + other.coordinate_count,
-        )
-
-    def outside_source_shape(self, source_shape_yx: tuple[int, int]) -> bool:
-        if not self.has_coordinates:
-            return False
-        height, width = source_shape_yx
-        # Mask-derived Napari polygons can trace image pixel edges at +/-0.5.
-        min_y = -0.5
-        min_x = -0.5
-        max_y = height - 0.5
-        max_x = width - 0.5
-        return (
-            float(self.min_y) < min_y
-            or float(self.min_x) < min_x
-            or float(self.max_y) > max_y
-            or float(self.max_x) > max_x
-        )
-
-    def to_wire_mapping(self) -> dict[str, NapariWireValue]:
-        if not self.has_coordinates:
-            return {}
-        return {
-            "min_yx": (float(self.min_y), float(self.min_x)),
-            "max_yx": (float(self.max_y), float(self.max_x)),
-            "coordinate_count": self.coordinate_count,
-        }
-
-    @classmethod
-    def from_shape_payload(
-        cls,
-        payload: Mapping[str, NapariWireValue],
-    ) -> ShapeCoordinateBounds | None:
-        coordinates = payload.get(NapariWireField.COORDINATES.value)
-        if coordinates is not None:
-            return cls.from_yx_coordinates(coordinates)
-        center = payload.get(NapariWireField.CENTER.value)
-        radii = payload.get(NapariWireField.RADII.value)
-        if center is not None and radii is not None:
-            return cls.from_center_radii(center, radii)
-        return None
-
-    @classmethod
-    def from_yx_coordinates(
-        cls,
-        coordinates: NapariWireValue,
-    ) -> ShapeCoordinateBounds | None:
-        array = np.asarray(coordinates, dtype=float)
-        if array.ndim == 1 and array.size == 2:
-            array = array.reshape(1, 2)
-        if array.ndim < 2 or array.shape[-1] != 2:
-            return None
-        points = array.reshape(-1, 2)
-        return cls.from_points(points)
-
-    @classmethod
-    def from_center_radii(
-        cls,
-        center: NapariWireValue,
-        radii: NapariWireValue,
-    ) -> ShapeCoordinateBounds | None:
-        center_array = np.asarray(center, dtype=float)
-        radii_array = np.asarray(radii, dtype=float)
-        if center_array.shape != (2,) or radii_array.shape != (2,):
-            return None
-        y, x = center_array
-        radius_y, radius_x = radii_array
-        return cls(
-            min_y=float(y - radius_y),
-            min_x=float(x - radius_x),
-            max_y=float(y + radius_y),
-            max_x=float(x + radius_x),
-            coordinate_count=4,
-        )
-
-    @classmethod
-    def from_points(cls, points: np.ndarray) -> ShapeCoordinateBounds:
-        return cls(
-            min_y=float(points[:, 0].min()),
-            min_x=float(points[:, 1].min()),
-            max_y=float(points[:, 0].max()),
-            max_x=float(points[:, 1].max()),
-            coordinate_count=int(points.shape[0]),
-        )
-
-
-@dataclass(frozen=True)
-class NapariResultElementSelectionState(FeatureSelectionFields):
-    """Observed native feature-row selection for one mounted Napari layer."""
-
-    supported: bool
-
-
-@dataclass(frozen=True)
-class NapariResultSelectionGroupBinding:
-    """Bind native feature rows to one declared cross-layer object subject."""
-
-    subject_token: object
-    id_feature: str
-
-    def __post_init__(self) -> None:
-        if not self.id_feature:
-            raise ValueError(
-                "NapariResultSelectionGroupBinding.id_feature cannot be empty."
-            )
-
-
-@dataclass(frozen=True)
-class NapariResultSelectionGroupState:
-    """One object subject represented by one or more native feature rows."""
-
-    subject_token: object
-    subject_id: object
-    member_indices: tuple[int, ...]
-
-
-@dataclass(frozen=True)
-class NapariResultSelectionGroupIndex:
-    """Runtime-derived member lookup for one declared object subject."""
-
-    binding: NapariResultSelectionGroupBinding
-    subject_ids_by_index: tuple[Hashable, ...]
-    member_indices_by_subject_id: Mapping[Hashable, tuple[int, ...]]
-
-    def state(self, data_index: int) -> NapariResultSelectionGroupState:
-        """Resolve one feature row without rescanning mounted layer features."""
-
-        if data_index < 0 or data_index >= len(self.subject_ids_by_index):
-            raise ValueError(
-                f"Result group data index {data_index} is outside "
-                f"{len(self.subject_ids_by_index)} row(s)."
-            )
-        subject_id = self.subject_ids_by_index[data_index]
-        return NapariResultSelectionGroupState(
-            subject_token=self.binding.subject_token,
-            subject_id=subject_id,
-            member_indices=self.member_indices_by_subject_id[subject_id],
-        )
-
-    def members_for(self, subject_id: object) -> tuple[int, ...]:
-        """Return members for one compatible cross-layer subject identifier."""
-
-        if not isinstance(subject_id, Hashable):
-            return ()
-        return self.member_indices_by_subject_id.get(subject_id, ())
-
-
-class NapariResultSelectionGroups:
-    """Resolve object-owned ROI groups from framework-declared feature metadata."""
-
-    @staticmethod
-    def feature_values(
-        layer: NapariLayerHandle,
-        feature_name: str,
-    ) -> tuple[object, ...] | None:
-        try:
-            values = cast(Mapping[str, Sequence[object]], layer.features)[feature_name]
-        except (KeyError, TypeError):
-            metadata = cast(NapariShapesLayerHandle, layer).metadata
-            metadata_values = metadata.get(feature_name)
-            if (
-                metadata_values is None
-                or isinstance(metadata_values, (str, bytes))
-                or not isinstance(metadata_values, Sequence)
-            ):
-                return None
-            values = metadata_values
-        return tuple(
-            value.item() if isinstance(value, np.generic) else value for value in values
-        )
-
-    @classmethod
-    def declared_binding(
-        cls,
-        layer: NapariLayerHandle,
-    ) -> NapariResultSelectionGroupBinding | None:
-        layer_metadata = cast(NapariShapesLayerHandle, layer).metadata
-        metadata_subject = layer_metadata.get(
-            ObjectArtifactSubjectBinding.SUBJECT_FEATURE
-        )
-        metadata_ids = cls.feature_values(
-            layer,
-            ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
-        )
-        if metadata_subject is not None or metadata_ids is not None:
-            if metadata_subject is None or metadata_ids is None:
-                raise ValueError(
-                    "OpenHCS result layer metadata requires both subject and ID values."
-                )
-            if len(metadata_ids) != len(layer.features):
-                raise ValueError(
-                    "OpenHCS result layer subject IDs do not align with feature rows."
-                )
-            return NapariResultSelectionGroupBinding(
-                subject_token=metadata_subject,
-                id_feature=ObjectArtifactSubjectBinding.SUBJECT_ID_FEATURE,
-            )
-
-        return None
-
-    @classmethod
-    def index(
-        cls,
-        layer: NapariLayerHandle,
-        binding: NapariResultSelectionGroupBinding,
-    ) -> NapariResultSelectionGroupIndex:
-        """Derive the immutable row-to-subject lookup when a layer is mounted."""
-
-        values = cls.feature_values(layer, binding.id_feature)
-        if values is None:
-            raise ValueError(
-                f"Bound result group feature {binding.id_feature!r} is absent."
-            )
-        members_by_subject_id: dict[Hashable, list[int]] = {}
-        subject_ids: list[Hashable] = []
-        for data_index, subject_id in enumerate(values):
-            if not isinstance(subject_id, Hashable):
-                raise TypeError(
-                    "OpenHCS result group subject IDs must be hashable; "
-                    f"row {data_index} carried {type(subject_id).__name__}."
-                )
-            subject_ids.append(subject_id)
-            members_by_subject_id.setdefault(subject_id, []).append(data_index)
-        return NapariResultSelectionGroupIndex(
-            binding=binding,
-            subject_ids_by_index=tuple(subject_ids),
-            member_indices_by_subject_id=MappingProxyType(
-                {
-                    subject_id: tuple(indices)
-                    for subject_id, indices in members_by_subject_id.items()
-                }
-            ),
-        )
-
-
-class NapariResultElementSelections:
-    """Own native feature-row selection without layer-kind or assay dispatch."""
-
-    @classmethod
-    def state(
-        cls,
-        layer: NapariLayerHandle | None,
-    ) -> NapariResultElementSelectionState:
-        if layer is None:
-            return NapariResultElementSelectionState(supported=False)
-        selectable_layer = cast(NapariShapesLayerHandle, layer)
-        try:
-            feature_row_count = len(selectable_layer.features)
-            native_selected_data = tuple(selectable_layer.selected_data)
-        except AttributeError:
-            return NapariResultElementSelectionState(supported=False)
-        if feature_row_count < 0:
-            raise ValueError("Napari feature row count must be nonnegative.")
-        selected_data_indices: list[int] = []
-        for index in native_selected_data:
-            if isinstance(index, bool) or not isinstance(index, Integral) or index < 0:
-                raise TypeError(
-                    "Napari selected_data must contain nonnegative integer indices."
-                )
-            selected_data_indices.append(int(index))
-        return NapariResultElementSelectionState(
-            supported=True,
-            feature_row_count=feature_row_count,
-            selected_data_indices=tuple(sorted(selected_data_indices)),
-        )
-
-    @classmethod
-    def require_data_index(
-        cls,
-        layer: NapariLayerHandle,
-        data_index: int,
-    ) -> NapariResultElementSelectionState:
-        state = cls.state(layer)
-        if not state.supported:
-            raise ValueError(
-                "Target layer does not support native feature-bearing data selection."
-            )
-        if data_index >= state.feature_row_count:
-            raise ValueError(
-                f"Viewer data_index {data_index} is outside "
-                f"{state.feature_row_count} populated feature row(s)."
-            )
-        return state
-
-    @classmethod
-    def select(
-        cls,
-        layer: NapariLayerHandle,
-        data_index: int,
-    ) -> NapariResultElementSelectionState:
-        return cls.select_indices(layer, (data_index,))
-
-    @classmethod
-    def select_indices(
-        cls,
-        layer: NapariLayerHandle,
-        data_indices: Iterable[int],
-    ) -> NapariResultElementSelectionState:
-        """Select one exact, validated set of native feature rows."""
-
-        indices = tuple(sorted(set(data_indices)))
-        for data_index in indices:
-            if isinstance(data_index, bool) or not isinstance(data_index, Integral):
-                raise TypeError("Napari result selection indices must be integers.")
-            cls.require_data_index(layer, int(data_index))
-        selectable_layer = cast(NapariShapesLayerHandle, layer)
-        selectable_layer.selected_data = set(indices)
-        observed = cls.state(layer)
-        if observed.selected_data_indices != indices:
-            raise RuntimeError(
-                "Napari did not retain the requested native data selection."
-            )
-        return observed
-
-    @classmethod
-    def displayed_indices(
-        cls,
-        layer: NapariLayerHandle,
-        data_indices: Iterable[int],
-    ) -> tuple[int, ...]:
-        """Project a logical subject onto Napari's actual current slice.
-
-        Subject membership does not imply native displayed geometry. In
-        particular, Shapes cannot construct a multi-member interaction box
-        when none of its selected members has displayed vertices.
-        """
-        indices = tuple(sorted(set(data_indices)))
-        for data_index in indices:
-            cls.require_data_index(layer, data_index)
-        native_layer = cast(napari.layers.Shapes | napari.layers.Points, layer)
-        displayed = set(native_layer._view_indices)
-        return tuple(index for index in indices if index in displayed)
 
 
 class NapariResultSelectionController:
@@ -4504,21 +3643,6 @@ class NapariViewerStateProjection(NapariViewerProjectionABC[ViewerStateControlOp
             }
         )
         return wire_mapping
-
-
-@dataclass(slots=True)
-class _NapariShapePayloadBudget:
-    remaining_payloads: int | None
-
-    def record_limit(self, maximum_per_record: int) -> int:
-        if self.remaining_payloads is None:
-            return maximum_per_record
-        return min(maximum_per_record, self.remaining_payloads)
-
-    def consume(self, payload_count: int) -> None:
-        if self.remaining_payloads is None:
-            return
-        self.remaining_payloads -= payload_count
 
 
 class NapariViewerPayloadProjection(
@@ -6702,165 +5826,3 @@ class NapariViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         coordinates = ViewerMeasurementCoordinates(route_key=request.route_key, source_path=item.address.path, producer=item.producer, components=components, axis_indices=dict(request.axis_indices), aggregate_axis_indices=aggregate_indices, layer_axis_labels=labels, source_domain=ViewerSourceSpatialDomainPayload(origin_yx=domain.origin_yx, source_shape_yx=domain.source_shape_yx), source_spacing=item.image_metadata.source_voxel_spacing, native_transform=NapariNativeLayerTransformInspection(layer).snapshot(), world_units=tuple((str(unit) for unit in layer.units)))
         return (NativeImageMeasurement(data, origin, world), coordinates)
             # Don't re-raise - continue processing other messages instead of crashing
-
-
-def run_napari_viewer_process(
-    port: int,
-    viewer_title: str,
-    replace_layers: bool = False,
-    log_file_path: str | None = None,
-    transport_mode: TransportMode = TransportMode.IPC,
-    scope_accent_color: str | None = None,
-    font_dpi: int | None = None,
-    listen_host: str = "127.0.0.1",
-) -> None:
-    """
-    Napari viewer process entry point. Runs in a separate process.
-    Listens for ZeroMQ messages with image data to display.
-
-    Args:
-        port: ZMQ port to listen on
-        viewer_title: Title for the napari viewer window
-        replace_layers: If True, replace existing layers; if False, add new layers with unique names
-        log_file_path: Path to log file (for client discovery via ping/pong)
-        transport_mode: ZMQ transport mode (IPC or TCP)
-        scope_accent_color: Exact UI-owned scope accent used to frame this window
-        font_dpi: Explicit Qt font DPI applied before viewer construction
-        listen_host: Explicit TCP bind interface; defaults to local-only
-    """
-    import polystore
-
-    logger.warning(
-        "Viewer import provenance: server=%s; openhcs_root=%s; polystore=%s",
-        __file__,
-        OpenHCSRuntimeImportAuthority.current().import_root,
-        polystore.__file__,
-    )
-    server: NapariViewerServer | None = None
-    try:
-        request = NapariViewerServerRequest(
-            port=port,
-            viewer_title=viewer_title,
-            replace_layers=replace_layers,
-            log_file_path=log_file_path,
-            transport_mode=transport_mode,
-            process_launch=ViewerProcessLaunchConfig(
-                qt_font_dpi=font_dpi,
-                listen_host=listen_host,
-            ),
-        )
-
-        # Create ZMQ server instance (inherits from ZMQServer ABC)
-        server = NapariViewerServer(request)
-
-        # OpenCV wheels can replace Qt's platform-plugin path when imported.
-        # Reassert the active binding's authoritative path after module imports
-        # and immediately before native Qt/Napari construction.
-        ViewerQtEnvironmentPolicy(font_dpi=font_dpi).apply_to(os.environ)
-
-        # Create napari viewer in this process (main thread)
-        viewer = napari.Viewer(title=viewer_title, show=True)
-        server.viewer = viewer
-        from openhcs.runtime.napari.napari_orthogonal_widget import OpenHCSOrthogonalWidget
-
-        orthogonal_widget = OpenHCSOrthogonalWidget(server)
-        viewer.window.add_dock_widget(
-            orthogonal_widget, name="OpenHCS Spatial Planes", area="right"
-        )
-        result_selection_surface = server.require_result_selection_surface()
-        _apply_default_window_layout(viewer, result_selection_surface.dock)
-        if scope_accent_color is not None:
-            _apply_scope_accent_styling(
-                result_selection_surface.dock,
-                scope_accent_color,
-            )
-        logger.info("🔬 NAPARI PROCESS: Qt viewer construction complete")
-
-        # Initialize layers dictionary with existing layers (for reconnection scenarios)
-        for layer in viewer.layers:
-            server.layer_route_state.set_layer(layer.name, layer)
-
-        # Enable text overlay for dimension labels
-        viewer.text_overlay.visible = True
-        viewer.text_overlay.color = "white"
-        viewer.text_overlay.font_size = 14
-
-        # Use proper Qt event loop integration
-        from qtpy import QtWidgets
-
-        # Get the Qt application
-        app = QtWidgets.QApplication.instance()
-        if app is None:
-            app = QtWidgets.QApplication(sys.argv)
-
-        # Ensure the application DOES quit when the napari window closes
-        app.setQuitOnLastWindowClosed(True)
-
-        # Set up a QTimer for message processing
-        message_service_started = False
-        message_timer: QTimer | None = None
-        message_service_start_error: Exception | None = None
-
-        def fail_message_service_start(error: Exception) -> None:
-            nonlocal message_service_start_error
-            message_service_start_error = error
-            if message_timer is not None:
-                message_timer.stop()
-            logger.exception("🔬 NAPARI PROCESS: Failed to start Qt message service")
-            app.quit()
-
-        def process_messages() -> None:
-            nonlocal message_service_started
-            if not message_service_started:
-                try:
-                    server.start()
-                # A Qt callback cannot propagate to the launcher. Convert every
-                # endpoint-start failure into the retained startup error instead.
-                except Exception as error:  # noqa: BLE001
-                    fail_message_service_start(error)
-                    return
-                message_service_started = True
-                logger.info("🔬 NAPARI PROCESS: First Qt message-service callback")
-                logger.info("🔬 NAPARI PROCESS: ZMQ endpoints bound")
-
-            # The socket-owning transport thread has already copied shared-memory
-            # payloads. Drain those immutable batches before control settlement so
-            # a SETTLE request cannot overtake accepted display work.
-            server.process_accepted_stream_messages()
-
-            # Process control messages (ping/pong handled by ABC) on Qt because
-            # viewer state and navigation remain Qt-owned.
-            server.process_messages()
-
-        # Do not publish transport endpoints until Qt has dispatched at least one
-        # event and the recurring service timer is live. Endpoint presence must
-        # never advertise a server that the event loop cannot yet service.
-        def start_message_service() -> None:
-            nonlocal message_timer
-            message_timer = QTimer(app)
-            try:
-                message_timer.timeout.connect(process_messages)
-                message_timer.start(50)
-            except Exception as error:
-                fail_message_service_start(error)
-
-        QTimer.singleShot(0, start_message_service)
-
-        logger.info("🔬 NAPARI PROCESS: Starting Qt event loop")
-
-        # Run the Qt event loop - this keeps napari responsive
-        app.exec_()
-        if message_timer is not None:
-            message_timer.stop()
-        if message_service_start_error is not None:
-            raise RuntimeError(
-                "Napari Qt message service failed during startup."
-            ) from message_service_start_error
-
-    except Exception:
-        logger.exception("🔬 NAPARI PROCESS: Fatal error")
-        raise
-    finally:
-        logger.info("🔬 NAPARI PROCESS: Shutting down")
-        if server is not None:
-            server.stop()

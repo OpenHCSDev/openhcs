@@ -4,6 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import logging
 import time
@@ -40,10 +41,7 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.memory import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementSparseColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
     special_inputs,

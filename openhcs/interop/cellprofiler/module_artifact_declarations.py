@@ -49,10 +49,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementProjectedColumnarRows,
     MeasurementRowsAxisProjection,
-    MeasurementSparseColumnarRows,
-    is_structural_missing_measurement_cell,
-    wide_measurement_feature_columns,
 )
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.wide_measurement_accumulator import wide_measurement_feature_columns
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationshipDeclaration
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext

@@ -57,12 +57,14 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import owned_runtime_value, as_runtime_value
 from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementRowOwnership,
+from openhcs.core.measurements.measurement_table_joins import (
     join_measurement_tables,
     join_measurement_tables_artifact,
-    measurement_rows_with_source_provenance,
     shared_measurement_row_axis_domain,
+)
+from openhcs.core.measurements.measurement_row_materialization import (
+    MeasurementRowOwnership,
+    measurement_rows_with_source_provenance,
 )
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_type

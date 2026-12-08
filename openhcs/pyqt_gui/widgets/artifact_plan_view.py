@@ -13,13 +13,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from openhcs.core.debug.debug_types import DebugArtifactIdentity
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactStepInspection,
 )
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.debug.debug_runtime import DebugArtifactIdentity, DebugArtifactRef, DebugSnapshot
+from openhcs.core.debug.debug_runtime import DebugArtifactRef, DebugSnapshot
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, RuntimeValueStore
 from openhcs.authoring.session.progress_notifications import (
     RuntimeArtifactAvailableNotification,

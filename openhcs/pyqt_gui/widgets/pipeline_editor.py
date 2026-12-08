@@ -75,8 +75,8 @@ from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
-from openhcs.core.debug.debug_runtime import DebugCursor
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
+from openhcs.core.debug.debug_types import DebugCursor
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.progress.debug_projection import DebugRuntimeProjection

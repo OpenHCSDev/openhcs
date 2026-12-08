@@ -10,14 +10,12 @@ from metaclass_registry import AutoRegisterMeta
 from scipy.fftpack import fft2, ifft2
 from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.constants.constants import MemoryType
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
 )
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementSparseColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import (

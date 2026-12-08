@@ -17,17 +17,19 @@ from openhcs.core.measurements.measurement_dialect import EXECUTING_MEASUREMENT_
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementRowOwnership,
     columnar_row_values,
+    measurement_rows,
+    measurement_table_axis_values,
+)
+from metaclass_registry.caches import BoundedCache
+from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
+from openhcs.core.measurements.measurement_row_values import (
     is_structural_missing_measurement_cell as _is_structural_missing_measurement_cell,
     measurement_object_label,
     measurement_object_label_value,
     measurement_row_has_object_identity,
     measurement_row_object_name,
     measurement_row_source_image_name,
-    measurement_rows,
-    measurement_table_axis_values,
 )
-from metaclass_registry.caches import BoundedCache
-from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowValueField,
