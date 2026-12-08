@@ -19,6 +19,7 @@ from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
+from openhcs.runtime.viewer.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentMetadataPayload,
@@ -43,7 +44,7 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementRunning,
     ViewerServerLaunchRequest,
 )
-from openhcs.runtime.viewer.viewer_display import DeclaredAxes, FijiDisplaySettings
+from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings
 from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchContextWireField,

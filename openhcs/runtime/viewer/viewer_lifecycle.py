@@ -43,8 +43,8 @@ from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchRequest,
     DetachedViewerPythonArguments,
     DetachedViewerServerEntrypointSpec,
-    ViewerLaunchContext,
 )
+from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 
 logger = logging.getLogger(__name__)
 

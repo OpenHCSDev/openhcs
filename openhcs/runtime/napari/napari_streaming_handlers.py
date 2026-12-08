@@ -16,13 +16,16 @@ from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
 from openhcs.core.axes.axis_declarations import StackAxis
+from openhcs.runtime.viewer.napari_display_settings import (
+    NapariDisplaySettings,
+    NapariSlots,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
-from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,

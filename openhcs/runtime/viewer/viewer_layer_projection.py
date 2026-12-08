@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from itertools import product
 from typing import TypeAlias
 
+from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
@@ -15,7 +16,6 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentAxisSemantics,
     ViewerComponentValueDomain,
 )
-from openhcs.runtime.viewer.viewer_display import NapariSlots
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 ComponentCoordinate: TypeAlias = tuple[ComponentValue, ...]

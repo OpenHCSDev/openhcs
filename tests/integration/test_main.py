@@ -28,7 +28,7 @@ from openhcs.core.config.pipeline_config import (
     Backend,
     ZarrConfig,
 )
-from openhcs.runtime.viewer.viewer_display import PadToMaxSize
+from openhcs.runtime.viewer.napari_display_settings import PadToMaxSize
 from openhcs.core.config.pipeline_config import (
     LazyStepMaterializationConfig,
     LazyNapariStreamingConfig,

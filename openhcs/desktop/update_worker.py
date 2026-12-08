@@ -16,15 +16,15 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from openhcs import desktop_deployment_cli
-from openhcs.desktop.update_progress_window import (
+from openhcs.desktop.update_progress_contracts import (
     DesktopUpdatePhase,
     DesktopUpdateProgressReporterABC,
     DesktopUpdateProgressUnavailable,
-    DesktopUpdateProgressWindow,
     ResolvedProcessLaunchSpec,
     _restart_saved_session,
     _write_update_error,
 )
+from openhcs.desktop.update_progress_window import DesktopUpdateProgressWindow
 
 
 @dataclass(frozen=True, slots=True)

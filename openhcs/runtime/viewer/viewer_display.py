@@ -10,17 +10,15 @@ an axis into, and which roles default to which slot.
 from __future__ import annotations
 
 import logging
-from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, fields, replace
+from abc import ABC
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, fields
 from enum import Enum
 from functools import cache
-from typing import Annotated, ClassVar
+from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
-    RegisteredClassChoices,
     dataclass_from_mapping,
     to_jsonable,
 )
@@ -28,193 +26,14 @@ from zmqruntime.config import NonBlankString
 from zmqruntime.viewer_protocol import ViewerWireMapping, ViewerWirePayload, ViewerWireValue
 
 from openhcs.core.axes.axis_declarations import (
-    Axis,
     AxisRole,
-    AxisValueKind,
     ColourAxis,
-    PartitionAxis,
     StackAxis,
     TimeAxis,
 )
-from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
+from openhcs.runtime.viewer.declared_axes import DeclaredAxis
 
 logger = logging.getLogger(__name__)
-
-DECLARED_AXES_FIELD = "declared_axes"
-"""Display-config wire field carrying the stream's axis declarations."""
-
-
-def _decode_kind(base: type, name: object, *, context: str) -> type:
-    kinds = base.declared_wire_kinds()
-    if not isinstance(name, str) or name not in kinds:
-        raise ValueError(f"{context} names unknown {base.__name__} {name!r}.")
-    return kinds[name]
-
-
-@dataclass(frozen=True, slots=True)
-class DeclaredAxis:
-    """One axis of a stream, as declared by the domain that produced it."""
-
-    name: str
-    label: str
-    roles: tuple[type[AxisRole], ...]
-    value_kind: type[AxisValueKind]
-
-    def __post_init__(self) -> None:
-        if not self.name:
-            raise TypeError(
-                f"Declared axis needs nonempty text name, got {self.name!r}."
-            )
-
-    @classmethod
-    def of(cls, axis: type[Axis]) -> DeclaredAxis:
-        return cls(
-            name=axis.name,
-            label=axis.label,
-            roles=tuple(
-                base
-                for base in axis.__mro__
-                if issubclass(base, AxisRole)
-                and base is not AxisRole
-                and not issubclass(base, Axis)
-            ),
-            value_kind=next(
-                base
-                for base in axis.__mro__
-                if AxisValueKind in base.__bases__ and not issubclass(base, Axis)
-            ),
-        )
-
-    def has_role(self, role: type[AxisRole]) -> bool:
-        return any(issubclass(declared, role) for declared in self.roles)
-
-    def normalize_value(self, value: object) -> object:
-        """Read numeric text of an ordinal axis as its integer value."""
-
-        return self.value_kind.handle_normalize_value(value)
-
-    @staticmethod
-    def _decode_roles(value: object, context: str) -> tuple[type[AxisRole], ...]:
-        if isinstance(value, str) or not isinstance(value, Sequence):
-            raise TypeError(f"{context} roles must be a sequence.")
-        return tuple(_decode_kind(AxisRole, role, context=context) for role in value)
-
-    @staticmethod
-    def _decode_value_kind(value: object, context: str) -> type[AxisValueKind]:
-        return _decode_kind(AxisValueKind, value, context=context)
-
-    _WIRE_TRANSFORMS: ClassVar[dict[str, Callable]] = {
-        "roles": lambda roles: [role.__name__ for role in roles],
-        "value_kind": lambda vk: vk.__name__,
-    }
-
-    _WIRE_DECODERS: ClassVar[dict[str, Callable[[object, str], object]]] = {
-        "roles": _decode_roles,
-        "value_kind": _decode_value_kind,
-    }
-
-    def to_wire(self) -> dict[str, ViewerWireValue]:
-        result: dict[str, ViewerWireValue] = {}
-        for f in fields(self):
-            value = getattr(self, f.name)
-            transform = self._WIRE_TRANSFORMS.get(f.name)
-            result[f.name] = transform(value) if transform else value
-        return result
-
-    @classmethod
-    def from_wire(cls, payload: object) -> DeclaredAxis:
-        if not isinstance(payload, Mapping):
-            raise TypeError("A declared axis must be a mapping.")
-        expected = {declared.name for declared in fields(cls)}
-        if set(payload) != expected:
-            raise ValueError(
-                f"Declared axis requires keys {sorted(expected)}, got {sorted(payload)!r}."
-            )
-        context = f"Declared axis {payload.get('name')!r}"
-        decoded: dict[str, object] = {}
-        for declared in fields(cls):
-            raw_value = payload[declared.name]
-            decoder = cls._WIRE_DECODERS.get(declared.name)
-            if decoder is not None:
-                decoded[declared.name] = decoder(raw_value, context)
-            else:
-                if not isinstance(raw_value, str):
-                    raise TypeError(
-                        f"{context} needs text {declared.name}, got {payload!r}."
-                    )
-                decoded[declared.name] = raw_value
-        return cls(**decoded)
-
-
-@dataclass(frozen=True, slots=True)
-class DeclaredAxes:
-    """A stream's declared axes, in declaration order."""
-
-    axes: tuple[DeclaredAxis, ...] = ()
-
-    def __post_init__(self) -> None:
-        names = [axis.name for axis in self.axes]
-        if len(set(names)) != len(names):
-            raise ValueError(f"Declared axes repeat a name: {names!r}.")
-
-    @classmethod
-    def of(cls, axes: Sequence[type[Axis]]) -> DeclaredAxes:
-        return cls(tuple(DeclaredAxis.of(axis) for axis in axes))
-
-    @classmethod
-    def from_wire(cls, payload: object) -> DeclaredAxes:
-        if isinstance(payload, str) or not isinstance(payload, Sequence):
-            raise TypeError(f"{DECLARED_AXES_FIELD!r} must be a sequence of axes.")
-        return cls(tuple(DeclaredAxis.from_wire(axis) for axis in payload))
-
-    @classmethod
-    def from_display_payload(cls, payload: Mapping[str, ViewerWireValue]) -> DeclaredAxes:
-        if DECLARED_AXES_FIELD not in payload:
-            raise ValueError(f"Display config is missing {DECLARED_AXES_FIELD!r}.")
-        return cls.from_wire(payload[DECLARED_AXES_FIELD])
-
-    def to_wire(self) -> list[dict[str, ViewerWireValue]]:
-        return [axis.to_wire() for axis in self.axes]
-
-    def __iter__(self) -> Iterator[DeclaredAxis]:
-        return iter(self.axes)
-
-    def __bool__(self) -> bool:
-        return bool(self.axes)
-
-    def names(self) -> tuple[str, ...]:
-        return tuple(axis.name for axis in self.axes)
-
-    def __contains__(self, name: object) -> bool:
-        return name in self.names()
-
-    def named(self, name: str) -> DeclaredAxis:
-        for axis in self.axes:
-            if axis.name == name:
-                return axis
-        raise ValueError(f"{name!r} is not a declared axis; declared: {self.names()!r}.")
-
-    def with_role(self, role: type[AxisRole]) -> tuple[DeclaredAxis, ...]:
-        return tuple(axis for axis in self.axes if axis.has_role(role))
-
-    def names_with_role(self, role: type[AxisRole]) -> tuple[str, ...]:
-        return tuple(axis.name for axis in self.with_role(role))
-
-    def label(self, name: str) -> str:
-        """The declared label of an axis; an undeclared component keeps its name."""
-
-        return self.named(name).label if name in self else name
-
-    def normalize_value(self, name: str, value: object) -> object:
-        return self.named(name).normalize_value(value) if name in self else value
-
-    def require_names(self, names: Sequence[str], *, context: str) -> None:
-        undeclared = tuple(name for name in names if name not in self)
-        if undeclared:
-            raise ValueError(
-                f"{context} names undeclared axes {undeclared!r}; "
-                f"the stream declares {self.names()!r}."
-            )
 
 
 # ---------------------------------------------------------------------------
@@ -316,18 +135,6 @@ class ViewerSlotFamily(ABC):
         return choices
 
 
-class NapariSlots(ViewerSlotFamily):
-    """Napari places each axis on a stacked dims slider or in separate layers."""
-
-    class Layer(SeparatingViewerSlot):
-        wire_value = "layer"
-
-    class Stack(ViewerSlot):
-        wire_value = "stack"
-
-    default_slot = Stack
-
-
 class FijiSlots(ViewerSlotFamily):
     """ImageJ hyperstack C, Z and T, or a separate window per value.
 
@@ -396,146 +203,6 @@ class ViewerDisplaySettings(AnnotatedDataclassValidationMixin):
             },
             context=f"{type(self).__name__} display settings",
         )
-
-
-class NapariVariableSizeHandling(ABC, metaclass=AutoRegisterMeta):
-    """How to handle images with different sizes in the same layer.
-
-    Each way is a subclass; ``name`` is its spelling in forms and on the wire.
-    """
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    __registry__: ClassVar[dict[str, type[NapariVariableSizeHandling]]] = {}
-
-    name: ClassVar[str | None] = None
-
-    @classmethod
-    def routing_context(cls, context):
-        """Return the effective route context for one streamed payload."""
-
-        return context
-
-    @classmethod
-    @abstractmethod
-    def materialize_layer_items(cls, layer_items: list, *, route_key: str) -> list:
-        """Return image items that can share one native Napari layer."""
-
-
-class SeparateLayers(NapariVariableSizeHandling):
-    """Give each partition-axis value its own route and keep native shapes."""
-
-    name = "separate_layers"
-
-    @classmethod
-    def routing_context(cls, context):
-        from polystore.streaming_constants import StreamingDataType
-
-
-        if context.address.stream_layer_data_type is not StreamingDataType.IMAGE:
-            return context
-        partition_components = context.layout.names_with_role(PartitionAxis)
-        for component in partition_components:
-            ViewerComponentCoordinates.required_value(
-                context.address.components,
-                component,
-                context="Napari separate-layer routing",
-            )
-        layered = context.layout.components_in(NapariSlots.Layer)
-        if all(component in layered for component in partition_components):
-            return context
-        return replace(
-            context,
-            layout=context.layout.with_modes(
-                {
-                    **context.layout.component_modes,
-                    **{
-                        component: NapariSlots.Layer.wire_value
-                        for component in partition_components
-                    },
-                }
-            ),
-        )
-
-    @classmethod
-    def materialize_layer_items(cls, layer_items: list, *, route_key: str) -> list:
-        shapes = {item.data.shape for item in layer_items}
-        if len(shapes) > 1:
-            raise ValueError(
-                "Napari separate-layer route "
-                f"{route_key!r} still contains mixed image shapes: "
-                f"{sorted(shapes)!r}."
-            )
-        return layer_items
-
-
-class PadToMaxSize(NapariVariableSizeHandling):
-    """Keep one component route and pad its images to a common shape."""
-
-    name = "pad_to_max"
-
-    @classmethod
-    def materialize_layer_items(cls, layer_items: list, *, route_key: str) -> list:
-        import numpy as np
-
-        shapes = {item.data.shape for item in layer_items}
-        if len(shapes) <= 1:
-            return layer_items
-        logger.info(
-            "🔬 NAPARI PROCESS: Images in layer %s have different shapes - "
-            "padding to max size",
-            route_key,
-        )
-        max_shape = tuple(
-            max(shape[axis] for shape in shapes)
-            for axis in range(len(layer_items[0].data.shape))
-        )
-        for item_index, item in enumerate(layer_items):
-            if item.data.shape == max_shape:
-                continue
-            pad_width = tuple(
-                (0, maximum - current)
-                for current, maximum in zip(item.data.shape, max_shape, strict=True)
-            )
-            layer_items[item_index] = replace(
-                item,
-                data=np.pad(item.data, pad_width, mode="constant", constant_values=0),
-            )
-            logger.debug(
-                "🔬 NAPARI PROCESS: Padded image from %s to %s",
-                item.data.shape,
-                max_shape,
-            )
-        return layer_items
-
-
-@dataclass(frozen=True)
-class NapariDisplaySettings(ViewerDisplaySettings):
-    slot_family = NapariSlots
-
-    colormap: NonBlankString = field(
-        default="gray",
-        metadata={
-            "description": (
-                "Name of a colormap registered in the installed Napari viewer. "
-                "Napari validates this extensible registry name when displaying "
-                "the layer."
-            )
-        },
-    )
-    variable_size_handling: Annotated[
-        type[NapariVariableSizeHandling],
-        RegisteredClassChoices(NapariVariableSizeHandling),
-    ] = field(
-        default=PadToMaxSize,
-        metadata={
-            "description": (
-                "How Napari handles streamed images with different spatial "
-                "dimensions: preserve each shape in separate layers or pad "
-                "smaller images to the largest shape before stacking."
-            )
-        },
-    )
 
 
 @dataclass(frozen=True)

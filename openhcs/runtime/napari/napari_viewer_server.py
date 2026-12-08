@@ -103,6 +103,10 @@ from openhcs.runtime.napari.napari_viewer_models import (
     UpdatedOpenHCSLayerRoute,
     _NapariShapePayloadBudget,
 )
+from openhcs.runtime.viewer.napari_display_settings import (
+    NapariDisplaySettings,
+    NapariSlots,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
@@ -132,10 +136,6 @@ from openhcs.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadSummary,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
-from openhcs.runtime.viewer.viewer_display import (
-    NapariDisplaySettings,
-    NapariSlots,
-)
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
 )

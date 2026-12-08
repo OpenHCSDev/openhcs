@@ -3,29 +3,14 @@ from __future__ import annotations
 import dataclasses
 import math
 from dataclasses import dataclass
-from typing import Callable
+
+import numpy as np
 
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     ColocalizationMethod,
     MultiChannelResult,
 )
-
-
-def colocalization_analyzer_catalog(
-    *,
-    distance_based: Callable[..., MultiChannelResult],
-    overlap_area: Callable[..., MultiChannelResult],
-    intensity_correlation: Callable[..., MultiChannelResult],
-    manders_coefficients: Callable[..., MultiChannelResult],
-) -> dict[ColocalizationMethod, Callable[..., MultiChannelResult]]:
-    """Build the analyzer catalog from the single colocalization enum authority."""
-    return {
-        ColocalizationMethod.DISTANCE_BASED: distance_based,
-        ColocalizationMethod.OVERLAP_AREA: overlap_area,
-        ColocalizationMethod.INTENSITY_CORRELATION: intensity_correlation,
-        ColocalizationMethod.MANDERS_COEFFICIENTS: manders_coefficients,
-    }
 
 
 def analyze_colocalization(
@@ -35,22 +20,43 @@ def analyze_colocalization(
     max_distance: float,
     min_overlap_area: float,
     intensity_threshold: float,
-    *,
-    analyzers: dict[ColocalizationMethod, ColocalizationAnalyzer],
 ) -> MultiChannelResult:
-    try:
-        analyzer = analyzers[method]
-    except KeyError:
-        raise ValueError(f"Unknown colocalization method: {method}")
-    return analyzer(
-        chan_1_result, chan_2_result, max_distance, min_overlap_area, intensity_threshold,
+    """Analyze colocalization between two channels via the method's declared strategy."""
+    return method.analyze(
+        ColocalizationAnalysis(),
+        chan_1_result,
+        chan_2_result,
+        max_distance,
+        min_overlap_area,
+        intensity_threshold,
     )
 
 
-ColocalizationAnalyzer = Callable[
-    [CellCountResult, CellCountResult, float, float, float],
-    MultiChannelResult,
-]
+def create_colocalization_map(
+    chan_1_img,
+    chan_2_img,
+    coloc_result: MultiChannelResult,
+    *,
+    xp=np,
+):
+    """Create colocalization visualization map using the caller's array module."""
+    coloc_map = xp.zeros_like(chan_1_img)
+
+    for x, y in coloc_result.overlap_positions:
+        rr, cc = xp.ogrid[: chan_1_img.shape[0], : chan_1_img.shape[1]]
+        mask = (rr - y) ** 2 + (cc - x) ** 2 <= 25  # 5-pixel radius
+
+        valid_mask = (
+            (rr >= 0)
+            & (rr < chan_1_img.shape[0])
+            & (cc >= 0)
+            & (cc < chan_1_img.shape[1])
+        )
+        mask = mask & valid_mask
+
+        coloc_map[mask] = chan_1_img.max()
+
+    return coloc_map
 
 
 @dataclass(frozen=True, slots=True)

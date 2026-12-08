@@ -64,14 +64,18 @@ from openhcs.core.source.source_metadata_filters import (
     normalize_source_binding_values,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.runtime.viewer.viewer_display import (
+from openhcs.runtime.viewer.declared_axes import (
     DECLARED_AXES_FIELD,
     DeclaredAxes,
     DeclaredAxis,
-    FijiDisplaySettings,
-    FijiSlots,
+)
+from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
+)
+from openhcs.runtime.viewer.viewer_display import (
+    FijiDisplaySettings,
+    FijiSlots,
     ViewerSlotFamily,
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment

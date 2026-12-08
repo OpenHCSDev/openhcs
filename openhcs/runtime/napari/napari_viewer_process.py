@@ -11,7 +11,7 @@ from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConf
 from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.viewer.viewer_control_protocol import NapariViewerServerRequest
-from openhcs.runtime.viewer.viewer_launch import ViewerQtEnvironmentPolicy
+from openhcs.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
 
 try:
     import napari

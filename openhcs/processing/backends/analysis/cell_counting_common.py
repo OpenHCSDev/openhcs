@@ -91,10 +91,58 @@ def detection_method_catalog(
 class ColocalizationMethod(Enum):
     """Methods for multi-channel colocalization analysis."""
 
-    OVERLAP_AREA = "overlap_area"
-    DISTANCE_BASED = "distance_based"
-    INTENSITY_CORRELATION = "intensity_correlation"
-    MANDERS_COEFFICIENTS = "manders_coefficients"
+    OVERLAP_AREA = (
+        "overlap_area",
+        lambda analysis, chan_1, chan_2, _max_distance, min_overlap_area, _intensity_threshold: analysis.overlap_based(
+            chan_1, chan_2, min_overlap_area
+        ),
+    )
+    DISTANCE_BASED = (
+        "distance_based",
+        lambda analysis, chan_1, chan_2, max_distance, _min_overlap_area, _intensity_threshold: analysis.distance_based(
+            chan_1, chan_2, max_distance
+        ),
+    )
+    INTENSITY_CORRELATION = (
+        "intensity_correlation",
+        lambda analysis, chan_1, chan_2, _max_distance, _min_overlap_area, intensity_threshold: analysis.intensity_based(
+            chan_1, chan_2, intensity_threshold
+        ),
+    )
+    MANDERS_COEFFICIENTS = (
+        "manders_coefficients",
+        lambda analysis, chan_1, chan_2, _max_distance, _min_overlap_area, intensity_threshold: analysis.manders(
+            chan_1, chan_2, intensity_threshold
+        ),
+    )
+
+    def __new__(
+        cls,
+        value: str,
+        analyzer: Callable[..., MultiChannelResult],
+    ) -> ColocalizationMethod:
+        member = object.__new__(cls)
+        member._value_ = value
+        member._analyzer = analyzer
+        return member
+
+    def analyze(
+        self,
+        analysis: object,
+        chan_1_result: CellCountResult,
+        chan_2_result: CellCountResult,
+        max_distance: float,
+        min_overlap_area: float,
+        intensity_threshold: float,
+    ) -> MultiChannelResult:
+        return self._analyzer(
+            analysis,
+            chan_1_result,
+            chan_2_result,
+            max_distance,
+            min_overlap_area,
+            intensity_threshold,
+        )
 
 
 class ThresholdMethod(Enum):

@@ -15,12 +15,12 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     NapariStreamLayerItem,
 )
+from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 from openhcs.runtime.viewer.viewer_component_system import (
     ViewerBatchPayloadFields,
     ViewerDisplayBatchContext,
     ViewerMappingDisplayConfigInput,
 )
-from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchMessageType,
     ViewerBatchWireField,
