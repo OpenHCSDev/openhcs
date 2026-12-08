@@ -32,10 +32,8 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, JsonOptions, ROIOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
-    ColocalizationAnalysis,
-    ColocalizationAnalyzer,
     analyze_colocalization,
-    colocalization_analyzer_catalog,
+    create_colocalization_map,
 )
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountMeasurementFields,
@@ -412,7 +410,7 @@ def count_cells_multi_channel(
     chan_1_result, chan_2_result = channel_results
 
     # Analyze colocalization
-    coloc_result = _analyze_colocalization(
+    coloc_result = analyze_colocalization(
         chan_1_result,
         chan_2_result,
         colocalization_method,
@@ -425,7 +423,7 @@ def count_cells_multi_channel(
 
     # Create colocalization visualization if requested
     if return_colocalization_map:
-        coloc_map = _create_colocalization_map(
+        coloc_map = create_colocalization_map(
             image_stack[chan_1], image_stack[chan_2], coloc_result
         )
         # Replace one of the channels with the colocalization map
@@ -449,55 +447,6 @@ def _preprocess_image(
         image = median(image, disk(median_disk_size))
 
     return image
-
-
-def _analyze_colocalization(
-    chan_1_result: CellCountResult,
-    chan_2_result: CellCountResult,
-    method: ColocalizationMethod,
-    max_distance: float,
-    min_overlap_area: float,
-    intensity_threshold: float,
-) -> MultiChannelResult:
-    return analyze_colocalization(
-        chan_1_result, chan_2_result, method,
-        max_distance, min_overlap_area, intensity_threshold,
-        analyzers=COLOCALIZATION_ANALYZERS,
-    )
-
-
-COLOCALIZATION_ANALYZERS: dict[ColocalizationMethod, ColocalizationAnalyzer] = (
-    colocalization_analyzer_catalog(
-        distance_based=(
-            lambda chan_1_result, chan_2_result, max_distance, _min_overlap_area, _intensity_threshold: ColocalizationAnalysis().distance_based(
-                chan_1_result,
-                chan_2_result,
-                max_distance,
-            )
-        ),
-        overlap_area=(
-            lambda chan_1_result, chan_2_result, _max_distance, min_overlap_area, _intensity_threshold: ColocalizationAnalysis().overlap_based(
-                chan_1_result,
-                chan_2_result,
-                min_overlap_area,
-            )
-        ),
-        intensity_correlation=(
-            lambda chan_1_result, chan_2_result, _max_distance, _min_overlap_area, intensity_threshold: ColocalizationAnalysis().intensity_based(
-                chan_1_result,
-                chan_2_result,
-                intensity_threshold,
-            )
-        ),
-        manders_coefficients=(
-            lambda chan_1_result, chan_2_result, _max_distance, _min_overlap_area, intensity_threshold: ColocalizationAnalysis().manders(
-                chan_1_result,
-                chan_2_result,
-                intensity_threshold,
-            )
-        ),
-    )
-)
 
 
 def _create_segmentation_visualization(
@@ -547,29 +496,3 @@ def _create_segmentation_visualization(
         visualization[mask] = label_id
 
     return visualization
-
-
-def _create_colocalization_map(
-    chan_1_img: np.ndarray, chan_2_img: np.ndarray, coloc_result: MultiChannelResult
-) -> np.ndarray:
-    """Create colocalization visualization map."""
-    # Create RGB-like visualization
-    coloc_map = np.zeros_like(chan_1_img)
-
-    # Mark colocalized positions
-    for x, y in coloc_result.overlap_positions:
-        # Create markers for colocalized cells
-        rr, cc = np.ogrid[: chan_1_img.shape[0], : chan_1_img.shape[1]]
-        mask = (rr - y) ** 2 + (cc - x) ** 2 <= 25  # 5-pixel radius
-
-        valid_mask = (
-            (rr >= 0)
-            & (rr < chan_1_img.shape[0])
-            & (cc >= 0)
-            & (cc < chan_1_img.shape[1])
-        )
-        mask = mask & valid_mask
-
-        coloc_map[mask] = chan_1_img.max()  # Bright colocalization markers
-
-    return coloc_map

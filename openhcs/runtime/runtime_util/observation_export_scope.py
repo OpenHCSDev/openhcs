@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
+from openhcs.core.artifact_store.runtime_export_models import RuntimeExportObservation
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,

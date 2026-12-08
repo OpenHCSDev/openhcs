@@ -3,6 +3,7 @@
 from __future__ import annotations
 import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
+import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing_ops
 import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
 from openhcs.core.callable.callable_decorators import requires_payload_axis
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack

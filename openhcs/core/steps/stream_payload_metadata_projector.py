@@ -31,12 +31,13 @@ from openhcs.core.steps.stream_component_domains import (
     StreamComponentDomainMetadataItems,
     StreamComponentNameMap,
 )
+from openhcs.runtime.viewer.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
-from openhcs.runtime.viewer.viewer_display import DeclaredAxes, ViewerSlotFamily
+from openhcs.runtime.viewer.viewer_display import ViewerSlotFamily
 
 StreamComponentMetadata = SourceComponentMetadata | None
 

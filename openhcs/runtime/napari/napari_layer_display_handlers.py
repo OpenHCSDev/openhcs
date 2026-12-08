@@ -40,6 +40,7 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariLayerDisplayHandler,
     NapariLayerDisplayRequest,
 )
+from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
@@ -48,7 +49,6 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentAxisSemantics,
 )
-from openhcs.runtime.viewer.viewer_display import NapariSlots
 from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerPointCoordinates,
     ViewerResultElementCoordinates,

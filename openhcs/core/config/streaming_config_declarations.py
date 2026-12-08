@@ -16,9 +16,9 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import Backend
+from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 from openhcs.runtime.viewer.viewer_display import (
     FijiDisplaySettings,
-    NapariDisplaySettings,
     ViewerDisplaySettings,
 )
 

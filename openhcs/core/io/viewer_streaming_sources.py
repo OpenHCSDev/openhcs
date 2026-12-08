@@ -30,10 +30,8 @@ from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSour
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
-from openhcs.runtime.viewer.viewer_launch import (
-    ViewerGraphicalSessionUnavailableError,
-    ViewerLaunchContext,
-)
+from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
+from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.runtime.viewer.viewer_lifecycle import (
     ManagedViewerLifecycleMixin,
     ViewerConnectedExternal,

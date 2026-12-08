@@ -14,6 +14,10 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
     NapariTimerHandle,
 )
+from openhcs.runtime.viewer.napari_display_settings import (
+    NapariDisplaySettings,
+    NapariSlots,
+)
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentAxisSemantics,
@@ -28,7 +32,6 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
     SettlementRunning,
 )
-from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerRouteComponentValueTracker
 
 

@@ -8,6 +8,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openhcs.core.artifact_store.runtime_export_models import RuntimeExportObservation
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.orchestrator.execution_result import (
     ExecutionResult,
@@ -18,7 +19,6 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
     runtime_artifact_execution_failures,
 )
-from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.core.artifact_store.runtime_stores import StoredRuntimeValue
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
