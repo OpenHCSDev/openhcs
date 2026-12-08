@@ -30,7 +30,7 @@ class DebugSnapshotAvailableNotification:
         zmq_client,
     ) -> DebugSnapshotAvailableNotification | None:
         record = DebugProgressRecord.from_progress_event(event)
-        if record is None or record.snapshot_id is None:
+        if record is None or record.context.snapshot_id is None:
             return None
         return cls(
             progress_event=event,

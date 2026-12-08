@@ -15,6 +15,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     PlaneRuntimeArtifactModule,
+    PreservesMainFlowOutputModule,
     SourceQualifiedWideMeasurementRowsModule,
 )
 from dataclasses import dataclass
@@ -442,6 +443,7 @@ class MeasureImageSkeletonModule(
 class MeasureObjectSkeletonModule(
     ValidatedHighConfidenceModule,
     PlaneRuntimeArtifactModule,
+    PreservesMainFlowOutputModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
 ):
@@ -527,13 +529,6 @@ class MeasureObjectSkeletonModule(
             for binding in bindings
             if retain_branchpoint_image or binding is not cls.branchpoint_image_binding
         )
-
-    @classmethod
-    def main_flow_output_specs(cls, main_flow_candidates):
-        """Record the retained image without replacing the skeleton main flow."""
-
-        del cls, main_flow_candidates
-        return ()
 
     @classmethod
     def bind_settings(cls, module, *, binder):

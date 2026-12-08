@@ -42,7 +42,24 @@ class RuntimeTreeNodeIdentity:
         return f'🔧 {self.step_index + 1} - {step_name}'
 
 
-class RuntimeTreeNodeDeclarationBase(ABC, metaclass=AutoRegisterMeta):
+class ExplicitPercentRuntimeTreeNode:
+    """Runtime tree node whose percent is carried directly by the node."""
+
+    @classmethod
+    def aggregate_percent(
+        cls,
+        *,
+        node_percent: float,
+        child_percents: Sequence[float],
+    ) -> float:
+        return node_percent
+
+
+class RuntimeTreeNodeDeclarationBase(
+    ExplicitPercentRuntimeTreeNode,
+    ABC,
+    metaclass=AutoRegisterMeta,
+):
     """Semantic declaration for one runtime/progress tree node kind."""
 
     __registry_key__ = "node_kind"
@@ -61,15 +78,6 @@ class RuntimeTreeNodeDeclarationBase(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def for_node_kind(cls, node_kind: str) -> type[RuntimeTreeNodeDeclarationBase]:
         return cls.__registry__[node_kind]
-
-    @classmethod
-    def aggregate_percent(
-        cls,
-        *,
-        node_percent: float,
-        child_percents: Sequence[float],
-    ) -> float:
-        return node_percent
 
     @classmethod
     def info_for(cls, node: RuntimeTreeNode) -> str:
@@ -97,19 +105,6 @@ class MeanPercentRuntimeTreeNode:
         if not child_percents:
             return 0.0
         return sum(child_percents) / len(child_percents)
-
-
-class ExplicitPercentRuntimeTreeNode:
-    """Runtime tree node whose percent is carried directly by the node."""
-
-    @classmethod
-    def aggregate_percent(
-        cls,
-        *,
-        node_percent: float,
-        child_percents: Sequence[float],
-    ) -> float:
-        return node_percent
 
 
 class SubjectProgressTreeNode(MeanPercentRuntimeTreeNode, RuntimeTreeNodeDeclarationBase):
@@ -140,17 +135,12 @@ class LabelForRuntimeTreeNodeDeclarationBase(RuntimeTreeNodeDeclarationBase):
         return f"[{identity.axis_id or identity.node_id}]"
 
 
-class PartitionProgressTreeNode(
-    ExplicitPercentRuntimeTreeNode,
-    LabelForRuntimeTreeNodeDeclarationBase,
-):
+class PartitionProgressTreeNode(LabelForRuntimeTreeNodeDeclarationBase):
     node_kind = "partition"
     sort_order = 20
 
 
-class StepProgressTreeNode(
-    ExplicitPercentRuntimeTreeNode, RuntimeTreeNodeDeclarationBase
-):
+class StepProgressTreeNode(RuntimeTreeNodeDeclarationBase):
     node_kind = "step"
     sort_order = 30
 
@@ -163,10 +153,7 @@ class StepProgressTreeNode(
         return identity.for_identity_label_for()
 
 
-class CompilationProgressTreeNode(
-    ExplicitPercentRuntimeTreeNode,
-    LabelForRuntimeTreeNodeDeclarationBase,
-):
+class CompilationProgressTreeNode(LabelForRuntimeTreeNodeDeclarationBase):
     node_kind = "compilation"
     sort_order = 40
 

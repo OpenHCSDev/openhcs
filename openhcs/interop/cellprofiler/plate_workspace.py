@@ -24,6 +24,7 @@ from openhcs.core.source.source_binding_workspace import (
 )
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
+from openhcs.interop.cellprofiler.pipeline_importer import CppipeImporter
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 
 
@@ -109,7 +110,7 @@ class CellProfilerPipelineFile:
     @staticmethod
     def is_visible_cppipe(cppipe_path: Path) -> bool:
         """A ``.cppipe`` file that is not a macOS AppleDouble sidecar."""
-        return cppipe_path.suffix == ".cppipe" and not (
+        return cppipe_path.suffix == CppipeImporter.suffix and not (
             AppleDoubleResourceForkFilename.matches(cppipe_path.name)
         )
 
@@ -158,7 +159,7 @@ class CellProfilerPlateWorkspacePreparer:
             cppipe_path = self.cppipe_path
             if not cppipe_path.is_absolute():
                 cppipe_path = self.plate_root / cppipe_path
-            if cppipe_path.suffix != ".cppipe":
+            if cppipe_path.suffix != CppipeImporter.suffix:
                 raise ValueError(f"Expected a .cppipe file, got {cppipe_path}.")
             if not cppipe_path.is_file():
                 raise FileNotFoundError(

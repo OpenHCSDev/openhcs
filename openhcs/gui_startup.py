@@ -150,7 +150,7 @@ class GuiStartupProgressController(GuiStartupProgressReporterABC):
         command = [
             launch_policy.python_executable(sys.executable),
             "-m",
-            "openhcs.gui_startup",
+            __spec__.name if __spec__ else __name__,
             _STARTUP_WINDOW_CHILD_ARGUMENT,
         ]
         popen_arguments: dict[str, object] = {

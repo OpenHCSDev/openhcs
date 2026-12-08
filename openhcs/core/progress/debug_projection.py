@@ -40,20 +40,12 @@ class DebugProgressRecord:
         return replace(self, snapshot=snapshot)
 
     @property
-    def cursor(self) -> DebugCursor:
-        return self.context.cursor
-
-    @property
     def progress_identity(self) -> ProgressIdentity:
         return self.event.identity
 
     @property
     def boundary(self) -> DebugBoundaryState | None:
         return self.snapshot
-
-    @property
-    def snapshot_id(self) -> str | None:
-        return self.context.snapshot_id
 
     @property
     def step_name(self) -> str:
@@ -75,26 +67,6 @@ class DebugRuntimeFrame:
     """Current or historical frame derived from one debug progress record."""
 
     record: DebugProgressRecord
-
-    @property
-    def cursor(self) -> DebugCursor:
-        return self.record.cursor
-
-    @property
-    def event_type(self) -> type[DebugBoundary]:
-        return self.record.context.event_type
-
-    @property
-    def snapshot_id(self) -> str | None:
-        return self.record.snapshot_id
-
-    @property
-    def step_name(self) -> str:
-        return self.record.step_name
-
-    @property
-    def callable_name(self) -> str | None:
-        return self.record.callable_name
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -212,7 +184,7 @@ class DebugProjectionSource(
         if self.session is None or self.session.cursor is None:
             return DebugRuntimeFrame(records[-1])
         for record in reversed(records):
-            if record.cursor == self.session.cursor:
+            if record.context.cursor == self.session.cursor:
                 return DebugRuntimeFrame(record)
         return DebugRuntimeFrame(records[-1])
 
@@ -258,7 +230,11 @@ class DebugRuntimeProjectionBuilder:
                 if session_id is not None and record.context.debug_session_id != session_id:
                     continue
                 records.append(
-                    record.with_snapshot(source.snapshot_for_id(SnapshotIdPresence2.from_optional(record.snapshot_id)))
+                    record.with_snapshot(
+                        source.snapshot_for_id(
+                            SnapshotIdPresence2.from_optional(record.context.snapshot_id)
+                        )
+                    )
                 )
         return tuple(sorted(records, key=lambda record: record.event.timestamp))
 

@@ -25,6 +25,7 @@ from openhcs.gui_startup import STARTUP_HANDOFF_EVENT_ENVIRONMENT
 from packaging.utils import canonicalize_name
 
 from openhcs import __version__ as OPENHCS_VERSION
+import openhcs.resources.windows as windows_resources
 from formbridge.runtime_platform import (
     AgentRuntimePlatform,
     MacOSRuntimePlatform,
@@ -495,7 +496,7 @@ class WindowsDesktopDeployment(DesktopDeployment):
         """Render the packaged WinExe from desktop and IPC authorities."""
 
 
-        source = (files("openhcs.resources.windows") / "OpenHCSLauncher.cs").read_text(
+        source = (files(windows_resources) / "OpenHCSLauncher.cs").read_text(
             encoding="utf-8"
         )
         environment_container_relative = context.environment_root.parent.relative_to(

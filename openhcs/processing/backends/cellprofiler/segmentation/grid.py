@@ -605,7 +605,6 @@ class DefineGridManualModule(
 class IdentifyObjectsInGridModule(
     ValidatedHighConfidenceModule,
     PlaneRuntimeArtifactModule,
-    NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,

@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.domains.microscopy.config import (
@@ -210,28 +211,6 @@ class ConfiguredWellListResolver(AnalysisWellResolver):
         return None
 
 
-class RecordForFileResult(ABC):
-    """Presence family returned by CsvAnalysisTableSource._record_for_file."""
-
-    def __iter__(self) -> Iterator[AnalysisTableRecord]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentRecordForFileResult(RecordForFileResult):
-    """Absent `RecordForFileResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldRecordForFileResult(RecordForFileResult):
-    """Held `RecordForFileResult` carrying its present value."""
-
-    value: AnalysisTableRecord
-
-    def __iter__(self) -> Iterator[AnalysisTableRecord]:
-        yield self.value
-
-
 @dataclass(frozen=True, slots=True)
 class CsvAnalysisTableSource(AnalysisTableSource):
     """Analysis table source backed by an explicit materialized-file set."""
@@ -270,15 +249,15 @@ class CsvAnalysisTableSource(AnalysisTableSource):
     def _record_for_file(
         self,
         file_path: Path,
-    ) -> RecordForFileResult:
+    ) -> OptionalPresence[AnalysisTableRecord]:
         well_id = self.well_resolver.well_id_for(file_path.name)
         if well_id is None:
             logger.warning(
                 "Could not resolve well component from filename %s, skipping",
                 file_path.name,
             )
-            return AbsentRecordForFileResult()
-        return HeldRecordForFileResult(AnalysisTableRecord(
+            return AbsentPresence()
+        return HeldPresence(AnalysisTableRecord(
                 well_id=well_id,
                 analysis_type=extract_analysis_type(file_path.name, well_id),
                 table=pd.read_csv(file_path),

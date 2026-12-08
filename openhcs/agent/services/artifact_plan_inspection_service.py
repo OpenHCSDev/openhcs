@@ -10,6 +10,7 @@ from pathlib import Path
 
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonObject, to_jsonable
@@ -287,35 +288,13 @@ def artifact_plan_inspection_from_compilation(
     )
 
 
-class CompileInspectionWorkspaceWarningsResult(ABC):
-    """Presence family returned by _compile_inspection_workspace_warnings."""
-
-    def __iter__(self) -> Iterator[AgentWarning]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentCompileInspectionWorkspaceWarningsResult(CompileInspectionWorkspaceWarningsResult):
-    """Absent `CompileInspectionWorkspaceWarningsResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldCompileInspectionWorkspaceWarningsResult(CompileInspectionWorkspaceWarningsResult):
-    """Held `CompileInspectionWorkspaceWarningsResult` carrying its present value."""
-
-    value: AgentWarning
-
-    def __iter__(self) -> Iterator[AgentWarning]:
-        yield self.value
-
-
 def _compile_inspection_workspace_warnings(
     metadata_path: Path,
     existed_before: bool,
-) -> CompileInspectionWorkspaceWarningsResult:
+) -> OptionalPresence[AgentWarning]:
     if existed_before or not metadata_path.exists():
-        return AbsentCompileInspectionWorkspaceWarningsResult()
-    return HeldCompileInspectionWorkspaceWarningsResult(AgentWarning(
+        return AbsentPresence()
+    return HeldPresence(AgentWarning(
             code="compile_inspection_initialized_workspace",
             message=(
                 "Compile inspection initialized OpenHCS workspace metadata at "

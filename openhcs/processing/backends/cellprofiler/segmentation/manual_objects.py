@@ -42,15 +42,15 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
+from openhcs.processing.backends.cellprofiler.segmentation.watershed import (
+    WatershedStats,
+)
 
 
 @dataclass(frozen=True, slots=True)
-class ManualObjectStats:
+class ManualObjectStats(WatershedStats):
     """Statistics for manually identified objects."""
 
-    slice_index: int
-    object_count: int
-    mean_area: float
     mean_centroid_x: float
     mean_centroid_y: float
 

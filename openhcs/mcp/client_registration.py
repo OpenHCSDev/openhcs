@@ -519,7 +519,21 @@ class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
         return None
 
 
-class CodexClientRegistrationTarget(McpClientRegistrationTarget):
+class ConfigPathDiagnosticMixin:
+    """Registration target whose diagnostic path is its own config path."""
+
+    @classmethod
+    def diagnostic_config_path(
+        cls,
+        environment: ClientRegistrationEnvironment,
+    ) -> Path | None:
+        return cls.config_path(environment)
+
+
+class CodexClientRegistrationTarget(
+    ConfigPathDiagnosticMixin,
+    McpClientRegistrationTarget,
+):
     """ChatGPT desktop and Codex shared TOML configuration."""
 
     target_id = "codex"
@@ -549,13 +563,6 @@ class CodexClientRegistrationTarget(McpClientRegistrationTarget):
         return codex_home / "config.toml"
 
     @classmethod
-    def diagnostic_config_path(
-        cls,
-        environment: ClientRegistrationEnvironment,
-    ) -> Path:
-        return cls.config_path(environment)
-
-    @classmethod
     def detected(cls, environment: ClientRegistrationEnvironment) -> bool:
         config_path = cls.config_path(environment)
         return (
@@ -573,7 +580,10 @@ class CodexClientRegistrationTarget(McpClientRegistrationTarget):
         return _update_codex_toml(cls.config_path(environment), launcher)
 
 
-class ClaudeDesktopClientRegistrationTarget(McpClientRegistrationTarget):
+class ClaudeDesktopClientRegistrationTarget(
+    ConfigPathDiagnosticMixin,
+    McpClientRegistrationTarget,
+):
     """Claude Desktop strict JSON configuration."""
 
     target_id = "claude-desktop"
@@ -596,13 +606,6 @@ class ClaudeDesktopClientRegistrationTarget(McpClientRegistrationTarget):
         """Return the documented per-user Claude Desktop configuration."""
         semantics = cls._platform_semantics(environment)
         return None if semantics is None else semantics.config_path(environment)
-
-    @classmethod
-    def diagnostic_config_path(
-        cls,
-        environment: ClientRegistrationEnvironment,
-    ) -> Path | None:
-        return cls.config_path(environment)
 
     @classmethod
     def installation_paths(
@@ -646,7 +649,7 @@ class ClaudeDesktopClientRegistrationTarget(McpClientRegistrationTarget):
         return _update_json_mcp_servers(config_path, launcher)
 
 
-class HomeJsonMcpClientRegistrationMixin:
+class HomeJsonMcpClientRegistrationMixin(ConfigPathDiagnosticMixin):
     """Shared leaf hooks for documented home-relative strict JSON clients."""
 
     config_relative_path: ClassVar[Path]
@@ -655,13 +658,6 @@ class HomeJsonMcpClientRegistrationMixin:
     @classmethod
     def config_path(cls, environment: ClientRegistrationEnvironment) -> Path:
         return environment.home / cls.config_relative_path
-
-    @classmethod
-    def diagnostic_config_path(
-        cls,
-        environment: ClientRegistrationEnvironment,
-    ) -> Path:
-        return cls.config_path(environment)
 
     @classmethod
     def detected(cls, environment: ClientRegistrationEnvironment) -> bool:

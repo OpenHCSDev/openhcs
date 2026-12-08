@@ -492,15 +492,6 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
         self.metadata_handler = OperaPhenixMetadataHandler(filemanager)
         super().__init__(parser=self.parser, metadata_handler=self.metadata_handler)
 
-    @property
-    def compatible_backends(self) -> List[Backend]:
-        """
-        Opera Phenix is compatible with DISK backend only.
-
-        Legacy microscope format with standard file operations.
-        """
-        return [Backend.DISK]
-
     # Uses default workspace initialization from base class
 
     def _build_virtual_mapping(

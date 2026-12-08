@@ -118,18 +118,23 @@ class UnresolvedStepInput(StepInputDependency):
 
 
 @dataclass(frozen=True, slots=True)
-class NoMainFlowInput(StepInputDependency):
-    """The step reads no main-flow image stack."""
-
-    def default_input_dir(self, planner: PathPlanner) -> Path:
-        return planner.paths.build_output_path()
+class BuildOutputPathStepInputDependency(StepInputDependency):
+    """Input dependency whose default output directory comes from planner build output."""
 
     def default_output_dir(self, planner: PathPlanner, input_dir: Path) -> Path:
         return planner.paths.build_output_path()
 
 
 @dataclass(frozen=True, slots=True)
-class PipelineStartInput(StepInputDependency):
+class NoMainFlowInput(BuildOutputPathStepInputDependency):
+    """The step reads no main-flow image stack."""
+
+    def default_input_dir(self, planner: PathPlanner) -> Path:
+        return planner.paths.build_output_path()
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineStartInput(BuildOutputPathStepInputDependency):
     """The step reads the pipeline's source planes."""
 
     def uses_pipeline_start_anchors(self) -> bool:
@@ -140,9 +145,6 @@ class PipelineStartInput(StepInputDependency):
 
     def default_input_dir(self, planner: PathPlanner) -> Path:
         return planner.initial_input
-
-    def default_output_dir(self, planner: PathPlanner, input_dir: Path) -> Path:
-        return planner.paths.build_output_path()
 
     def answer_uses_pipeline_start_anchors(self, binding, request, owner, edge: InvocationArtifactInputEdgePlan, SourceUniverseRequest):
         return binding.origin.handle_answer_uses_pipeline_start_anchors(request, owner, edge, binding, SourceUniverseRequest)

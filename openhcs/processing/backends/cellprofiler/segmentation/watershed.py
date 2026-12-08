@@ -632,7 +632,7 @@ class WatershedSpecialInputs:
         return None if self.markers is None else watershed_image_array(self.markers, parameter_name='markers').astype(np.int32, copy=False)
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class WatershedStats:
     """Watershed object-count measurement row."""
 

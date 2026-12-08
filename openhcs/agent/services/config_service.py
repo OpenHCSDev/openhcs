@@ -23,6 +23,7 @@ from typing import (
 )
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from objectstate import get_base_type_for_lazy
 from formbridge.services.parameter_help_service import (
     class_docstring_text,
@@ -1080,31 +1081,9 @@ def _registered_type_values(field_type) -> tuple[str, ...]:
     return tuple(str(key) for key in nominal_root.__registry__)
 
 
-class ConfigRegistrySchemasResult(ABC):
-    """Presence family returned by _config_registry_schemas."""
-
-    def __iter__(self) -> Iterator[ConfigRegistrySchema]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentConfigRegistrySchemasResult(ConfigRegistrySchemasResult):
-    """Absent `ConfigRegistrySchemasResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldConfigRegistrySchemasResult(ConfigRegistrySchemasResult):
-    """Held `ConfigRegistrySchemasResult` carrying its present value."""
-
-    value: ConfigRegistrySchema
-
-    def __iter__(self) -> Iterator[ConfigRegistrySchema]:
-        yield self.value
-
-
 def _config_registry_schemas(
     selected_fields: tuple[ConfigFieldSchema, ...],
-) -> ConfigRegistrySchemasResult:
+) -> OptionalPresence[ConfigRegistrySchema]:
     registered_types = tuple(
         ConfigRegisteredType(
             key=config_key,
@@ -1126,8 +1105,8 @@ def _config_registry_schemas(
     if not any(
         field.value_type_repr in registered_type_names for field in selected_fields
     ):
-        return AbsentConfigRegistrySchemasResult()
-    return HeldConfigRegistrySchemasResult(ConfigRegistrySchema(
+        return AbsentPresence()
+    return HeldPresence(ConfigRegistrySchema(
             owner_type=_type_repr(StreamingConfig),
             registered_types=registered_types,
         ))

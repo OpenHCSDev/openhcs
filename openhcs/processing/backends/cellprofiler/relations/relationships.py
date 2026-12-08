@@ -151,7 +151,6 @@ class RelateObjectsModule(
     ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     PlaneRuntimeArtifactModule,
-    NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,

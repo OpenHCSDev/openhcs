@@ -10,6 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 import yaml
+import openhcs
 from polystore.omero_tables import (
     OMERO_TABLE_SERVICE,
     OMEROTableServiceUnavailableError,
@@ -109,7 +110,7 @@ class OMEROInstanceManager:
     def _find_docker_compose(self) -> Path:
         """Resolve the compose declaration shipped by the OpenHCS package."""
 
-        compose_resource = files("openhcs").joinpath("omero", "docker-compose.yml")
+        compose_resource = files(openhcs).joinpath("omero", "docker-compose.yml")
         if not compose_resource.is_file():
             raise FileNotFoundError("OpenHCS OMERO Compose declaration is unavailable")
         return Path(str(compose_resource))

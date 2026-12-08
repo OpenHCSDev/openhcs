@@ -57,9 +57,6 @@ class FittedIlluminationFieldOutput(SourceProjectedImageOutput):
                 "with every other source component fixed."
             )
 
-    def with_data(self, data: RuntimeArrayData) -> FittedIlluminationFieldOutput:
-        return replace(self, data=data)
-
     def resolve_source_context(
         self,
         source: RuntimeArrayData,

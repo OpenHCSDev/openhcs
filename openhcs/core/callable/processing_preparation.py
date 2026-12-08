@@ -22,6 +22,7 @@ from typing import Any, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.core.callable.callable_contract import DeclaredCallable, CallableProjection
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.utils.environment import OpenHCSProcessEnvironment
@@ -324,28 +325,6 @@ class CallableHookPreparation(DeclaredHookPreparation):
         )
 
 
-class CacheSourcesResult(ABC):
-    """Presence family returned by CallablePreparation.cache_sources."""
-
-    def __iter__(self) -> Iterator[PreparationOperation]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentCacheSourcesResult(CacheSourcesResult):
-    """Absent `CacheSourcesResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldCacheSourcesResult(CacheSourcesResult):
-    """Held `CacheSourcesResult` carrying its present value."""
-
-    value: PreparationOperation
-
-    def __iter__(self) -> Iterator[PreparationOperation]:
-        yield self.value
-
-
 @dataclass(frozen=True, slots=True)
 class CallablePreparation:
     """Project declared operations lazily in their original effect order."""
@@ -418,11 +397,11 @@ class CallablePreparation:
             if module_name is not None
         )
 
-    def cache_sources(self) -> CacheSourcesResult:
+    def cache_sources(self) -> OptionalPresence[PreparationOperation]:
         module_name = self.projection.module_name
         if module_name is None:
-            return AbsentCacheSourcesResult()
-        return HeldCacheSourcesResult(ModuleRegistryPreparation(module_name))
+            return AbsentPresence()
+        return HeldPresence(ModuleRegistryPreparation(module_name))
 
     def hooks(self) -> tuple[DeclaredHookPreparation, ...]:
         """The declared hooks, which load the kernels the registries cached."""

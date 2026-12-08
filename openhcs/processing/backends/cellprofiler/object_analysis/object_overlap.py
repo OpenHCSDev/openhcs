@@ -97,17 +97,8 @@ class OverlapMeasurementsWithEmd(OverlapMeasurements):
 
 
 @dataclass
-class ImageOverlapMeasurement:
-    slice_index: int
-    true_positive_rate: float
-    false_positive_rate: float
-    false_negative_rate: float
-    true_negative_rate: float
-    precision: float
-    recall: float
-    ffactor: float
-    rand_index: float
-    adjusted_rand_index: float
+class ImageOverlapMeasurement(OverlapMeasurements):
+    """Measurements from image overlap analysis."""
 
 
 @dataclass

@@ -460,15 +460,6 @@ class ImageXpressHandler(
 
 
 
-    @property
-    def compatible_backends(self) -> List[Backend]:
-        """
-        ImageXpress is compatible with DISK backend only.
-
-        Legacy microscope format with standard file operations.
-        """
-        return [Backend.DISK]
-
     # Uses default workspace initialization from base class
 
     def _build_virtual_mapping(

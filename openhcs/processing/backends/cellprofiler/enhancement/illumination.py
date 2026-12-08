@@ -68,6 +68,9 @@ from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
 )
+from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    PreservesMainFlowOutputModule,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
@@ -443,21 +446,12 @@ class IlluminationCalculationScopeExecutionModePolicy:
         return default
 
 class CorrectIlluminationCalculateModule(
-    ValidatedHighConfidenceModule, IlluminationCalculationScopeExecutionModePolicy,
-    CellProfilerModule,
+    ValidatedHighConfidenceModule,
+    IlluminationCalculationScopeExecutionModePolicy,
+    PreservesMainFlowOutputModule,
 ):
     module_name = "CorrectIlluminationCalculate"
     function_name = "correct_illumination_calculate"
-
-    @classmethod
-    def main_flow_output_specs(
-        cls,
-        main_flow_candidates: tuple[ArtifactSpec, ...],
-    ) -> tuple[ArtifactSpec, ...]:
-        """Record illumination images while preserving the incoming main flow."""
-
-        del cls, main_flow_candidates
-        return ()
 
     input_image_setting = "Select the input image"
     output_image_setting = "Name the output image"

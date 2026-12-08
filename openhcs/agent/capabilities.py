@@ -3616,16 +3616,21 @@ SESSION_OPERATION_CAPABILITIES = tuple(
 )
 
 
-class SessionDatasetsCapability(SessionCapability):
+class StatusSessionCapability(SessionCapability):
+    """Session capability reporting read-only workflow status."""
+
+    exposition = SessionCapability.exposition.refine(
+        workflow_stage=CapabilityWorkflowStage.STATUS,
+    )
+
+
+class SessionDatasetsCapability(StatusSessionCapability):
     name = "openhcs_session_datasets"
     title = "Session datasets"
     description = (
         "Returns the session's dataset rows (initialized, compiled, pending, "
         "running, terminal status, progress) and the operations available for "
         "the current selection."
-    )
-    exposition = SessionCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.STATUS,
     )
     output_contract = DatasetListState
     invocation = AgentServiceInvocation(
@@ -3634,13 +3639,10 @@ class SessionDatasetsCapability(SessionCapability):
     )
 
 
-class SessionPipelineCapability(SessionCapability):
+class SessionPipelineCapability(StatusSessionCapability):
     name = "openhcs_session_pipeline"
     title = "Session dataset pipeline"
     description = "Returns one dataset's pipeline steps as the session holds them."
-    exposition = SessionCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.STATUS,
-    )
     input_contract = DatasetRequest
     output_contract = PipelineStepsState
     invocation = AgentDataclassRequestServiceInvocation(
@@ -3651,16 +3653,13 @@ class SessionPipelineCapability(SessionCapability):
     )
 
 
-class SessionEventsCapability(ProgressAcknowledgedCapability, SessionCapability):
+class SessionEventsCapability(ProgressAcknowledgedCapability, StatusSessionCapability):
     name = "openhcs_session_events"
     title = "Session events"
     description = (
         "Returns the session events published after after_sequence, waiting up "
         "to timeout_seconds for the first one. Operations return the sequence "
         "they started at; pass it here instead of polling dataset state."
-    )
-    exposition = SessionCapability.exposition.refine(
-        workflow_stage=CapabilityWorkflowStage.STATUS,
     )
     input_contract = SessionEventsRequest
     output_contract = SessionEventBatch

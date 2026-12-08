@@ -71,6 +71,7 @@ from openhcs.interop.cellprofiler.module_declarations import (
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
+    NoObjectNameMeasurementRecordMixin,
     RelationshipMeasurementRecordRowsMixin,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
@@ -78,6 +79,7 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
+    is_blank_symbol_name,
     optional_setting_value,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -118,7 +120,15 @@ class PlaneRuntimeArtifactModule(ABC):
     """Parent for modules that consume source-aligned runtime artifacts by plane."""
 
 
-class ArtifactExportModule(CellProfilerModule):
+class DirectCallableCellProfilerModule(CellProfilerModule):
+    """Module executed through a generic OpenHCS callable instead of the CP runtime adapter."""
+
+    @classmethod
+    def uses_cellprofiler_runtime_adapter(cls) -> bool:
+        return False
+
+
+class ArtifactExportModule(DirectCallableCellProfilerModule):
     """Parent for modules whose materialized outputs expose selected artifacts."""
 
     @classmethod
@@ -288,7 +298,36 @@ class ObjectArtifactInputModule(CellProfilerModule):
         return request.measurement_source_metadata(object_inputs)
 
 
+class PreservesMainFlowOutputModule(CellProfilerModule):
+    """Module that records auxiliary outputs while preserving the incoming main flow."""
+
+    @classmethod
+    def main_flow_output_specs(
+        cls,
+        main_flow_candidates: tuple[ArtifactSpec, ...],
+    ) -> tuple[ArtifactSpec, ...]:
+        del cls, main_flow_candidates
+        return ()
+
+
+class BlankObjectGateIgnoredSettingsModule(CellProfilerModule):
+    """Module that ignores its object gate setting when its value is blank."""
+
+    object_gate_setting: ClassVar[SettingNameFamily]
+
+    @classmethod
+    def ignored_settings_for(
+        cls, module: ModuleBlock
+    ) -> tuple[str | SettingNameFamily, ...]:
+        ignored = tuple(cls.ignored_settings)
+        value = cls.setting_value(module, cls.object_gate_setting, include_blank=True)
+        if value is not None and (not value.strip() or is_blank_symbol_name(value)):
+            return (*ignored, cls.object_gate_setting)
+        return ignored
+
+
 class ObjectArtifactOutputModule(
+    NoObjectNameMeasurementRecordMixin,
     CellProfilerModule,
 ):
     """Parent for modules that emit object-label artifacts through declared settings."""
@@ -470,16 +509,6 @@ class ObjectArtifactOutputModule(
                 else rows
             ),
         )
-
-    @classmethod
-    def measurement_record_object_name(
-        cls,
-        request: CellProfilerOutputRecordRequest,
-        rows: ColumnarRows,
-    ) -> None:
-        """Keep count rows image-scoped while location rows declare their owner."""
-        del request, rows
-        return None
 
     @classmethod
     def measurement_record_source_metadata(
@@ -1360,7 +1389,9 @@ class ScopedMeasurementModule(
     """Module declaration parent for CellProfiler modules with target-scope settings."""
 
     measurement_scope_binding: ClassVar[SettingToKeywordBinding]
-    measurement_scope_default: ClassVar[CellProfilerMeasurementTargetScope]
+    measurement_scope_default: ClassVar[CellProfilerMeasurementTargetScope] = (
+        CellProfilerMeasurementTargetScope.IMAGE
+    )
 
     @classmethod
     def object_measurement_invocation_kwargs(

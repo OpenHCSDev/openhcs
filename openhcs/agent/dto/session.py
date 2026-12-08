@@ -132,7 +132,17 @@ class SessionEventBatch:
 
 
 @dataclass(frozen=True, slots=True)
-class DatasetRowState:
+class OutputRelation:
+    """Source/output relation of one row, from its path planning."""
+
+    output_scope_id: str | None = None
+    output_root: str | None = None
+    source_scope_id: str | None = None
+    source_root: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DatasetRowState(OutputRelation):
     """One dataset row as every client sees it."""
 
     scope_id: str
@@ -152,10 +162,6 @@ class DatasetRowState:
     runtime_state: str | None
     runtime_percent: float | None
     queue_position: int | None
-    output_scope_id: str | None = None
-    output_root: str | None = None
-    source_scope_id: str | None = None
-    source_root: str | None = None
     debug_phase: str | None = None
     debug_session_id: str | None = None
     finished_execution_id: str | None = None

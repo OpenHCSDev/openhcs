@@ -83,7 +83,7 @@ class SpatialGraphNode:
         object.__setattr__(
             self,
             "features",
-            _validated_features(self.features, subject="SpatialGraphNode"),
+            _validated_features(self.features, subject=type(self).__name__),
         )
 
     @classmethod
@@ -148,7 +148,7 @@ class SpatialGraphEdge:
         object.__setattr__(
             self,
             "features",
-            _validated_features(self.features, subject="SpatialGraphEdge"),
+            _validated_features(self.features, subject=type(self).__name__),
         )
 
     @property

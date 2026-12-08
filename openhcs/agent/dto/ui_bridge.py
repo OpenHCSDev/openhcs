@@ -16,6 +16,7 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
+from openhcs.core.progress.types import ProgressIdentity
 from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
@@ -210,11 +211,8 @@ class UiDebugSnapshotStoreRefCarrier:
 
 
 @dataclass(frozen=True, slots=True)
-class UiProgressIdentityState:
-    execution_id: str
-    subject_id: str
-    axis_id: str
-    step_name: str
+class UiProgressIdentityState(ProgressIdentity):
+    """UI-bridge projection of one progress work identity."""
 
 
 @dataclass(frozen=True, slots=True)

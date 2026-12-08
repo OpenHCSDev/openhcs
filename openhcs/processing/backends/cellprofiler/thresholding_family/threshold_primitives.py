@@ -239,7 +239,7 @@ AveragingMethod = CellProfilerAveragingMethod
 VarianceMethod = CellProfilerVarianceMethod
 
 
-@dataclass
+@dataclass(frozen=True)
 class ThresholdMeasurementFeatureRecord(MeasurementFeatureRecord):
     """Record that can expose its threshold-diagnostic measurement fields."""
 
@@ -248,7 +248,7 @@ class ThresholdMeasurementFeatureRecord(MeasurementFeatureRecord):
         return self
 
 
-@dataclass
+@dataclass(frozen=True)
 class GuideThresholdMeasurementField:
     """The measurement field present only for adaptive thresholding."""
 

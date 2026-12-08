@@ -246,12 +246,29 @@ class HeldFramePresence(FramePresence):
     value: DebugRuntimeFrame
 
     def for_frame_runtime_frame_state(self, owner: type[PipelineDebugSessionStateSurfaceProvider]) -> UiDebugRuntimeFrameState | None:
-        identity = self.value.record.progress_identity
-        context = self.value.record.context
-        cursor_state = owner._cursor_state(self.value.cursor, None)
+        record = self.value.record
+        identity = record.progress_identity
+        context = record.context
+        cursor_state = owner._cursor_state(context.cursor, None)
         if cursor_state is None:
             raise ValueError('Debug runtime frame cursor projection is required.')
-        return UiDebugRuntimeFrameState(debug_session_id=self.value.record.context.debug_session_id, snapshot_store_ref=context.snapshot_store_ref, snapshot_store_backend=context.snapshot_store_backend, progress_identity=UiProgressIdentityState(execution_id=identity.execution_id, subject_id=identity.subject_id, axis_id=identity.axis_id, step_name=identity.step_name), cursor=cursor_state, event_type=self.value.event_type.name, step_name=self.value.step_name, callable_name=self.value.callable_name, snapshot_id=self.value.snapshot_id, timestamp=self.value.record.event.timestamp)
+        return UiDebugRuntimeFrameState(
+            debug_session_id=context.debug_session_id,
+            snapshot_store_ref=context.snapshot_store_ref,
+            snapshot_store_backend=context.snapshot_store_backend,
+            progress_identity=UiProgressIdentityState(
+                execution_id=identity.execution_id,
+                subject_id=identity.subject_id,
+                axis_id=identity.axis_id,
+                step_name=identity.step_name,
+            ),
+            cursor=cursor_state,
+            event_type=context.event_type.name,
+            step_name=record.step_name,
+            callable_name=record.callable_name,
+            snapshot_id=context.snapshot_id,
+            timestamp=record.event.timestamp,
+        )
 
 
 class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):

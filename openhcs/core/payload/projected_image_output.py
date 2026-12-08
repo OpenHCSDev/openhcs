@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
+from typing import Self
 
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.payload.runtime_array_values import DataBackedRuntimeArrayPayload
@@ -27,6 +28,9 @@ class SourceProjectedImageOutput(
         projection: RuntimePlaneAxisValueProjection | None,
     ) -> RuntimeArrayData:
         """Validate and attach the source context declared by this result."""
+
+    def with_data(self, data: RuntimeArrayData) -> Self:
+        return replace(self, data=data)
 
     def contextualized_output(
         self,
@@ -91,9 +95,6 @@ class SelectedPlaneImageOutput(SourcePlaneSelectionImageOutput):
 
     data: RuntimeArrayData
     source_indices: tuple[int, ...]
-
-    def with_data(self, data: RuntimeArrayData) -> SelectedPlaneImageOutput:
-        return replace(self, data=data)
 
     def selected_source_plane_indices(self) -> tuple[int, ...]:
         """Provide this declaration's exact source-selection proof."""

@@ -323,7 +323,18 @@ class CapabilityBackedCommandSpec(McpDevCommandSpec):
         return renderer.render(response)
 
 
-class ToolsCommandSpec(McpDevCommandSpec):
+class SessionOnlyCommandSpec(McpDevCommandSpec):
+    """Command executed directly against the MCP session without prebuilt tool calls."""
+
+    def calls_from_args(
+        self,
+        args: argparse.Namespace,
+    ) -> tuple[McpDevToolCall, ...]:
+        del args
+        return ()
+
+
+class ToolsCommandSpec(SessionOnlyCommandSpec):
     command = "tools"
     help = "List current-source MCP tools."
     execution_phase = McpDevClientPhase.LIST_TOOLS
@@ -341,12 +352,6 @@ class ToolsCommandSpec(McpDevCommandSpec):
             action="store_true",
             help="Render a flat tool list instead of grouping by capability declarations.",
         )
-
-    def calls_from_args(
-        self,
-        args: argparse.Namespace,
-    ) -> tuple[McpDevToolCall, ...]:
-        return ()
 
     async def run_session(
         self,

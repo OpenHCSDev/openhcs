@@ -633,18 +633,8 @@ class RuntimeArrayPure2DAuxiliaryOutputAggregator(Pure2DAuxiliaryOutputAggregato
         return stack_runtime_slices(values, memory_type, unplanned_device(memory_type))
 
 
-class ImagePayloadPure2DAuxiliaryOutputAggregator(
-    RuntimeArrayPure2DAuxiliaryOutputAggregator
-):
-    """Stack image payload slices and reattach composed runtime image context."""
-
-    value_type = ImagePayload
-
-    def _accepts_mixed_value(self, value: Any) -> bool:
-        accepted_types = self.accepted_value_types()
-        return (
-            bool(accepted_types) and isinstance(value, accepted_types)
-        ) or super()._accepts_mixed_value(value)
+class ImagePayloadSliceStackAggregatorMixin:
+    """Aggregate PURE_2D slices through ImagePayloadSliceStack."""
 
     def aggregate_values(
         self,
@@ -656,6 +646,21 @@ class ImagePayloadPure2DAuxiliaryOutputAggregator(
         return ImagePayloadSliceStack.from_output_slices(
             values, memory_type=memory_type, plane_axis=plane_axis,
         )
+
+
+class ImagePayloadPure2DAuxiliaryOutputAggregator(
+    ImagePayloadSliceStackAggregatorMixin,
+    RuntimeArrayPure2DAuxiliaryOutputAggregator,
+):
+    """Stack image payload slices and reattach composed runtime image context."""
+
+    value_type = ImagePayload
+
+    def _accepts_mixed_value(self, value: Any) -> bool:
+        accepted_types = self.accepted_value_types()
+        return (
+            bool(accepted_types) and isinstance(value, accepted_types)
+        ) or super()._accepts_mixed_value(value)
 
 
 class MaskedImagePayloadPure2DAuxiliaryOutputAggregator(
@@ -706,21 +711,13 @@ class ObjectLabelSetPure2DAuxiliaryOutputAggregator(
     value_type = ObjectLabelSet
 
 
-class NumPyPure2DAuxiliaryOutputAggregator(Pure2DAuxiliaryOutputAggregator):
+class NumPyPure2DAuxiliaryOutputAggregator(
+    ImagePayloadSliceStackAggregatorMixin,
+    Pure2DAuxiliaryOutputAggregator,
+):
     """Stack ndarray outputs from an explicitly declared PURE_2D slice batch."""
 
     value_type = np.ndarray
-
-    def aggregate_values(
-        self,
-        values: list[Any],
-        memory_type: str,
-        *,
-        plane_axis: type[RuntimePlaneAxis],
-    ) -> Any:
-        return ImagePayloadSliceStack.from_output_slices(
-            values, memory_type=memory_type, plane_axis=plane_axis,
-        )
 
 
 class ColumnarRowsPure2DAuxiliaryOutputAggregator(Pure2DAuxiliaryOutputAggregator):

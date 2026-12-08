@@ -413,12 +413,6 @@ class ExportToDatabaseModule(ValidatedHighConfidenceModule, ArtifactExportModule
     )
 
     @classmethod
-    def uses_cellprofiler_runtime_adapter(cls) -> bool:
-        """Database export is a generic plate callable, not a CP workspace call."""
-
-        return False
-
-    @classmethod
     def writes_thumbnails(cls, module: ModuleBlock) -> bool:
         """Return whether this declaration owns the thumbnail measurement port."""
 

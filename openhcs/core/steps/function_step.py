@@ -213,7 +213,7 @@ def _first_callable(func: FunctionSpec | None) -> Callable | None:
 def _function_step_name(func: FunctionSpec | None) -> str:
     first_callable = _first_callable(func)
     if first_callable is None:
-        return "FunctionStep"
+        return FunctionStep.__name__
     try:
         return first_callable.__name__
     except AttributeError:

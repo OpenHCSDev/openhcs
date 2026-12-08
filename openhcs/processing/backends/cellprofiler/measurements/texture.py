@@ -140,7 +140,6 @@ class MeasureTextureModule(
         "measurement_scope",
         _measure_texture_scope,
     )
-    measurement_scope_default = CellProfilerMeasurementTargetScope.IMAGE
     ignored_settings = (
         "Hidden",
         "Angles to measure",

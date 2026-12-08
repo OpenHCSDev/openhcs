@@ -2085,12 +2085,6 @@ class ExportToSpreadsheetModule(ValidatedHighConfidenceModule, ArtifactExportMod
     )
 
     @classmethod
-    def uses_cellprofiler_runtime_adapter(cls) -> bool:
-        """Spreadsheet rendering runs through the generic plate executor."""
-
-        return False
-
-    @classmethod
     def ignored_settings_for(
         cls,
         module: ModuleBlock,

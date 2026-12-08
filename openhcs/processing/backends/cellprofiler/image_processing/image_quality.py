@@ -1,6 +1,7 @@
 """Image-quality backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -302,7 +303,7 @@ class MeasureImageQualityModule(
     def experiment_measurement_tables(
         cls,
         tables: Sequence[MeasurementTable],
-    ) -> tuple[MeasurementTable, ...]:
+    ) -> OptionalPresence[MeasurementTable]:
         """Derive native threshold summary measurements across the plate."""
 
         values_by_identity: dict[
@@ -325,7 +326,7 @@ class MeasureImageQualityModule(
                             numeric_value
                         )
         if not values_by_identity:
-            return ()
+            return AbsentPresence()
 
         experiment_row: dict[str, float] = {}
         fields: list[FieldSpec] = []
@@ -337,7 +338,7 @@ class MeasureImageQualityModule(
                 )
                 experiment_row[feature_name] = aggregate.reduce(values)
                 fields.append(FieldSpec(feature_name, float, required=False))
-        return (
+        return HeldPresence(
             MeasurementTable(
                 name=f"{cls.module_name}_experiment_measurements",
                 rows=MeasurementProjectedColumnarRows(
@@ -348,7 +349,7 @@ class MeasureImageQualityModule(
                 ),
                 subject=MeasurementSubject(MeasurementScope.RUN),
                 measurement_feature_owner=cls,
-            ),
+            )
         )
 
     @dataclass(frozen=True, slots=True)

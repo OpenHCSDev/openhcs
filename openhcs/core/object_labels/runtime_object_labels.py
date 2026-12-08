@@ -1289,7 +1289,7 @@ class ObjectLabelPayload(ObjectLabelValue):
 
     def __post_init__(self, *source_provenance_values: object) -> None:
         self.absorb_explicit_source_provenance(source_provenance_values)
-        self.normalize_object_label_metadata("ObjectLabelPayload")
+        self.normalize_object_label_metadata(type(self).__name__)
 
 
 ObjectLabelData = np.ndarray | SparseIJVLabelRows

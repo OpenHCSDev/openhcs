@@ -27,14 +27,12 @@ class FunctionStepSpec:
     step_config_overrides: Mapping[str, ConfigPatch] = field(default_factory=dict)
 
 
-@dataclass(frozen=True, slots=True)
-class FunctionStepAddRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FunctionStepAddRequest(FunctionSpecRef):
     """Add one registry-backed FunctionStep to an in-memory pipeline draft."""
 
     pipeline_id: str
-    function_id: str
     name: str | None = None
-    kwargs: JsonObject = field(default_factory=dict)
     step_config_overrides: JsonObject = field(default_factory=dict)
     step_id: str | None = None
     description: str | None = None

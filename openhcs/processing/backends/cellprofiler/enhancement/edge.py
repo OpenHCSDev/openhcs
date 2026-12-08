@@ -294,31 +294,26 @@ class NumbaSobelVerticalStrategy(NumbaSobelStrategy):
     direction = EdgeDirection.VERTICAL
 
 
-class NumpySobelAllStrategy(EdgeEnhancementStrategyLeaf):
+class NumpySobelEdgeStrategy(EdgeEnhancementStrategyLeaf):
+    """Native NumPy Sobel edge-enhancement strategies sharing directional evaluation."""
+
     backend_provider = NativeBackendProvider
     method = EdgeMethod.SOBEL
+
+    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
+        return _native_directional_edge(request, operator="sobel")
+
+
+class NumpySobelAllStrategy(NumpySobelEdgeStrategy):
     direction = EdgeDirection.ALL
 
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="sobel")
 
-
-class NumpySobelHorizontalStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
-    method = EdgeMethod.SOBEL
+class NumpySobelHorizontalStrategy(NumpySobelEdgeStrategy):
     direction = EdgeDirection.HORIZONTAL
 
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="sobel")
 
-
-class NumpySobelVerticalStrategy(EdgeEnhancementStrategyLeaf):
-    backend_provider = NativeBackendProvider
-    method = EdgeMethod.SOBEL
+class NumpySobelVerticalStrategy(NumpySobelEdgeStrategy):
     direction = EdgeDirection.VERTICAL
-
-    def enhance(self, request: EdgeEnhancementRequest) -> np.ndarray:
-        return _native_directional_edge(request, operator="sobel")
 
 
 class NumpyPrewittEdgeStrategy(EdgeEnhancementStrategyLeaf):

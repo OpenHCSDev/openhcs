@@ -346,14 +346,6 @@ class OpenHCSExecutionSubmission(SubjectIdSelectedPipelinePathMixin):
         self.compile_control = compile_control
 
     @property
-    def pipeline_steps(self) -> list[FunctionStep]:
-        return self.pipeline_document.pipeline_steps
-
-    @property
-    def pipeline_config(self) -> PipelineConfig:
-        return self.pipeline_document.pipeline_config
-
-    @property
     def config_params(self) -> ZMQParams | None:
         return self.config_boundary.params
 
