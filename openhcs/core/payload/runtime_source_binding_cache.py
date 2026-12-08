@@ -259,12 +259,12 @@ class RuntimeSourceBindingContextCache:
         plan: Any,
         matching_files: tuple[str, ...],
         source_backend: object,
-        source_projection: object | None,
-    ) -> tuple[int, tuple[str, ...], object, int | None]:
+        source_projection: object,
+    ) -> tuple[int, tuple[str, ...], object, int]:
         """Return the process-local identity for one source-universe request."""
         return (
             id(plan),
             tuple(matching_files),
             source_backend,
-            None if source_projection is None else id(source_projection),
+            id(source_projection),
         )

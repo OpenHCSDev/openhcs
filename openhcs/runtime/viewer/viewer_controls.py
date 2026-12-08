@@ -834,10 +834,6 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
             return None
         return dimension_state.require_display_order(self.display_axes, current_order)
 
-    def requested_data_index(self) -> int | None:
-        """Return explicitly requested feature row data_index, or None when unset."""
-        return self.data_index
-
     def with_validated_data_index_axis_indices(
         self,
         *,

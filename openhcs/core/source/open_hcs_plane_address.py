@@ -111,12 +111,10 @@ class OpenHCSPlaneAddress:
     @classmethod
     def from_complete_source_metadata(
         cls,
-        metadata: SourceMetadataMapping | None,
+        metadata: SourceMetadataMapping,
     ) -> OpenHCSPlaneAddress | None:
         """Return one address only when every declared component is scalar."""
 
-        if metadata is None:
-            return None
         component_values = tuple(
             (
                 component,

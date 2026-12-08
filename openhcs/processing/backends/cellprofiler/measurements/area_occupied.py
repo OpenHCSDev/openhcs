@@ -330,7 +330,7 @@ class MeasureImageAreaOccupiedBinaryModule(
             )
 
         def rows(self) -> MeasurementSparseColumnarRows:
-            source_rows = self.source_rows()
+            source_rows = self.results
             source_fields = {
                 field_spec.name: field_spec for field_spec in source_rows.fields
             }

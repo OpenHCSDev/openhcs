@@ -522,7 +522,9 @@ class SourceAxisMetadataScope:
 
     def matches_metadata(self, metadata: SourceAxisMetadataRecord) -> bool:
         return all(
-            self.constraint_matches_metadata(metadata, component, value)
+            self.any_field_constraint_matches_metadata(metadata, value)
+            if component is None
+            else self.component_constraint_matches_metadata(metadata, component, value)
             for component, value in self.component_values
         )
 
@@ -552,17 +554,21 @@ class SourceAxisMetadataScope:
         )
 
     @staticmethod
-    def constraint_matches_metadata(
+    def component_constraint_matches_metadata(
         metadata: SourceAxisMetadataRecord,
-        component: str | None,
+        component: str,
         value: str,
     ) -> bool:
-        if component is not None:
-            component_name = component
-            metadata_value = semantic_source_metadata_value(metadata, component_name)
-            return metadata_value is not None and source_metadata_values_equal(
-                metadata_value, value
-            )
+        metadata_value = semantic_source_metadata_value(metadata, component)
+        return metadata_value is not None and source_metadata_values_equal(
+            metadata_value, value
+        )
+
+    @staticmethod
+    def any_field_constraint_matches_metadata(
+        metadata: SourceAxisMetadataRecord,
+        value: str,
+    ) -> bool:
         return any(
             metadata_value is not None
             and source_metadata_values_equal(str(metadata_value), value)

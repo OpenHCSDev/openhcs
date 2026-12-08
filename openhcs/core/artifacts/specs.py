@@ -379,24 +379,6 @@ class ArtifactSpecAccumulator:
             incoming=incoming,
         )
 
-    def _merged(
-        self,
-        existing: MergedT | None,
-        incoming: MergedT | None,
-        *,
-        what: str,
-        name: str,
-    ) -> MergedT | None:
-        """Keep whichever side declares a value; two different values conflict."""
-        if existing is not None:
-            present_existing = existing
-            if incoming is not None:
-                present_incoming = incoming
-                if present_incoming != present_existing:
-                    raise ValueError(f"Conflicting {self.role} artifact {what} for '{name}'.")
-            return present_existing
-        return incoming
-
     def merge_existing(
         self,
         *,
@@ -410,28 +392,25 @@ class ArtifactSpecAccumulator:
                 f"{existing.ref()!r} and {incoming.ref()!r}."
             )
         name = incoming.name
+        merged_fields: dict[str, Any] = {}
+        for attr, what in (
+            ("materialization", "materialization"),
+            ("sidecar_role", "sidecar role"),
+            ("measurement_feature_owner", "measurement feature owner"),
+        ):
+            existing_value = getattr(existing, attr)
+            incoming_value = getattr(incoming, attr)
+            if existing_value is None:
+                merged_fields[attr] = incoming_value
+            elif incoming_value is not None and incoming_value != existing_value:
+                raise ValueError(f"Conflicting {self.role} artifact {what} for '{name}'.")
+            else:
+                merged_fields[attr] = existing_value
         return replace(
             existing,
-            materialization=self._merged(
-                existing.materialization,
-                incoming.materialization,
-                what="materialization",
-                name=name,
-            ),
             required=existing.required or incoming.required,
-            sidecar_role=self._merged(
-                existing.sidecar_role,
-                incoming.sidecar_role,
-                what="sidecar role",
-                name=name,
-            ),
             relations=tuple(dict.fromkeys((*existing.relations, *incoming.relations))),
-            measurement_feature_owner=self._merged(
-                existing.measurement_feature_owner,
-                incoming.measurement_feature_owner,
-                what="measurement feature owner",
-                name=name,
-            ),
+            **merged_fields,
         )
 
 

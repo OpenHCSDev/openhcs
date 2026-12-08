@@ -152,6 +152,15 @@ class RawBackendKwargs(BackendCallKwargs, Mapping[str, MaterializationValue]):
         self,
         outputs: Sequence[Output],
     ) -> tuple[tuple[tuple[Output, ...], dict], ...]:
+        payloads = tuple(output.stored_content() for output in outputs)
+        paths = tuple(output.path for output in outputs)
+        batches = (
+            ImageFileFormat.storage_write_batches(payloads, paths)
+            if self.tiff_config is None
+            else ImageFileFormat.storage_write_batches_with_config(
+                payloads, paths, self.tiff_config
+            )
+        )
         return tuple(
             (
                 tuple(outputs[index] for index in indices),
@@ -160,14 +169,7 @@ class RawBackendKwargs(BackendCallKwargs, Mapping[str, MaterializationValue]):
                     **({"tiff_config": config} if config is not None else {}),
                 },
             )
-            for indices, config in ImageFileFormat.storage_write_batches(
-                tuple(
-                    output.stored_content()
-                    for output in outputs
-                ),
-                tuple(output.path for output in outputs),
-                self.tiff_config,
-            )
+            for indices, config in batches
         )
 
 

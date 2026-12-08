@@ -236,6 +236,7 @@ def main(
     """
     # Parse command line arguments
     args = parse_arguments() if arguments is None else arguments
+    restore_update_session = args.restore_update_session
 
 
     if args.no_gpu:
@@ -295,8 +296,8 @@ def main(
         def _main_window_ready() -> None:
 
             session = (
-                DesktopRestartSession(args.restore_update_session)
-                if args.restore_update_session is not None
+                DesktopRestartSession(restore_update_session)
+                if restore_update_session is not None
                 else DesktopRestartSession.pending()
             )
             if session.directory.exists():

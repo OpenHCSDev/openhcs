@@ -208,7 +208,7 @@ class PartitionFilterProcessor:
             _identity_key(value)
             for value in PartitionFilter.decode(partition_filter).matches(
                 available_values,
-                strict=partition_filter_mode.rejects_unknown_values(),
+                strict=partition_filter_mode.keeps_matches,
             )
         }
         result = [

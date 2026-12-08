@@ -499,15 +499,11 @@ def _shutdown_owned_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
         raise InstalledDemoFailure("Owned Napari viewer did not release its endpoint.")
 
 
-def _assert_installed_import(forbidden_root: Path | None) -> str:
-    package_path = Path(openhcs.__file__).resolve()
-    if forbidden_root is not None:
-        root = forbidden_root
-        if package_path.is_relative_to(root.resolve() / "openhcs"):
-            raise InstalledDemoFailure(
-                f"Portable demo imported the source checkout instead of the installed wheel: {package_path}"
-            )
-    return str(package_path)
+def _assert_installed_import_outside(package_path: Path, forbidden_root: Path) -> None:
+    if package_path.is_relative_to(forbidden_root.resolve() / "openhcs"):
+        raise InstalledDemoFailure(
+            f"Portable demo imported the source checkout instead of the installed wheel: {package_path}"
+        )
 
 
 def run_installed_demo(
@@ -519,7 +515,10 @@ def run_installed_demo(
     """Run the bounded installed demo and return its acceptance evidence."""
 
     _report_phase("validating installed package")
-    package_path = _assert_installed_import(forbidden_import_root)
+    package_path_obj = Path(openhcs.__file__).resolve()
+    if forbidden_import_root is not None:
+        _assert_installed_import_outside(package_path_obj, forbidden_import_root)
+    package_path = str(package_path_obj)
     session_root = session_root.expanduser().resolve()
     session_root.mkdir(parents=True, exist_ok=True)
     plate_path = session_root / "synthetic_plate"

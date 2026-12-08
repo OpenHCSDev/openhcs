@@ -681,7 +681,7 @@ class FuncStepContractValidator:
 
         validation_result = validator.validate_step(
             variable_components,
-            group_by,
+            Ungrouped if group_by is None else group_by,
             compiled_pattern.is_grouped,
             step_name,
         )
@@ -778,7 +778,10 @@ class FuncStepContractValidator:
 
         # Validate step configuration after auto-resolution
         validation_result = validator.validate_step(
-            variable_components, group_by, normalized.is_grouped, step_name
+            variable_components,
+            Ungrouped if group_by is None else group_by,
+            normalized.is_grouped,
+            step_name,
         )
         if not validation_result.is_valid:
             raise ValueError(validation_result.error_message)

@@ -565,7 +565,7 @@ def _image_relative_output_path(
     *,
     sequence_index: int,
 ) -> str | None:
-    template = options.configured_relative_path_template()
+    template = options.relative_path_template
     if template is None:
         return None
     metadata = data.metadata
@@ -612,7 +612,7 @@ class ImageFileCandidatePathAuthority:
             raise TypeError(
                 "ImageFileCandidatePathAuthority requires ImageFileOptions."
             )
-        template = options.configured_relative_path_template()
+        template = options.relative_path_template
         if template is not None:
             candidate = _relative_materialization_output_path(
                 base_path,

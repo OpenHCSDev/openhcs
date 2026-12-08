@@ -69,11 +69,6 @@ class ArtifactPlanKeySelector(ABC):
     def artifact_specs(self) -> ArtifactSpecCollection:
         """All artifact specs declared by this owner."""
 
-    @property
-    def artifact_key_specs(self) -> ArtifactSpecCollection:
-        """Artifact specs that participate in compiled plan-key selection."""
-        return self.artifact_specs
-
     def select_plans(
         self,
         plan_type: type[ArtifactPlanT],
@@ -90,7 +85,7 @@ class ArtifactPlanKeySelector(ABC):
             plans,
             boundary=f"{type(self).__name__} artifact plan",
         )
-        declared = self.artifact_key_specs.for_plan_type(plan_type)
+        declared = self.artifact_specs.for_plan_type(plan_type)
         selected: list[ArtifactPlanT] = []
         for spec in declared.specs:
             ref = spec.ref()

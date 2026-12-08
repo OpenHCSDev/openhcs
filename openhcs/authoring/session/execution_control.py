@@ -89,7 +89,7 @@ class ExecutionControl:
 
     def cancel_active_datasets(self) -> None:
         session = self
-        for scope_id in session.batch.cancellable_plates():
+        for scope_id in session.batch.active_plates:
             session.finish_dataset_execution(
                 ExecutionCancelled.completion_payload(
                     execution_id=session.batch.execution_id(scope_id),

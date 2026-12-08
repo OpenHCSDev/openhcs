@@ -408,10 +408,11 @@ class FunctionStepExecutor:
             component_value,
             source_bindings=self.plan.source_binding_plan,
         )
+        if main_flow_refs is not None:
+            return self.plan.source_binding_plan.for_artifact_refs(main_flow_refs)
         return self.plan.source_binding_plan.for_main_flow_scope(
             component=self.plan.execution_group_scope.component,
             group_key=component_value,
-            main_flow_refs=main_flow_refs,
         )
 
     def producer_anchor_patterns(

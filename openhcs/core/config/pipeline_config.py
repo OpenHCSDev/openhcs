@@ -201,11 +201,6 @@ class PartitionFilterMode(ABC, metaclass=AutoRegisterMeta):
     keeps_matches: ClassVar[bool]
     """Matched values are the selection (include), not its complement."""
 
-    @classmethod
-    def rejects_unknown_values(cls) -> bool:
-        """Naming a value the dataset lacks is an error only when including it."""
-        return cls.keeps_matches
-
 
 class IncludePartitions(PartitionFilterMode):
     name = "include"

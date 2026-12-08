@@ -499,12 +499,15 @@ class RuntimeInputBindingRequest:
     def runtime_value(
         self,
         edge: InvocationArtifactInputEdgePlan,
-        parameter_name: str | None = None,
+        *,
+        for_parameter: bool = False,
     ) -> RuntimeCallableArgument:
         """Load one declared runtime artifact for callable binding."""
 
         spec = edge.spec
-        return spec.artifact_type.handle_runtime_value(spec, edge, self, parameter_name, RuntimeCallableArgument)
+        return spec.artifact_type.handle_runtime_value(
+            spec, edge, self, for_parameter, RuntimeCallableArgument
+        )
 
     def runtime_value_for_spec(
         self,
@@ -533,7 +536,7 @@ class RuntimeInputBindingRequest:
         for parameter_name, edges in edges_by_parameter.items():
             parameter = signature.parameters[parameter_name]
             values = tuple(
-                self.runtime_value(edge, parameter_name=parameter_name)
+                self.runtime_value(edge, for_parameter=True)
                 for edge in edges
             )
             accepts_sequence = get_origin(parameter.annotation) in (

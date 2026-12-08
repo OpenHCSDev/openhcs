@@ -58,11 +58,6 @@ class StepEditorScope:
     def is_function_scope(self) -> bool:
         return False
 
-    @property
-    def window_scope_id(self) -> str:
-        """Return the WindowManager scope that owns this editor scope."""
-        return self.step_scope_id
-
     def window_field_path(self, field_path: str | None) -> str | None:
         """Map this ObjectState scope field to the parent editor field path."""
         if self.child_scope_id is None or field_path is None:
@@ -101,7 +96,7 @@ class StepEditorScope:
     @classmethod
     def window_scope_id_for_scope(cls, scope_id: str) -> str:
         """Resolve any step editor ObjectState scope to its window scope."""
-        return cls.parse(scope_id).window_scope_id
+        return cls.parse(scope_id).step_scope_id
 
     @classmethod
     def window_field_path_for_scope(

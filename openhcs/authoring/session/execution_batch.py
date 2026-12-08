@@ -182,9 +182,6 @@ class ExecutionBatchRuntime:
         failed = sum(status.answer_counts_as_failed() for status in statuses)
         return completed, failed
 
-    def cancellable_plates(self) -> tuple[str, ...]:
-        return self.active_plates
-
     def _require_batch_member(self, plate_path: str) -> ExecutionBatchMember:
         try:
             return self._members_by_plate[plate_path]

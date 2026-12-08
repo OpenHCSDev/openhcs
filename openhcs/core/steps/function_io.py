@@ -292,11 +292,16 @@ def save_materialized_data(
     tiff_config = (
         context.tiff_config if materialized_backend == Backend.DISK.value else None
     )
-    for indices, batch_config in ImageFileFormat.storage_write_batches(
-        memory_data,
-        materialized_paths,
-        tiff_config,
-    ):
+    batches = (
+        ImageFileFormat.storage_write_batches(memory_data, materialized_paths)
+        if tiff_config is None
+        else ImageFileFormat.storage_write_batches_with_config(
+            memory_data,
+            materialized_paths,
+            tiff_config,
+        )
+    )
+    for indices, batch_config in batches:
         filemanager.save_batch(
             [payloads[index] for index in indices],
             [materialized_paths[index] for index in indices],

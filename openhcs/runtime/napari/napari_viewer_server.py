@@ -4618,7 +4618,7 @@ class NapariNavigationControlAction(
                 server, layer, request, viewer_order[-2:]
             )
 
-        data_index = request.requested_data_index()
+        data_index = request.data_index
         if data_index is not None:
             NapariResultElementSelections.require_data_index(layer, data_index)
             result_axis_indices = self.result_element_axis_indices(

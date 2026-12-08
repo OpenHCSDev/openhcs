@@ -390,7 +390,7 @@ class IdentifyDeadWormsModule(
             )
 
         def rows(self) -> MeasurementSparseColumnarRows:
-            source_rows = self.source_rows()
+            source_rows = self.results
             if not isinstance(source_rows, ConcatenatedColumnarRows):
                 raise TypeError(
                     "IdentifyDeadWorms measurement projection requires "

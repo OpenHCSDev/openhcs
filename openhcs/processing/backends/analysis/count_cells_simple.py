@@ -28,6 +28,7 @@ from openhcs.core.materialization.options import CsvOptions, ROIOptions
 
 from dataclasses import dataclass
 from enum import Enum
+import math
 import sys
 from typing import Optional
 
@@ -139,6 +140,14 @@ class SimpleCellSegmentationConfig:
     def for_settings_segment_simple_slice(self):
         """Handle settings presence for _segment_simple_slice."""
         return self.max_size if self.watershed_min_size is None else self.watershed_min_size
+
+    def effective_watershed_max_size(self) -> int | float:
+        """Upper area cap for watershed splitting, unbounded when unset."""
+        return (
+            math.inf
+            if self.watershed_max_size is None
+            else self.watershed_max_size
+        )
 
 
 class StainedArea(str, Enum):
@@ -633,7 +642,7 @@ def round_object_segmentation_stages(
         binary,
         watershed_large_objects=True,
         watershed_split_size=minimum_pair_area,
-        watershed_max_size=None,
+        watershed_max_size=math.inf,
         watershed_min_distance=seed_spacing,
         watershed_footprint_size=seed_footprint,
         watershed_peak_prominence=seed_prominence,
@@ -1117,7 +1126,7 @@ def _segment_simple_slice(
         watershed_split_size=(
             settings.for_settings_segment_simple_slice()
         ),
-        watershed_max_size=settings.watershed_max_size,
+        watershed_max_size=settings.effective_watershed_max_size(),
         watershed_min_distance=settings.watershed_min_distance,
         watershed_footprint_size=settings.watershed_footprint_size,
     )
@@ -1148,7 +1157,7 @@ def _label_binary_components(
     *,
     watershed_large_objects: bool,
     watershed_split_size: int,
-    watershed_max_size: int | None,
+    watershed_max_size: int | float,
     watershed_min_distance: int,
     watershed_footprint_size: int,
     watershed_peak_prominence: float = 0.0,
@@ -1186,7 +1195,7 @@ def _label_binary_component_stages(
     *,
     watershed_large_objects: bool,
     watershed_split_size: int,
-    watershed_max_size: int | None,
+    watershed_max_size: int | float,
     watershed_min_distance: int,
     watershed_footprint_size: int,
     watershed_peak_prominence: float = 0.0,
@@ -1282,7 +1291,7 @@ def _compute_threshold(
 def _watershed_large_objects(
     labeled: np.ndarray,
     split_size: int,
-    watershed_max_size: int | None,
+    watershed_max_size: int | float,
     min_distance: int,
     footprint_size: int,
     peak_prominence: float = 0.0,
@@ -1292,10 +1301,7 @@ def _watershed_large_objects(
 ) -> np.ndarray:
     """Split components above split_size and at or below watershed_max_size."""
     counts = np.bincount(labeled.ravel())
-    split_mask = counts > split_size
-    if watershed_max_size is not None:
-        max_size = watershed_max_size
-        split_mask &= counts <= max_size
+    split_mask = (counts > split_size) & (counts <= watershed_max_size)
     if split_mask.size:
         split_mask[0] = False
 

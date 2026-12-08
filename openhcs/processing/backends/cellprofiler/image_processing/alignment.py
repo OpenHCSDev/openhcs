@@ -148,7 +148,7 @@ class AlignOutputMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule
                 raise TypeError(
                     "AlignShiftMeasurement must annotate at least one shift feature."
                 )
-            for result in self.source_rows().iter_row_mappings():
+            for result in self.results.iter_row_mappings():
                 output_index = int(result[output_index_field.name])
                 if output_index < 0 or output_index >= len(self.image_output_names):
                     raise ValueError(

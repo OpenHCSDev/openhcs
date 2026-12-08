@@ -473,7 +473,7 @@ class ClassifyObjectsSingleMeasurementModule(
                     required=False,
                 ),
             ]
-            for result in self.source_rows().iter_row_mappings():
+            for result in self.results.iter_row_mappings():
                 bin_counts = self.json_object_mapping(result[bin_counts_field.name])
                 bin_percentages = self.json_object_mapping(
                     result[bin_percentages_field.name]

@@ -35,7 +35,6 @@ from openhcs.core.payload.runtime_image_values import (
 from openhcs.core.payload.runtime_slice_projection import (
     OptionalSourceIdentity,
     RuntimeProjectedPayloadItem,
-    RuntimeProjectionPlaneMetadata,
     RuntimeProjectionSourceIdentityRequest,
 )
 from openhcs.core.source.source_image_identity import SourceImageIdentity
@@ -102,11 +101,6 @@ class MaterializationInputItem(RuntimeProjectedPayloadItem):
     def has_leading_plane_axis(self) -> bool:
         """Whether the payload's first dimension is a declared plane axis."""
         return self.metadata.plane_axis.leading_plane_dimensions > 0
-
-    @property
-    def runtime_plane(self) -> RuntimeProjectionPlaneMetadata | None:
-        """Return runtime display-plane identity for this materialized item."""
-        return self.runtime_plane_metadata
 
 
 @dataclass(frozen=True)

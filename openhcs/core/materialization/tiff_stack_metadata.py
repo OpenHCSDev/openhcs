@@ -68,7 +68,7 @@ class RuntimePlaneStackAxisMetadataProjection:
         item: MaterializationInputItem,
     ) -> ImagePayloadMetadata:
         metadata = self.metadata_with_artifact_source_identity(item.metadata)
-        runtime_plane = item.runtime_plane
+        runtime_plane = item.runtime_plane_metadata
         if runtime_plane is None or not self.variable_components:
             return metadata
         if runtime_plane.carries_source_plane_identity:
@@ -156,7 +156,7 @@ class RuntimePlaneStackAxesProjectionSelection:
 
     def runtime_planes(self) -> tuple[RuntimeProjectionPlaneMetadata, ...]:
         """Return the runtime plane identities the items carry."""
-        planes = (item.runtime_plane for item in self.items)
+        planes = (item.runtime_plane_metadata for item in self.items)
         return tuple(plane for plane in planes if plane is not None)
 
     def runtime_plane_rank(self) -> int:

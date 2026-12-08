@@ -129,7 +129,7 @@ class OverlapMeasurementRows(ModuleOwnedResultMeasurementRows):
         )
 
     def rows(self) -> MeasurementProjectedColumnarRows:
-        source_rows = self.source_rows()
+        source_rows = self.results
         slice_field = MeasurementRowAxisField.SLICE_INDEX.value
         projected_fields = [self.source_field(slice_field)]
         projected_columns: dict[str, object] = {

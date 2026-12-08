@@ -425,7 +425,7 @@ class ArtifactGraph:
                         spec.ref()
                         for spec in self.invocation_declarations[
                             item.key
-                        ].artifact_key_specs.for_plan_type(ArtifactOutputPlan)
+                        ].artifact_specs.for_plan_type(ArtifactOutputPlan)
                     )
                     refs = tuple(
                         spec.ref()
@@ -692,7 +692,7 @@ def extract_artifact_declarations(
                 )
             )
 
-        for spec in artifact_selector.artifact_key_specs.for_plan_type(
+        for spec in artifact_selector.artifact_specs.for_plan_type(
             ArtifactOutputPlan
         ).specs:
             ref = spec.ref()
@@ -700,7 +700,7 @@ def extract_artifact_declarations(
             producer_groups[ref].append(normalized_key)
             producer_invocations[ref].append(invocation.key)
 
-        for spec in artifact_selector.artifact_key_specs.for_plan_type(
+        for spec in artifact_selector.artifact_specs.for_plan_type(
             ArtifactInputPlan
         ).specs:
             consumers.append(

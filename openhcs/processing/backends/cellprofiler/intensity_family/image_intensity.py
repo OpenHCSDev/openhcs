@@ -127,7 +127,7 @@ class MeasureImageIntensityModule(
             )
 
         def rows(self) -> MeasurementProjectedColumnarRows:
-            source_rows = self.source_rows()
+            source_rows = self.results
             slice_field = self.source_field(MeasurementRowAxisField.SLICE_INDEX)
             percentile_field = self.source_field("percentile_values")
             feature_fields = tuple(

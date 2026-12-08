@@ -25,10 +25,6 @@ class WorkerStartStepFacts:
             requires_gpu=step_plan.requires_gpu,
         )
 
-    @property
-    def uses_gpu(self) -> bool:
-        return self.requires_gpu
-
 
 @dataclass(frozen=True)
 class WorkerStartExecutionFacts:
@@ -46,7 +42,7 @@ class WorkerStartExecutionFacts:
 
         for context in compiled_contexts.values():
             for step_plan in context.step_plans.values():
-                if WorkerStartStepFacts.from_compiled_step_plan(step_plan).uses_gpu:
+                if WorkerStartStepFacts.from_compiled_step_plan(step_plan).requires_gpu:
                     return cls(gpu_enabled=True)
         return cls()
 

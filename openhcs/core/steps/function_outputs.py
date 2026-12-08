@@ -189,13 +189,17 @@ class MemoryOutputWriter:
             plan.write_backend,
         )
         payloads = cls.payloads(memory_data, output_paths, plan)
-        batches = (
-            ImageFileFormat.storage_write_batches(
-                memory_data, output_paths, context.tiff_config
+        tiff_config = context.tiff_config
+        if plan.write_backend != Backend.DISK.value:
+            batches = ((tuple(range(len(output_paths))), None),)
+        elif tiff_config is None:
+            batches = ImageFileFormat.storage_write_batches(
+                memory_data, output_paths
             )
-            if plan.write_backend == Backend.DISK.value
-            else ((tuple(range(len(output_paths))), None),)
-        )
+        else:
+            batches = ImageFileFormat.storage_write_batches_with_config(
+                memory_data, output_paths, tiff_config
+            )
         for indices, config in batches:
             context.filemanager.save_batch(
                 [payloads[index] for index in indices],
@@ -828,7 +832,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             )
             address = (
                 None
-                if metadata.persists_whole_image()
+                if metadata.persists_whole_image() or source_metadata is None
                 else OpenHCSPlaneAddress.from_complete_source_metadata(
                     source_metadata
                 )
@@ -1200,7 +1204,7 @@ class RuntimeArtifactMetadataTarget(OpenHCSMetadataTarget):
     @classmethod
     def _plan_backend(cls, plan: CompiledStepPlan) -> str | None:
         materialization = plan.runtime_artifact_materialization
-        if not materialization.has_persistent_target:
+        if not materialization.persistent_enabled:
             return None
         return materialization.require_persistent_backend()
 
