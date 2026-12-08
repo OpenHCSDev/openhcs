@@ -14,6 +14,7 @@ import tempfile
 from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, register_once
+from metaclass_registry.own_declarations import OwnDeclarations
 
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
@@ -61,7 +62,7 @@ from openhcs.mcp.dev_client_rendering import (
 )
 
 
-class McpDevCommandSpec(ABC, metaclass=AutoRegisterMeta):
+class McpDevCommandSpec(OwnDeclarations, ABC, metaclass=AutoRegisterMeta):
     """Nominal parser, execution, and rendering owner for one MCP dev command."""
 
     __registry__: ClassVar[dict[str, type[McpDevCommandSpec]]] = {}

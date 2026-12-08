@@ -94,6 +94,10 @@ class RuntimeBatchInvocationRequest(RuntimeImageExecutionContext):
             ),
         )
 
+    def supports_natural_pure2d_batch(self) -> bool:
+        """Whether a natural-execution pure-2D request needs no plane slicer."""
+        return self.plane_projection is None or self.plane_projection.selects_one_plane
+
     def batch_executor_request(
         self, *, processing_contract: type[ProcessingContract],
     ) -> RuntimeBatchInvocationRequest | None:

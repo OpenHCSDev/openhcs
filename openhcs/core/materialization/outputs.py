@@ -386,6 +386,18 @@ class Output:
             variable_components=ComponentSet.of(variable_components).as_tuple(),
         )
 
+    def for_file_bundle_entry(
+        self,
+        path: str,
+        sample_numbers: Mapping[str, tuple[int, ...]] | None,
+    ) -> Output:
+        """Render this output with one file-bundle entry's target path and samples."""
+        return replace(
+            self,
+            path=path,
+            sample_numbers_by_axis=sample_numbers,
+        ).rendered()
+
     def for_output_project_runtime_artifacts(self) -> None:
         """Handle output presence for OpenHCSMetadataTarget.project_runtime_artifacts."""
         if self.metadata is None:

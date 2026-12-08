@@ -1195,12 +1195,12 @@ class NapariDimensionLayerState:
     def empty(cls) -> NapariDimensionLayerState:
         return cls(labels={})
 
-    @property
-    def display_layouts(self) -> tuple[ViewerComponentLayout, ...]:
-        """Return the mounted presentation's participating layout, if any."""
-        if self.presentation is None:
-            return ()
-        return (self.presentation.layout,)
+    def collect_display_layout(
+        self, layouts: list[ViewerComponentLayout]
+    ) -> None:
+        """Append the mounted presentation's participating layout when present."""
+        if self.presentation is not None:
+            layouts.append(self.presentation.layout)
 
     @property
     def stack_axes(self) -> tuple[str, ...]:
@@ -1790,11 +1790,10 @@ class NapariLayerRouteStateStore:
         self, layout: ViewerComponentLayout
     ) -> ViewerComponentLayout:
         """Derive native slots from declarations of actually mounted routes."""
-        return layout.with_shared_stack_axes(tuple(
-            mounted_layout
-            for _route, state in self.mounted_dimension_states()
-            for mounted_layout in state.display_layouts
-        ))
+        mounted_layouts: list[ViewerComponentLayout] = []
+        for _route, state in self.mounted_dimension_states():
+            state.collect_display_layout(mounted_layouts)
+        return layout.with_shared_stack_axes(tuple(mounted_layouts))
 
     def shared_component_values(
         self,

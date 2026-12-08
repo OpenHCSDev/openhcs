@@ -235,98 +235,99 @@ class ArtifactGraph:
         ):
             return NoMainFlowInput()
 
-        if (
-            step_index == 0
-            or step.processing_config.input_source.reads_pipeline_start
-        ):
-            return PipelineStartInput()
-
-        local_output_refs = frozenset(
-            producer.spec.ref() for producer in self.producers
-        )
-        main_input_specs = tuple(
-            dict.fromkeys(
-                consumer.spec
-                for consumer in self.non_plan_consumers
-                if not source_bindings.declares_artifact_ref(consumer.spec.ref())
-                and consumer.spec.ref().for_plan_type(ArtifactOutputPlan)
-                not in local_output_refs
+        def _resolve_previous_step_dependency() -> StepInputDependency:
+            local_output_refs = frozenset(
+                producer.spec.ref() for producer in self.producers
             )
-        )
-        producer_step_indices: list[int | str] = []
-        for main_input_spec in main_input_specs:
-            producer_ref = main_input_spec.ref().for_plan_type(ArtifactOutputPlan)
-            producer_plan = declared.get(producer_ref)
-            context_producer = (
-                context.available_artifact_producer_for(
+            main_input_specs = tuple(
+                dict.fromkeys(
+                    consumer.spec
+                    for consumer in self.non_plan_consumers
+                    if not source_bindings.declares_artifact_ref(consumer.spec.ref())
+                    and consumer.spec.ref().for_plan_type(ArtifactOutputPlan)
+                    not in local_output_refs
+                )
+            )
+            producer_step_indices: list[int | str] = []
+            for main_input_spec in main_input_specs:
+                producer_ref = main_input_spec.ref().for_plan_type(ArtifactOutputPlan)
+                producer_plan = declared.get(producer_ref)
+                context_producer = context.available_artifact_producer_for(
                     main_input_spec
                 )
-            )
-            candidate_indices = tuple(
-                dict.fromkeys(
-                    candidate
-                    for candidate in (
-                        (
-                            None
-                            if producer_plan is None
-                            else producer_plan.producer_step_index
-                        ),
-                        (
-                            None
-                            if context_producer is None
-                            else context_producer.producer_step_index
-                        ),
+                candidate_indices = tuple(
+                    dict.fromkeys(
+                        candidate
+                        for candidate in (
+                            (
+                                None
+                                if producer_plan is None
+                                else producer_plan.producer_step_index
+                            ),
+                            (
+                                None
+                                if context_producer is None
+                                else context_producer.producer_step_index
+                            ),
+                        )
+                        if candidate is not None
                     )
-                    if candidate is not None
                 )
-            )
-            if not candidate_indices:
-                raise MissingArtifactInputError(
-                    step_id=step_index,
-                    artifact_key=producer_ref.name,
-                    step_name=step.name,
-                )
-            if len(candidate_indices) > 1:
-                raise ValueError(
-                    f"Main-flow artifact {producer_ref!r} has conflicting producer "
-                    f"steps {candidate_indices!r}."
-                )
-            producer_step_indices.append(candidate_indices[0])
+                if not candidate_indices:
+                    raise MissingArtifactInputError(
+                        step_id=step_index,
+                        artifact_key=producer_ref.name,
+                        step_name=step.name,
+                    )
+                if len(candidate_indices) > 1:
+                    raise ValueError(
+                        f"Main-flow artifact {producer_ref!r} has conflicting producer "
+                        f"steps {candidate_indices!r}."
+                    )
+                producer_step_indices.append(candidate_indices[0])
 
-        producer_step_indices = tuple(dict.fromkeys(producer_step_indices))
-        if len(producer_step_indices) > 1:
-            raise ValueError(
-                f"Step {step.name!r} declares main-flow inputs from multiple "
-                f"producer steps {producer_step_indices!r}: {main_input_specs!r}."
-            )
-        if producer_step_indices:
-            producer_index = producer_step_indices[0]
-            if not isinstance(producer_index, int):
-                raise TypeError(
-                    f"Main-flow artifact producer for step {step.name!r} has "
-                    f"non-integer step identity {producer_index!r}."
-                )
-            producer_scope_id = step_scope_ids[producer_index]
-            if not producer_scope_id:
+            unique_producer_step_indices = tuple(dict.fromkeys(producer_step_indices))
+            if len(unique_producer_step_indices) > 1:
                 raise ValueError(
-                    f"Main-flow artifact producer step {producer_index} has no "
-                    "compiled scope identity."
+                    f"Step {step.name!r} declares main-flow inputs from multiple "
+                    f"producer steps {unique_producer_step_indices!r}: {main_input_specs!r}."
                 )
+            if unique_producer_step_indices:
+                producer_index = unique_producer_step_indices[0]
+                if not isinstance(producer_index, int):
+                    raise TypeError(
+                        f"Main-flow artifact producer for step {step.name!r} has "
+                        f"non-integer step identity {producer_index!r}."
+                    )
+                producer_scope_id = step_scope_ids[producer_index]
+                if not producer_scope_id:
+                    raise ValueError(
+                        f"Main-flow artifact producer step {producer_index} has no "
+                        "compiled scope identity."
+                    )
+                return StepOutputInput(
+                    source_step_index=producer_index,
+                    source_step_scope_id=producer_scope_id,
+                )
+
+            producer_index = step_index - 1
+            if previous_preserves_input_main_flow:
+                if previous_dependency is None:
+                    raise RuntimeError(
+                        f"Main-flow-preserving step {producer_index} has no resolved main-input dependency."
+                    )
+                return previous_dependency.answer_is_resolved(producer_index)
+
+            producer_scope_id = step_scope_ids[producer_index]
             return StepOutputInput(
                 source_step_index=producer_index,
                 source_step_scope_id=producer_scope_id,
             )
 
-        producer_index = step_index - 1
-        if previous_preserves_input_main_flow:
-            if previous_dependency is None:
-                raise RuntimeError(f'Main-flow-preserving step {producer_index} has no resolved main-input dependency.')
-            return previous_dependency.answer_is_resolved(producer_index)
-
-        producer_scope_id = step_scope_ids[producer_index]
-        return StepOutputInput(
-            source_step_index=producer_index,
-            source_step_scope_id=producer_scope_id,
+        return step.processing_config.input_source.resolve_main_input_dependency(
+            step_index=step_index,
+            pipeline_start=PipelineStartInput,
+            resolve_previous=_resolve_previous_step_dependency,
         )
 
     def with_source_binding_plan(

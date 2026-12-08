@@ -8,7 +8,6 @@ following the step when the pipeline around it changes.
 
 import logging
 from collections.abc import Callable
-from functools import singledispatchmethod
 
 from formbridge.services.scope_token_service import ScopeTokenService
 from objectstate import ScopeKey
@@ -22,9 +21,8 @@ from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
 from openhcs.authoring.session.events import (
     GlobalConfigChanged,
-    PipelineChanged,
-    PipelineImported,
-    SessionEvent,
+    PipelineMutationEvent,
+    SessionEventObserver,
 )
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.step_scopes import StepEditorScope
@@ -44,7 +42,7 @@ from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 logger = logging.getLogger(__name__)
 
 
-class DualEditorWindow(TabbedEditorWindow):
+class DualEditorWindow(TabbedEditorWindow, SessionEventObserver):
     """Edit one pipeline step; follow it while the pipeline around it changes."""
 
     edited: StepEdit
@@ -115,20 +113,10 @@ class DualEditorWindow(TabbedEditorWindow):
     def _on_session_record(self, record) -> None:
         self.on_session_event(record.event)
 
-    @singledispatchmethod
-    def on_session_event(self, event: SessionEvent) -> None:
-        del event
-
-    @on_session_event.register
-    def _(self, event: PipelineChanged) -> None:
+    def on_pipeline_mutated(self, event: PipelineMutationEvent) -> None:
         self._follow_pipeline(event.scope_id)
 
-    @on_session_event.register
-    def _(self, event: PipelineImported) -> None:
-        self._follow_pipeline(event.scope_id)
-
-    @on_session_event.register
-    def _(self, event: GlobalConfigChanged) -> None:
+    def on_global_config_changed(self, event: GlobalConfigChanged) -> None:
         del event
         # Inherited placeholders in the step editor re-resolve against the new
         # global config.

@@ -231,6 +231,8 @@ class FijiWindowProcessingRequest(FijiDisplayItemContext):
 class FijiControlAction(ViewerControlAction, family_root=True):
     """Fiji control actions, answered on the server's control thread."""
 
+    __registry__: ClassVar[dict[str, type[ViewerControlAction]]] = {}
+
 
 class FijiRunMacroControlAction(FijiControlAction):
     """Execute an ImageJ macro inside the managed PyImageJ process."""

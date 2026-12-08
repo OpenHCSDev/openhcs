@@ -16,6 +16,8 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar
 
+from metaclass_registry import AutoRegisterMeta
+
 from zmqruntime.messages import (
     ControlMessageType,
     EndpointControlCapability,
@@ -103,48 +105,45 @@ def control_reply(
     ).to_wire_mapping()
 
 
-class ViewerControlAction(ABC):
+class MessageTypeRegistryMixin(ABC):
+    """Shared class-level registry key contract for message handlers."""
+
+    __registry_key__ = "message_type"
+    __skip_if_no_key__ = True
+    message_type: ClassVar[str | None] = None
+
+
+class ViewerControlAction(MessageTypeRegistryMixin, metaclass=AutoRegisterMeta):
     """Behaviour for one control message type on one viewer."""
 
-    message_type: ClassVar[str | None] = None
-    _registry: ClassVar[dict[str, type[ViewerControlAction]]]
+    __registry__: ClassVar[dict[str, type[ViewerControlAction]]]
     _unknown: ClassVar[type[ViewerControlAction]]
 
     def __init_subclass__(cls, *, family_root: bool = False, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        if family_root:
-            cls._registry = {}
-            for lifecycle in LifecycleControlAction.declared():
-                type(
-                    f"{cls.__name__.removesuffix('ControlAction')}{lifecycle.__name__}",
-                    (lifecycle, cls),
-                    {"__module__": cls.__module__, "message_type": lifecycle.message_type},
-                )
-            cls._unknown = type(
-                f"{cls.__name__.removesuffix('ControlAction')}UnknownControlAction",
-                (UnknownControlAction, cls),
-                {"__module__": cls.__module__, "message_type": None},
-            )
+        if not family_root:
             return
-        message_type = cls.__dict__.get("message_type")
-        if message_type is None:
-            return
-        existing = cls._registry.get(message_type)
-        if existing is not None and not issubclass(cls, existing):
-            raise TypeError(
-                f"{cls.__qualname__} and {existing.__qualname__} both handle "
-                f"control message {message_type!r}."
+        metaclass = type(cls)
+        for lifecycle in LifecycleControlAction.declared():
+            metaclass(
+                f"{cls.__name__.removesuffix('ControlAction')}{lifecycle.__name__}",
+                (lifecycle, cls),
+                {"__module__": cls.__module__, "message_type": lifecycle.message_type},
             )
-        cls._registry[message_type] = cls
+        cls._unknown = metaclass(
+            f"{cls.__name__.removesuffix('ControlAction')}UnknownControlAction",
+            (UnknownControlAction, cls),
+            {"__module__": cls.__module__, "message_type": None},
+        )
 
     @classmethod
     def registered_message_types(cls) -> frozenset[str]:
-        return frozenset(cls._registry)
+        return frozenset(cls.__registry__)
 
     @classmethod
     def for_message_type(cls, message_type: object) -> ViewerControlAction:
-        if isinstance(message_type, str) and message_type in cls._registry:
-            return cls._registry[message_type]()
+        if isinstance(message_type, str) and message_type in cls.__registry__:
+            return cls.__registry__[message_type]()
         return cls._unknown()
 
     @classmethod
@@ -159,7 +158,7 @@ class ViewerControlAction(ABC):
             capability
             for capability in EndpointControlCapability
             if capability is EndpointControlCapability.PING
-            or capability.value in cls._registry
+            or capability.value in cls.__registry__
         )
 
     @property

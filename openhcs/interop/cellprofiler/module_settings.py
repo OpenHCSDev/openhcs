@@ -19,6 +19,7 @@ from typing import (
 )
 
 from metaclass_registry import AutoRegisterMeta
+from metaclass_registry.own_declarations import OwnDeclarations
 
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -195,7 +196,7 @@ def _coerce_callable_enum_kwarg(value: Any, enum_type: type[Enum]) -> Any:
     return coerce_cellprofiler_enum(enum_type, value)
 
 
-class CellProfilerModuleSettings:
+class CellProfilerModuleSettings(OwnDeclarations):
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = ()
     ignored_settings: ClassVar[tuple[str | SettingNameFamily, ...]] = ()
 
@@ -243,8 +244,10 @@ class CellProfilerModuleSettings:
         """Return explicit setting bindings composed through the module MRO."""
 
         bindings: list[SettingToKeywordBinding] = []
-        for owner_type in reversed(cls.__mro__):
-            for binding in owner_type.__dict__.get("setting_bindings", ()):
+        for owner_type, declared in cls.own_declarations(
+            "setting_bindings", reversed(cls.__mro__)
+        ):
+            for binding in declared:
                 if not isinstance(binding, SettingToKeywordBinding):
                     raise TypeError(
                         f"{owner_type.__name__}.setting_bindings must contain "

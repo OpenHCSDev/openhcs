@@ -15,6 +15,7 @@ from typing import Any, ClassVar, Generic, Self, TypeVar, get_type_hints
 from metaclass_registry import AutoRegisterMeta
 from python_introspect.validation import validate_annotation_value
 from python_introspect import to_jsonable
+from openhcs.core.util.jsonable import Jsonable, MappingJsonable
 
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.payload.field_spec import FieldSpec
@@ -516,7 +517,7 @@ class SourceImageProvenanceContributor(SourceImageProvenancePlane):
 
 
 @dataclass(slots=True)
-class SourceImageProvenancePlanes:
+class SourceImageProvenancePlanes(MappingJsonable):
     """Nominal carrier for runtime-plane and pixel-contributor provenance."""
 
     planes: tuple[SourceImageProvenancePlane, ...] = ()
@@ -891,7 +892,7 @@ class SourceImageProvenancePlanes:
         )
 
 
-class SourceImageProvenance(PlaneProvenance):
+class SourceImageProvenance(PlaneProvenance, Jsonable):
     """Source-image identity carried by image and object-label payloads."""
 
     __slots__ = (
@@ -900,6 +901,13 @@ class SourceImageProvenance(PlaneProvenance):
         "source_image_names",
         "_equality_identity",
     )
+
+    def to_jsonable(self):
+        """Project the public constructor declaration, not cached identity internals."""
+        return {
+            name: to_jsonable(getattr(self, name))
+            for name in signature(SourceImageProvenance).parameters
+        }
 
     def __init__(
         self,
@@ -2303,17 +2311,3 @@ class VariableComponentAxisProjection:
                 f"{component.name!r} must be numeric, got {current!r}."
             ) from exc
         return base_value + plane_index
-
-
-@to_jsonable.register(SourceImageProvenance)
-def _jsonable_source_provenance(value: SourceImageProvenance):
-    """Project the public constructor declaration, not cached identity internals."""
-    return {
-        name: to_jsonable(getattr(value, name))
-        for name in signature(SourceImageProvenance).parameters
-    }
-
-
-@to_jsonable.register(SourceImageProvenancePlanes)
-def _jsonable_source_provenance_planes(value: SourceImageProvenancePlanes):
-    return value.to_mapping()

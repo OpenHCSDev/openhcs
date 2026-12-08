@@ -101,6 +101,7 @@ from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import NapariViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.viewer.viewer_control_actions import (
+    MessageTypeRegistryMixin,
     ViewerControlAction,
     ViewerServerPort,
 )
@@ -2946,17 +2947,11 @@ class NapariLayerDisplayPipeline:
         return work
 
 
-class NapariMessageTypeBase(ABC):
-    """Shared class-level registry key contract for message handlers."""
-
-    __registry_key__ = "message_type"
-    __skip_if_no_key__ = True
-    message_type: ClassVar[str | None] = None
-
-
 class NapariControlAction(ViewerControlAction, family_root=True):
     """Napari control actions: completed on the Qt thread unless they answer
     on the transport thread."""
+
+    __registry__: ClassVar[dict[str, type[ViewerControlAction]]] = {}
 
     def dispatch(self, server, request: NapariAcceptedControlRequest) -> None:
         """Recovery and lifecycle actions do not depend on slice completion."""
@@ -6151,7 +6146,7 @@ class NapariScreenshotControlAction(
         return response
 
 
-class NapariStreamMessageHandler(NapariMessageTypeBase, metaclass=AutoRegisterMeta):
+class NapariStreamMessageHandler(MessageTypeRegistryMixin, metaclass=AutoRegisterMeta):
     """Registered handler for one Napari stream message type."""
 
     @classmethod

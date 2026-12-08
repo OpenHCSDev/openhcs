@@ -30,6 +30,79 @@ def _native_object(value):
     return value
 
 
+class _RoiFileFormat(ABC, metaclass=AutoRegisterMeta):
+    """Nominal ROI file format handler selected once from a file suffix."""
+
+    __registry__: ClassVar[dict[str, type[_RoiFileFormat]]] = {}
+    __registry_key__ = "suffix"
+    __skip_if_no_key__ = True
+
+    suffix: ClassVar[str | None] = None
+
+    @classmethod
+    def for_path(cls, path: Path) -> type[_RoiFileFormat]:
+        return cls.__registry__.get(path.suffix, _JsonRoiFileFormat)
+
+    @classmethod
+    @abstractmethod
+    def load(cls, widget: QRoiManager, path: Path, *, append: bool) -> None:
+        """Load ROIs from ``path`` into ``widget``."""
+
+    @classmethod
+    @abstractmethod
+    def save(cls, widget: QRoiManager, path: Path) -> None:
+        """Save ROIs from ``widget`` to ``path``."""
+
+    @classmethod
+    def ensure_imagej_zip_path(cls, path: Path) -> Path:
+        return path.with_suffix(".zip")
+
+
+class _JsonRoiFileFormat(_RoiFileFormat):
+    """JSON ROI serialization format."""
+
+    @classmethod
+    def load(cls, widget: QRoiManager, path: Path, *, append: bool) -> None:
+        with path.open() as stream:
+            rois = RoiData.from_json_dict(json.load(stream))
+        if not append:
+            widget._clear_layer()
+        widget._append_roi_data(rois)
+
+    @classmethod
+    def save(cls, widget: QRoiManager, path: Path) -> None:
+        with path.open("w") as stream:
+            json.dump(widget._roi_data().to_json_dict(), stream)
+
+
+class _ImageJRoiFileFormat(_RoiFileFormat):
+    """ImageJ ``.roi`` format (read-only; saving uses JSON unless ``.zip``)."""
+
+    suffix = ".roi"
+
+    @classmethod
+    def load(cls, widget: QRoiManager, path: Path, *, append: bool) -> None:
+        widget.read_ij_roi(path, append=append)
+
+    @classmethod
+    def save(cls, widget: QRoiManager, path: Path) -> None:
+        _JsonRoiFileFormat.save(widget, path)
+
+
+class _ImageJZipRoiFileFormat(_ImageJRoiFileFormat):
+    """ImageJ ``.zip`` ROI archive format."""
+
+    suffix = ".zip"
+
+    @classmethod
+    def save(cls, widget: QRoiManager, path: Path) -> None:
+        widget.write_ij_roi(path)
+
+    @classmethod
+    def ensure_imagej_zip_path(cls, path: Path) -> Path:
+        return path
+
+
 class QRoiManagerButtons(QtW.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -843,14 +916,7 @@ class QRoiManager(QtW.QWidget):
                 elif result is None or result == "Cancel":
                     return
         path = Path(path)
-        if path.suffix in (".zip", ".roi"):
-            self.read_ij_roi(path, append=append)
-        else:
-            with path.open() as stream:
-                rois = RoiData.from_json_dict(json.load(stream))
-            if not append:
-                self._clear_layer()
-            self._append_roi_data(rois)
+        _RoiFileFormat.for_path(path).load(self, path, append=append)
         self._refresh_from_layer()
 
     def save_roiset(self, _checked: bool = False, *, path=None):
@@ -864,11 +930,7 @@ class QRoiManager(QtW.QWidget):
                 return
             path = file[0]
         path = Path(path)
-        if path.suffix == ".zip":
-            self.write_ij_roi(path)
-        else:
-            with path.open("w") as stream:
-                json.dump(self._roi_data().to_json_dict(), stream)
+        _RoiFileFormat.for_path(path).save(self, path)
 
     def read_ij_roi(self, path, append: bool = True):
         ijrois = roiread(path)
@@ -904,9 +966,7 @@ class QRoiManager(QtW.QWidget):
         return []
 
     def write_ij_roi(self, path):
-        path = Path(path)
-        if path.suffix != ".zip":
-            path = path.with_suffix(".zip")
+        path = _RoiFileFormat.for_path(Path(path)).ensure_imagej_zip_path(Path(path))
         if path.exists():
             path.unlink()
         layer = self._layer

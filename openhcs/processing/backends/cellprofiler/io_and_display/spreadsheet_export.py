@@ -140,10 +140,9 @@ class SpreadsheetDelimiter(str, Enum):
         """Parse one CellProfiler delimiter setting."""
 
         normalized = value.strip().casefold()
-        if normalized in {'comma (",")', "comma", ","}:
-            return cls.COMMA
-        if normalized in {"tab", "\\t"}:
-            return cls.TAB
+        for member in cls:
+            if normalized in member.cellprofiler_literals:
+                return member
         raise ValueError(f"Unsupported spreadsheet delimiter {value!r}.")
 
     @property
@@ -151,6 +150,10 @@ class SpreadsheetDelimiter(str, Enum):
         """Return the conventional suffix for this delimiter."""
 
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
+
+
+SpreadsheetDelimiter.COMMA.cellprofiler_literals = ('comma (",")', "comma", ",")
+SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")
 
 
 class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(

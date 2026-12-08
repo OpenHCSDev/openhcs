@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 from concurrent.futures import Future
 from collections.abc import Callable
-from functools import singledispatchmethod
 from pathlib import Path
 from types import FunctionType
 from typing import TYPE_CHECKING
@@ -60,13 +59,11 @@ from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDecla
 from openhcs.authoring.session.datasets import DATASET_LIST_SCOPE_ID
 from openhcs.authoring.session.events import (
     ExecutionStateChanged,
-    ProgressAdvanced,
-    ProgressFinished,
-    ProgressStarted,
+    ProgressEvent,
     RuntimeProjectionChanged,
     ServerCompatibilityObserved,
     ServerConnectionChanged,
-    SessionEvent,
+    SessionEventObserver,
 )
 from openhcs.authoring.session.session import DispatcherThread, Session
 from openhcs.core.config.pipeline_config import (
@@ -184,7 +181,7 @@ class MainWindowUiServices(PyQtServiceAdapter):
         )
 
 
-class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
+class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
     """
     Main OpenHCS PySide6 application window.
 
@@ -1531,36 +1528,22 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow):
         self._object_state_unregister_subscription.release()
         self.time_travel_widget.close()
 
-    @singledispatchmethod
-    def on_session_event(self, event: SessionEvent) -> None:
+    def on_progress_changed(self, event: ProgressEvent) -> None:
         del event
-
-    @on_session_event.register
-    def _(self, event: ProgressStarted) -> None:
         self.lifecycle_workflow.refresh_progress()
 
-    @on_session_event.register
-    def _(self, event: ProgressAdvanced) -> None:
-        self.lifecycle_workflow.refresh_progress()
-
-    @on_session_event.register
-    def _(self, event: ProgressFinished) -> None:
-        self.lifecycle_workflow.refresh_progress()
-
-    @on_session_event.register
-    def _(self, event: RuntimeProjectionChanged) -> None:
+    def on_runtime_projection_changed(self, event: RuntimeProjectionChanged) -> None:
         self.lifecycle_workflow.runtime_progress_changed(event.projection)
 
-    @on_session_event.register
-    def _(self, event: ServerConnectionChanged) -> None:
+    def on_server_connection_changed(self, event: ServerConnectionChanged) -> None:
         self._observe_zmq_startup_status(event.status)
 
-    @on_session_event.register
-    def _(self, event: ServerCompatibilityObserved) -> None:
+    def on_server_compatibility_observed(
+        self, event: ServerCompatibilityObserved
+    ) -> None:
         self.zmq_version_restart_workflow.observe_compatibility(event.compatibility)
 
-    @on_session_event.register
-    def _(self, event: ExecutionStateChanged) -> None:
+    def on_execution_state_changed(self, event: ExecutionStateChanged) -> None:
         self.zmq_version_restart_workflow.observe_execution_state(event.state)
 
     def _on_create_custom_function(self):

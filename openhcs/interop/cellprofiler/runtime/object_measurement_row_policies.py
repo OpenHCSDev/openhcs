@@ -585,7 +585,7 @@ class CellProfilerObjectMeasurementRowPolicy(
         schema = ObjectMeasurementRowCompletionSchema.for_completion_fields(
             object_id_field=object_id_field, axis_fields=axis_fields
         )
-        object_ids_by_label_axis: ObjectMeasurementIdsByAxis = {}
+        object_ids_by_label_axis: dict[object, tuple[int, ...]] = {}
         object_ids_by_axis: ObjectMeasurementIdsByAxis = {}
         for axis_key in axis_keys:
             label_axis_key = schema.label_domain_axis_key(

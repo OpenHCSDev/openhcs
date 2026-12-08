@@ -92,14 +92,12 @@ class MaterializationFlagPlanner:
             if i == 0:
                 step_plan.read_backend = self.resolve_backend(vfs_config.read_backend)
             elif step_plan.missing_read_backend:
-                if step.processing_config.input_source.reads_pipeline_start:
-                    if step_plans[0].has_input_conversion:
-                        step_plan.read_backend = Backend.ZARR.value
-                        step_plan.input_dir = step_plans[0].input_conversion.output_dir
-                    else:
-                        step_plan.read_backend = step_plans[0].read_backend
-                else:
-                    step_plan.read_backend = Backend.MEMORY.value
+                step.processing_config.input_source.assign_missing_read_backend(
+                    step_plan,
+                    first_step_plan=step_plans[0],
+                    zarr_backend=Backend.ZARR.value,
+                    memory_backend=Backend.MEMORY.value,
+                )
 
             if materializes_main_flow_axis and (
                 step_plan.has_zarr_config
