@@ -27,6 +27,7 @@ from zmqruntime.viewer_protocol import (
 )
 
 from python_introspect import to_jsonable
+from openhcs.core.util.jsonable import MappingJsonable
 from openhcs.core.axes.axis_declarations import AxisFamily
 
 SourceSpatialAliasValueT = TypeVar("SourceSpatialAliasValueT")
@@ -110,7 +111,7 @@ class HeldImageShapeYxPresence(ImageShapeYxPresence):
 
 
 @dataclass(frozen=True, slots=True)
-class SourceSpatialDomain(metaclass=AutoRegisterMeta):
+class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
     """Dense XY placement contract for a source-image coordinate domain.
 
     Args:
@@ -605,9 +606,6 @@ def payload_spatial_domain() -> SourceSpatialDomain:
     """Return the spatial domain the active family declares for undeclared payloads."""
 
     return SourceSpatialDomain.for_rank(AxisFamily.active().payload_spatial_rank)()
-
-
-to_jsonable.register(SourceSpatialDomain, SourceSpatialDomain.to_mapping)
 
 
 @dataclass(frozen=True, slots=True)

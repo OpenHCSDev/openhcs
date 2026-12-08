@@ -28,6 +28,7 @@ from python_introspect import (
     signature_analysis_target,
     to_jsonable,
 )
+from openhcs.core.util.jsonable import Jsonable
 from zmqruntime.config import TransportMode
 
 from openhcs import __version__ as OPENHCS_VERSION
@@ -525,7 +526,7 @@ class McpDevTransportFailure(CodeMessageMixin):
 class McpDevPayloadFailure:
     """Rejected response contract, keeping the payload exactly as it was sent."""
 
-    payload: JsonValue
+    payload: JsonValue = field(metadata={"diagnostic_opaque": True})
     errors: tuple[AgentError, ...]
 
     def __post_init__(self) -> None:
@@ -706,7 +707,7 @@ class WorkflowStatePollPolicy:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkflowPollSummary:
+class WorkflowPollSummary(Jsonable):
     """Structured selected-workflow polling summary for agent recovery logic."""
 
     tool_name: ClassVar[str] = "mcp_dev_selected_workflow_poll"
@@ -742,11 +743,9 @@ class WorkflowPollSummary:
             payload["transient_poll_error_count"] = self.transient_poll_error_count
         return payload
 
-
-@to_jsonable.register(WorkflowPollSummary)
-def _jsonable_workflow_poll_summary(value: WorkflowPollSummary) -> JsonValue:
-    """The owning summary preserves its existing external CLI projection."""
-    return value.as_payload()
+    def to_jsonable(self) -> JsonValue:
+        """The owning summary preserves its existing external CLI projection."""
+        return self.as_payload()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1325,7 +1324,10 @@ def _agent_errors(value: object) -> tuple[AgentError, ...]:
         return tuple(
             error
             for declaration in fields(value)
-            if not isinstance(field_value := getattr(value, declaration.name), AgentError)
+            if not declaration.metadata.get("diagnostic_opaque")
+            and not isinstance(
+                field_value := getattr(value, declaration.name), AgentError
+            )
             for error in _agent_errors(field_value)
         )
     return ()
@@ -1334,11 +1336,6 @@ def _agent_errors(value: object) -> tuple[AgentError, ...]:
 @_agent_errors.register(AgentError)
 def _declared_agent_error(value: AgentError) -> tuple[AgentError, ...]:
     return (value,)
-
-
-@_agent_errors.register(McpDevPayloadFailure)
-def _failed_payload_errors(value: McpDevPayloadFailure) -> tuple[AgentError, ...]:
-    return value.errors
 
 
 @_agent_errors.register(Mapping)
@@ -2728,10 +2725,26 @@ def mcp_dev_command_key(
 ) -> str | None:
     """Return the declared CLI command key for a dev-client command spec."""
     del name
-    declared_command = vars(command_spec_type).get("command")
+    declared_command = next(
+        (
+            declared
+            for _, declared in command_spec_type.own_declarations(
+                "command", (command_spec_type,)
+            )
+        ),
+        None,
+    )
     if isinstance(declared_command, str):
         return declared_command
-    declared_capability = vars(command_spec_type).get("capability")
+    declared_capability = next(
+        (
+            declared
+            for _, declared in command_spec_type.own_declarations(
+                "capability", (command_spec_type,)
+            )
+        ),
+        None,
+    )
     if isinstance(declared_capability, type) and issubclass(
         declared_capability, AgentCapabilityDeclaration
     ):

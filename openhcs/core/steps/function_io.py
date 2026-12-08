@@ -18,7 +18,7 @@ from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     prepare_disk_image_payloads,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, AxisRoleKeyedStrategyMixin, ColourAxis, StackAxis, TileAxis, TimeAxis
+from openhcs.core.axes.axis_declarations import AxisFamily, AxisRole, AxisRoleKeyedStrategyMixin, ColourAxis, StackAxis, TileAxis, TimeAxis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
@@ -89,6 +89,7 @@ class ZarrBatchItemIdentity:
 class ZarrComponentAxisProjection(AxisRoleKeyedStrategyMixin, ABC):
     """Project the axis carrying one role into its NGFF axis."""
 
+    __registry__: ClassVar[dict[type[AxisRole], type[ZarrComponentAxisProjection]]] = {}
     axis_order: ClassVar[int]
     axis_name: ClassVar[str]
     """NGFF axis name; PolyStore derives its NGFF type."""

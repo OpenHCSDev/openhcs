@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+from openhcs.authoring.session.events import (
+    AvailabilityChanged,
+    ExecutionStateChanged,
+    SessionEventObserver,
+)
 from pyqt_reactive.widgets.shared.responsive_groupbox_title import (
 ResponsiveGroupBoxTitle,
 )
@@ -14,12 +19,20 @@ from openhcs.pyqt_gui.session_rendering import SessionOperationButtons
 from openhcs.pyqt_gui.windows.help_window import HelpWindow
 
 
-class OpenHCSSingleRowActionManagerMixin(SessionOperationButtons):
+class OpenHCSSingleRowActionManagerMixin(SessionOperationButtons, SessionEventObserver):
     """Manager widgets whose button bar is rendered as one row."""
 
     BUTTON_GRID_COLUMNS = 0
     ACTION_REGISTRY = {}
     HELP_KNOWLEDGE_TARGET: ClassVar[KnowledgeBaseDocumentTarget | None] = None
+
+    def on_availability_changed(self, event: AvailabilityChanged) -> None:
+        del event
+        self.update_button_states()
+
+    def on_execution_state_changed(self, event: ExecutionStateChanged) -> None:
+        del event
+        self.update_button_states()
 
     def install_context_help_button(
         self,

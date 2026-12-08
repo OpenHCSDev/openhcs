@@ -24,11 +24,13 @@ Usage:
     generator.generate_dataset()
 """
 
+from abc import ABC, abstractmethod
 from datetime import datetime
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Optional, Tuple, List, Dict, Any
+from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
+from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import tifffile
 from skimage import draw, filters
@@ -82,6 +84,146 @@ class _SyntheticCellSpec:
     eccentricity: float
     rotation: float
     intensity: int
+
+
+class SyntheticPlateFormat(ABC, metaclass=AutoRegisterMeta):
+    """Nominal microscope output layout for synthetic plate generation."""
+
+    __registry__: ClassVar[dict[str, type["SyntheticPlateFormat"]]] = {}
+    __registry_key__ = "format_name"
+    __skip_if_no_key__ = True
+
+    format_name: ClassVar[str | None] = None
+
+    @classmethod
+    def resolve(cls, format_name: str) -> type["SyntheticPlateFormat"]:
+        try:
+            return cls.__registry__[format_name]
+        except KeyError as exc:
+            raise ValueError(
+                f"Unsupported synthetic microscopy format: {format_name!r}. "
+                f"Expected one of {sorted(cls.__registry__)}."
+            ) from exc
+
+    @classmethod
+    @abstractmethod
+    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        """Create format-specific plate directories on ``generator``."""
+
+    @classmethod
+    @abstractmethod
+    def generate_metadata(
+        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
+    ) -> Path:
+        """Write format-specific plate metadata file."""
+
+    @classmethod
+    @abstractmethod
+    def build_site_positions(
+        cls, generator: "SyntheticMicroscopyGenerator"
+    ) -> dict[int, tuple[int, int]]:
+        """Return tile pixel origin coordinates indexed by 1-based site number."""
+
+    @classmethod
+    @abstractmethod
+    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        """Prepare per-Z-level directories when multiple Z levels are generated."""
+
+    @classmethod
+    @abstractmethod
+    def z_level_target_dir(
+        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
+    ) -> Path:
+        """Return the directory where tiles for 1-based ``z_level`` are written."""
+
+
+class ImageXpressSyntheticFormat(SyntheticPlateFormat):
+    """ImageXpress synthetic plate layout."""
+
+    format_name = "ImageXpress"
+
+    @classmethod
+    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        generator.timepoint_dir = generator.output_dir / "TimePoint_1"
+        generator.timepoint_dir.mkdir(parents=True, exist_ok=True)
+
+    @classmethod
+    def generate_metadata(
+        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
+    ) -> Path:
+        return generator._generate_imagexpress_htd_file(plate_name)
+
+    @classmethod
+    def build_site_positions(
+        cls, generator: "SyntheticMicroscopyGenerator"
+    ) -> dict[int, tuple[int, int]]:
+        site_positions: dict[int, tuple[int, int]] = {}
+        site_index = 1
+        for row in range(generator.grid_size[0]):
+            for col in range(generator.grid_size[1]):
+                site_positions[site_index] = generator._site_position(row, col)
+                site_index += 1
+        return site_positions
+
+    @classmethod
+    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        for z in range(generator.z_stack_levels):
+            z_level = z + 1
+            zstep_dir = generator.timepoint_dir / f"ZStep_{z_level}"
+            zstep_dir.mkdir(exist_ok=True)
+            print(f"Created ZStep folder: {zstep_dir}")
+
+    @classmethod
+    def z_level_target_dir(
+        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
+    ) -> Path:
+        return generator.timepoint_dir / f"ZStep_{z_level}"
+
+
+class OperaPhenixSyntheticFormat(SyntheticPlateFormat):
+    """Opera Phenix synthetic plate layout."""
+
+    format_name = "OperaPhenix"
+
+    @classmethod
+    def prepare_output_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        generator.images_dir = generator.output_dir / "Images"
+        generator.images_dir.mkdir(parents=True, exist_ok=True)
+        generator.timepoint_dir = generator.images_dir
+
+    @classmethod
+    def generate_metadata(
+        cls, generator: "SyntheticMicroscopyGenerator", plate_name: str
+    ) -> Path:
+        return generator.generate_opera_phenix_index_xml(plate_name)
+
+    @classmethod
+    def build_site_positions(
+        cls, generator: "SyntheticMicroscopyGenerator"
+    ) -> dict[int, tuple[int, int]]:
+        field_pattern = generator.generate_opera_phenix_field_pattern(
+            generator.grid_size[0], generator.grid_size[1]
+        )
+        return {
+            site_index: generator._site_position(*field_pattern[site_index])
+            for site_index in range(
+                1, generator.grid_size[0] * generator.grid_size[1] + 1
+            )
+        }
+
+    @classmethod
+    def prepare_z_stack_dirs(cls, generator: "SyntheticMicroscopyGenerator") -> None:
+        del generator
+        print(
+            "Opera Phenix format: all Z-stack images will be placed directly in the Images folder"
+        )
+
+    @classmethod
+    def z_level_target_dir(
+        cls, generator: "SyntheticMicroscopyGenerator", z_level: int
+    ) -> Path:
+        del z_level
+        return generator.timepoint_dir
 
 
 class SyntheticMicroscopyGenerator:
@@ -248,8 +390,9 @@ class SyntheticMicroscopyGenerator:
         # Store the wells to generate (use default if None)
         self.wells = wells if wells is not None else ["A01", "D02", "B03", "B06"]
 
-        # Store the format
+        # Store the format and resolve its nominal layout handler once
         self.format = format
+        self._format_handler = SyntheticPlateFormat.resolve(format)
 
         # Store the base random seed
         self.base_random_seed = random_seed
@@ -257,17 +400,8 @@ class SyntheticMicroscopyGenerator:
         # Keep the historical MT19937 sequence without changing caller RNG state.
         self._random = np.random.RandomState(random_seed)
 
-        # Create output directory structure
-        # For ImageXpress, create TimePoint_1 directory
-        # For Opera Phenix, create Images directory
-        if self.format == "ImageXpress":
-            self.timepoint_dir = self.output_dir / "TimePoint_1"
-            self.timepoint_dir.mkdir(parents=True, exist_ok=True)
-        else:  # OperaPhenix
-            # Create the Images directory for Opera Phenix
-            self.images_dir = self.output_dir / "Images"
-            self.images_dir.mkdir(parents=True, exist_ok=True)
-            self.timepoint_dir = self.images_dir  # Store images in the Images directory
+        # Create format-specific output directory structure
+        self._format_handler.prepare_output_dirs(self)
 
         # Calculate effective step size with overlap
         self.step_x = int(tile_size[0] * (1 - overlap_percent / 100))
@@ -529,22 +663,19 @@ class SyntheticMicroscopyGenerator:
     # We've replaced the generate_tiles method with position pre-generation in generate_dataset
 
     def generate_htd_file(self):
-        """Generate HTD file with metadata in the format expected by openhcs."""
-        # Derive plate name from output directory name
+        """Generate plate metadata file in the format expected by openhcs."""
         plate_name = self.output_dir.name
+        return self._format_handler.generate_metadata(self, plate_name)
 
-        if self.format == "OperaPhenix":
-            # Generate Index.xml for Opera Phenix
-            return self.generate_opera_phenix_index_xml(plate_name)
-        else:
-            # Generate HTD file for ImageXpress
-            htd_filename = f"{plate_name}.HTD"
+    def _generate_imagexpress_htd_file(self, plate_name: str):
+        """Generate HTD file for ImageXpress plates."""
+        htd_filename = f"{plate_name}.HTD"
 
-            # Generate the main HTD file in the plate dir
-            htd_path = self.output_dir / htd_filename
+        # Generate the main HTD file in the plate dir
+        htd_path = self.output_dir / htd_filename
 
-            # Basic HTD file content matching the format of real HTD files
-            htd_content = f""""HTSInfoFile", Version 1.0
+        # Basic HTD file content matching the format of real HTD files
+        htd_content = f""""HTSInfoFile", Version 1.0
 "Description", "Synthetic microscopy data for testing"
 "PlateType", 6
 "TimePoints", 1
@@ -554,50 +685,50 @@ class SyntheticMicroscopyGenerator:
 "XWells", 4
 "YWells", 3"""
 
-            # Add wells selection (only the wells we're using are TRUE)
-            for y in range(3):  # 3 rows (A, B, C)
-                row_wells = []
-                for x in range(4):  # 4 columns (1, 2, 3, 4)
-                    well = f"{chr(65+y)}{x+1:02d}"  # A01, A02, etc.
-                    row_wells.append("TRUE" if well in self.wells else "FALSE")
-                htd_content += f"\n\"WellsSelection{y+1}\", {', '.join(row_wells)}"
+        # Add wells selection (only the wells we're using are TRUE)
+        for y in range(3):  # 3 rows (A, B, C)
+            row_wells = []
+            for x in range(4):  # 4 columns (1, 2, 3, 4)
+                well = f"{chr(65+y)}{x+1:02d}"  # A01, A02, etc.
+                row_wells.append("TRUE" if well in self.wells else "FALSE")
+            htd_content += f"\n\"WellsSelection{y+1}\", {', '.join(row_wells)}"
 
-            # Add sites information
-            htd_content += '\n"Sites", TRUE'
-            htd_content += f'\n"XSites", {self.grid_size[1]}'
-            htd_content += f'\n"YSites", {self.grid_size[0]}'
+        # Add sites information
+        htd_content += '\n"Sites", TRUE'
+        htd_content += f'\n"XSites", {self.grid_size[1]}'
+        htd_content += f'\n"YSites", {self.grid_size[0]}'
 
-            # Add site selection rows (all set to FALSE except the ones we're using)
-            for y in range(self.grid_size[0]):
-                row = []
-                for x in range(self.grid_size[1]):
-                    row.append("TRUE")  # All sites are used in our synthetic data
-                htd_content += f"\n\"SiteSelection{y+1}\", {', '.join(row)}"
+        # Add site selection rows (all set to FALSE except the ones we're using)
+        for y in range(self.grid_size[0]):
+            row = []
+            for x in range(self.grid_size[1]):
+                row.append("TRUE")  # All sites are used in our synthetic data
+            htd_content += f"\n\"SiteSelection{y+1}\", {', '.join(row)}"
 
-            # Add wavelength information
-            htd_content += '\n"Waves", TRUE'
-            htd_content += f'\n"NWavelengths", {self.wavelengths}'
-            htd_content += '\n"PixelSizeUM", 0.65'
+        # Add wavelength information
+        htd_content += '\n"Waves", TRUE'
+        htd_content += f'\n"NWavelengths", {self.wavelengths}'
+        htd_content += '\n"PixelSizeUM", 0.65'
 
-            # Add wavelength names and collection flags
-            for w in range(self.wavelengths):
-                htd_content += f'\n"WaveName{w+1}", "W{w+1}"'
-                htd_content += f'\n"WaveCollect{w+1}", 1'
+        # Add wavelength names and collection flags
+        for w in range(self.wavelengths):
+            htd_content += f'\n"WaveName{w+1}", "W{w+1}"'
+            htd_content += f'\n"WaveCollect{w+1}", 1'
 
-            # Add unique identifier and end file marker
-            htd_content += f"\n\"UniquePlateIdentifier\", \"{plate_name}-{datetime.now().strftime('%Y%m%d-%H%M%S')}\""
-            htd_content += '\n"EndFile"'
+        # Add unique identifier and end file marker
+        htd_content += f"\n\"UniquePlateIdentifier\", \"{plate_name}-{datetime.now().strftime('%Y%m%d-%H%M%S')}\""
+        htd_content += '\n"EndFile"'
 
-            # Write HTD file in plate root directory
-            with open(htd_path, "w") as f:
-                f.write(htd_content)
+        # Write HTD file in plate root directory
+        with open(htd_path, "w") as f:
+            f.write(htd_content)
 
-            # For ImageXpress, also create a copy in the TimePoint directory
-            timepoint_htd_path = self.timepoint_dir / htd_filename
-            with open(timepoint_htd_path, "w") as f:
-                f.write(htd_content)
+        # For ImageXpress, also create a copy in the TimePoint directory
+        timepoint_htd_path = self.timepoint_dir / htd_filename
+        with open(timepoint_htd_path, "w") as f:
+            f.write(htd_content)
 
-            return htd_path
+        return htd_path
 
     @staticmethod
     def generate_opera_phenix_field_pattern(
@@ -918,57 +1049,16 @@ class SyntheticMicroscopyGenerator:
                 self._random.seed(well_seed)
                 print(f"Using random seed {well_seed} for well {well}")
 
-            # Pre-generate the positions for each site to ensure consistency across Z-levels
-            # This creates a mapping of site_index -> (base_x_pos, base_y_pos)
-            site_positions = {}
-
-            # For Opera Phenix, use center-first snake pattern
-            # For ImageXpress, use simple raster pattern
-            if self.format == "OperaPhenix":
-                field_pattern = self.generate_opera_phenix_field_pattern(
-                    self.grid_size[0], self.grid_size[1]
-                )
-                for site_index in range(1, self.grid_size[0] * self.grid_size[1] + 1):
-                    # Get grid position for this field ID
-                    grid_row, grid_col = field_pattern[site_index]
-
-                    site_positions[site_index] = self._site_position(grid_row, grid_col)
-            else:
-                # ImageXpress: simple raster pattern
-                site_index = 1
-                for row in range(self.grid_size[0]):
-                    for col in range(self.grid_size[1]):
-                        site_positions[site_index] = self._site_position(row, col)
-                        site_index += 1
+            site_positions = self._format_handler.build_site_positions(self)
 
             # For multiple Z-stack levels
             if self.z_stack_levels > 1:
-                # Handle differently based on format
-                if self.format == "ImageXpress":
-                    # For ImageXpress, create ZStep folders
-                    # Make sure all ZStep folders are created first
-                    for z in range(self.z_stack_levels):
-                        z_level = z + 1  # 1-based Z level index
-                        zstep_dir = self.timepoint_dir / f"ZStep_{z_level}"
-                        zstep_dir.mkdir(exist_ok=True)
-                        print(f"Created ZStep folder: {zstep_dir}")
-                else:  # OperaPhenix
-                    # Opera Phenix doesn't use ZStep folders - all images go directly in the Images folder
-                    print(
-                        "Opera Phenix format: all Z-stack images will be placed directly in the Images folder"
-                    )
+                self._format_handler.prepare_z_stack_dirs(self)
 
                 # Now generate images for each Z-level
                 for z in range(self.z_stack_levels):
                     z_level = z + 1  # 1-based Z level index
-
-                    # For ImageXpress, use ZStep folders; for Opera Phenix, use the Images folder directly
-                    if self.format == "ImageXpress":
-                        target_dir = self.timepoint_dir / f"ZStep_{z_level}"
-                    else:  # OperaPhenix
-                        target_dir = (
-                            self.timepoint_dir
-                        )  # This is already set to self.images_dir for Opera Phenix
+                    target_dir = self._format_handler.z_level_target_dir(self, z_level)
 
                     # Generate images for each wavelength at this Z level
                     for w in range(self.wavelengths):

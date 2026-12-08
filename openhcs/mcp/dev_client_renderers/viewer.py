@@ -513,27 +513,17 @@ class ViewerImageSampleRenderer(ViewerResultRenderer):
         for record in records:
             array_summary = record.array_value_summary
             summary = record.summary
-            array_reason = array_summary.presentation_omission_reason(
+            omission = array_summary.presentation_omission(
                 include_requested=include_array_values_requested,
             )
-            reason_text = f" reason={array_reason}" if array_reason else ""
+            reason_text = omission.reason_text
             max_elements_text = "".join(
                 cls.optional_lines(
                     array_summary.optional(array_summary.max_array_elements),
                     lambda value: (f" max_elements={value}",),
                 )
             )
-            rerun_hint = ""
-            required_elements = array_summary.shape_element_count
-            if (
-                array_reason == "max_array_elements_exceeded"
-                and required_elements is not None
-            ):
-                rerun_hint = f" rerun_max_elements={required_elements}"
-            if array_reason == "array_values_not_requested":
-                rerun_hint = " rerun_with=--include-array-values"
-                if required_elements is not None:
-                    rerun_hint += f" --max-array-elements {required_elements}"
+            rerun_hint = omission.rerun_hint(array_summary)
             lines.append(
                 "- "
                 f"{record.payload_route_key}: layer={record.layer_route_key} "

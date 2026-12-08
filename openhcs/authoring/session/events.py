@@ -44,6 +44,85 @@ class SessionEvent(ABC):
 
         return self.kind or ""
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        """Deliver this event to the observer hook that handles it."""
+        del observer
+
+
+class SessionEventObserver:
+    """Nominal observer interface receiving SessionEvent deliveries without external dispatch."""
+
+    def on_session_event(self, event: SessionEvent) -> None:
+        event.deliver(self)
+
+    def on_status_reported(self, event: StatusReported) -> None:
+        del event
+
+    def on_error_reported(self, event: ErrorReported) -> None:
+        del event
+
+    def on_datasets_changed(self, event: DatasetsChanged) -> None:
+        del event
+
+    def on_availability_changed(self, event: AvailabilityChanged) -> None:
+        del event
+
+    def on_selection_changed(self, event: SelectionChanged) -> None:
+        del event
+
+    def on_dataset_state_changed(self, event: DatasetStateChanged) -> None:
+        del event
+
+    def on_dataset_config_changed(self, event: DatasetConfigChanged) -> None:
+        del event
+
+    def on_compiled_state_changed(self, event: CompiledStateChanged) -> None:
+        del event
+
+    def on_pipeline_mutated(self, event: PipelineMutationEvent) -> None:
+        del event
+
+    def on_pipeline_changed(self, event: PipelineChanged) -> None:
+        self.on_pipeline_mutated(event)
+
+    def on_pipeline_imported(self, event: PipelineImported) -> None:
+        self.on_pipeline_mutated(event)
+
+    def on_global_config_changed(self, event: GlobalConfigChanged) -> None:
+        del event
+
+    def on_execution_state_changed(self, event: ExecutionStateChanged) -> None:
+        del event
+
+    def on_dataset_failure(self, event: DatasetFailureEvent) -> None:
+        del event
+
+    def on_progress_changed(self, event: ProgressEvent) -> None:
+        del event
+
+    def on_logs_cleared(self, event: LogsCleared) -> None:
+        del event
+
+    def on_runtime_projection_changed(self, event: RuntimeProjectionChanged) -> None:
+        del event
+
+    def on_server_connection_changed(self, event: ServerConnectionChanged) -> None:
+        del event
+
+    def on_server_compatibility_observed(
+        self, event: ServerCompatibilityObserved
+    ) -> None:
+        del event
+
+    def on_debug_snapshot_available(self, event: DebugSnapshotAvailable) -> None:
+        del event
+
+    def on_live_measurement_available(self, event: LiveMeasurementAvailable) -> None:
+        del event
+
+    def on_runtime_artifact_available(self, event: RuntimeArtifactAvailable) -> None:
+        del event
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetScopedEvent(SessionEvent):
@@ -71,20 +150,32 @@ class ReportedSessionEvent(SessionEvent):
 class StatusReported(ReportedSessionEvent):
     """A status update reported to subscribed clients."""
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_status_reported(self)
+
 
 @dataclass(frozen=True, slots=True)
 class ErrorReported(ReportedSessionEvent):
     """An error message reported to subscribed clients."""
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_error_reported(self)
 
 
 @dataclass(frozen=True, slots=True)
 class DatasetsChanged(SessionEvent):
     """Dataset rows (membership, order or per-row status) changed."""
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_datasets_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
 class AvailabilityChanged(SessionEvent):
     """Which operations are available may have changed."""
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_availability_changed(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +187,9 @@ class SelectionChanged(SessionEvent):
     def scope_id(self) -> str:
         return self.current_scope_id
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_selection_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetStateChanged(DatasetScopedEvent):
@@ -105,10 +199,16 @@ class DatasetStateChanged(DatasetScopedEvent):
     def message(self) -> str:
         return f"{self.dataset_scope_id}: {self.state.name}"
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_dataset_state_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetConfigChanged(DatasetScopedEvent):
     effective_config: object
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_dataset_config_changed(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,20 +220,37 @@ class CompiledStateChanged(DatasetScopedEvent):
         state = "compiled" if self.compiled is not None else "not compiled"
         return f"{self.dataset_scope_id}: {state}"
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_compiled_state_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
-class PipelineChanged(DatasetScopedEvent):
+class PipelineMutationEvent(DatasetScopedEvent):
+    """A dataset pipeline changed or was imported."""
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineChanged(PipelineMutationEvent):
     """The dataset's pipeline steps changed."""
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_pipeline_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
-class PipelineImported(DatasetScopedEvent):
+class PipelineImported(PipelineMutationEvent):
     """A pipeline was imported into the dataset from a source workspace."""
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_pipeline_imported(self)
 
 
 @dataclass(frozen=True, slots=True)
 class GlobalConfigChanged(SessionEvent):
     config: object
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_global_config_changed(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +260,9 @@ class ExecutionStateChanged(SessionEvent):
     @property
     def message(self) -> str:
         return self.state.value
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_execution_state_changed(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,73 +310,105 @@ class RunTimedOut(SessionEvent):
 
 
 @dataclass(frozen=True, slots=True)
-class InitializationFailed(DatasetScopedEvent):
+class DatasetFailureEvent(DatasetScopedEvent):
+    """Dataset-scoped initialization or compilation failure."""
+
     dataset_name: str
     error: str
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_dataset_failure(self)
+
+
+@dataclass(frozen=True, slots=True)
+class InitializationFailed(DatasetFailureEvent):
     @property
     def message(self) -> str:
         return f"Failed to initialize {self.dataset_name}: {self.error}"
 
 
 @dataclass(frozen=True, slots=True)
-class CompilationFailed(DatasetScopedEvent):
-    dataset_name: str
-    error: str
-
+class CompilationFailed(DatasetFailureEvent):
     @property
     def message(self) -> str:
         return f"Compilation failed for {self.dataset_name}: {self.error}"
 
 
 @dataclass(frozen=True, slots=True)
-class ProgressStarted(SessionEvent):
+class ProgressEvent(SessionEvent):
+    """Progress lifecycle event driving status/progress bar updates."""
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_progress_changed(self)
+
+
+@dataclass(frozen=True, slots=True)
+class ProgressStarted(ProgressEvent):
     total: int
 
 
 @dataclass(frozen=True, slots=True)
-class ProgressAdvanced(SessionEvent):
+class ProgressAdvanced(ProgressEvent):
     done: int
 
 
 @dataclass(frozen=True, slots=True)
-class ProgressFinished(SessionEvent):
+class ProgressFinished(ProgressEvent):
     pass
 
 
 @dataclass(frozen=True, slots=True)
 class LogsCleared(SessionEvent):
-    pass
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_logs_cleared(self)
 
 
 @dataclass(frozen=True, slots=True)
 class RuntimeProjectionChanged(SessionEvent):
     projection: object
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_runtime_projection_changed(self)
+
 
 @dataclass(frozen=True, slots=True)
 class ServerConnectionChanged(SessionEvent):
     status: object
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_server_connection_changed(self)
 
 
 @dataclass(frozen=True, slots=True)
 class ServerCompatibilityObserved(SessionEvent):
     compatibility: object
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_server_compatibility_observed(self)
+
 
 @dataclass(frozen=True, slots=True)
 class DebugSnapshotAvailable(SessionEvent):
     notification: object
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_debug_snapshot_available(self)
 
 
 @dataclass(frozen=True, slots=True)
 class LiveMeasurementAvailable(SessionEvent):
     notification: object
 
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_live_measurement_available(self)
+
 
 @dataclass(frozen=True, slots=True)
 class RuntimeArtifactAvailable(SessionEvent):
     notification: object
+
+    def deliver(self, observer: SessionEventObserver) -> None:
+        observer.on_runtime_artifact_available(self)
 
 
 @dataclass(frozen=True, slots=True)

@@ -27,6 +27,7 @@ from python_introspect import (
     dataclass_from_mapping,
     to_jsonable,
 )
+from openhcs.core.util.jsonable import Jsonable
 from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
 from polystore.backend_registry import register_cleanup_callback
@@ -195,7 +196,7 @@ class ViewerFieldAbsent:
 VIEWER_FIELD_ABSENT = ViewerFieldAbsent()
 
 
-class ViewerProjectionRecord(ViewerDeclaredWireValue):
+class ViewerProjectionRecord(ViewerDeclaredWireValue, Jsonable):
     """Declaration-derived descent and sparse wire projection for native records."""
 
     @classmethod
@@ -241,10 +242,8 @@ class ViewerProjectionRecord(ViewerDeclaredWireValue):
         """Project an absent declaration to a nullable presentation value."""
         return None if value is VIEWER_FIELD_ABSENT else value
 
-
-@to_jsonable.register(ViewerProjectionRecord)
-def _jsonable_viewer_projection(value: ViewerProjectionRecord) -> JsonObject:
-    return to_jsonable(value.to_wire_mapping())
+    def to_jsonable(self) -> JsonObject:
+        return to_jsonable(self.to_wire_mapping())
 
 
 @dataclass(frozen=True)
@@ -478,12 +477,78 @@ class ViewerArrayValueSummary(ViewerArrayStatistics):
             count *= value
         return count
 
-    def presentation_omission_reason(self, *, include_requested: bool | None) -> str | None:
+    def format_rerun_elements(self, prefix: str) -> str:
+        """Format the shape element count with ``prefix`` when known."""
+        count = self.shape_element_count
+        if count is None:
+            return ""
+        return f"{prefix}{count}"
+
+    def presentation_omission(
+        self, *, include_requested: bool | None
+    ) -> ViewerArraySampleOmission:
         reason = self.optional(self.omitted_reason)
-        if (include_requested is False and reason == "max_array_elements_exceeded"
-                and self.max_array_elements == 0):
-            return "array_values_not_requested"
-        return reason
+        if reason is None:
+            return NoArraySampleOmission()
+        if reason == "max_array_elements_exceeded":
+            if include_requested is False and self.max_array_elements == 0:
+                return ArrayValuesNotRequestedOmission()
+            return MaxArrayElementsExceededOmission()
+        return OtherArraySampleOmission(reason=reason)
+
+
+class ViewerArraySampleOmission(ABC):
+    """Nominal presentation omission state for sampled viewer arrays."""
+
+    @property
+    def reason_text(self) -> str:
+        return ""
+
+    def rerun_hint(self, summary: ViewerArrayValueSummary) -> str:
+        del summary
+        return ""
+
+
+@dataclass(frozen=True, slots=True)
+class NoArraySampleOmission(ViewerArraySampleOmission):
+    """Array values were not omitted."""
+
+
+@dataclass(frozen=True, slots=True)
+class ArrayValuesNotRequestedOmission(ViewerArraySampleOmission):
+    """Array values were omitted because the caller did not request them."""
+
+    @property
+    def reason_text(self) -> str:
+        return " reason=array_values_not_requested"
+
+    def rerun_hint(self, summary: ViewerArrayValueSummary) -> str:
+        return " rerun_with=--include-array-values" + summary.format_rerun_elements(
+            " --max-array-elements "
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MaxArrayElementsExceededOmission(ViewerArraySampleOmission):
+    """Array values exceeded the caller's element cap."""
+
+    @property
+    def reason_text(self) -> str:
+        return " reason=max_array_elements_exceeded"
+
+    def rerun_hint(self, summary: ViewerArrayValueSummary) -> str:
+        return summary.format_rerun_elements(" rerun_max_elements=")
+
+
+@dataclass(frozen=True, slots=True)
+class OtherArraySampleOmission(ViewerArraySampleOmission):
+    """Opaque omission reason reported by the viewer server."""
+
+    reason: str
+
+    @property
+    def reason_text(self) -> str:
+        return f" reason={self.reason}" if self.reason else ""
 
 
 @dataclass(frozen=True, kw_only=True)

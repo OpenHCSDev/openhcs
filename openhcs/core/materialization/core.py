@@ -233,16 +233,7 @@ def series_materialization_is_empty(value: pd.Series) -> bool:
     return value.empty
 
 
-@materialization_is_empty.register(ColumnarRows)
-def columnar_rows_materialization_is_empty(value: ColumnarRows) -> bool:
-    return value.row_count() == 0
-
-
-@materialization_is_empty.register(list)
-@materialization_is_empty.register(tuple)
-@materialization_is_empty.register(dict)
-@materialization_is_empty.register(str)
-@materialization_is_empty.register(bytes)
+@materialization_is_empty.register(Sized)
 def sized_materialization_is_empty(value: Sized) -> bool:
     return len(value) == 0
 
@@ -1539,6 +1530,30 @@ class WriterSpec:
     primary_path: PrimaryPathSelector
     candidate_paths: CandidatePathSelector
     output_path_projection: OutputPathProjection | None = None
+    emits_variable_component_planes: Callable[
+        [FileOutputOptions, MaterializationValue], bool
+    ] | None = None
+    uses_filename_source_identity: Callable[
+        [FileOutputOptions, MaterializationValue], bool
+    ] | None = None
+
+    def try_emits_variable_component_planes(
+        self,
+        options: FileOutputOptions,
+        data: MaterializationValue,
+    ) -> bool | None:
+        if self.emits_variable_component_planes is None:
+            return None
+        return self.emits_variable_component_planes(options, data)
+
+    def try_uses_filename_source_identity(
+        self,
+        options: FileOutputOptions,
+        data: MaterializationValue,
+    ) -> bool | None:
+        if self.uses_filename_source_identity is None:
+            return None
+        return self.uses_filename_source_identity(options, data)
 
     def outputs(
         self,
@@ -1609,6 +1624,12 @@ def writer_for(
     primary_path: PrimaryPathSelector | None = None,
     candidate_paths: CandidatePathSelector | None = None,
     output_path_projection: OutputPathProjection | None = None,
+    emits_variable_component_planes: Callable[
+        [object, MaterializationValue], bool
+    ] | None = None,
+    uses_filename_source_identity: Callable[
+        [object, MaterializationValue], bool
+    ] | None = None,
 ):
     """Register a writer for a given options type.
 
@@ -1635,6 +1656,8 @@ def writer_for(
             primary_path=selected_primary_path,
             candidate_paths=selected_candidate_paths,
             output_path_projection=output_path_projection,
+            emits_variable_component_planes=emits_variable_component_planes,
+            uses_filename_source_identity=uses_filename_source_identity,
         )
         return fn
 
@@ -2020,9 +2043,38 @@ class ImageFileCandidatePathAuthority:
         return (candidate,)
 
 
+def image_file_emits_variable_component_planes(
+    options: ImageFileOptions,
+    data: MaterializationValue,
+) -> bool:
+    if not (
+        options.filename_identity.handle_image_file_emits_variable_component_planes(
+            options,
+            lambda template: _image_template_uses_sequence_index(
+                TemplatePresence2.from_optional(template)
+            ),
+            lambda template: _image_template_uses_source_metadata(
+                TemplatePresence.from_optional(template)
+            ),
+        )
+    ):
+        return False
+    return len(MaterializationInput.from_image_value(data, options).items) > 1
+
+
+def image_file_uses_filename_source_identity(
+    options: ImageFileOptions,
+    data: MaterializationValue,
+) -> bool:
+    del data
+    return options.filename_identity.handle_image_file_uses_filename_source_identity()
+
+
 @writer_for(
     ImageFileOptions,
     candidate_paths=ImageFileCandidatePathAuthority.paths,
+    emits_variable_component_planes=image_file_emits_variable_component_planes,
+    uses_filename_source_identity=image_file_uses_filename_source_identity,
 )
 def write_image_file(
     data: MaterializationValue,
@@ -2127,19 +2179,12 @@ def _file_bundle_outputs(
 
 @singledispatch
 def _file_bundle_entry_output(
-    content: MaterializationValue,
+    content: Output,
     path: str,
     sample_numbers: Mapping[str, tuple[int, ...]] | None,
 ) -> Output:
     """Return the output one file-bundle entry declares."""
-    raise TypeError("File bundle values must be text, bytes or typed outputs.")
-
-
-@_file_bundle_entry_output.register(Output)
-def _typed_file_bundle_entry_output(content, path, sample_numbers) -> Output:
-    return replace(
-        content, path=path, sample_numbers_by_axis=sample_numbers
-    ).rendered()
+    return content.for_file_bundle_entry(path, sample_numbers)
 
 
 @_file_bundle_entry_output.register(str)
@@ -2501,11 +2546,23 @@ def _roi_output_path_projection(
     )
 
 
+def roi_emits_variable_component_planes(
+    options: ROIOptions,
+    data: MaterializationValue,
+) -> bool:
+    materialization_input = MaterializationInput.from_runtime_slice_projected_value(
+        data,
+        options,
+    )
+    return materialization_input.source_plane_projection.requires_source_identity
+
+
 @writer_for(
     ROIOptions,
     primary_path=ROIPrimaryPathAuthority.primary_path,
     candidate_paths=ROICandidatePathAuthority.paths,
     output_path_projection=_roi_output_path_projection,
+    emits_variable_component_planes=roi_emits_variable_component_planes,
 )
 def _write_roi_zip(
     data: MaterializationValue,
@@ -2662,17 +2719,25 @@ class TiffStackSlicePayloadAuthority:
         return materialization_input.slices()
 
 
-@singledispatch
+def _writer_specs_for_options(options: FileOutputOptions) -> Iterable[WriterSpec]:
+    for cls in type(options).__mro__:
+        spec = _WRITERS_BY_OPTIONS.get(cls)
+        if spec is not None:
+            yield spec
+
+
 def materialization_emits_variable_component_planes(
     options: FileOutputOptions,
     data: MaterializationValue,
 ) -> bool:
     """Return whether one writer emits source-stack identity as separate outputs."""
-    del options, data
+    for spec in _writer_specs_for_options(options):
+        resolved = spec.try_emits_variable_component_planes(options, data)
+        if resolved is not None:
+            return resolved
     return False
 
 
-@materialization_emits_variable_component_planes.register(TiffStackOptions)
 def tiff_stack_emits_variable_component_planes(
     options: TiffStackOptions,
     data: MaterializationValue,
@@ -2686,60 +2751,30 @@ def tiff_stack_emits_variable_component_planes(
     return len(slices) > 1 and len(metadata_input.items) == len(slices)
 
 
-@materialization_emits_variable_component_planes.register(ImageFileOptions)
-def image_file_emits_variable_component_planes(
-    options: ImageFileOptions,
-    data: MaterializationValue,
-) -> bool:
-    if not (
-        options.filename_identity.handle_image_file_emits_variable_component_planes(options, lambda template: _image_template_uses_sequence_index(TemplatePresence2.from_optional(template)), lambda template: _image_template_uses_source_metadata(TemplatePresence.from_optional(template)))
-    ):
-        return False
-    return len(MaterializationInput.from_image_value(data, options).items) > 1
-
-
-@materialization_emits_variable_component_planes.register(ROIOptions)
-def roi_emits_variable_component_planes(
-    options: ROIOptions,
-    data: MaterializationValue,
-) -> bool:
-    materialization_input = MaterializationInput.from_runtime_slice_projected_value(
-        data,
-        options,
-    )
-    return materialization_input.source_plane_projection.requires_source_identity
-
-
-@singledispatch
 def materialization_uses_filename_source_identity(
     options: FileOutputOptions,
     data: MaterializationValue,
 ) -> bool:
     """Return whether stream identity should follow the materialized filename."""
-    del options, data
+    for spec in _writer_specs_for_options(options):
+        resolved = spec.try_uses_filename_source_identity(options, data)
+        if resolved is not None:
+            return resolved
     return False
 
 
-@materialization_uses_filename_source_identity.register(TiffStackOptions)
 def tiff_stack_uses_filename_source_identity(
     options: TiffStackOptions,
     data: MaterializationValue,
 ) -> bool:
-    return not materialization_emits_variable_component_planes(options, data)
-
-
-@materialization_uses_filename_source_identity.register(ImageFileOptions)
-def image_file_uses_filename_source_identity(
-    options: ImageFileOptions,
-    data: MaterializationValue,
-) -> bool:
-    del data
-    return options.filename_identity.handle_image_file_uses_filename_source_identity()
+    return not tiff_stack_emits_variable_component_planes(options, data)
 
 
 @writer_for(
     TiffStackOptions,
     candidate_paths=TiffStackCandidatePathAuthority.paths,
+    emits_variable_component_planes=tiff_stack_emits_variable_component_planes,
+    uses_filename_source_identity=tiff_stack_uses_filename_source_identity,
 )
 def _write_tiff_stack(
     data: MaterializationValue,
@@ -3483,6 +3518,24 @@ class MaterializationBatch:
         return cls(context=context, output_groups=groups, primary=spec.primary)
 
     @property
+    def try_emits_variable_component_planes(
+        self,
+        options: FileOutputOptions,
+        data: MaterializationValue,
+    ) -> bool | None:
+        if self.emits_variable_component_planes is None:
+            return None
+        return self.emits_variable_component_planes(options, data)
+
+    def try_uses_filename_source_identity(
+        self,
+        options: FileOutputOptions,
+        data: MaterializationValue,
+    ) -> bool | None:
+        if self.uses_filename_source_identity is None:
+            return None
+        return self.uses_filename_source_identity(options, data)
+
     def outputs(self) -> tuple[Output, ...]:
         return tuple(
             output for _writer, outputs in self.output_groups for output in outputs

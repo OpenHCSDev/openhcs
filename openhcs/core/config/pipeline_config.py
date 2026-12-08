@@ -1094,9 +1094,7 @@ class StepSourceBindingsConfig(
                 "StepSourceBindingsConfig.for_input_source requires "
                 "ObjectState-resolved enabled state."
             )
-        if self.enabled or input_source.reads_pipeline_start:
-            return self
-        return type(self)()
+        return input_source.active_source_bindings(self)
 
 
 def source_bindings_defaults_to_base(

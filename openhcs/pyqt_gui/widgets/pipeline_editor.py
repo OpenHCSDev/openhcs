@@ -15,7 +15,6 @@ from objectstate import ScopeKey
 import copy
 import logging
 from dataclasses import dataclass
-from functools import singledispatchmethod
 from typing import Any, Callable, Optional, Tuple
 
 from objectstate.object_state import ObjectStateRegistry
@@ -56,13 +55,9 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from openhcs.authoring.session.dataset_document import authored_pipeline_config
 from openhcs.authoring.session.events import (
-    AvailabilityChanged,
     DatasetStateChanged,
-    ExecutionStateChanged,
-    PipelineChanged,
-    PipelineImported,
+    PipelineMutationEvent,
     SelectionChanged,
-    SessionEvent,
 )
 from openhcs.authoring.session.operations.pipelines import (
     AddPipelineStep,
@@ -399,38 +394,20 @@ class PipelineEditorWidget(
     def _on_session_record(self, record) -> None:
         self.on_session_event(record.event)
 
-    @singledispatchmethod
-    def on_session_event(self, event: SessionEvent) -> None:
+    def on_selection_changed(self, event: SelectionChanged) -> None:
         del event
-
-    @on_session_event.register
-    def _(self, event: SelectionChanged) -> None:
         self._load_current_steps()
         self.clear_list_visual_state()
         self.update_item_list()
         WindowFlashOverlay.invalidate_cache_for_widget(self)
         self.update_button_states()
 
-    @on_session_event.register
-    def _(self, event: PipelineChanged) -> None:
+    def on_pipeline_mutated(self, event: PipelineMutationEvent) -> None:
         self._refresh_if_current(event.scope_id)
 
-    @on_session_event.register
-    def _(self, event: PipelineImported) -> None:
-        self._refresh_if_current(event.scope_id)
-
-    @on_session_event.register
-    def _(self, event: DatasetStateChanged) -> None:
+    def on_dataset_state_changed(self, event: DatasetStateChanged) -> None:
         if event.scope_id == self.current_plate:
             self.update_button_states()
-
-    @on_session_event.register
-    def _(self, event: AvailabilityChanged) -> None:
-        self.update_button_states()
-
-    @on_session_event.register
-    def _(self, event: ExecutionStateChanged) -> None:
-        self.update_button_states()
 
     def _refresh_if_current(self, scope_id: str) -> None:
         if scope_id != self.current_plate:

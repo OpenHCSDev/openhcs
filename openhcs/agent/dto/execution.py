@@ -865,18 +865,16 @@ def _bounded_execution_status_value(value: JsonValue) -> JsonValue:
     return value
 
 
-def execution_status_errors(
+def execution_status_failure_error(
     response: JsonObject,
     status: str,
-) -> tuple[AgentError, ...]:
+) -> AgentError | None:
     if status != "failed":
-        return ()
-    return (
-        AgentError(
-            code="execution_failed",
-            message=_execution_failure_message(response),
-            hint=_execution_failure_hint(response),
-        ),
+        return None
+    return AgentError(
+        code="execution_failed",
+        message=_execution_failure_message(response),
+        hint=_execution_failure_hint(response),
     )
 
 
@@ -943,13 +941,14 @@ def runtime_execution_status_from_response(
 ) -> RuntimeExecutionStatus:
     bounded_response = bounded_execution_status_response(response)
     status = execution_status_from_response(bounded_response, fallback="unknown")
+    failure_error = execution_status_failure_error(bounded_response, status)
     return RuntimeExecutionStatus(
         schema_version=SCHEMA_VERSION,
         connection=connection,
         execution_id=execution_id,
         status=status,
         response=bounded_response,
-        errors=execution_status_errors(bounded_response, status),
+        errors=() if failure_error is None else (failure_error,),
     )
 
 

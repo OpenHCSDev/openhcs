@@ -1543,7 +1543,4 @@ def _execution_mode_semantic_control_kwargs(
     execution_mode: type[ImagePayloadExecutionMode],
 ) -> dict[str, RuntimeCallableArgument]:
     """Return semantic controls required by a resolved image execution mode."""
-    return {
-        name: execution_mode.per_plane
-        for name in processing_contract.injected_semantic_control_parameter_names()
-    }
+    return execution_mode.semantic_control_kwargs(processing_contract)

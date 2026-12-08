@@ -462,15 +462,11 @@ class PathPlannerExecutionGroups:
         group_by_component = PathPlannerComponentScopes.component_from_group_by(GroupByPresence2.from_optional(group_by))
         if group_by_component is None:
             return UngroupedScope()
-        source_keys = (
-            tuple(
-                self.planner.orchestrator.get_component_keys(
-                    group_by_component,
-                    resolved_config=self.planner.session.global_config,
-                )
+        source_keys = step.processing_config.input_source.source_component_keys(
+            lambda: self.planner.orchestrator.get_component_keys(
+                group_by_component,
+                resolved_config=self.planner.session.global_config,
             )
-            if step.processing_config.input_source.reads_pipeline_start
-            else ()
         )
         if source_keys:
             return ComponentGroupScope.of(
@@ -2186,9 +2182,7 @@ class PathPlannerStepAssemblyStage:
     @staticmethod
     def input_source(step: AbstractStep) -> str:
         """Get input source string."""
-        if step.processing_config.input_source.reads_pipeline_start:
-            return "PIPELINE_START"
-        return "PREVIOUS_STEP"
+        return step.processing_config.input_source.stage_label
 
 
 # ===== PATH PLANNING (NO duplication) =====

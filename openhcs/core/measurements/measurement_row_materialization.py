@@ -149,9 +149,6 @@ class ObjectMeasurementColumnarRows(ColumnarRows, ABC):
         """Object-measurement carriers span their declared label domain."""
         return True
 
-    def __len__(self) -> int:
-        return self.row_count()
-
     def __iter__(self):
         yield from self.iter_row_mappings()
 
@@ -459,9 +456,6 @@ class MeasurementProjectedColumnarRows(ColumnarRows):
     def covers_declared_object_measurement_domain(self) -> bool:
         """Return whether projection preserved complete object-domain rows."""
         return bool(self.declared_object_measurement_domain_covered)
-
-    def __len__(self) -> int:
-        return column_mapping_row_count(self.columns)
 
     def __iter__(self):
         yield from self.iter_row_mappings()
@@ -822,9 +816,6 @@ class MeasurementSparseColumnarRows(ColumnarRows):
     def covers_declared_object_measurement_domain(self) -> bool:
         """Return whether these sparse rows were completed over object domain."""
         return bool(self.declared_object_measurement_domain_covered)
-
-    def __len__(self) -> int:
-        return column_mapping_row_count(self.columns)
 
     def __iter__(self):
         yield from self.iter_row_mappings()
@@ -2001,9 +1992,6 @@ class MeasurementColumnarRowsView(ColumnarRows, ABC):
         "_columns"
     )
     fields: ClassVar[AliasProperty[tuple[FieldSpec, ...]]] = AliasProperty("_fields")
-
-    def __len__(self) -> int:
-        return column_mapping_row_count(self._columns)
 
     def iter_row_mappings(self) -> Iterator[Mapping[str, object]]:
         columns = tuple(str(column) for column in self.columns)

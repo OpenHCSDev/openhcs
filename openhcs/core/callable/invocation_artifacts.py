@@ -118,24 +118,32 @@ class ArtifactDeclarationStepContext:
         """Return this context after adding source declarations for the step."""
 
         declared_sources = ArtifactSpecCollection(source_specs)
-        main_flow_artifacts = self.main_flow_artifacts
-        source_producers = ()
         primary_source_refs = frozenset(
             binding.input_spec().ref()
             for binding in self.source_bindings.primary_plane_bindings
         )
-        if self.input_source.reads_pipeline_start or (
-            self.step_index == 0 and not main_flow_artifacts
-        ):
-            main_flow_artifacts = ArtifactSpecCollection(
+
+        def _build_start_declarations():
+            resolved_main_flow = ArtifactSpecCollection(
                 spec for spec in declared_sources if spec.ref() in primary_source_refs
             )
-            if not main_flow_artifacts:
-                main_flow_artifacts = ArtifactSpecCollection((PIPELINE_INPUT_ARTIFACT,))
-                declared_sources = declared_sources.rebind(main_flow_artifacts.specs)
-                source_producers = (
-                    ArtifactProducer(PIPELINE_INPUT_ARTIFACT, source_groups, ()),
+            if not resolved_main_flow:
+                resolved_main_flow = ArtifactSpecCollection((PIPELINE_INPUT_ARTIFACT,))
+                return (
+                    resolved_main_flow,
+                    declared_sources.rebind(resolved_main_flow.specs),
+                    (ArtifactProducer(PIPELINE_INPUT_ARTIFACT, source_groups, ()),),
                 )
+            return resolved_main_flow, declared_sources, ()
+
+        main_flow_artifacts, declared_sources, source_producers = (
+            self.input_source.resolve_source_declarations(
+                step_index=self.step_index,
+                main_flow_artifacts=self.main_flow_artifacts,
+                build_start_declarations=_build_start_declarations,
+                keep_current=lambda: (self.main_flow_artifacts, declared_sources, ()),
+            )
+        )
         source_refs = frozenset(
             spec.ref().for_plan_type(ArtifactInputPlan)
             for spec in declared_sources.specs

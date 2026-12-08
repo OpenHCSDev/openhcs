@@ -396,19 +396,20 @@ def _public_step_source_bindings(
 ) -> StepSourceBindingsConfig:
     """Project only direct source inputs loaded beside the resolved main flow."""
 
-    if input_source.reads_pipeline_start:
-        return source_bindings
-    direct_source_refs = tuple(
-        spec.ref()
-        for spec in artifact_inputs
-        if source_bindings.binding_for_artifact_ref(spec.ref()) is not None
-    )
-    if not direct_source_refs:
-        return source_bindings
-    return replace(
-        source_bindings.for_artifact_refs(direct_source_refs),
-        enabled=True,
-    )
+    def _project_direct() -> StepSourceBindingsConfig:
+        direct_source_refs = tuple(
+            spec.ref()
+            for spec in artifact_inputs
+            if source_bindings.binding_for_artifact_ref(spec.ref()) is not None
+        )
+        if not direct_source_refs:
+            return source_bindings
+        return replace(
+            source_bindings.for_artifact_refs(direct_source_refs),
+            enabled=True,
+        )
+
+    return input_source.public_step_source_bindings(source_bindings, _project_direct)
 
 
 def _parsed_target_units(
@@ -884,13 +885,8 @@ def _lower_module_batch(
     step_index = step_context.step_index
     source_bindings = step_context.source_bindings
     raw_callable = units[0].raw_callable
-    input_source = (
-        ReadPipelineStart
-        if any(
-            unit.processing_config.input_source.reads_pipeline_start
-            for unit in units
-        )
-        else ReadPreviousStep
+    input_source = InputSource.merge_sources(
+        unit.processing_config.input_source for unit in units
     )
     processing_config = replace(units[0].processing_config, input_source=input_source)
     if any(

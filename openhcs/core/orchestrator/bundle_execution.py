@@ -105,17 +105,19 @@ class BundleExecutionResults(dict[str, ExecutionResult]):
         )
         self.executed_contexts = MappingProxyType(dict(executed_contexts or {}))
 
+    def _failure_lines(self) -> list[str]:
+        failures: list[str] = []
+        for axis_id, result in self.items():
+            result.collect_failure_line(axis_id, failures)
+        return failures
+
     def is_success(self) -> bool:
         """Whether every returned axis completed successfully."""
-        return all(result.is_success() for result in self.values())
+        return not self._failure_lines()
 
     def require_success(self) -> None:
         """Reject failed axes at terminal boundaries without dropping their outputs."""
-        failures = [
-            f"{axis_id}: {result.describe()}"
-            for axis_id, result in self.items()
-            if not result.is_success()
-        ]
+        failures = self._failure_lines()
         if failures:
             raise RuntimeError("Unsuccessful execution axes: " + "; ".join(failures))
 

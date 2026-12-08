@@ -1131,11 +1131,7 @@ class Pure2DContract(ProcessingContract):
         cls, request: RuntimeBatchInvocationRequest,
     ) -> bool:
         """Leave preserved per-plane domains to the plane slicer."""
-        return (
-            not request.execution_mode.per_plane
-            or request.plane_projection is None
-            or request.plane_projection.selects_one_plane
-        )
+        return request.execution_mode.supports_pure2d_measurement_image_batch(request)
 
     @classmethod
     def main_flow_call_argument(

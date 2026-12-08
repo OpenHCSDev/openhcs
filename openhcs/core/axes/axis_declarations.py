@@ -20,15 +20,19 @@ from dataclasses import dataclass
 from typing import ClassVar, TypeGuard
 
 from metaclass_registry import AutoRegisterMeta
-from python_introspect import to_jsonable
+from openhcs.core.util.jsonable import JsonableTypeMeta
 
 
-class AxisDeclarationMeta(AutoRegisterMeta):
+class AxisDeclarationMeta(JsonableTypeMeta):
     """Metaclass for axis declarations: classes that are values.
 
     Axis classes travel through configs, logs and placeholders as values, so
     their ``repr`` is their declared qualified name rather than ``<class …>``.
     """
+
+    def to_jsonable(cls) -> str:
+        """A grouping declaration's JSON spelling is its boundary ``name``."""
+        return cls.name
 
     def __init__(cls, name, bases, namespace, **kwargs) -> None:
         # Declarations are checked once the class is complete. Raising from
@@ -374,13 +378,6 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
         result = validator.validate_dict_pattern_keys(pattern, cls, context.step_name, orchestrator, resolved_config=global_config)
         if not result.is_valid:
             raise ValueError(f'FunctionStep {context.step_name!r} (index: {index}) failed compile-time contract validation: {result.error_message}')
-
-
-@to_jsonable.register(AxisDeclarationMeta)
-def _boundary_name(declaration: type[GroupingDeclaration]) -> str:
-    """A grouping declaration's JSON spelling is its boundary ``name``."""
-
-    return declaration.name
 
 
 class Axis(GroupingDeclaration):
@@ -777,42 +774,29 @@ class AxisFamily(metaclass=AxisDeclarationMeta):
 # ---------------------------------------------------------------------------
 
 
-class AxisRoleKeyedStrategyMixin:
+class AxisRoleKeyedStrategyMixin(metaclass=AutoRegisterMeta):
     """Strategy family whose leaves each implement one axis role.
 
-    The class that lists this mixin directly among its bases is the family
-    root. Each leaf declares ``implements_role``; an axis selects the one leaf
-    whose role it carries.
+    The class that declares ``__registry__ = {}`` beneath this mixin is the
+    family root. Each leaf declares ``implements_role``; an axis selects the
+    one leaf whose role it carries.
     """
 
-    implements_role: ClassVar[type[AxisRole]]
-    _role_strategies: ClassVar[dict[type[AxisRole], type]]
+    __registry_key__ = "implements_role"
+    __skip_if_no_key__ = True
 
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if AxisRoleKeyedStrategyMixin in cls.__bases__:
-            cls._role_strategies = {}
-            return
-        role = cls.__dict__.get("implements_role")
-        if role is None:
-            return
-        existing = cls._role_strategies.get(role)
-        if existing is not None:
-            raise TypeError(
-                f"{cls.__qualname__} and {existing.__qualname__} both implement "
-                f"{role.__name__}."
-            )
-        cls._role_strategies[role] = cls
+    implements_role: ClassVar[type[AxisRole] | None] = None
+    __registry__: ClassVar[dict[type[AxisRole], type]]
 
     @classmethod
     def role_strategy_types(cls) -> tuple[type, ...]:
-        return tuple(cls._role_strategies.values())
+        return tuple(cls.__registry__.values())
 
     @classmethod
     def strategy_type_for_axis(cls, axis: type[Axis]) -> type:
         matches = tuple(
             strategy
-            for role, strategy in cls._role_strategies.items()
+            for role, strategy in cls.__registry__.items()
             if issubclass(axis, role)
         )
         if len(matches) != 1:

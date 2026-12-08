@@ -119,11 +119,10 @@ class ColorMapScale(Enum):
     USE_MEASUREMENT_RANGE = "use_measurement_range"
     MANUAL = "manual"
 
-    @property
-    def cellprofiler_literals(self) -> tuple[str, ...]:
-        if self is type(self).USE_MEASUREMENT_RANGE:
-            return ("Use this image's measurement range",)
-        return ()
+
+ColorMapScale.USE_MEASUREMENT_RANGE.cellprofiler_literals = (
+    "Use this image's measurement range",
+)
 
 
 class _DisplayMeasurementsRuntimeParameter(KeywordRuntimeParameter):

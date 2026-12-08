@@ -1079,8 +1079,7 @@ class PreparedForkWorkerExecutorResources(ForkInheritedWorkerExecutorResources):
         for lane_results in self.collect_results(submitted):
             results.update(lane_results)
             for result in lane_results.values():
-                if not result.is_success():
-                    object.__setattr__(self, "_retire_workers", True)
+                result.retire_workers_if_stopped(self)
                 result.runtime_observation.merge_into(parent_contexts)
         self.cancellation.raise_if_requested("after prepared worker execution")
         return results
@@ -1351,24 +1350,17 @@ def _execute_axis_with_sequential_combinations(
         if observation.records or not observation.outputs.is_empty:
             runtime_observations.append(observation)
 
-        if not result.is_success():
-            logger.error(
-                f"🔄 WORKER: Combination {context_key} failed for axis {axis_id}"
-            )
-            lane_context.emit(
-                axis_id=axis_id,
-                step_name=PIPELINE_PROGRESS_STEP_NAME,
-                phase=result.progress_phase,
-                status=result.progress_status,
-                completed=0,
-                total=total_steps,
-                percent=0.0,
-                message=result.error_message,
-            )
-            return result.at_combination(
-                context_key,
-                RuntimeExecutionObservation(contexts=tuple(runtime_observations)),
-            )
+        stopped = result.handle_combination_stop(
+            axis_id=axis_id,
+            context_key=context_key,
+            total_steps=total_steps,
+            lane_context=lane_context,
+            runtime_observations=runtime_observations,
+            logger=logger,
+            progress_step_name=PIPELINE_PROGRESS_STEP_NAME,
+        )
+        if stopped is not None:
+            return stopped
 
     lane_context.emit(
         axis_id=axis_id,

@@ -231,6 +231,7 @@ from openhcs.agent.dto.viewer import (
 from openhcs.core.debug.debug_runtime import RegistryKeySkipIfNoKeyMixin2
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 from python_introspect import JsonValue, to_jsonable
+from openhcs.core.util.jsonable import Jsonable, JsonableTypeMeta
 
 from argparse import ArgumentParser, Namespace
 from formbridge.bridge.dto import UiBridgeConnectionSpec
@@ -1130,8 +1131,11 @@ class AgentCapabilitySurfaceSelection:
         ) and capability.supports_surface_profile(self.local_profile)
 
 
-class AgentCapabilityDeclarationMeta(AutoRegisterMeta):
+class AgentCapabilityDeclarationMeta(JsonableTypeMeta):
     """Facets every capability derives from its own declared attributes."""
+
+    def to_jsonable(cls) -> dict[str, object]:
+        return cls.as_jsonable()
 
     def __init__(cls, name, bases, namespace, **kwargs) -> None:
         super().__init__(name, bases, namespace, **kwargs)
@@ -1603,7 +1607,7 @@ class RuntimeServerCapability(AgentCapabilityDeclaration):
 
 
 @dataclass(frozen=True, slots=True)
-class AgentCapabilityRegistry:
+class AgentCapabilityRegistry(Jsonable):
     schema_version: str
     capabilities: tuple[type[AgentCapabilityDeclaration], ...]
     groups: tuple[AgentCapabilityGroup, ...] = ()
@@ -1669,20 +1673,6 @@ class AgentCapabilityNamespace:
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError(f"{type(self).__name__} is immutable.")
-
-
-@to_jsonable.register(AgentCapabilityDeclarationMeta)
-def _jsonable_agent_capability(
-    value: type[AgentCapabilityDeclaration],
-) -> dict[str, object]:
-    return value.as_jsonable()
-
-
-@to_jsonable.register(AgentCapabilityRegistry)
-def _jsonable_agent_capability_registry(
-    value: AgentCapabilityRegistry,
-) -> dict[str, object]:
-    return value.to_jsonable()
 
 
 class CapabilitiesResourceCapability(

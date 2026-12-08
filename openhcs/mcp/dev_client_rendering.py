@@ -17,6 +17,7 @@ from enum import Enum
 from typing import ClassVar, TypeAlias, TypeVar
 
 from metaclass_registry import AutoRegisterMeta
+from metaclass_registry.own_declarations import OwnDeclarations
 from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
@@ -281,7 +282,15 @@ def mcp_dev_output_renderer_key(
 ) -> McpDevOutputRendererKey | None:
     """A renderer registers the output contract its own class body declares."""
     del name
-    declared_output_contract = vars(renderer_type).get("output_contract")
+    declared_output_contract = next(
+        (
+            declared
+            for _, declared in renderer_type.own_declarations(
+                "output_contract", (renderer_type,)
+            )
+        ),
+        None,
+    )
     if isinstance(declared_output_contract, type):
         return declared_output_contract
     return None
@@ -346,7 +355,7 @@ class HeldValuesPresence3(ValuesPresence3):
         return tuple(self.value)
 
 
-class McpDevOutputRenderer(metaclass=AutoRegisterMeta):
+class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
     """Compact renderer registered for one agent output DTO.
 
     ``render`` is the single ingress: it decodes the batch, renders the first

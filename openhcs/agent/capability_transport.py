@@ -12,7 +12,8 @@ from inspect import Parameter
 from types import UnionType
 from typing import TypeAlias, get_args, get_type_hints
 
-from python_introspect import JsonValue, to_jsonable
+from python_introspect import JsonValue
+from openhcs.core.util.jsonable import Jsonable
 
 from openhcs.agent.dto.config import ConfigPatch
 
@@ -395,7 +396,7 @@ class AgentCapabilitySummary(WorkflowGroupWorkflowStageMixin):
 
 
 @dataclass(frozen=True, slots=True)
-class AgentCapabilityGroup:
+class AgentCapabilityGroup(Jsonable):
     workflow_group: CapabilityWorkflowGroup
     capability_names: tuple[str, ...]
     tool_count: int
@@ -420,11 +421,6 @@ class AgentCapabilityGroup:
             "title": self.title,
             "capability_names": list(self.capability_names),
         }
-
-
-@to_jsonable.register(AgentCapabilityGroup)
-def _jsonable_agent_capability_group(value: AgentCapabilityGroup) -> dict[str, object]:
-    return value.to_jsonable()
 
 
 TOPIC_ID_INPUT = AgentScalarInputContract("topic_id", default_value="pipeline_model")

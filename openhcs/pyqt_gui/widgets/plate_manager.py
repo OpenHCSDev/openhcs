@@ -10,7 +10,6 @@ from __future__ import annotations
 from formbridge.services.window_code_document import use_external_code_editor
 import logging
 from dataclasses import fields, replace
-from functools import singledispatchmethod
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Tuple
 
@@ -47,24 +46,20 @@ from openhcs.authoring.session.dataset_document import (
 )
 from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.events import (
-    AvailabilityChanged,
-    CompilationFailed,
     CompiledStateChanged,
     DatasetConfigChanged,
+    DatasetFailureEvent,
     DatasetsChanged,
     DatasetStateChanged,
     DebugSnapshotAvailable,
     ErrorReported,
-    ExecutionStateChanged,
     GlobalConfigChanged,
-    InitializationFailed,
     LiveMeasurementAvailable,
     LogsCleared,
     PipelineChanged,
     RuntimeArtifactAvailable,
     RuntimeProjectionChanged,
     SelectionChanged,
-    SessionEvent,
     StatusReported,
 )
 from openhcs.authoring.session.operations.datasets import (
@@ -238,87 +233,60 @@ class PlateManagerWidget(
     def _on_session_record(self, record) -> None:
         self.on_session_event(record.event)
 
-    @singledispatchmethod
-    def on_session_event(self, event: SessionEvent) -> None:
+    def on_datasets_changed(self, event: DatasetsChanged) -> None:
         del event
-
-    @on_session_event.register
-    def _(self, event: DatasetsChanged) -> None:
         self.update_item_list()
 
-    @on_session_event.register
-    def _(self, event: DatasetStateChanged) -> None:
+    def on_dataset_state_changed(self, event: DatasetStateChanged) -> None:
+        del event
         self.update_item_list()
 
-    @on_session_event.register
-    def _(self, event: PipelineChanged) -> None:
+    def on_pipeline_changed(self, event: PipelineChanged) -> None:
+        del event
         self.update_item_list()
 
-    @on_session_event.register
-    def _(self, event: AvailabilityChanged) -> None:
-        self.update_button_states()
-
-    @on_session_event.register
-    def _(self, event: ExecutionStateChanged) -> None:
-        self.update_button_states()
-
-    @on_session_event.register
-    def _(self, event: StatusReported) -> None:
+    def on_status_reported(self, event: StatusReported) -> None:
         self.status_message.emit(event.text)
 
-    @on_session_event.register
-    def _(self, event: ErrorReported) -> None:
+    def on_error_reported(self, event: ErrorReported) -> None:
         self.service_adapter.show_error_dialog(event.text)
 
-    @on_session_event.register
-    def _(self, event: InitializationFailed) -> None:
+    def on_dataset_failure(self, event: DatasetFailureEvent) -> None:
         self.service_adapter.show_error_dialog(event.message)
 
-    @on_session_event.register
-    def _(self, event: CompilationFailed) -> None:
-        self.service_adapter.show_error_dialog(event.message)
-
-    @on_session_event.register
-    def _(self, event: SelectionChanged) -> None:
+    def on_selection_changed(self, event: SelectionChanged) -> None:
         self._post_update_list()
         self.plate_selected.emit(event.current_scope_id)
 
-    @on_session_event.register
-    def _(self, event: DatasetConfigChanged) -> None:
+    def on_dataset_config_changed(self, event: DatasetConfigChanged) -> None:
         self.orchestrator_config_changed.emit(event.scope_id, event.effective_config)
 
-    @on_session_event.register
-    def _(self, event: CompiledStateChanged) -> None:
+    def on_compiled_state_changed(self, event: CompiledStateChanged) -> None:
         self.compiled_artifact_inspection_changed.emit(event.scope_id, event.compiled)
 
-    @on_session_event.register
-    def _(self, event: RuntimeProjectionChanged) -> None:
+    def on_runtime_projection_changed(self, event: RuntimeProjectionChanged) -> None:
         self.runtime_progress_projection_changed.emit(event.projection)
 
-    @on_session_event.register
-    def _(self, event: DebugSnapshotAvailable) -> None:
+    def on_debug_snapshot_available(self, event: DebugSnapshotAvailable) -> None:
         self.debug_snapshot_available.emit(event.notification)
 
-    @on_session_event.register
-    def _(self, event: RuntimeArtifactAvailable) -> None:
+    def on_runtime_artifact_available(self, event: RuntimeArtifactAvailable) -> None:
         self.runtime_artifact_available.emit(event.notification)
 
-    @on_session_event.register
-    def _(self, event: LiveMeasurementAvailable) -> None:
+    def on_live_measurement_available(self, event: LiveMeasurementAvailable) -> None:
         if self.live_measurements_window is not None:
             self.live_measurements_window.set_orchestrator(
                 self.results_orchestrator(event.notification.event.subject_id)
             )
             self.live_measurements_window.refresh(select_latest=True)
 
-    @on_session_event.register
-    def _(self, event: LogsCleared) -> None:
+    def on_logs_cleared(self, event: LogsCleared) -> None:
+        del event
         self.clear_subprocess_logs.emit()
         if self.live_measurements_window is not None:
             self.live_measurements_window.refresh()
 
-    @on_session_event.register
-    def _(self, event: GlobalConfigChanged) -> None:
+    def on_global_config_changed(self, event: GlobalConfigChanged) -> None:
         self.service_adapter.set_global_config(event.config)
 
     # -- list rendering -------------------------------------------------------

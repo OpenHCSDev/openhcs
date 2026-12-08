@@ -92,10 +92,11 @@ class OMEROInstanceManager:
             password: OMERO password
             docker_compose_path: Path to docker-compose.yml (auto-detected if None)
         """
-        resolved_compose_path = docker_compose_path or self._find_docker_compose()
-        if resolved_compose_path is None:
-            raise FileNotFoundError("OpenHCS OMERO Compose declaration is unavailable")
-        self.docker_compose_path = resolved_compose_path
+        self.docker_compose_path = (
+            docker_compose_path
+            if docker_compose_path is not None
+            else self._find_docker_compose()
+        )
         local_settings = _OMEROConnectionSettings.from_compose(self.docker_compose_path)
         self.host = local_settings.host if host is None else host
         self.port = local_settings.port if port is None else port
@@ -105,11 +106,13 @@ class OMEROInstanceManager:
         self.conn = None
         self._started_by_us = False
 
-    def _find_docker_compose(self) -> Path | None:
+    def _find_docker_compose(self) -> Path:
         """Resolve the compose declaration shipped by the OpenHCS package."""
 
         compose_resource = files("openhcs").joinpath("omero", "docker-compose.yml")
-        return Path(str(compose_resource)) if compose_resource.is_file() else None
+        if not compose_resource.is_file():
+            raise FileNotFoundError("OpenHCS OMERO Compose declaration is unavailable")
+        return Path(str(compose_resource))
 
     def _docker_command(self) -> tuple[str, ...] | None:
         """Return the usable Docker command prefix for this process."""

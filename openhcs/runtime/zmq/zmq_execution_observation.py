@@ -117,23 +117,22 @@ class ZMQRuntimeExecutionOutcomeExport(SchemaVersionOutputRootsMixin):
     def axis_count(self) -> int:
         return len(self.outcomes_by_axis)
 
+    def _unsuccessful_axes(self) -> dict[str, str]:
+        unsuccessful: dict[str, str] = {}
+        for axis_id, outcome in self.outcomes_by_axis.items():
+            outcome.collect_unsuccessful_axis(axis_id, unsuccessful)
+        return unsuccessful
+
     @property
     def successful_axis_count(self) -> int:
-        return sum(
-            outcome.is_success()
-            for outcome in self.outcomes_by_axis.values()
-        )
+        return len(self.outcomes_by_axis) - len(self._unsuccessful_axes())
 
     def require_successful_axes(self) -> None:
         membership_failures = _axis_membership_failures(
             self.compiled_axis_ids,
             self.outcomes_by_axis,
         )
-        unsuccessful = {
-            axis_id: outcome.describe()
-            for axis_id, outcome in self.outcomes_by_axis.items()
-            if not outcome.is_success()
-        }
+        unsuccessful = self._unsuccessful_axes()
         failures = list(membership_failures)
         if unsuccessful:
             failures.append(f"Unsuccessful execution axes: {unsuccessful!r}.")
@@ -167,6 +166,9 @@ class ZMQRuntimeExecutionObservationExport(SchemaVersionOutputRootsMixin):
         observation = RuntimeArtifactExecutionObservation.from_contexts(
             executed_contexts, runtime_observations=runtime_observations
         )
+        execution_success_by_axis: dict[str, bool] = {}
+        for axis_id, result in execution_results.items():
+            result.record_execution_success(str(axis_id), execution_success_by_axis)
         return cls(
             schema_version=ZMQ_RUNTIME_OBSERVATION_EXPORT_SCHEMA_VERSION,
             expectation=RuntimeArtifactExecutionExpectation.from_executed_contexts(
@@ -175,10 +177,7 @@ class ZMQRuntimeExecutionObservationExport(SchemaVersionOutputRootsMixin):
             records_by_axis=dict(observation.records_by_axis),
             exports=observation.exports,
             output_roots=tuple(Path(root) for root in output_roots),
-            execution_success_by_axis={
-                str(axis_id): result.is_success()
-                for axis_id, result in execution_results.items()
-            },
+            execution_success_by_axis=execution_success_by_axis,
             source_image_set_identity_policy=(
                 observation.source_image_set_identity_policy
             ),

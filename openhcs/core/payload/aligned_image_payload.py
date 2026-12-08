@@ -73,8 +73,6 @@ class ImagePayloadExecutionMode(
 ):
     """How a runtime executor should interpret a resolved image payload."""
 
-    per_plane: ClassVar[bool] = False
-    """The processing contract may split the payload into planes."""
     whole_stack: ClassVar[bool] = False
     """The payload is one whole stack handed to one call."""
 
@@ -119,6 +117,37 @@ class ImagePayloadExecutionMode(
         return cls
 
     @classmethod
+    def supports_pure2d_measurement_image_batch(
+        cls, request,
+    ) -> bool:
+        """Whether a pure-2D measurement batch may run without plane slicing."""
+        del request
+        return True
+
+    @classmethod
+    def select_singleton_runtime_slice(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
+        *,
+        candidate: Any,
+        absent: Any,
+    ) -> Any:
+        """Return ``candidate`` only when per-plane execution has no image projection."""
+        del plane_projection, candidate
+        return absent
+
+    @classmethod
+    def semantic_control_kwargs(
+        cls,
+        processing_contract,
+    ) -> dict[str, Any]:
+        """Return semantic control flags required by this execution mode."""
+        return {
+            name: False
+            for name in processing_contract.injected_semantic_control_parameter_names()
+        }
+
+    @classmethod
     def _object_intensity_batch_key(cls, request, ObjectIntensityMeasurementContext, PreparedObjectMeasurementInvocation) -> tuple[tuple[str, Hashable], ...] | None:
         return None
 
@@ -127,7 +156,32 @@ class NaturalExecution(ImagePayloadExecutionMode):
     """The callable's processing contract decides how the payload executes."""
 
     key = "natural"
-    per_plane = True
+
+    @classmethod
+    def supports_pure2d_measurement_image_batch(
+        cls, request,
+    ) -> bool:
+        return request.supports_natural_pure2d_batch()
+
+    @classmethod
+    def select_singleton_runtime_slice(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
+        *,
+        candidate: Any,
+        absent: Any,
+    ) -> Any:
+        return candidate if plane_projection is None else absent
+
+    @classmethod
+    def semantic_control_kwargs(
+        cls,
+        processing_contract,
+    ) -> dict[str, Any]:
+        return {
+            name: True
+            for name in processing_contract.injected_semantic_control_parameter_names()
+        }
 
     @classmethod
     def execute(cls, contract, call, image, kwargs):

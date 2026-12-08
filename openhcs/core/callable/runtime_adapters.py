@@ -61,9 +61,11 @@ class RuntimeImageExecutionContext:
         candidate: SingletonRuntimeSlice,
     ) -> SingletonRuntimeSlice:
         """Select a singleton runtime slice only when per-plane execution has no image projection."""
-        if execution_mode.per_plane and self.plane_projection is None:
-            return candidate
-        return NoSingletonRuntimeSlice()
+        return execution_mode.select_singleton_runtime_slice(
+            self.plane_projection,
+            candidate=candidate,
+            absent=NoSingletonRuntimeSlice(),
+        )
 
 
 @dataclass(frozen=True, kw_only=True)

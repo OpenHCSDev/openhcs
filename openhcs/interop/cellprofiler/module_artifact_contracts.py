@@ -1064,18 +1064,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         return artifact_inputs.by_ref(next(iter(refs)))
 
     @classmethod
-    def default_artifact_output_relations(
-        cls,
-        artifact_inputs: ArtifactSpecCollection,
-    ) -> tuple[ArtifactSpecRelation, ...]:
-        """Derive ordinary output lineage from one declared module input."""
-
-        lineage_source = cls.single_artifact_lineage_input(artifact_inputs)
-        if lineage_source is None:
-            return ()
-        return (SourceStackLineageSourceRelation(source=lineage_source.ref()),)
-
-    @classmethod
     def measurement_output_artifact(
         cls,
         module: ModuleBlock,

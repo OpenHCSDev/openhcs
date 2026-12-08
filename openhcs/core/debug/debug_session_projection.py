@@ -175,11 +175,11 @@ class DebugSessionProjectionContext:
             return 'Start Debug'
         return owner.label
 
-    def for_context_target_scope_ids(self) -> tuple[str, ...]:
-        """Handle context presence for DebugToolbarActionProjector.target_scope_ids."""
+    def target_scope_id(self) -> str | None:
+        """Return the selected target pipeline scope id, if any."""
         if self.target is None:
-            return ()
-        return (self.target.pipeline_scope_id,)
+            return None
+        return self.target.pipeline_scope_id
 
 
 class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegisterMeta):

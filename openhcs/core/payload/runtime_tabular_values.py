@@ -16,15 +16,19 @@ import numpy as np
 from python_introspect import JsonValue, to_jsonable
 
 import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+from openhcs.core.util.jsonable import Jsonable
 
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceProjectableValue
 
 
-class ColumnarRows(RuntimeSliceProjectableValue):
+class ColumnarRows(RuntimeSliceProjectableValue, Jsonable):
     """Nominal ABC for schema-bearing table payloads exposing named columns."""
 
     object_row_identity: MeasurementObjectRowIdentity | None = None
+
+    def to_jsonable(self) -> JsonValue:
+        return [to_jsonable(row) for row in self.iter_row_mappings()]
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
         """Select the rows of one runtime slice through the rows' declared axis."""
@@ -133,6 +137,9 @@ class ColumnarRows(RuntimeSliceProjectableValue):
         first_column = next(iter(columns))
         return len(self.column_values(first_column))
 
+    def __len__(self) -> int:
+        return self.row_count()
+
     def row_mappings(self) -> tuple[Mapping[str, object], ...]:
         """Return row-wise mappings for this columnar payload."""
         return tuple(self.iter_row_mappings())
@@ -167,11 +174,6 @@ class FieldsColumnarRows(ColumnarRows):
 def is_table_payload(data: Any) -> bool:
     """Return whether data is a nominal schema-bearing table payload."""
     return isinstance(data, ColumnarRows)
-
-
-@to_jsonable.register(ColumnarRows)
-def _jsonable_columnar_rows(value: ColumnarRows) -> JsonValue:
-    return [to_jsonable(row) for row in value.iter_row_mappings()]
 
 
 def supports_measurement_row_mapping(row: object) -> bool:

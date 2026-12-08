@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
-from python_introspect import to_jsonable
+from openhcs.core.util.jsonable import MappingJsonable
 
 from openhcs.core.axes.axis_declarations import (
     AxisFamily,
@@ -240,7 +240,7 @@ class HeldPositionPresence(PositionPresence):
 
 
 @dataclass(frozen=True)
-class PayloadAxes:
+class PayloadAxes(MappingJsonable):
     """The explicitly declared dimensions of a payload, by rank-relative position."""
 
     declared: tuple[PositionedAxis, ...] = ()
@@ -380,9 +380,6 @@ class PayloadAxes:
                 for item in values
             )
         )
-
-
-to_jsonable.register(PayloadAxes, PayloadAxes.to_mapping)
 
 
 __all__ = [

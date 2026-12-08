@@ -79,7 +79,8 @@ class DebugToolbarActionProjector:
     def target_scope_ids(
         cls, context: DebugSessionProjectionContext
     ) -> tuple[str, ...]:
-        return context.for_context_target_scope_ids()
+        scope_id = context.target_scope_id()
+        return () if scope_id is None else (scope_id,)
 
     @classmethod
     def disabled_reason(

@@ -838,26 +838,24 @@ class PlateResultFileInventory:
         )
 
     @classmethod
-    def configured_output_result_directories(
+    def configured_output_result_directory(
         cls,
         *,
         plate_path: Path,
         path_config,
-    ) -> tuple[AnalysisResultDirectory, ...]:
-        """Return result directories for an already-built OpenHCS output root."""
+    ) -> AnalysisResultDirectory | None:
+        """Return the result directory for an already-built OpenHCS output root, if present."""
         if not path_config.sub_dir:
-            return ()
+            return None
         result_path = PathPlannerPathAuthority.analysis_results_dir_for(
             plate_path / path_config.sub_dir,
         )
         if not result_path.is_dir():
-            return ()
+            return None
 
-        return (
-            AnalysisResultDirectory(
-                subdirectory_name=path_config.sub_dir,
-                path=result_path,
-            ),
+        return AnalysisResultDirectory(
+            subdirectory_name=path_config.sub_dir,
+            path=result_path,
         )
 
     @staticmethod
@@ -933,12 +931,15 @@ class PlateResultFileInventory:
         """Read artifacts from the output-root layout declared by path planning."""
         if not path_config.sub_dir:
             return cls(plate_path=plate_path, records=())
+        result_directory = cls.configured_output_result_directory(
+            plate_path=plate_path,
+            path_config=path_config,
+        )
+        if result_directory is None:
+            return cls(plate_path=plate_path, records=())
         return cls.from_directories(
             plate_path=plate_path,
-            result_directories=cls.configured_output_result_directories(
-                plate_path=plate_path,
-                path_config=path_config,
-            ),
+            result_directories=(result_directory,),
             parser=parser,
         )
 

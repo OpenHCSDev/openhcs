@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copyreg
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import ClassVar, Mapping
@@ -215,12 +216,45 @@ class ExecutionResult(ABC):
         default_factory=RuntimeExecutionObservation
     )
 
-    def is_success(self) -> bool:
-        return False
-
     def describe(self) -> str:
         """Return this outcome as one line of text."""
         return type(self).__name__
+
+    def collect_failure_line(self, axis_id: str, failures: list[str]) -> None:
+        """Append a failure summary line when this outcome did not succeed."""
+        failures.append(f"{axis_id}: {self.describe()}")
+
+    def collect_unsuccessful_axis(
+        self, axis_id: str, unsuccessful: dict[str, str]
+    ) -> None:
+        """Record this axis description in ``unsuccessful`` when not successful."""
+        unsuccessful[axis_id] = self.describe()
+
+    def record_execution_success(
+        self, axis_id: str, target: dict[str, bool]
+    ) -> None:
+        """Record whether this axis succeeded in a serialized status mapping."""
+        target[axis_id] = False
+
+    def retire_workers_if_stopped(self, resources: object) -> None:
+        """Mark worker resources for retirement when this outcome stopped."""
+        object.__setattr__(resources, "_retire_workers", True)
+
+    def handle_combination_stop(
+        self,
+        *,
+        axis_id: str,
+        context_key: str,
+        total_steps: int,
+        lane_context: object,
+        runtime_observations: Sequence[object],
+        logger: object,
+        progress_step_name: str,
+    ) -> ExecutionStopped | None:
+        """Emit failure progress and return a stopped combination outcome, or ``None``."""
+        del axis_id, context_key, total_steps, lane_context, runtime_observations
+        del logger, progress_step_name
+        return None
 
     def without_runtime_observation(self) -> ExecutionResult:
         """Return this outcome without the worker runtime records it carries."""
@@ -231,8 +265,21 @@ class ExecutionResult(ABC):
 class ExecutionSucceeded(ExecutionResult):
     """Every compiled context of the axis ran to completion."""
 
-    def is_success(self) -> bool:
-        return True
+    def collect_failure_line(self, axis_id: str, failures: list[str]) -> None:
+        del axis_id, failures
+
+    def collect_unsuccessful_axis(
+        self, axis_id: str, unsuccessful: dict[str, str]
+    ) -> None:
+        del axis_id, unsuccessful
+
+    def record_execution_success(
+        self, axis_id: str, target: dict[str, bool]
+    ) -> None:
+        target[axis_id] = True
+
+    def retire_workers_if_stopped(self, resources: object) -> None:
+        del resources
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -247,6 +294,35 @@ class ExecutionStopped(ExecutionResult):
 
     def describe(self) -> str:
         return f"{type(self).__name__}: {self.error_message}"
+
+    def handle_combination_stop(
+        self,
+        *,
+        axis_id: str,
+        context_key: str,
+        total_steps: int,
+        lane_context: object,
+        runtime_observations: Sequence[object],
+        logger: object,
+        progress_step_name: str,
+    ) -> ExecutionStopped:
+        logger.error(
+            f"🔄 WORKER: Combination {context_key} failed for axis {axis_id}"
+        )
+        lane_context.emit(
+            axis_id=axis_id,
+            step_name=progress_step_name,
+            phase=self.progress_phase,
+            status=self.progress_status,
+            completed=0,
+            total=total_steps,
+            percent=0.0,
+            message=self.error_message,
+        )
+        return self.at_combination(
+            context_key,
+            RuntimeExecutionObservation(contexts=tuple(runtime_observations)),
+        )
 
     def at_combination(
         self,
