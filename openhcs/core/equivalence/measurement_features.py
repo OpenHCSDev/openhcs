@@ -934,7 +934,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
 
     def _feature_values_stable(
         self,
-        feature: RuntimeMeasurementFeatureKey | None,
+        feature: RuntimeMeasurementFeatureKey,
         reference_values: Counter[RuntimeCellSignature],
         candidate_values: Counter[RuntimeCellSignature],
     ) -> bool:
@@ -944,22 +944,19 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             self.policy,
         ):
             return True
-        if feature is not None:
-            present_feature = feature
-            if not self.policy.allow_sparse_object_boundary_jitter:
-                return False
-            if not present_feature.subject.scope.is_object:
-                return False
-            if present_feature.statistic not in MeasurementStatistic._value2member_map_:
-                return False
-            return SparseObjectBoundaryStatisticEquivalence.for_enum_member(
-                MeasurementStatistic(present_feature.statistic)
-            ).values_equivalent(
-                SparseObjectBoundaryEquivalence(
-                    present_feature, self.reference, self.candidate, self.policy
-                )
+        if not self.policy.allow_sparse_object_boundary_jitter:
+            return False
+        if not feature.subject.scope.is_object:
+            return False
+        if feature.statistic not in MeasurementStatistic._value2member_map_:
+            return False
+        return SparseObjectBoundaryStatisticEquivalence.for_enum_member(
+            MeasurementStatistic(feature.statistic)
+        ).values_equivalent(
+            SparseObjectBoundaryEquivalence(
+                feature, self.reference, self.candidate, self.policy
             )
-        return False
+        )
 
     def _candidate_key_matches_marker(
         self,

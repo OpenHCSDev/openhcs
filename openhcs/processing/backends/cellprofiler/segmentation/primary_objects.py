@@ -54,8 +54,9 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import (
     DeclumpingMaximaGeometry,
     FillHolesOption,
-    filter_border_objects,
     filter_labels_by_diameter_range,
+    filter_masked_border_objects,
+    filter_physical_border_objects,
     manual_declumping_size,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
@@ -513,11 +514,16 @@ def identify_primary_objects(
     )
     if exclude_border_objects and object_count > 0:
         phase_started_at = time.perf_counter()
-        labeled_image = filter_border_objects(
+        labeled_image, removed_physical = filter_physical_border_objects(
             labeled_image.copy(),
-            image_mask=input_mask,
             image_metadata=input_metadata,
         )
+        if not removed_physical and input_mask is not None:
+            labeled_image = filter_masked_border_objects(
+                labeled_image,
+                input_mask,
+                image_metadata=input_metadata,
+            )
         runtime_profiler.log(
             "ipo_filter_border",
             time.perf_counter() - phase_started_at,

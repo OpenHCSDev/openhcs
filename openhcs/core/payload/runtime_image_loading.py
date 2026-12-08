@@ -137,11 +137,18 @@ class ImagePayloadSourceMetadataContext:
                 axes=colour_axes,
                 plane_axis=plane_axis,
             )
-        metadata = metadata.replace_fields(
-            source_spatial_domain=existing_metadata.source_spatial_domain.with_native_image_context(
+        resolved_spatial_domain = (
+            existing_metadata.source_spatial_domain.with_missing_from(
+                metadata.source_spatial_domain
+            )
+            if source_spatial_shape_yx is None
+            else existing_metadata.source_spatial_domain.with_native_image_context(
                 metadata.source_spatial_domain,
                 image_shape_yx=source_spatial_shape_yx,
             )
+        )
+        metadata = metadata.replace_fields(
+            source_spatial_domain=resolved_spatial_domain
         )
         metadata = metadata.with_source_context_from(
             existing_metadata

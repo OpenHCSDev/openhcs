@@ -309,7 +309,6 @@ def split_or_merge_objects(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=None,
         morphology_backend_provider=morphology_backend_provider,
     )
 
@@ -1277,7 +1276,6 @@ def split_or_merge_objects_with_guide_image(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=None,
         morphology_backend_provider=morphology_backend_provider,
     )
 
@@ -1315,7 +1313,7 @@ def split_or_merge_objects_per_parent(
         use_guide_image=use_guide_image,
         minimum_intensity_fraction=minimum_intensity_fraction,
         intensity_method=intensity_method,
-        parent_labels=parent_labels,
+        parent_array=object_label_dense_array(parent_labels, dtype=np.int32),
         morphology_backend_provider=morphology_backend_provider,
     )
 

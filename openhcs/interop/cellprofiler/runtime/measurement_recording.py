@@ -82,10 +82,19 @@ class CellProfilerMeasurementTableModule(ABC):
             source_image_name=source_image_name,
         )
         source_image_name = cls.answer_clear_source_when_rows_declare_object_name(rows, source_image_name)
+        subject = (
+            MeasurementSubject(MeasurementScope.OBJECT, object_name)
+            if object_name is not None
+            else MeasurementSubject(
+                MeasurementScope.SAMPLE,
+                source_image_name
+                or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
+            )
+        )
         return cls.build_measurement_table(
             name=request.spec.name,
             rows=rows,
-            object_name=object_name,
+            subject=subject,
             source_image_name=source_image_name,
             source_metadata=source_metadata,
         )
@@ -121,7 +130,7 @@ class CellProfilerMeasurementTableModule(ABC):
         *,
         name: str,
         rows: ColumnarRows,
-        object_name: str | None,
+        subject: MeasurementSubject,
         source_image_name: str | None,
         source_metadata: ImagePayloadMetadata,
     ) -> MeasurementTable:
@@ -129,15 +138,6 @@ class CellProfilerMeasurementTableModule(ABC):
         rows, source_provenance = cls.measurement_rows_and_source_provenance(
             rows,
             source_metadata,
-        )
-        subject = (
-            MeasurementSubject(MeasurementScope.OBJECT, object_name)
-            if object_name is not None
-            else MeasurementSubject(
-                MeasurementScope.SAMPLE,
-                source_image_name
-                or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
-            )
         )
         return MeasurementTable(
             name=name,

@@ -170,20 +170,17 @@ class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
     def enrich_source_candidate(
         cls,
         candidate: SourceCandidate,
-        physical_path: Path | None,
+        physical_path: Path,
     ) -> SourceCandidate:
         """Merge every registered enricher's metadata into ``candidate``."""
-        if physical_path is not None:
-            present_path = physical_path
-            metadata = dict(candidate.metadata)
-            for enricher_type in cls.__registry__.values():
-                merge_source_metadata(
-                    metadata,
-                    enricher_type().metadata_for_path(present_path),
-                    path=candidate.relative_path,
-                )
-            return replace(candidate, metadata=metadata)
-        return candidate
+        metadata = dict(candidate.metadata)
+        for enricher_type in cls.__registry__.values():
+            merge_source_metadata(
+                metadata,
+                enricher_type().metadata_for_path(physical_path),
+                path=candidate.relative_path,
+            )
+        return replace(candidate, metadata=metadata)
 
 
 __all__ = [

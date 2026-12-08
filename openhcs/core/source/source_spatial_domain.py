@@ -288,17 +288,14 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
         self,
         native_domain: SourceSpatialDomain,
         *,
-        image_shape_yx: tuple[int, int] | None,
+        image_shape_yx: tuple[int, int],
     ) -> Self:
         """Retain compatible authored crops, otherwise use validated native pixels."""
         candidate = self.with_missing_from(native_domain)
-        if image_shape_yx is not None:
-            shape_yx = image_shape_yx
-            try:
-                candidate.require_image_window(shape_yx)
-            except ValueError:
-                return native_domain.with_missing_from(self)
-            return candidate
+        try:
+            candidate.require_image_window(image_shape_yx)
+        except ValueError:
+            return native_domain.with_missing_from(self)
         return candidate
 
     @classmethod

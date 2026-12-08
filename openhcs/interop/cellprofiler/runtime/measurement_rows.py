@@ -53,13 +53,10 @@ NestedDeclarationT = TypeVar("NestedDeclarationT")
 FieldAnnotationT = TypeVar("FieldAnnotationT")
 
 
-def measurement_source_image_name_for_slice(
+def _validate_measurement_slice_inputs(
     source_metadata: ImagePayloadMetadata,
-    plane_projection: RuntimePlaneAxisValueProjection | None,
     slice_index: int,
-) -> str:
-    """Project one measurement row's exact source name from runtime metadata."""
-
+) -> None:
     if not isinstance(source_metadata, ImagePayloadMetadata):
         raise TypeError(
             "Measurement source projection requires ImagePayloadMetadata, got "
@@ -75,36 +72,11 @@ def measurement_source_image_name_for_slice(
             "Measurement source projection slice_index cannot be negative."
         )
 
-    projected_metadata: ImagePayloadMetadata | None = None
-    if plane_projection is not None:
-        projection = plane_projection
-        projection.require_complete_axis(
-            message="Measurement row source projection requires a preserved runtime plane axis, not a preselected plane.",
-        )
-        if source_metadata.plane_axis is not projection.axis:
-            raise ValueError(
-                f"Measurement source metadata plane axis conflicts with the runtime projection: {source_metadata.plane_axis!r} != {projection.axis!r}."
-            )
-        source_plane_count = source_metadata.source_provenance.source_plane_count
-        if source_plane_count != projection.axis_size:
-            raise ValueError(
-                f"Measurement source metadata plane count conflicts with the runtime projection: {source_plane_count} != {projection.axis_size}."
-            )
-        if slice_index >= projection.axis_size:
-            raise ValueError(
-                f"Measurement source projection slice_index exceeds the runtime axis: {slice_index} >= {projection.axis_size}."
-            )
-        projected_metadata = source_metadata.for_source_plane(slice_index)
-    if projected_metadata is None:
-        source_metadata.plane_axis.require_unstacked(
-            f"Measurement source metadata declares plane axis {source_metadata.plane_axis.name!r} without a runtime projection."
-        )
-        if slice_index != 0:
-            raise ValueError(
-                f"Scalar measurement source metadata cannot project nonzero slice index {slice_index}."
-            )
-        projected_metadata = source_metadata
 
+def _single_source_image_name(
+    projected_metadata: ImagePayloadMetadata,
+    slice_index: int,
+) -> str:
     source_names = projected_metadata.source_provenance.represented_source_image_names
     if len(source_names) != 1:
         raise ValueError(
@@ -112,6 +84,51 @@ def measurement_source_image_name_for_slice(
             f"for slice {slice_index}, got {source_names!r}."
         )
     return source_names[0]
+
+
+def measurement_source_image_name_for_projected_slice(
+    source_metadata: ImagePayloadMetadata,
+    plane_projection: RuntimePlaneAxisValueProjection,
+    slice_index: int,
+) -> str:
+    """Project one stacked measurement row's exact source name from runtime metadata."""
+    _validate_measurement_slice_inputs(source_metadata, slice_index)
+    plane_projection.require_complete_axis(
+        message="Measurement row source projection requires a preserved runtime plane axis, not a preselected plane.",
+    )
+    if source_metadata.plane_axis is not plane_projection.axis:
+        raise ValueError(
+            f"Measurement source metadata plane axis conflicts with the runtime projection: {source_metadata.plane_axis!r} != {plane_projection.axis!r}."
+        )
+    source_plane_count = source_metadata.source_provenance.source_plane_count
+    if source_plane_count != plane_projection.axis_size:
+        raise ValueError(
+            f"Measurement source metadata plane count conflicts with the runtime projection: {source_plane_count} != {plane_projection.axis_size}."
+        )
+    if slice_index >= plane_projection.axis_size:
+        raise ValueError(
+            f"Measurement source projection slice_index exceeds the runtime axis: {slice_index} >= {plane_projection.axis_size}."
+        )
+    return _single_source_image_name(
+        source_metadata.for_source_plane(slice_index),
+        slice_index,
+    )
+
+
+def measurement_source_image_name_for_unstacked_slice(
+    source_metadata: ImagePayloadMetadata,
+    slice_index: int,
+) -> str:
+    """Project one unstacked measurement row's exact source name from runtime metadata."""
+    _validate_measurement_slice_inputs(source_metadata, slice_index)
+    source_metadata.plane_axis.require_unstacked(
+        f"Measurement source metadata declares plane axis {source_metadata.plane_axis.name!r} without a runtime projection."
+    )
+    if slice_index != 0:
+        raise ValueError(
+            f"Scalar measurement source metadata cannot project nonzero slice index {slice_index}."
+        )
+    return _single_source_image_name(source_metadata, slice_index)
 
 
 

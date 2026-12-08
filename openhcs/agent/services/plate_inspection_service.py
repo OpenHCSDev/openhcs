@@ -882,7 +882,6 @@ class PlateInspectionService:
             errors=errors,
             image_file_count=len(image_files),
             parse_coverage=parse_coverage,
-            detected_source_format=detected_type,
         )
 
         return PlatePathInspectionResult(

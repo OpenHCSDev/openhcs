@@ -582,12 +582,15 @@ class PreparationCacheBatch:
         # A registry operation compiles for seconds, so each gets a child. A
         # hook mostly loads what the registries cached, and a child costs about
         # a second before it does anything: hooks share one child per CPU.
+        report_status = (
+            (lambda _message: None) if status_callback is None else status_callback
+        )
         for tasks in (
             tuple((operation,) for operation in registries),
             tuple(hooks[index::worker_capacity] for index in range(worker_capacity)),
         ):
             self._run_children(
-                context, tuple(filter(None, tasks)), worker_capacity, status_callback
+                context, tuple(filter(None, tasks)), worker_capacity, report_status
             )
 
     @staticmethod
@@ -595,7 +598,7 @@ class PreparationCacheBatch:
         context,
         tasks: tuple[tuple[PreparationOperation, ...], ...],
         worker_capacity: int,
-        status_callback: Callable[[str], None] | None,
+        status_callback: Callable[[str], None],
     ) -> None:
         """Run each task in its own child, or all in one child on a single CPU."""
         pending = (
@@ -616,8 +619,8 @@ class PreparationCacheBatch:
                 for worker in tuple(workers):
                     if worker.result_connection in ready:
                         worker.wait()
-                        if status_callback is not None:
-                            callback = status_callback
-                            callback(f"Prepared kernel cache worker {worker.process.pid}")
+                        status_callback(
+                            f"Prepared kernel cache worker {worker.process.pid}"
+                        )
                         worker.close()
                         workers.remove(worker)

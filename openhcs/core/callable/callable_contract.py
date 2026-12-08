@@ -164,14 +164,27 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
         self,
     ) -> tuple[Callable[..., CallableContract], tuple[Any, ...]]:
         """Serialize immutable mapping-backed executors across worker queues."""
-        executors = (
-            None if self.runtime_batch_executors is None
-            else dict(self.runtime_batch_executors)
-        )
+        if self.runtime_batch_executors is None:
+            return (
+                _rebuild_callable_contract,
+                (
+                    type(self),
+                    self.field_values(),
+                    self.func,
+                    self.function_name,
+                    self.module_name,
+                ),
+            )
         return (
-            _rebuild_callable_contract,
-            (type(self), self.field_values(), self.func, self.function_name,
-             self.module_name, executors),
+            _rebuild_callable_contract_with_executors,
+            (
+                type(self),
+                self.field_values(),
+                self.func,
+                self.function_name,
+                self.module_name,
+                dict(self.runtime_batch_executors),
+            ),
         )
 
     @classmethod
@@ -959,7 +972,24 @@ def _rebuild_callable_contract(
     func: Callable[..., object] | FunctionReference,
     function_name: str,
     module_name: str | None,
-    executors: dict[object, object] | None,
+) -> CallableContract:
+    """Rebuild a CallableContract without runtime batch executors."""
+    return contract_type(
+        **declaration_values,
+        func=func,
+        function_name=function_name,
+        module_name=module_name,
+        runtime_batch_executors=None,
+    )
+
+
+def _rebuild_callable_contract_with_executors(
+    contract_type: type[CallableContract],
+    declaration_values: dict[str, Any],
+    func: Callable[..., object] | FunctionReference,
+    function_name: str,
+    module_name: str | None,
+    executors: dict[object, object],
 ) -> CallableContract:
     """Rebuild a CallableContract with immutable batch executors."""
     return contract_type(
@@ -967,9 +997,7 @@ def _rebuild_callable_contract(
         func=func,
         function_name=function_name,
         module_name=module_name,
-        runtime_batch_executors=(
-            None if executors is None else MappingProxyType(executors)
-        ),
+        runtime_batch_executors=MappingProxyType(executors),
     )
 
 

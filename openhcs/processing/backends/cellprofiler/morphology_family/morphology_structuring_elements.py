@@ -323,13 +323,12 @@ def filter_labels_by_diameter_range(
     )
 
 
-def filter_border_objects(
+def filter_physical_border_objects(
     labeled_image: np.ndarray,
     *,
-    image_mask: np.ndarray | None,
     image_metadata: ImagePayloadMetadata = ImagePayloadMetadata(),
-) -> np.ndarray:
-    """Remove labels touching the physical border or masked image border."""
+) -> tuple[np.ndarray, bool]:
+    """Remove labels touching the physical border of one 2D label plane."""
     labeled_array = np.asarray(labeled_image)
     if labeled_array.ndim != 2:
         raise ValueError(
@@ -338,39 +337,43 @@ def filter_border_objects(
         )
     height, width = labeled_array.shape[:2]
     physical_edges = image_metadata.physical_border_edges_for_shape((height, width))
-    output, removed_physical = filter_physical_border_objects_numba(
+    return filter_physical_border_objects_numba(
         np.ascontiguousarray(labeled_array),
         bool(physical_edges[0]),
         bool(physical_edges[1]),
         bool(physical_edges[2]),
         bool(physical_edges[3]),
     )
-    if removed_physical:
-        return output
-    if image_mask is not None:
-        present_mask = image_mask
-        if image_metadata.mask_defines_border is False:
-            return output
-        from scipy import ndimage as ndi
 
-        max_label = int(output.max())
-        if max_label <= 0:
-            return output
-        mask = np.asarray(present_mask, dtype=bool)
-        if mask.shape != labeled_array.shape:
-            raise ValueError(
-                f"IdentifyPrimaryObjects mask and label plane shapes must match exactly; got {mask.shape!r} and {labeled_array.shape!r}."
-            )
-        mask_border = np.logical_not(ndi.binary_erosion(mask, border_value=1)) & mask
-        masked_border_labels = output[mask_border].astype(np.int64, copy=False)
-        masked_border_histogram = np.bincount(
-            masked_border_labels, minlength=max_label + 1
+
+def filter_masked_border_objects(
+    labeled_image: np.ndarray,
+    image_mask: np.ndarray,
+    *,
+    image_metadata: ImagePayloadMetadata = ImagePayloadMetadata(),
+) -> np.ndarray:
+    """Remove labels touching the border of an explicit binary image mask."""
+    if image_metadata.mask_defines_border is False:
+        return labeled_image
+    from scipy import ndimage as ndi
+
+    max_label = int(labeled_image.max())
+    if max_label <= 0:
+        return labeled_image
+    mask = np.asarray(image_mask, dtype=bool)
+    if mask.shape != labeled_image.shape:
+        raise ValueError(
+            f"IdentifyPrimaryObjects mask and label plane shapes must match exactly; got {mask.shape!r} and {labeled_image.shape!r}."
         )
-        labels_to_remove = np.flatnonzero(masked_border_histogram[1:] > 0) + 1
-        if labels_to_remove.size:
-            output[np.isin(output, labels_to_remove)] = 0
-        return output
-    return output
+    mask_border = np.logical_not(ndi.binary_erosion(mask, border_value=1)) & mask
+    masked_border_labels = labeled_image[mask_border].astype(np.int64, copy=False)
+    masked_border_histogram = np.bincount(
+        masked_border_labels, minlength=max_label + 1
+    )
+    labels_to_remove = np.flatnonzero(masked_border_histogram[1:] > 0) + 1
+    if labels_to_remove.size:
+        labeled_image[np.isin(labeled_image, labels_to_remove)] = 0
+    return labeled_image
 
 
 def resize_object_labels_nearest(

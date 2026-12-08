@@ -600,19 +600,17 @@ class SourceBindingWorkspaceProjector:
         candidates = tuple(
             SourceMetadataEnricher.enrich_source_candidate(
                 candidate,
-                physical_path=(
-                    Path(physical_path)
-                    if (
-                        physical_path := filemanager.physical_source_path(
-                            candidate.source_ref.backend_address,
-                            candidate.source_ref.backend,
-                            base_path=dataset_root,
-                        )
-                    )
-                    is not None
-                    else None
-                ),
+                physical_path=Path(physical_path),
             )
+            if (
+                physical_path := filemanager.physical_source_path(
+                    candidate.source_ref.backend_address,
+                    candidate.source_ref.backend,
+                    base_path=dataset_root,
+                )
+            )
+            is not None
+            else candidate
             for candidate in candidates
             if self.source_bindings.source_path_filters_match(
                 candidate.source_filter_path_identities()

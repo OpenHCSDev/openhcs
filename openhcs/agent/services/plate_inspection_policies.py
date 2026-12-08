@@ -249,21 +249,18 @@ class PlateInspectionStatusPolicy:
         errors: tuple[AgentError, ...],
         image_file_count: int,
         parse_coverage: PlateInspectionParseCoverage,
-        detected_source_format: str | None,
     ) -> PlateInspectionConfidence:
         if errors:
             return PlateInspectionConfidence.NONE
-        if detected_source_format is not None:
-            if not image_file_count:
-                return PlateInspectionConfidence.LOW
-            if parse_coverage.parsed_file_count <= 0:
-                return PlateInspectionConfidence.LOW
-            if parse_coverage.is_low:
-                return PlateInspectionConfidence.LOW
-            if parse_coverage.ratio < 1.0:
-                return PlateInspectionConfidence.MEDIUM
-            return PlateInspectionConfidence.HIGH
-        return PlateInspectionConfidence.NONE
+        if not image_file_count:
+            return PlateInspectionConfidence.LOW
+        if parse_coverage.parsed_file_count <= 0:
+            return PlateInspectionConfidence.LOW
+        if parse_coverage.is_low:
+            return PlateInspectionConfidence.LOW
+        if parse_coverage.ratio < 1.0:
+            return PlateInspectionConfidence.MEDIUM
+        return PlateInspectionConfidence.HIGH
 
 
 class PlateInspectionWorkspacePreparationPolicy:

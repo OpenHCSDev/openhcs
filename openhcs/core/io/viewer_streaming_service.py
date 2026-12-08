@@ -357,17 +357,14 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
         )
 
     def calibrated_metadata(
-        self, metadata: ImagePayloadMetadata | None
+        self, metadata: ImagePayloadMetadata
     ) -> ImagePayloadMetadata:
         """Fill absent spacing from the acquisition without replacing native facts."""
-        if metadata is not None:
-            present_metadata = metadata
-            if present_metadata.source_voxel_spacing.has_values:
-                return present_metadata
-            return present_metadata.with_source_spatial_context_from(
-                self.plate_image_metadata()
-            )
-        return self.plate_image_metadata()
+        if metadata.source_voxel_spacing.has_values:
+            return metadata
+        return metadata.with_source_spatial_context_from(
+            self.plate_image_metadata()
+        )
 
     def load_image(
         self,
@@ -923,7 +920,10 @@ class StreamingService:
         request.status_callback(message)
 
         payload_metadata = [
-            self.source.calibrated_metadata(metadata) for metadata in archive_metadata
+            self.source.plate_image_metadata()
+            if metadata is None
+            else self.source.calibrated_metadata(metadata)
+            for metadata in archive_metadata
         ]
         component_order = message_authority.layout.component_order
         item_fields_by_archive = tuple(

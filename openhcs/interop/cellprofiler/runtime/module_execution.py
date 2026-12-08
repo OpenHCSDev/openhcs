@@ -50,7 +50,12 @@ from openhcs.core.callable.runtime_adapters import (
     RuntimeAdapterRequest,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from openhcs.core.measurements.runtime_measurements import MeasurementTable
+from openhcs.core.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+    MeasurementTable,
+)
+from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_SCOPE_NAMES
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
@@ -998,7 +1003,7 @@ class CellProfilerModuleExecutor:
             table = module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=object_name,
+                subject=MeasurementSubject(MeasurementScope.OBJECT, object_name),
                 source_image_name=combined_source_image_name,
                 source_metadata=combined_source_metadata,
             )
@@ -1172,7 +1177,11 @@ class CellProfilerModuleExecutor:
             module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                object_name=None,
+                subject=MeasurementSubject(
+                    MeasurementScope.SAMPLE,
+                    image_measurement_source_name
+                    or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
+                ),
                 source_image_name=image_measurement_source_name,
                 source_metadata=source_metadata,
             )

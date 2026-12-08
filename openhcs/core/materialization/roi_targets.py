@@ -414,14 +414,12 @@ class ROIMaterializationArchiveIdentity:
         cls,
         *,
         path: str,
-        metadata: ImagePayloadMetadata | None,
+        metadata: ImagePayloadMetadata,
     ) -> ROIMaterializationArchiveIdentity:
-        source_identity = (
-            None
-            if metadata is None
-            else metadata.source_provenance.scalar_source_identity
+        return cls(
+            path=path,
+            source_identity=metadata.source_provenance.scalar_source_identity,
         )
-        return cls(path=path, source_identity=source_identity)
 
     @property
     def component_address_identity(self) -> SourceComponentIdentity | None:
@@ -808,12 +806,19 @@ class ComponentAddressedCombinedROIMaterializationTargetPolicy(
         request: ROIMaterializationTargetRequest,
     ) -> ROIMaterializationTargets:
         item = request.materialization_input.items[0]
+        output_path = request.paths.primary_output_path(request.options)
+        item_metadata = item.metadata
+        archive = (
+            ROIMaterializationArchiveIdentity(path=output_path)
+            if item_metadata is None
+            else ROIMaterializationArchiveIdentity.from_metadata(
+                path=output_path,
+                metadata=item_metadata,
+            )
+        )
         return (
             ROIMaterializationTarget(
-                archive=ROIMaterializationArchiveIdentity.from_metadata(
-                    path=request.paths.primary_output_path(request.options),
-                    metadata=item.metadata,
-                ),
+                archive=archive,
                 items=(item,),
             ),
         )

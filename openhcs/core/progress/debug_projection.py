@@ -140,12 +140,10 @@ class DebugProjectionSource(
 ):
     """Core inputs required to build a debug runtime projection."""
 
-    def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
-        if snapshot_id is not None:
-            target_id = snapshot_id
-            for snapshot in self.snapshots:
-                if snapshot.snapshot_id == target_id:
-                    return snapshot
+    def snapshot_for_id(self, snapshot_id: str) -> DebugSnapshot | None:
+        for snapshot in self.snapshots:
+            if snapshot.snapshot_id == snapshot_id:
+                return snapshot
         return None
 
     def for_source_current_frame(self, records: Sequence[DebugProgressRecord]) -> DebugRuntimeFrame | None:

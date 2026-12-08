@@ -686,13 +686,19 @@ class VirtualWorkspaceImagePayloadProjection:
         payload = ImagePayload.of(payload)
         current_metadata = payload.metadata
         metadata = self.metadata(current_metadata)
-        metadata = metadata.replace_fields(
-            source_spatial_domain=metadata.source_spatial_domain.with_native_image_context(
-                current_metadata.source_spatial_domain,
-                image_shape_yx=current_metadata.spatial_shape_yx(
-                    payload.data
-                ),
+        spatial_shape_yx = current_metadata.spatial_shape_yx(payload.data)
+        resolved_spatial_domain = (
+            metadata.source_spatial_domain.with_missing_from(
+                current_metadata.source_spatial_domain
             )
+            if spatial_shape_yx is None
+            else metadata.source_spatial_domain.with_native_image_context(
+                current_metadata.source_spatial_domain,
+                image_shape_yx=spatial_shape_yx,
+            )
+        )
+        metadata = metadata.replace_fields(
+            source_spatial_domain=resolved_spatial_domain
         )
         if source_metadata is not None and self.persisted_metadata is None:
             metadata = metadata.with_source_component_metadata(source_metadata)

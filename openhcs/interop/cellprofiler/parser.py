@@ -235,14 +235,14 @@ class CPPipeParser:
                 )
                 continue
 
-            setting = self.module_setting_from_line(
-                line,
-                current_module,
-                include_legacy_unindented=False,
-            )
-            if setting is not None and current_module is not None:
-                current_module.setting_records.append(setting)
-                continue
+            if current_module is not None:
+                setting = self.module_setting_from_line(
+                    line,
+                    include_legacy_unindented=False,
+                )
+                if setting is not None:
+                    current_module.setting_records.append(setting)
+                    continue
 
             # Skip comments
             if line.strip().startswith("#"):
@@ -252,14 +252,14 @@ class CPPipeParser:
             if not line.strip():
                 continue
 
-            setting = self.module_setting_from_line(
-                line,
-                current_module,
-                include_legacy_unindented=True,
-            )
-            if setting is not None and current_module is not None:
-                current_module.setting_records.append(setting)
-                continue
+            if current_module is not None:
+                setting = self.module_setting_from_line(
+                    line,
+                    include_legacy_unindented=True,
+                )
+                if setting is not None:
+                    current_module.setting_records.append(setting)
+                    continue
 
             # Header line (key:value without module bracket)
             if ":" in line and not line.startswith(" "):
@@ -297,24 +297,22 @@ class CPPipeParser:
     def module_setting_from_line(
         self,
         line: str,
-        current_module: ModuleBlock | None,
         *,
         include_legacy_unindented: bool,
     ) -> ModuleSetting | None:
         """Parse one module setting line for the current CellProfiler module."""
-        if current_module is not None:
-            patterns = (self.SETTING_PATTERN,)
-            if include_legacy_unindented:
-                patterns = (*patterns, self.UNINDENTED_SETTING_PATTERN)
-            for pattern in patterns:
-                setting_match = pattern.match(line)
-                if setting_match is None:
-                    continue
-                if not setting_match.group(1).strip():
-                    continue
-                return ModuleSetting(
-                    name=setting_match.group(1), value=setting_match.group(2)
-                )
+        patterns = (self.SETTING_PATTERN,)
+        if include_legacy_unindented:
+            patterns = (*patterns, self.UNINDENTED_SETTING_PATTERN)
+        for pattern in patterns:
+            setting_match = pattern.match(line)
+            if setting_match is None:
+                continue
+            if not setting_match.group(1).strip():
+                continue
+            return ModuleSetting(
+                name=setting_match.group(1), value=setting_match.group(2)
+            )
         return None
 
     def _parse_metadata(self, metadata_str: str) -> dict[str, str]:

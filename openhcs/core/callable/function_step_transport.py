@@ -110,15 +110,21 @@ class FunctionStepTransportAuthority:
         """Derive transport plans without replacing prepared runtime contracts."""
         if contracts is None:
             contracts = {}
-        return context.with_step_plans({
-            step_id: replace(
-                step_plan,
-                compiled_function_pattern=cls.normalize_compiled_pattern(
-                    step_plan.compiled_function_pattern, contracts=contracts,
-                ),
+        normalized_step_plans = {}
+        for step_id, step_plan in context.step_plans.items():
+            compiled_pattern = step_plan.compiled_function_pattern
+            normalized_step_plans[step_id] = (
+                step_plan
+                if compiled_pattern is None
+                else replace(
+                    step_plan,
+                    compiled_function_pattern=cls.normalize_compiled_pattern(
+                        compiled_pattern,
+                        contracts=contracts,
+                    ),
+                )
             )
-            for step_id, step_plan in context.step_plans.items()
-        })
+        return context.with_step_plans(normalized_step_plans)
 
     @classmethod
     def normalize_step(cls, step: Any) -> Any:
@@ -180,25 +186,22 @@ class FunctionStepTransportAuthority:
     @classmethod
     def normalize_compiled_pattern(
         cls,
-        pattern: CompiledFunctionPattern | None,
+        pattern: CompiledFunctionPattern,
         *,
         contracts: dict[int, CallableContract] | None = None,
-    ) -> CompiledFunctionPattern | None:
-        if pattern is not None:
-            present_pattern = pattern
-            if contracts is None:
-                contracts = {}
-            groups = tuple(
-                cls.normalize_compiled_group(group, contracts=contracts)
-                for group in present_pattern.groups
-            )
-            if all(
-                normalized is original
-                for normalized, original in zip(groups, present_pattern.groups)
-            ):
-                return present_pattern
-            return replace(present_pattern, groups=groups)
-        return None
+    ) -> CompiledFunctionPattern:
+        if contracts is None:
+            contracts = {}
+        groups = tuple(
+            cls.normalize_compiled_group(group, contracts=contracts)
+            for group in pattern.groups
+        )
+        if all(
+            normalized is original
+            for normalized, original in zip(groups, pattern.groups)
+        ):
+            return pattern
+        return replace(pattern, groups=groups)
 
     @classmethod
     def normalize_compiled_group(

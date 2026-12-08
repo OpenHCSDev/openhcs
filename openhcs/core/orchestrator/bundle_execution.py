@@ -147,6 +147,21 @@ class BundleExecutionRequest(BundleExecutionTargetFields, ProgressExecutionConte
     progress_queue: ProgressQueue
     debug_execution_policy: DebugExecutionPolicy
 
+    def bootstrap_visualizers(
+        self,
+        *,
+        orchestrator: PipelineOrchestrator,
+        validated: ValidatedBundleExecution,
+    ) -> list[ExecutionVisualizerABC]:
+        if self.visualizer is not None:
+            return []
+        return bootstrap_execution_visualizers(
+            orchestrator=orchestrator,
+            compiled_contexts=validated.compiled_contexts,
+            progress_queue=validated.progress_queue,
+            progress_context=validated,
+        )
+
     @property
     def pipeline_definition(self) -> List[AbstractStep]:
         return list(self.execution_bundle.pipeline_definition)
@@ -194,12 +209,9 @@ def execute_bundle_request(
     cancellation = orchestrator._execution_cancellation.begin()
     try:
         cancellation.raise_if_requested("before viewer bootstrap")
-        visualizers = bootstrap_execution_visualizers(
+        visualizers = request.bootstrap_visualizers(
             orchestrator=orchestrator,
-            compiled_contexts=validated.compiled_contexts,
-            visualizer=request.visualizer,
-            progress_queue=validated.progress_queue,
-            progress_context=validated,
+            validated=validated,
         )
     except BaseException:
         orchestrator._execution_cancellation.finish(cancellation)
@@ -915,14 +927,11 @@ def bootstrap_execution_visualizers(
     *,
     orchestrator: PipelineOrchestrator,
     compiled_contexts: Dict[str, CompiledContext],
-    visualizer: ExecutionVisualizerABC | None,
     progress_queue: ProgressQueue,
     progress_context: ProgressExecutionContext,
 ) -> list[ExecutionVisualizerABC]:
     """Create and readiness-check streaming visualizers for one execution."""
 
-    if visualizer is not None:
-        return []
     visualizers: list[ExecutionVisualizerABC] = []
     try:
         visualizers.extend(
