@@ -18,10 +18,12 @@ from openhcs.core.callable.callable_contract import (
 )
 from openhcs.core.callable.callable_declaration_values import ProcessingContractBase
 from openhcs.core.callable.callable_declared_fields import (
-    CallableRequestBinding,
-    CreatedPayloadAxis,
     DeclaredCallable,
     DeclaredInstance,
+)
+from openhcs.core.callable.callable_request_binding import (
+    CallableRequestBinding,
+    CreatedPayloadAxis,
     PayloadAxisRequirement,
     PayloadAxisTransition,
     PreservedPayloadAxes,

@@ -212,25 +212,3 @@ def _create_batch_dynamic_masks_gpu(
     return masks.astype(cp.float32)
 
 
-def _create_dynamic_blend_mask_gpu(
-    tile_shape: tuple, edge_overlaps: dict, overlap_fraction: float = 1.0
-) -> cp.ndarray:
-    """
-    GPU version of dynamic blend mask using WORKING logic from CPU version.
-    CRITICAL: Uses endpoint=False and same logic as working CPU version.
-    """
-    height, width = tile_shape
-
-    # Create 1D weights
-    y_weight = cp.ones(height, dtype=cp.float32)
-    x_weight = cp.ones(width, dtype=cp.float32)
-
-    # Process each edge based on actual overlap (same as working CPU version)
-    # CRITICAL: endpoint=False (this is what made the CPU version work!)
-    decode_dynamic_blend_edge_overlaps(edge_overlaps).apply_to_weights(
-        y_weight, x_weight, overlap_fraction
-    )
-
-    # Use outer product (same as working CPU version)
-    mask = cp.outer(y_weight, x_weight)
-    return mask.astype(cp.float32)

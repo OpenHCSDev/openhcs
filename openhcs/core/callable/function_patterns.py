@@ -19,6 +19,7 @@ from typing import Any, TypeAlias
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
+from openhcs.core.callable.function_pattern_normalization import NormalizedFunctionGroup
 from openhcs.core.callable.function_pattern_syntax import (
     ABSOLUTE_ONLY_PATH_RESOLVER,
     DEFAULT_GROUP_KEY,
@@ -26,7 +27,6 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionGroupKey,
     FunctionPatternSyntax,
     InvocationArtifactInputProjectionKey,
-    NormalizedFunctionGroup,
     NormalizedFunctionItem,
     RuntimeKwargItems,
 )

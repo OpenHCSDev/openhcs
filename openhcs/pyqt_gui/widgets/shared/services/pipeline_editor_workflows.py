@@ -14,10 +14,8 @@ from PySide6.QtWidgets import QFileDialog
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionNameGroupKeyMixin,
-    normalize_function_pattern,
-)
+from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
+from openhcs.core.callable.function_pattern_syntax import FunctionNameGroupKeyMixin
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.core.debug.debug_types import DebugCursor
 from openhcs.core.debug.debug_view_models import DebugViewModel

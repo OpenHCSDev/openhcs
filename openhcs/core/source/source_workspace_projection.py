@@ -9,10 +9,8 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataSubdirectories,
     VirtualWorkspaceMapping,
 )
-from openhcs.core.io.virtual_workspace_source_entries import (
-    VirtualWorkspaceSourceMetadataEntries,
-    VirtualWorkspaceSourceProjectionEntries,
-)
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
+from openhcs.core.io.virtual_workspace_source_metadata_entries import VirtualWorkspaceSourceMetadataEntries
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from collections.abc import Mapping, Sequence

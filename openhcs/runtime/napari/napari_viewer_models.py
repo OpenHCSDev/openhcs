@@ -113,27 +113,6 @@ class PayloadMap:
         return value
 
 
-def _napari_wire_str_mapping(
-    payload: Mapping[str, NapariWireValue],
-    field: NapariWireField,
-    context: str,
-) -> Mapping[str, str]:
-    result: dict[str, str] = {}
-    for key, value in payload.items():
-        if not isinstance(key, str):
-            raise TypeError(
-                f"{context} field '{field.value}' must use string keys, "
-                f"got {type(key).__name__}"
-            )
-        if not isinstance(value, str):
-            raise TypeError(
-                f"{context} field '{field.value}' values must be strings, "
-                f"got {type(value).__name__}"
-            )
-        result[key] = value
-    return result
-
-
 @dataclass(frozen=True)
 class ShapePayload:
     """Typed view of one Napari ROI shape payload."""

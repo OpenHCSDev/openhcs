@@ -20,7 +20,6 @@ from openhcs.core.callable.callable_declarations import (
     prepared_callable_signature as declared_prepared_callable_signature,
 )
 from openhcs.core.callable.callable_declared_fields import (
-    CallableRequestBinding,
     DeclaredArtifactSpecs,
     DeclaredAxisRoles,
     DeclaredDecision,
@@ -32,12 +31,15 @@ from openhcs.core.callable.callable_declared_fields import (
     DeclaredRuntimeParameters,
     DeclaredSignature,
     DeclaredSubclass,
+    _declared_fields,
+    declared,
+)
+from openhcs.core.callable.callable_request_binding import (
+    CallableRequestBinding,
     PayloadAxisRequirement,
     PayloadAxisTransition,
-    _declared_fields,
     _request_binding_type,
     _signature_context_parameter,
-    declared,
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.variable_component_stack_requirement import VariableComponentStackRequirement

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GroupingDeclaration
-from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionPattern
+from openhcs.core.callable.function_pattern_normalization import NormalizedFunctionPattern
 
 logger = logging.getLogger(__name__)
 

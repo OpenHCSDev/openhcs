@@ -9,7 +9,7 @@ from typing import Callable, TypeAlias, cast
 from objectstate import mark_ui_special_fields, semantic_values_equal
 from python_introspect import callable_declaration_kwargs
 
-from openhcs.core.callable.function_pattern_syntax import normalize_prepared_function_pattern
+from openhcs.core.callable.function_pattern_normalization import normalize_prepared_function_pattern
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_execution import FunctionStepExecutor
 

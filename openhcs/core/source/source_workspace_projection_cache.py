@@ -13,10 +13,8 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataPayload,
     VirtualWorkspaceMapping,
 )
-from openhcs.core.io.virtual_workspace_source_entries import (
-    VirtualWorkspaceSourceMetadataEntries,
-    VirtualWorkspaceSourceProjectionEntries,
-)
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
+from openhcs.core.io.virtual_workspace_source_metadata_entries import VirtualWorkspaceSourceMetadataEntries
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_path_identity import source_path_identity_key

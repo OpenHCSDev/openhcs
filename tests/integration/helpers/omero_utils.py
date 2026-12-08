@@ -71,7 +71,7 @@ def upload_plate_to_omero(
 
     # Add the OpenHCS-owned grid projection when the fixture declares it.
     if grid_dimensions:
-        from openhcs.microscopes.omero import OMEROMetadataHandler
+        from openhcs.microscopes.omero_metadata import OMEROMetadataHandler
 
         map_ann = omero.model.MapAnnotationI()
         map_ann.setNs(rstring("polystore.metadata"))

@@ -15,8 +15,8 @@ from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.measurements.runtime_spatial_grid import (
-    SpatialGrid,
+from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
+from openhcs.core.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
     SpatialGridShapeFields,

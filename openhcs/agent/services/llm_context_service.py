@@ -40,9 +40,7 @@ from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.config import ConfigSchema
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
-from openhcs.agent.services.architecture_projection_service import (
-    CellProfilerTranslationArchitectureTopic,
-)
+from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
 from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.function_catalog_service import (
     FunctionCatalogService,

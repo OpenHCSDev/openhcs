@@ -24,10 +24,8 @@ from openhcs.core.artifacts.plans import (
     grouped_artifact_path,
 )
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.callable.function_pattern_syntax import (
-    InvocationArtifactInputProjectionKey,
-    normalize_function_pattern,
-)
+from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
+from openhcs.core.callable.function_pattern_syntax import InvocationArtifactInputProjectionKey
 from openhcs.core.callable.function_patterns import (
     CompiledFunctionPattern,
     InvocationArtifactInputEdgePlan,

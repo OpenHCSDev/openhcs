@@ -13,7 +13,6 @@ from functools import cached_property, wraps
 from inspect import (
     Parameter,
     Signature,
-    getsourcefile,
     iscoroutinefunction,
 )
 from inspect import (
@@ -124,13 +123,6 @@ class McpSourceSnapshot:
         return self.mtime_ns
 
 
-def _source_path_for_type(source_type: type) -> Path:
-    source_file = getsourcefile(source_type)
-    if source_file is None:
-        raise RuntimeError(f"No source file available for {source_type.__qualname__}")
-    return Path(source_file).resolve()
-
-
 def _deduplicate_source_paths(source_paths: tuple[Path, ...]) -> tuple[Path, ...]:
     return tuple(dict.fromkeys(source_paths))
 
@@ -213,11 +205,6 @@ def _mcp_server_recovery_status(
 
 def _mcp_server_process_generation_changed_since_import() -> bool:
     return _mcp_server_recovery_status().restart_required
-
-
-def _mcp_server_restart_command() -> tuple[str, ...]:
-    """Return the current lifecycle-owned reconnect command."""
-    return _mcp_server_recovery_status().restart_command
 
 
 def _mcp_server_missing_packaged_resource_paths() -> tuple[Path, ...]:

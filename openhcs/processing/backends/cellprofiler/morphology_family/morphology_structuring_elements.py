@@ -11,7 +11,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import OpenLineStructuringElement
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectCountTransitionStats
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy
@@ -202,39 +201,6 @@ def manual_declumping_size(size: float) -> float:
     if size <= 0:
         return 0.0
     return size
-
-
-def _border_component_ids(component_labels: np.ndarray) -> set[int]:
-    border_values: list[np.ndarray] = []
-    for axis in range(component_labels.ndim):
-        border_values.append(np.take(component_labels, 0, axis=axis).ravel())
-        border_values.append(np.take(component_labels, -1, axis=axis).ravel())
-    return {
-        int(component_id)
-        for component_id in np.concatenate(border_values)
-        if component_id != 0
-    }
-
-
-def _restore_eroded_objects_to_centroids(
-    original: np.ndarray, eroded: np.ndarray
-) -> None:
-    """Preserve one centroid pixel for labels fully removed by shrinking."""
-    region_props = LabelRegionPropertiesBackendStrategy.for_memory_type().measure_2d(
-        original.astype(np.int32, copy=False)
-    )
-    if region_props.label.size == 0:
-        return
-    remaining_ids = set(
-        (int(label_id) for label_id in np.unique(eroded) if label_id > 0)
-    )
-    for index, label_id in enumerate(region_props.label):
-        label_int = int(label_id)
-        if label_int in remaining_ids:
-            continue
-        cy = int(region_props.centroid_y[index])
-        cx = int(region_props.centroid_x[index])
-        eroded[cy, cx] = label_int
 
 
 class ExpandOrShrinkObjectsKernelPreparation(
