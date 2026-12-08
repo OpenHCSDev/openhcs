@@ -108,6 +108,10 @@ class CPAPropertyName(str, Enum):
     USE_LEGACY_FETCHER = "use_legacy_fetcher"
     PROCESS_3D = "process_3D"
 
+    @classmethod
+    def for_object_location_axis(cls, axis_name: str) -> CPAPropertyName:
+        return cls(f"cell_{axis_name.lower()}_loc")
+
     def normalized_value(self, value: str) -> str:
         if self is CPAPropertyName.SQLITE_FILE:
             return Path(value).name

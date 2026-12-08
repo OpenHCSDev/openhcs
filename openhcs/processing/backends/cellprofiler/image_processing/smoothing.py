@@ -197,7 +197,7 @@ class SmoothingBackendProviderPolicy(
         cls,
         method: SmoothingMethod,
         backend_provider: BackendProviderInput,
-        selection_request: SmoothingBackendSelectionRequest | None = None,
+        selection_request: SmoothingBackendSelectionRequest,
     ) -> type[BackendProvider]:
         selection = CellProfilerBackendSelection.from_input(backend_provider)
         return selection.provider_or(
@@ -206,7 +206,7 @@ class SmoothingBackendProviderPolicy(
 
     @abstractmethod
     def default_provider(
-        self, selection_request: SmoothingBackendSelectionRequest | None
+        self, selection_request: SmoothingBackendSelectionRequest
     ) -> type[BackendProvider]:
         """Return CP-compatible default provider for this Smooth method."""
 
@@ -215,7 +215,7 @@ class NativeSmoothingBackendProviderPolicy(SmoothingBackendProviderPolicy):
     """Smooth methods whose CP reference implementation is the native Python path."""
 
     def default_provider(
-        self, selection_request: SmoothingBackendSelectionRequest | None
+        self, selection_request: SmoothingBackendSelectionRequest
     ) -> type[BackendProvider]:
         del selection_request
         return NativeBackendProvider
@@ -228,12 +228,9 @@ class GaussianSmoothingBackendProviderPolicy(SmoothingBackendProviderPolicy):
     opencv_equivalent_min_sigma: ClassVar[float] = 4.0
 
     def default_provider(
-        self, selection_request: SmoothingBackendSelectionRequest | None
+        self, selection_request: SmoothingBackendSelectionRequest
     ) -> type[BackendProvider]:
-        if (
-            selection_request is not None
-            and selection_request.sigma >= self.opencv_equivalent_min_sigma
-        ):
+        if selection_request.sigma >= self.opencv_equivalent_min_sigma:
             return OpencvBackendProvider
         return NativeBackendProvider
 

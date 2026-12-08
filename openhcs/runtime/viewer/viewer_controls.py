@@ -12,6 +12,7 @@ from typing import Any, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
 from openhcs._presence import OptionalPresence
+from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import (
     StreamProducerIdentity,
     StreamProducerPayloadMapping,
@@ -971,10 +972,14 @@ class ViewerLayerRetirementControlOptions:
         for route, producers in self.expected_producers.items():
             if not isinstance(route, str) or not route:
                 raise ValueError("Retirement route keys must be non-empty strings.")
-            if not producers or any(
-                not isinstance(producer, StreamProducerIdentity) for producer in producers
-            ):
+            if not producers:
                 raise ValueError("Retirement requires full typed producer identities.")
+            for producer in producers:
+                require_stream_producer_identity(
+                    producer,
+                    "Retirement requires full typed producer identities.",
+                    error_type=ValueError,
+                )
             if len(frozenset(producers)) != len(producers):
                 raise ValueError("Retirement producer identities must be distinct.")
 

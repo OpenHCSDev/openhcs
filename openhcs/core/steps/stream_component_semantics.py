@@ -38,7 +38,7 @@ from openhcs.runtime.viewer.viewer_display import DeclaredAxes, ViewerSlotFamily
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
 
-from openhcs.core.source.source_image_provenance import SourceComponentMetadata
+from openhcs.core.source.source_image_provenance import SourceComponentMetadata, SourceImageIdentity
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.source.source_matching import (
     source_component_metadata_raw_value,
@@ -406,7 +406,7 @@ class StreamSourceComponentMetadataItems:
         cls,
         metadata: ImagePayloadMetadata,
         *,
-        fallback_source_identity: SourceImageIdentity | None = None,
+        fallback_source_identity: SourceImageIdentity,
     ) -> StreamSourceComponentMetadataItems:
         """Observe exact retained planes, not only their common scalar address.
 
@@ -425,14 +425,10 @@ class StreamSourceComponentMetadataItems:
         cls,
         identities: Iterable[SourceImageIdentity],
         *,
-        fallback_source_identity: SourceImageIdentity | None = None,
+        fallback_source_identity: SourceImageIdentity,
     ) -> StreamSourceComponentMetadataItems:
         return cls.from_values(
-            (
-                identity.with_missing_from(fallback_source_identity)
-                if fallback_source_identity is not None
-                else identity
-            ).component_metadata
+            identity.with_missing_from(fallback_source_identity).component_metadata
             for identity in identities
         )
 

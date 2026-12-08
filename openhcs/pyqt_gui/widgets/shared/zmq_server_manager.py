@@ -7,7 +7,7 @@ import logging
 from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QTreeWidgetItem
 from formbridge.services.tree_item_key import EndpointPortProviderABC
-from formbridge.services.zmq_server_info import BaseServerInfo, ExecutionServerInfo
+from formbridge.services.zmq_server_info import BaseServerInfo
 from formbridge.services.zmq_server_scan_service import (
     EndpointObservationSnapshot,
     StartingEndpointObservation,
@@ -32,7 +32,7 @@ from formbridge.bridge.dto import (
 )
 from openhcs.agent.services.viewer_endpoint_discovery import discover_viewer_endpoints
 from openhcs.agent.ui_bridge_identities import ZmqServerManagerWindowIdentity
-from openhcs.core.progress.types import ProgressEvent
+from openhcs.core.progress.types import ProgressEvent, as_execution_server_info
 from openhcs.core.progress.registry import registry
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from formbridge.bridge.contracts import UiLiveOverviewWidget
@@ -287,7 +287,7 @@ class ZMQServerManagerWidget(UiLiveOverviewWidget, ZMQServerBrowserWidgetABC):
         if existing_item is not None:
             if rendered_item is not None:
                 existing_item.setText(0, rendered_item.text(0))
-                if not isinstance(server_info, ExecutionServerInfo):
+                if as_execution_server_info(server_info) is None:
                     existing_item.setText(1, rendered_item.text(1))
                     existing_item.setText(2, rendered_item.text(2))
             existing_item.setData(0, Qt.ItemDataRole.UserRole, server_info)
@@ -362,9 +362,13 @@ class ZMQServerManagerWidget(UiLiveOverviewWidget, ZMQServerBrowserWidgetABC):
                 item = self.server_tree.topLevelItem(index)
                 if item is None:
                     continue
-                data = item.data(0, Qt.ItemDataRole.UserRole)
-                if isinstance(data, ExecutionServerInfo):
-                    self._progress_renderer.update_execution_server_item(item, data)
+                execution_info = as_execution_server_info(
+                    item.data(0, Qt.ItemDataRole.UserRole)
+                )
+                if execution_info is not None:
+                    self._progress_renderer.update_execution_server_item(
+                        item, execution_info
+                    )
         except Exception:
             logger.exception("Error updating from progress")
 

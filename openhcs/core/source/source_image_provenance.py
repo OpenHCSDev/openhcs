@@ -20,7 +20,7 @@ from openhcs.core.util.jsonable import Jsonable, MappingJsonable
 
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.source.source_metadata import SOURCE_PLANE_COUNT_FIELD, SOURCE_PLANE_INDEX_FIELD, OwnedSourceMetadataFields, SourceMetadataFields, SourceMetadataMapping
+from openhcs.core.source.source_metadata import SOURCE_PLANE_COUNT_FIELD, SOURCE_PLANE_INDEX_FIELD, SourceMetadataFields, SourceMetadataMapping, SourceMetadataScalar
 from openhcs.core.source.source_matching import (
     SourceImageSetIdentity,
     source_component_metadata_items,
@@ -107,6 +107,12 @@ class SourceImageIdentity:
     def has_component_metadata(self) -> bool:
         """Whether this identity addresses the image by parsed components."""
         return self.component_metadata is not None
+
+    def metadata_value(self, key: str) -> SourceMetadataScalar:
+        """Return a parsed component metadata value when component metadata is present."""
+        if self.component_metadata is None:
+            return None
+        return source_metadata_value(self.component_metadata, key)
 
     @property
     def component_metadata_presence(
@@ -951,13 +957,14 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
         cls,
         sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence[SourceImageProvenance] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] = (),
         preserve_single_topology: bool = True,
     ) -> Self:
         """Compose ordered runtime sources with their common scalar coordinates."""
+        resolved_sources = tuple(sources)
         return cls._compose(
-            tuple(sources),
-            scalar_sources,
+            resolved_sources,
+            scalar_sources or resolved_sources,
             preserve_single_topology=preserve_single_topology,
             bundle=False,
         )
@@ -967,13 +974,14 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
         cls,
         sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence[SourceImageProvenance] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] = (),
         preserve_single_topology: bool = False,
     ) -> Self:
         """Compose same-slice sources, retaining nonconflicting partial coordinates."""
+        resolved_sources = tuple(sources)
         return cls._compose(
-            tuple(sources),
-            scalar_sources,
+            resolved_sources,
+            scalar_sources or resolved_sources,
             preserve_single_topology=preserve_single_topology,
             bundle=True,
         )
@@ -982,12 +990,12 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
     def bundle_component_metadata(
         sources: Sequence[SourceImageProvenance],
         *,
-        scalar_sources: Sequence[SourceImageProvenance] | None = None,
+        scalar_sources: Sequence[SourceImageProvenance] = (),
     ) -> SourceComponentMetadata | None:
         metadata = tuple(
             SourceMetadataFields.composition_snapshot(fields)
             for fields in SourceImageProvenance._composition_component_metadata(
-                sources, scalar_sources
+                sources, scalar_sources or sources
             )
             if fields is not None
         )
@@ -1003,11 +1011,9 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
     @staticmethod
     def _composition_component_metadata(
         sources: Sequence[SourceImageProvenance],
-        scalar_sources: Sequence[SourceImageProvenance] | None,
+        scalar_sources: Sequence[SourceImageProvenance],
     ) -> tuple[SourceComponentMetadata | None, ...]:
         """Retain authored scalar coordinates before inheriting selected plane facts."""
-        if scalar_sources is None:
-            scalar_sources = sources
         return tuple(
             (
                 scalar.for_scalar_composition_component_metadata(selected)
@@ -1019,7 +1025,7 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
     def _compose(
         cls,
         sources: tuple[SourceImageProvenance, ...],
-        scalar_sources: Sequence[SourceImageProvenance] | None,
+        scalar_sources: Sequence[SourceImageProvenance],
         *,
         preserve_single_topology: bool,
         bundle: bool,

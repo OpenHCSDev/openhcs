@@ -425,8 +425,8 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         self,
         path_name: str,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: str | None,
-        reference_metadata: ImagePayloadMetadata | None,
+        reference_source_stem: str,
+        reference_metadata: ImagePayloadMetadata,
     ) -> str | None:
         for source_stem in self.source_replacement_stems(
             path_name,
@@ -442,11 +442,11 @@ class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySel
         self,
         path_name: str,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: str | None,
-        reference_metadata: ImagePayloadMetadata | None,
+        reference_source_stem: str,
+        reference_metadata: ImagePayloadMetadata,
     ) -> tuple[str, ...]:
         del path_name, metadata, reference_metadata
-        return tuple(OptionalPresence.from_optional(reference_source_stem))
+        return (reference_source_stem,)
 
     @abstractmethod
     def source_component_metadata_stem(
@@ -582,13 +582,9 @@ class ParserBackedSourceStemAuthority(PathOnlySourceStemAuthority):
         self,
         path_name: str,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: str | None,
-        reference_metadata: ImagePayloadMetadata | None,
+        reference_source_stem: str,
+        reference_metadata: ImagePayloadMetadata,
     ) -> tuple[str, ...]:
-        prefix_metadata = metadata
-        if reference_metadata is not None:
-            prefix_metadata = reference_metadata
-
         return (
             *super(ParserBackedSourceStemAuthority, self).source_replacement_stems(
                 path_name,
@@ -596,7 +592,7 @@ class ParserBackedSourceStemAuthority(PathOnlySourceStemAuthority):
                 reference_source_stem,
                 reference_metadata,
             ),
-            *self.path_component_prefix_stems(path_name, prefix_metadata),
+            *self.path_component_prefix_stems(path_name, reference_metadata),
         )
 
     def path_component_prefix_stems(
@@ -818,8 +814,8 @@ class ROIPathAuthority:
         options: ROIOptions,
         metadata: ImagePayloadMetadata,
         filename_identity: SourceImageIdentity | None,
-        reference_source_stem: str | None,
-        reference_metadata: ImagePayloadMetadata | None,
+        reference_source_stem: str,
+        reference_metadata: ImagePayloadMetadata,
     ) -> str:
         source_stem = self.source_stem_authority.required_source_stem(
             metadata,
@@ -894,8 +890,8 @@ class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields, ROIRe
         self,
         *,
         metadata: ImagePayloadMetadata,
-        reference_source_stem: str | None,
-        reference_metadata: ImagePayloadMetadata | None,
+        reference_source_stem: str,
+        reference_metadata: ImagePayloadMetadata,
     ) -> str:
         """Name one projected plane from its source and compiled artifact identity."""
 
@@ -1473,23 +1469,9 @@ class WriterSpec:
         data: MaterializationValue,
         options: FileOutputOptions,
         context: MaterializationContext,
-        output_path_filter: Callable[[Path], bool] | None,
     ) -> tuple[Output, ...]:
-        """Skip rendering only when declared runtime paths prove it unnecessary."""
-        if (
-            output_path_filter is not None
-            and self.output_path_projection is not None
-            and not any(
-                output_path_filter(Path(path))
-                for path in self.output_path_projection(data, options, context)
-            )
-        ):
-            return ()
-        return tuple(
-            output
-            for output in self.write(data, options, context)
-            if output_path_filter is None or output_path_filter(Path(output.path))
-        )
+        """Render writer outputs for ``data``."""
+        return tuple(self.write(data, options, context))
 
 
 WriterFunction = Callable
@@ -2167,11 +2149,11 @@ class ROIMaterializationPathContext:
     metadata_items: tuple[ImagePayloadMetadata, ...]
 
     @property
-    def reference_source_stem(self) -> str | None:
+    def reference_source_stem(self) -> str:
         return self.source_stems[0]
 
     @property
-    def reference_metadata(self) -> ImagePayloadMetadata | None:
+    def reference_metadata(self) -> ImagePayloadMetadata:
         return self.metadata_items[0]
 
 
@@ -3391,8 +3373,6 @@ class MaterializationBatch:
         spec: MaterializationSpec,
         data: MaterializationValue,
         context: MaterializationContext,
-        *,
-        output_path_filter: Callable[[Path], bool] | None = None,
     ) -> MaterializationBatch:
         context = replace(context, materialization_spec=spec)
         groups = tuple(
@@ -3402,9 +3382,7 @@ class MaterializationBatch:
                     output.with_source_identity_fallback(
                         context.artifact_source_identity
                     ).with_variable_components(context.variable_components)
-                    for output in writer.outputs(
-                        data, options, context, output_path_filter
-                    )
+                    for output in writer.outputs(data, options, context)
                 ),
             )
             for options in spec.outputs
@@ -3413,24 +3391,6 @@ class MaterializationBatch:
         return cls(context=context, output_groups=groups, primary=spec.primary)
 
     @property
-    def try_emits_variable_component_planes(
-        self,
-        options: FileOutputOptions,
-        data: MaterializationValue,
-    ) -> bool | None:
-        if self.emits_variable_component_planes is None:
-            return None
-        return self.emits_variable_component_planes(options, data)
-
-    def try_uses_filename_source_identity(
-        self,
-        options: FileOutputOptions,
-        data: MaterializationValue,
-    ) -> bool | None:
-        if self.uses_filename_source_identity is None:
-            return None
-        return self.uses_filename_source_identity(options, data)
-
     def outputs(self) -> tuple[Output, ...]:
         return tuple(
             output for _writer, outputs in self.output_groups for output in outputs
@@ -3465,13 +3425,8 @@ def materialization_outputs(
     source_paths: Sequence[str] = (),
     pipeline_position: int | None = None,
     output_plan: ArtifactOutputPlan,
-    output_path_filter: Callable[[Path], bool] | None = None,
 ) -> tuple[Output, ...]:
-    """Derive selected writer outputs without saving.
-
-    Runtime path projections can skip writers with no matching outputs. Writers
-    without a projection render before their actual output paths are filtered.
-    """
+    """Derive selected writer outputs without saving."""
 
     materialization_context = MaterializationContext(
         base_path=path,
@@ -3492,7 +3447,6 @@ def materialization_outputs(
         spec,
         data,
         materialization_context,
-        output_path_filter=output_path_filter,
     ).outputs
 
 

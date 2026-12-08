@@ -25,7 +25,10 @@ from openhcs.core.source.source_matching import (
     source_metadata_values_equal,
 )
 from openhcs.core.source.source_path_identity import source_path_identity_key
-from openhcs.core.source.source_projection import SourceProjectionMetadataSerializer
+from openhcs.core.source.source_projection import (
+    SourceProjectionMetadataSerializer,
+    require_source_pixel_ref,
+)
 from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataSubdirectories, VirtualWorkspaceMapping, VirtualWorkspaceSourceProjectionEntries, VirtualWorkspaceSourceMetadataEntries
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.core.axes.axis_declarations import AxisFamily
@@ -1054,10 +1057,10 @@ class VirtualWorkspaceSourceProjectionBuilder:
         virtual_path: str,
         source_ref: SourcePixelRef,
     ) -> None:
-        if not isinstance(source_ref, SourcePixelRef):
-            raise TypeError(
-                "Workspace source references must be SourcePixelRef values."
-            )
+        require_source_pixel_ref(
+            source_ref,
+            "Workspace source references must be SourcePixelRef values.",
+        )
         loadable_path = str(self.dataset_root / virtual_path)
         self.workspace_source_refs[virtual_path] = source_ref
         self.workspace_source_refs[loadable_path] = source_ref

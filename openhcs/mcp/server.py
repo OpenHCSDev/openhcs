@@ -35,7 +35,7 @@ from typing import Annotated, Any, Self, get_type_hints
 from pydantic import Field as PydanticField
 from pydantic import WithJsonSchema
 from pydantic.json_schema import GenerateJsonSchema
-from metaclass_registry import AutoRegisterMeta
+from openhcs.core.util.stated_types import is_auto_register_family
 from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
 from zmqruntime.config import TransportMode
 from zmqruntime.startup import EndpointStartupStatus
@@ -97,7 +97,7 @@ class RegisteredFamilyJsonSchema(GenerateJsonSchema):
     """Tool schemas spell a family-valued default by its registry key."""
 
     def encode_default(self, dft: object) -> object:
-        if isinstance(dft, AutoRegisterMeta):
+        if is_auto_register_family(dft):
             return to_jsonable(dft)
         return super().encode_default(dft)
 

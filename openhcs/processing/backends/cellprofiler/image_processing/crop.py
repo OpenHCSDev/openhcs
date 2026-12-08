@@ -658,7 +658,7 @@ class CropRequest:
         )
         removal_method = self.removal_method
         cropping = CropShapeMaskStrategy.for_shape(request.crop_shape).mask(request)
-        cropped_mask = cropped_mask_for(cropping, None, removal_method)
+        cropped_mask = cropped_mask_for(cropping, removal_method)
         output_image_mask = cropped_image_mask(
             cropping, cropped_mask, orig_image_mask, removal_method
         )
@@ -745,14 +745,11 @@ def rectangle_cropping(
 
 def cropped_mask_for(
     cropping: np.ndarray,
-    mask: np.ndarray | None,
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return the output mask for a crop result."""
     if not removal_method.removes_empty_rows_or_columns:
-        return cropping if mask is None else mask
-    if mask is not None:
-        return mask
+        return cropping
     return CropImageRequest(
         image=cropping,
         crop_mask=cropping,
@@ -763,7 +760,7 @@ def cropped_mask_for(
 def cropped_image_pixels(
     orig_image_pixels: np.ndarray,
     cropping: np.ndarray,
-    mask: np.ndarray | None,
+    mask: np.ndarray,
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return cropped image pixels using CP removal semantics."""
@@ -776,19 +773,17 @@ def cropped_image_pixels(
         crop_mask=cropping,
         crop_internal=removal_method.removes_internal_empty_rows_or_columns,
     ).cropped_pixels()
-    if mask is not None:
-        cropped_pixel_data[~mask.astype(bool)] = 0
+    cropped_pixel_data[~mask.astype(bool)] = 0
     return cropped_pixel_data
 
 
 def cropped_image_mask(
     cropping: np.ndarray,
-    mask: np.ndarray | None,
+    crop_mask: np.ndarray,
     orig_image_mask: np.ndarray | None,
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return the output image mask using CellProfiler Crop semantics."""
-    crop_mask = cropped_mask_for(cropping, mask, removal_method)
     for parent_mask in OptionalPresence.from_optional(orig_image_mask):
         if not removal_method.removes_empty_rows_or_columns:
             return np.asarray(parent_mask, dtype=bool) & crop_mask

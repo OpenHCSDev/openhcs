@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
+from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs._presence import OptionalPresence
@@ -71,20 +72,12 @@ class RuntimeArtifactViewerExpectation:
     payloads: tuple[RuntimeArtifactViewerPayloadExpectation, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.producer_identity, StreamProducerIdentity):
-            raise TypeError(
-                "RuntimeArtifactViewerExpectation.producer_identity must be "
-                "StreamProducerIdentity."
-            )
+        require_stream_producer_identity(
+            self.producer_identity,
+            "RuntimeArtifactViewerExpectation.producer_identity must be "
+            "StreamProducerIdentity.",
+        )
         payloads = tuple(self.payloads)
-        if any(
-            False
-            for payload in payloads
-        ):
-            raise TypeError(
-                "RuntimeArtifactViewerExpectation.payloads must contain "
-                "RuntimeArtifactViewerPayloadExpectation values."
-            )
         identity_keys = tuple(payload.identity_key for payload in payloads)
         if len(identity_keys) != len(set(identity_keys)):
             raise ValueError(

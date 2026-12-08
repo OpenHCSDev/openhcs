@@ -775,6 +775,14 @@ class CellProfilerDatabaseColumnDialect:
         )
         return replace(field_spec, name=f"Image_{field_spec.name}_{required_name}")
 
+    @staticmethod
+    def object_location_axis_names() -> tuple[str, ...]:
+        """Return declared CellProfiler object-location coordinate axes."""
+        return tuple(
+            str(axis)
+            for axis in CellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase.__registry__
+        )
+
     def object_location_field(
         self,
         subject: MeasurementSubject,

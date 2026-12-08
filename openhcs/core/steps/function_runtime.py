@@ -17,6 +17,7 @@ from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
@@ -44,7 +45,7 @@ from openhcs.core.axes.component_group_scope import (
 )
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.debug.debug_runtime import DebugCursor, DebugEvent, DebugArtifactRefProjection, DebugInvocationParameter, debug_event_sink_from_context
+from openhcs.core.debug.debug_runtime import DebugCursor, DebugEvent, DebugArtifactRefProjection, DebugEventSink, DebugInvocationParameter, NoOpDebugEventSink, debug_event_sink_from_context
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, MainFlowInputProjection, RuntimeComponentValue, RuntimeInvocationDomain
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageSliceContext,
@@ -83,7 +84,6 @@ from openhcs.core.source.source_binding_selection import (
 )
 from openhcs.core.source.source_matching import (
     source_component_metadata_value,
-    source_metadata_value,
     with_source_component_metadata,
 )
 from openhcs.core.source.source_bindings import (
@@ -935,13 +935,8 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 payload.data,
                 payload.mask,
             )
-        alias = (
-            None
-            if source_metadata is None
-            else source_metadata_value(
-                source_metadata,
-                SOURCE_BINDING_ALIAS_METADATA_FIELD,
-            )
+        alias = source_context.source_identity.metadata_value(
+            SOURCE_BINDING_ALIAS_METADATA_FIELD,
         )
         if alias is None:
             raise ValueError(
@@ -1010,6 +1005,12 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 f"{output_shape}"
             ) from exc
 
+    @staticmethod
+    def _keep_output_identity(
+        identity: FunctionOutputIdentity,
+    ) -> FunctionOutputIdentity:
+        return identity
+
     def _resolve_output_slice(
         self,
         index: int,
@@ -1019,7 +1020,9 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         matching_files: list[str],
         num_outputs: int,
         num_inputs: int,
-        passed_through_qualifier: str | None,
+        qualify_passthrough: Callable[
+            [FunctionOutputIdentity], FunctionOutputIdentity
+        ],
         processed_stack: RuntimeArrayData,
     ) -> _ResolvedOutputSlice:
         context = self.context
@@ -1043,11 +1046,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                     f"{index} does not carry payload component identity."
                 ) from exc
             raise
-        passthrough_identity = (
-            output_identity.with_filename_qualifier(passed_through_qualifier)
-            if passed_through_qualifier is not None
-            else output_identity
-        )
+        passthrough_identity = qualify_passthrough(output_identity)
         output_identity = processed_stack.qualify_output_identity(
             output_identity, output_context, passthrough_identity
         )
@@ -1115,10 +1114,14 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         passed_through_records = processed_stack.resolve_passed_through_records(
             self, matching_files, num_outputs
         )
-        passed_through_qualifiers = (
-            (None,) * num_outputs
+        passed_through_qualifiers: tuple[
+            Callable[[FunctionOutputIdentity], FunctionOutputIdentity], ...
+        ] = (
+            (self._keep_output_identity,) * num_outputs
             if passed_through_records is None
-            else tuple(record.filename_qualifier for record in passed_through_records)
+            else tuple(
+                record.apply_filename_qualifier for record in passed_through_records
+            )
         )
 
         if num_outputs < num_inputs:
@@ -1152,7 +1155,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 matching_files=matching_files,
                 num_outputs=num_outputs,
                 num_inputs=num_inputs,
-                passed_through_qualifier=passed_through_qualifiers[i],
+                qualify_passthrough=passed_through_qualifiers[i],
                 processed_stack=processed_stack,
             )
             if output_directory_exists and context.filemanager.exists(
@@ -1429,7 +1432,7 @@ class PatternGroupData(PatternGroupExecutionScope):
                 # A function's main output enters the payload family here.
                 current_stack = owned_runtime_value(
                     executor.execute(
-                        debug_sink=debug_sink if captures_debug else None,
+                        debug_sink=debug_sink,
                     )
                 )
             except Exception as exc:
@@ -1508,6 +1511,9 @@ def _save_artifact_value(
         location,
     )
     return runtime_value.data
+
+
+_NOOP_DEBUG_EVENT_SINK = NoOpDebugEventSink()
 
 
 @dataclass(frozen=True, slots=True)
@@ -1818,7 +1824,7 @@ class FunctionCoreExecutor:
     def execute(
         self,
         *,
-        debug_sink: DebugEventSink | None = None,
+        debug_sink: DebugEventSink = _NOOP_DEBUG_EVENT_SINK,
     ) -> RuntimePayload | NoMainFlowOutput:
         source_payload = self.invocation.convert_input(
             self.main_data_arg,
@@ -1901,7 +1907,7 @@ class FunctionCoreExecutor:
         final_kwargs: dict[str, RuntimeCallableArgument],
         *,
         loaded_artifact_payloads: Mapping[ArtifactSpecRef, RuntimePayload],
-        debug_sink: DebugEventSink | None,
+        debug_sink: DebugEventSink,
     ) -> RuntimeFunctionOutput:
         logger.info("Executing function: %s", self.invocation.contract.function_name)
         func_callable = self.invocation.runtime_callable
@@ -1915,7 +1921,7 @@ class FunctionCoreExecutor:
                 final_kwargs[adapter_parameter],
                 plane_projector,
             )
-        if debug_sink is not None:
+        if debug_sink.captures_invocation_events():
             if primary_parameter is None:
                 raise TypeError(
                     f"Callable {self.invocation.contract.function_name!r} has no declared primary input "

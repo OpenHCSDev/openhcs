@@ -13,6 +13,26 @@ import typing
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import fields, is_dataclass
 
+from metaclass_registry import AutoRegisterMeta
+from polystore.streaming.identity import StreamProducerIdentity
+
+
+def is_auto_register_family(value: object) -> typing.TypeGuard[AutoRegisterMeta]:
+    """Return whether ``value`` is a metaclass-registry family class."""
+    return isinstance(value, AutoRegisterMeta)
+
+
+def require_stream_producer_identity(
+    value: object,
+    message: str,
+    *,
+    error_type: type[Exception] = TypeError,
+) -> StreamProducerIdentity:
+    """Validate a foreign polystore ``StreamProducerIdentity`` at one boundary."""
+    if not isinstance(value, StreamProducerIdentity):
+        raise error_type(message)
+    return value
+
 
 def says_any(annotation: object, namespace: Mapping[str, object]) -> bool:
     """Whether ``Any`` appears in an annotation, at any depth, evaluated or quoted."""
