@@ -132,7 +132,7 @@ def morphology_checks(*, input_root=FigureSheet.default_input_root):
     sheet.panel("A–C", "Independent volume analysis: centres in XY, XZ and YZ", 2, 99, va="top")
     for column, field in enumerate(layout["upper_full_fields"][:3]):
         sheet.artwork(artwork, (2 + column * 33, 69, 30, 26), crop=field["crop_percent"])
-    sheet.panel("D–F", "Retinal acquisition border: raw, first and final", 2, 66.5, va="top")
+    sheet.panel("D–F", "Retinal acquisition border: split remains (raw, first and final)", 2, 66.5, va="top")
     for column, field in enumerate(layout["upper_full_fields"][3:]):
         x = 2 + column * 33
         sheet.text(x, 60.5, field["label"], size=12, weight="bold")
