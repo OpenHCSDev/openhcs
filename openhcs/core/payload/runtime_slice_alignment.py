@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimeSliceCountRuntimeSliceProjectableValue,
+    RuntimeSlicePlaneAxis,
+)
 
 from abc import abstractmethod
 from collections.abc import Callable
@@ -15,7 +18,6 @@ import numpy as np
 from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxisValueProjection,
-    RuntimeSliceProjectableValue,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -25,7 +27,11 @@ SliceValueT = TypeVar("SliceValueT")
 MappedValueT = TypeVar("MappedValueT")
 
 
-class RuntimeSliceAlignedValueSet(RuntimeSliceProjectableValue, DebugValueFactProvider, Generic[SliceValueT]):
+class RuntimeSliceAlignedValueSet(
+    RuntimeSliceCountRuntimeSliceProjectableValue,
+    DebugValueFactProvider,
+    Generic[SliceValueT],
+):
     """Values carried one per runtime slice."""
 
     @property
@@ -110,8 +116,6 @@ class RuntimeSliceAlignedValueSet(RuntimeSliceProjectableValue, DebugValueFactPr
 
     # -- RuntimeSliceProjectableValue -------------------------------------
 
-    def runtime_slice_count(self) -> int | None:
-        return self.slice_count
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
         return context.axis.for_one_plane_per_runtime_slice_value_for_slice_3(self, context)

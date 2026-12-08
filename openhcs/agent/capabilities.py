@@ -1346,6 +1346,8 @@ class ArchitectureCapability(
         target_context=CapabilityTargetContext.ARCHITECTURE_MODEL,
     )
 
+    service = "architecture_projection"
+
 
 class ProgressAcknowledgedCapability(AgentCapabilityDeclaration):
     """Operations acknowledge activity before the client idle limit."""
@@ -2299,7 +2301,6 @@ class ArchitectureTopicsResourceCapability(ArchitectureCapability):
     description = (
         "Lists read-only architecture topics backed by real OpenHCS internal symbols."
     )
-    service = "architecture_projection"
     output_contract = ArchitectureTopicPage
     invocation = AgentResourceServiceInvocation(
         service=lambda context: context.architecture_service,
@@ -2312,7 +2313,6 @@ class ListArchitectureTopicsCapability(ArchitectureCapability):
     cli_command = "architecture"
     title = "List architecture topics"
     description = "Lists architecture topics available to agents."
-    service = "architecture_projection"
     output_contract = ArchitectureTopicPage
     invocation = AgentServiceInvocation(
         service=lambda context: context.architecture_service,
@@ -2326,7 +2326,6 @@ class ExplainArchitectureCapability(ArchitectureCapability):
     cli_aliases = ("explain-architecture",)
     title = "Explain architecture topic"
     description = "Explains one OpenHCS architecture topic using source-backed internal API symbols."
-    service = "architecture_projection"
     input_contract = TOPIC_ID_INPUT
     output_contract = ArchitectureTopic
     invocation = AgentScalarServiceInvocation(
@@ -2347,7 +2346,6 @@ class DescribeInternalSymbolCapability(ArchitectureCapability):
         f"with {ExplainArchitectureCapability.name}; arbitrary Python import paths "
         "are not accepted."
     )
-    service = "architecture_projection"
     input_contract = SYMBOL_ID_INPUT
     output_contract = InternalApiSymbol
     invocation = AgentScalarServiceInvocation(

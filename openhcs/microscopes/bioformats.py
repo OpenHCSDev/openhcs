@@ -25,9 +25,10 @@ from openhcs.core.dataset_sources.plane_stores import (
 )
 from openhcs.core.dataset_sources.source import (
     BroadStoreSource,
-    DatasetSource,
+    ProjectsDeclaredSourceBindingsDatasetSource,
 )
 from openhcs.core.dataset_sources.interfaces import (
+    GetPixelSizeMetadataHandler,
     MetadataComponentValueSet,
     MetadataHandler,
 )
@@ -47,7 +48,7 @@ class BioFormatsFilenameParser(SourceSchemaFilenameParser):
         )
 
 
-class BioFormatsMetadataHandler(MetadataHandler):
+class BioFormatsMetadataHandler(GetPixelSizeMetadataHandler):
     """Metadata view over exact store-emitted source planes."""
 
     def __init__(
@@ -122,11 +123,6 @@ class BioFormatsMetadataHandler(MetadataHandler):
         del dataset_root
         return (1, 1)
 
-    def get_pixel_size(self, dataset_root: Union[str, Path]) -> float:
-        return SourceVoxelSpacing.require_physical_pixel_size(
-            self._source_voxel_spacings(dataset_root)
-        )
-
     def get_metadata_pixel_size(self, dataset_root: Union[str, Path]) -> float:
         """Retain the dataset's numeric view without asserting physical units."""
         return self.source_dataset(dataset_root).pixel_size
@@ -165,7 +161,7 @@ class BioFormatsMetadataHandler(MetadataHandler):
         return [_item for candidate in self.source_dataset(dataset_root).candidates for _item in candidate.for_candidate_get_image_files(parser)]
 
 
-class BioFormatsHandler(BroadStoreSource, DatasetSource):
+class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetSource):
     """Project addressable store planes into one generic virtual workspace."""
 
     source_name = "bioformats"
@@ -200,10 +196,6 @@ class BioFormatsHandler(BroadStoreSource, DatasetSource):
             pattern_format=pattern_format,
             source_bindings_config=source_bindings_config,
         )
-
-    @classmethod
-    def projects_declared_source_bindings(cls) -> bool:
-        return True
 
     def __init__(
         self,

@@ -18,7 +18,7 @@ from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis,
 
 from _thread import LockType
 from abc import ABC, abstractmethod
-from collections.abc import Hashable, Iterator, Sequence
+from collections.abc import Callable, Hashable, Iterator, Sequence
 from dataclasses import InitVar, dataclass, field, fields
 from threading import Lock
 from typing import Any, ClassVar, Mapping
@@ -1621,6 +1621,83 @@ class AlignedImageStack(ImagePayloadSliceStack):
                 raise ValueError('AlignedImageStack measurement images require labels with a declared plane-scoped runtime-slice axis.')
             label_slices = tuple((label_payload.with_projected_plane(object_label_project_plane(label_payload.labels, index, plane_count=slice_count), index) for index in range(slice_count)))
         return label_slices
+
+    def measurement_source_spatial_adapter(self) -> SourceSpatialDomainAdapter | None:
+        return self.first_slice_source_spatial_adapter()
+
+    def source_projected_for_measurement(
+        self,
+        projection: RuntimePlaneAxisValueProjection,
+    ) -> AlignedImageStack:
+        return self.with_slices(
+            tuple(
+                image_slice.source_projected_for_measurement(projection)
+                for image_slice in self.slices
+            )
+        )
+
+    def projected_for_measurement_label_plane(
+        self,
+        projection: RuntimePlaneAxisValueProjection,
+    ) -> ImagePayload | None:
+        del projection
+        return None
+
+    def validate_slice_aligned_measurement_labels(
+        self,
+        labels: RuntimeSliceAlignedValueSet,
+    ) -> RuntimeSliceAlignedValueSet:
+        if labels.slice_count != len(self.slices):
+            raise ValueError(
+                "Runtime-slice-aligned labels must match the aligned image "
+                f"count: {labels.slice_count} != {len(self.slices)}."
+            )
+        return labels
+
+    def align_measurement_labels(
+        self,
+        labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet,
+        *,
+        label_payload: ObjectLabelValue | None = None,
+    ) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        return self.handle_labels_for_image_2(
+            labels,
+            LabelPayloadPresence.from_optional(label_payload),
+        )
+
+    def object_label_measurement_reference(
+        self,
+        label_payload: ObjectLabelValue,
+        request: object,
+        adapter_fn: Callable[[ImagePayload], SourceSpatialDomainAdapter | None],
+    ) -> ImagePayload:
+        del request, adapter_fn
+        if label_payload.runtime_slice_plane_count() == len(self.slices):
+            return self
+        return label_payload.measurement_reference_image()
+
+    def validate_measurement_alignment(
+        self,
+        labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet,
+        *,
+        label_payload: ObjectLabelValue | None,
+        validate_dense_pair: Callable[..., None],
+    ) -> None:
+        label_slices = self.handle_validate_aligned_stack(
+            len(self.slices),
+            labels,
+            label_payload,
+        )
+        for image_slice, label_slice in zip(
+            self.slices,
+            label_slices,
+            strict=True,
+        ):
+            validate_dense_pair(
+                image_slice,
+                label_slice,
+                label_payload=label_payload,
+            )
 
 
 @dataclass(kw_only=True, slots=True)

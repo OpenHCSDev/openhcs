@@ -591,7 +591,7 @@ class RuntimeArrayPure2DAuxiliaryOutputAggregator(Pure2DAuxiliaryOutputAggregato
     """Stack nominal runtime array payloads through their concrete array data."""
 
     value_type = None
-    include_in_family = False
+    include_in_family = True
 
     def supports(self, values: list[Any]) -> bool:
         return super().supports(values) or self.owns_mixed_values(values)
@@ -638,7 +638,6 @@ class ImagePayloadPure2DAuxiliaryOutputAggregator(
     """Stack image payload slices and reattach composed runtime image context."""
 
     value_type = ImagePayload
-    include_in_family = True
 
     def _accepts_mixed_value(self, value: Any) -> bool:
         accepted_types = self.accepted_value_types()
@@ -680,7 +679,6 @@ class ObjectLabelPayloadPure2DAuxiliaryOutputAggregator(
     """Delegate object-label slice aggregation to the runtime-value authority."""
 
     value_type = ObjectLabelPayload
-    include_in_family = True
 
     def _accepts_mixed_value(self, value: Any) -> bool:
         return isinstance(value, self.value_type)
@@ -905,6 +903,14 @@ class ContractCall(ABC):
         self, split: PlaneSplit, batch: Pure2DSliceResultBatch,
     ) -> Any:
         """Restack per-plane results."""
+
+
+class CallableContractContractCall(ContractCall):
+    """Shared callable_contract override beneath ContractCall."""
+
+    @property
+    def callable_contract(self) -> CallableContract:
+        return self._callable_contract
 
 
 @dataclass(frozen=True)
@@ -1276,7 +1282,7 @@ class VolumetricToSliceContract(WholeStackInputContract):
         )
 
 
-class LibraryContractCall(ContractCall):
+class LibraryContractCall(CallableContractContractCall):
     """Registry wrappers: the callable's own contract binds its main flow."""
 
     def __init__(self, func: Callable[..., Any], args: tuple[Any, ...]) -> None:
@@ -1284,10 +1290,6 @@ class LibraryContractCall(ContractCall):
         self.func = func
         self.args = tuple(args)
         self._callable_contract = CallableContract.from_callable(func)
-
-    @property
-    def callable_contract(self) -> CallableContract:
-        return self._callable_contract
 
     @property
     def parameters(self) -> Mapping[str, inspect.Parameter]:

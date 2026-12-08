@@ -61,7 +61,14 @@ class CPAWorkspaceAxis(ABC, metaclass=AutoRegisterMeta):
         """Return the original native table role for this axis."""
 
 
-class CPAImageWorkspaceAxis(CPAWorkspaceAxis):
+class TableNameCPAWorkspaceAxis(CPAWorkspaceAxis):
+    """Shared table_name override beneath CPAWorkspaceAxis."""
+
+    def table_name(self, dialect):
+        return dialect.image_table_name()
+
+
+class CPAImageWorkspaceAxis(TableNameCPAWorkspaceAxis):
     measurement_type = "Image"
 
     def field_name(self, dialect):
@@ -69,9 +76,6 @@ class CPAImageWorkspaceAxis(CPAWorkspaceAxis):
             MeasurementSubject(MeasurementScope.SAMPLE, CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE]),
             FieldSpec(self.measurement, None),
         ).name
-
-    def table_name(self, dialect):
-        return dialect.image_table_name()
 
 
 class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
@@ -88,16 +92,13 @@ class CPAObjectWorkspaceAxis(CPAWorkspaceAxis):
         return dialect.combined_object_table_name()
 
 
-class CPAIndexWorkspaceAxis(CPAWorkspaceAxis):
+class CPAIndexWorkspaceAxis(TableNameCPAWorkspaceAxis):
     measurement_type = "Index"
 
     def field_name(self, dialect):
         if self.index not in ("ImageNumber", "Group_Index"):
             raise ValueError(f"Unsupported CPA workspace index {self.index!r}.")
         return self.index
-
-    def table_name(self, dialect):
-        return dialect.image_table_name()
 
 
 @dataclass(frozen=True)

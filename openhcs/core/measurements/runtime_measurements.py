@@ -420,6 +420,8 @@ class MeasurementScopeSelection:
 class RuntimeMeasurementFeatureOwner(ABC):
     """Nominal owner of one runtime measurement feature vocabulary."""
 
+    module_name: ClassVar[str | None] = None
+
     @classmethod
     @abstractmethod
     def owns_measurement_feature_name(cls, feature_name: str) -> bool:
@@ -1204,13 +1206,12 @@ class MeasurementSubject:
     @property
     def source_image_name(self) -> str | None:
         """Return the concrete source image represented by this subject, if any."""
-        if not self.scope.is_sample or self.name is None:
+        if self.name is None:
             return None
-        if normalize_runtime_identifier(self.name) in (
-            MeasurementDialect.unqualified_sample_names()
-        ):
-            return None
-        return self.name
+        return self.scope.source_image_name(
+            self.name,
+            MeasurementDialect.unqualified_sample_names(),
+        )
 
     @property
     def row_identity_domain(self) -> tuple[MeasurementScope, str | None, str | None]:

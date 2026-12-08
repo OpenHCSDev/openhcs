@@ -900,24 +900,24 @@ class NapariImageLayer(NapariLayerKind):
     adder = "add_image"
 
 
-class NapariShapesLayer(NapariLayerKind):
+class AnswerHoldsItemsNapariLayerKind(NapariLayerKind):
+    """Shared answer_holds_items override beneath NapariLayerKind."""
+
+    holds_items = True
+
+    @classmethod
+    def answer_holds_items(cls, layer_name: str, data) -> None:
+        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
+
+
+class NapariShapesLayer(AnswerHoldsItemsNapariLayerKind):
     name = "shapes"
     adder = "add_shapes"
-    holds_items = True
-
-    @classmethod
-    def answer_holds_items(cls, layer_name: str, data) -> None:
-        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
 
 
-class NapariPointsLayer(NapariLayerKind):
+class NapariPointsLayer(AnswerHoldsItemsNapariLayerKind):
     name = "points"
     adder = "add_points"
-    holds_items = True
-
-    @classmethod
-    def answer_holds_items(cls, layer_name: str, data) -> None:
-        logger.info('🔬 NAPARI PROCESS: Created %s layer %s with %d %s', cls.name, layer_name, len(data), cls.name)
 
 
 class NapariLabelsLayer(NapariLayerKind):

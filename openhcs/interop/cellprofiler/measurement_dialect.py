@@ -265,10 +265,10 @@ CELLPROFILER_MEASUREMENT_DIALECT = CellProfilerMeasurementDialect.shared()
 
 @lru_cache(maxsize=None)
 def cellprofiler_dialect_for_measurement_owner(
-    owner: type[CellProfilerModule] | None,
+    owner: type[CellProfilerModule],
 ) -> CellProfilerMeasurementDialect:
     """Return the dialect narrowed to one recorded table owner."""
-    owner_name = getattr(owner, "module_name", None)
+    owner_name = owner.module_name
     if (
         not isinstance(owner_name, str)
         or dict.get(CellProfilerModule.__registry__, owner_name) is not owner

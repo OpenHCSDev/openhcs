@@ -448,21 +448,25 @@ class PointROIOutput(ROIOutput):
         return domain
 
 
-@dataclass(frozen=True)
-class TextOutput(Output):
-    """Materialization output whose canonical payload is text."""
-
-    content: str
+class ValidateViewerStreamComponentMetadataOutput(Output):
+    """Shared validate_viewer_stream_component_metadata override beneath Output."""
 
     def validate_viewer_stream_component_metadata(self, metadata: object) -> None:
         pass
+
+
+@dataclass(frozen=True)
+class TextOutput(ValidateViewerStreamComponentMetadataOutput):
+    """Materialization output whose canonical payload is text."""
+
+    content: str
 
     def require_text_content(self) -> str:
         return self.content
 
 
 @dataclass(frozen=True)
-class Utf8TextOutput(Output):
+class Utf8TextOutput(ValidateViewerStreamComponentMetadataOutput):
     """Text output stored as UTF-8 bytes for file-bundle compatibility."""
 
     content: bytes
@@ -484,9 +488,6 @@ class Utf8TextOutput(Output):
             content=content.encode("utf-8"),
             sample_numbers_by_axis=sample_numbers_by_axis,
         )
-
-    def validate_viewer_stream_component_metadata(self, metadata: object) -> None:
-        pass
 
     def require_text_content(self) -> str:
         return self.content.decode("utf-8")

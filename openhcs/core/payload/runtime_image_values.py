@@ -1777,6 +1777,82 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def aligned_value(self, resolver: Any) -> Any:
         return resolver.resolve_source_spatial_value(self)
 
+    def measurement_source_spatial_adapter(self) -> SourceSpatialDomainAdapter | None:
+        """Return the nominal source-domain adapter for a measurement image."""
+        return SourceSpatialDomainAdapter.for_value(self)
+
+    def source_projected_for_measurement(
+        self,
+        projection: RuntimePlaneAxisValueProjection,
+    ) -> ImagePayload:
+        """Project this payload's source planes for measurement alignment."""
+        return self.value_for_slice(
+            replace(
+                projection,
+                source_aliases=self.metadata.source_image_names,
+            )
+        )
+
+    def projected_for_measurement_label_plane(
+        self,
+        projection: RuntimePlaneAxisValueProjection,
+    ) -> ImagePayload | None:
+        """Project this image onto the label plane axis when it shares that axis."""
+        if self.metadata.plane_axis is not projection.axis:
+            return None
+        return self.source_projected_for_measurement(projection)
+
+    def validate_slice_aligned_measurement_labels(self, labels: object) -> object:
+        """Reject slice-aligned labels unless this image is an aligned stack."""
+        del labels
+        raise ValueError(
+            "Runtime-slice-aligned labels require an AlignedImageStack "
+            "measurement image."
+        )
+
+    def align_measurement_labels(
+        self,
+        labels: object,
+        *,
+        label_payload: object = None,
+    ) -> object:
+        """Project object labels into this measurement image's spatial domain."""
+        del label_payload
+        image_domain_adapter = self.measurement_source_spatial_adapter()
+        if image_domain_adapter is None:
+            return labels
+        label_domain_adapter = SourceSpatialDomainAdapter.for_value(
+            labels,
+            source_shape_override_yx=image_domain_adapter.domain.source_shape_yx,
+        )
+        if label_domain_adapter is None:
+            return labels
+        return label_domain_adapter.value_in_payload_domain(image_domain_adapter)
+
+    def object_label_measurement_reference(
+        self,
+        label_payload: object,
+        request: object,
+        adapter_fn: Callable[[ImagePayload], SourceSpatialDomainAdapter | None],
+    ) -> ImagePayload:
+        """Return the reference image selected by the object-label domain."""
+        domain = label_payload.object_label_domain()
+        return domain.scope.for_ids_per_plane_object_label_reference_image(
+            label_payload,
+            request,
+            adapter_fn,
+        )
+
+    def validate_measurement_alignment(
+        self,
+        labels: object,
+        *,
+        label_payload: object,
+        validate_dense_pair: Callable[..., None],
+    ) -> None:
+        """Validate shape agreement between this image and aligned object labels."""
+        validate_dense_pair(self, labels, label_payload=label_payload)
+
 
 @dataclass(frozen=True)
 class ImagePayloadSourceSpatialDomainAdapter(SourceSpatialDomainAdapter):
@@ -1955,11 +2031,10 @@ class ImagePayloadSourceSpatialDomainAdapter(SourceSpatialDomainAdapter):
 
 
 class BareArraySourceSpatialDomainAdapter(
-    ImagePayloadSourceSpatialDomainAdapter
+    ImagePayloadSourceSpatialDomainAdapter,
+    bare_array_adapter=True,
 ):
     """Source-domain adapter for bare pixels, which declare no placement."""
-
-    adapts_bare_arrays = True
 
     @classmethod
     def for_array(

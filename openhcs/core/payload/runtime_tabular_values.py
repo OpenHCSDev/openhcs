@@ -156,6 +156,14 @@ class ColumnarRows(RuntimeSliceProjectableValue):
         return owner.object_identity_for_label_payload(label_payload)
 
 
+class FieldsColumnarRows(ColumnarRows):
+    """Shared fields override beneath ColumnarRows."""
+
+    @property
+    def fields(self) -> tuple[FieldSpec, ...]:
+        return self._fields
+
+
 def is_table_payload(data: Any) -> bool:
     """Return whether data is a nominal schema-bearing table payload."""
     return isinstance(data, ColumnarRows)

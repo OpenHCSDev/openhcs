@@ -200,11 +200,6 @@ class SourceImageIdentity:
 
     @property
     def identity(self) -> SourceProvenanceIdentity:
-        if not hasattr(self, "_identity"):
-            self._identity = (
-                self.path,
-                _component_metadata_identity(MetadataPresence4.from_optional(self.component_metadata)),
-            )
         return self._identity
 
     def with_missing_from(
@@ -720,12 +715,10 @@ class SourceImageProvenancePlanes:
 
     @property
     def paths(self) -> SourceImageProvenancePlanePathValues:
-        self._ensure_identity_cache()
         return self._paths
 
     @property
     def component_metadata(self) -> SourceImageProvenancePlaneMetadataValues:
-        self._ensure_identity_cache()
         return self._component_metadata
 
     @property
@@ -733,13 +726,11 @@ class SourceImageProvenancePlanes:
         self,
     ) -> SourceImageProvenancePlaneMetadataValues:
         """Return component metadata for projectable runtime planes only."""
-        self._ensure_identity_cache()
         return tuple(plane.component_metadata for plane in self._runtime_planes)
 
     @property
     def count(self) -> int:
         """Return projectable runtime-plane cardinality."""
-        self._ensure_identity_cache()
         return len(self._runtime_planes)
 
     @property
@@ -793,7 +784,6 @@ class SourceImageProvenancePlanes:
     def runtime_source_image_names(self) -> tuple[str, ...]:
         """Return the complete alias axis for projectable runtime planes."""
 
-        self._ensure_identity_cache()
         names = tuple(plane.source_image_name for plane in self._runtime_planes)
         if not names or any(name is None for name in names):
             return ()
@@ -821,23 +811,7 @@ class SourceImageProvenancePlanes:
 
     @property
     def identity(self) -> tuple[SourceImageProvenancePlaneIdentity, ...]:
-        self._ensure_identity_cache()
         return self._identity
-
-    def _ensure_identity_cache(self) -> None:
-        """Populate cached identity fields for older unpickled instances."""
-        if hasattr(self, "_identity"):
-            return
-        self._paths = tuple(plane.path for plane in self.planes)
-        self._component_metadata = tuple(
-            plane.component_metadata for plane in self.planes
-        )
-        self._identity = tuple(plane.identity for plane in self.planes)
-        self._runtime_planes = tuple(
-            plane
-            for plane in self.planes
-            if isinstance(plane, RuntimeSourceImageProvenancePlane)
-        )
 
     def _plane_values(
         self,
@@ -848,7 +822,6 @@ class SourceImageProvenancePlanes:
         return tuple(select(plane) for plane in self.planes)
 
     def plane(self, index: int) -> SourceImageProvenancePlane:
-        self._ensure_identity_cache()
         if 0 <= index < len(self._runtime_planes):
             return self._runtime_planes[index]
         return RuntimeSourceImageProvenancePlane()
@@ -1513,12 +1486,6 @@ class SourceImageProvenance(PlaneProvenance):
     @property
     def equality_identity(self) -> SourceImageProvenanceIdentity:
         """Return every semantic field that defines this provenance value."""
-        if not hasattr(self, "_equality_identity"):
-            self._equality_identity = (
-                self.source_identity.identity,
-                self.source_image_provenance_planes.identity,
-                self.source_image_names,
-            )
         return self._equality_identity
 
     def __eq__(self, other: object) -> bool:

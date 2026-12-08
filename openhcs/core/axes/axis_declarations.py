@@ -35,9 +35,7 @@ class AxisDeclarationMeta(AutoRegisterMeta):
         # ``__init_subclass__`` would leave a half-built ABC subclass whose
         # inherited subclass-check state makes unrelated axes pass role checks.
         super().__init__(name, bases, namespace, **kwargs)
-        validate = getattr(cls, "_validate_declaration", None)
-        if validate is not None:
-            validate()
+        cls._validate_declaration()
 
     def __repr__(cls) -> str:
         return cls.__qualname__
@@ -389,6 +387,10 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
     """
 
     name: ClassVar[str]
+
+    @classmethod
+    def _validate_declaration(cls) -> None:
+        """Validate this axis declaration once the class object is complete."""
 
     @classmethod
     @abstractmethod

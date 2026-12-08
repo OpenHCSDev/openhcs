@@ -16,7 +16,10 @@ from metaclass_registry import AutoRegisterMeta
 from polystore.config import TiffConfig, TiffPhotometric, TiffPlanarConfig
 
 from openhcs.core.io.result_file_formats import NumpyResultFile, TiffResultFile
-from openhcs.core.callable.processing_preparation import CompilerPreparedAutoRegisterFamily, PersistentNumbaKernelPreparation
+from openhcs.core.callable.processing_preparation import (
+    PersistentNumbaKernelPreparation,
+    PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily,
+)
 from openhcs.core.payload.image_quantization_numba import quantize_image_uint8
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
 from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
@@ -283,7 +286,7 @@ class HeldConfiguredPresence(ConfiguredPresence):
 
 class ImageFileFormat(
     RegistryKeySkipIfNoKeyMixin11,
-    CompilerPreparedAutoRegisterFamily,
+    PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily,
     metaclass=AutoRegisterMeta,
 ):
     """Nominal owner of image-file source and serialization semantics."""
@@ -295,11 +298,6 @@ class ImageFileFormat(
     def cache_preparation_operations(cls) -> tuple[PreparationOperation, ...]:
         """Derive serialization substrates from the pixel-conversion owner."""
         return ImagePayloadUint8Strategy.cache_preparation_operations()
-
-    @classmethod
-    def prepare_registered_family(cls) -> None:
-        for operation in cls.cache_preparation_operations():
-            operation.prepare()
 
     @classmethod
     def matches_path(cls, path: str | Path) -> bool:
@@ -484,7 +482,14 @@ class ImageFileFormat(
         return SourceImagePixelSemantics(channel_axis=-1, channel_count=band_count)
 
 
-class NumpyImageFileFormat(ImageFileFormat):
+class PrepareHostPayloadImageFileFormat(ImageFileFormat):
+    """Shared prepare_host_payload override beneath ImageFileFormat."""
+
+    def prepare_host_payload(self, payload: Any) -> Any:
+        return payload.data
+
+
+class NumpyImageFileFormat(PrepareHostPayloadImageFileFormat):
     """NumPy array files preserve the payload dtype directly."""
 
     format_key = "numpy"
@@ -494,9 +499,6 @@ class NumpyImageFileFormat(ImageFileFormat):
     def preserves_pixel_values(self, source_dtype: Any) -> bool:
         del source_dtype
         return True
-
-    def prepare_host_payload(self, payload: Any) -> Any:
-        return payload.data
 
     def read(self, path: str | Path) -> np.ndarray:
         return np.asarray(np.load(path, allow_pickle=False))
@@ -520,7 +522,7 @@ class NumpyImageFileFormat(ImageFileFormat):
         )
 
 
-class TiffImageFileFormat(ImageFileFormat):
+class TiffImageFileFormat(PrepareHostPayloadImageFileFormat):
     """TIFF preserves dtype and may declare a physical maximum sample value."""
 
     format_key = "tiff"
@@ -529,9 +531,6 @@ class TiffImageFileFormat(ImageFileFormat):
     def preserves_pixel_values(self, source_dtype: Any) -> bool:
         del source_dtype
         return True
-
-    def prepare_host_payload(self, payload: Any) -> Any:
-        return payload.data
 
     def storage_config(
         self, payload: Any, configured: TiffConfig | None
@@ -658,10 +657,6 @@ class EightBitRasterImageFileFormat(ImageFileFormat):
 
     def prepare_host_payload(self, payload: Any) -> Any:
         return image_payload_as_uint8(require_single_image_payload(payload))
-
-    def preserves_pixel_values(self, source_dtype: Any) -> bool:
-        del source_dtype
-        return False
 
 
 class BmpImageFileFormat(EightBitRasterImageFileFormat):

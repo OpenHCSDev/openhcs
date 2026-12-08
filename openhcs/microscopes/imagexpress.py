@@ -441,10 +441,6 @@ class ImageXpressHandler(
 
     # Class attribute for automatic metadata handler registration (set after class definition)
 
-    @classmethod
-    def supports_explicit_incomplete_export(cls) -> bool:
-        """Native initialization requires the declared ImageXpress metadata file."""
-        return False
 
     def __init__(self, filemanager: FileManager, pattern_format: Optional[str] = None):
         # Initialize parser with filemanager, respecting its interface

@@ -20,7 +20,11 @@ from openhcs.core.artifacts.kinds import (
 
 
 from openhcs.core.callable.processing_contracts import Pure2DAuxiliaryOutputAggregator
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis, RuntimeSliceIndexedValue
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimeSliceCountRuntimeSliceProjectableValue,
+    RuntimeSliceIndexedValue,
+)
 from openhcs.core.source.source_image_provenance import SourceImageProvenanceFields
 
 from abc import ABC
@@ -437,7 +441,9 @@ def _directed_relationship_payload_fields(
 
 @dataclass(frozen=True)
 class DirectedObjectRelationshipPayload(
-    RuntimeSliceIndexedValue, RuntimeSliceIdentityProjectableValue
+    RuntimeSliceCountRuntimeSliceProjectableValue,
+    RuntimeSliceIndexedValue,
+    RuntimeSliceIdentityProjectableValue,
 ):
     """Endpoint-neutral directed object ID pairs awaiting contract binding."""
 
@@ -460,9 +466,6 @@ class DirectedObjectRelationshipPayload(
             strict=True,
         ):
             object.__setattr__(self, field_name, value)
-
-    def runtime_slice_count(self) -> int | None:
-        return self.slice_count
 
     def with_runtime_slice_identity(
         self, *, slice_index: int, slice_count: int

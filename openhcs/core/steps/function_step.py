@@ -72,6 +72,36 @@ class FunctionStep(AbstractStep):
         step.func = func
         return step
 
+    def map_function_spec(self, transform):
+        func_spec = self.function_spec()
+        if func_spec is None:
+            return self
+        transformed = transform(func_spec)
+        if transformed is func_spec:
+            return self
+        return self.with_function_spec(transformed)
+
+    def map_function_spec_in_place(self, transform, *, step_idx: int | None = None, step_logger=None) -> None:
+        func_spec = self.function_spec()
+        if func_spec is None:
+            if step_logger is not None:
+                step_logger.debug(
+                    "FUNCTION REFRESH: Step %s (%s): No function pattern",
+                    step_idx,
+                    self.name,
+                )
+            return
+        old_type = type(func_spec).__name__
+        self.func = transform(func_spec)
+        if step_logger is not None:
+            step_logger.debug(
+                "FUNCTION REFRESH: Step %s (%s): %s -> %s",
+                step_idx,
+                self.name,
+                old_type,
+                type(self.func).__name__,
+            )
+
     def occurrence_authorities(self) -> tuple[object, ...]:
         """Prefer callable-pattern authority before nominal step authority."""
 

@@ -47,7 +47,10 @@ from openhcs.core.config.pipeline_config import PathPlanningConfig
 from openhcs.core.pipeline.artifact_planning import ArtifactOutputMaterializationPlanner
 
 
-from openhcs.core.pipeline.compilation_session import CompilationDatasetScope
+from openhcs.core.pipeline.compilation_session import (
+    CompilationDatasetScope,
+    CompilationSession,
+)
 from openhcs.core.source.source_bindings import CompiledSourceBindingPlan, CompiledSourceUniversePlan, source_binding_group_keys_for_group_by
 from openhcs.core.util.step_dependencies import StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.function_step import FunctionStep

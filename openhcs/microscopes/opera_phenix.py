@@ -484,11 +484,6 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
     # Class attribute for automatic metadata handler registration (set after class definition)
     # metadata handler class assigned post-definition
 
-    @classmethod
-    def supports_explicit_incomplete_export(cls) -> bool:
-        """Require Index.xml before Opera Phenix owns native plate semantics."""
-
-        return False
 
     def __init__(self, filemanager: FileManager, pattern_format: Optional[str] = None):
         self.parser = OperaPhenixFilenameParser(

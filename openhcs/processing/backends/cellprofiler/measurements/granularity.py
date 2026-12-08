@@ -60,7 +60,7 @@ from metaclass_registry.caches import (
     ProcessLocalBoundedCache,
     SynchronizedBoundedCache,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
+from openhcs.core.payload.runtime_tabular_values import FieldsColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,
@@ -341,7 +341,7 @@ def log_profile(label: str, seconds: float, **fields: object) -> None:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GranularitySpectrumMeasurementRows(SliceIndexColumnsMixin, ColumnarRows):
+class GranularitySpectrumMeasurementRows(SliceIndexColumnsMixin, FieldsColumnarRows):
     """One actual spectrum matrix and its derived measurement columns."""
 
     gs_values: np.ndarray
@@ -374,10 +374,6 @@ class GranularitySpectrumMeasurementRows(SliceIndexColumnsMixin, ColumnarRows):
     @abstractmethod
     def identity_columns(self) -> Mapping[str, np.ndarray]:
         """Declare image or object row identities for this spectrum matrix."""
-
-    @property
-    def fields(self) -> tuple[FieldSpec, ...]:
-        return self._fields
 
 
 @dataclass(frozen=True, slots=True)

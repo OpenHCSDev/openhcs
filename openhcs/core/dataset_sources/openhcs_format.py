@@ -49,6 +49,7 @@ from openhcs.core.io.virtual_workspace_metadata import (
 )
 from openhcs.core.dataset_sources.interfaces import (
     AnalysisResultDirectory,
+    GetPixelSizeMetadataHandler,
     MetadataComponentValueSet,
     MetadataHandler,
     MetadataViewDocument,
@@ -80,7 +81,7 @@ class OpenHCSMetadataBase(ABC, metaclass=AutoRegisterMeta):
         self.atomic_writer = AtomicMetadataWriter()
 
 
-class OpenHCSMetadataHandler(MetadataHandler, OpenHCSMetadataBase):
+class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
     """
     Metadata handler for the OpenHCS pre-processed format.
 
@@ -294,12 +295,6 @@ class OpenHCSMetadataHandler(MetadataHandler, OpenHCSMetadataBase):
         if dims == []:
             return []
         return list(self.get_grid_dimensions(dataset_root))
-
-    def get_pixel_size(self, dataset_root: Union[str, Path]) -> float:
-        """Require declared physical calibration, never the numeric metadata view."""
-        return SourceVoxelSpacing.require_physical_pixel_size(
-            self._source_voxel_spacings(dataset_root)
-        )
 
     def source_voxel_spacing(self, dataset_root: Union[str, Path]) -> SourceVoxelSpacing:
         """Preserve the stored source frame, including unknown/relative units."""

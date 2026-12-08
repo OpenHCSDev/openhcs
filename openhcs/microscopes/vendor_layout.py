@@ -26,6 +26,10 @@ class VirtualMappingSource(DatasetSource):
     and is read through the virtual workspace backend.
     """
 
+    @classmethod
+    def supports_explicit_incomplete_export(cls) -> bool:
+        return False
+
     @abstractmethod
     def _build_virtual_mapping(self, dataset_root: Path, filemanager: FileManager) -> Path:
         """Write this layout's mapping to metadata and return the image directory."""

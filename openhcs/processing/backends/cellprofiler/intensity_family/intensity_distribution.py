@@ -77,7 +77,10 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     object_label_dense_array,
 )
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
+from openhcs.core.payload.runtime_tabular_values import (
+    FieldsColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
@@ -1586,10 +1589,6 @@ class ObjectIntensityDistributionMeasurementColumnarRows(
     @property
     def columns(self) -> Mapping[str, np.ndarray]:
         return self._columns
-
-    @property
-    def fields(self) -> tuple[FieldSpec, ...]:
-        return self._fields
 
 
 @dataclass(frozen=True)

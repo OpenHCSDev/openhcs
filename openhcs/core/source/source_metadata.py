@@ -421,24 +421,23 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
             lambda: tuple((key, repr(value)) for key, value in cls.identity_items(metadata)),
         )
 
-    @staticmethod
+    @classmethod
     def literal_value(
-        metadata: SourceMetadataMapping, key: str
+        cls,
+        metadata: SourceMetadataMapping,
+        key: str,
     ) -> SourceMetadataScalar:
-        if isinstance(metadata, SourceMetadataFields):
-            return metadata._literal_value(key)
-        return SourceMetadataFields._literal_value(metadata, key)
+        def project() -> dict[str, SourceMetadataScalar]:
+            scalars = cls.scalar_items(metadata)
+            original = cls.declared_items(metadata)
+            values: dict[str, SourceMetadataScalar] = {}
+            for fields in (original, scalars):
+                for name, value in fields:
+                    if value is not None:
+                        values.setdefault(str(name), value)
+            return values
 
-    def _literal_value(self, key: str) -> SourceMetadataScalar:
-        # Preserve the existing lookup's role-validation order even when the
-        # requested literal could be read without the original metadata role.
-        scalars = SourceMetadataFields.scalar_items(self)
-        original = SourceMetadataFields.declared_items(self)
-        for fields in (original, scalars):
-            for candidate_key, value in fields:
-                if str(candidate_key) == key and value is not None:
-                    return value
-        return None
+        return cls._view(metadata, "literal_values", project).get(key)
 
     @property
     def _accepted_components_complete(self) -> bool:
@@ -740,22 +739,6 @@ class OwnedSourceMetadataFields(SourceMetadataFields):
         return self._cacheable and all(
             self._views.get(component) is not None for component in AxisFamily.active().axes
         )
-
-    def _literal_value(self, key: str) -> SourceMetadataScalar:
-        if not self._cacheable:
-            return super()._literal_value(key)
-
-        def project() -> dict[str, SourceMetadataScalar]:
-            scalars = SourceMetadataFields.scalar_items(self)
-            original = SourceMetadataFields.declared_items(self)
-            values: dict[str, SourceMetadataScalar] = {}
-            for fields in (original, scalars):
-                for name, value in fields:
-                    if value is not None:
-                        values.setdefault(str(name), value)
-            return values
-
-        return self._derived_view("literal_values", project).get(key)
 
     def _readonly_snapshot(self) -> SourceMetadataMapping:
         return self

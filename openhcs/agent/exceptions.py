@@ -34,3 +34,11 @@ class AgentFacingErrorMixin:
             exception_type=type(self).__name__,
             path=self.path,
         )
+
+
+class AgentErrorHintAgentFacingErrorMixin(AgentFacingErrorMixin):
+    """Shared agent_error_hint override beneath AgentFacingErrorMixin."""
+
+    @property
+    def agent_error_hint(self) -> str:
+        return self._agent_error_hint

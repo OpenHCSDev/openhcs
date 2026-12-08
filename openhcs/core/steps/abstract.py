@@ -286,3 +286,12 @@ class AbstractStep(abc.ABC):
     def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         """Dispatch behavior for _admit_artifact_graphs."""
         return ArtifactGraph.empty()
+
+    def map_function_spec(self, transform):
+        """Return a copy with any owned function spec transformed; non-function steps are unchanged."""
+        del transform
+        return self
+
+    def map_function_spec_in_place(self, transform, *, step_idx: int | None = None, step_logger=None) -> None:
+        """Transform any owned function spec in place; non-function steps are no-ops."""
+        del transform, step_idx, step_logger

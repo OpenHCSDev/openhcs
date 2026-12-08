@@ -63,7 +63,7 @@ def _validate_cupy_array(array: Any, name: str = "input") -> None:
         )
 
     # Ensure the array supports DLPack
-    if not hasattr(array, "__dlpack__") and not hasattr(array, "toDlpack"):
+    if not hasattr(array, "__dlpack__"):
         raise ValueError(
             f"{name} does not support DLPack protocol. "
             f"DLPack is required for GPU memory conversions."

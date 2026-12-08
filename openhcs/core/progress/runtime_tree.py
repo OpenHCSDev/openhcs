@@ -132,15 +132,20 @@ class WorkerProgressTreeNode(
         return f"Worker {identity.worker_slot or identity.node_id}"
 
 
-class PartitionProgressTreeNode(
-    ExplicitPercentRuntimeTreeNode, RuntimeTreeNodeDeclarationBase
-):
-    node_kind = "partition"
-    sort_order = 20
+class LabelForRuntimeTreeNodeDeclarationBase(RuntimeTreeNodeDeclarationBase):
+    """Shared label_for override beneath RuntimeTreeNodeDeclarationBase."""
 
     @classmethod
     def label_for(cls, identity: RuntimeTreeNodeIdentity) -> str:
         return f"[{identity.axis_id or identity.node_id}]"
+
+
+class PartitionProgressTreeNode(
+    ExplicitPercentRuntimeTreeNode,
+    LabelForRuntimeTreeNodeDeclarationBase,
+):
+    node_kind = "partition"
+    sort_order = 20
 
 
 class StepProgressTreeNode(
@@ -160,14 +165,10 @@ class StepProgressTreeNode(
 
 class CompilationProgressTreeNode(
     ExplicitPercentRuntimeTreeNode,
-    RuntimeTreeNodeDeclarationBase,
+    LabelForRuntimeTreeNodeDeclarationBase,
 ):
     node_kind = "compilation"
     sort_order = 40
-
-    @classmethod
-    def label_for(cls, identity: RuntimeTreeNodeIdentity) -> str:
-        return f"[{identity.axis_id or identity.node_id}]"
 
 
 @dataclass

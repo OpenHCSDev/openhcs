@@ -160,6 +160,13 @@ class RuntimeSliceProjectableValue(ABC):
         return (dict(sliced_pairs), payload.slice_count)
 
 
+class RuntimeSliceCountRuntimeSliceProjectableValue(RuntimeSliceProjectableValue):
+    """Shared runtime_slice_count override beneath RuntimeSliceProjectableValue."""
+
+    def runtime_slice_count(self) -> int | None:
+        return self.slice_count
+
+
 class RuntimeSliceIndexedValue(RuntimeSliceProjectableValue):
     """A value whose runtime-slice projection selects one slice index."""
 

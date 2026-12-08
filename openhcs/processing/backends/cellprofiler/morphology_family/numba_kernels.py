@@ -639,14 +639,6 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
             )
         return _convex_hull_image_numba(np.ascontiguousarray(mask_array))
 
-    def grayscale_closing(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        return self._grayscale_morphology(image, footprint, first_pass_is_dilation=True)
-
-    def grayscale_opening(self, image: np.ndarray, footprint: np.ndarray) -> np.ndarray:
-        return self._grayscale_morphology(
-            image, footprint, first_pass_is_dilation=False
-        )
-
     def _grayscale_morphology(
         self,
         image: np.ndarray,

@@ -776,10 +776,6 @@ class OpenHCSRegistry(
 
         return openhcs.processing
 
-    def get_memory_type(self) -> str:
-        """Return placeholder memory type."""
-        return self.MEMORY_TYPE
-
     def get_display_name(self) -> str:
         """Get display name for OpenHCS."""
         return "OpenHCS"
