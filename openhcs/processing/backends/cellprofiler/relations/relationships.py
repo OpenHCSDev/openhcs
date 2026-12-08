@@ -148,14 +148,14 @@ class RelateObjectsChildMeanMeasurementFeature:
 
 
 class RelateObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     PlaneRuntimeArtifactModule,
     NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "RelateObjects"
     function_name = "relate_objects"
@@ -648,6 +648,12 @@ class RelateObjectsModule(
             target_id_field="parent_id",
             producer_module_number=module.module_num,
         )
+        inherited_outputs = super().artifact_contract_outputs(
+            module,
+            invocation_key=invocation_key,
+            step_context=step_context,
+            artifact_inputs=artifact_inputs,
+        )
         outputs = [
             ArtifactSpec.output(
                 parent_relationship.artifact_name(),
@@ -665,12 +671,7 @@ class RelateObjectsModule(
                     child_relationship,
                 ),
             ),
-            cls.measurement_output_artifact(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            ),
+            *inherited_outputs,
         ]
         save_children = optional_setting_value(module, cls.save_children_setting)
         if save_children is not None and parse_cellprofiler_bool(save_children):
@@ -861,7 +862,6 @@ ChildObjectLabelsInput = Annotated[
 class ObjectRelationshipBackendStrategy(
     CellProfilerBackendStrategyMixin,
     ObjectRelationshipPayloadKernel,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Object relationship operations keyed by OpenHCS memory type/provider."""
@@ -1600,14 +1600,13 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             )
 
         plane_domains = core_rows.label_plane_domains()
-        payload_scoped = (
-            child_labels.object_label_domain().scope.ids_span_payload
-        )
+        child_scope = child_labels.object_label_domain().scope
         for slice_index, _plane_domain in enumerate(plane_domains):
-            object_numbers = self.object_numbers_by_label_id(
+            object_numbers = child_scope.child_object_numbers_by_label_id(
+                self,
                 child_spec,
-                slice_index=None if payload_scoped else slice_index,
-                slice_count=None if payload_scoped else len(plane_domains),
+                slice_index=slice_index,
+                slice_count=len(plane_domains),
             )
             indexes = indexes_by_slice.setdefault(slice_index, {})
             feature_name = CellProfilerObjectCoreMeasurementFeature.OBJECT_NUMBER.value

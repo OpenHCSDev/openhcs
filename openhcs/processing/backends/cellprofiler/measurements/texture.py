@@ -225,7 +225,8 @@ ObjectIntensityCrops = tuple[np.ndarray, tuple[np.ndarray, ...]]
 
 
 class ObjectTextureCropBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Extract masked object intensity crops for texture measurement."""
 
@@ -242,7 +243,8 @@ class ObjectTextureCropBackendStrategy(
 
 
 class HaralickTextureBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Compute CP-compatible 2-D Haralick feature matrices."""
 

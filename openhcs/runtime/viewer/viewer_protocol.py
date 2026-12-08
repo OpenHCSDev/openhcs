@@ -1066,7 +1066,7 @@ class ViewerServerLaunchRequest:
     )
 
 
-class OpenHCSViewerServerABC(StreamingVisualizerServer, ABC):
+class OpenHCSViewerServerABC(StreamingVisualizerServer):
     """Viewer server whose heartbeat derives OpenHCS application identity."""
 
     def _create_pong_response(self) -> PongResponse:
@@ -1768,7 +1768,6 @@ class ViewerProcessLaunchReuseCheck(ViewerReuseAdmissionABC):
 class ManagedViewerLifecycleMixin(
     VisualizerProcessManager,
     ExecutionVisualizerABC,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Shared liveness property for viewer process managers."""

@@ -77,14 +77,6 @@ class ExecutionCompletionPayload:
     traceback_text: str
     message: str
 
-    @property
-    def output_dataset_root(self) -> str | None:
-        return self.output_dataset.output_dataset_root
-
-    @property
-    def auto_add_output_dataset(self) -> bool | None:
-        return self.output_dataset.auto_add_output_dataset
-
     @classmethod
     def completed(
         cls,

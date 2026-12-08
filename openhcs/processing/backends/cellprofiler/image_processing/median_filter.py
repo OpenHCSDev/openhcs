@@ -121,7 +121,8 @@ class VectorizedMedianFilterMemoryPolicy:
 
 
 class MedianFilterBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Median filtering operations keyed by OpenHCS memory type/provider."""
 

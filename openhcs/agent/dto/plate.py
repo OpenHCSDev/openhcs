@@ -51,6 +51,7 @@ from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
 )
+from openhcs.core.util.jsonable import JsonableTypeMeta
 
 
 COMPONENT_FILTERS_DESCRIPTION = (
@@ -108,7 +109,7 @@ class PlateInspectionIssueCode(str, Enum):
     PROBABLE_NATIVE_HANDLER = "plate_probable_native_handler"
 
 
-class SelectedPlateFileQueryTarget(ABC, metaclass=AutoRegisterMeta):
+class SelectedPlateFileQueryTarget(ABC, metaclass=JsonableTypeMeta):
     """Plate root used when querying files from a selected PlateManager row.
 
     Each target is a subclass; ``name`` is its spelling in tool arguments.
@@ -120,6 +121,12 @@ class SelectedPlateFileQueryTarget(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     is_selected_row_root: ClassVar[bool] = False
     """The query reads the selected row's own root, not a related plate."""
+
+    @classmethod
+    def to_jsonable(cls) -> str:
+        if cls.name is None:
+            raise TypeError(f"{cls.__name__} is abstract and has no wire name.")
+        return cls.name
 
     @staticmethod
     def named(name: str) -> type[SelectedPlateFileQueryTarget]:
@@ -294,9 +301,8 @@ class SelectedPlateTargetOptions(DatasetTarget):
     def _target_tool_arguments(self) -> dict[str, JsonValue]:
         """Wire projection of the shared target controls."""
         return {
-            "source_format": self.source_format,
-            "pattern_format": self.pattern_format,
-            "target": self.target.name,
+            field_info.name: to_jsonable(getattr(self, field_info.name))
+            for field_info in dataclasses.fields(SelectedPlateTargetOptions)
         }
 
 
@@ -879,16 +885,8 @@ class SelectedPlateImageSampleRequest(SelectedPlateTargetOptions):
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
         return {
-            "image_path": self.image_path,
-            **self._target_tool_arguments(),
-            "y": self.y,
-            "x": self.x,
-            "height": self.height,
-            "width": self.width,
-            "resolution_index": self.resolution_index,
-            "max_auto_resolution_size": self.max_auto_resolution_size,
-            "include_array_values": self.include_array_values,
-            "max_array_elements": self.max_array_elements,
+            field_info.name: to_jsonable(getattr(self, field_info.name))
+            for field_info in dataclasses.fields(self)
         }
 
     def to_plate_image_sample_request(

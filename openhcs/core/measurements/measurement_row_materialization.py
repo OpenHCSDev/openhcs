@@ -134,7 +134,7 @@ MeasurementFeatureNameProjection: TypeAlias = Callable[
 ]
 
 
-class ObjectMeasurementColumnarRows(ColumnarRows, ABC):
+class ObjectMeasurementColumnarRows(ColumnarRows):
     """Object measurement columns spanning their declared label domain."""
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
@@ -1970,7 +1970,7 @@ class MeasurementRowOwnership:
 
 
 @dataclass(slots=True)
-class MeasurementColumnarRowsView(ColumnarRows, ABC):
+class MeasurementColumnarRowsView(ColumnarRows):
     """Base for columnar measurement views that derive columns from another table."""
 
     _columns: Mapping[str, Sequence[object]] = field(

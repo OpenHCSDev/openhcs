@@ -866,26 +866,13 @@ class ObjectLabelValue(
 
     def declared_plane_count(self) -> int | None:
         """Return this value's validated plane-scoped label cardinality."""
-        if self.domain.scope.ids_span_payload:
-            return None
-        declared_domains = self.domain.declared_object_id_domains
-        if not declared_domains:
-            raise ValueError(
-                f"{type(self).__name__} declares plane-scoped labels without one "
-                "object-ID domain per plane."
-            )
-        plane_count = len(declared_domains)
-        self.variant_data.validate_plane_count(plane_count, type(self).__name__)
-        return plane_count
+        return self.domain.scope.declared_plane_count(self)
 
     def validate_source_alignment(self, label_name: str) -> None:
         """Validate source-addressable provenance for every declared label plane."""
-        if self.domain.scope.ids_span_payload:
-            return
-        if self.domain.scope.ids_span_payload:
-            raise TypeError(
-                f"Unsupported object-label domain scope {self.domain.scope!r}."
-            )
+        self.domain.scope.validate_source_alignment(self, label_name)
+
+    def _validate_plane_source_alignment(self, label_name: str) -> None:
         plane_count = self.declared_plane_count()
         if plane_count is None:
             raise ValueError(
@@ -1152,13 +1139,9 @@ class ObjectLabelValue(
         self.representation = ObjectLabelRepresentation(
             self.representation,
         )
-        if self.domain.scope.ids_span_payload:
-            if self.plane_axis.leads_data:
-                raise ValueError(
-                    f"{value_label} payload-scoped labels cannot declare a plane axis."
-                )
-        else:
-            self.domain.scope.for_ids_per_plane_normalize_object_label_metadata(self, value_label)
+        self.domain.scope.for_ids_per_plane_normalize_object_label_metadata(
+            self, value_label
+        )
         self.normalize_source_spatial_domain_fields()
         self.normalize_source_provenance_fields()
         ObjectLabelStorageStrategy.for_value(self).validate_representation(
@@ -2306,14 +2289,7 @@ def object_label_domain_for_projected_label_plane(
 ) -> ObjectLabelDomain:
     """Return the payload-domain object IDs carried by one selected plane."""
     domain = source.object_label_domain()
-    if domain.scope.ids_span_payload:
-        return domain
-    plane_domain = domain.project_planes((plane_index,))
-    return ObjectLabelDomain.declared(
-        scope=PayloadLabelScope,
-        declared_object_count=plane_domain.declared_object_count,
-        declared_object_ids=plane_domain.declared_object_ids,
-    )
+    return domain.scope.projected_label_plane_domain(domain, plane_index)
 
 
 def object_label_variant_matching_labels(

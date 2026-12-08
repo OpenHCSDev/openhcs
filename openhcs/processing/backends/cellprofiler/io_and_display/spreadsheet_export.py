@@ -440,11 +440,22 @@ class SpreadsheetFileSelection:
                 ):
                     # Match the scalar values produced by the sparse object
                     # assignment while retaining native numeric storage.
-                    if values.dtype.kind == "f" and values.dtype.itemsize < 8:
+                    if (
+                        np.issubdtype(values.dtype, np.floating)
+                        and values.dtype.itemsize < 8
+                    ):
                         values = values.astype(np.float64)
-                    elif values.dtype.kind == "c" and values.dtype.itemsize < 16:
+                    elif (
+                        np.issubdtype(values.dtype, np.complexfloating)
+                        and values.dtype.itemsize < 16
+                    ):
                         values = values.astype(np.complex128)
-                    elif values.dtype.kind not in "biufcSUO":
+                    elif not (
+                        np.issubdtype(values.dtype, np.bool_)
+                        or np.issubdtype(values.dtype, np.number)
+                        or np.issubdtype(values.dtype, np.character)
+                        or values.dtype == np.dtype(object)
+                    ):
                         values = values.astype(object)
                     dense = np.empty_like(values)
                     dense[target_indexes] = values

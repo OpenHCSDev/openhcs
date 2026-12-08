@@ -83,9 +83,9 @@ class WatershedMethod(str, Enum):
 
 
 class WatershedModule(
-    ValidatedHighConfidenceModule, MeasurementArtifactOutputModule,
+    ValidatedHighConfidenceModule,
+    MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "Watershed"
     function_name = "watershed_library"
@@ -1577,7 +1577,8 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
 
 
 class LegacyWatershedBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Legacy watershed operations keyed by OpenHCS memory type."""
 
@@ -1629,7 +1630,8 @@ class NumbaNumpyLegacyWatershedBackendStrategy(NumbaNumpyDefaultBackend, LegacyW
 
 
 class CellProfiler4DistanceMarkerBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Build CellProfiler 4 distance-watershed markers through a typed backend."""
 

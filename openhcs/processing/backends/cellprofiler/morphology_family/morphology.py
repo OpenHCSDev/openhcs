@@ -458,13 +458,13 @@ class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
 
 
 class CombineobjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelsInputBindingMixin,
+    ValidatedHighConfidenceModule,
+    ObjectLabelsInputBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "Combineobjects"
     function_name = "combineobjects"
@@ -2193,11 +2193,11 @@ def resize_objects_3d(
 
 
 class FillObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "FillObjects"
     function_name = "fill_objects"

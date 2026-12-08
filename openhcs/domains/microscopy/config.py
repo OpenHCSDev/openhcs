@@ -7,8 +7,8 @@ Listed in ``Microscopy.config_modules``: the kernel config adds every
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Annotated, Optional
 
@@ -109,23 +109,74 @@ class AnalysisConsolidationConfig(
 class PlateMetadataConfig(GlobalConfigSection, AnnotatedDataclassValidationMixin):
     """Metadata written into MetaXpress-compatible consolidated result headers."""
 
-    barcode: Annotated[Optional[str], abbreviation("barcode")] = None
+    barcode: Annotated[Optional[str], abbreviation("barcode")] = field(
+        default=None,
+        metadata={
+            "metaxpress_label": "Barcode",
+            "metaxpress_default": "OpenHCS-Plate",
+        },
+    )
     """Barcode written to the summary header; ``None`` derives one from the results directory."""
 
-    plate_name: Annotated[Optional[str], abbreviation("name")] = None
+    plate_name: Annotated[Optional[str], abbreviation("name")] = field(
+        default=None,
+        metadata={
+            "metaxpress_label": "Plate Name",
+            "metaxpress_default": "OpenHCS Analysis Results",
+        },
+    )
     """Plate name written to the summary header; ``None`` uses the results directory name."""
 
-    plate_id: Annotated[Optional[str], abbreviation("id")] = None
+    plate_id: Annotated[Optional[str], abbreviation("id")] = field(
+        default=None,
+        metadata={
+            "metaxpress_label": "Plate ID",
+            "metaxpress_default": "00000",
+        },
+    )
     """Plate identifier written to the summary header; ``None`` derives a numeric value from the results path for the current process."""
 
-    description: Annotated[Optional[str], abbreviation("description")] = None
+    description: Annotated[Optional[str], abbreviation("description")] = field(
+        default=None,
+        metadata={
+            "metaxpress_label": "Description",
+            "metaxpress_default": "Consolidated analysis results from OpenHCS pipeline",
+        },
+    )
     """Experiment description written to the summary header; ``None`` reports the number of analysed wells."""
 
-    acquisition_user: Annotated[str, abbreviation("user")] = "OpenHCS"
+    acquisition_user: Annotated[str, abbreviation("user")] = field(
+        default="OpenHCS",
+        metadata={
+            "metaxpress_label": "Acquisition User",
+            "metaxpress_default": "OpenHCS",
+        },
+    )
     """Acquisition-user text written to the MetaXpress-compatible header."""
 
-    z_step: Annotated[PositiveFloat, abbreviation("z_step")] = 1.0
+    z_step: Annotated[PositiveFloat, abbreviation("z_step")] = field(
+        default=1.0,
+        metadata={
+            "metaxpress_label": "Z Step",
+            "metaxpress_default": "1",
+        },
+    )
     """Positive Z-plane spacing recorded in the MetaXpress-compatible header."""
+
+    @classmethod
+    def metaxpress_header_rows(
+        cls,
+        plate_metadata: Mapping[str, str] | None = None,
+    ) -> list[list[str]]:
+        """Project MetaXpress header rows in declared field order."""
+        metadata = {} if plate_metadata is None else plate_metadata
+        return [
+            [
+                field_info.metadata["metaxpress_label"],
+                metadata.get(field_info.name, field_info.metadata["metaxpress_default"]),
+            ]
+            for field_info in dataclasses.fields(cls)
+        ]
 
     def to_metadata_dict(self, results_dir_name: str, well_count: int) -> dict[str, str]:
         """Build MetaXpress-compatible metadata, filling defaults from context."""

@@ -284,12 +284,12 @@ class CPAWorkspacePanel(ABC, metaclass=AutoRegisterMeta):
         return (cls.x_axis_label, cls.x_table_label)
 
 
-class CPASingleAxisWorkspacePanel(CPAWorkspacePanel, ABC):
+class CPASingleAxisWorkspacePanel(CPAWorkspacePanel):
     def additional_rows(self, dialect):
         return ()
 
 
-class CPATwoAxisWorkspacePanel(CPAWorkspacePanel, ABC):
+class CPATwoAxisWorkspacePanel(CPAWorkspacePanel):
     x_table_label = "x-table"
 
     def additional_rows(self, dialect):

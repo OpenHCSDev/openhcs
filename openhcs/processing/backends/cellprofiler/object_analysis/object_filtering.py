@@ -514,7 +514,6 @@ class FilterObjectsModule(
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     PriorMeasurementArtifactInputModule,
-    MeasurementArtifactOutputModule,
 ):
     module_name = "FilterObjects"
     function_name = "filter_objects"

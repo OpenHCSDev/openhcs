@@ -52,7 +52,6 @@ from openhcs.core.util.step_dependencies import StepInputDependency
 class AutomaticArtifactOutputMaterializationStrategy(
     ArtifactTypeStrategyMatchMixin,
     MostDerivedContextStrategyMixin[type[ArtifactType]],
-    ABC,
 ):
     """Nominal owner of automatic materialization by artifact type."""
 

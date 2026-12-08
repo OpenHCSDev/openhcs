@@ -27,6 +27,7 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.object_labels.runtime_object_label_domains import (
+    ObjectLabelDomain,
     ObjectLabelDomainScope,
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
@@ -378,15 +379,12 @@ class CellProfilerObjectLocationMeasurementRows(ABC):
 
     def label_plane_domains(self) -> tuple[tuple[object, tuple[int, ...]], ...]:
         domain = self.label_payload.object_label_domain()
-        if domain.scope.ids_span_payload:
-            object_ids = domain.explicit_id_domain()
-            if object_ids is None:
-                raise ValueError(
-                    "ObjectLocationMeasurementRows requires an explicit payload "
-                    "object-ID domain."
-                )
-            return ((self.label_payload, object_ids),)
+        return domain.scope.location_measurement_plane_domains(self, domain)
 
+    def _plane_label_plane_domains(
+        self,
+        domain: ObjectLabelDomain,
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
         object_id_domains = domain.declared_object_id_domains
         if not object_id_domains:
             raise ValueError(

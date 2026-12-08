@@ -62,10 +62,7 @@ class RuntimeMeasurementFeatureSemanticContext:
     policy: RuntimeEquivalencePolicy
 
 
-class RuntimeMeasurementFeatureSemanticProfile(
-    MostDerivedContextStrategyMixin[RuntimeMeasurementFeatureSemanticContext],
-    ABC,
-):
+class RuntimeMeasurementFeatureSemanticProfile(MostDerivedContextStrategyMixin[RuntimeMeasurementFeatureSemanticContext]):
     """Registered semantic behavior for runtime measurement features."""
 
     __registry_family__ = RegistryFamily(RegistryKeyAttribute.STRATEGY_KEY)
@@ -172,10 +169,7 @@ class ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile(RuntimeMeasuremen
         return left == right
 
 
-class MarkerRuntimeMeasurementFeatureSemanticProfile(
-    ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile,
-    ABC,
-):
+class MarkerRuntimeMeasurementFeatureSemanticProfile(ValuesEquivalentRuntimeMeasurementFeatureSemanticProfile):
     """Registered semantic profile for one nominal feature marker."""
 
     marker_type: ClassVar[type[RuntimeMeasurementFeatureSemanticMarker]]

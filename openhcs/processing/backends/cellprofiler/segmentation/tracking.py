@@ -296,15 +296,13 @@ class TrackObjectsModule(
                 source_image_name=CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
             )
 
-    @classmethod
-    def measurement_record_source_image_name(
-        cls,
-        request: CellProfilerOutputRecordRequest,
-        rows: ColumnarRows,
+    def direct_record_source_image_name(
+        self,
+        source_image_name: str | None,
     ) -> None:
         """Keep mixed tracking rows independent of the current image channel."""
 
-        del cls, request, rows
+        del source_image_name
         return None
 
     @classmethod
@@ -1024,7 +1022,8 @@ class TrackingKernelFrame(NamedTuple):
 
 
 class ObjectTrackingBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """TrackObjects primitives keyed by OpenHCS memory type/provider."""
 

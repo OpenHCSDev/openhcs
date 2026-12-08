@@ -437,7 +437,8 @@ class NeighborClosestArrays:
 
 
 class NeighborTopologyBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Neighbor topology operations keyed by OpenHCS memory type/provider."""
 
@@ -1466,12 +1467,12 @@ class MeasureObjectNeighborsMeasurementRecordRowsMixin(
 
 
 class MeasureObjectNeighborsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     MeasureObjectNeighborsInputPolicy,
     MeasureObjectNeighborsMeasurementRecordRowsMixin,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "MeasureObjectNeighbors"
     function_name = "measure_object_neighbors"
@@ -1794,8 +1795,8 @@ class MeasureObjectNeighborsModule(
                 ),
             )
         )
-        outputs.append(
-            cls.measurement_output_artifact(
+        outputs.extend(
+            super().artifact_contract_outputs(
                 module,
                 invocation_key=invocation_key,
                 step_context=step_context,

@@ -1654,7 +1654,8 @@ class RadialCVMissingValueAuthority:
 
 
 class RadialDistributionBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Radial-distribution operations keyed by OpenHCS memory type/provider."""
 

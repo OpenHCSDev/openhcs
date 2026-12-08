@@ -491,7 +491,8 @@ class AlignModule(
 
 
 class AlignmentBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Alignment operations keyed by OpenHCS memory type/provider."""
 

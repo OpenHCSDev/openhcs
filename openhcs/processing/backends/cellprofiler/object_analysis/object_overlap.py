@@ -773,11 +773,11 @@ class _OverlapMeasurementModule:
 
 
 class MeasureImageOverlapModule(
-    ValidatedHighConfidenceModule, _OverlapMeasurementModule,
+    ValidatedHighConfidenceModule,
+    _OverlapMeasurementModule,
     NoObjectNameMeasurementRecordMixin,
     FieldDerivedMeasurementFeatureModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "MeasureImageOverlap"
     function_name = "measureimageoverlap"
@@ -808,12 +808,12 @@ class MeasureImageOverlapModule(
 
 
 class MeasureObjectOverlapModule(
-    ValidatedHighConfidenceModule, _OverlapMeasurementModule,
+    ValidatedHighConfidenceModule,
+    _OverlapMeasurementModule,
     NoObjectNameMeasurementRecordMixin,
     FieldDerivedMeasurementFeatureModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "MeasureObjectOverlap"
     function_name = "measure_object_overlap"

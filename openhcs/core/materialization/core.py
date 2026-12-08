@@ -434,10 +434,7 @@ class HeldReferenceSourceStemPresence(ReferenceSourceStemPresence):
         return (self.value,)
 
 
-class SourceStemAuthority(
-    MostDerivedContextStrategyMixin[SourceStemAuthoritySelection],
-    ABC,
-):
+class SourceStemAuthority(MostDerivedContextStrategyMixin[SourceStemAuthoritySelection]):
     """Resolve the stream/materialization source stem for ROI path ownership."""
 
     authority_key_axis: ClassVar[str] = "authority_key"
@@ -518,10 +515,7 @@ class SourceStemAuthority(
         """Return the source stem for component-addressed metadata."""
 
 
-class SourceStemResolutionPolicy(
-    MostDerivedContextStrategyMixin[ImagePayloadMetadata],
-    ABC,
-):
+class SourceStemResolutionPolicy(MostDerivedContextStrategyMixin[ImagePayloadMetadata]):
     """Resolve source-stem inputs through MRO precedence over payload metadata."""
 
     @abstractmethod
@@ -2221,10 +2215,7 @@ class ROIPrimaryPathAuthority:
         return PrimaryPathAuthority.first_output_path(outs)
 
 
-class ROIMaterializationTargetPolicy(
-    MostDerivedContextStrategyMixin[ROIMaterializationTargetRequest],
-    ABC,
-):
+class ROIMaterializationTargetPolicy(MostDerivedContextStrategyMixin[ROIMaterializationTargetRequest]):
     """Registered target selection policy for ROI materialization."""
 
     @abstractmethod
@@ -3112,10 +3103,7 @@ class TiffStackSliceMetadataRequest:
         return self.has_single_payload and self.has_presliced_payloads
 
 
-class TiffStackSliceMetadataPolicy(
-    MostDerivedContextStrategyMixin[TiffStackSliceMetadataRequest],
-    ABC,
-):
+class TiffStackSliceMetadataPolicy(MostDerivedContextStrategyMixin[TiffStackSliceMetadataRequest]):
     """One cardinality policy for TIFF slice metadata projection."""
 
     @abstractmethod

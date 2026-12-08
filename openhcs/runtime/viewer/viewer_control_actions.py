@@ -207,7 +207,7 @@ class ShutdownControlAction(LifecycleControlAction):
         )
 
 
-class ForceShutdownControlAction(ShutdownControlAction, LifecycleControlAction):
+class ForceShutdownControlAction(ShutdownControlAction):
     message_type = ControlMessageType.FORCE_SHUTDOWN.value
 
 

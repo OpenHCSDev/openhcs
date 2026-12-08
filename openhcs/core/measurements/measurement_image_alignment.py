@@ -160,20 +160,12 @@ class MeasurementImageLabelAlignmentRequest:
         """Project labels only through their declared axis and runtime context."""
         if self.label_payload is None:
             return self
-        if self.label_payload.object_label_domain().scope.ids_span_payload:
-            return self
-        declared_projection = self.label_payload.declared_plane_projection()
-        if declared_projection is None:
-            raise ValueError(
-                "Plane-scoped object labels require a declared local plane projection."
-            )
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(self.plane_projector),
-            self.label_payload.plane_axis,
-            self.source_aliases,
+        projections = self.label_payload.object_label_domain().scope.alignment_plane_projections(
+            self
         )
-        if runtime_projection is None:
+        if projections is None:
             return self
+        declared_projection, runtime_projection = projections
         if runtime_projection.preserves_complete_axis:
             if declared_projection.axis_size != 1:
                 return self
@@ -263,13 +255,15 @@ class MeasurementImageLabelAlignmentRequest:
         )
         if (
             label_payload is not None
-            and label_payload.object_label_domain().scope.ids_span_payload
             and image_runtime_projection is not None
             and image_runtime_projection.axis_size == 1
         ):
-            image = RuntimeSliceProjection.value_for_singleton_slice(
+            image = label_payload.object_label_domain().scope.collapse_singleton_alignment_image(
                 image,
-                source_description="Payload-scoped object-label measurement image",
+                lambda value: RuntimeSliceProjection.value_for_singleton_slice(
+                    value,
+                    source_description="Payload-scoped object-label measurement image",
+                ),
             )
         aligned_labels = (
             request.reference_domain.for_labels_follow_image_with_aligned_source(image, self, request, label_payload)

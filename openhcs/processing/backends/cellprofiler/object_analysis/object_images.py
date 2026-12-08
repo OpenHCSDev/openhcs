@@ -76,10 +76,10 @@ class ImageMode(Enum):
 
 
 class ConvertObjectsToImageModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
-    CellProfilerModule,
 ):
     module_name = "ConvertObjectsToImage"
     function_name = "convert_objects_to_image"
@@ -115,7 +115,6 @@ class ObjectConversionStats(MeasurementFeatureRecord):
 class ImageModeRenderer(
     EnumKeyedStrategyMixin[ImageMode],
     PersistentNumbaKernelPreparation,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Render object labels for one closed ImageMode case."""
@@ -384,9 +383,9 @@ def convert_objects_to_image(
 
 
 class ConvertImageToObjectsModule(
-    ValidatedHighConfidenceModule, MeasurementArtifactOutputModule,
+    ValidatedHighConfidenceModule,
+    MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "ConvertImageToObjects"
     function_name = "convert_image_to_objects"

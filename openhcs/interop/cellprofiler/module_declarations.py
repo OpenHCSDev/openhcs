@@ -165,7 +165,6 @@ class CellProfilerModule(
     CellProfilerModuleSettings,
     TableMeasurementRecordRowsMixin,
     CellProfilerMeasurementFeatureOwner,
-    ABC,
     metaclass=AutoRegisterMeta,
     registry_config=_CELLPROFILER_MODULE_REGISTRY_CONFIG,
 ):

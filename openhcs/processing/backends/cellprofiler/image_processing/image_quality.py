@@ -767,7 +767,8 @@ class RadialSpectrumGeometryCache(
 
 
 class ImageQualityBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Image-quality primitives keyed by OpenHCS memory type/provider."""
 

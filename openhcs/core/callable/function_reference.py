@@ -39,7 +39,7 @@ class ModuleExportFunctionSource:
 
 
 @dataclass(frozen=True, kw_only=True)
-class FunctionReference(PythonSourceLiteral, ABC):
+class FunctionReference(PythonSourceLiteral):
     """Picklable callable identity plus its callable declaration."""
 
     import_identity: CallableImportIdentity

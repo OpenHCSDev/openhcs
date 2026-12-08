@@ -79,7 +79,6 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 class CellProfilerOutputRecorder(
     ArtifactTypeStrategyMatchMixin,
     MostDerivedContextStrategyMixin[type[ArtifactType]],
-    ABC,
 ):
     """Own CellProfiler input binding, output recording and publication by artifact kind."""
 

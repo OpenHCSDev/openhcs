@@ -506,8 +506,21 @@ class ObjectMeasurementRowCompletionSchema:
     ) -> LabelDomainAxisKey:
         """Return the nominal axis key that identifies the label-id domain."""
         label_domain = label_payload.object_label_domain()
-        if label_domain.scope.ids_span_payload:
-            return PayloadLabelDomainAxisKey()
+        return label_domain.scope.label_domain_axis_key(
+            self,
+            label_payload,
+            axis_key=axis_key,
+        )
+
+    def _payload_label_domain_axis_key(self) -> LabelDomainAxisKey:
+        return PayloadLabelDomainAxisKey()
+
+    def _plane_label_domain_axis_key(
+        self,
+        label_payload: ObjectLabelValue,
+        *,
+        axis_key: tuple[RuntimeCallableArgument, ...],
+    ) -> LabelDomainAxisKey:
         slice_axis_name = MeasurementRowAxisField.SLICE_INDEX.value
         label_payload.plane_axis.require_runtime_slices(
             "Plane-scoped measurement domains require the runtime-slice axis."

@@ -15,7 +15,9 @@ from zmqruntime.subscription import SubscriptionABC
 from openhcs.core.progress.types import ProgressStream, ProgressEvent
 
 
-class ProgressRegistry:
+class ProgressRegistry(
+    LatestEventRegistry[ProgressEvent, tuple[str, str, type[ProgressStream]]]
+):
     """Per-process singleton registry for OpenHCS progress events."""
 
     _instance: ProgressRegistry | None = None
@@ -34,10 +36,7 @@ class ProgressRegistry:
             return
 
         self._retention_seconds = 60.0
-        self._event_registry: LatestEventRegistry[
-            ProgressEvent,
-            tuple[str, str, type[ProgressStream]],
-        ] = LatestEventRegistry(
+        super().__init__(
             key_builder=self._event_key,
             is_terminal=ProgressEvent.is_complete,
             timestamp_of=lambda event: event.timestamp,
@@ -48,45 +47,6 @@ class ProgressRegistry:
     @staticmethod
     def _event_key(event: ProgressEvent) -> tuple[str, str, type[ProgressStream]]:
         return (event.subject_id, event.axis_id, event.stream)
-
-    def register_event(self, execution_id: str, event: ProgressEvent) -> bool:
-        return self._event_registry.register_event(execution_id, event)
-
-    def get_events(self, execution_id: str) -> list[ProgressEvent]:
-        return self._event_registry.get_events(execution_id)
-
-    def add_listener(self, listener) -> None:
-        self._event_registry.add_listener(listener)
-
-    def clear_listeners(self) -> None:
-        self._event_registry.clear_listeners()
-
-    def add_mutation_listener(
-        self,
-        listener: Callable[[EventRegistryMutation[ProgressEvent]], None],
-    ) -> None:
-        self._event_registry.add_mutation_listener(listener)
-
-    def subscribe_mutations(
-        self,
-        listener: Callable[[EventRegistryMutation[ProgressEvent]], None],
-    ) -> SubscriptionABC:
-        return self._event_registry.subscribe_mutations(listener)
-
-    def clear_mutation_listeners(self) -> None:
-        self._event_registry.clear_mutation_listeners()
-
-    def clear_execution(self, execution_id: str) -> None:
-        self._event_registry.clear_execution(execution_id)
-
-    def clear_all(self) -> None:
-        self._event_registry.clear_all()
-
-    def cleanup_old_executions(self, retention_seconds: Optional[float] = None) -> int:
-        return self._event_registry.cleanup_old_executions(retention_seconds)
-
-    def get_execution_ids(self) -> list[str]:
-        return self._event_registry.get_execution_ids()
 
 
 def registry() -> ProgressRegistry:

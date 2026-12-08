@@ -2076,13 +2076,16 @@ class CPASQLiteRenderer:
                 array = ColumnarRows.column_array(
                     table.rows.column_values(field_spec.name)
                 )
-                if array.dtype.kind in "biufUS":
+                if any(
+                    np.issubdtype(array.dtype, scalar_type)
+                    for scalar_type in (np.bool_, np.integer, np.floating, np.character)
+                ):
                     native_values = (
                         array.astype(float, copy=False).tolist()
-                        if array.dtype.kind == "f"
+                        if np.issubdtype(array.dtype, np.floating)
                         else array.tolist()
                     )
-                    if array.dtype.kind == "b":
+                    if np.issubdtype(array.dtype, np.bool_):
                         native_values = [int(value) for value in native_values]
                 else:
                     native_values = [

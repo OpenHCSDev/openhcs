@@ -406,9 +406,8 @@ class SaveImagesRecordedMeasurementRow:
 
 
 class SaveImagesModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
-    MeasurementArtifactOutputModule,
-    CellProfilerModule,
+    ValidatedHighConfidenceModule,
+    PlaneRuntimeArtifactModule,
 ):
     """Axis-scoped image conversion and generic file materialization."""
 

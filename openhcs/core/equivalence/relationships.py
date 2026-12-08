@@ -76,10 +76,7 @@ class RelationshipAggregateFeatureResolution:
         return self.semantics.aggregate_child_feature_name(self.context)
 
 
-class RelationshipAggregateFeatureSemantics(
-    MostDerivedContextStrategyMixin[RelationshipAggregateFeatureContext],
-    ABC,
-):
+class RelationshipAggregateFeatureSemantics(MostDerivedContextStrategyMixin[RelationshipAggregateFeatureContext]):
     """Map child measurement features onto relationship aggregate features."""
 
     __registry_family__ = RegistryFamily(RegistryKeyAttribute.STRATEGY_KEY)

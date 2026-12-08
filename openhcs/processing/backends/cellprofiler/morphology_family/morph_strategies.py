@@ -707,9 +707,9 @@ class HoleRemovalDiameterPolicy:
     def binary_image(self, image: np.ndarray) -> np.ndarray:
         from skimage import img_as_bool
 
-        if image.dtype.kind == "f":
+        if np.issubdtype(image.dtype, np.floating):
             return img_as_bool(image)
-        if image.dtype.kind in ("u", "i"):
+        if np.issubdtype(image.dtype, np.integer):
             return image > 0
         return image.astype(bool)
 

@@ -1292,7 +1292,6 @@ class StreamingDefaults(Enableable, StepPartitionFilterConfig):
 class StreamingConfig(
     ShowUnfilteredPreviewMixin,
     StreamingDefaults,
-    ABC,
     metaclass=StreamingConfigMeta,
 ):
     """Abstract base configuration for streaming to visualizers.

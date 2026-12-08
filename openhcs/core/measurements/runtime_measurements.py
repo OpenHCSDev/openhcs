@@ -568,10 +568,7 @@ class RuntimeMeasurementFeatureDeclaration(ABC, metaclass=AutoRegisterMeta):
         return None
 
 
-class RuntimeMeasurementIndexedDescriptorDeclaration(
-    RuntimeMeasurementFeatureDeclaration,
-    ABC,
-):
+class RuntimeMeasurementIndexedDescriptorDeclaration(RuntimeMeasurementFeatureDeclaration):
     """Dynamic feature declaration whose identity contains an indexed descriptor."""
 
     @classmethod

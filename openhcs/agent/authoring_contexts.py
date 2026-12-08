@@ -153,10 +153,7 @@ class ObjectStateEditingContext(AuthoringContextDeclaration):
     """Sections for typed ObjectState inspection and mutation."""
 
 
-class FirstUseAuthoringContext(
-    FirstUseWorkflowContext,
-    AuthoringContextDeclaration,
-):
+class FirstUseAuthoringContext(FirstUseWorkflowContext):
     kind = "first_use"
     route = AuthoringContextRoute(
         title="Choose an OpenHCS workflow",
@@ -174,7 +171,6 @@ class UiVisibleWorkflowAuthoringContext(
     RuntimeUiCoordinationContext,
     StateCodeRoundtripContext,
     UiVisibleWorkflowContext,
-    AuthoringContextDeclaration,
 ):
     kind = "ui_visible_workflow"
     route = AuthoringContextRoute(
@@ -190,10 +186,7 @@ class UiVisibleWorkflowAuthoringContext(
     )
 
 
-class DomainExpertAssistedSetupAuthoringContext(
-    DomainExpertAssistedSetupContext,
-    AuthoringContextDeclaration,
-):
+class DomainExpertAssistedSetupAuthoringContext(DomainExpertAssistedSetupContext):
     kind = "domain_expert_assisted_setup"
     route = AuthoringContextRoute(
         title="Set up a workflow from biological intent",
@@ -212,7 +205,6 @@ class FolderOnboardingAuthoringContext(
     SourceBindingWorkflowContext,
     ExampleCorpusContext,
     FolderOnboardingContext,
-    AuthoringContextDeclaration,
 ):
     kind = "folder_onboarding"
     route = AuthoringContextRoute(
@@ -234,7 +226,6 @@ class PipelineAuthoringContext(
     PipelineSystemModelContext,
     ExampleCorpusContext,
     PipelineAuthoringRulesContext,
-    AuthoringContextDeclaration,
 ):
     kind = "pipeline"
     route = AuthoringContextRoute(
@@ -254,10 +245,7 @@ class PipelineAuthoringContext(
     )
 
 
-class ImageAnalysisWorkflowAuthoringContext(
-    ImageAnalysisWorkflowContext,
-    AuthoringContextDeclaration,
-):
+class ImageAnalysisWorkflowAuthoringContext(ImageAnalysisWorkflowContext):
     kind = "image_analysis_workflow"
     route = AuthoringContextRoute(
         title="Design and validate an image-analysis workflow",
@@ -279,7 +267,6 @@ class ImageAnalysisWorkflowAuthoringContext(
 class CustomFunctionAuthoringContext(
     CustomFunctionRuntimeContext,
     CustomFunctionAuthoringRulesContext,
-    AuthoringContextDeclaration,
 ):
     kind = "custom_function"
     route = AuthoringContextRoute(
@@ -301,7 +288,6 @@ class HeadlessExecutionAuthoringContext(
     PipelineSystemModelContext,
     HeadlessExecutionContext,
     ViewerReviewContext,
-    AuthoringContextDeclaration,
 ):
     kind = "headless_execution"
     route = AuthoringContextRoute(
@@ -318,10 +304,7 @@ class HeadlessExecutionAuthoringContext(
     )
 
 
-class DebuggingAuthoringContext(
-    DebuggingWorkflowContext,
-    AuthoringContextDeclaration,
-):
+class DebuggingAuthoringContext(DebuggingWorkflowContext):
     kind = "debugging"
     route = AuthoringContextRoute(
         title="Diagnose compiled and runtime behavior",
@@ -338,10 +321,7 @@ class DebuggingAuthoringContext(
     )
 
 
-class ViewerReviewAuthoringContext(
-    ViewerReviewContext,
-    AuthoringContextDeclaration,
-):
+class ViewerReviewAuthoringContext(ViewerReviewContext):
     kind = "viewer_review"
     route = AuthoringContextRoute(
         title="Validate results in a managed viewer",
@@ -361,7 +341,6 @@ class ViewerReviewAuthoringContext(
 class ObjectStateEditingAuthoringContext(
     StateCodeRoundtripContext,
     ObjectStateEditingContext,
-    AuthoringContextDeclaration,
 ):
     kind = "objectstate_editing"
     route = AuthoringContextRoute(
@@ -381,7 +360,6 @@ class CellProfilerTranslationAuthoringContext(
     CellProfilerTranslationContext,
     ExampleCorpusContext,
     PipelineSystemModelContext,
-    AuthoringContextDeclaration,
 ):
     kind = "cellprofiler_translation"
     route = AuthoringContextRoute(

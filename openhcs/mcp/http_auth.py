@@ -134,9 +134,8 @@ def _require_secure_url(value: str, *, name: str, allow_loopback_http: bool) -> 
     if parsed.fragment:
         raise ValueError(f"{name} must not contain a fragment: {value}")
     loopback = parsed.hostname in {"127.0.0.1", "::1", "localhost"}
-    if parsed.scheme == "https" and parsed.netloc:
-        return value
-    if allow_loopback_http and parsed.scheme == "http" and loopback and parsed.netloc:
+    allowed_schemes = ("https", "http") if allow_loopback_http and loopback else ("https",)
+    if parsed.netloc and parsed.scheme in allowed_schemes:
         return value
     raise ValueError(
         f"{name} must use HTTPS"

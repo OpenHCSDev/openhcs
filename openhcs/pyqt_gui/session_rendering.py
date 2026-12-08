@@ -146,11 +146,3 @@ class GuiRenderer(Renderer):
 
     def prompt(self, operation: type[SessionOperation]) -> object | None:
         return RequestPrompter.__registry__[operation]().prompt(self)
-
-    @property
-    def plate_manager(self):
-        return self.main_window.plate_manager_widget
-
-    @property
-    def pipeline_editor(self):
-        return self.main_window.pipeline_editor_widget

@@ -77,8 +77,8 @@ class ResizeDimensionSpecification(Enum):
 
 
 class MaskImageModule(
-    ValidatedHighConfidenceModule, ObjectArtifactInputModule,
-    CellProfilerModule,
+    ValidatedHighConfidenceModule,
+    ObjectArtifactInputModule,
 ):
     module_name = "MaskImage"
     function_name = "mask_image"

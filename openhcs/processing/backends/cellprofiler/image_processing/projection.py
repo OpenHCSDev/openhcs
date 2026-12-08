@@ -206,8 +206,8 @@ def make_projection(
 
 
 class MakeProjectionModule(
-    ValidatedHighConfidenceModule, MeasurementArtifactOutputModule,
-    CellProfilerModule,
+    ValidatedHighConfidenceModule,
+    MeasurementArtifactOutputModule,
 ):
     module_name = "MakeProjection"
     function_name = "make_projection"

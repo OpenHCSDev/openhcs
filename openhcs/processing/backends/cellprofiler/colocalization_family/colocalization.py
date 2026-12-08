@@ -1284,7 +1284,8 @@ def _log_colocalization_measurement_phase(
 
 
 class ColocalizationCostesBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Costes thresholding primitives keyed by OpenHCS memory/provider."""
 
@@ -1904,7 +1905,7 @@ class ObjectColocalizationRankCacheKey:
     unit_interval_intensity_scale: int | None
 
 
-class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue, ABC):
+class ObjectColocalizationRankProvider(RuntimeSliceInvariantValue):
     """Resolve RWC dense ranks for one object-colocalization channel."""
 
     @abstractmethod

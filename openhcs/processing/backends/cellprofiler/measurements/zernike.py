@@ -206,7 +206,6 @@ class ZernikeDescriptorSparseNumericTolerance(SparseNumericCounterToleranceProfi
 class ObjectZernikeDescriptorDeclaration(
     RuntimeMeasurementIndexedDescriptorDeclaration,
     RuntimeMeasurementIndexedDescriptorEquivalence,
-    ABC,
 ):
     """Registered parser/render/equivalence declaration for one Zernike family."""
 
@@ -817,7 +816,6 @@ class HeldImageMaskPresence(ImageMaskPresence):
 
 class ShapeZernikeBackendStrategy(
     CellProfilerBackendStrategyMixin,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Shape Zernike moment backends keyed by OpenHCS memory type."""
