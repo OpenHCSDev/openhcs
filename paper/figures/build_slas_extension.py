@@ -210,15 +210,15 @@ def extension(*, main_panel=False):
         # The actual declaration, including its array-backend decorator, is
         # the source of the shown defaults and descriptions, not a mock API.
         sheet.axis.add_patch(Rectangle((3, 5), 44, 84, color=PALE))
-        sheet.text(5, 90, "Define the function in Python", size=12, weight="bold")
+        sheet.text(5, 90, "Custom Python function", size=12, weight="bold")
         python_excerpt(sheet, 5, 85, excerpt, size=12.5)
         sheet.text(5, 8, "Documentation from the function definition", size=8.5, color=MUTED)
         sheet.arrow((48, 70), (52, 70), color=BLUE)
         sheet.text(50, 78, "Register", size=8, ha="center", rotation=90)
-        sheet.text(53, 87, "Adjust settings in a generated form", size=11, weight="bold")
+        sheet.text(53, 87, "Generated settings form", size=11, weight="bold")
         sheet.native_image("custom_extension_live_parameters_capture",
                            (53, 57, 44, 26), crop=(20, 113, 310, 224), response_path=())
-        sheet.text(53, 53, "Or edit the same settings in Python", size=11, weight="bold")
+        sheet.text(53, 53, "Python configuration", size=11, weight="bold")
         code_folder = OUTPUT / "figure1_matched_code_native_20261102"
         code_evidence_path = code_folder / "capture_evidence.json"
         code_evidence = json.loads(code_evidence_path.read_text())

@@ -914,7 +914,7 @@ def submission_shared_workflow():
     sheet.native_image(str(capture.relative_to(OUTPUT).with_suffix('')), (2, 67, 52, 28), response_path=(), provenance_path=folder / evidence['selected_capture'])
     overview = sheet.figure.axes[-1]
     overview.apply_aspect()
-    details = (('analysis_cells', 'B', 'Expanded analysis steps', (58, 67, 40, 28), (58, 98), BLUE, 1, 56), ('dataset_cell', 'C', 'Complete dataset cell', (2, 51.5, 96, 10), (2, 63.2), TEAL, 0, 0.5))
+    details = (('analysis_cells', 'B', 'Analysis steps', (58, 67, 40, 28), (58, 98), BLUE, 1, 56), ('dataset_cell', 'C', 'Dataset configuration', (2, 51.5, 96, 10), (2, 63.2), TEAL, 0, 0.5))
     for region, label, title, bounds, heading, color, edge_fraction, corridor in details:
         x, y, width, height = evidence['row_boxes_xywh'][region]
         if not (0 <= x < x + width <= logical_width and 0 <= y < y + height <= logical_height):
@@ -930,7 +930,7 @@ def submission_shared_workflow():
         start = sheet.axis.transData.inverted().transform(overview.transData.transform((source_edge, (crop[1] + crop[3]) / 2)))
         end = sheet.axis.transData.inverted().transform(detail.transData.transform((0, (crop[3] - crop[1]) / 2)))
         sheet.route((start, (corridor, start[1]), (corridor, end[1]), end), color=color)
-    sheet.panel('D', 'Add a function; edit the same settings in a form or Python', 2, 47.6)
+    sheet.panel('D', 'Custom Python function, generated form and Python configuration', 2, 47.6)
     sheet.artwork('submission_custom_function', (0, 0, 100, 45.5), crop=(2, 8, 98, 98))
     sheet.save(dpi=600)
 

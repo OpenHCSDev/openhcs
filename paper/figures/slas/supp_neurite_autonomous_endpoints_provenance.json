@@ -1,7 +1,7 @@
 {
-  "generator_sha256": "11506880b163a35e3b0f81a6992adf607d5392879c0eb940273cc6678e53fa2b",
+  "generator_sha256": "03ea452bdc6041bb1708cd44764357e56c5784258c3f44bc419ba014853035d3",
   "source_sha256": {
-    "paper/figures/build_slas_supplement.py": "ef16a5de21043967eeca3ba1dbaad99fa1947ace48456d8fb68830c639e98643",
+    "paper/figures/build_slas_supplement.py": "f708f7313678c230ff37e5b56bfae7b22b3138433735890b686c7326ca07599c",
     "paper/supplementary/personal_neurite_reanalysis_20261116/cohort.json": "ba00f4319d759f228fc9dcebefb60aac2167f2fbc0ca5b2da44d964a206d7227",
     "paper/figures/build_slas_neurite_effects.py": "22bd5eb64a4828b2caebe5bf0d1d8e635dcf50c21e2c91be02922ca6de2fc826",
     "paper/figures/compare_personal_neurite.py": "a53ecc4f5ae2df00c38b81b6ead6c0454d18b9a81ccdd4ee491ae28c19a0ec6f",
@@ -19,9 +19,9 @@
   "ui_crops": [],
   "display_transforms": [],
   "output_sha256": {
-    "supp_neurite_autonomous_endpoints.png": "c2213647796df456f7775af8334275b96462b1310b39445a509ad786913530e9",
-    "supp_neurite_autonomous_endpoints.pdf": "41c9c42910f5d2422c67fc85a3479dd83ad8c0153354bf3d927b96f48df486e9",
-    "supp_neurite_autonomous_endpoints.svg": "657613b047d08ea2680cfd1aa85236a385dcd6dc0f21092850cdb4535a4f730d"
+    "supp_neurite_autonomous_endpoints.png": "d26a3eb58fab09c6275d95659b975f82db57cd33ceb1256a7ee598d93d09092f",
+    "supp_neurite_autonomous_endpoints.pdf": "db8677d3b26738af5b115268f061dbeefe58fc9eecb7153215c7193564817345",
+    "supp_neurite_autonomous_endpoints.svg": "fa38158003dffa8c162d1d7bc6a69a40ffe545d1b2789cac52e9fd096a62f0e7"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }

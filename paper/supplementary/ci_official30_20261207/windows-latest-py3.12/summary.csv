@@ -1,0 +1,31 @@
+case_name,assay_category,module_category,n,equivalent_count,median_native_execution_seconds,median_openhcs_execution_seconds,median_native_total_phase_seconds,median_openhcs_total_phase_seconds,median_native_peak_memory_mb,median_openhcs_peak_memory_mb,median_speedup,median_total_phase_speedup,speedup_target,meets_execution_speedup_target,meets_total_phase_speedup_target,meets_speedup_target,min_parity_accuracy
+ExampleColocalization,,,1,1,,10.195740222930908,,14.104005199999904,,2656.1171875,,,5.0,False,False,False,1.0
+ExampleCometAssay,,,1,1,,5.048701047897339,,7.2942908999999645,,2069.8671875,,,5.0,False,False,False,1.0
+ExampleFly,,,1,1,,3.186239242553711,,6.272149199999944,,2067.30078125,,,5.0,False,False,False,1.0
+ExampleFlyURL,,,1,1,,1.5387139320373535,,4.7413018999999395,,1721.37890625,,,5.0,False,False,False,1.0
+ExampleHuman,,,1,1,,1.6063814163208008,,3.6465259000000287,,1682.90234375,,,5.0,False,False,False,1.0
+ExampleIlluminationCorrection_Example1_AllMethod,,,1,1,,9.613988637924194,,11.055936400000292,,1749.1484375,,,5.0,False,False,False,1.0
+ExampleIlluminationCorrection_Example1_EachMethod,,,1,1,5.50986026506871,0.21069669723510742,7.2075065788812935,1.4077773999998726,,1416.52734375,26.150672209733276,5.11977715999841,5.0,True,True,True,1.0
+ExampleIlluminationCorrection_Example2,,,1,1,54.3014833801426,4.402379512786865,56.213711409363896,6.729367199999956,,1549.6640625,12.334575704439393,8.353491455981814,5.0,True,True,True,1.0
+ExampleIlluminationCorrection_Example3,,,1,1,2.8186310650780797,0.6204288005828857,4.162310836371034,3.134879099999921,,1500.41015625,4.543037109866608,1.3277420607292765,5.0,False,False,False,1.0
+ExampleImagingFlowCytometryObjectsInGrid,,,1,1,,23.76827120780945,,27.81183910000027,,2628.7578125,,,5.0,False,False,False,1.0
+ExampleNeighbors,,,1,1,,1.4770612716674805,,3.5463806000000204,,1352.2578125,,,5.0,False,False,False,1.0
+ExamplePercentPositive,,,1,1,,0.7718923091888428,,2.863314399999581,,1310.23046875,,,5.0,False,False,False,1.0
+ExampleSpeckles,,,1,1,,1.7795040607452393,,3.519613399999571,,1448.80859375,,,5.0,False,False,False,1.0
+ExampleTrackObjects,,,1,1,,6.498356103897095,,8.477151100000128,,1898.2109375,,,5.0,False,False,False,1.0
+ExampleTumor,,,1,1,,2.014019012451172,,3.6951450999999906,,1943.98046875,,,5.0,False,False,False,1.0
+ExampleUntangleAndStraightenWorms,,,1,1,,1.205995798110962,,3.5820653999999195,,1918.05078125,,,5.0,False,False,False,1.0
+ExampleUntangleWorms,,,1,1,,1.8004753589630127,,4.2112422000002425,,1836.171875,,,5.0,False,False,False,1.0
+ExampleUntangleWormsBrightField,,,1,1,,3.359894037246704,,6.223074700000097,,1801.3515625,,,5.0,False,False,False,1.0
+ExampleVitra,,,1,1,,2.9946744441986084,,5.0997778999999355,,1725.75390625,,,5.0,False,False,False,1.0
+ExampleWoundHealing,,,1,1,,3.720233201980591,,5.133352399999694,,1586.5390625,,,5.0,False,False,False,1.0
+ExampleYeastColonies,,,1,1,,6.0496931076049805,,8.937554500000033,,1691.79296875,,,5.0,False,False,False,1.0
+ExampleYeastPatches,,,1,1,,3.6751112937927246,,6.5792200999999295,,1443.55078125,,,5.0,False,False,False,1.0
+cp4_supplement_combine_objects,Object-combination benchmark,Object set algebra,1,1,2.249841494951397,0.14090943336486816,2.439052974805236,1.3242597999997088,,1487.1875,15.966578256870148,1.841823617092184,5.0,True,False,True,1.0
+cp_tutorial_3d_monolayer,3D monolayer morphology,3D segmentation + measurement,1,1,,7.34278678894043,,11.532212099999697,,1822.29296875,,,5.0,False,False,False,1.0
+cp_tutorial_advanced_segmentation_final,Cell Painting morphology,Advanced segmentation + measurement,1,1,,11.737682104110718,,23.068922900000416,,1647.015625,,,5.0,False,False,False,1.0
+cp_tutorial_beginner_segmentation_final,Cell morphology,Segmentation + intensity measurement,1,1,,5.899781942367554,,8.46900719999985,,1467.640625,,,5.0,False,False,False,1.0
+cp_tutorial_pixel_based_classification,Pixel classification,Pixel classification,1,1,,2.0930819511413574,,3.8406890000003386,,1526.703125,,,5.0,False,False,False,1.0
+cp_tutorial_quality_control,Cell Painting quality control,Image quality measurement,1,1,,1.2776241302490234,,6.969583800000009,,1343.76953125,,,5.0,False,False,False,1.0
+cp_tutorial_translocation_final,Translocation assay,Segmentation + classification,1,1,,1.2368388175964355,,3.397395799999913,,1534.71484375,,,5.0,False,False,False,1.0
+cp_tutorial_translocation_start,Translocation assay,Starter nuclei segmentation,1,1,2.6963382149115205,0.48514294624328613,3.3254723250865936,1.7821342000004279,,1515.234375,5.557822154873461,1.8660055595621223,5.0,True,False,True,1.0
