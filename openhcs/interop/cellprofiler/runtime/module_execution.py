@@ -321,28 +321,9 @@ class CellProfilerModuleExecutor:
                 cellprofiler_runtime,
                 module_type=module_type,
             )
-            image_request = None
-            if (
-                primary_image_inputs
-                and self.callable_contract.image_payload_consumption
-                is ImagePayloadConsumption.COMPOSED
-            ):
-                image_request = self._image_request(
-                    image,
-                    cellprofiler_runtime,
-                    module_type=module_type,
-                    active_input_specs=active_inputs.specs,
-                )
-            CellProfilerRuntimeProfileLogger.log_module_profile(
-                "cp_image_request",
-                phase_profile.elapsed(),
-                module=module_name,
-                function=self.callable_contract.function_name,
-            )
-            phase_profile = RuntimeProfileTimer.start()
             CellProfilerRuntimeProfileLogger.log_module_profile(
                 "cp_runs_per_object_check",
-                phase_profile.elapsed(),
+                0.0,
                 module=module_name,
                 function=self.callable_contract.function_name,
             )
@@ -351,7 +332,6 @@ class CellProfilerModuleExecutor:
                 image=image,
                 adapter=cellprofiler_runtime,
                 kwargs=kwargs,
-                image_request=image_request,
                 image_inputs=primary_image_inputs,
                 module_type=module_type,
                 active_input_specs=active_inputs.specs,
@@ -604,44 +584,6 @@ class CellProfilerModuleExecutor:
             request.primary_image_inputs,
         )
 
-    def _measurement_image_inputs(
-        self,
-        adapter: CellProfilerRuntimeAdapter,
-        current_image: RuntimeCallableArgument,
-        image_request: CellProfilerImageRequest | None,
-        *,
-        image_inputs: tuple[ArtifactSpec, ...],
-        module_type: type[CellProfilerModule],
-    ) -> tuple[CellProfilerMeasurementImage, ...]:
-        if not image_inputs:
-            return ()
-        if (
-            self.callable_contract.image_payload_consumption
-            is ImagePayloadConsumption.COMPOSED
-        ):
-            if image_request is None:
-                raise ValueError(
-                    f"{module_type.require_module_name()} requires a composed "
-                    "measurement "
-                    "image request."
-                )
-            return (
-                CellProfilerMeasurementImage(
-                    source_image_name=measurement_source_name_for_specs(image_inputs),
-                    source_aliases=ArtifactSpecCollection(image_inputs).names(),
-                    payload=image_request.payload,
-                    align_to_labels=False,
-                    execution_mode=image_request.execution_mode,
-                    plane_projection=image_request.plane_projection,
-                ),
-            )
-        return self._resolved_measurement_images(
-            image_inputs,
-            adapter,
-            current_image,
-            reference_domain=ObjectLabelsReference,
-        )
-
     def _independent_measurement_image_inputs(
         self,
         adapter: CellProfilerRuntimeAdapter,
@@ -762,7 +704,6 @@ class CellProfilerModuleExecutor:
         image: RuntimeCallableArgument,
         adapter: CellProfilerRuntimeAdapter,
         kwargs: RuntimeCallableKwargs,
-        image_request: CellProfilerImageRequest | None,
         image_inputs: tuple[ArtifactSpec, ...],
         module_type: type[CellProfilerModule],
         active_input_specs: tuple[ArtifactSpec, ...],
@@ -786,18 +727,37 @@ class CellProfilerModuleExecutor:
         profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
         if profile_enabled:
             measurement_images_started_at = time.perf_counter()
-        measurement_images = self._measurement_image_inputs(
-            cellprofiler_runtime,
-            current_image,
-            image_request,
-            image_inputs=image_inputs,
-            module_type=module_type,
-        )
-        if image_request is not None:
-            source_image_name = image_request.source_image_name
-        elif not image_inputs:
+        if not image_inputs:
+            measurement_images: tuple[CellProfilerMeasurementImage, ...] = ()
             source_image_name = None
+        elif (
+            self.callable_contract.image_payload_consumption
+            is ImagePayloadConsumption.COMPOSED
+        ):
+            composed_request = self._image_request(
+                current_image,
+                cellprofiler_runtime,
+                module_type=module_type,
+                active_input_specs=active_input_specs,
+            )
+            measurement_images = (
+                CellProfilerMeasurementImage(
+                    source_image_name=measurement_source_name_for_specs(image_inputs),
+                    source_aliases=ArtifactSpecCollection(image_inputs).names(),
+                    payload=composed_request.payload,
+                    align_to_labels=False,
+                    execution_mode=composed_request.execution_mode,
+                    plane_projection=composed_request.plane_projection,
+                ),
+            )
+            source_image_name = composed_request.source_image_name
         else:
+            measurement_images = self._resolved_measurement_images(
+                image_inputs,
+                cellprofiler_runtime,
+                current_image,
+                reference_domain=ObjectLabelsReference,
+            )
             image_strategy = CellProfilerOutputRecorder.for_artifact_type(
                 ImageArtifactType
             )

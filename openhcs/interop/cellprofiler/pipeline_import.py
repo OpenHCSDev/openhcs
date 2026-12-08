@@ -127,7 +127,13 @@ def import_cellprofiler_pipeline(
 
     path = Path(cppipe_path)
     parser = CPPipeParser()
-    modules = tuple(parser.parse(path, filemanager=filemanager, backend=backend))
+    modules = tuple(
+        parser.parse(path)
+        if filemanager is None
+        else parser.parse_from_filemanager(
+            path, filemanager=filemanager, backend=backend
+        )
+    )
     if not modules:
         raise ValueError(f"CellProfiler pipeline {path} contains no modules.")
     source_bindings = CellProfilerModule.source_bindings_for_modules(
@@ -161,7 +167,13 @@ def cellprofiler_terminal_artifact_specs(
 
     path = Path(cppipe_path)
     parser = CPPipeParser()
-    modules = tuple(parser.parse(path, filemanager=filemanager, backend=backend))
+    modules = tuple(
+        parser.parse(path)
+        if filemanager is None
+        else parser.parse_from_filemanager(
+            path, filemanager=filemanager, backend=backend
+        )
+    )
     if not modules:
         raise ValueError(f"CellProfiler pipeline {path} contains no modules.")
     source_bindings = CellProfilerModule.source_bindings_for_modules(

@@ -369,16 +369,8 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
         spec: ArtifactSpec,
         value: RuntimeCallableArgument,
     ) -> ObjectLabelSet:
-        metadata = value.metadata
-        return SourceImageObjectLabelBuildRequest(
-            image=value,
-            labels=value.data,
-            plane_projection=RuntimePlaneAxisValueProjection.from_source_declaration(
-                metadata.plane_axis, metadata.source_provenance,
-            ),
-        ).label_set(
-            name=spec.name,
-            source_image_name=spec.name,
+        return CellProfilerOutputRecordRequest.build_object_label_set_from_image(
+            spec, value
         )
 
     def object_labels(

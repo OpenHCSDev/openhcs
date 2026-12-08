@@ -1840,6 +1840,7 @@ class ObjectColocalizationRequestContext(ImageImageDataMixin):
     image_pair: ColocalizationImagePairContext
     labels: ColocalizationObjectLabelContext
     options: ColocalizationMeasurementOptions
+    provided_costes_thresholds: ColocalizationCostesThresholds | None = None
 
     @property
     def has_labels(self) -> bool:
@@ -1848,6 +1849,31 @@ class ObjectColocalizationRequestContext(ImageImageDataMixin):
     @property
     def has_object_pixels(self) -> bool:
         return bool(self.labels.object_labels.size)
+
+    @property
+    def has_provided_costes_thresholds(self) -> bool:
+        return self.provided_costes_thresholds is not None
+
+    def resolve_costes_thresholds(
+        self,
+        base: ObjectColocalizationBaseStage,
+        metrics: ObjectColocalizationMetricArrays,
+        threshold_batch: ColocalizationCostesThresholdBatch | None = None,
+    ) -> ColocalizationCostesThresholds | None:
+        if not (self.options.do_costes and base.full_first_pixels.size):
+            return None
+        if self.provided_costes_thresholds is not None:
+            resolved = self.provided_costes_thresholds
+        else:
+            request = ColocalizationCostesThresholdRequest.from_object_context(self)
+            resolved = (
+                threshold_batch.resolve(request)
+                if threshold_batch is not None
+                else request.thresholds()
+            )
+        metrics.costes_threshold_1.fill(resolved.first)
+        metrics.costes_threshold_2.fill(resolved.second)
+        return resolved
 
 
 @dataclass(frozen=True)
@@ -2285,30 +2311,6 @@ def _empty_object_colocalization_rows(
     )
 
 
-def _resolve_object_costes_thresholds(
-    context: ObjectColocalizationRequestContext,
-    base: ObjectColocalizationBaseStage,
-    provided: ColocalizationCostesThresholds | None,
-    metrics: ObjectColocalizationMetricArrays,
-    threshold_batch: ColocalizationCostesThresholdBatch | None = None,
-) -> ColocalizationCostesThresholds | None:
-    options = context.options
-    if not (options.do_costes and base.full_first_pixels.size):
-        return None
-    if provided is not None:
-        resolved = provided
-    else:
-        request = ColocalizationCostesThresholdRequest.from_object_context(context)
-        resolved = (
-            threshold_batch.resolve(request)
-            if threshold_batch is not None
-            else request.thresholds()
-        )
-    metrics.costes_threshold_1.fill(resolved.first)
-    metrics.costes_threshold_2.fill(resolved.second)
-    return resolved
-
-
 def _populate_object_correlation_metrics(
     options: ColocalizationMeasurementOptions,
     base: ObjectColocalizationBaseStage,
@@ -2680,7 +2682,6 @@ def measure_colocalization(
 def _measure_colocalization_objects_core(
     context: ObjectColocalizationRequestContext,
     *,
-    costes_thresholds: ColocalizationCostesThresholds | None = None,
     rank_provider: ObjectColocalizationRankProvider = DirectObjectColocalizationRankProvider(),
     threshold_batch: ColocalizationCostesThresholdBatch | None = None,
 ) -> Tuple[RuntimeArrayData, ObjectColocalizationColumnarMeasurements]:
@@ -2736,8 +2737,8 @@ def _measure_colocalization_objects_core(
         channel_2=context.channel_2,
     )
     phase_started_at = time.perf_counter()
-    resolved_costes_thresholds = _resolve_object_costes_thresholds(
-        context, base, costes_thresholds, metrics, threshold_batch
+    resolved_costes_thresholds = context.resolve_costes_thresholds(
+        base, metrics, threshold_batch
     )
     runtime_profiler.log(
         "coloc_object_costes_thresholds",
@@ -2745,7 +2746,7 @@ def _measure_colocalization_objects_core(
         function="measure_colocalization_objects",
         channel_1=context.channel_1,
         channel_2=context.channel_2,
-        provided=costes_thresholds is not None,
+        provided=context.has_provided_costes_thresholds,
     )
     phase_started_at = time.perf_counter()
     threshold = ObjectColocalizationThresholdStage.from_base(
@@ -2878,26 +2879,28 @@ def measure_colocalization_objects(
         if object_label_context is None
         else object_label_context
     )
-    context = _prepare_object_colocalization_context(
-        image_payload,
-        labels,
-        channel_1=channel_1,
-        channel_2=channel_2,
-        threshold_percent=threshold_percent,
-        do_correlation=do_correlation,
-        do_manders=do_manders,
-        do_rwc=do_rwc,
-        do_overlap=do_overlap,
-        do_costes=do_costes,
-        costes_method=costes_method,
-        scale_max=scale_max,
-        costes_backend_provider=costes_backend_provider,
-        image_pair_context=resolved_image_pair,
-        object_label_context=resolved_labels,
+    context = replace(
+        _prepare_object_colocalization_context(
+            image_payload,
+            labels,
+            channel_1=channel_1,
+            channel_2=channel_2,
+            threshold_percent=threshold_percent,
+            do_correlation=do_correlation,
+            do_manders=do_manders,
+            do_rwc=do_rwc,
+            do_overlap=do_overlap,
+            do_costes=do_costes,
+            costes_method=costes_method,
+            scale_max=scale_max,
+            costes_backend_provider=costes_backend_provider,
+            image_pair_context=resolved_image_pair,
+            object_label_context=resolved_labels,
+        ),
+        provided_costes_thresholds=costes_thresholds,
     )
     output, object_rows = _measure_colocalization_objects_core(
         context,
-        costes_thresholds=costes_thresholds,
         rank_provider=rank_provider,
         threshold_batch=costes_threshold_batch,
     )

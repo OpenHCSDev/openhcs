@@ -1455,11 +1455,10 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
         # If an actual parser is passed, we could use it, but it would override dynamic logic.
         # For now, if None is passed (from our super call), _parser remains None until dynamically loaded.
         # If a specific parser is passed, it will be set.
-        if value is not None:
-            logger.debug(
-                "OpenHCSDatasetSource.parser being explicitly set to: "
-                f"{type(value).__name__}"
-            )
+        logger.debug(
+            "OpenHCSDatasetSource.parser set to: %s",
+            type(value).__name__,
+        )
         self._parser = value
 
     @property

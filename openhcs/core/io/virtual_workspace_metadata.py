@@ -209,7 +209,11 @@ class AtomicMetadataWriter:
             return data
 
         if metadata_document is None:
-            self._execute_update(metadata_path, update)
+            self._execute_update(
+                metadata_path,
+                update,
+                {METADATA_CONFIG.SUBDIRECTORIES_KEY: {}},
+            )
         else:
             update(metadata_document)
         return published_entries
@@ -269,7 +273,11 @@ class AtomicMetadataWriter:
                     )
             return data
 
-        self._execute_update(metadata_path, update)
+        self._execute_update(
+            metadata_path,
+            update,
+            {METADATA_CONFIG.SUBDIRECTORIES_KEY: {}},
+        )
 
     @staticmethod
     def _update_projection_geometry(
@@ -304,10 +312,8 @@ class AtomicMetadataWriter:
 
     @staticmethod
     def _ensure_subdirectories_structure(
-        data: dict[str, Any] | None,
+        data: dict[str, Any],
     ) -> dict[str, Any]:
-        if data is None:
-            data = {}
         data.setdefault(METADATA_CONFIG.SUBDIRECTORIES_KEY, {})
         return data
 

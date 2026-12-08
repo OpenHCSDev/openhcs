@@ -1317,3 +1317,16 @@ class RuntimeScopedMeasurementTable:
         repr=False,
         compare=False,
     )
+
+    def projected_rows_for(self, image_set_numbering: Any) -> ColumnarRows:
+        """Return rows projected into CPA image-set numbering using this table's scope."""
+        if self.table.subject.scope.is_run:
+            return self.table.rows
+        if self.execution_scope is None:
+            raise ValueError(
+                f"Measurement table {self.table.name!r} requires an execution scope."
+            )
+        return image_set_numbering.project_measurement_rows(
+            scope=self.execution_scope,
+            table=self.table,
+        )

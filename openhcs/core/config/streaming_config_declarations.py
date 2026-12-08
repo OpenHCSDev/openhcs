@@ -9,7 +9,7 @@ view of the registry for wire and form fields.
 from __future__ import annotations
 
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from enum import Enum
 from typing import ClassVar
 
@@ -52,23 +52,6 @@ class ViewerFamily(ABC, metaclass=AutoRegisterMeta):
         raise TypeError(f"{cls.__qualname__} is a viewer declaration, not a value type.")
 
     @classmethod
-    @abstractmethod
-    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
-        """Load this viewer's lifecycle implementation."""
-
-    @classmethod
-    def create_visualizer(
-        cls,
-        *,
-        filemanager: FileManager,
-        runtime_config: StreamingViewerRuntimeConfig,
-    ) -> ExecutionVisualizerABC:
-        return cls.visualizer_type()(
-            filemanager=filemanager,
-            runtime_config=runtime_config,
-        )
-
-    @classmethod
     def families(cls) -> tuple[type[ViewerFamily], ...]:
         return tuple(ViewerFamily.__registry__.values())
 
@@ -105,23 +88,11 @@ class NapariViewer(ViewerFamily):
     backend = Backend.NAPARI_STREAM
     display_settings = NapariDisplaySettings
 
-    @classmethod
-    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
-        from openhcs.runtime.napari.napari_stream_visualizer import NapariStreamVisualizer
-
-        return NapariStreamVisualizer
-
 
 class FijiViewer(ViewerFamily):
     wire_value = "fiji"
     backend = Backend.FIJI_STREAM
     display_settings = FijiDisplaySettings
-
-    @classmethod
-    def visualizer_type(cls) -> type[ExecutionVisualizerABC]:
-        from openhcs.runtime.fiji.fiji_stream_visualizer import FijiStreamVisualizer
-
-        return FijiStreamVisualizer
 
 
 ViewerType = Enum(

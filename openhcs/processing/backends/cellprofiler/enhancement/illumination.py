@@ -818,7 +818,9 @@ class IlluminationCalculationRequest:
             if self.mask is not None:
                 result[~self.mask] = 0
             return result
-        return self.morphology.blockwise_minimum(
+        if self.mask is None:
+            return self.morphology.blockwise_minimum(self.image_data, self.block_size)
+        return self.morphology.blockwise_minimum_masked(
             self.image_data, self.mask, self.block_size
         )
 

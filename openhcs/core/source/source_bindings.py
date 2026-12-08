@@ -283,10 +283,9 @@ class TextMatchType(SourceFilterMatchType):
         """Whether ``text`` satisfies this comparison with ``value``."""
 
     @classmethod
-    def matches(cls, file_path: str, text: str, value: str | None) -> bool:
-        if value is None:
-            raise ValueError(f"{cls.name} source filters require a value.")
-        return cls.compare(text, value)
+    def matches(cls, file_path: str, text: str, clause: SourceFilterClause) -> bool:
+        del file_path
+        return cls.compare(text, clause.require_value(cls.name))
 
     @classmethod
     def negation(cls) -> type[TextMatchType]:
@@ -384,9 +383,9 @@ class PathMatchType(SourceFilterMatchType):
         """Whether ``file_path`` satisfies this predicate."""
 
     @classmethod
-    def matches(cls, file_path: str, text: str, value: str | None) -> bool:
-        if value is not None:
-            raise ValueError(f"{cls.name} source filters do not accept a value.")
+    def matches(cls, file_path: str, text: str, clause: SourceFilterClause) -> bool:
+        del text
+        clause.require_no_value(cls.name)
         return cls.holds_for(file_path)
 
 

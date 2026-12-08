@@ -764,6 +764,10 @@ class FunctionCatalogServiceABC(ABC):
         """Return a compiler reference without importing the callable locally."""
 
 
+def _noop_status_callback(_message: str) -> None:
+    """Default status callback when no caller progress listener is attached."""
+
+
 class FunctionCatalogService(FunctionCatalogServiceABC):
     """Expose registered OpenHCS processing callables through stable IDs."""
 
@@ -930,6 +934,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             query=query,
             library=library,
             compact_signatures=compact_signatures,
+            status_callback=_noop_status_callback,
         )
         return catalog_page(
             items=entries[:limit],
@@ -953,7 +958,9 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             query=None,
             library=None,
             compact_signatures=compact_signatures,
-            status_callback=status_callback,
+            status_callback=(
+                _noop_status_callback if status_callback is None else status_callback
+            ),
             cancellation=cancellation,
         )
         return catalog_page(
@@ -986,7 +993,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         query: str | None,
         library: str | None,
         compact_signatures: bool,
-        status_callback: Callable[[str], None] | None = None,
+        status_callback: Callable[[str], None],
         cancellation: OperationCancellation | None = None,
     ) -> tuple[
         tuple[FunctionCatalogEntry, ...],
@@ -1036,7 +1043,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         self,
         metadata_by_id: dict[str, FunctionMetadata],
         *,
-        status_callback: Callable[[str], None] | None,
+        status_callback: Callable[[str], None],
         cancellation: OperationCancellation | None = None,
     ) -> tuple[CatalogSearchProjection, ...]:
         """Project a registry revision once and reuse it across text queries."""
@@ -1048,8 +1055,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             cached = self._projections
             if cached is not None:
                 return cached
-        if status_callback is not None:
-            status_callback("Projecting function metadata for the execution endpoint")
+        status_callback("Projecting function metadata for the execution endpoint")
         projections = []
         for function_id, metadata in sorted(metadata_by_id.items()):
             if cancellation is not None and cancellation.requested():

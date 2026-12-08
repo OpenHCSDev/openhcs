@@ -42,14 +42,18 @@ from openhcs.core.measurements.measurement_declarations import (
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
+    CellProfilerModuleAuthority,
+)
+from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
+    CellProfilerObjectMeasurementRowPolicy,
+)
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
 from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
 RelationshipMeasurementRows,
 )
-class CellProfilerModuleAuthority:
-    """Nominal semantic capability inherited by CellProfiler module declarations."""
 
 
 class FormattingMeasurementFeatureTemplate(
@@ -798,10 +802,6 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
     @classmethod
     def runtime_object_measurement_row_policy(cls):
         """Return the object-measurement row policy declared by this module."""
-        from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
-            CellProfilerObjectMeasurementRowPolicy,
-        )
-
         return CellProfilerObjectMeasurementRowPolicy()
 
     @classmethod

@@ -243,7 +243,13 @@ class MorphologyBackendStrategy(
 
     @abstractmethod
     def blockwise_minimum(
-        self, image: np.ndarray, mask: np.ndarray | None, block_size: int
+        self, image: np.ndarray, block_size: int
+    ) -> np.ndarray:
+        """Broadcast the unmasked minimum of each CellProfiler block to its pixels."""
+
+    @abstractmethod
+    def blockwise_minimum_masked(
+        self, image: np.ndarray, mask: np.ndarray, block_size: int
     ) -> np.ndarray:
         """Broadcast the masked minimum of each CellProfiler block to its pixels."""
 
@@ -457,9 +463,14 @@ class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrate
         return _scipy_block_labels(image_shape, block_size)
 
     def blockwise_minimum(
-        self, image: np.ndarray, mask: np.ndarray | None, block_size: int
+        self, image: np.ndarray, block_size: int
     ) -> np.ndarray:
-        return _scipy_blockwise_minimum(image, mask, block_size, morphology=self)
+        return _scipy_blockwise_minimum_unmasked(image, block_size, morphology=self)
+
+    def blockwise_minimum_masked(
+        self, image: np.ndarray, mask: np.ndarray, block_size: int
+    ) -> np.ndarray:
+        return _scipy_blockwise_minimum_masked(image, mask, block_size, morphology=self)
 
     def fix_labeled_result(self, values: np.ndarray) -> np.ndarray:
         return _scipy_fix_labeled_result(values)
@@ -685,24 +696,33 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
         )
 
     def blockwise_minimum(
-        self, image: np.ndarray, mask: np.ndarray | None, block_size: int
+        self, image: np.ndarray, block_size: int
     ) -> np.ndarray:
         image_array = np.asarray(image)
         if image_array.ndim not in (2, 3):
-            return super().blockwise_minimum(image_array, mask, block_size)
-        mask_array = (
-            np.empty((0, 0), dtype=np.bool_)
-            if mask is None
-            else np.asarray(mask, dtype=np.bool_)
+            return super().blockwise_minimum(image_array, block_size)
+        return _blockwise_minimum_numba(
+            np.ascontiguousarray(image_array),
+            _EMPTY_BLOCKWISE_MASK,
+            False,
+            max(1, int(block_size)),
         )
-        if mask is not None and mask_array.shape != image_array.shape[:2]:
+
+    def blockwise_minimum_masked(
+        self, image: np.ndarray, mask: np.ndarray, block_size: int
+    ) -> np.ndarray:
+        image_array = np.asarray(image)
+        if image_array.ndim not in (2, 3):
+            return super().blockwise_minimum_masked(image_array, mask, block_size)
+        mask_array = np.asarray(mask, dtype=np.bool_)
+        if mask_array.shape != image_array.shape[:2]:
             raise ValueError(
                 f"Blockwise minimum mask must match image spatial shape; got mask {mask_array.shape!r} for image {image_array.shape!r}."
             )
         return _blockwise_minimum_numba(
             np.ascontiguousarray(image_array),
             np.ascontiguousarray(mask_array),
-            mask is not None,
+            True,
             max(1, int(block_size)),
         )
 
@@ -1029,25 +1049,18 @@ def _scipy_block_labels(
     return (labels, np.asarray(indexes, dtype=np.int32))
 
 
-def _scipy_blockwise_minimum(
-    image: np.ndarray,
-    mask: np.ndarray | None,
-    block_size: int,
+_EMPTY_BLOCKWISE_MASK = np.empty((0, 0), dtype=np.bool_)
+
+
+def _scipy_blockwise_minimum_from_labels(
+    image_array: np.ndarray,
+    labels: np.ndarray,
+    indexes: np.ndarray,
     *,
     morphology: MorphologyBackendStrategy,
 ) -> np.ndarray:
     from scipy.ndimage import minimum
 
-    image_array = np.asarray(image)
-    labels, indexes = morphology.block_labels(image_array.shape[:2], block_size)
-    labels = labels.copy()
-    if mask is not None:
-        mask_array = np.asarray(mask, dtype=bool)
-        if mask_array.shape != image_array.shape[:2]:
-            raise ValueError(
-                f"Blockwise minimum mask must match image spatial shape; got mask {mask_array.shape!r} for image {image_array.shape!r}."
-            )
-        labels[~mask_array] = -1
     valid = labels != -1
     result = np.zeros(image_array.shape, dtype=image_array.dtype)
     if not np.any(valid):
@@ -1066,6 +1079,40 @@ def _scipy_blockwise_minimum(
         )
         result[valid, channel] = minima[labels[valid]]
     return result
+
+
+def _scipy_blockwise_minimum_unmasked(
+    image: np.ndarray,
+    block_size: int,
+    *,
+    morphology: MorphologyBackendStrategy,
+) -> np.ndarray:
+    image_array = np.asarray(image)
+    labels, indexes = morphology.block_labels(image_array.shape[:2], block_size)
+    return _scipy_blockwise_minimum_from_labels(
+        image_array, labels.copy(), indexes, morphology=morphology
+    )
+
+
+def _scipy_blockwise_minimum_masked(
+    image: np.ndarray,
+    mask: np.ndarray,
+    block_size: int,
+    *,
+    morphology: MorphologyBackendStrategy,
+) -> np.ndarray:
+    image_array = np.asarray(image)
+    labels, indexes = morphology.block_labels(image_array.shape[:2], block_size)
+    labels = labels.copy()
+    mask_array = np.asarray(mask, dtype=bool)
+    if mask_array.shape != image_array.shape[:2]:
+        raise ValueError(
+            f"Blockwise minimum mask must match image spatial shape; got mask {mask_array.shape!r} for image {image_array.shape!r}."
+        )
+    labels[~mask_array] = -1
+    return _scipy_blockwise_minimum_from_labels(
+        image_array, labels, indexes, morphology=morphology
+    )
 
 
 def _scipy_erode_labeled_objects(
