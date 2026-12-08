@@ -21,6 +21,7 @@ from metaclass_registry.own_declarations import OwnDeclarations
 from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
+from openhcs._presence import OptionalPresence
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
     get_agent_capability,
@@ -322,34 +323,6 @@ def mcp_dev_output_renderer_key(
     return None
 
 
-class OutputContractPresence(ABC):
-    """Presence family for output_contract in McpDevOutputRenderer.for_output_contract."""
-
-    def for_output_contract_for_output_contract(self, caller: type[McpDevOutputRenderer]) -> type[McpDevOutputRenderer] | None:
-        """Apply output_contract presence in McpDevOutputRenderer.for_output_contract."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: type | None) -> OutputContractPresence:
-        return AbsentOutputContractPresence() if value is None else HeldOutputContractPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentOutputContractPresence(OutputContractPresence):
-    """Absent `OutputContractPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldOutputContractPresence(OutputContractPresence):
-    """Held `OutputContractPresence` carrying its present value."""
-
-    value: type
-
-    def for_output_contract_for_output_contract(self, caller: type[McpDevOutputRenderer]) -> type[McpDevOutputRenderer] | None:
-        ensure_dev_client_renderers_registered()
-        return next((caller.__registry__[owner] for owner in self.value.__mro__ if owner in caller.__registry__), None)
-
-
 class ValuesPresence3(ABC):
     """Presence family for values in McpDevOutputRenderer.sequence_text."""
 
@@ -414,9 +387,15 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
     @classmethod
     def for_output_contract(
         cls,
-        output_contract: OutputContractPresence,
+        output_contract: type | None,
     ) -> type[McpDevOutputRenderer] | None:
-        return output_contract.for_output_contract_for_output_contract(cls)
+        for contract in OptionalPresence.from_optional(output_contract):
+            ensure_dev_client_renderers_registered()
+            return next(
+                (cls.__registry__[owner] for owner in contract.__mro__ if owner in cls.__registry__),
+                None,
+            )
+        return None
 
     @classmethod
     def render(cls, response, options: McpDevOutputRenderOptions | None = None) -> str:
@@ -442,7 +421,7 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
     @classmethod
     def render_payload_value(cls, payload, options: McpDevOutputRenderOptions) -> str:
         """Render one decoded payload by its own type, with its warnings."""
-        renderer_type = McpDevOutputRenderer.for_output_contract(OutputContractPresence.from_optional(type(payload)))
+        renderer_type = McpDevOutputRenderer.for_output_contract(type(payload))
         if renderer_type is None:
             raise TypeError(f"No renderer declared for {type(payload).__name__}")
         if not isinstance(options, renderer_type.render_options_type):

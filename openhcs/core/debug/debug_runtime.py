@@ -155,43 +155,6 @@ class StopDebugCommand(DebugCommandType):
         owner.debug_sessions.pop(scope_id, None)
 
 
-class ExceptionPresence(ABC):
-    """Presence family for exception in DebugBoundary.validate_exception."""
-
-    def for_exception_validate_exception(self, owner: type[DebugBoundary]) -> None:
-        """Apply exception presence in DebugBoundary.validate_exception."""
-        pass
-
-    @abstractmethod
-    def for_exception_validate_exception_for_exception_debug_boundary(self, owner: type[ExceptionDebugBoundary]) -> None:
-        ...
-
-    @classmethod
-    def from_optional(cls, value: BaseException | None) -> ExceptionPresence:
-        return AbsentExceptionPresence() if value is None else HeldExceptionPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentExceptionPresence(ExceptionPresence):
-    """Absent `ExceptionPresence` carrying no value."""
-
-    def for_exception_validate_exception_for_exception_debug_boundary(self, owner: type[ExceptionDebugBoundary]) -> None:
-        raise ValueError(f'{owner.name!r} debug events require an exception.')
-
-
-@dataclass(frozen=True)
-class HeldExceptionPresence(ExceptionPresence):
-    """Held `ExceptionPresence` carrying its present value."""
-
-    value: BaseException
-
-    def for_exception_validate_exception(self, owner: type[DebugBoundary]) -> None:
-        raise ValueError(f'{owner.name!r} debug events cannot carry an exception.')
-
-    def for_exception_validate_exception_for_exception_debug_boundary(self, owner: type[ExceptionDebugBoundary]) -> None:
-        pass
-
-
 class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
     """Which runtime boundary a debug event reports; each boundary is a subclass.
 
@@ -220,8 +183,9 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
         return input_artifacts
 
     @classmethod
-    def validate_exception(cls, exception: ExceptionPresence) -> None:
-        exception.for_exception_validate_exception(cls)
+    def validate_exception(cls, exception: BaseException | None) -> None:
+        for _exc in OptionalPresence.from_optional(exception):
+            raise ValueError(f"{cls.name!r} debug events cannot carry an exception.")
 
     @classmethod
     def handle_should_stop_after_invocation(cls, owner: StepDebugInvocationExecutionStrategy) -> bool:
@@ -289,8 +253,10 @@ class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary)
     progress_status = ErrorProgressStatus
 
     @classmethod
-    def validate_exception(cls, exception: ExceptionPresence) -> None:
-        exception.for_exception_validate_exception_for_exception_debug_boundary(cls)
+    def validate_exception(cls, exception: BaseException | None) -> None:
+        for _exc in OptionalPresence.from_optional(exception):
+            return
+        raise ValueError(f"{cls.name!r} debug events require an exception.")
 
 
 class DebugWorkerState(ABC, metaclass=AutoRegisterMeta):
@@ -605,17 +571,16 @@ class DebugArtifactRef:
             return owner.for_owner_for_destination_ref_hydrate(source_ref, self)
         return None
 
-    def for_ref_with_debug_ref(self):
-        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
-        return '' if self.shape is None else f' shape={self.shape}'
+    def format_runtime_location(self) -> str:
+        """Render the backend-prefixed storage location for plan view rows."""
+        backend_prefix = "" if self.storage_backend is None else f"{self.storage_backend}:"
+        return f"{backend_prefix}{self.storage_ref}"
 
-    def for_ref_with_debug_ref_2(self):
-        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
-        return '' if self.dtype is None else f' dtype={self.dtype}'
-
-    def for_ref_with_debug_ref_3(self):
-        """Handle ref presence for ArtifactPlanViewRow.with_debug_ref."""
-        return '' if self.storage_backend is None else f'{self.storage_backend}:'
+    def format_value_type_summary(self) -> str:
+        """Render shape and dtype tags for plan view rows."""
+        shape = "" if self.shape is None else f" shape={self.shape}"
+        dtype = "" if self.dtype is None else f" dtype={self.dtype}"
+        return f"{shape}{dtype}".strip()
 
     def for_ref_with_debug_snapshot(self, row):
         """Handle ref presence for ArtifactPlanViewModel.with_debug_snapshot."""
@@ -833,15 +798,15 @@ class DebugSnapshot(DebugBoundaryState):
     snapshot_id: str
     source_paths: tuple[str, ...] = ()
 
-    def for_snapshot_text_for_snapshot(self):
-        """Handle snapshot presence for SummaryDebugViewSection.text_for_snapshot."""
-        return '' if self.timing_seconds is None else f'{self.timing_seconds:.6f}'
+    def for_snapshot_text_for_snapshot(self) -> str:
+        """Format snapshot timing seconds for summary tables."""
+        return "" if self.timing_seconds is None else f"{self.timing_seconds:.6f}"
 
-    def for_snapshot_text_for_snapshot_2(self) -> str | None:
-        """Handle snapshot presence for TimingDebugViewSection.text_for_snapshot."""
+    def formatted_timing_seconds(self) -> str | None:
+        """Format snapshot timing seconds with units for timing sections."""
         if self.timing_seconds is None:
             return None
-        return f'{self.timing_seconds:.6f}s'
+        return f"{self.timing_seconds:.6f}s"
 
 
 @dataclass(frozen=True)
@@ -1345,7 +1310,7 @@ class DebugEvent(DebugBoundaryState):
         timing_seconds: float | None = None,
         invocation_parameters: tuple[DebugInvocationParameter, ...] = (),
     ) -> DebugEvent:
-        event_type.validate_exception(ExceptionPresence.from_optional(exception))
+        event_type.validate_exception(exception)
         reported_output_artifacts = event_type.reported_output_refs(output_artifacts)
         event_ref_projection = event_type.event_artifact_projection(
             output_artifacts, input_artifacts,
@@ -1659,37 +1624,6 @@ class DebugSession(
             owner.publish(StatusReported('Debug snapshots downstream of the current cursor are dirty.'))
 
 
-class SnapshotPresence2(ABC):
-    """Presence family for snapshot in DebugTerminalSummary.with_snapshot."""
-
-    @abstractmethod
-    def for_snapshot_with_snapshot(self, summary) -> DebugTerminalSummary:
-        """Apply snapshot presence in DebugTerminalSummary.with_snapshot."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: DebugSnapshot | None) -> SnapshotPresence2:
-        return AbsentSnapshotPresence2() if value is None else HeldSnapshotPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentSnapshotPresence2(SnapshotPresence2):
-    """Absent `SnapshotPresence2` carrying no value."""
-
-    def for_snapshot_with_snapshot(self, summary) -> DebugTerminalSummary:
-        return summary
-
-
-@dataclass(frozen=True)
-class HeldSnapshotPresence2(SnapshotPresence2):
-    """Held `SnapshotPresence2` carrying its present value."""
-
-    value: DebugSnapshot
-
-    def for_snapshot_with_snapshot(self, summary) -> DebugTerminalSummary:
-        return replace(summary, cursor=self.value.cursor, axis_id=self.value.axis_id, step_name=self.value.step_name, callable_name=self.value.callable_name)
-
-
 @dataclass(frozen=True, kw_only=True)
 class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRefMixin):
     """Terminal UI/debug summary for one completed debug session."""
@@ -1713,7 +1647,7 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
     def with_snapshot(
         self,
         *,
-        snapshot: SnapshotPresence2,
+        snapshot: DebugSnapshot | None,
         snapshot_id: str | None,
         snapshot_store_ref: str | None,
         snapshot_store_backend: str | None,
@@ -1724,7 +1658,15 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
             snapshot_store_ref=snapshot_store_ref,
             snapshot_store_backend=snapshot_store_backend,
         )
-        return snapshot.for_snapshot_with_snapshot(summary)
+        for present_snapshot in OptionalPresence.from_optional(snapshot):
+            return replace(
+                summary,
+                cursor=present_snapshot.cursor,
+                axis_id=present_snapshot.axis_id,
+                step_name=present_snapshot.step_name,
+                callable_name=present_snapshot.callable_name,
+            )
+        return summary
 
 
 @dataclass(frozen=True, kw_only=True)

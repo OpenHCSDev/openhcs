@@ -32,7 +32,6 @@ from openhcs.core.execution.compiled_step_plan import (
     OutputDirBackendMixin,
 )
 from openhcs.core.payload.image_file_serialization import (
-    ConfiguredPresence,
     ImageFileFormat,
     ImageFileSourceMetadata,
 )
@@ -194,7 +193,7 @@ class MemoryOutputWriter:
         payloads = cls.payloads(memory_data, output_paths, plan)
         batches = (
             ImageFileFormat.storage_write_batches(
-                memory_data, output_paths, ConfiguredPresence.from_optional(context.tiff_config)
+                memory_data, output_paths, context.tiff_config
             )
             if plan.write_backend == Backend.DISK.value
             else ((tuple(range(len(output_paths))), None),)

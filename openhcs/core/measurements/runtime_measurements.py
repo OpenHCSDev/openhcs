@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_provenance import (
@@ -181,60 +182,6 @@ class MeasurementTable(
         )
 
 
-class MaxValuePresence(ABC):
-    """Presence family for max_value in ObjectLabelMeasurementValues.ids_within_limits."""
-
-    def for_max_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
-        """Apply max_value presence in ObjectLabelMeasurementValues.ids_within_limits."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: float | None) -> MaxValuePresence:
-        return AbsentMaxValuePresence() if value is None else HeldMaxValuePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentMaxValuePresence(MaxValuePresence):
-    """Absent `MaxValuePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMaxValuePresence(MaxValuePresence):
-    """Held `MaxValuePresence` carrying its present value."""
-
-    value: float
-
-    def for_max_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
-        hits[owner.values > self.value] = False
-
-
-class MinValuePresence(ABC):
-    """Presence family for min_value in ObjectLabelMeasurementValues.ids_within_limits."""
-
-    def for_min_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
-        """Apply min_value presence in ObjectLabelMeasurementValues.ids_within_limits."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: float | None) -> MinValuePresence:
-        return AbsentMinValuePresence() if value is None else HeldMinValuePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentMinValuePresence(MinValuePresence):
-    """Absent `MinValuePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMinValuePresence(MinValuePresence):
-    """Held `MinValuePresence` carrying its present value."""
-
-    value: float
-
-    def for_min_value_ids_within_limits(self, hits, owner: ObjectLabelMeasurementValues) -> None:
-        hits[owner.values < self.value] = False
-
-
 @dataclass(frozen=True)
 class ObjectLabelMeasurementValues:
     """Numeric measurements bound to explicit object-label identities."""
@@ -316,8 +263,8 @@ class ObjectLabelMeasurementValues:
     def ids_within_limits(
         self,
         *,
-        min_value: MinValuePresence,
-        max_value: MaxValuePresence,
+        min_value: float | None,
+        max_value: float | None,
         use_minimum: bool,
         use_maximum: bool,
     ) -> tuple[int, ...]:
@@ -326,9 +273,11 @@ class ObjectLabelMeasurementValues:
             return ()
         hits = np.isfinite(self.values)
         if use_minimum:
-            min_value.for_min_value_ids_within_limits(hits, self)
+            for lower in OptionalPresence.from_optional(min_value):
+                hits[self.values < lower] = False
         if use_maximum:
-            max_value.for_max_value_ids_within_limits(hits, self)
+            for upper in OptionalPresence.from_optional(max_value):
+                hits[self.values > upper] = False
         return tuple(
             (
                 object_id

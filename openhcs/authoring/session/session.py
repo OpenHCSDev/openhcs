@@ -104,7 +104,6 @@ from openhcs.core.debug.debug_runtime import (
     DebugSession,
     DebugSnapshot,
     DebugTerminalSummary,
-    SnapshotPresence2,
 )
 from openhcs.core.debug.debug_session_projection import (
     DebugPauseBoundaryState,
@@ -1408,7 +1407,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             self.inspected_debug_sessions.pop(scope_id, None)
             if snapshot is not None:
                 self.debug_terminal_summaries[scope_id] = summary.with_snapshot(
-                    snapshot=SnapshotPresence2.from_optional(snapshot),
+                    snapshot=snapshot,
                     snapshot_id=context.snapshot_id,
                     snapshot_store_ref=context.snapshot_store_ref,
                     snapshot_store_backend=context.snapshot_store_backend,
@@ -1442,7 +1441,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                 summary
                 if latest is None
                 else summary.with_snapshot(
-                    snapshot=SnapshotPresence2.from_optional(latest),
+                    snapshot=latest,
                     snapshot_id=latest.snapshot_id,
                     snapshot_store_ref=active.snapshot_store_ref,
                     snapshot_store_backend=active.snapshot_store_backend,

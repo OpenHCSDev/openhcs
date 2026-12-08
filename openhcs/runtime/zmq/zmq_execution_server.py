@@ -25,6 +25,7 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupStatusCallback
 
 import openhcs.processing.func_registry as func_registry_module
+from openhcs._presence import OptionalPresence
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
@@ -151,70 +152,6 @@ class FunctionCatalogExecutionServer(ExecutionServer):
             super().stop()
         finally:
             self._function_catalog_preparation.cancel_and_join()
-
-
-class PartitionValuesPresence(ABC):
-    """Presence family for partition_values in ZMQExecutionServer._compile_failure_axis_ids."""
-
-    @abstractmethod
-    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
-        """Apply partition_values presence in ZMQExecutionServer._compile_failure_axis_ids."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: list[str] | None) -> PartitionValuesPresence:
-        return AbsentPartitionValuesPresence() if value is None else HeldPartitionValuesPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPartitionValuesPresence(PartitionValuesPresence):
-    """Absent `PartitionValuesPresence` carrying no value."""
-
-    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
-        return []
-
-
-@dataclass(frozen=True)
-class HeldPartitionValuesPresence(PartitionValuesPresence):
-    """Held `PartitionValuesPresence` carrying its present value."""
-
-    value: list[str]
-
-    def for_partition_values_compile_failure_axis_ids(self) -> list[str]:
-        return self.value
-
-
-class CompileArtifactIdPresence3(ABC):
-    """Presence family for compile_artifact_id in ZMQExecutionServer._emit_compile_failure."""
-
-    @abstractmethod
-    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
-        """Apply compile_artifact_id presence in ZMQExecutionServer._emit_compile_failure."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> CompileArtifactIdPresence3:
-        return AbsentCompileArtifactIdPresence3() if value is None else HeldCompileArtifactIdPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentCompileArtifactIdPresence3(CompileArtifactIdPresence3):
-    """Absent `CompileArtifactIdPresence3` carrying no value."""
-
-    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
-        if compilation_resolved:
-            return
-        progress_emitter.compile_failed(axis_ids=owner._compile_failure_axis_ids(PartitionValuesPresence.from_optional(partition_values)), error=str(error))
-
-
-@dataclass(frozen=True)
-class HeldCompileArtifactIdPresence3(CompileArtifactIdPresence3):
-    """Held `CompileArtifactIdPresence3` carrying its present value."""
-
-    value: str
-
-    def for_compile_artifact_id_emit_compile_failure(self, compilation_resolved: bool, progress_emitter: ZMQProgressEmitter, error: Exception, owner: ZMQExecutionServer, partition_values: list[str] | None) -> None:
-        pass
 
 
 class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
@@ -632,7 +569,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         except Exception as error:
             self._emit_compile_failure(
                 progress_emitter=progress_emitter,
-                compile_artifact_id=CompileArtifactIdPresence3.from_optional(request_context.request_payload.compile_artifact_id),
+                compile_artifact_id=request_context.request_payload.compile_artifact_id,
                 compilation_resolved=compilation_resolved,
                 partition_values=partition_values,
                 error=error,
@@ -898,12 +835,19 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         self,
         *,
         progress_emitter: ZMQProgressEmitter,
-        compile_artifact_id: CompileArtifactIdPresence3,
+        compile_artifact_id: str | None,
         compilation_resolved: bool,
         partition_values: list[str] | None,
         error: Exception,
     ) -> None:
-        compile_artifact_id.for_compile_artifact_id_emit_compile_failure(compilation_resolved, progress_emitter, error, self, partition_values)
+        for _ in OptionalPresence.from_optional(compile_artifact_id):
+            return
+        if compilation_resolved:
+            return
+        progress_emitter.compile_failed(
+            axis_ids=self._compile_failure_axis_ids(partition_values),
+            error=str(error),
+        )
 
     @staticmethod
     def _ensure_request_global_config_context(
@@ -917,8 +861,10 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         )
 
     @staticmethod
-    def _compile_failure_axis_ids(partition_values: PartitionValuesPresence) -> list[str]:
-        return partition_values.for_partition_values_compile_failure_axis_ids()
+    def _compile_failure_axis_ids(partition_values: list[str] | None) -> list[str]:
+        for values in OptionalPresence.from_optional(partition_values):
+            return values
+        return []
 
     def _kill_worker_processes(self) -> int:
         """OpenHCS-specific worker cleanup (graceful cancellation + kill)."""

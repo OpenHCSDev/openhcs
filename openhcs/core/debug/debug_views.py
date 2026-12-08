@@ -185,7 +185,7 @@ class TimingDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclarat
 
     @classmethod
     def text_for_snapshot(cls, snapshot: DebugSnapshot) -> str | None:
-        return snapshot.for_snapshot_text_for_snapshot_2()
+        return snapshot.formatted_timing_seconds()
 
 
 class ErrorDebugViewSection(ReportedEmptySection, TextDebugViewSectionDeclaration):

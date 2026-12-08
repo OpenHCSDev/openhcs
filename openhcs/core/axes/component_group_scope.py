@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_matching import SourceAxisMetadataScope, SourceImageSetIdentity
@@ -537,60 +538,6 @@ class SingleKeyScope(StaticGroupScope):
         return self.single_key()
 
 
-class ComponentPresence4(ABC):
-    """Presence family for component in RuntimeExecutionAxisScope.for_group_coordinate."""
-
-    def for_component_for_group_coordinate(self):
-        """Apply component presence in RuntimeExecutionAxisScope.for_group_coordinate."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence4:
-        return AbsentComponentPresence4() if value is None else HeldComponentPresence4(value)
-
-
-@dataclass(frozen=True)
-class AbsentComponentPresence4(ComponentPresence4):
-    """Absent `ComponentPresence4` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldComponentPresence4(ComponentPresence4):
-    """Held `ComponentPresence4` carrying its present value."""
-
-    value: type[Axis]
-
-    def for_component_for_group_coordinate(self):
-        return AxisFamily.active().require(self.value)
-
-
-class ComponentPresence2(ABC):
-    """Presence family for component in RuntimeExecutionAxisScope.from_raw."""
-
-    def for_component_from_raw(self):
-        """Apply component presence in RuntimeExecutionAxisScope.from_raw."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: type[Axis] | None) -> ComponentPresence2:
-        return AbsentComponentPresence2() if value is None else HeldComponentPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentComponentPresence2(ComponentPresence2):
-    """Absent `ComponentPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldComponentPresence2(ComponentPresence2):
-    """Held `ComponentPresence2` carrying its present value."""
-
-    value: type[Axis]
-
-    def for_component_from_raw(self):
-        return AxisFamily.active().require(self.value)
-
-
 @dataclass(frozen=True, slots=True)
 class RuntimeExecutionAxisScope:
     """Typed runtime axis coordinate for component projection."""
@@ -615,7 +562,7 @@ class RuntimeExecutionAxisScope:
             )
         return cls.from_raw(
             str(axis_id),
-            component=ComponentPresence2.from_optional(component),
+            component=component,
             value=value,
         )
 
@@ -624,7 +571,7 @@ class RuntimeExecutionAxisScope:
         cls,
         axis_id: str,
         *,
-        component: ComponentPresence2,
+        component: type[Axis] | str | None,
         value: SourceMetadataScalar,
         fixed_component_values: Iterable[
             tuple[type[Axis], SourceMetadataScalar]
@@ -632,8 +579,9 @@ class RuntimeExecutionAxisScope:
     ) -> RuntimeExecutionAxisScope:
         if not axis_id:
             raise ValueError("RuntimeExecutionAxisScope.axis_id cannot be empty.")
-        resolved_component = (
-            component.for_component_from_raw()
+        resolved_component = next(
+            (AxisFamily.active().require(comp) for comp in OptionalPresence.from_optional(component)),
+            None,
         )
         canonical_value = None if value is None else str(value)
         canonical_fixed_values = cls._canonical_fixed_component_values(
@@ -799,7 +747,7 @@ class RuntimeExecutionAxisScope:
             return None
         return type(self).from_raw(
             self.axis_id,
-            component=ComponentPresence2.from_optional(self.component),
+            component=self.component,
             value=self.value_text,
             fixed_component_values=tuple((own_fixed | other_fixed).items()),
         )
@@ -841,18 +789,19 @@ class RuntimeExecutionAxisScope:
 
         key = output_scope.single_key()
         return self.for_group_coordinate(
-            ComponentPresence4.from_optional(None if key is None else output_scope.component), key
+            None if key is None else output_scope.component, key
         )
 
     def for_group_coordinate(
         self,
-        component: ComponentPresence4,
+        component: type[Axis] | None,
         value: SourceMetadataScalar,
     ) -> RuntimeExecutionAxisScope:
         """Project this execution identity onto one artifact group coordinate."""
 
-        resolved_component = (
-            component.for_component_for_group_coordinate()
+        resolved_component = next(
+            (AxisFamily.active().require(comp) for comp in OptionalPresence.from_optional(component)),
+            None,
         )
         if (resolved_component is None) != (value is None):
             raise ValueError(
@@ -887,7 +836,7 @@ class RuntimeExecutionAxisScope:
                 )
         return type(self).from_raw(
             self.axis_id,
-            component=ComponentPresence2.from_optional(resolved_component),
+            component=resolved_component,
             value=resolved_value,
             fixed_component_values=tuple(fixed_values.items()),
         )

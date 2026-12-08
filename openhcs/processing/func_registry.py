@@ -34,6 +34,9 @@ _external_projection_exports: dict[str, set[str]] = {}
 _external_projection_modules: set[str] = set()
 
 
+_DYNAMIC_EXEC_CALLS = frozenset({"exec", "eval"})
+
+
 def pipeline_source_requires_import_projection(source: str) -> bool:
     """Admit direct imports without building the external virtual-module view.
 
@@ -56,24 +59,22 @@ def pipeline_source_requires_import_projection(source: str) -> bool:
             else:
                 for import_module in import_modules(node):
                     requested_modules.add(import_module)
-        elif isinstance(node, ast.Call) and (
-            (
-                isinstance(node.func, ast.Name)
-                and node.func.id in {"__import__", "exec", "eval"}
-            )
-            or (
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id in _DYNAMIC_EXEC_CALLS:
+                return True
+            is_dynamic_import = (
+                isinstance(node.func, ast.Name) and node.func.id == "__import__"
+            ) or (
                 isinstance(node.func, ast.Attribute)
                 and node.func.attr == "import_module"
             )
-        ):
-            if not node.args or not isinstance(node.args[0], ast.Constant):
-                return True
-            imported = node.args[0].value
-            if not isinstance(imported, str):
-                return True
-            if isinstance(node.func, ast.Name) and node.func.id in {"exec", "eval"}:
-                return True
-            requested_modules.add(imported)
+            if is_dynamic_import:
+                if not node.args or not isinstance(node.args[0], ast.Constant):
+                    return True
+                imported = node.args[0].value
+                if not isinstance(imported, str):
+                    return True
+                requested_modules.add(imported)
 
     for module_name in requested_modules:
         parts = module_name.split(".")

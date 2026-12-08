@@ -20,6 +20,7 @@ from enum import Enum
 from abc import ABC, abstractmethod
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
 from polystore import config as _polystore_config
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, AxisRole, ColourAxis, GroupingDeclaration, PartitionAxis, StackAxis, TileAxis, TimeAxis
@@ -74,7 +75,7 @@ from openhcs.core.source.source_bindings import (
     SourceBindingDeclarationsMixin,
     _SourceBindingPlanBase,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataFields, SourceVoxelSpacing, normalize_source_binding_values, source_metadata_scalar
+from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataFields, SourceMetadataMapping, SourceVoxelSpacing, normalize_source_binding_values, source_metadata_scalar
 from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
@@ -432,42 +433,6 @@ class FijiDisplayConfig(AxisRoleModeDisplayConfig, FijiDisplaySettings):
 FijiDisplayConfig = global_pipeline_config(ui_hidden=True, inherit_as_none=False)(FijiDisplayConfig)
 
 
-class SourceTypePresence(ABC):
-    """Presence family for source_type in PartitionFilterConfig.accepts_partition_filter_provenance."""
-
-    @abstractmethod
-    def for_source_type_accepts_partition_filter_provenance(self, owner: type[PartitionFilterConfig]) -> bool:
-        """Apply source_type presence in PartitionFilterConfig.accepts_partition_filter_provenance."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: type | None) -> SourceTypePresence:
-        return AbsentSourceTypePresence() if value is None else HeldSourceTypePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourceTypePresence(SourceTypePresence):
-    """Absent `SourceTypePresence` carrying no value."""
-
-    def for_source_type_accepts_partition_filter_provenance(self, owner: type[PartitionFilterConfig]) -> bool:
-        return True
-
-
-@dataclass(frozen=True)
-class HeldSourceTypePresence(SourceTypePresence):
-    """Held `SourceTypePresence` carrying its present value."""
-
-    value: type
-
-    def for_source_type_accepts_partition_filter_provenance(self, owner: type[PartitionFilterConfig]) -> bool:
-        from objectstate import get_base_type_for_lazy
-        config_type = get_base_type_for_lazy(owner) or owner
-        source_base = get_base_type_for_lazy(self.value) or self.value
-        branch_type = owner.partition_filter_inheritance_branch()
-        branch_base = get_base_type_for_lazy(branch_type) or branch_type
-        return issubclass(source_base, config_type) or source_base in branch_base.mro()
-
-
 class ShowUnfilteredPreviewMixin:
     """Show the config preview label even when ``partition_filter`` is ``None``."""
 
@@ -524,9 +489,20 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
         return cls
 
     @classmethod
-    def accepts_partition_filter_provenance(cls, source_type: SourceTypePresence) -> bool:
+    def accepts_partition_filter_provenance(cls, source_type: type | None) -> bool:
         """Return whether an inherited filter belongs to this policy branch."""
-        return source_type.for_source_type_accepts_partition_filter_provenance(cls)
+        for present_source_type in OptionalPresence.from_optional(source_type):
+            from objectstate import get_base_type_for_lazy
+
+            config_type = get_base_type_for_lazy(cls) or cls
+            source_base = get_base_type_for_lazy(present_source_type) or present_source_type
+            branch_type = cls.partition_filter_inheritance_branch()
+            branch_base = get_base_type_for_lazy(branch_type) or branch_type
+            return (
+                issubclass(source_base, config_type)
+                or source_base in branch_base.mro()
+            )
+        return True
 
 
 @abbreviation("zarr")
@@ -657,37 +633,6 @@ class ProcessingConfig(AnnotatedDataclassValidationMixin):
     step source bindings or prior artifact producers; they are not another
     ``InputSource`` value.
     """
-
-
-class RealizedSourceMetadataPresence(ABC):
-    """Presence family for realized_source_metadata in SourceBindingsConfig.metadata_fields_for_realized_source_metadata."""
-
-    @abstractmethod
-    def for_realized_source_metadata_metadata_fields_for_realized_source_metadata(self, declared_fields, owner: SourceBindingsConfig) -> tuple[FieldSpec, ...]:
-        """Apply realized_source_metadata presence in SourceBindingsConfig.metadata_fields_for_realized_source_metadata."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Iterable[SourceMetadataMapping] | None) -> RealizedSourceMetadataPresence:
-        return AbsentRealizedSourceMetadataPresence() if value is None else HeldRealizedSourceMetadataPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentRealizedSourceMetadataPresence(RealizedSourceMetadataPresence):
-    """Absent `RealizedSourceMetadataPresence` carrying no value."""
-
-    def for_realized_source_metadata_metadata_fields_for_realized_source_metadata(self, declared_fields, owner: SourceBindingsConfig) -> tuple[FieldSpec, ...]:
-        return declared_fields
-
-
-@dataclass(frozen=True)
-class HeldRealizedSourceMetadataPresence(RealizedSourceMetadataPresence):
-    """Held `RealizedSourceMetadataPresence` carrying its present value."""
-
-    value: Iterable[SourceMetadataMapping]
-
-    def for_realized_source_metadata_metadata_fields_for_realized_source_metadata(self, declared_fields, owner: SourceBindingsConfig) -> tuple[FieldSpec, ...]:
-        return owner.metadata_fields_for_literal_types(SourceMetadataFields.literal_field_types(self.value))
 
 
 @global_pipeline_config(
@@ -979,12 +924,16 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
 
     def metadata_fields_for_realized_source_metadata(
         self,
-        realized_source_metadata: RealizedSourceMetadataPresence,
+        realized_source_metadata: Iterable[SourceMetadataMapping] | None,
     ) -> tuple[FieldSpec, ...]:
         """Merge declarations with realized non-key source-literal fields."""
 
         declared_fields = tuple(self.metadata_fields or ())
-        return realized_source_metadata.for_realized_source_metadata_metadata_fields_for_realized_source_metadata(declared_fields, self)
+        for records in OptionalPresence.from_optional(realized_source_metadata):
+            return self.metadata_fields_for_literal_types(
+                SourceMetadataFields.literal_field_types(records)
+            )
+        return declared_fields
 
     def metadata_fields_for_literal_types(
         self, field_types: Mapping[str, type[object] | None]
@@ -1034,7 +983,7 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
             metadata_rules=self.metadata_rule_declarations,
             match_plan=self.match_plan,
             metadata_fields=self.metadata_fields_for_realized_source_metadata(
-                RealizedSourceMetadataPresence.from_optional(realized_source_metadata)
+                realized_source_metadata
             ),
             source_stack_components=self.source_stack_components,
             source_spatial_domain=self.source_spatial_domain,

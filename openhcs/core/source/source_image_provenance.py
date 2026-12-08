@@ -60,69 +60,19 @@ SourceImageProvenanceAliasValueT = TypeVar("SourceImageProvenanceAliasValueT")
 SourceImageProvenancePlaneValueT = TypeVar("SourceImageProvenancePlaneValueT")
 
 
-class SourcePathPresence(ABC):
-    """Presence family for source_path in normalize_source_path."""
-
-    def for_source_path_normalize_source_path(self) -> str | None:
-        """Apply source_path presence in normalize_source_path."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> SourcePathPresence:
-        return AbsentSourcePathPresence() if value is None else HeldSourcePathPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourcePathPresence(SourcePathPresence):
-    """Absent `SourcePathPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSourcePathPresence(SourcePathPresence):
-    """Held `SourcePathPresence` carrying its present value."""
-
-    value: str
-
-    def for_source_path_normalize_source_path(self) -> str | None:
-        return str(self.value)
-
-
-def normalize_source_path(source_path: SourcePathPresence) -> str | None:
+def normalize_source_path(source_path: str | None) -> str | None:
     """Normalize path-like source identities to their stored scalar value."""
-    return source_path.for_source_path_normalize_source_path()
-
-
-class MetadataPresence4(ABC):
-    """Presence family for metadata in _component_metadata_identity."""
-
-    def for_metadata_component_metadata_identity(self) -> tuple[tuple[str, str], ...] | None:
-        """Apply metadata presence in _component_metadata_identity."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: SourceComponentMetadata | None) -> MetadataPresence4:
-        return AbsentMetadataPresence4() if value is None else HeldMetadataPresence4(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence4(MetadataPresence4):
-    """Absent `MetadataPresence4` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence4(MetadataPresence4):
-    """Held `MetadataPresence4` carrying its present value."""
-
-    value: SourceComponentMetadata
-
-    def for_metadata_component_metadata_identity(self) -> tuple[tuple[str, str], ...] | None:
-        return SourceMetadataFields.provenance_identity_items(self.value)
+    for path in OptionalPresence.from_optional(source_path):
+        return str(path)
+    return None
 
 
 def _component_metadata_identity(
-    metadata: MetadataPresence4,
+    metadata: SourceComponentMetadata | None,
 ) -> tuple[tuple[str, str], ...] | None:
-    return metadata.for_metadata_component_metadata_identity()
+    for present_metadata in OptionalPresence.from_optional(metadata):
+        return SourceMetadataFields.provenance_identity_items(present_metadata)
+    return None
 
 
 def _tuple_value(values: tuple[Any, ...], index: int) -> Any | None:
@@ -163,14 +113,14 @@ class SourceImageIdentity:
         return OptionalPresence.from_optional(self.component_metadata)
 
     def __post_init__(self) -> None:
-        self.path = normalize_source_path(SourcePathPresence.from_optional(self.path))
+        self.path = normalize_source_path(self.path)
         if self.component_metadata is not None:
             self.component_metadata = SourceMetadataFields.readonly_snapshot(
                 self.component_metadata
             )
         self._identity = (
             self.path,
-            _component_metadata_identity(MetadataPresence4.from_optional(self.component_metadata)),
+            _component_metadata_identity(self.component_metadata),
         )
 
     @classmethod

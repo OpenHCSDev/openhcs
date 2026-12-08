@@ -17,7 +17,6 @@ from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.axes.component_group_scope import (
-    ComponentPresence2,
     RuntimeExecutionAxisScope,
 )
 from openhcs.core.axes.component_set import ComponentSet
@@ -391,7 +390,7 @@ class RuntimeArtifactInput:
                         )
                         scope = RuntimeExecutionAxisScope.from_raw(
                             self.axis_scope.axis_id,
-                            component=ComponentPresence2.from_optional(execution_scope.component),
+                            component=execution_scope.component,
                             value=component_key,
                             fixed_component_values=fixed_values,
                         )

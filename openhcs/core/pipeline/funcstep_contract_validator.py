@@ -219,8 +219,10 @@ class ImportStatementExtractor(ast.NodeVisitor):
             "typing",
             "typing_extensions",
             "builtins",
+            "__builtins__",
             "__future__",
             "warnings",
+            "openhcs",
         }
 
     def visit_Import(self, node: ast.Import) -> None:
@@ -311,24 +313,13 @@ class ImportStatementExtractor(ast.NodeVisitor):
 
     def _add_module_if_external(self, module_name: str) -> None:
         """
-        Add a module if it's external (not stdlib or openhcs).
+        Add a module if it's external (not stdlib, builtin, or openhcs).
 
         Args:
             module_name: The module name to check
         """
-        # Skip openhcs internal modules
-        if module_name == "openhcs":
-            return
-
-        # Skip standard library modules
         if module_name in self.stdlib_modules:
             return
-
-        # Skip built-in modules
-        if module_name in ("builtins", "__builtins__"):
-            return
-
-        # Add the module
         self.modules.add(module_name)
 
 

@@ -36,7 +36,6 @@ from openhcs.core.artifacts.plans import (
 from openhcs.core.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.component_group_scope import (
-    ComponentPresence2,
     RuntimeExecutionAxisScope,
 )
 from openhcs.core.axes.component_set import ComponentSet
@@ -273,7 +272,7 @@ class PatternGroupExecutionScope:
     def axis_scope(self) -> RuntimeExecutionAxisScope:
         return RuntimeExecutionAxisScope.from_raw(
             self.execution_plan.axis_id,
-            component=ComponentPresence2.from_optional(self.axis_component),
+            component=self.axis_component,
             value=self.axis_component_value,
             fixed_component_values=self.fixed_component_values,
         )

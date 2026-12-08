@@ -9,6 +9,7 @@ from typing import Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.progress.projection import SubjectRuntimeIdentity, QueuedSubjectRuntimeState, CompilingSubjectRuntimeState, CompiledSubjectRuntimeState, ExecutingSubjectRuntimeState, CompleteSubjectRuntimeState, FailedSubjectRuntimeState, build_execution_runtime_projection
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
@@ -19,7 +20,7 @@ from openhcs.core.progress.types import (
     PipelineProgressStream,
     StepProgressStream,
 )
-from openhcs.core.progress.projection import ExecutionRuntimeProjection, SubjectRuntimeState
+from openhcs.core.progress.projection import ExecutionRuntimeProjection, SubjectRuntimeProjection, SubjectRuntimeState
 from openhcs.core.progress.types import ProgressEvent
 
 
@@ -370,22 +371,22 @@ class RuntimeTreeEventStatusContext:
     def is_success_terminal_event(self) -> bool:
         return self.event is not None and self.event.is_success_terminal()
 
-    def for_context_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
-        """Handle context presence for ActiveEventStatus.status_percent_state."""
+    def active_event_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Project active status, percent, and runtime state from the present progress event."""
         if self.event is None:
-            raise ValueError('Active event status requires a progress event.')
+            raise ValueError("Active event status requires a progress event.")
         return (self.active_status, self.event.percent, self.active_state)
 
-    def for_context_status_percent_state_2(self) -> tuple[str, float, type[SubjectRuntimeState]]:
-        """Handle context presence for FailedEventStatus.status_percent_state."""
+    def failed_event_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Project failure status, percent, and runtime state from the present progress event."""
         if self.event is None:
-            raise ValueError('Failed event status requires a progress event.')
-        return ('❌ Failed', self.event.percent, FailedSubjectRuntimeState)
+            raise ValueError("Failed event status requires a progress event.")
+        return ("❌ Failed", self.event.percent, FailedSubjectRuntimeState)
 
-    def for_context_status_percent_state_3(self) -> tuple[str, float, type[SubjectRuntimeState]]:
-        """Handle context presence for SuccessTerminalEventStatus.status_percent_state."""
+    def success_event_status_percent_state(self) -> tuple[str, float, type[SubjectRuntimeState]]:
+        """Project success status, percent, and runtime state from the present progress event."""
         if self.event is None:
-            raise ValueError('Success event status requires a progress event.')
+            raise ValueError("Success event status requires a progress event.")
         return (self.success_status, self.event.percent, self.success_state)
 
 
@@ -411,7 +412,7 @@ class ActiveEventStatus(
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        return context.for_context_status_percent_state()
+        return context.active_event_status_percent_state()
 
 
 class MissingEventStatus(ActiveEventStatus):
@@ -437,7 +438,7 @@ class FailedEventStatus(ActiveEventStatus):
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        return context.for_context_status_percent_state_2()
+        return context.failed_event_status_percent_state()
 
 
 class SuccessTerminalEventStatus(ActiveEventStatus):
@@ -450,7 +451,7 @@ class SuccessTerminalEventStatus(ActiveEventStatus):
         self,
         context: RuntimeTreeEventStatusContext,
     ) -> tuple[str, float, type[SubjectRuntimeState]]:
-        return context.for_context_status_percent_state_3()
+        return context.success_event_status_percent_state()
 
 
 @dataclass(frozen=True)
@@ -465,17 +466,21 @@ class RuntimeTreeStepStatusContext:
     def is_failed_step_event(self) -> bool:
         return self.step_event is not None and self.step_event.is_failure()
 
-    def for_context_step_name_status_percent(self) -> tuple[str, str, float]:
-        """Handle context presence for ActiveStepStatus.step_name_status_percent."""
+    def active_step_name_status_percent(self) -> tuple[str, str, float]:
+        """Project active step status text and percent from the present step event."""
         if self.step_event is None:
-            raise ValueError('Active step status requires a progress event.')
-        return (self.step_event.step_name, f'{self.step_event.completed}/{self.step_event.total} groups', self.step_event.percent)
+            raise ValueError("Active step status requires a progress event.")
+        return (
+            self.step_event.step_name,
+            f"{self.step_event.completed}/{self.step_event.total} groups",
+            self.step_event.percent,
+        )
 
-    def for_context_step_name_status_percent_2(self) -> tuple[str, str, float]:
-        """Handle context presence for FailedStepStatus.step_name_status_percent."""
+    def failed_step_name_status_percent(self) -> tuple[str, str, float]:
+        """Project failed step status text and percent from the present step event."""
         if self.step_event is None:
-            raise ValueError('Failed step status requires a progress event.')
-        return (self.step_event.step_name, '❌ Failed', self.step_event.percent)
+            raise ValueError("Failed step status requires a progress event.")
+        return (self.step_event.step_name, "❌ Failed", self.step_event.percent)
 
 
 class RuntimeTreeStepStatusStrategy(
@@ -521,7 +526,7 @@ class ActiveStepStatus(MissingStepStatus):
         fallback_step_name: str,
     ) -> tuple[str, str, float]:
         del fallback_step_name
-        return context.for_context_step_name_status_percent()
+        return context.active_step_name_status_percent()
 
 
 class FailedStepStatus(ActiveStepStatus):
@@ -537,7 +542,7 @@ class FailedStepStatus(ActiveStepStatus):
         fallback_step_name: str,
     ) -> tuple[str, str, float]:
         del fallback_step_name
-        return context.for_context_step_name_status_percent_2()
+        return context.failed_step_name_status_percent()
 
 
 @dataclass(frozen=True)
@@ -603,49 +608,6 @@ class InitOnlyExecutionSnapshot(CompileModeSnapshot):
         )
 
 
-class SubjectProjectionPresence(ABC):
-    """Presence family for subject_projection in RuntimeTreeStatusProjector.finalize_subject_node."""
-
-    @abstractmethod
-    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
-        """Apply subject_projection presence in RuntimeTreeStatusProjector.finalize_subject_node."""
-        ...
-
-    def for_subject_projection_finalize_subject_node_2(self, node: RuntimeTreeNode) -> None:
-        pass
-
-    @classmethod
-    def from_optional(cls, value: SubjectRuntimeProjection | None) -> SubjectProjectionPresence:
-        return AbsentSubjectProjectionPresence() if value is None else HeldSubjectProjectionPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSubjectProjectionPresence(SubjectProjectionPresence):
-    """Absent `SubjectProjectionPresence` carrying no value."""
-
-    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
-        if owner.all_leaves_queued(node):
-            node.status = '⏳ Queued'
-
-
-@dataclass(frozen=True)
-class HeldSubjectProjectionPresence(SubjectProjectionPresence):
-    """Held `SubjectProjectionPresence` carrying its present value."""
-
-    value: SubjectRuntimeProjection
-
-    def for_subject_projection_finalize_subject_node(self, node: RuntimeTreeNode, owner: RuntimeTreeStatusProjector) -> None:
-        if self.value.status_label:
-            node.status = self.value.status_label
-            node.percent = self.value.percent
-        elif owner.all_leaves_queued(node):
-            node.status = '⏳ Queued'
-
-    def for_subject_projection_finalize_subject_node_2(self, node: RuntimeTreeNode) -> None:
-        if self.value.queue_position is not None:
-            node.info = f'{node.percent:.1f}% (q#{self.value.queue_position})'
-
-
 class RuntimeTreeStatusProjector:
     """Own percent aggregation and parent status projection."""
 
@@ -653,12 +615,18 @@ class RuntimeTreeStatusProjector:
         self,
         node: RuntimeTreeNode,
         *,
-        subject_projection: SubjectProjectionPresence,
+        subject_projection: SubjectRuntimeProjection | None,
     ) -> None:
         self.aggregate_percent_recursive(node)
-        subject_projection.for_subject_projection_finalize_subject_node(node, self)
+        projection_values = tuple(OptionalPresence.from_optional(subject_projection))
+        if projection_values and projection_values[0].status_label:
+            node.status = projection_values[0].status_label
+            node.percent = projection_values[0].percent
+        elif self.all_leaves_queued(node):
+            node.status = "⏳ Queued"
         self.apply_node_info_text(node)
-        subject_projection.for_subject_projection_finalize_subject_node_2(node)
+        for projection in projection_values:
+            node.info = projection.queued_percent_info(node.percent, node.info)
 
     def aggregate_percent_recursive(self, node: RuntimeTreeNode) -> float:
         if not node.children:
@@ -870,7 +838,7 @@ class RuntimeTreeProjectionBuilder:
             )
             self.status_projector.finalize_subject_node(
                 subject_node,
-                subject_projection=SubjectProjectionPresence.from_optional(subject_projection),
+                subject_projection=subject_projection,
             )
             nodes_by_identity[SubjectRuntimeIdentity(exec_id, subject_id)] = subject_node
 
@@ -895,7 +863,7 @@ class RuntimeTreeProjectionBuilder:
                 )
                 self.status_projector.finalize_subject_node(
                     node,
-                    subject_projection=SubjectProjectionPresence.from_optional(subject_projection),
+                    subject_projection=subject_projection,
                 )
             visible_nodes.append(node)
 

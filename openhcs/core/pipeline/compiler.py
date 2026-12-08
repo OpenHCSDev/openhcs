@@ -38,7 +38,6 @@ from openhcs.core.context.processing_context import RequiredVisualizer
 from openhcs.core.config.pipeline_config import (
     MaterializeToZarr,
     PartitionFilterConfig,
-    SourceTypePresence,
     StreamingConfig,
 )
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
@@ -1675,7 +1674,7 @@ def _resolve_step_axis_filters(
                 f"{field_name}.partition_filter"
             )
             source_type = provenance[1] if provenance is not None else None
-            if not config.accepts_partition_filter_provenance(SourceTypePresence.from_optional(source_type)):
+            if not config.accepts_partition_filter_provenance(source_type):
                 logger.debug(
                     "Ignoring %s.%s inherited from sibling policy %s",
                     type(config).__name__,
