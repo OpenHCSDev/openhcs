@@ -42,9 +42,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler.segmentation.watershed import (
-    WatershedStats,
-)
+from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import WatershedStats
 
 
 @dataclass(frozen=True, slots=True)

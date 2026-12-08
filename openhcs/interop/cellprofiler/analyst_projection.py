@@ -1,0 +1,1300 @@
+from __future__ import annotations
+
+import sqlite3
+from abc import ABC
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from enum import Enum
+from numbers import Integral, Real
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, ClassVar
+
+import numpy as np
+
+from openhcs.core.context.processing_context import ExecutingContext
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.runtime_measurements import (
+    MeasurementScope,
+    MeasurementSubject,
+)
+from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
+from openhcs.interop.cellprofiler.analyst_export_settings import (
+    CellProfilerDatabaseExportSettings,
+    CPAImageChannelSpec,
+    CPAPropertyName,
+)
+from openhcs.interop.cellprofiler.database_column_dialect import (
+    CellProfilerDatabaseColumnDialect,
+    CellProfilerProjectedTable,
+)
+from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
+
+
+class CellProfilerRelationshipProjectionName(str, Enum):
+    """Canonical SQLite object names owned by CellProfiler relationships."""
+
+    TYPES = "Per_RelationshipTypes"
+    ROWS = "Per_Relationships"
+    VIEW = "Per_RelationshipsView"
+
+    @classmethod
+    def image_identity_fields(cls, table_name: str) -> tuple[str, ...] | None:
+        """Declare the two image endpoints of CellProfiler's saved edge tables."""
+        if table_name not in (cls.ROWS.value, cls.VIEW.value):
+            return None
+        return tuple(f"image_number{endpoint}" for endpoint in (1, 2))
+
+
+class CPAExperimentPropertyColumn(str, Enum):
+    """Canonical columns in CellProfiler's Experiment_Properties table."""
+
+    EXPERIMENT_ID = "experiment_id"
+    OBJECT_NAME = "object_name"
+    FIELD = "field"
+    VALUE = "value"
+
+
+@dataclass(frozen=True, slots=True)
+class CPARelationshipTable:
+    """Rows for one CPA relationship table."""
+
+    table_name: str
+    rows: tuple[Mapping[str, Any], ...]
+    relationship: str
+    object_name1: str
+    object_name2: str
+    module_number: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CellProfilerAnalystProjection:
+    """Render-only CPA database view derived from runtime stores."""
+
+    image_table: CellProfilerProjectedTable
+    object_tables: tuple[CellProfilerProjectedTable, ...]
+    relationship_tables: tuple[CPARelationshipTable, ...]
+    experiment_table: CellProfilerProjectedTable
+    image_channels: tuple[CPAImageChannelSpec, ...] = ()
+    image_set_numbering: CellProfilerImageSetNumbering | None = None
+
+    def database_column_names(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+    ) -> tuple[str, ...]:
+        """Return the complete raw field universe used by tables and properties."""
+
+        names = [
+            field_spec.name
+            for table in (self.image_table, self.experiment_table, *self.object_tables)
+            for field_spec in table.columns
+        ]
+        if settings.object_table_mode.uses_combined_objects:
+            raw_dialect = CellProfilerDatabaseColumnDialect(settings.table_prefix)
+            selected_object_tables = tuple(
+                table
+                for table in self.object_tables
+                if settings.exports_object(
+                    _required_table_subject_name(table, MeasurementScope.OBJECT)
+                )
+            )
+            combined_table = CPASQLiteRenderer._combined_object_table(
+                selected_object_tables,
+                raw_dialect.combined_object_table_name(),
+                raw_dialect,
+            )
+            names.extend(field_spec.name for field_spec in combined_table.columns)
+        names.extend(
+            field_spec.name
+            for field_spec in CPAPropertiesRenderer.property_fields(
+                settings,
+                self.image_channels,
+                self,
+            )
+        )
+        return tuple(dict.fromkeys(names))
+
+    def database_dialect(
+        self,
+        dialect: CellProfilerDatabaseColumnDialect,
+        settings: CellProfilerDatabaseExportSettings,
+    ) -> CellProfilerDatabaseColumnDialect:
+        """Resolve this projection's single external column-name dialect."""
+
+        mapping = dialect.column_name_mapping
+        if mapping is not None:
+            if mapping.maximum_length != settings.maximum_column_name_length:
+                raise ValueError(
+                    "CellProfiler projection dialect maximum-column length does "
+                    "not match its export settings."
+                )
+            return dialect
+        return dialect.with_column_names(
+            self.database_column_names(settings),
+            settings.maximum_column_name_length,
+        )
+
+    def for_projection_prepare_bundle(self, context: ExecutingContext | None, bundle: dict[str, bytes | str]) -> None:
+        """Handle projection presence for ExportToDatabaseModule.prepare_bundle."""
+        if self.image_set_numbering is not None:
+            self.image_set_numbering.observe_export_paths(context, tuple(bundle))
+
+
+def _required_table_subject(
+    table: CellProfilerProjectedTable,
+    scope: MeasurementScope,
+) -> MeasurementSubject:
+    subject = table.subject
+    if subject is None or subject.scope is not scope:
+        raise ValueError(
+            f"Projected table {table.table_name!r} requires a {scope.value} subject."
+        )
+    return subject
+
+
+def _required_table_subject_name(
+    table: CellProfilerProjectedTable,
+    scope: MeasurementScope,
+) -> str:
+    subject = _required_table_subject(table, scope)
+    return subject.for_subject_required_table_subject_name(table)
+
+
+@dataclass(frozen=True, slots=True)
+class CPAPropertiesFile:
+    """One CellProfiler Analyst properties file render."""
+
+    object_name: str | None
+    file_name: str
+    properties: Mapping[str, str]
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class CPADeclaredDtype(ABC):
+    """Nominal owner for CPA declared column dtype semantics and SQLite spelling."""
+
+    python_types: ClassVar[tuple[type, ...]] = ()
+    aliases: ClassVar[tuple[str, ...]] = ()
+    sqlite_type: ClassVar[str]
+    is_numeric: ClassVar[bool] = False
+
+    @classmethod
+    def matches(cls, dtype: object) -> bool:
+        return any(dtype is py_type for py_type in cls.python_types) or (
+            dtype in cls.aliases
+        )
+
+    @classmethod
+    def match(cls, dtype: object) -> type[CPADeclaredDtype] | None:
+        for member in cls.__subclasses__():
+            if member.matches(dtype):
+                return member
+        return None
+
+
+class CPABoolDtype(CPADeclaredDtype):
+    python_types = (bool,)
+    aliases = ("bool", "boolean")
+    sqlite_type = "INTEGER"
+
+
+class CPAIntegerDtype(CPADeclaredDtype):
+    python_types = (int,)
+    aliases = (
+        "int",
+        "integer",
+        "int8",
+        "int16",
+        "int32",
+        "int64",
+        "uint8",
+        "uint16",
+        "uint32",
+        "uint64",
+    )
+    sqlite_type = "INTEGER"
+    is_numeric = True
+
+
+class CPAFloatDtype(CPADeclaredDtype):
+    python_types = (float,)
+    aliases = ("float", "float16", "float32", "float64")
+    sqlite_type = "float"
+    is_numeric = True
+
+
+class CPARealDtype(CPADeclaredDtype):
+    aliases = ("real",)
+    sqlite_type = "REAL"
+    is_numeric = True
+
+
+class CPADoubleDtype(CPADeclaredDtype):
+    aliases = ("double",)
+    sqlite_type = "double"
+    is_numeric = True
+
+
+class CPATextDtype(CPADeclaredDtype):
+    python_types = (str,)
+    aliases = ("str", "string", "text", "varchar")
+    sqlite_type = "TEXT"
+
+
+class CPABytesDtype(CPADeclaredDtype):
+    python_types = (bytes,)
+    aliases = ("bytes", "longblob")
+    sqlite_type = "longblob"
+
+
+class CPABlobDtype(CPADeclaredDtype):
+    aliases = ("blob",)
+    sqlite_type = "BLOB"
+
+
+@dataclass(frozen=True, slots=True)
+class _CPAObjectScope:
+    """Resolved object-table scope for one CPA properties file."""
+
+    object_name: str | None
+    object_table_name: str
+    projected_object_table: CellProfilerProjectedTable | None
+    location_subject: MeasurementSubject | None
+    object_id_name: str | None
+
+    def file_name(self, settings: CellProfilerDatabaseExportSettings) -> str:
+        sqlite_stem = Path(settings.sqlite_file).stem
+        prefix = settings.table_prefix.rstrip("_")
+        base_name = "_".join(part for part in (sqlite_stem, prefix) if part)
+        if self.object_name is not None:
+            return f"{base_name}_{self.object_name}.properties"
+        return f"{base_name}.properties"
+
+    def object_id_fields(self) -> tuple[FieldSpec, ...]:
+        if self.projected_object_table is None or self.object_id_name is None:
+            return ()
+        return tuple(
+            field_spec
+            for field_spec in self.projected_object_table.columns
+            if field_spec.name == self.object_id_name
+        )
+
+    def location_fields(
+        self,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> dict[CPAPropertyName, tuple[FieldSpec, ...]]:
+        location_axes = tuple(
+            (CPAPropertyName.for_object_location_axis(axis_name), axis_name)
+            for axis_name in dialect.object_location_axis_names()
+        )
+        if self.location_subject is None:
+            return {property_name: () for property_name, _axis_name in location_axes}
+        return {
+            property_name: (
+                dialect.object_location_field(self.location_subject, axis_name),
+            )
+            for property_name, axis_name in location_axes
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class CPAPropertiesRenderer:
+    """Render CPA properties text from a projection and export request."""
+
+    dialect: CellProfilerDatabaseColumnDialect | None = None
+
+    @classmethod
+    def _object_scopes(
+        cls,
+        settings: CellProfilerDatabaseExportSettings,
+        projection: CellProfilerAnalystProjection,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> tuple[_CPAObjectScope, ...]:
+        selected_object_tables = tuple(
+            table
+            for table in projection.object_tables
+            if settings.exports_object(
+                _required_table_subject_name(table, MeasurementScope.OBJECT)
+            )
+        )
+        if settings.object_table_mode.uses_combined_objects:
+            combined_name = dialect.combined_object_table_name()
+            return (
+                _CPAObjectScope(
+                    object_name=None,
+                    object_table_name=combined_name,
+                    projected_object_table=CPASQLiteRenderer._combined_object_table(
+                        selected_object_tables,
+                        combined_name,
+                        dialect,
+                    ),
+                    location_subject=settings.for_settings_property_fields_for_table(),
+                    object_id_name=dialect.object_id_field().name,
+                ),
+            )
+        if settings.object_table_mode.is_per_object and selected_object_tables:
+            return tuple(
+                _CPAObjectScope(
+                    object_name=_required_table_subject_name(
+                        table, MeasurementScope.OBJECT
+                    ),
+                    object_table_name=table.table_name,
+                    projected_object_table=table,
+                    location_subject=subject,
+                    object_id_name=dialect.object_id_field(subject).name,
+                )
+                for table in selected_object_tables
+                for subject in (
+                    _required_table_subject(table, MeasurementScope.OBJECT),
+                )
+            )
+        return (
+            _CPAObjectScope(
+                object_name=None,
+                object_table_name="",
+                projected_object_table=None,
+                location_subject=None,
+                object_id_name=None,
+            ),
+        )
+
+    def render(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+        image_channels: Sequence[CPAImageChannelSpec],
+        projection: CellProfilerAnalystProjection,
+    ) -> tuple[CPAPropertiesFile, ...]:
+        if not settings.wants_properties_file:
+            return ()
+        dialect = self._dialect(settings, projection)
+        return tuple(
+            self._render_for_scope(
+                settings=settings,
+                image_channels=image_channels,
+                projection=projection,
+                dialect=dialect,
+                scope=scope,
+            )
+            for scope in self._object_scopes(settings, projection, dialect)
+        )
+
+    def _render_for_scope(
+        self,
+        *,
+        settings: CellProfilerDatabaseExportSettings,
+        image_channels: Sequence[CPAImageChannelSpec],
+        projection: CellProfilerAnalystProjection,
+        dialect: CellProfilerDatabaseColumnDialect,
+        scope: _CPAObjectScope,
+    ) -> CPAPropertiesFile:
+        properties = self._properties(
+            settings=settings,
+            image_channels=image_channels,
+            projection=projection,
+            dialect=dialect,
+            scope=scope,
+        )
+        return CPAPropertiesFile(
+            object_name=scope.object_name,
+            file_name=scope.file_name(settings),
+            properties=properties,
+            text="\n".join(f"{key} = {value}" for key, value in properties.items())
+            + "\n",
+        )
+
+    def _properties(
+        self,
+        *,
+        settings: CellProfilerDatabaseExportSettings,
+        image_channels: Sequence[CPAImageChannelSpec],
+        projection: CellProfilerAnalystProjection,
+        dialect: CellProfilerDatabaseColumnDialect,
+        scope: _CPAObjectScope,
+    ) -> Mapping[str, str]:
+        object_table_name = scope.object_table_name
+        property_fields = self._property_fields_for_scope(
+            settings,
+            image_channels,
+            projection,
+            scope,
+            dialect,
+        )
+        rendered_columns = {
+            property_name: ",".join(
+                dialect.render_name(field_spec.name) for field_spec in fields
+            )
+            for property_name, fields in property_fields.items()
+        }
+        properties = {
+            CPAPropertyName.DATABASE_TYPE.value: "sqlite",
+            CPAPropertyName.SQLITE_FILE.value: settings.sqlite_file,
+            CPAPropertyName.IMAGE_TABLE.value: projection.image_table.table_name,
+            CPAPropertyName.OBJECT_TABLE.value: object_table_name,
+            CPAPropertyName.IMAGE_ID.value: rendered_columns[CPAPropertyName.IMAGE_ID],
+            CPAPropertyName.OBJECT_ID.value: rendered_columns[
+                CPAPropertyName.OBJECT_ID
+            ],
+            CPAPropertyName.PLATE_ID.value: rendered_columns[CPAPropertyName.PLATE_ID],
+            CPAPropertyName.WELL_ID.value: rendered_columns[CPAPropertyName.WELL_ID],
+            CPAPropertyName.SERIES_ID.value: rendered_columns[
+                CPAPropertyName.SERIES_ID
+            ],
+            CPAPropertyName.GROUP_ID.value: rendered_columns[CPAPropertyName.GROUP_ID],
+            CPAPropertyName.TIMEPOINT_ID.value: rendered_columns[
+                CPAPropertyName.TIMEPOINT_ID
+            ],
+            CPAPropertyName.CELL_X_LOCATION.value: rendered_columns[
+                CPAPropertyName.CELL_X_LOCATION
+            ],
+            CPAPropertyName.CELL_Y_LOCATION.value: rendered_columns[
+                CPAPropertyName.CELL_Y_LOCATION
+            ],
+            CPAPropertyName.CELL_Z_LOCATION.value: rendered_columns[
+                CPAPropertyName.CELL_Z_LOCATION
+            ],
+            CPAPropertyName.IMAGE_PATH_COLUMNS.value: rendered_columns[
+                CPAPropertyName.IMAGE_PATH_COLUMNS
+            ],
+            CPAPropertyName.IMAGE_FILE_COLUMNS.value: rendered_columns[
+                CPAPropertyName.IMAGE_FILE_COLUMNS
+            ],
+            CPAPropertyName.IMAGE_NAMES.value: ",".join(
+                channel.image_name for channel in image_channels
+            ),
+            CPAPropertyName.IMAGE_CHANNEL_COLORS.value: ",".join(
+                channel.channel_color for channel in image_channels
+            ),
+            CPAPropertyName.CHANNELS_PER_IMAGE.value: ",".join(
+                str(channel.channels_per_image) for channel in image_channels
+            ),
+            CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS.value: rendered_columns[
+                CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS
+            ],
+            CPAPropertyName.IMAGE_CHANNEL_BLEND_MODES.value: "",
+            CPAPropertyName.IMAGE_URL_PREPEND.value: settings.image_url_prepend,
+            CPAPropertyName.OBJECT_NAME.value: "cell, cells,",
+            CPAPropertyName.PLATE_TYPE.value: settings.plate_type or "None",
+            CPAPropertyName.CLASSIFIER_IGNORE_COLUMNS.value: (
+                "table_number_key_column, image_number_key_column, "
+                "object_number_key_column"
+            ),
+            CPAPropertyName.IMAGE_TILE_SIZE.value: "50",
+            CPAPropertyName.IMAGE_SIZE.value: "",
+            CPAPropertyName.CLASSIFICATION_TYPE.value: (
+                "image" if settings.classification_type == "image" else ""
+            ),
+            CPAPropertyName.TRAINING_SET.value: "",
+            CPAPropertyName.AREA_SCORING_COLUMN.value: "",
+            CPAPropertyName.CLASS_TABLE.value: (
+                f"{settings.table_prefix}{settings.phenotype_class_table}"
+                if settings.phenotype_class_table
+                else ""
+            ),
+            CPAPropertyName.CHECK_TABLES.value: "no",
+            CPAPropertyName.FORCE_BIOFORMATS.value: "no",
+            CPAPropertyName.USE_LEGACY_FETCHER.value: "no",
+            CPAPropertyName.PROCESS_3D.value: "False",
+        }
+        properties.update(
+            {
+                f"group_SQL_{group_name}": (
+                    f"SELECT {columns} FROM {projection.image_table.table_name}"
+                )
+                for group_name, columns in settings.group_fields
+            }
+        )
+        return properties
+
+    @classmethod
+    def property_fields(
+        cls,
+        settings: CellProfilerDatabaseExportSettings,
+        image_channels: Sequence[CPAImageChannelSpec],
+        projection: CellProfilerAnalystProjection,
+    ) -> tuple[FieldSpec, ...]:
+        """Return actual projected fields referenced by generated properties."""
+
+        dialect = CellProfilerDatabaseColumnDialect(settings.table_prefix)
+        return tuple(
+            dict.fromkeys(
+                field_spec
+                for scope in cls._object_scopes(settings, projection, dialect)
+                for fields in cls._property_fields_for_scope(
+                    settings,
+                    image_channels,
+                    projection,
+                    scope,
+                    dialect,
+                ).values()
+                for field_spec in fields
+            )
+        )
+
+    @classmethod
+    def _property_fields_for_scope(
+        cls,
+        settings: CellProfilerDatabaseExportSettings,
+        image_channels: Sequence[CPAImageChannelSpec],
+        projection: CellProfilerAnalystProjection,
+        scope: _CPAObjectScope,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> Mapping[CPAPropertyName, tuple[FieldSpec, ...]]:
+        locations = scope.location_fields(dialect)
+        image_table = projection.image_table
+        return {
+            CPAPropertyName.IMAGE_ID: cls._matching_fields(
+                image_table,
+                dialect.image_id_field().name,
+            ),
+            CPAPropertyName.OBJECT_ID: scope.object_id_fields(),
+            CPAPropertyName.PLATE_ID: cls._matching_fields(
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.plate_metadata)).name,
+            ),
+            CPAPropertyName.WELL_ID: cls._matching_fields(
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.well_metadata)).name,
+            ),
+            CPAPropertyName.SERIES_ID: cls._matching_fields(
+                image_table,
+                dialect.group_field("Number").name,
+            ),
+            CPAPropertyName.GROUP_ID: cls._matching_fields(
+                image_table,
+                dialect.group_field("Number").name,
+            ),
+            CPAPropertyName.TIMEPOINT_ID: cls._matching_fields(
+                image_table,
+                dialect.group_field("Index").name,
+            ),
+            **locations,
+            CPAPropertyName.IMAGE_PATH_COLUMNS: tuple(
+                field_spec
+                for channel in image_channels
+                for field_spec in cls._matching_fields(
+                    image_table,
+                    dialect.source_image_path_field(channel.alias).name,
+                )
+            ),
+            CPAPropertyName.IMAGE_FILE_COLUMNS: tuple(
+                field_spec
+                for channel in image_channels
+                for field_spec in cls._matching_fields(
+                    image_table,
+                    dialect.source_image_file_field(channel.alias).name,
+                )
+            ),
+            CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS: tuple(
+                field_spec
+                for image_name in settings.thumbnail_image_names
+                for field_spec in cls._matching_fields(
+                    image_table,
+                    dialect.thumbnail_field(image_name).name,
+                )
+            ),
+        }
+
+    @staticmethod
+    def _matching_fields(
+        table: CellProfilerProjectedTable,
+        field_name: str,
+    ) -> tuple[FieldSpec, ...]:
+        return tuple(
+            field_spec
+            for field_spec in table.columns
+            if field_spec.name == field_name
+        )
+
+    def _dialect(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+        projection: CellProfilerAnalystProjection,
+    ) -> CellProfilerDatabaseColumnDialect:
+        dialect = self.dialect or CellProfilerDatabaseColumnDialect(
+            settings.table_prefix
+        )
+        return projection.database_dialect(
+            dialect,
+            settings,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CPASQLiteRenderer:
+    """Render a CPA projection as a self-contained SQLite database."""
+
+    dialect: CellProfilerDatabaseColumnDialect | None = None
+
+    def __post_init__(self) -> None:
+        if self.dialect is not None and not isinstance(
+            self.dialect,
+            CellProfilerDatabaseColumnDialect,
+        ):
+            raise TypeError(
+                "CPASQLiteRenderer.dialect must be "
+                "CellProfilerDatabaseColumnDialect, "
+                f"got {type(self.dialect).__name__}."
+            )
+
+    def render(
+        self,
+        projection: CellProfilerAnalystProjection,
+        settings: CellProfilerDatabaseExportSettings,
+    ) -> bytes:
+        """Return SQLite bytes for the exact projected image/object/relationship rows."""
+
+        if not isinstance(projection, CellProfilerAnalystProjection):
+            raise TypeError(
+                "CPASQLiteRenderer.render requires CellProfilerAnalystProjection."
+            )
+        if not isinstance(settings, CellProfilerDatabaseExportSettings):
+            raise TypeError(
+                "CPASQLiteRenderer.render requires CellProfilerDatabaseExportSettings."
+            )
+
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                'CREATE TABLE "Experiment" ('
+                '"experiment_id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+                '"name" TEXT)'
+            )
+            connection.execute(
+                'INSERT INTO "Experiment" ("name") VALUES (?)',
+                (settings.experiment_name,),
+            )
+            connection.execute(
+                'CREATE TABLE "Experiment_Properties" ('
+                f'"{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}" '
+                "INTEGER NOT NULL, "
+                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}" TEXT NOT NULL, '
+                f'"{CPAExperimentPropertyColumn.FIELD.value}" TEXT NOT NULL, '
+                f'"{CPAExperimentPropertyColumn.VALUE.value}" longtext, '
+                f'PRIMARY KEY ("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
+                f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
+                f'"{CPAExperimentPropertyColumn.FIELD.value}"))'
+            )
+            dialect = self._dialect(settings, projection)
+            self._write_experiment_properties(
+                connection,
+                projection,
+                settings,
+                dialect,
+            )
+            if projection.image_table.columns:
+                image_id_field = self._required_field(
+                    projection.image_table,
+                    dialect.image_id_field().name,
+                )
+                self._write_table(
+                    connection,
+                    dialect,
+                    replace(
+                        projection.image_table,
+                        columns=dialect.ordered_measurement_fields(
+                            projection.image_table.columns,
+                            (image_id_field,),
+                        ),
+                    ),
+                    primary_key=(image_id_field,),
+                )
+            if projection.experiment_table.columns or projection.experiment_table.rows:
+                self._write_table(
+                    connection,
+                    dialect,
+                    projection.experiment_table,
+                )
+            self._write_object_projection(
+                connection,
+                projection,
+                settings,
+                dialect,
+            )
+            if settings.wants_relationship_tables and projection.relationship_tables:
+                self._write_relationship_projection(
+                    connection,
+                    projection,
+                    settings,
+                    dialect,
+                )
+            connection.commit()
+            return bytes(connection.serialize())
+        finally:
+            connection.close()
+
+    def _write_experiment_properties(
+        self,
+        connection: sqlite3.Connection,
+        projection: CellProfilerAnalystProjection,
+        settings: CellProfilerDatabaseExportSettings,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> None:
+        if settings.object_table_mode.is_per_object:
+            return
+        properties_files = CPAPropertiesRenderer(dialect).render(
+            settings,
+            projection.image_channels,
+            projection,
+        )
+        connection.executemany(
+            'INSERT INTO "Experiment_Properties" '
+            f'("{CPAExperimentPropertyColumn.EXPERIMENT_ID.value}", '
+            f'"{CPAExperimentPropertyColumn.OBJECT_NAME.value}", '
+            f'"{CPAExperimentPropertyColumn.FIELD.value}", '
+            f'"{CPAExperimentPropertyColumn.VALUE.value}") '
+            "VALUES (1, ?, ?, ?)",
+            tuple(
+                (
+                    properties_file.object_name or "Object",
+                    field,
+                    value,
+                )
+                for properties_file in properties_files
+                for field, value in properties_file.properties.items()
+            ),
+        )
+
+    def _write_object_projection(
+        self,
+        connection: sqlite3.Connection,
+        projection: CellProfilerAnalystProjection,
+        settings: CellProfilerDatabaseExportSettings,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> None:
+        object_tables = tuple(
+            table
+            for table in projection.object_tables
+            if settings.exports_object(
+                _required_table_subject_name(
+                    table,
+                    MeasurementScope.OBJECT,
+                )
+            )
+        )
+        if settings.object_table_mode.is_per_object:
+            for object_table in object_tables:
+                subject = _required_table_subject(
+                    object_table,
+                    MeasurementScope.OBJECT,
+                )
+                image_id_field = self._required_field(
+                    object_table,
+                    dialect.image_id_field().name,
+                )
+                object_id_field = self._required_field(
+                    object_table,
+                    dialect.object_id_field(subject).name,
+                )
+                self._write_table(
+                    connection,
+                    dialect,
+                    replace(
+                        object_table,
+                        columns=dialect.ordered_measurement_fields(
+                            object_table.columns,
+                            (image_id_field, object_id_field),
+                        ),
+                    ),
+                    primary_key=(image_id_field, object_id_field),
+                )
+            return
+
+        combined_table_name = dialect.combined_object_table_name()
+        if settings.object_table_mode.writes_combined_table:
+            combined_table = self._combined_object_table(
+                object_tables,
+                combined_table_name,
+                dialect,
+            )
+            image_id_field = self._required_field(
+                combined_table,
+                dialect.image_id_field().name,
+            )
+            object_id_field = self._required_field(
+                combined_table,
+                dialect.object_id_field().name,
+            )
+            self._write_table(
+                connection,
+                dialect,
+                combined_table,
+                primary_key=(image_id_field, object_id_field),
+            )
+            return
+
+        source_tables: list[CellProfilerProjectedTable] = []
+        for object_table in object_tables:
+            subject = _required_table_subject(
+                object_table,
+                MeasurementScope.OBJECT,
+            )
+            image_id_field = self._required_field(
+                object_table,
+                dialect.image_id_field().name,
+            )
+            object_id_field = self._required_field(
+                object_table,
+                dialect.object_id_field(subject).name,
+            )
+            ordered_table = replace(
+                object_table,
+                columns=dialect.ordered_measurement_fields(
+                    object_table.columns,
+                    (image_id_field, object_id_field),
+                ),
+            )
+            self._write_table(
+                connection,
+                dialect,
+                ordered_table,
+                primary_key=(image_id_field, object_id_field),
+            )
+            source_tables.append(ordered_table)
+        self._write_combined_view(
+            connection,
+            dialect,
+            combined_table_name,
+            source_tables,
+        )
+
+    @classmethod
+    def _combined_object_table(
+        cls,
+        object_tables: Sequence[CellProfilerProjectedTable],
+        table_name: str,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> CellProfilerProjectedTable:
+        image_id = dialect.image_id_field()
+        object_id = dialect.object_id_field()
+        combined_columns: tuple[FieldSpec, ...] = (image_id, object_id)
+        batches: list[ColumnarRows] = []
+        for object_table in sorted(
+            object_tables,
+            key=lambda table: _required_table_subject_name(
+                table,
+                MeasurementScope.OBJECT,
+            ),
+        ):
+            subject = _required_table_subject(
+                object_table,
+                MeasurementScope.OBJECT,
+            )
+            source_image_id = cls._required_field(
+                object_table,
+                dialect.image_id_field().name,
+            )
+            source_object_id = cls._required_field(
+                object_table,
+                dialect.object_id_field(subject).name,
+            )
+            nullable_columns = tuple(
+                replace(field_spec, required=False)
+                for field_spec in dialect.ordered_measurement_fields(
+                    object_table.columns,
+                    (source_image_id, source_object_id),
+                )
+                if field_spec != source_image_id
+            )
+            combined_columns = FieldSpec.merge_exact(
+                (combined_columns, nullable_columns),
+                context=f"CPA table {table_name!r} fields",
+            )
+            nullable_names = frozenset(
+                field_spec.name for field_spec in nullable_columns
+            )
+            columns = {
+                name: object_table.rows.column_values(name)
+                for name in object_table.rows.columns
+                if name in nullable_names
+            }
+            columns[image_id.name] = object_table.rows.column_values(
+                source_image_id.name
+            )
+            columns[object_id.name] = object_table.rows.column_values(
+                source_object_id.name
+            )
+            batch_fields = (image_id, object_id, *nullable_columns)
+            batch_fields = FieldSpec.merge_exact(
+                (batch_fields,), context="CPA combined fields"
+            )
+            columns = {field.name: columns[field.name] for field in batch_fields}
+            batches.append(
+                MeasurementSparseColumnarRows(
+                    MappingProxyType(columns),
+                    fields=batch_fields,
+                )
+            )
+        return CellProfilerProjectedTable(
+            table_name=table_name,
+            rows=MeasurementSparseColumnarRows.from_columnar_batches(
+                batches
+                or (
+                    MeasurementSparseColumnarRows(
+                        MappingProxyType(
+                            {field.name: () for field in combined_columns}
+                        ),
+                        fields=combined_columns,
+                    ),
+                ),
+                identity_fields=(image_id.name, object_id.name),
+                values_equal=lambda left, right: bool(left == right),
+            ),
+            columns=combined_columns,
+        )
+
+    def _write_table(
+        self,
+        connection: sqlite3.Connection,
+        dialect: CellProfilerDatabaseColumnDialect,
+        table: CellProfilerProjectedTable,
+        *,
+        primary_key: Sequence[FieldSpec] = (),
+    ) -> None:
+        columns = dialect.ordered_fields(
+            table.columns,
+            tuple(primary_key),
+        )
+        if not columns:
+            return
+        primary_key_columns = tuple(primary_key)
+        missing_primary_key = tuple(
+            column for column in primary_key_columns if column not in columns
+        )
+        if missing_primary_key:
+            raise ValueError(
+                f"CPA table '{table.table_name}' primary key columns are undeclared: "
+                f"{missing_primary_key!r}."
+            )
+        rendered_columns = tuple(
+            (field_spec, dialect.render_name(field_spec.name)) for field_spec in columns
+        )
+        rendered_by_column = dict(rendered_columns)
+        column_definitions: list[str] = []
+        for field_spec, column_name in rendered_columns:
+            sql_type = (
+                field_spec.for_field_spec_write_table(self, table)
+            )
+            column_definitions.append(
+                f"{self._quote_identifier(column_name)} {sql_type}"
+            )
+        if primary_key_columns:
+            column_definitions.append(
+                "PRIMARY KEY ("
+                + ", ".join(
+                    self._quote_identifier(rendered_by_column[column])
+                    for column in primary_key_columns
+                )
+                + ")"
+            )
+        connection.execute(
+            f"CREATE TABLE {self._quote_identifier(table.table_name)} "
+            f"({', '.join(column_definitions)})"
+        )
+        placeholders = ", ".join("?" for _field in columns)
+        insert_sql = (
+            f"INSERT INTO {self._quote_identifier(table.table_name)} "
+            f"({', '.join(self._quote_identifier(name) for _field, name in rendered_columns)}) "
+            f"VALUES ({placeholders})"
+        )
+        values_by_column = []
+        for field_spec in columns:
+            if field_spec.name not in table.rows.columns:
+                values_by_column.append([None] * table.rows.row_count())
+                continue
+            array = ColumnarRows.column_array(
+                table.rows.column_values(field_spec.name)
+            )
+            if any(
+                np.issubdtype(array.dtype, scalar_type)
+                for scalar_type in (np.bool_, np.integer, np.floating, np.character)
+            ):
+                native_values = (
+                    array.astype(float, copy=False).tolist()
+                    if np.issubdtype(array.dtype, np.floating)
+                    else array.tolist()
+                )
+                if np.issubdtype(array.dtype, np.bool_):
+                    native_values = [int(value) for value in native_values]
+            else:
+                native_values = [
+                    (
+                        None
+                        if is_structural_missing_measurement_cell(value)
+                        else self._sqlite_value(value)
+                    )
+                    for value in array
+                ]
+            values_by_column.append(native_values)
+        parameters = zip(*values_by_column, strict=True)
+        connection.executemany(insert_sql, parameters)
+
+    @staticmethod
+    def _required_field(
+        table: CellProfilerProjectedTable,
+        field_name: str,
+    ) -> FieldSpec:
+        matches = tuple(
+            field_spec for field_spec in table.columns if field_spec.name == field_name
+        )
+        if len(matches) != 1:
+            raise ValueError(
+                f"Projected table {table.table_name!r} requires exactly one "
+                f"field {field_name!r}, got {len(matches)}."
+            )
+        return matches[0]
+
+    @classmethod
+    def _write_combined_view(
+        cls,
+        connection: sqlite3.Connection,
+        dialect: CellProfilerDatabaseColumnDialect,
+        view_name: str,
+        source_tables: Sequence[CellProfilerProjectedTable],
+    ) -> None:
+        if not source_tables:
+            return
+        first_table = source_tables[0]
+        image_id = dialect.render_name(dialect.image_id_field().name)
+        object_id = dialect.render_name(dialect.object_id_field().name)
+        first_subject = _required_table_subject(
+            first_table,
+            MeasurementScope.OBJECT,
+        )
+        first_qualified_object_id = dialect.render_name(
+            cls._required_field(
+                first_table,
+                dialect.object_id_field(first_subject).name,
+            ).name
+        )
+        selected_columns = [
+            f"{cls._quote_identifier(first_table.table_name)}.{cls._quote_identifier(image_id)}"
+            f" AS {cls._quote_identifier(image_id)}",
+            f"{cls._quote_identifier(first_table.table_name)}."
+            f"{cls._quote_identifier(first_qualified_object_id)}"
+            f" AS {cls._quote_identifier(object_id)}",
+            *(
+                f"{cls._quote_identifier(table.table_name)}."
+                f"{cls._quote_identifier(dialect.render_name(field_spec.name))}"
+                for table in source_tables
+                for field_spec in table.columns
+                if field_spec.name != dialect.image_id_field().name
+            ),
+        ]
+        joins = []
+        for table in source_tables[1:]:
+            subject = _required_table_subject(table, MeasurementScope.OBJECT)
+            qualified_object_id = dialect.render_name(
+                cls._required_field(
+                    table,
+                    dialect.object_id_field(subject).name,
+                ).name
+            )
+            joins.append(
+                f"INNER JOIN {cls._quote_identifier(table.table_name)} ON "
+                f"{cls._quote_identifier(first_table.table_name)}."
+                f"{cls._quote_identifier(image_id)} = "
+                f"{cls._quote_identifier(table.table_name)}."
+                f"{cls._quote_identifier(image_id)} AND "
+                f"{cls._quote_identifier(first_table.table_name)}."
+                f"{cls._quote_identifier(first_qualified_object_id)} = "
+                f"{cls._quote_identifier(table.table_name)}."
+                f"{cls._quote_identifier(qualified_object_id)}"
+            )
+        connection.execute(
+            f"CREATE VIEW {cls._quote_identifier(view_name)} AS "
+            f"SELECT {', '.join(selected_columns)} "
+            f"FROM {cls._quote_identifier(first_table.table_name)} " + " ".join(joins)
+        )
+
+    def _write_relationship_projection(
+        self,
+        connection: sqlite3.Connection,
+        projection: CellProfilerAnalystProjection,
+        settings: CellProfilerDatabaseExportSettings,
+        dialect: CellProfilerDatabaseColumnDialect,
+    ) -> None:
+        type_table = dialect.relationship_table_name(
+            CellProfilerRelationshipProjectionName.TYPES.value
+        )
+        relationship_table = dialect.relationship_table_name(
+            CellProfilerRelationshipProjectionName.ROWS.value
+        )
+        relationship_view = dialect.relationship_table_name(
+            CellProfilerRelationshipProjectionName.VIEW.value
+        )
+        type_unique = dialect.relationship_table_name("RelationshipTypesUnique")
+        relationship_unique = dialect.relationship_table_name("RelationshipUnique")
+        foreign_key = dialect.relationship_table_name("RRTypeIdFK")
+        first_index = dialect.relationship_table_name("IRelationships1")
+        second_index = dialect.relationship_table_name("IRelationships2")
+
+        connection.execute(
+            f"CREATE TABLE {self._quote_identifier(type_table)} ("
+            '"relationship_type_id" INTEGER PRIMARY KEY, '
+            '"module_number" INTEGER, '
+            '"relationship" varchar(255), '
+            '"object_name1" varchar(255), '
+            '"object_name2" varchar(255), '
+            f"CONSTRAINT {self._quote_identifier(type_unique)} UNIQUE ("
+            '"relationship_type_id", "module_number", "relationship", '
+            '"object_name1", "object_name2"))'
+        )
+        connection.execute(
+            f"CREATE TABLE {self._quote_identifier(relationship_table)} ("
+            '"relationship_type_id" INTEGER, '
+            '"image_number1" INTEGER, '
+            '"object_number1" INTEGER, '
+            '"image_number2" INTEGER, '
+            '"object_number2" INTEGER, '
+            f"CONSTRAINT {self._quote_identifier(foreign_key)} FOREIGN KEY ("
+            '"relationship_type_id") REFERENCES '
+            f'{self._quote_identifier(type_table)} ("relationship_type_id"), '
+            f"CONSTRAINT {self._quote_identifier(relationship_unique)} UNIQUE ("
+            '"relationship_type_id", "image_number1", "object_number1", '
+            '"image_number2", "object_number2"))'
+        )
+
+        for relationship_type_id, relationship in enumerate(
+            projection.relationship_tables,
+            start=1,
+        ):
+            connection.execute(
+                f"INSERT INTO {self._quote_identifier(type_table)} ("
+                '"relationship_type_id", "module_number", "relationship", '
+                '"object_name1", "object_name2") VALUES (?, ?, ?, ?, ?)',
+                (
+                    relationship_type_id,
+                    relationship.module_number,
+                    relationship.relationship,
+                    relationship.object_name1,
+                    relationship.object_name2,
+                ),
+            )
+            connection.executemany(
+                f"INSERT OR IGNORE INTO {self._quote_identifier(relationship_table)} ("
+                '"relationship_type_id", "image_number1", "object_number1", '
+                '"image_number2", "object_number2") VALUES (?, ?, ?, ?, ?)',
+                tuple(
+                    (
+                        relationship_type_id,
+                        self._required_relationship_int(row, "image_number1"),
+                        self._required_relationship_int(row, "object_number1"),
+                        self._required_relationship_int(row, "image_number2"),
+                        self._required_relationship_int(row, "object_number2"),
+                    )
+                    for row in relationship.rows
+                ),
+            )
+
+        connection.execute(
+            f"CREATE INDEX {self._quote_identifier(first_index)} ON "
+            f"{self._quote_identifier(relationship_table)} ("
+            '"image_number1", "object_number1", "relationship_type_id")'
+        )
+        connection.execute(
+            f"CREATE INDEX {self._quote_identifier(second_index)} ON "
+            f"{self._quote_identifier(relationship_table)} ("
+            '"image_number2", "object_number2", "relationship_type_id")'
+        )
+        connection.execute(
+            f"CREATE VIEW {self._quote_identifier(relationship_view)} AS SELECT "
+            'T."module_number", T."relationship", T."object_name1", '
+            'T."object_name2", R."image_number1", R."object_number1", '
+            'R."image_number2", R."object_number2" FROM '
+            f"{self._quote_identifier(type_table)} T JOIN "
+            f"{self._quote_identifier(relationship_table)} R ON "
+            'T."relationship_type_id" = R."relationship_type_id"'
+        )
+
+    @staticmethod
+    def _required_relationship_int(row: Mapping[str, Any], field_name: str) -> int:
+        if field_name not in row:
+            raise ValueError(f"CPA relationship row requires field '{field_name}'.")
+        value = row[field_name]
+        if isinstance(value, bool) or not isinstance(value, Integral):
+            raise TypeError(
+                f"CPA relationship field '{field_name}' must be an integer, "
+                f"got {value!r}."
+            )
+        return int(value)
+
+    @staticmethod
+    def _declared_sqlite_type(dtype: object) -> str:
+        matched = CPADeclaredDtype.match(dtype)
+        if matched is not None:
+            return matched.sqlite_type
+        if isinstance(dtype, str) and dtype.strip():
+            return dtype
+        raise TypeError(f"Unsupported declared CPA SQLite dtype {dtype!r}.")
+
+    @classmethod
+    def _sqlite_type(
+        cls,
+        rows: ColumnarRows,
+        field_name: str,
+    ) -> str:
+        source = (
+            rows.column_values(field_name) if field_name in rows.columns else ()
+        )
+        values = tuple(
+            cls._sqlite_value(value)
+            for value in source
+            if value is not None and not is_structural_missing_measurement_cell(value)
+        )
+        if not values:
+            return "TEXT"
+        if all(
+            isinstance(value, int) and not isinstance(value, bool) for value in values
+        ):
+            return "INTEGER"
+        if all(
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+            for value in values
+        ):
+            return "REAL"
+        if all(isinstance(value, bytes) for value in values):
+            return "BLOB"
+        return "TEXT"
+
+    @staticmethod
+    def _sqlite_value(value: Any) -> int | float | str | bytes | None:
+        # Native SQLite scalars already satisfy the transport contract. Numeric
+        # ABC admission is only needed for non-native scalar implementations.
+        if value is None or type(value) in (int, float, str, bytes):
+            return value
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, np.floating):
+            return float(value)
+        if isinstance(value, (str, bytes)):
+            return value
+        if isinstance(value, Integral):
+            return int(value)
+        if isinstance(value, Real):
+            return float(value)
+        raise TypeError(
+            f"CPA SQLite rows require scalar values, got {type(value).__name__}."
+        )
+
+    @staticmethod
+    def _quote_identifier(identifier: str) -> str:
+        if not isinstance(identifier, str) or not identifier:
+            raise ValueError("SQLite identifiers must be non-empty strings.")
+        return '"' + identifier.replace('"', '""') + '"'
+
+    def _dialect(
+        self,
+        settings: CellProfilerDatabaseExportSettings,
+        projection: CellProfilerAnalystProjection,
+    ) -> CellProfilerDatabaseColumnDialect:
+        dialect = self.dialect or CellProfilerDatabaseColumnDialect(
+            settings.table_prefix
+        )
+        return projection.database_dialect(
+            dialect,
+            settings,
+        )
