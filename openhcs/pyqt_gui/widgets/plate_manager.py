@@ -389,14 +389,17 @@ class PlateManagerWidget(
             code_data={"clean_mode": document.clean_mode},
         )
 
-    def results_orchestrator(self, scope_id: str | None):
+    def selected_results_orchestrator(self):
+        """The orchestrator whose results the currently selected dataset shows."""
+
+        selected = self.selection_scope_ids()
+        if not selected:
+            return None
+        return self.results_orchestrator(selected[0])
+
+    def results_orchestrator(self, scope_id: str):
         """The orchestrator whose results a dataset's live measurements show."""
 
-        if scope_id is None:
-            selected = self.selection_scope_ids()
-            if not selected:
-                return None
-            scope_id = selected[0]
         relation = output_relations(
             tuple(self.plates), self.session.global_config.path_planning_config
         ).get(scope_id)
@@ -413,7 +416,7 @@ class PlateManagerWidget(
 
     def show_live_results_window(self) -> None:
         """Open or refresh the live measurements window for the active orchestrator."""
-        orchestrator = self.results_orchestrator(None)
+        orchestrator = self.selected_results_orchestrator()
         if self.live_measurements_window is None:
             self.live_measurements_window = LiveMeasurementsWindow(
                 self.session.live_measurements,

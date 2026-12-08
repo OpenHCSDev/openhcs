@@ -9,7 +9,7 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from dataclasses import asdict, is_dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 from enum import Enum
 from typing import Any
 
@@ -208,6 +208,18 @@ class StoredColumnsMixin:
 
 class FieldsStoredColumnsRows(StoredColumnsMixin, FieldsColumnarRows):
     """Columnar rows backed by private ``_columns`` and ``_fields`` attributes."""
+
+
+@dataclass(slots=True)
+class FilteredColumnarRows(FieldsStoredColumnsRows):
+    """Columnar rows filtered by one boolean row mask."""
+
+    _fields: tuple[FieldSpec, ...]
+    _columns: Mapping[str, Sequence[object]]
+    object_row_identity: MeasurementObjectRowIdentity | None = None
+
+    def __post_init__(self) -> None:
+        self.validate_fields()
 
 
 def is_table_payload(data: object) -> bool:

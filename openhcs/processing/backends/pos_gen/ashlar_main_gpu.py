@@ -509,10 +509,8 @@ class ArrayEdgeAlignerGPU:
                     ioff1, ioff2 = its.offsets[:, 0]
                     if (
                         its.shape[0] > its.shape[1]
-                        or o1 < ioff1 - w
-                        or o1 > ioff1 + w
-                        or o2 < ioff2 - w
-                        or o2 > ioff2 + w
+                        or not (ioff1 - w <= o1 <= ioff1 + w)
+                        or not (ioff2 - w <= o2 <= ioff2 + w)
                     ):
                         break
             else:

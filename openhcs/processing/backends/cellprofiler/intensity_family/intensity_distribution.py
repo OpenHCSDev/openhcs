@@ -1141,10 +1141,8 @@ def _radial_unobstructed_center_fields(
             center_row = int(centers_i[label - 1])
             center_column = int(centers_j[label - 1])
             if (
-                center_row < 0
-                or center_row >= height
-                or center_column < 0
-                or center_column >= width
+                not (0 <= center_row < height)
+                or not (0 <= center_column < width)
                 or labels[center_row, center_column] != label
             ):
                 obstructed[label] = True

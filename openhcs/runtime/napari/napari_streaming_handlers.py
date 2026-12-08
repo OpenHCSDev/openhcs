@@ -1002,20 +1002,14 @@ class NapariImageLayerPresentationPolicy(ABC):
     DEFAULT_BLEND_MODE = "additive"
     payload_axis_labels: ClassVar[tuple[str, ...]] = ()
 
-    @classmethod
-    def colormap(cls, colormap: str | None) -> str:
-        if colormap is None:
-            return cls.DEFAULT_COLORMAP
-        return colormap
-
     def layer_kwargs(
         self,
-        colormap: str | None,
+        colormap: str,
     ) -> dict[str, LayerKwargValue]:
         return {"blending": self.DEFAULT_BLEND_MODE, **self.color_kwargs(colormap)}
 
     @abstractmethod
-    def color_kwargs(self, colormap: str | None) -> dict[str, LayerKwargValue]:
+    def color_kwargs(self, colormap: str) -> dict[str, LayerKwargValue]:
         """Supply the native scalar-band or RGB color interpretation."""
 
     def present_data(self, data: np.ndarray) -> np.ndarray:
@@ -1051,8 +1045,8 @@ class NapariImageLayerPresentationPolicy(ABC):
 class NapariScalarImageLayerPresentationPolicy(NapariImageLayerPresentationPolicy):
     """Scalar images explicitly disable Napari's shape-based RGB guessing."""
 
-    def color_kwargs(self, colormap: str | None) -> dict[str, LayerKwargValue]:
-        return {"rgb": False, "colormap": self.colormap(colormap)}
+    def color_kwargs(self, colormap: str) -> dict[str, LayerKwargValue]:
+        return {"rgb": False, "colormap": colormap}
 
 
 @dataclass(frozen=True)
@@ -1071,7 +1065,8 @@ class NapariSourceChannelImageLayerPresentationPolicy(
 class NapariRGBImageLayerPresentationPolicy(NapariImageLayerPresentationPolicy):
     """RGB/RGBA keep their trailing channel carrier outside native dimensions."""
 
-    def color_kwargs(self, colormap: str | None) -> dict[str, LayerKwargValue]:
+    def color_kwargs(self, colormap: str) -> dict[str, LayerKwargValue]:
+        del colormap
         return {"rgb": True}
 
 

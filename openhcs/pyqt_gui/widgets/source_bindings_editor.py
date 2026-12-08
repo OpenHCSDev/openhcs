@@ -109,10 +109,10 @@ class SourceSetPairingRow:
     @classmethod
     def from_plan(
         cls,
-        plan: SourceSetPairing | None,
+        plan: SourceSetPairing,
     ) -> tuple[SourceSetPairingRow, ...]:
-        """Rows for one pairing; the default order pairing and an unset one show none."""
-        if plan is None or plan == PairByOrder():
+        """Rows for one pairing; the default order pairing shows none."""
+        if plan == PairByOrder():
             return ()
         if not plan.dimensions:
             return (cls(method=type(plan)),)
@@ -425,7 +425,9 @@ class PairingRowsSection(RowTableSection):
     """The pairing field shown as one row per shared key."""
 
     def rows_of(self, field_value: object) -> tuple[SourceSetPairingRow, ...]:
-        return SourceSetPairingRow.from_plan(cast(SourceSetPairing | None, field_value))
+        if field_value is None:
+            return ()
+        return SourceSetPairingRow.from_plan(cast(SourceSetPairing, field_value))
 
     def value_of(
         self,

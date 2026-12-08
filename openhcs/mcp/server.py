@@ -621,9 +621,13 @@ class McpCapabilityBinder(CapabilityMcpBinder):
         )
 
     def ui_connection(self, arguments: Mapping[str, JsonValue]) -> UiBridgeConnectionSpec:
-        return UiBridgeConnectionToolArgs.from_request(arguments["connection"]).resolve(
-            self.context
+        connection = arguments["connection"]
+        tool_args = (
+            UiBridgeConnectionToolArgs.default()
+            if connection is None
+            else UiBridgeConnectionToolArgs.from_request(connection)
         )
+        return tool_args.resolve(self.context)
 
     @staticmethod
     def viewer_connection_parameters() -> tuple[Parameter, ...]:
@@ -1034,14 +1038,16 @@ class UiBridgeConnectionToolArgs:
         self._request = request
 
     @classmethod
+    def default(cls) -> Self:
+        return cls(UiBridgeConnectionRequest())
+
+    @classmethod
     def from_request(
         cls,
-        value: McpUiBridgeConnectionRequest | UiBridgeConnectionRequest | None,
+        value: McpUiBridgeConnectionRequest | UiBridgeConnectionRequest,
     ) -> Self:
         if isinstance(value, UiBridgeConnectionRequest):
             return cls(value)
-        if value is None:
-            return cls(UiBridgeConnectionRequest())
         raise TypeError(
             "UI bridge connection must use the declared MCP connection request."
         )

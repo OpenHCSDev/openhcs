@@ -257,6 +257,8 @@ class FunctionOutputIdentity:
         try:
             bound = parser.bind_component_values(component_values, extension=extension)
             filename = parser.construct_filename(bound)
+            if self.filename_qualifier is None:
+                return filename
             return self._qualified_filename(
                 filename,
                 self.filename_qualifier,
@@ -286,12 +288,10 @@ class FunctionOutputIdentity:
     @staticmethod
     def _qualified_filename(
         filename: str,
-        qualifier: str | None,
+        qualifier: str,
         *,
         extension: str,
     ) -> str:
-        if qualifier is None:
-            return filename
         if not filename.endswith(extension):
             raise ValueError(
                 "Constructed filename does not retain its declared extension."

@@ -448,7 +448,7 @@ class ViewerRoiSummaryRenderer(ViewerResultRenderer):
     @classmethod
     def _route_summary(cls, value: str | None) -> str:
         text = cls.text(value)
-        if value is None or len(text) <= 80:
+        if len(text) <= 80:
             return text
         route = ScopeKey(text)
         if route.depth > 1:

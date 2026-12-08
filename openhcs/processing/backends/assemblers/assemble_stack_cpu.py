@@ -293,11 +293,14 @@ def assemble_stack_cpu(
             x_end = canvas_width
 
         # Skip if out of bounds
-        if (
-            tile_y_start >= tile_y_end
-            or tile_x_start >= tile_x_end
-            or y_start >= y_end
-            or x_start >= x_end
+        if any(
+            start >= end
+            for start, end in (
+                (tile_y_start, tile_y_end),
+                (tile_x_start, tile_x_end),
+                (y_start, y_end),
+                (x_start, x_end),
+            )
         ):
             continue
 

@@ -588,7 +588,10 @@ class ColumnarMeasurementTableSchema:
         if feature_mask is not None:
             mask &= feature_mask[row_indices]
         row_indices, values = row_indices[mask], values[mask]
-        object_id_field = self.object_id_field(table.subject.object_id_field)
+        object_id_field = (
+            table.subject.object_id_field_in(self.columns)
+            or self.default_object_id_field()
+        )
         object_ids = (
             None
             if object_id_field is None
@@ -663,13 +666,8 @@ class ColumnarMeasurementTableSchema:
                     return column
         return None
 
-    def object_id_field(self, declared_object_id_field: str | None) -> str | None:
-        """Return the exact object-ID column declared by table or row schema."""
-        if (
-            declared_object_id_field is not None
-            and declared_object_id_field in self.columns
-        ):
-            return declared_object_id_field
+    def default_object_id_field(self) -> str | None:
+        """Return the object-ID column declared by the row schema."""
         return next(
             (
                 field_name
@@ -893,7 +891,10 @@ class MeasurementFeatureQuery:
         if value is None:
             return
         object_label = measurement_object_label(row_mapping, object_id_field=object_id_field)
-        index.add(object_label, value)
+        if object_label is None:
+            index.add_positional(value)
+        else:
+            index.add_labeled(object_label, value)
 
 
 @dataclass(frozen=True)
@@ -1215,14 +1216,15 @@ class MeasurementFeatureValueIndex:
     def present(self) -> bool:
         return bool(self.values_by_label or self.positional_values)
 
-    def add(self, object_label: int | None, value: object) -> None:
+    def add_labeled(self, object_label: int, value: object) -> None:
         if _is_structural_missing_measurement_cell(value):
             return
-        numeric_value = float(value)
-        if object_label is None:
-            self.positional_values.append(numeric_value)
+        self.values_by_label[object_label] = float(value)
+
+    def add_positional(self, value: object) -> None:
+        if _is_structural_missing_measurement_cell(value):
             return
-        self.values_by_label[object_label] = numeric_value
+        self.positional_values.append(float(value))
 
     def merged(
         self, other: MeasurementFeatureValueIndex

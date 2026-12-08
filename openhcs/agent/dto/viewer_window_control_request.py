@@ -65,11 +65,9 @@ class ViewerWindowControlRequest(ExecutionConnectionFields):
     def axis_indices_from_fields(
         value: tuple[int, ...] | list[int] | dict[str, int] | None,
     ) -> tuple[int, ...] | dict[str, int] | None:
-        if value is None or isinstance(value, dict):
-            return value
-        if isinstance(value, tuple):
-            return value
-        return tuple(value)
+        if isinstance(value, list):
+            return tuple(value)
+        return value
 
     @staticmethod
     def axis_indices_to_tool_value(

@@ -1412,11 +1412,13 @@ def _cell_body_contract_candidates(
             2.0 * float(np.max(ndi.distance_transform_edt(region_mask))) - 1.0
         )
         if (
-            region.area >= minimum_area_px
-            and maximum_inscribed_diameter_px
-            >= minimum_inscribed_diameter_px
-            and region.axis_minor_length <= maximum_width_px
-            and region_response.size
+            region.area < minimum_area_px
+            or maximum_inscribed_diameter_px < minimum_inscribed_diameter_px
+            or region.axis_minor_length > maximum_width_px
+        ):
+            continue
+        if (
+            region_response.size
             and float(np.mean(region_response)) >= intensity_threshold
         ):
             keep[region.label] = True

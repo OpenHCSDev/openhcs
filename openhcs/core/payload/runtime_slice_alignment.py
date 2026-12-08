@@ -115,13 +115,9 @@ class RuntimeSliceAlignedValueSet(
     def value_for_aligned_slice(
         self,
         slice_index: int,
-        slice_count: int | None,
+        slice_count: int,
     ) -> SliceValueT:
         """Return the value for an explicitly declared, exactly aligned slice."""
-        if slice_count is None:
-            raise ValueError(
-                "Runtime-slice-aligned value requires a declared outer slice count."
-            )
         if self.slice_count != slice_count:
             raise ValueError(
                 "Runtime-slice-aligned value count must exactly match the declared "
@@ -141,13 +137,13 @@ class RuntimeSliceAlignedValueSet(
         self, context: RuntimePlaneAxisValueProjection
     ) -> Any:
         return self.value_for_aligned_slice(
-            context.require_plane_index(), context.axis_size
+            context.require_plane_index(), context.require_declared_axis_size()
         )
 
     def aligned_value(self, resolver: AlignedImageStackKwargResolver) -> Any:
         return self.value_for_aligned_slice(
             resolver.projection_axis.require_plane_index(),
-            resolver.projection_axis.axis_size,
+            resolver.projection_axis.require_declared_axis_size(),
         )
 
     def alignment_slices(self) -> tuple[SliceValueT, ...]:

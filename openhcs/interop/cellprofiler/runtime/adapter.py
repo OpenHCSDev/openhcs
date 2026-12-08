@@ -85,30 +85,6 @@ class CellProfilerRecordedArtifactOutputPolicy(AdapterRecordedArtifactOutputPoli
         spec.require_measurement_feature_owner()
 
 
-class CellProfilerRuntimeAdapterSpec(RuntimeAdapterSpec):
-    """Derive CP invocation carriers from the module's declared input domain."""
-
-    __slots__ = ()
-
-    def invocation_domain_inputs(
-        self, contract: CallableContract,
-    ) -> ArtifactSpecCollection:
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
-        module = CellProfilerModule.require_callable_contract_owner(contract)
-        return ArtifactSpecCollection(module.invocation_domain_inputs(
-            contract, contract.artifact_inputs.specs,
-        ))
-
-    def plane_projector_for(
-        self,
-        adapter_value: CellProfilerRuntimeAdapter,
-        default: RuntimePlaneAxisProjector,
-    ) -> RuntimePlaneAxisProjector:
-        del default
-        return adapter_value
-
-
 @dataclass(slots=True)
 class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
     """CellProfiler-like API backed by typed OpenHCS runtime state.
@@ -123,23 +99,6 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
     def require_parameter_name(cls) -> str:
         """Return the callable ABI name for CellProfiler adapter injection."""
         return "cellprofiler_runtime"
-
-    @classmethod
-    def runtime_adapter_spec(cls):
-        """Return the sole compiled CellProfiler runtime-adapter declaration."""
-
-        from openhcs.interop.cellprofiler.runtime.module_execution import (
-            cellprofiler_runtime_adapter_factory,
-            cellprofiler_runtime_callable_factory,
-        )
-
-        return CellProfilerRuntimeAdapterSpec(
-            parameter_name=cls.require_parameter_name(),
-            factory=cellprofiler_runtime_adapter_factory,
-            manages_artifact_inputs=True,
-            artifact_output_policy=CellProfilerRecordedArtifactOutputPolicy,
-            runtime_callable_factory=cellprofiler_runtime_callable_factory,
-        )
 
     request: RuntimeAdapterRequest
     backend: str = Backend.MEMORY.value

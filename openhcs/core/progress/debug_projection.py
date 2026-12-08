@@ -204,11 +204,13 @@ class DebugRuntimeProjectionBuilder:
                     continue
                 if session_id is not None and record.context.debug_session_id != session_id:
                     continue
-                records.append(
-                    record.with_snapshot(
-                        source.snapshot_for_id(record.context.snapshot_id)
-                    )
+                snapshot_id = record.context.snapshot_id
+                snapshot = (
+                    None
+                    if snapshot_id is None
+                    else source.snapshot_for_id(snapshot_id)
                 )
+                records.append(record.with_snapshot(snapshot))
         return tuple(sorted(records, key=lambda record: record.event.timestamp))
 
     def _last_frame(

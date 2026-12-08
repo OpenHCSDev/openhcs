@@ -500,37 +500,41 @@ class AgentCliRequestProjection:
         }
         for parameter in self.request_factory_parameters():
             argument_spec = argument_specs.get(parameter.name)
+            flags = (
+                (f"--{parameter.name.replace('_', '-')}",)
+                if argument_spec is None
+                else self.argument_flags(parameter.name, argument_spec)
+            )
+            kwargs = {} if argument_spec is None else self.argument_kwargs(argument_spec)
             add_request_factory_option(
                 parser,
                 self.request_factory,
                 parameter.name,
-                *self.argument_flags(parameter.name, argument_spec),
-                **self.argument_kwargs(argument_spec),
+                *flags,
+                **kwargs,
             )
 
     @staticmethod
     def argument_flags(
         field_name: str,
-        argument_spec: AgentCliArgumentSpec | None,
+        argument_spec: AgentCliArgumentSpec,
     ) -> tuple[str, ...]:
-        if argument_spec is not None and argument_spec.positional:
+        if argument_spec.positional:
             return (field_name,)
-        if argument_spec is not None and argument_spec.flags:
+        if argument_spec.flags:
             return argument_spec.flags
         return (f"--{field_name.replace('_', '-')}",)
 
     @staticmethod
     def argument_kwargs(
-        argument_spec: AgentCliArgumentSpec | None,
+        argument_spec: AgentCliArgumentSpec,
     ) -> dict[str, object]:
-        for spec in OptionalPresence.from_optional(argument_spec):
-            declared = {
-                "nargs": spec.nargs,
-                "action": spec.action,
-                "help": spec.help,
-            }
-            return {key: value for key, value in declared.items() if value is not None}
-        return {}
+        declared = {
+            "nargs": argument_spec.nargs,
+            "action": argument_spec.action,
+            "help": argument_spec.help,
+        }
+        return {key: value for key, value in declared.items() if value is not None}
 
     def tool_arguments(self, args: argparse.Namespace) -> dict[str, JsonValue]:
         argument_values = vars(args)

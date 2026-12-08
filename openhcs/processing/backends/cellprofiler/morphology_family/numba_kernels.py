@@ -1334,14 +1334,11 @@ def _cellprofiler_fill_labeled_holes_2d(
         if minimum_node < 0:
             raise ValueError("'list' argument must have no negative elements")
         for node, area in enumerate(areas):
-            if (
-                node > 0
-                and area > 0
-                and not is_not_hole[node]
-                and not size_predicate(
-                    int(area),
-                    node <= foreground_label_count,
-                )
+            if node <= 0 or area <= 0 or is_not_hole[node]:
+                continue
+            if not size_predicate(
+                int(area),
+                node <= foreground_label_count,
             ):
                 is_not_hole[node] = True
                 to_visit.append(node)
@@ -1685,13 +1682,11 @@ class BinaryShrinkPatternAlgebra:
                     for delta_row, delta_col in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                         next_row = current_row + delta_row
                         next_col = current_col + delta_col
+                        if not (0 <= next_row < 3 and 0 <= next_col < 3):
+                            continue
                         if (
-                            next_row < 0
-                            or next_row >= 3
-                            or next_col < 0
-                            or (next_col >= 3)
-                            or visited[next_row, next_col]
-                            or (not pattern[next_row, next_col])
+                            visited[next_row, next_col]
+                            or not pattern[next_row, next_col]
                         ):
                             continue
                         visited[next_row, next_col] = True
