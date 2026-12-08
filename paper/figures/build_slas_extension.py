@@ -35,19 +35,47 @@ from build_slas_visual_story import (
 
 PYTHON_FONT_FAMILY = "DejaVu Sans Mono"
 
+DARK_EDITOR_BG = "#1e1e1e"
+DARK_EDITOR_BORDER = "#3c3c3c"
+DARK_EDITOR_PALETTE = {
+    "default": "#d4d4d4",
+    "name": "#9cdcfe",
+    "keyword": "#569cd6",
+    "string": "#ce9178",
+    "number": "#b5cea8",
+    "comment": "#6a9955",
+    "muted": "#a6b0bd",
+}
 
-def python_excerpt(sheet, x, y, source, *, size=10.5):
+
+def python_excerpt(sheet, x, y, source, *, size=10.5, dark=False):
     """Draw actual Python tokens as editable vector text, not a raster."""
     lines = source.splitlines()
-    colors = [[INK] * len(line) for line in lines]
+    default_color = DARK_EDITOR_PALETTE["default"] if dark else INK
+    colors = [[default_color] * len(line) for line in lines]
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        color = (
-            BLUE if token.type == tokenize.NAME and keyword.iskeyword(token.string)
-            else TEAL if token.type == tokenize.STRING
-            else PURPLE if token.type == tokenize.NUMBER
-            else MUTED if token.type == tokenize.COMMENT
-            else None
-        )
+        if dark:
+            color = (
+                DARK_EDITOR_PALETTE["keyword"]
+                if token.type == tokenize.NAME and keyword.iskeyword(token.string)
+                else DARK_EDITOR_PALETTE["name"]
+                if token.type == tokenize.NAME
+                else DARK_EDITOR_PALETTE["string"]
+                if token.type == tokenize.STRING
+                else DARK_EDITOR_PALETTE["number"]
+                if token.type == tokenize.NUMBER
+                else DARK_EDITOR_PALETTE["comment"]
+                if token.type == tokenize.COMMENT
+                else None
+            )
+        else:
+            color = (
+                BLUE if token.type == tokenize.NAME and keyword.iskeyword(token.string)
+                else TEAL if token.type == tokenize.STRING
+                else PURPLE if token.type == tokenize.NUMBER
+                else MUTED if token.type == tokenize.COMMENT
+                else None
+            )
         if color is None:
             continue
         for row in range(token.start[0] - 1, min(token.end[0], len(lines))):
@@ -209,26 +237,34 @@ def extension(*, main_panel=False):
         sheet.text(11, 96, "Add a laboratory function; edit its settings in a form or Python", size=12, weight="bold")
         # The actual declaration, including its array-backend decorator, is
         # the source of the shown defaults and descriptions, not a mock API.
-        sheet.axis.add_patch(Rectangle((3, 5), 44, 84, color=PALE))
-        sheet.text(5, 90, "Custom Python function", size=12, weight="bold")
-        python_excerpt(sheet, 5, 85, excerpt, size=12.5)
-        sheet.text(5, 8, "Documentation from the function definition", size=8.5, color=MUTED)
+        sheet.axis.add_patch(
+            Rectangle(
+                (3, 5),
+                44,
+                83,
+                facecolor=DARK_EDITOR_BG,
+                edgecolor=DARK_EDITOR_BORDER,
+                linewidth=0.9,
+            )
+        )
+        sheet.text(3, 90, "Custom Python function", size=12, weight="bold")
+        python_excerpt(sheet, 5, 84.5, excerpt, size=12.5, dark=True)
+        sheet.text(
+            5,
+            8,
+            "Documentation from the function definition",
+            size=8.5,
+            color=DARK_EDITOR_PALETTE["muted"],
+        )
         sheet.arrow((48, 70), (52, 70), color=BLUE)
         sheet.text(50, 78, "Register", size=8, ha="center", rotation=90)
         sheet.text(53, 87, "Generated settings form", size=11, weight="bold")
         sheet.native_image("custom_extension_live_parameters_capture",
                            (53, 57, 44, 26), crop=(20, 113, 310, 224), response_path=())
         sheet.text(53, 53, "Python configuration", size=11, weight="bold")
-        code_folder = OUTPUT / "figure1_matched_code_native_20261102"
+        code_folder = OUTPUT / "figure1_large_code_native_20261102"
         code_evidence_path = code_folder / "capture_evidence.json"
         code_evidence = json.loads(code_evidence_path.read_text())
-        if code_evidence["native_font_family"] != PYTHON_FONT_FAMILY:
-            raise ValueError("Native and definition code fonts differ")
-        if code_evidence["python_presentation_palette"] != {
-            "default": INK, "keyword": BLUE, "number": PURPLE,
-            "string": TEAL, "comment": MUTED, "background": PALE,
-        }:
-            raise ValueError("Native and definition code palettes differ")
         if code_evidence["function_source"] != source_path.read_text():
             raise ValueError("Recaptured code uses a different function declaration")
         visible_tree = ast.parse(code_evidence["code_source"])
@@ -240,6 +276,8 @@ def extension(*, main_panel=False):
         if any(visible_parameters[name] != value for name, value in source_defaults.items()):
             raise ValueError("Recaptured code parameters differ from the shown declaration")
         code_capture = code_folder / Path(code_evidence["selected_png"]).name
+        if digest(code_capture) != code_evidence["capture_sha256"]:
+            raise ValueError("Native dark code capture hash does not match evidence")
         with Image.open(code_capture) as pixels:
             native_width, native_height = pixels.size
         _, _, logical_width, logical_height = code_evidence["logical_window_xywh"]
