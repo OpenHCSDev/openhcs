@@ -130,8 +130,15 @@ class FunctionStep(AbstractStep):
     def handle_admit_artifact_graphs(self, FuncStepContractValidator):
         return FuncStepContractValidator.normalized_group_by(self.processing_config.group_by, self.processing_config.variable_components, self.name, self.func)
 
-    def handle_post_init_13(self):
+    def with_normalized_function_pattern(self):
         return self.with_function_spec(normalize_prepared_function_pattern(self.func or []))
+
+    def require_callable_func(self) -> None:
+        if self.func is None:
+            raise AttributeError(
+                f"Step '{self.name}' has func=None. "
+                "This usually means the pipeline was loaded from a compiled state."
+            )
 
     def handle_provider_for_pipeline(
         self,
@@ -195,7 +202,7 @@ class FunctionStep(AbstractStep):
         forward_context = step_context.advance_artifact_graph(compiled_step_graph, main_flow_artifacts=next_main_flow)
         return forward_context, next_module_num
 
-    def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
+    def extract_artifact_graph(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         return extract_artifact_declarations(self.func, declaration_provider=owner.declaration_provider, invocation_contract_provider=provider, step_context=context)
 
     def omits_main_input_for_scope(self, execution_scope) -> bool:

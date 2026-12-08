@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from openhcs.core.execution.execution_state import ExecutionCompleted
 from openhcs.processing.backends.analysis.consolidate_analysis_results import (
     consolidate_multi_plate_summaries,
 )
@@ -27,25 +25,9 @@ def consolidate_batch_results(
     summary_paths: list[str] = []
     names: list[str] = []
     for scope_id, status in batch.terminal_items():
-        if status is not ExecutionCompleted:
-            continue
-        root = Path(scope_id)
-        base = (
-            Path(path_config.global_output_folder)
-            if path_config.global_output_folder
-            else root.parent
+        status.collect_consolidation_summary(
+            scope_id, config, summary_paths, names, logger
         )
-        output_root = base / f"{root.name}{path_config.output_dir_suffix}"
-        results_path = Path(config.materialization_results_path)
-        results_dir = (
-            results_path if results_path.is_absolute() else output_root / results_path
-        )
-        summary_path = results_dir / analysis_config.output_filename
-        if summary_path.exists():
-            summary_paths.append(str(summary_path))
-            names.append(output_root.name)
-        else:
-            logger.warning("No summary found for %s at %s", root, summary_path)
 
     if len(summary_paths) < 2:
         return

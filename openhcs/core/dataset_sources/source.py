@@ -234,7 +234,7 @@ class DatasetSourceChoice(ABC):
         return ()
 
     @classmethod
-    def handle_for_handler_2(cls, ingestion_owner):
+    def initialization_description(cls, ingestion_owner):
         """Dispatch behavior for for_handler."""
         return f'initialize with explicit source_format={ingestion_owner!r}'
 
@@ -675,7 +675,7 @@ class AutoDetectedSource(DatasetSourceChoice):
         return tuple(candidates)
 
     @classmethod
-    def handle_for_handler_2(cls, ingestion_owner):
+    def initialization_description(cls, ingestion_owner):
         return 'initialize with auto-detection'
 
 

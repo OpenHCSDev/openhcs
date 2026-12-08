@@ -194,7 +194,7 @@ class AreaOccupiedRuntimeInputPolicy(
     ) -> tuple[ArtifactSpec, ...]:
         """Binary operands retain their declared main-image domain."""
         del cls, contract
-        return tuple(spec for spec in declared_inputs if spec.artifact_type is ImageArtifactType if spec.for_spec_primary_image_inputs_2())
+        return tuple(spec for spec in declared_inputs if spec.artifact_type is ImageArtifactType if spec.is_unbound_primary_input())
 
     @classmethod
     def primary_image_domain_specs(

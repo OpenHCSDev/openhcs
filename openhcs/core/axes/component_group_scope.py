@@ -258,7 +258,7 @@ class ComponentGroupScope(ABC):
         if missing_group_keys and (not record_sort_items):
             candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
             candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
-            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            identity_records = tuple(candidate for candidate in candidates if candidate.key.scope.matches_unscoped_memory_record(candidate, store))
             if identity_records:
                 return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
             raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
@@ -419,7 +419,7 @@ class DynamicGroupScope(GroupedScope):
         if missing_group_keys and (not record_sort_items):
             candidates = tuple(store.find(name=output_plan.name, artifact_type=output_plan.artifact_type, axis_id=plan.axis_id))
             candidate_locations = tuple(((candidate.key.scope.value_text, candidate.location.backend, candidate.location.path) for candidate in candidates))
-            identity_records = tuple((candidate for candidate in candidates if candidate.key.scope.for_scope_actual_materialization_records_2(candidate, store)))
+            identity_records = tuple(candidate for candidate in candidates if candidate.key.scope.matches_unscoped_memory_record(candidate, store))
             if identity_records:
                 return artifact_type.reduce_materialization_records(records=identity_records, output_plan=output_plan)
             raise RuntimeError(f"Missing RuntimeValueStore record for planned artifact materialization '{output_plan.name}' ({output_plan.artifact_type.value}) on axis '{plan.axis_id}' groups {tuple(missing_group_keys)!r}. Candidate same-name records: {candidate_locations!r}.")
@@ -984,6 +984,6 @@ class HasValueRuntimeExecutionAxisScope(RuntimeExecutionAxisScope):
         """Handle record.key.scope presence for actual_materialization_records."""
         return self.value_text is not None and record.location.backend == Backend.MEMORY.value and (store.get(record.key).location == record.location)
 
-    def for_scope_actual_materialization_records_2(self, candidate, store) -> bool:
+    def matches_unscoped_memory_record(self, candidate, store) -> bool:
         """Handle candidate.key.scope presence for actual_materialization_records."""
         return self.value_text is None and candidate.location.backend == Backend.MEMORY.value and (store.get(candidate.key).location == candidate.location)

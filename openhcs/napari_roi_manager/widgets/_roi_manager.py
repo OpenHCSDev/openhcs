@@ -20,7 +20,7 @@ from roifile import roiread, roiwrite
 
 from openhcs.napari_roi_manager._dataclasses import RoiData, RoiTuple
 from openhcs.napari_roi_manager.ij._convert import roi_to_shape, shape_to_roi
-from openhcs.napari_roi_manager.widgets._dialogs import QCustomDialog
+from openhcs.napari_roi_manager.widgets._dialogs import QCustomDialog, QSpecifyDialog
 
 
 def _native_object(value):
@@ -729,7 +729,6 @@ class QRoiManager(QtW.QWidget):
 
     def specify_roi(self):
         layer = self._require_layer()
-        from openhcs.napari_roi_manager.widgets._dialogs import QSpecifyDialog
 
         point = np.asarray(layer.world_to_data(self._viewer.dims.point), dtype=float)
         leading = tuple(point[:-2]) if layer.ndim > 2 else ()

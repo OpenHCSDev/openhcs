@@ -153,14 +153,12 @@ class RuntimeExportObservation:
     ) -> RuntimeExportObservation:
         """Build an export observation from exact contract-owned output paths."""
 
-        output_files = tuple(
-            dict.fromkeys(
-                path
-                for value in output_paths
-                for path in (Path(value),)
-                if path.is_file()
-            )
-        )
+        output_files = tuple(dict.fromkeys(Path(value) for value in output_paths))
+        for path in output_files:
+            if not path.is_file():
+                raise FileNotFoundError(
+                    f"Expected runtime export file does not exist: {path}"
+                )
         table_outputs = tuple(
             path
             for path in output_files

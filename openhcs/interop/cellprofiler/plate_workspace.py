@@ -252,7 +252,7 @@ def prepare_cellprofiler_input_workspace(
             cppipe_path,
             source_root=plate_root,
         )
-        request.for_request_prepare_cellprofiler_input_workspace_2(filemanager, pipeline_steps)
+        request.save_generated_pipeline_source(filemanager, pipeline_steps)
     except ValueError as exc:
         import_error = PipelineImportDiagnostic(
             pipeline_path=cppipe_path,

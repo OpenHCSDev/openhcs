@@ -473,7 +473,7 @@ class SingleImageMathOperationMixin:
     ) -> np.ndarray:
         del pixel_data
         output = image.astype(np.float64, copy=True)
-        return self.for_binary_output_prepare_initial_output(factors, output)
+        return self.scale_initial_output(factors, output)
 
 
 class ImageMathOperationStrategy(
@@ -571,13 +571,13 @@ class ImageMathOperationStrategy(
     ) -> np.ndarray:
         """Apply this ImageMath operation to prepared operands."""
 
-    def for_binary_output_image_math(self, factor, pixel):
+    def scale_operand(self, factor, pixel):
         """Answer binary_output branch for image_math."""
         if factor != 1.0:
             pixel = pixel * factor
         return pixel
 
-    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
+    def apply_post_operation_adjustments(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
         """Answer binary_output branch for image_math."""
         if exponent != 1.0:
             output_pixel_data = output_pixel_data ** exponent
@@ -593,7 +593,7 @@ class ImageMathOperationStrategy(
             output_pixel_data[np.isnan(output_pixel_data)] = 0
         return output_pixel_data
 
-    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
+    def scale_initial_output(self, factors: tuple[float, ...], output):
         """Answer binary_output branch for ImageMathOperationStrategy.prepare_initial_output."""
         if factors[0] != 1.0:
             output *= factors[0]
@@ -790,23 +790,23 @@ class NoOpImageMathOperationStrategy(
         return output_pixel_data
 
 
-class BinaryOutputForBinaryOutputImageMathMixin:
-    """Shared binary_output, for_binary_output_image_math, for_binary_output_image_math_2 declarations."""
+class BinaryOutputImageMathMixin:
+    """Shared binary_output, scale_operand, apply_post_operation_adjustments declarations."""
 
     binary_output = True
 
-    def for_binary_output_image_math(self, factor, pixel):
+    def scale_operand(self, factor, pixel):
         return pixel
 
-    def for_binary_output_image_math_2(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
+    def apply_post_operation_adjustments(self, exponent: float, output_pixel_data, after_factor: float, addend: float, truncate_low: bool, truncate_high: bool, replace_nan: bool):
         return output_pixel_data
 
-    def for_binary_output_prepare_initial_output(self, factors: tuple[float, ...], output):
+    def scale_initial_output(self, factors: tuple[float, ...], output):
         return output
 
 
 class LogicalReductionImageMathOperationStrategy(
-    BinaryOutputForBinaryOutputImageMathMixin,
+    BinaryOutputImageMathMixin,
     ImageMathOperationStrategy,
 ):
     """Template for binary ImageMath operations that reduce logical operands."""
@@ -837,7 +837,7 @@ class AndImageMathOperationStrategy(LogicalReductionImageMathOperationStrategy):
 
 class NotImageMathOperationStrategy(
     SingleImageMathOperationMixin,
-    BinaryOutputForBinaryOutputImageMathMixin,
+    BinaryOutputImageMathMixin,
     ImageMathOperationStrategy,
 ):
     operation = MathOperation.NOT
@@ -853,7 +853,7 @@ class NotImageMathOperationStrategy(
 
 
 class EqualsImageMathOperationStrategy(
-    BinaryOutputForBinaryOutputImageMathMixin,
+    BinaryOutputImageMathMixin,
     ImageMathOperationStrategy,
 ):
     operation = MathOperation.EQUALS
@@ -1055,7 +1055,7 @@ def image_math(
     for index in range(operand_count):
         pixel = prepared_operands.operand_pixel(index).astype(np.float64)
         factor = prepared_operands.factors[index]
-        pixel = operation_strategy.for_binary_output_image_math(factor, pixel)
+        pixel = operation_strategy.scale_operand(factor, pixel)
         pixel_data.append(pixel)
     output_pixel_data = operation_strategy.apply(
         operation_strategy.prepare_initial_output(
@@ -1066,7 +1066,7 @@ def image_math(
         pixel_data,
         prepared_operands.factors,
     )
-    output_pixel_data = operation_strategy.for_binary_output_image_math_2(exponent, output_pixel_data, after_factor, addend, truncate_low, truncate_high, replace_nan)
+    output_pixel_data = operation_strategy.apply_post_operation_adjustments(exponent, output_pixel_data, after_factor, addend, truncate_low, truncate_high, replace_nan)
     output_mask = mask_policy.output_mask(prepared_operands.operand_masks)
     output_metadata = prepared_operands.output_metadata()
     output_pixel_data = mask_policy.apply_output_mask(

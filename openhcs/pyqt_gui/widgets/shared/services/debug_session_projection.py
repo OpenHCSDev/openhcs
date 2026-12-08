@@ -132,7 +132,7 @@ class DebugSessionPanelText:
             cursor = active_session.cursor
             command_type = active_session.command_type
         else:
-            command_type, cursor = context.for_context_from_context_3(command_type, cursor)
+            command_type, cursor = context.resolve_terminal_cursor_and_command(command_type, cursor)
 
         command_text = "" if command_type is None else f" / {command_type.name}"
         if cursor is None:

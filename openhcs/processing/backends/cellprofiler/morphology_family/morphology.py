@@ -553,7 +553,7 @@ class ZStackFunctionVariantModule:
         function_name = (
             cls.function_variants[0]
             if any(
-                axis.handle_resolve_function()
+                axis.is_stack_axis()
                 for axis in source_bindings.source_stack_components
             )
             else str(cls.function_name)

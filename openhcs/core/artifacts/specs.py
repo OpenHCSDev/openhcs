@@ -277,23 +277,20 @@ class ArtifactSpec(DeclaredRelations, ArtifactOutputPublishing):
             )
         return (sources[0] if sources else self.ref()).for_plan_type(ArtifactInputPlan)
 
-    def for_spec_artifact_input_parameter_names(self):
-        """Handle spec presence for _artifact_input_parameter_names."""
+    def iter_parameter_name(self):
+        """Yield this spec's bound callable parameter name when present."""
         if self.parameter_name is not None:
             yield self.parameter_name
+
+    def bind_parameter_from(self, parameter_names: frozenset[str]) -> ArtifactSpec:
+        """Bind an unbound input to the same-name parameter in ``parameter_names``."""
+        if self.parameter_name is None and self.name in parameter_names:
+            return replace(self, parameter_name=self.name)
+        return self
 
     def for_spec_artifact_spec(self):
         """Handle spec presence for _artifact_spec."""
         return None if self.sidecar_role is None else self.sidecar_role.name
-
-    def for_spec_available_artifact_input_specs_2(self) -> bool:
-        """Handle spec presence for SaveImagesModule._available_artifact_input_specs."""
-        return self.sidecar_role is None
-
-    def for_spec_decorator(self):
-        """Handle spec presence for artifact_inputs.decorator."""
-        if self.parameter_name is not None:
-            yield self.parameter_name
 
     def as_primary_spec_tuple(self) -> tuple[ArtifactSpec, ...]:
         """Return ``(self,)`` for primary (non-sidecar) specs, else ``()``."""
@@ -305,12 +302,8 @@ class ArtifactSpec(DeclaredRelations, ArtifactOutputPublishing):
         """Whether this spec is an unbound group-scope source in ``output_group_scope_sources``."""
         return self.parameter_name is None and self.ref() in output_group_scope_sources
 
-    def for_spec_primary_image_inputs(self) -> bool:
-        """Handle spec presence for CellProfilerModuleCallableABI.primary_image_inputs."""
-        return self.parameter_name is None and (not self.stack_broadcast_sources())
-
-    def for_spec_primary_image_inputs_2(self) -> bool:
-        """Handle spec presence for AreaOccupiedRuntimeInputPolicy.primary_image_inputs."""
+    def is_unbound_primary_input(self) -> bool:
+        """Whether this spec is an unbound non-broadcast primary input."""
         return self.parameter_name is None and (not self.stack_broadcast_sources())
 
 

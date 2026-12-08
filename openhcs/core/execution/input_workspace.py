@@ -60,7 +60,7 @@ class InputWorkspacePreparationRequest:
         """Handle request presence for prepare_cellprofiler_input_workspace."""
         return self.workspace_root if self.workspace_root is not None else preparer.source_workspace_root(cppipe_path)
 
-    def for_request_prepare_cellprofiler_input_workspace_2(self, filemanager, pipeline_steps) -> None:
+    def save_generated_pipeline_source(self, filemanager, pipeline_steps) -> None:
         """Handle request presence for prepare_cellprofiler_input_workspace."""
         if self.generated_source_path is not None:
             filemanager.save(FunctionStepTransportAuthority.source_from_pipeline(pipeline_steps), self.generated_source_path, Backend.DISK.value)
@@ -119,7 +119,11 @@ class InputWorkspacePreparationResult:
                 f"{type(self.materialization).__name__}."
             )
 
-    def for_workspace_import_workspace_pipeline_2(self, owner, scope_id: str) -> None:
+    def pipeline_path_str(self) -> str | None:
+        """Return the prepared pipeline path as a string when one was generated."""
+        return None if self.pipeline_path is None else str(self.pipeline_path)
+
+    def apply_to_session(self, owner, scope_id: str) -> None:
         """Handle workspace presence for Session.import_workspace_pipeline."""
         if self.pipeline_config is not None:
             owner.apply_dataset_configs({scope_id: self.pipeline_config})

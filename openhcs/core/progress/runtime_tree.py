@@ -277,7 +277,7 @@ class RuntimeExecutionTopology:
             if assignments is None:
                 continue
             for event in events:
-                event.for_event_from_events_2(assignments)
+                event.validate_worker_slot_assignment(assignments)
 
         return cls(
             worker_assignments=worker_assignments,

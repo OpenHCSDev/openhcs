@@ -204,7 +204,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             )
             contexts.append(context)
             graph = (
-                step.handle_admit_artifact_graphs_2(provider, context, self, ArtifactGraph, extract_artifact_declarations)
+                step.extract_artifact_graph(provider, context, self, ArtifactGraph, extract_artifact_declarations)
             )
             graph.validate_invocation_declarations()
             previous = graphs[-1] if graphs else None
@@ -334,7 +334,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             "steps",
             tuple(
                 (
-                    step.handle_post_init_13()
+                    step.with_normalized_function_pattern()
                 )
                 for step in self.steps
             ),

@@ -464,19 +464,19 @@ class CropMaskRequest:
             raise ValueError('Crop Previous cropping mode requires a crop-mask plane.')
         return owner.validate_crop_mask(self.mask_plane, self.orig_image_pixels)
 
-    def for_request_mask_2(self, owner: ImageMaskCropMaskStrategy) -> np.ndarray:
+    def image_mask_crop(self, owner: ImageMaskCropMaskStrategy) -> np.ndarray:
         """Handle request presence for ImageMaskCropMaskStrategy.mask."""
         if self.mask_plane is None:
             raise ValueError('Crop image-mask mode requires a mask-image plane.')
         return owner.validate_crop_mask(self.mask_plane > 0, self.orig_image_pixels)
 
-    def for_request_mask_3(self, owner: ObjectMaskCropMaskStrategy) -> np.ndarray:
+    def object_mask_crop(self, owner: ObjectMaskCropMaskStrategy) -> np.ndarray:
         """Handle request presence for ObjectMaskCropMaskStrategy.mask."""
         if self.cropping_labels is None:
             raise ValueError('Crop object-mask mode requires cropping_labels.')
         return owner.validate_crop_mask(object_label_crop_mask(self.cropping_labels, self.orig_image_pixels), self.orig_image_pixels)
 
-    def for_request_mask_4(self) -> np.ndarray:
+    def ellipse_mask_crop(self) -> np.ndarray:
         """Handle request presence for EllipseCropMaskStrategy.mask."""
         if self.ellipse_center is None or self.ellipse_x_radius is None or self.ellipse_y_radius is None:
             raise ValueError('Crop ellipse mode requires center and X/Y radii.')
@@ -550,7 +550,7 @@ class ImageMaskCropMaskStrategy(CropShapeMaskStrategy):
     crop_shape_label = crop_shape.value
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
-        return request.for_request_mask_2(self)
+        return request.image_mask_crop(self)
 
 
 class ObjectMaskCropMaskStrategy(CropShapeMaskStrategy):
@@ -560,7 +560,7 @@ class ObjectMaskCropMaskStrategy(CropShapeMaskStrategy):
     crop_shape_label = crop_shape.value
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
-        return request.for_request_mask_3(self)
+        return request.object_mask_crop(self)
 
 
 class RectangleCropMaskStrategy(CropShapeMaskStrategy):
@@ -588,7 +588,7 @@ class EllipseCropMaskStrategy(CropShapeMaskStrategy):
 
     def mask(self, request: CropMaskRequest) -> np.ndarray:
         require_coordinate_cropping(request)
-        return request.for_request_mask_4()
+        return request.ellipse_mask_crop()
 
 
 @dataclass(frozen=True, slots=True)

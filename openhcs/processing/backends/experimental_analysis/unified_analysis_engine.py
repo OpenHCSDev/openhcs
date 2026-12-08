@@ -5,6 +5,19 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
 from openhcs.domains.microscopy.config import ExperimentalAnalysisConfig
+from openhcs.processing.backends.experimental_analysis.analysis import (
+    apply_excluded_positions_to_control_positions,
+    apply_excluded_positions_to_experiment_locations,
+    create_all_feature_tables,
+    feature_tables_to_excel,
+    load_plate_groups,
+    make_experiment_dict_locations,
+    make_experiment_dict_values,
+    normalize_experiment,
+    project_plates_without_excluded_positions,
+    read_plate_layout,
+    write_values_heat_map,
+)
 from openhcs.processing.backends.experimental_analysis.result_formats import (
     ExperimentalResultFormatStrategy,
 )
@@ -241,8 +254,6 @@ class ExperimentalAnalysisEngine:
         Returns:
             Tuple of (scope, plate_layout, conditions, ctrl_positions, excluded_positions, per_well_datapoints)
         """
-        from openhcs.processing.backends.experimental_analysis.analysis import read_plate_layout
-
         return read_plate_layout(
             config_path,
             sheet_name=self.config.design_sheet_name,
@@ -258,8 +269,6 @@ class ExperimentalAnalysisEngine:
         Returns:
             Plate groups dictionary
         """
-        from openhcs.processing.backends.experimental_analysis.analysis import load_plate_groups
-
         return load_plate_groups(
             config_path,
             sheet_name=self.config.plate_groups_sheet_name,
@@ -269,8 +278,6 @@ class ExperimentalAnalysisEngine:
         self, plate_groups: Dict, plate_layout: Dict, conditions: List
     ) -> Dict:
         """Create experiment location mapping."""
-        from openhcs.processing.backends.experimental_analysis.analysis import make_experiment_dict_locations
-
         return make_experiment_dict_locations(plate_groups, plate_layout, conditions)
 
     def _make_experiment_dict_values(
@@ -282,8 +289,6 @@ class ExperimentalAnalysisEngine:
         per_well_datapoints: bool = False,
     ) -> Dict:
         """Map experimental design to measured values."""
-        from openhcs.processing.backends.experimental_analysis.analysis import make_experiment_dict_values
-
         return make_experiment_dict_values(
             plates_dict,
             experiment_dict_locations,
@@ -299,11 +304,6 @@ class ExperimentalAnalysisEngine:
         excluded_positions: Optional[Dict],
     ) -> None:
         """Apply the parser-owned exclusion projection to analysis locations."""
-        from openhcs.processing.backends.experimental_analysis.analysis import (
-            apply_excluded_positions_to_control_positions,
-            apply_excluded_positions_to_experiment_locations,
-        )
-
         apply_excluded_positions_to_experiment_locations(
             experiment_dict_locations,
             excluded_positions,
@@ -322,8 +322,6 @@ class ExperimentalAnalysisEngine:
         plate_groups: Dict,
     ) -> Dict:
         """Apply normalization using control wells."""
-        from openhcs.processing.backends.experimental_analysis.analysis import normalize_experiment
-
         return normalize_experiment(
             experiment_dict_values,
             ctrl_positions,
@@ -340,16 +338,12 @@ class ExperimentalAnalysisEngine:
         per_well_datapoints: bool = False,
     ) -> Dict:
         """Create feature tables for export."""
-        from openhcs.processing.backends.experimental_analysis.analysis import create_all_feature_tables
-
         return create_all_feature_tables(
             experiment_dict_values, features, per_well_datapoints
         )
 
     def _export_results(self, feature_tables: Dict, output_path: str):
         """Export results to Excel file."""
-        from openhcs.processing.backends.experimental_analysis.analysis import feature_tables_to_excel
-
         feature_tables_to_excel(feature_tables, output_path)
 
     def _export_heatmaps(
@@ -361,11 +355,6 @@ class ExperimentalAnalysisEngine:
         output_path: str,
     ) -> None:
         """Export conditionally formatted plate grids after exclusions."""
-        from openhcs.processing.backends.experimental_analysis.analysis import (
-            project_plates_without_excluded_positions,
-            write_values_heat_map,
-        )
-
         projected_plates = project_plates_without_excluded_positions(
             plates_dict,
             excluded_positions,

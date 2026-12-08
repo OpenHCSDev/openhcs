@@ -1220,6 +1220,12 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
         Returns False if type hints reference missing dependencies (e.g., torch when not installed).
         This prevents functions with unresolvable type hints from being registered.
         """
+        if not (
+            inspect.isfunction(func)
+            or inspect.ismethod(func)
+            or inspect.isclass(func)
+        ):
+            return True
         try:
             # Try to resolve type hints - this will fail if dependencies are missing
             get_type_hints(func)
@@ -1230,9 +1236,6 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
                 f"Skipping function '{func_name}' due to unresolvable type hints: {e}"
             )
             return False
-        except (TypeError, AttributeError):
-            # Non-NameError type hint edge cases (e.g. builtins/C extensions)
-            return True
 
     _IMAGE_PARAM_NAMES: ClassVar[frozenset[str]] = frozenset(
         {"image", "input", "array", "img"}

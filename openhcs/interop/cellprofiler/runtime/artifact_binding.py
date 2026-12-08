@@ -288,7 +288,7 @@ class RuntimeInputBindingRequest:
             edge.main_flow_projection if source_artifact_binding is None else None
         )
         runtime_edge = (
-            edge.for_edge_artifact_value_2(primary_projection)
+            edge.unprojected_storage_edge(primary_projection)
         )
         authority_count = sum(
             (

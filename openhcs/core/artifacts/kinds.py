@@ -589,7 +589,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         pass
 
     @classmethod
-    def handle_artifact_contract_outputs_2(cls, output, relations):
+    def attach_output_relations(cls, output, relations):
         """Dispatch behavior for artifact_contract_outputs."""
         return output
 
@@ -1328,7 +1328,7 @@ class ObjectLabelsArtifactType(
         )
 
     @classmethod
-    def handle_artifact_contract_outputs_2(cls, output, relations):
+    def attach_output_relations(cls, output, relations):
         return replace(output, relations=(*output.relations, *relations))
 
     @classmethod

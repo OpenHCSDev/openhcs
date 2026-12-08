@@ -24,7 +24,7 @@ class InternalApiSymbol(ImportPathRef, InternalApiSymbolIdentity):
     source_path: str | None
     line_number: int | None
 
-    def for_payload_render_payload_2(self, lines) -> None:
+    def append_doc_summary_line(self, lines) -> None:
         """Handle payload presence for InternalSymbolRenderer.render_payload."""
         if self.doc_summary is not None:
             lines.append(f'Doc: {self.doc_summary}')

@@ -357,7 +357,7 @@ class DeclaredArtifactSpecs(DeclaredValue):
                 raise TypeError(
                     f"{owner} must contain ArtifactSpec values, got {type(spec).__name__}."
                 )
-        return value if isinstance(value, ArtifactSpecCollection) else ArtifactSpecCollection(value)
+        return ArtifactSpecCollection(value)
 
 
 _DECLARATION_FIELD = "openhcs_callable_declaration"
@@ -2190,7 +2190,7 @@ def _artifact_input_parameter_names(
     """Return unique artifact-fed parameter names in declaration order."""
 
     return tuple(
-        dict.fromkeys(_item for spec in artifact_inputs for _item in spec.for_spec_artifact_input_parameter_names())
+        dict.fromkeys(_item for spec in artifact_inputs for _item in spec.iter_parameter_name())
     )
 
 
@@ -2205,10 +2205,6 @@ def _artifact_inputs_bound_to_signature(
         primary_parameter_name
     }
     return ArtifactSpecCollection(
-        (
-            dataclasses.replace(spec, parameter_name=spec.name)
-            if spec.parameter_name is None and spec.name in artifact_parameter_names
-            else spec
-        )
+        spec.bind_parameter_from(artifact_parameter_names)
         for spec in artifact_inputs
     )

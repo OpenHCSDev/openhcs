@@ -198,7 +198,7 @@ class PlateLayoutRoleState:
         if self.wells is not None and self.wells_aligned is None:
             self.wells_aligned = self.wells
 
-    def for_control_finalize_control_positions_2(self, owner: PlateLayoutRoleReader) -> None:
+    def populate_control_positions(self, owner: PlateLayoutRoleReader) -> None:
         """Handle control presence for PlateLayoutRoleReader.finalize_control_positions."""
         if self.wells_aligned is None:
             self.positions = None
@@ -396,7 +396,7 @@ class PlateLayoutRoleReader:
         control = self.state.control
         control.for_control_finalize_control_positions()
         control.wells = None
-        control.for_control_finalize_control_positions_2(self)
+        control.populate_control_positions(self)
 
     def finalize_excluded_positions(self) -> None:
         excluded = self.state.excluded
