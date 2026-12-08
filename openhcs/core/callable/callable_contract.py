@@ -42,7 +42,10 @@ from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
+    callable_signature as declared_callable_signature,
+    prepared_callable_signature as declared_prepared_callable_signature,
 )
+from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageSliceContext,
@@ -600,19 +603,12 @@ class CallableDeclaration:
     @staticmethod
     def prepared_callable_signature(func: Callable[..., object]) -> inspect.Signature | None:
         """Admit an owned snapshot only for its exact semantic callable boundary."""
-        raw = getattr(func, FunctionContractAttribute.raw_processing_function, None)
-        if raw is not None and raw is not func:
-            return None
-        signature = getattr(func, FunctionContractAttribute.canonical_signature, None)
-        if signature is not None and not isinstance(signature, inspect.Signature):
-            raise TypeError("Prepared callable signature must be an inspect.Signature or None.")
-        return signature
+        return declared_prepared_callable_signature(func)
 
     @classmethod
     def callable_signature(cls, func: Callable[..., object]) -> inspect.Signature:
         """Read the prepared exact ABI; unprepared wrapper/authoring views stay live."""
-        signature = cls.prepared_callable_signature(func)
-        return inspect.signature(func) if signature is None else signature
+        return declared_callable_signature(func)
 
     @staticmethod
     def primary_input_name(parameters: Mapping[str, inspect.Parameter]) -> str | None:
@@ -800,8 +796,6 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
         func: Callable[..., object] | FunctionReference,
     ) -> CallableContract:
         """Build a contract from callable attributes once at compiler boundary."""
-        from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchCallableFamily
-
         projection = CallableProjection.from_callable(func)
         declaration = CallableDeclaration.from_namespace(
             projection.namespace, projection.name,

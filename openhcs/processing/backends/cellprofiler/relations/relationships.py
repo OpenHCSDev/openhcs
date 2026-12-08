@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import TYPE_CHECKING, Annotated
+from openhcs.core.callable.runtime_batch_executors import runtime_callable_defaults
 from openhcs.core.object_labels.runtime_relationships import (
     DirectParentReferenceFeatureMarker,
     ObjectRelationshipDeclaration,
@@ -29,10 +30,7 @@ from openhcs.core.equivalence.relationships import (
     RelationshipAggregateFeatureContext,
 )
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
-from openhcs.core.callable.runtime_batch_contracts import (
-    SliceIndexRuntimeParameter,
-    runtime_callable_defaults,
-)
+from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (

@@ -3,6 +3,7 @@
 from __future__ import annotations
 from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
+from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -42,10 +43,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ObjectMeasurementColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
-from openhcs.core.callable.runtime_batch_contracts import (
-    RuntimeBatchInvocationRequest,
-    measurement_image_batch_executor,
-)
+from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadSliceProjector,

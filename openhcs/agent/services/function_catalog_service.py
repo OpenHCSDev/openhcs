@@ -74,7 +74,9 @@ from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,
 )
-from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    CustomFunctionRuntimeRegistry,
+)
 from openhcs.processing.func_registry import synchronize_custom_function_sources
 
 MAX_FUNCTION_DETAIL_DOC_CHARS = 50000

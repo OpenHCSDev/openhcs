@@ -7,7 +7,6 @@ Follows OpenHCS generic solution principle - automatically adapts to new registr
 
 from __future__ import annotations
 
-import gc
 import inspect
 import logging
 import os
@@ -15,9 +14,10 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import CancelledError
-from typing import TYPE_CHECKING, Dict, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 from arraybridge.libraries import ArrayLibrary
 from objectstate import LazyDataclassFactory
@@ -27,19 +27,21 @@ from zmqruntime import OperationCancellation
 from zmqruntime.client import endpoint_process
 
 from openhcs.core.callable.callable_contract import CallableProjection
-from openhcs.core.callable.function_reference import (
-    FunctionReferenceTransportAuthority,
-    ResolvedRegistryFunction,
+from openhcs.core.callable.callable_declarations import (
+    CallableImportIdentity,
+    RegistryFunctionReferenceContract,
+    importable_function,
 )
 from openhcs.core.callable.processing_preparation import (
     CallablePreparation,
     PreparationCacheBatch,
 )
-from openhcs.processing.backends.lib_registry.openhcs_registry import (
-    _CatalogDeclarationSourceSelection,
-    _parsed_source,
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    CustomFunctionRuntimeRegistry,
 )
-from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from openhcs.processing.backends.lib_registry.openhcs_registry import (
+    module_matches_catalog_declaration,
+)
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
@@ -49,12 +51,18 @@ from openhcs.processing.backends.lib_registry.unified_registry import (
     LibraryRegistryBase,
 )
 
-from openhcs.core.callable.callable_declarations import CallableImportIdentity
-from openhcs.core.callable.function_reference import RegistryFunctionReference
 logger = logging.getLogger(__name__)
 
 
 RegistryPreparationCallback = Callable[[str], None]
+
+
+@dataclass(frozen=True)
+class ResolvedRegistryFunction:
+    """One local runtime projection paired with the reference that owns it."""
+
+    reference: RegistryFunctionReferenceContract
+    func: Callable
 
 
 class RegistryService:
@@ -65,14 +73,12 @@ class RegistryService:
     unified access to their functions with caching.
     """
 
-    _metadata_cache: Optional[Dict[str, FunctionMetadata]] = None
+    _metadata_cache: Optional[dict[str, FunctionMetadata]] = None
     _registry_instances: tuple[LibraryRegistryBase, ...] | None = None
-    _resolved_reference_callables: Dict[
+    _resolved_reference_callables: dict[
         tuple[str, CallableImportIdentity, str | None], ResolvedRegistryFunction
     ] = {}
     _registry_inventory_lock = threading.RLock()
-    _startup_heap_prepared = False
-    _startup_heap_frozen = False
 
     @classmethod
     def freeze_prepared_catalog_once(cls) -> None:
@@ -83,14 +89,9 @@ class RegistryService:
         Catalog and custom-source locks follow the existing inventory-first
         order; retirement needs only the source lifecycle lock.
         """
-
-        with cls._registry_inventory_lock, CustomFunctionRuntimeRegistry.lifecycle():
-            if cls._startup_heap_prepared:
-                return
-            gc.collect()
-            gc.freeze()
-            cls._startup_heap_prepared = True
-            cls._startup_heap_frozen = True
+        CustomFunctionRuntimeRegistry.freeze_prepared_catalog_once(
+            cls._registry_inventory_lock
+        )
 
     @classmethod
     def release_prepared_catalog(cls) -> None:
@@ -100,11 +101,7 @@ class RegistryService:
         lock. Do not acquire the inventory lock here and reverse its order.
         Ordinary GC remains enabled throughout both lifecycle operations.
         """
-
-        with CustomFunctionRuntimeRegistry.lifecycle():
-            if cls._startup_heap_frozen:
-                gc.unfreeze()
-                cls._startup_heap_frozen = False
+        CustomFunctionRuntimeRegistry.release_prepared_catalog()
 
     @classmethod
     def _registry_type_for_name(cls, registry_name: str):
@@ -114,30 +111,30 @@ class RegistryService:
         if registry_type is not None:
             return registry_type
 
-        import importlib.abc
-        import importlib.util
-
 
         def eligible(module_name: str) -> bool:
-            spec = importlib.util.find_spec(module_name)
-            if spec is None or not isinstance(spec.loader, importlib.abc.InspectLoader):
-                return True
-            source = spec.loader.get_source(module_name)
-            if source is None:
-                return True
-            selection = _CatalogDeclarationSourceSelection(
+            return module_matches_catalog_declaration(
+                module_name,
                 frozenset((registry_name,)),
                 ("_registry_name",),
                 str,
             )
-            selection.visit(_parsed_source(source, spec.origin or module_name))
-            return selection.selected
 
         LIBRARY_REGISTRIES.discover_matching(eligible)
         registry_type = dict.get(LIBRARY_REGISTRIES, registry_name)
         if registry_type is not None:
             return registry_type
         return LIBRARY_REGISTRIES.get(registry_name)
+
+    @classmethod
+    def _canonical_lookup_catalog(
+        cls, prepare_catalog: bool,
+    ) -> Mapping[str, FunctionMetadata]:
+        return (
+            cls.get_all_functions_with_metadata()
+            if prepare_catalog
+            else cls.cached_metadata_snapshot()
+        )
 
     @classmethod
     def metadata_for_canonical_key(cls, function_id: str) -> FunctionMetadata:
@@ -150,7 +147,10 @@ class RegistryService:
             else None
         )
         claims = () if registry_type is None else tuple(
-            registry_type._canonical_metadata_claims(function_id)
+            registry_type._canonical_metadata_claims(
+                function_id,
+                catalog_provider=cls._canonical_lookup_catalog,
+            )
         )
         for metadata in claims:
             if metadata.composite_key != function_id:
@@ -176,7 +176,7 @@ class RegistryService:
         *,
         status_callback: RegistryPreparationCallback | None = None,
         cancellation: OperationCancellation | None = None,
-    ) -> Dict[str, FunctionMetadata]:
+    ) -> dict[str, FunctionMetadata]:
         """Get unified metadata for all functions from all registries."""
         with cls._registry_inventory_lock:
             if cls._metadata_cache is not None:
@@ -208,7 +208,7 @@ class RegistryService:
             return cached_functions
 
     @classmethod
-    def cached_metadata_snapshot(cls) -> Dict[str, FunctionMetadata]:
+    def cached_metadata_snapshot(cls) -> dict[str, FunctionMetadata]:
         """Return already-projected metadata without initiating preparation."""
 
         with cls._registry_inventory_lock:
@@ -217,7 +217,7 @@ class RegistryService:
     @classmethod
     def prepare_in_current_process(
         cls, *, status_callback: RegistryPreparationCallback | None = None
-    ) -> Dict[str, FunctionMetadata]:
+    ) -> dict[str, FunctionMetadata]:
         """Prepare registered declarations before publishing execution readiness."""
 
         emit_status = status_callback or logger.debug
@@ -254,7 +254,7 @@ class RegistryService:
     def _load_valid_persistent_catalog(
         cls,
         registry_instances: list[LibraryRegistryBase] | None = None,
-    ) -> Optional[Dict[str, FunctionMetadata]]:
+    ) -> Optional[dict[str, FunctionMetadata]]:
         """Load every available registry only when all persistent caches are valid."""
 
         if registry_instances is None:
@@ -314,7 +314,7 @@ class RegistryService:
     def _metadata_from_instances(
         cls,
         registry_instances: list[LibraryRegistryBase],
-    ) -> Dict[str, FunctionMetadata]:
+    ) -> dict[str, FunctionMetadata]:
         """Project registry-owned declarations into the unified lookup."""
 
         all_functions = {}
@@ -464,7 +464,7 @@ class RegistryService:
     @classmethod
     def resolved_reference_for_callable(
         cls, func: Callable
-    ) -> RegistryFunctionReference | None:
+    ) -> RegistryFunctionReferenceContract | None:
         """Recover the exact owner of a locally reconstructed registry wrapper."""
 
         with cls._registry_inventory_lock:
@@ -480,7 +480,7 @@ class RegistryService:
     @classmethod
     def resolve_function_reference(
         cls,
-        reference: RegistryFunctionReference,
+        reference: RegistryFunctionReferenceContract,
     ) -> Callable:
         """Resolve one transported callable without preparing the global catalogue."""
 
@@ -514,7 +514,7 @@ class RegistryService:
             ) from exc
 
 
-        declared = FunctionReferenceTransportAuthority.importable_function(
+        declared = importable_function(
             reference.original_module,
             reference.function_name,
         )
@@ -567,7 +567,7 @@ class RegistryService:
 
     @staticmethod
     def _validate_reference_metadata(
-        reference: RegistryFunctionReference,
+        reference: RegistryFunctionReferenceContract,
         metadata: FunctionMetadata,
     ) -> None:
         """Reject transported identity fields that contradict catalog authority."""

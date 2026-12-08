@@ -36,7 +36,7 @@ from openhcs.processing.backends.analysis.cache_utils import (
 from openhcs.processing.backends.lib_registry.registry_service import (
     RegistryService,
 )
-from openhcs.processing.custom_functions.runtime_registry import (
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     CustomFunctionRuntimeRegistry,
 )
 

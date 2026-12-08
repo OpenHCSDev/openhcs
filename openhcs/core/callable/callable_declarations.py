@@ -1,16 +1,20 @@
 from __future__ import annotations
 
-import inspect
 import dataclasses
+import importlib
+import inspect
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from threading import Lock
+from types import ModuleType
 from typing import Any, ClassVar
 
 from metaclass_registry.caches import IdentityBoundProcessCache
 from python_introspect import RuntimeParameterDeclarationABC
 
+from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.aligned_image_payload import compose_aligned_image_payload
 
 
@@ -188,3 +192,85 @@ class ImagePayloadConsumption(str, Enum):
             stack_broadcast_source_indices=stack_broadcast_source_indices,
             retain_single_input=self._retain_single_input,
         )
+
+
+def prepared_callable_signature(func: Callable[..., object]) -> inspect.Signature | None:
+    """Admit an owned snapshot only for its exact semantic callable boundary."""
+    raw = getattr(func, FunctionContractAttribute.raw_processing_function, None)
+    if raw is not None and raw is not func:
+        return None
+    signature = getattr(func, FunctionContractAttribute.canonical_signature, None)
+    if signature is not None and not isinstance(signature, inspect.Signature):
+        raise TypeError("Prepared callable signature must be an inspect.Signature or None.")
+    return signature
+
+
+def callable_signature(func: Callable[..., object]) -> inspect.Signature:
+    """Read the prepared exact ABI; unprepared wrapper/authoring views stay live."""
+    signature = prepared_callable_signature(func)
+    return inspect.signature(func) if signature is None else signature
+
+
+def importable_submodule(module_name: str, function_name: str) -> ModuleType | None:
+    """Return a same-named function submodule when the package exposes one."""
+    try:
+        return importlib.import_module(f"{module_name}.{function_name}")
+    except ModuleNotFoundError as exc:
+        if exc.name == f"{module_name}.{function_name}":
+            return None
+        raise
+
+
+def importable_function(module_name: str, function_name: str) -> Callable | None:
+    """Return a top-level importable function by explicit module namespace."""
+    module = importlib.import_module(module_name)
+    resolved = getattr(module, function_name, None)
+    if callable(resolved):
+        return resolved
+    submodule = importable_submodule(module_name, function_name)
+    if submodule is None:
+        return None
+    resolved = vars(submodule).get(function_name)
+    if callable(resolved):
+        return resolved
+    return None
+
+
+class CallableReferenceBase(ABC):
+    """Nominal transport reference that resolves to its callable."""
+
+    @abstractmethod
+    def resolve(self) -> Callable:
+        """Resolve this reference through its nominal transport authority."""
+
+    @classmethod
+    def resolve_callable(cls, func: Callable | CallableReferenceBase) -> Callable:
+        """Resolve a callable reference or return a plain callable unchanged."""
+        return func.resolve() if isinstance(func, cls) else func
+
+
+class RegistryFunctionReferenceContract(CallableReferenceBase):
+    """Contract shared by registry-backed callable references and RegistryService."""
+
+    import_identity: CallableImportIdentity
+    composite_key: str
+    declaration_revision: str | None
+
+    @property
+    @abstractmethod
+    def registry_name(self) -> str:
+        """Return the registry owner derived from the canonical composite key."""
+
+    @property
+    @abstractmethod
+    def original_module(self) -> str:
+        """Return the declaration module from the sole import identity owner."""
+
+    @property
+    @abstractmethod
+    def function_name(self) -> str:
+        """Return the declaration name from the sole import identity owner."""
+
+    @abstractmethod
+    def require_current_declaration(self, resolved: Callable) -> Callable:
+        """Return ``resolved`` only when its source proof matches compilation."""

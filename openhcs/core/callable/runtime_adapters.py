@@ -34,7 +34,11 @@ from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
 from openhcs.core.source.source_binding_selection import (
     SourceUniverseRequest,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneProjection
+from openhcs.core.payload.runtime_plane_projection import (
+    NO_PLANE_OUTPUT_PROJECTION,
+    RuntimePlaneOutputProjection,
+    RuntimePlaneProjection,
+)
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.callable.object_label_execution_modes import (
@@ -56,6 +60,15 @@ class RuntimeImageExecutionContext:
     source_image_name: str | None
     execution_mode: type[ImagePayloadExecutionMode] = NaturalExecution
     plane_projection: RuntimePlaneAxisValueProjection | None = None
+
+    @property
+    def output_plane_projection(self) -> RuntimePlaneOutputProjection:
+        """Return this context's output projection as a total nominal member."""
+        return (
+            NO_PLANE_OUTPUT_PROJECTION
+            if self.plane_projection is None
+            else self.plane_projection
+        )
 
     def singleton_runtime_slice(
         self,
@@ -82,7 +95,10 @@ class RuntimeImageExecutionContext:
         """Contextualize one recorded output using this source's projection status."""
         if self.plane_projection is None:
             return artifact_type.contextualize_output(
-                source_payload, output_value, output_plan, None
+                source_payload,
+                output_value,
+                output_plan,
+                NO_PLANE_OUTPUT_PROJECTION,
             )
         return artifact_type.contextualize_output_from_projector(
             source_payload, output_value, output_plan, adapter

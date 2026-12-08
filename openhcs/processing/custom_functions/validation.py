@@ -18,46 +18,9 @@ from dataclasses import dataclass, replace
 from typing import Callable
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.util.stated_types import require_stated_parameter_types
-
-
-class ValidationError(Exception):
-    """
-    Exception raised when custom function code is invalid.
-
-    Attributes:
-        message: Human-readable error description
-        line_number: Optional line number where error occurred
-        code_snippet: Optional code snippet showing the error
-    """
-
-    def __init__(self, message: str, line_number: int = 0, code_snippet: str = ""):
-        self.message = message
-        self.line_number = line_number
-        self.code_snippet = code_snippet
-        super().__init__(self._format_message())
-
-    def _format_message(self) -> str:
-        """Format error message with line number and code snippet if available."""
-        parts = [self.message]
-        if self.line_number > 0:
-            parts.append(f"Line {self.line_number}")
-        if self.code_snippet:
-            parts.append(f"Code: {self.code_snippet}")
-        return " | ".join(parts)
-
-    @classmethod
-    def at_line(cls, message: str, code: str, line_number: int) -> ValidationError:
-        """The error for one line of ``code`` (0 for none), quoting that line."""
-        lines = code.splitlines()
-        on_a_line = 0 < line_number <= len(lines)
-        return cls(message, line_number, lines[line_number - 1].strip() if on_a_line else "")
-
-    def __copy__(self) -> ValidationError:
-        """Copy declared values without reformatting an already formatted arg."""
-        error = type(self)(self.message, self.line_number, self.code_snippet)
-        error.__dict__.update(self.__dict__)
-        return error
+from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
 
 
 def failing_source_line(error: BaseException, source_filename: str) -> int:
@@ -231,8 +194,6 @@ def validate_code(code: str) -> ValidationResult:
 
 def validate_function(func: Callable) -> ValidationResult:
     """Validate the selected declaration using its original scope contract."""
-    from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
-
     errors: list[str] = []
     try:
         contract = OpenHCSRegistry.declared_callable_contract(func)
@@ -240,8 +201,6 @@ def validate_function(func: Callable) -> ValidationResult:
             raise ValueError(f"Function {func.__name__!r} is not an admitted OpenHCS declaration.")
         require_stated_parameter_types(func)
         if contract.execution_scope.is_plate:
-            from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
-
             FuncStepContractValidator.validate_dataset_callable_contracts(
                 (contract,), func.__name__,
             )

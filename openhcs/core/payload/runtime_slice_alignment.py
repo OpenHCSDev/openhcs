@@ -16,8 +16,10 @@ from typing import Any, Generic, TypeVar
 import numpy as np
 
 from openhcs.core.payload.runtime_plane_projection import (
+    NO_PLANE_OUTPUT_PROJECTION,
     DebugValueFactProvider,
     RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
 )
 from openhcs.core.payload.runtime_image_values import (
     ImagePayload,
@@ -167,7 +169,7 @@ class RuntimeSliceAlignedValueSet(
     # -- derived image outputs ------------------------------------------------
 
     def requires_output_plane_contextualization(
-        self, output: Any, plane_projection: RuntimePlaneAxisValueProjection | None,
+        self, output: Any, plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         del output, plane_projection
         return False
@@ -177,17 +179,25 @@ class RuntimeSliceAlignedValueSet(
         return output
 
     def contextualize_image_output(
-        self, output: Any, plane_projection: RuntimePlaneAxisValueProjection | None,
+        self, output: Any, plane_projection: RuntimePlaneOutputProjection,
     ) -> Any:
         """Attach each slice's source context to that slice of a derived output."""
-        if plane_projection is None:
-            if self.slice_count != 1:
-                raise ValueError(
-                    "Runtime-slice-aligned image output has multiple source values "
-                    "but no declared runtime plane projection."
-                )
-            source = self.value_for_aligned_slice(0, 1)
-            return source.contextualize_image_output(output, None)
+        return plane_projection.contextualize_aligned_image_output(self, output)
+
+    def contextualize_unprojected_image_output(self, output: Any) -> Any:
+        """Attach a singleton aligned source's context without an outer plane projection."""
+        if self.slice_count != 1:
+            raise ValueError(
+                "Runtime-slice-aligned image output has multiple source values "
+                "but no declared runtime plane projection."
+            )
+        source = self.value_for_aligned_slice(0, 1)
+        return source.contextualize_image_output(output, NO_PLANE_OUTPUT_PROJECTION)
+
+    def contextualize_projected_image_output(
+        self, output: Any, plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> Any:
+        """Attach each aligned slice's context along ``plane_projection``."""
         if plane_projection.axis_size != self.slice_count:
             raise ValueError(
                 "Runtime-slice image output projection must exactly match its "
@@ -205,7 +215,7 @@ class RuntimeSliceAlignedValueSet(
                     output.slice_payload(
                         output_array[index], index, plane_axis=plane_projection.axis,
                     ),
-                    None,
+                    NO_PLANE_OUTPUT_PROJECTION,
                 )
             ).values,
             metadata_mode=RuntimeSlicePlaneAxis,

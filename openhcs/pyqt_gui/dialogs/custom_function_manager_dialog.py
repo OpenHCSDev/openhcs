@@ -24,7 +24,9 @@ from pyqt_reactive.widgets.shared import BaseFormDialog
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.signals import custom_function_signals
 from openhcs.processing.custom_functions.templates import get_default_template
-from openhcs.processing.custom_functions.validation import ValidationError
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    ValidationError,
+)
 
 
 class CustomFunctionManagerDialog(BaseFormDialog):

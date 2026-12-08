@@ -21,11 +21,20 @@ from functools import lru_cache
 from typing import Any, ClassVar
 
 import numpy as np
-from arraybridge import SliceBySliceRuntimeParameter, detect_memory_type
+from arraybridge import (
+    MemoryContractAttribute,
+    SliceBySliceRuntimeParameter,
+    detect_memory_type,
+)
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import RuntimeParameterDeclarationABC
 
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from openhcs.core.callable.runtime_batch_executors import (
+    Pure2DSliceBatchExecutor,
+    RuntimePure2DSliceBatchRequest,
+    runtime_batch_executors_from_callable,
+)
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
@@ -939,11 +948,6 @@ class ProcessingContract(ProcessingContractBase, KeyedAutoRegistry, registry_key
 
     @classmethod
     def execute_aligned_stack(cls, call: ContractCall, image: Any, kwargs: dict[str, Any]) -> Any:
-        from openhcs.core.callable.runtime_batch_contracts import (
-            Pure2DSliceBatchExecutor,
-            RuntimePure2DSliceBatchRequest,
-        )
-
         callable_contract = call.callable_contract
         owner = (
             f"Callable {callable_contract.module_name!r}/"
@@ -1329,8 +1333,6 @@ class Pure2DContract(ProcessingContract):
         cls, call: ContractCall, image: Any, kwargs: dict[str, Any],
     ) -> Any:
         """Call once per plane and restack the results."""
-        from openhcs.core.callable.runtime_batch_contracts import Pure2DSliceBatchExecutor, RuntimePure2DSliceBatchRequest
-
         split = call.plane_split(image, kwargs)
         if split is None:
             return call.unsplit(image, kwargs)
@@ -1477,9 +1479,6 @@ class LibraryContractCall(CallableContractContractCall):
 
     @property
     def batch_executors(self) -> Mapping[Any, Callable[..., Any]]:
-
-        from openhcs.core.callable.runtime_batch_contracts import runtime_batch_executors_from_callable
-
         return runtime_batch_executors_from_callable(self.func)
 
     def invoke(
@@ -1533,8 +1532,6 @@ class LibraryContractCall(CallableContractContractCall):
         return {**positional, **kwargs}.get("labels") is not None
 
     def plane_split(self, image: Any, kwargs: Mapping[str, Any]) -> PlaneSplit | None:
-        from arraybridge import MemoryContractAttribute
-
         output_memory_type = MemoryContractAttribute.OUTPUT.read(self.func)
         input_memory_type = MemoryContractAttribute.INPUT.read(
             self.func,

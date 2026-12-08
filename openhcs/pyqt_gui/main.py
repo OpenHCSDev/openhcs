@@ -79,7 +79,9 @@ from openhcs.authoring.session.operations.application import (
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import get_default_template
-from openhcs.processing.custom_functions.validation import ValidationError
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    ValidationError,
+)
 from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot
