@@ -32,7 +32,7 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
     SettlementRunning,
 )
-from openhcs.runtime.viewer.viewer_layer_projection import ViewerRouteComponentValueTracker
+from openhcs.runtime.viewer.viewer_layer_projection_requests import ViewerRouteComponentValueTracker
 
 
 @dataclass(frozen=True)

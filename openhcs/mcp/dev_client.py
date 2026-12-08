@@ -42,10 +42,8 @@ from openhcs.mcp.dev_client_parser import (
     _build_parser,
 )
 from openhcs.mcp.dev_client_render_options import DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS
-from openhcs.mcp.dev_client_transport import (
-    McpDevStdioSession,
-    open_mcp_dev_session,
-)
+from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+from openhcs.mcp.dev_client_transport import open_mcp_dev_session
 from openhcs.mcp.dev_client_wire_models import (
     DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS as DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
     McpDevClientPhase as McpDevClientPhase,

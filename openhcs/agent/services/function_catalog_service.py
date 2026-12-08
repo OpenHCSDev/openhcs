@@ -40,7 +40,6 @@ from openhcs.agent.services.function_catalog_contract_summary import (
     _runtime_contract_summary,
 )
 from openhcs.agent.services.function_catalog_search import (
-    PARAMETER_DOCUMENTATION_POLICY,
     CatalogFilterText,
     CatalogSearchCandidate,
     CatalogSearchProjection,
@@ -49,6 +48,9 @@ from openhcs.agent.services.function_catalog_search import (
     FullSignature,
     FullSummary,
     SignatureView,
+)
+from openhcs.agent.services.parameter_documentation_policy import (
+    PARAMETER_DOCUMENTATION_POLICY,
     SummaryView,
 )
 from openhcs.core.callable.callable_contract import CallableContract
