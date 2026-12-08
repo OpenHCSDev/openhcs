@@ -232,36 +232,6 @@ def agent_config_declaration_from_request(
     raise ValueError(f"config_type must select a declared schema: {accepted}")
 
 
-class PathPrefixPresence(ABC):
-    """Presence family for path_prefix in ConfigService.describe_schema."""
-
-    def for_path_prefix_describe_schema(self) -> str | None:
-        """Apply path_prefix presence in ConfigService.describe_schema."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> PathPrefixPresence:
-        return AbsentPathPrefixPresence() if value is None else HeldPathPrefixPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPathPrefixPresence(PathPrefixPresence):
-    """Absent `PathPrefixPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldPathPrefixPresence(PathPrefixPresence):
-    """Held `PathPrefixPresence` carrying its present value."""
-
-    value: str
-
-    def for_path_prefix_describe_schema(self) -> str | None:
-        normalized = self.value.strip().strip('.')
-        if not normalized:
-            return None
-        return normalized
-
-
 class ConfigService:
     """Reflect and create OpenHCS config objects without PyQt dependencies."""
 
@@ -272,14 +242,14 @@ class ConfigService:
     def describe_schema(
         self,
         config_type: str,
-        path_prefix: PathPrefixPresence = AbsentPathPrefixPresence(),
+        path_prefix: str | None = None,
     ) -> ConfigSchema:
         declaration = agent_config_declaration_from_request(config_type)
         normalized_prefix = _normalized_schema_path_prefix(path_prefix)
         reflected_fields = declaration.reflected_fields()
         selected_fields = _selected_schema_fields(
             reflected_fields,
-            PathPrefixPresence2.from_optional(normalized_prefix),
+            normalized_prefix,
         )
         return ConfigSchema(
             schema_version=SCHEMA_VERSION,
@@ -295,7 +265,7 @@ class ConfigService:
         )
 
     def describe_schema_request(self, request: ConfigSchemaRequest) -> ConfigSchema:
-        return self.describe_schema(request.config_type, PathPrefixPresence.from_optional(request.path_prefix))
+        return self.describe_schema(request.config_type, request.path_prefix)
 
     def create(
         self,
@@ -748,49 +718,33 @@ def _function_step_config_field_schema() -> tuple[ConfigFieldSchema, ...]:
     return tuple((*direct_fields, *nested_fields))
 
 
-def _normalized_schema_path_prefix(path_prefix: PathPrefixPresence) -> str | None:
-    return path_prefix.for_path_prefix_describe_schema()
-
-
-class PathPrefixPresence2(ABC):
-    """Presence family for path_prefix in _selected_schema_fields."""
-
-    @abstractmethod
-    def for_path_prefix_selected_schema_fields(self, reflected_fields: tuple[ConfigFieldSchema, ...]) -> tuple[ConfigFieldSchema, ...]:
-        """Apply path_prefix presence in _selected_schema_fields."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: object) -> PathPrefixPresence2:
-        return AbsentPathPrefixPresence2() if value is None else HeldPathPrefixPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentPathPrefixPresence2(PathPrefixPresence2):
-    """Absent `PathPrefixPresence2` carrying no value."""
-
-    def for_path_prefix_selected_schema_fields(self, reflected_fields: tuple[ConfigFieldSchema, ...]) -> tuple[ConfigFieldSchema, ...]:
-        return tuple((field for field in reflected_fields if '.' not in field.path and '[]' not in field.path))
-
-
-@dataclass(frozen=True)
-class HeldPathPrefixPresence2(PathPrefixPresence2):
-    """Held `PathPrefixPresence2` carrying its present value."""
-
-    value: str
-
-    def for_path_prefix_selected_schema_fields(self, reflected_fields: tuple[ConfigFieldSchema, ...]) -> tuple[ConfigFieldSchema, ...]:
-        selected = tuple((field for field in reflected_fields if field.path == self.value or field.path.startswith(f'{self.value}.') or field.path.startswith(f'{self.value}[]')))
-        if not selected:
-            raise ValueError(f'Unknown config schema path_prefix: {self.value!r}')
-        return selected
+def _normalized_schema_path_prefix(path_prefix: str | None) -> str | None:
+    for raw_prefix in OptionalPresence.from_optional(path_prefix):
+        normalized = raw_prefix.strip().strip(".")
+        return normalized or None
+    return None
 
 
 def _selected_schema_fields(
     reflected_fields: tuple[ConfigFieldSchema, ...],
-    path_prefix: PathPrefixPresence2,
+    path_prefix: str | None,
 ) -> tuple[ConfigFieldSchema, ...]:
-    return path_prefix.for_path_prefix_selected_schema_fields(reflected_fields)
+    for prefix in OptionalPresence.from_optional(path_prefix):
+        selected = tuple(
+            field
+            for field in reflected_fields
+            if field.path == prefix
+            or field.path.startswith(f"{prefix}.")
+            or field.path.startswith(f"{prefix}[]")
+        )
+        if not selected:
+            raise ValueError(f"Unknown config schema path_prefix: {prefix!r}")
+        return selected
+    return tuple(
+        field
+        for field in reflected_fields
+        if "." not in field.path and "[]" not in field.path
+    )
 
 
 def _field_schema_tree(

@@ -11,6 +11,7 @@ from typing import TypeAlias
 
 from objectstate import get_base_type_for_lazy
 
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonObject, JsonValue
@@ -138,76 +139,6 @@ class MissingFunctionKwargsError(PipelineAuthoringError):
         )
 
 
-class PipelineConfigIdPresence(ABC):
-    """Presence family for pipeline_config_id in PipelineAuthoringService.create_pipeline."""
-
-    @abstractmethod
-    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
-        """Apply pipeline_config_id presence in PipelineAuthoringService.create_pipeline."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> PipelineConfigIdPresence:
-        return AbsentPipelineConfigIdPresence() if value is None else HeldPipelineConfigIdPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPipelineConfigIdPresence(PipelineConfigIdPresence):
-    """Absent `PipelineConfigIdPresence` carrying no value."""
-
-    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
-        return owner._config_service.create('pipeline').config_id
-
-
-@dataclass(frozen=True)
-class HeldPipelineConfigIdPresence(PipelineConfigIdPresence):
-    """Held `PipelineConfigIdPresence` carrying its present value."""
-
-    value: str
-
-    def for_pipeline_config_id_create_pipeline(self, owner: PipelineAuthoringService) -> str:
-        pipeline_config = owner._config_service.resolve_ref(self.value)
-        if not isinstance(pipeline_config, PipelineConfig):
-            raise TypeError(f'pipeline_config_id must resolve to PipelineConfig; got {type(pipeline_config).__name__}.')
-        return self.value
-
-
-class StepConfigOverridesPresence(ABC):
-    """Presence family for step_config_overrides in PipelineAuthoringService.make_step_spec."""
-
-    @abstractmethod
-    def for_step_config_overrides_make_step_spec(self) -> dict[str, ConfigPatch]:
-        """Apply step_config_overrides presence in PipelineAuthoringService.make_step_spec."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Mapping[str, JsonObject] | None) -> StepConfigOverridesPresence:
-        return AbsentStepConfigOverridesPresence() if value is None else HeldStepConfigOverridesPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentStepConfigOverridesPresence(StepConfigOverridesPresence):
-    """Absent `StepConfigOverridesPresence` carrying no value."""
-
-    def for_step_config_overrides_make_step_spec(self) -> dict[str, ConfigPatch]:
-        return {}
-
-
-@dataclass(frozen=True)
-class HeldStepConfigOverridesPresence(StepConfigOverridesPresence):
-    """Held `StepConfigOverridesPresence` carrying its present value."""
-
-    value: Mapping[str, JsonObject]
-
-    def for_step_config_overrides_make_step_spec(self) -> dict[str, ConfigPatch]:
-        class_by_field_name = AbstractStep.config_classes_by_field_name()
-        unknown = tuple((field_name for field_name in self.value if field_name not in class_by_field_name))
-        if unknown:
-            valid_fields = ', '.join(sorted(class_by_field_name))
-            raise ValueError(f"Unknown OpenHCS step config override field(s): {', '.join(unknown)}. Valid fields: {valid_fields}.")
-        return {field_name: ConfigPatch(config_type=class_by_field_name[field_name].__name__, values=dict(values)) for field_name, values in self.value.items()}
-
-
 class PipelineAuthoringService:
     """Create and render OpenHCS FunctionStep pipelines from nominal specs."""
 
@@ -226,7 +157,7 @@ class PipelineAuthoringService:
         self,
         *,
         steps: Sequence[FunctionStepSpec] = (),
-        pipeline_config_id: PipelineConfigIdPresence = AbsentPipelineConfigIdPresence(),
+        pipeline_config_id: str | None = None,
     ) -> PipelineRef:
         resolved_pipeline_config_id = self._resolved_pipeline_config_id(
             pipeline_config_id
@@ -249,7 +180,7 @@ class PipelineAuthoringService:
         request: CreatePipelineRequest,
     ) -> PipelineRef:
         return self.create_pipeline(
-            pipeline_config_id=PipelineConfigIdPresence.from_optional(request.pipeline_config_id),
+            pipeline_config_id=request.pipeline_config_id,
         )
 
     def make_step_spec(
@@ -262,7 +193,7 @@ class PipelineAuthoringService:
         description: str | None = None,
         enabled: bool = True,
         debug_pause: bool = False,
-        step_config_overrides: StepConfigOverridesPresence = AbsentStepConfigOverridesPresence(),
+        step_config_overrides: Mapping[str, JsonObject] | None = None,
     ) -> FunctionStepSpec:
         if kwargs is None:
             function_kwargs = {}
@@ -321,7 +252,7 @@ class PipelineAuthoringService:
             description=request.description,
             enabled=request.enabled,
             debug_pause=request.debug_pause,
-            step_config_overrides=StepConfigOverridesPresence.from_optional(request.step_config_overrides),
+            step_config_overrides=request.step_config_overrides,
         )
         return self.add_step(
             request.pipeline_id,
@@ -397,9 +328,17 @@ class PipelineAuthoringService:
 
     def _resolved_pipeline_config_id(
         self,
-        pipeline_config_id: PipelineConfigIdPresence,
+        pipeline_config_id: str | None,
     ) -> str:
-        return pipeline_config_id.for_pipeline_config_id_create_pipeline(self)
+        for resolved_id in OptionalPresence.from_optional(pipeline_config_id):
+            pipeline_config = self._config_service.resolve_ref(resolved_id)
+            if not isinstance(pipeline_config, PipelineConfig):
+                raise TypeError(
+                    "pipeline_config_id must resolve to PipelineConfig; "
+                    f"got {type(pipeline_config).__name__}."
+                )
+            return resolved_id
+        return self._config_service.create("pipeline").config_id
 
     def _to_function_step(self, step_spec: FunctionStepSpec) -> FunctionStep:
         if not step_spec.functions:
@@ -491,9 +430,29 @@ def _step_config_kwargs(step_spec: FunctionStepSpec) -> dict[str, StepConfig]:
 
 
 def _step_config_patches(
-    values_by_field_name: StepConfigOverridesPresence,
+    values_by_field_name: Mapping[str, JsonObject] | None,
 ) -> dict[str, ConfigPatch]:
-    return values_by_field_name.for_step_config_overrides_make_step_spec()
+    for overrides in OptionalPresence.from_optional(values_by_field_name):
+        class_by_field_name = AbstractStep.config_classes_by_field_name()
+        unknown = tuple(
+            field_name
+            for field_name in overrides
+            if field_name not in class_by_field_name
+        )
+        if unknown:
+            valid_fields = ", ".join(sorted(class_by_field_name))
+            raise ValueError(
+                f"Unknown OpenHCS step config override field(s): {', '.join(unknown)}. "
+                f"Valid fields: {valid_fields}."
+            )
+        return {
+            field_name: ConfigPatch(
+                config_type=class_by_field_name[field_name].__name__,
+                values=dict(values),
+            )
+            for field_name, values in overrides.items()
+        }
+    return {}
 
 
 def _step_config_class_by_config_type() -> dict[str, type[StepConfig]]:

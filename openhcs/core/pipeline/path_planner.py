@@ -15,6 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Mapping, Optional
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_filter import StepAxisFilterSet
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.plans import (
@@ -25,7 +26,14 @@ from openhcs.core.artifacts.plans import (
     grouped_artifact_path,
 )
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, RuntimeParameterBinding, compile_function_pattern, normalize_function_pattern
+from openhcs.core.callable.function_patterns import (
+    CompiledFunctionPattern,
+    InvocationArtifactInputEdgePlan,
+    InvocationArtifactInputProjectionKey,
+    RuntimeParameterBinding,
+    compile_function_pattern,
+    normalize_function_pattern,
+)
 from objectstate import get_base_type_for_lazy
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
@@ -53,8 +61,9 @@ from openhcs.core.pipeline.compilation_session import (
 )
 from openhcs.core.source.source_bindings import CompiledSourceBindingPlan, CompiledSourceUniversePlan, source_binding_group_keys_for_group_by
 from openhcs.core.util.step_dependencies import StepOutputInput, UnresolvedStepInput
+from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
+from openhcs.core.axes.axis_declarations import AxisFamily, GroupingDeclaration, Ungrouped
 from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
@@ -67,77 +76,6 @@ logger = logging.getLogger(__name__)
 
 PlannerGroupKey = str | None
 PathPlannerStepDisplayName = str | int
-
-
-class GroupByPresence2(ABC):
-    """Presence family for group_by in PathPlannerComponentScopes.component_from_group_by."""
-
-    def for_group_by_component_from_group_by(self) -> type[Axis] | None:
-        """Apply group_by presence in PathPlannerComponentScopes.component_from_group_by."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: type[GroupingDeclaration] | None) -> GroupByPresence2:
-        return AbsentGroupByPresence2() if value is None else HeldGroupByPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentGroupByPresence2(GroupByPresence2):
-    """Absent `GroupByPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldGroupByPresence2(GroupByPresence2):
-    """Held `GroupByPresence2` carrying its present value."""
-
-    value: type[GroupingDeclaration]
-
-    def for_group_by_component_from_group_by(self) -> type[Axis] | None:
-        grouping_axes = self.value.grouping_axes()
-        return grouping_axes[0] if grouping_axes else None
-
-
-class CompiledPatternPresence(ABC):
-    """Presence family for compiled_pattern in PathPlannerComponentScopes.output_after."""
-
-    @abstractmethod
-    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
-        """Apply compiled_pattern presence in PathPlannerComponentScopes.output_after."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: CompiledFunctionPattern | None) -> CompiledPatternPresence:
-        return AbsentCompiledPatternPresence() if value is None else HeldCompiledPatternPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentCompiledPatternPresence(CompiledPatternPresence):
-    """Absent `CompiledPatternPresence` carrying no value."""
-
-    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
-        raise TypeError('FunctionStep component-scope planning requires its compiled function pattern.')
-
-
-@dataclass(frozen=True)
-class HeldCompiledPatternPresence(CompiledPatternPresence):
-    """Held `CompiledPatternPresence` carrying its present value."""
-
-    value: CompiledFunctionPattern
-
-    def for_compiled_pattern_output_after(self, owner: PathPlannerComponentScopes, step, execution_scope: ComponentGroupScope) -> PathPlannerComponentScopes:
-        if self.value.preserves_input_main_flow():
-            return owner
-        scopes = dict(owner.scopes)
-        variable_components = tuple(step.processing_config.variable_components or ())
-        for component in variable_components:
-            scopes.pop(component, None)
-            if self.value.collapses_input_plane_axis():
-                scopes[component] = UngroupedScope()
-        group_by = PathPlannerExecutionGroups.normalized_group_by(step)
-        group_by_component = owner.component_from_group_by(GroupByPresence2.from_optional(group_by))
-        if group_by_component is not None and group_by_component not in variable_components and execution_scope.as_grouped():
-            scopes[group_by_component] = execution_scope
-        return PathPlannerComponentScopes(scopes)
 
 
 @dataclass(frozen=True)
@@ -154,7 +92,7 @@ class PathPlannerComponentScopes:
         self,
         group_by: type[GroupingDeclaration] | None,
     ) -> ComponentGroupScope | None:
-        group_by_component = self.component_from_group_by(GroupByPresence2.from_optional(group_by))
+        group_by_component = self.component_from_group_by(group_by)
         if group_by_component is None:
             return UngroupedScope()
         return self.scopes.get(group_by_component)
@@ -163,15 +101,46 @@ class PathPlannerComponentScopes:
         self,
         step: AbstractStep,
         execution_scope: ComponentGroupScope,
-        compiled_pattern: CompiledPatternPresence,
+        compiled_pattern: CompiledFunctionPattern | None,
     ) -> PathPlannerComponentScopes:
         return step.advance_component_scopes(self, execution_scope, compiled_pattern)
 
+    def advance_for_compiled_pattern(
+        self,
+        step: AbstractStep,
+        execution_scope: ComponentGroupScope,
+        compiled_pattern: CompiledFunctionPattern | None,
+    ) -> PathPlannerComponentScopes:
+        for pattern in OptionalPresence.from_optional(compiled_pattern):
+            if pattern.preserves_input_main_flow():
+                return self
+            scopes = dict(self.scopes)
+            variable_components = tuple(step.processing_config.variable_components or ())
+            for component in variable_components:
+                scopes.pop(component, None)
+                if pattern.collapses_input_plane_axis():
+                    scopes[component] = UngroupedScope()
+            group_by = PathPlannerExecutionGroups.normalized_group_by(step)
+            group_by_component = self.component_from_group_by(group_by)
+            if (
+                group_by_component is not None
+                and group_by_component not in variable_components
+                and execution_scope.as_grouped()
+            ):
+                scopes[group_by_component] = execution_scope
+            return PathPlannerComponentScopes(scopes)
+        raise TypeError(
+            "FunctionStep component-scope planning requires its compiled function pattern."
+        )
+
     @staticmethod
     def component_from_group_by(
-        group_by: GroupByPresence2,
+        group_by: type[GroupingDeclaration] | None,
     ) -> type[Axis] | None:
-        return group_by.for_group_by_component_from_group_by()
+        for declaration in OptionalPresence.from_optional(group_by):
+            grouping_axes = declaration.grouping_axes()
+            return grouping_axes[0] if grouping_axes else None
+        return None
 
 
 @dataclass(frozen=True)
@@ -185,37 +154,6 @@ class ArtifactPlanMaps:
     relation_source_scopes: Mapping[ArtifactSpecRef, ComponentGroupScope]
     source_binding_plan: CompiledSourceBindingPlan
     source_universe_plan: CompiledSourceUniversePlan
-
-
-class GroupByPresence3(ABC):
-    """Presence family for group_by in PathPlannerExecutionGroups.execution_component_for_dict_pattern."""
-
-    @abstractmethod
-    def for_group_by_execution_component_for_dict_pattern(self):
-        """Apply group_by presence in PathPlannerExecutionGroups.execution_component_for_dict_pattern."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: type[GroupingDeclaration] | None) -> GroupByPresence3:
-        return AbsentGroupByPresence3() if value is None else HeldGroupByPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentGroupByPresence3(GroupByPresence3):
-    """Absent `GroupByPresence3` carrying no value."""
-
-    def for_group_by_execution_component_for_dict_pattern(self):
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldGroupByPresence3(GroupByPresence3):
-    """Held `GroupByPresence3` carrying its present value."""
-
-    value: type[GroupingDeclaration]
-
-    def for_group_by_execution_component_for_dict_pattern(self):
-        return self.value.grouping_axes()
 
 
 @dataclass(frozen=True)
@@ -290,7 +228,7 @@ class PathPlannerExecutionGroups:
             scope = ComponentGroupScope.of(
                 func_pattern.source_group_keys,
                 component=self.execution_component_for_dict_pattern(
-                    GroupByPresence3.from_optional(group_by),
+                    group_by,
                     step.name,
                 ),
             )
@@ -367,7 +305,7 @@ class PathPlannerExecutionGroups:
         available_artifacts = self.planner.artifact_context.available_artifacts
         contract_source_bindings = step.source_bindings
         group_by = self.normalized_group_by(step)
-        group_component = PathPlannerComponentScopes.component_from_group_by(GroupByPresence2.from_optional(group_by))
+        group_component = PathPlannerComponentScopes.component_from_group_by(group_by)
         normalized_group_component = (
             None
             if group_component is None
@@ -469,7 +407,7 @@ class PathPlannerExecutionGroups:
         group_by: type[GroupingDeclaration] | None,
     ) -> ComponentGroupScope:
         """Return a typed runtime-discovered scope for a concrete group axis."""
-        group_by_component = PathPlannerComponentScopes.component_from_group_by(GroupByPresence2.from_optional(group_by))
+        group_by_component = PathPlannerComponentScopes.component_from_group_by(group_by)
         if group_by_component is None:
             return UngroupedScope()
         source_keys = step.processing_config.input_source.source_component_keys(
@@ -495,7 +433,7 @@ class PathPlannerExecutionGroups:
         source_bindings: SourceBindingDeclarationsMixin | None = None,
     ) -> ComponentGroupScope:
         """Derive execution groups declared by source-binding component identity."""
-        group_by_component = PathPlannerComponentScopes.component_from_group_by(GroupByPresence2.from_optional(group_by))
+        group_by_component = PathPlannerComponentScopes.component_from_group_by(group_by)
         if group_by_component is None:
             return UngroupedScope()
 
@@ -515,11 +453,17 @@ class PathPlannerExecutionGroups:
 
     @staticmethod
     def execution_component_for_dict_pattern(
-        group_by: GroupByPresence3,
+        group_by: type[GroupingDeclaration] | None,
         step_name: str | None,
     ) -> type[Axis]:
         """Return the declared component for dict-pattern runtime dispatch."""
-        grouping_axes = group_by.for_group_by_execution_component_for_dict_pattern()
+        grouping_axes = next(
+            (
+                declaration.grouping_axes()
+                for declaration in OptionalPresence.from_optional(group_by)
+            ),
+            (),
+        )
         if not grouping_axes:
             raise ValueError(
                 f"Step '{step_name}' uses a dict function pattern without a "
@@ -567,37 +511,6 @@ class PathPlannerMetadataArtifactInjection:
                 )
                 pattern = pattern.with_artifact_input_values({spec.name: value})
         return replace(graph, pattern=pattern)
-
-
-class StepNamePresence(ABC):
-    """Presence family for step_name in PathPlannerArtifactStage._consumer_step_display_name."""
-
-    @abstractmethod
-    def for_step_name_consumer_step_display_name(self, sid: int):
-        """Apply step_name presence in PathPlannerArtifactStage._consumer_step_display_name."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Optional[str]) -> StepNamePresence:
-        return AbsentStepNamePresence() if value is None else HeldStepNamePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentStepNamePresence(StepNamePresence):
-    """Absent `StepNamePresence` carrying no value."""
-
-    def for_step_name_consumer_step_display_name(self, sid: int):
-        return sid
-
-
-@dataclass(frozen=True)
-class HeldStepNamePresence(StepNamePresence):
-    """Held `StepNamePresence` carrying its present value."""
-
-    value: str
-
-    def for_step_name_consumer_step_display_name(self, sid: int):
-        return self.value
 
 
 @dataclass(frozen=True)
@@ -872,7 +785,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         component = group_scope.component
         if component is None:
             grouped_component = PathPlannerComponentScopes.component_from_group_by(
-                GroupByPresence2.from_optional(group_by)
+                group_by
             )
             if grouped_component is not None:
                 component = AxisFamily.active().require(grouped_component)
@@ -1588,7 +1501,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         key = input_spec.name
         if producer.artifact_type != input_spec.artifact_type:
             producer_name = self._producer_artifact_display_name(producer)
-            consumer_name = self._consumer_step_display_name(StepNamePresence.from_optional(step_name), sid)
+            consumer_name = self._consumer_step_display_name(step_name, sid)
             raise ValueError(
                 f"Artifact input '{key}' in step '{consumer_name}' expects "
                 f"{input_spec.artifact_type.value}, but producer step '{producer_name}' "
@@ -1596,7 +1509,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
             )
         if producer.sidecar_role is not input_spec.sidecar_role:
             producer_name = self._producer_artifact_display_name(producer)
-            consumer_name = self._consumer_step_display_name(StepNamePresence.from_optional(step_name), sid)
+            consumer_name = self._consumer_step_display_name(step_name, sid)
             raise ValueError(
                 f"Artifact input '{key}' in step '{consumer_name}' expects "
                 f"sidecar role {input_spec.sidecar_role!r}, but producer step "
@@ -1635,10 +1548,10 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
 
     @staticmethod
     def _consumer_step_display_name(
-        step_name: StepNamePresence,
+        step_name: str | None,
         sid: int,
     ) -> PathPlannerStepDisplayName:
-        return step_name.for_step_name_consumer_step_display_name(sid)
+        return next(iter(OptionalPresence.from_optional(step_name)), sid)
 
     @staticmethod
     def _producer_artifact_paths_by_group(
@@ -1658,33 +1571,6 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         if producer_group is not None:
             return paths_by_group.get(producer_group, producer.path)
         return producer.path
-
-
-class InputConversionPlanPresence(ABC):
-    """Presence family for input_conversion_plan in PathPlannerMaterializationStage.apply_input_conversion_plan."""
-
-    def for_input_conversion_plan_apply_input_conversion_plan(self, step_index: int, owner: PathPlannerMaterializationStage) -> None:
-        """Apply input_conversion_plan presence in PathPlannerMaterializationStage.apply_input_conversion_plan."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: Optional[InputConversionPlan]) -> InputConversionPlanPresence:
-        return AbsentInputConversionPlanPresence() if value is None else HeldInputConversionPlanPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentInputConversionPlanPresence(InputConversionPlanPresence):
-    """Absent `InputConversionPlanPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldInputConversionPlanPresence(InputConversionPlanPresence):
-    """Held `InputConversionPlanPresence` carrying its present value."""
-
-    value: InputConversionPlan
-
-    def for_input_conversion_plan_apply_input_conversion_plan(self, step_index: int, owner: PathPlannerMaterializationStage) -> None:
-        owner.planner.plans[step_index].input_conversion = self.value
 
 
 @dataclass(frozen=True)
@@ -1768,10 +1654,11 @@ class PathPlannerMaterializationStage:
     def apply_input_conversion_plan(
         self,
         step_index: int,
-        input_conversion_plan: InputConversionPlanPresence,
+        input_conversion_plan: InputConversionPlan | None,
     ) -> None:
         """Attach optional input conversion path fields to a step plan."""
-        input_conversion_plan.for_input_conversion_plan_apply_input_conversion_plan(step_index, self)
+        for plan in OptionalPresence.from_optional(input_conversion_plan):
+            self.planner.plans[step_index].input_conversion = plan
 
 
 @dataclass(frozen=True)
@@ -2051,16 +1938,16 @@ class PathPlannerStepAssemblyStage:
         )
         self.planner.materialization.apply_input_conversion_plan(
             step_index,
-            InputConversionPlanPresence.from_optional(self.planner.materialization.input_conversion_plan_for_step(
+            self.planner.materialization.input_conversion_plan_for_step(
                 step_index,
                 input_dir,
-            )),
+            ),
         )
         self.planner.main_flow_component_scopes[step_index] = (
             input_component_scopes.output_after(
                 step,
                 artifact_maps.group_scope,
-                CompiledPatternPresence.from_optional(compiled_pattern),
+                compiled_pattern,
             )
         )
 

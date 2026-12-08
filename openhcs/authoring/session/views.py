@@ -27,11 +27,7 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineEditorWidgetIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.authoring.session.dataset_status import (
-    OrchestratorStatePresence,
-    PlateStatusPresenter,
-    RuntimeProjectionPresence,
-)
+from openhcs.authoring.session.dataset_status import PlateStatusPresenter
 from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import (
@@ -200,12 +196,12 @@ class DatasetActivity:
         if phase is not None and phase.status_prefix:
             return phase.status_prefix
         return PlateStatusPresenter.build_status_prefix(
-            orchestrator_state=OrchestratorStatePresence.from_optional(self.orchestrator_state),
+            orchestrator_state=self.orchestrator_state,
             is_init_pending=self.scope_id in self.session.init_pending,
             is_compile_pending=self.scope_id in self.session.compile_pending,
             is_execution_active=self.execution_active,
             terminal_status=self.terminal_status,
-            runtime_projection=RuntimeProjectionPresence.from_optional(self.runtime),
+            runtime_projection=self.runtime,
         )
 
 

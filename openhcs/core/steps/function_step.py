@@ -254,8 +254,8 @@ class FunctionStep(AbstractStep):
         )
 
     def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):
-        return compiled_pattern.for_compiled_pattern_output_after(
-            scopes, self, execution_scope
+        return scopes.advance_for_compiled_pattern(
+            self, execution_scope, compiled_pattern
         )
 
     def resolve_execution_groups(
