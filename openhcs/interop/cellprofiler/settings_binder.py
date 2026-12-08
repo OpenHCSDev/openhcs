@@ -192,14 +192,11 @@ class SettingToKeywordBinding:
                 "SettingToKeywordBinding artifact plan and payload types must be "
                 "declared together."
             )
-        if self.artifact_plan_type is not None and self.artifact_plan_type not in (
-            ArtifactInputPlan,
-            ArtifactOutputPlan,
-        ):
-            raise TypeError(
-                "SettingToKeywordBinding.artifact_plan_type must be "
-                "ArtifactInputPlan or ArtifactOutputPlan."
-            )
+        plan_type = (
+            ArtifactPlan
+            if self.artifact_plan_type is None
+            else ArtifactPlan.require_setting_binding_plan_type(self.artifact_plan_type)
+        )
         if self.artifact_type is not None:
             object.__setattr__(
                 self,
@@ -207,15 +204,9 @@ class SettingToKeywordBinding:
                 ArtifactType.coerce(self.artifact_type),
             )
         if self.runtime_parameter_name is not None:
-            if self.artifact_plan_type is not ArtifactInputPlan:
-                raise ValueError(
-                    "SettingToKeywordBinding.runtime_parameter_name is only valid "
-                    "for artifact inputs."
-                )
-            if not self.runtime_parameter_name:
-                raise ValueError(
-                    "SettingToKeywordBinding.runtime_parameter_name cannot be empty."
-                )
+            plan_type.validate_setting_runtime_parameter_name(
+                self.runtime_parameter_name
+            )
         if self.sidecar_role is not None:
             if not (
                 isinstance(self.sidecar_role, type)
@@ -225,11 +216,7 @@ class SettingToKeywordBinding:
                     "SettingToKeywordBinding.sidecar_role must be an "
                     f"ArtifactSidecarRole class, got {self.sidecar_role!r}."
                 )
-            if self.artifact_plan_type is not ArtifactInputPlan:
-                raise ValueError(
-                    "SettingToKeywordBinding.sidecar_role is only valid for "
-                    "artifact inputs."
-                )
+            plan_type.validate_setting_sidecar_role()
 
     @classmethod
     def input(

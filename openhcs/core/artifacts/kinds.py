@@ -72,6 +72,15 @@ from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequen
 
 
 
+@dataclass(frozen=True, slots=True)
+class CallableReturnSlotRequirement:
+    """Required nominal return type for callable slots of one artifact kind."""
+
+    required_type: type
+    slot_label: str
+    failure_reason: str
+
+
 class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     """Registered runtime artifact payload category."""
 
@@ -84,6 +93,39 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     bears_measurements: ClassVar[bool] = False
     caches_measurement_table_query: ClassVar[bool] = False
     _runtime_value_type: ClassVar[type | None] = None
+    callable_return_slot_requirement: ClassVar[CallableReturnSlotRequirement | None] = None
+
+    @classmethod
+    def validate_callable_return_slots(
+        cls,
+        func_name: str,
+        slot_indices: tuple[int, ...],
+        typed_variants: tuple[tuple[object, ...], ...],
+        annotation_produces_runtime_type,
+    ) -> None:
+        """Validate typed callable return annotations for slots of this artifact kind."""
+        requirement = cls.callable_return_slot_requirement
+        if requirement is None or not slot_indices:
+            return
+        matching_variants = tuple(
+            slots
+            for slots in typed_variants
+            if all(index < len(slots) for index in slot_indices)
+        )
+        if matching_variants and not any(
+            all(
+                annotation_produces_runtime_type(
+                    slots[index], requirement.required_type
+                )
+                for index in slot_indices
+            )
+            for slots in matching_variants
+        ):
+            raise TypeError(
+                f"callable {func_name!r} {requirement.slot_label} return slot(s) "
+                f"{slot_indices!r} must explicitly return "
+                f"{requirement.required_type.__name__}; {requirement.failure_reason}"
+            )
 
     @classmethod
     def expected_table_schema_fields(cls, record: object) -> tuple[str, ...]:
@@ -1230,6 +1272,13 @@ class ObjectLabelsArtifactType(
 
     value = "object_labels"
     payload_shape = ObjectLabelValue.payload_shape
+    callable_return_slot_requirement = CallableReturnSlotRequirement(
+        required_type=ObjectLabelValue,
+        slot_label="object-label",
+        failure_reason=(
+            "raw arrays do not declare object identity or plane semantics."
+        ),
+    )
 
     @classmethod
     def description(cls) -> str:
@@ -1416,6 +1465,13 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
     value = "measurements"
     payload_shape = TablePayloadShape
     caches_measurement_table_query = True
+    callable_return_slot_requirement = CallableReturnSlotRequirement(
+        required_type=ColumnarRows,
+        slot_label="measurement",
+        failure_reason=(
+            "raw records and sequences erase the declared measurement schema."
+        ),
+    )
 
     @classmethod
     def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):

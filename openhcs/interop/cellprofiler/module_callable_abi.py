@@ -17,9 +17,8 @@ from typing import (
 
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
+    ArtifactType,
     ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
 )
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
@@ -306,58 +305,17 @@ class CellProfilerModuleCallableABI:
             canonical_outputs[0] if len(canonical_outputs) == 1 else None,
             *trailing_outputs,
         )
-        object_label_slot_indices = tuple(
-            index
-            for index, spec in enumerate(output_slot_specs)
-            if spec is not None and spec.artifact_type is ObjectLabelsArtifactType
-        )
-        object_label_variants = tuple(
-            slots
-            for slots in typed_variants
-            if all(index < len(slots) for index in object_label_slot_indices)
-        )
-        if (
-            object_label_slot_indices
-            and object_label_variants
-            and not any(
-                all(
-                    annotation_produces_runtime_type(slots[index], ObjectLabelValue)
-                    for index in object_label_slot_indices
-                )
-                for slots in object_label_variants
+        slot_indices_by_kind: dict[type[ArtifactType], list[int]] = {}
+        for index, spec in enumerate(output_slot_specs):
+            if spec is not None:
+                slot_indices_by_kind.setdefault(spec.artifact_type, []).append(index)
+        for artifact_type, slot_indices in slot_indices_by_kind.items():
+            artifact_type.validate_callable_return_slots(
+                func.__name__,
+                tuple(slot_indices),
+                typed_variants,
+                annotation_produces_runtime_type,
             )
-        ):
-            raise TypeError(
-                f"callable {func.__name__!r} object-label return slot(s) "
-                f"{object_label_slot_indices!r} must explicitly return "
-                "ObjectLabelValue; raw arrays do not declare object identity or "
-                "plane semantics."
-            )
-        measurement_slot_indices = tuple(
-            index
-            for index, spec in enumerate(output_slot_specs)
-            if spec is not None and spec.artifact_type is MeasurementsArtifactType
-        )
-        if measurement_slot_indices:
-
-            measurement_variants = tuple(
-                slots
-                for slots in typed_variants
-                if all(index < len(slots) for index in measurement_slot_indices)
-            )
-            if measurement_variants and not any(
-                all(
-                    annotation_produces_runtime_type(slots[index], ColumnarRows)
-                    for index in measurement_slot_indices
-                )
-                for slots in measurement_variants
-            ):
-                raise TypeError(
-                    f"callable {func.__name__!r} measurement return slot(s) "
-                    f"{measurement_slot_indices!r} must explicitly return "
-                    "ColumnarRows; raw records and sequences erase the declared "
-                    "measurement schema."
-                )
 
     @classmethod
     def binding_current_image(

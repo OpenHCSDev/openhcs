@@ -470,12 +470,19 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
             return None
         return (self.source_image_name, self.source_identity.path)
 
+    def runtime_planes_tuple(self) -> tuple[RuntimeSourceImageProvenancePlane, ...]:
+        """Return this plane as a 1-tuple when it owns a projectable runtime plane."""
+        return ()
+
 
 @dataclass(slots=True)
 class RuntimeSourceImageProvenancePlane(SourceImageProvenancePlane):
     """Source identity owned by one projectable runtime payload plane."""
 
     identity_kind = "runtime_plane"
+
+    def runtime_planes_tuple(self) -> tuple[RuntimeSourceImageProvenancePlane, ...]:
+        return (self,)
 
 
 @dataclass(slots=True)
@@ -552,9 +559,9 @@ class SourceImageProvenancePlanes(MappingJsonable):
         )
         self._identity = tuple(plane.identity for plane in self.planes)
         self._runtime_planes = tuple(
-            plane
+            runtime_plane
             for plane in self.planes
-            if isinstance(plane, RuntimeSourceImageProvenancePlane)
+            for runtime_plane in plane.runtime_planes_tuple()
         )
 
     @classmethod

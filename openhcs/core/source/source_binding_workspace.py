@@ -770,16 +770,15 @@ class SourceBindingWorkspaceProjector:
         )
         serializer = SourceProjectionMetadataSerializer(parser=self.parser)
         projection_paths = serializer.projection_paths(projection_set)
-        plane_mappings = {
-            path: projection.ref.to_workspace_mapping()
-            for projection, path in projection_paths
-            if projection.projection_role is PrimaryPlaneRole
-        }
-        artifact_mappings = {
-            path: projection.ref.to_workspace_mapping()
-            for projection, path in projection_paths
-            if projection.projection_role is SourceArtifactRole
-        }
+        plane_mappings: dict[str, object] = {}
+        artifact_mappings: dict[str, object] = {}
+        for projection, path in projection_paths:
+            projection.projection_role.record_workspace_mapping(
+                path,
+                projection.ref.to_workspace_mapping(),
+                plane_mappings=plane_mappings,
+                artifact_mappings=artifact_mappings,
+            )
         return SourceBindingWorkspaceMaterialization(
             source_root=source_root,
             workspace_root=workspace_root,

@@ -390,6 +390,13 @@ class FunctionParameterSource(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     runtime_description: ClassVar[str] = ""
     """Why the agent must not pass this parameter; empty when the agent passes it."""
+    detail_section_order: ClassVar[int] = 1
+    detail_section_title: ClassVar[str] = "Runtime inputs:"
+
+    @classmethod
+    def render_detail_line(cls, renderer: type, parameter: FunctionParameterSpec) -> str:
+        """Render one parameter line in function-detail output."""
+        return renderer._runtime_parameter_line(parameter)
 
     @classmethod
     def is_required_parameter(cls, *, has_default: bool) -> bool:
@@ -424,6 +431,12 @@ class SuppliedByAgent(FunctionParameterSource):
     """The agent passes this parameter as a FunctionStep kwarg."""
 
     name = "agent"
+    detail_section_order = 0
+    detail_section_title = "Agent parameters:"
+
+    @classmethod
+    def render_detail_line(cls, renderer: type, parameter: FunctionParameterSpec) -> str:
+        return renderer._parameter_line(parameter)
 
     @classmethod
     def is_required_parameter(cls, *, has_default: bool) -> bool:

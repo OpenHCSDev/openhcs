@@ -207,6 +207,10 @@ class ArtifactSpecRelation(ABC, metaclass=AutoRegisterMeta):
             return self
         return None
 
+    def collect_into(self, collector: object) -> None:
+        """Register this relation into a module-specific output relation collector."""
+        del collector
+
 
 class MeasurementSubjectArtifactSpecRelation(ArtifactSpecRelation):
     """Shared measurement_subject override beneath ArtifactSpecRelation."""
@@ -479,3 +483,23 @@ class ArtifactMeasurementSubjectRelation(ArtifactSpecRelation):
         """Self-subject declaration does not introduce an external dependency."""
 
         return ()
+
+
+class ImageOutputSourceRelation(SourceStackLineageSourceRelation):
+    """Source-image relation collected into an image output's ``sources`` slot."""
+
+    relation_key: ClassVar[str | None] = None
+    target_artifact_type = ImageArtifactType
+
+    def collect_into(self, collector: object) -> None:
+        collector.sources.append(self)
+
+
+class ImageOutputObjectRelation(ArtifactSpecRelation):
+    """Object-label relation collected into an image output's ``objects`` slot."""
+
+    source_artifact_type = ObjectLabelsArtifactType
+    target_artifact_type = ImageArtifactType
+
+    def collect_into(self, collector: object) -> None:
+        collector.objects.append(self)
