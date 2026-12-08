@@ -25,10 +25,8 @@ from openhcs.core.dataset_sources.interfaces import (
     MetadataComponentValueSet,
     MetadataHandler,
 )
-from openhcs.core.plate.plate_image_inventory import (
-    PlateFileRecord,
-    PlateResultFilePreviewReader,
-)
+from openhcs.core.plate.plate_image_records import PlateFileRecord
+from openhcs.core.plate.plate_result_preview import PlateResultFilePreviewReader
 
 _PLATE_METADATA_ERRORS: tuple[type[Exception], ...] = (
     OSError,

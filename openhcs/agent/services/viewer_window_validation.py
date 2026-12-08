@@ -14,8 +14,10 @@ from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerWindowLayerState,
-    ViewerWindowLayerValidationSummary,
     ViewerWindowStateResult,
+)
+from openhcs.agent.dto.viewer_validation_dto import (
+    ViewerWindowLayerValidationSummary,
     ViewerWindowValidationCounters,
     ViewerWindowValidationErrorContext,
     ViewerWindowValidationPolicy,
@@ -26,10 +28,8 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
-    ViewerLayerAxisProjection,
-)
+from openhcs.runtime.viewer.viewer_component_system import ComponentValues
+from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 from openhcs.runtime.viewer.viewer_protocol import ViewerPayloadSummary
 
 ValidationWarningContextT = TypeVar("ValidationWarningContextT")

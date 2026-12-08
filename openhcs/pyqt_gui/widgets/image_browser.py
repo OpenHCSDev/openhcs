@@ -56,12 +56,12 @@ from openhcs.core.io.viewer_streaming_service import (
     StreamingService,
 )
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
-from openhcs.core.plate.plate_image_inventory import (
+from openhcs.core.plate.plate_image_inventory import PlateFileInventory
+from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener
+from openhcs.core.plate.plate_image_records import (
     FILE_NAME_FIELD,
-    PlateFileInventory,
     PlateFileRecord,
 )
-from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget

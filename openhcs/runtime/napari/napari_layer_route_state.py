@@ -18,7 +18,6 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentAxisSemantics,
     ViewerComponentLayout,
-    ViewerRouteComponentValueTracker,
 )
 from openhcs.runtime.viewer.viewer_contract_types import (
     SettlementComplete,
@@ -26,6 +25,7 @@ from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerSettleProgress,
 )
 from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
+from openhcs.runtime.viewer.viewer_layer_projection import ViewerRouteComponentValueTracker
 from openhcs.runtime.viewer.viewer_lifecycle import SettlementFailed, SettlementRunning
 
 

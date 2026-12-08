@@ -11,24 +11,28 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.config.pipeline_config import DtypeConfig
 from openhcs.processing.backends.cellprofiler.measurements.granularity import (
+    MeasureGranularityModule,
+    measure_granularity_objects,
+)
+from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GRANULARITY_SPECTRUM_LENGTH,
-    CppGranularityReconstructionBackendStrategy,
     GranularityImageSeriesCache,
     GranularityImageSeriesRequest,
     GranularitySamplingGrid,
     GranularitySpectrumDescriptor,
     GranularitySpectrumDescriptorDeclaration,
     ImageGranularityMeasurementRows,
-    MeasureGranularityModule,
+    ObjectGranularityMeasurementRows,
+    background_corrected_pixels,
+)
+from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (
+    CppGranularityReconstructionBackendStrategy,
     NativeGranularityReconstructionBackendStrategy,
     NumbaGranularityReconstructionBackendStrategy,
-    ObjectGranularityMeasurementRows,
     OpenCVGranularityReconstructionBackendStrategy,
-    background_corrected_pixels,
     granularity_grey_erosion,
     granularity_reconstruction_backend,
     granularity_reconstruction_series,
-    measure_granularity_objects,
 )
 
 

@@ -42,8 +42,8 @@ from openhcs.runtime.fiji.fiji_wire_models import (
     FijiWireItem,
     FijiWireValue,
 )
+from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_component_system import (
-    ViewerComponentNameMetadata,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )

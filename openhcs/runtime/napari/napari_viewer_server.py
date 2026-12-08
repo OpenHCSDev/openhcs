@@ -109,6 +109,13 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
+from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.runtime.viewer.viewer_layer_projection import (
+    ViewerLayerAxisProjection,
+    ViewerLayerAxisProjectionRequestBuilder,
+    ViewerLayerAxisProjector,
+    ViewerRouteComponentValueTracker,
+)
 from openhcs.runtime.viewer.viewer_lifecycle import (
     NapariViewerServerRequest,
     OpenHCSViewerServerABC,
@@ -154,12 +161,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
     ViewerComponentLayout,
-    ViewerComponentNameMetadata,
     ViewerComponentValueDomainPayload,
-    ViewerLayerAxisProjection,
-    ViewerLayerAxisProjectionRequestBuilder,
-    ViewerLayerAxisProjector,
-    ViewerRouteComponentValueTracker,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )

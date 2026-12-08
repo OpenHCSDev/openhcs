@@ -27,10 +27,8 @@ from benchmark.cellprofiler_comparison import (
     run_comparison_suite,
 )
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
-from openhcs.agent.dto.viewer import (
-    ViewerWindowStateRequest,
-    ViewerWindowValidationRequest,
-)
+from openhcs.agent.dto.viewer import ViewerWindowStateRequest
+from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
 from openhcs.core.config.pipeline_config import (

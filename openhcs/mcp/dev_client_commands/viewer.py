@@ -10,7 +10,6 @@ from python_introspect import JsonValue
 from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
-    ViewerWindowImageSampleRequest,
     ViewerWindowIntensityWindowRequest,
     ViewerWindowLayerIsolationRequest,
     ViewerWindowLayerRetirementRequest,
@@ -18,11 +17,14 @@ from openhcs.agent.dto.viewer import (
     ViewerNativeViewportPresentation,
     ViewerWindowViewportRequest,
     ViewerWindowPayloadRequest,
-    ViewerWindowRoiSummaryRequest,
     ViewerWindowSnapshotRequest,
     ViewerWindowStateRequest,
-    ViewerWindowValidationRequest,
 )
+from openhcs.agent.dto.viewer_sample_roi_dto import (
+    ViewerWindowImageSampleRequest,
+    ViewerWindowRoiSummaryRequest,
+)
+from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,

@@ -371,10 +371,8 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
             subdirectory
         ).entries.items()
     }
-    from openhcs.core.plate.plate_image_inventory import (
-        PlateFileRecord,
-        PlateResultFileInventory,
-    )
+    from openhcs.core.plate.plate_image_records import PlateFileRecord
+    from openhcs.core.plate.plate_image_inventory import PlateResultFileInventory
     from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 
     result_inventory = PlateResultFileInventory.from_handler_and_configured_output_root(

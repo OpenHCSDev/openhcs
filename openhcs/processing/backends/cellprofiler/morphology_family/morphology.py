@@ -139,28 +139,25 @@ from openhcs.core.callable.processing_contracts import (
 MORPHOLOGY_STRATEGY_REGISTRY_KEY = "strategy_label"
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
-    CombineObjectsMethod,
-    CombineObjectsStats,
-    CombineObjectsStrategy,
-    ExpandShrinkMode,
-    ExpandShrinkOperationStrategy,
-    FillMode,
-    FillObjectsModeStrategy,
-    FillObjectsRequest,
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import (
     HoleRemovalDiameterPolicy,
-    MaskObjectsNumberingChoice,
-    MaskObjectsOverlapHandling,
-    MaskObjectsPlaneOperation,
-    MaskObjectsStats,
-    MidpointPreservationPolicy,
     MorphOperation,
     MorphOperationRequest,
     MorphOperationStrategy,
     RepeatMode,
     RepeatModeStrategy,
-    ResizeObjectsMethod,
-    ResizeObjectsRequest,
+    _morph_image_payload,
+    _morph_image_pixels,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_object_strategies import (
+    CombineObjectsMethod,
+    CombineObjectsStats,
+    CombineObjectsStrategy,
+    MaskObjectsNumberingChoice,
+    MaskObjectsOverlapHandling,
+    MaskObjectsPlaneOperation,
+    MaskObjectsStats,
+    MidpointPreservationPolicy,
     SplitOrMergeConvexHull,
     SplitOrMergeIntensityMethod,
     SplitOrMergeMergeMethod,
@@ -168,9 +165,16 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies
     SplitOrMergeOperation,
     SplitOrMergeOutputObjectType,
     SplitOrMergeRequest,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
+    ExpandShrinkMode,
+    ExpandShrinkOperationStrategy,
+    FillMode,
+    FillObjectsModeStrategy,
+    FillObjectsRequest,
+    ResizeObjectsMethod,
+    ResizeObjectsRequest,
     _execute_split_or_merge_objects,
-    _morph_image_payload,
-    _morph_image_pixels,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 
