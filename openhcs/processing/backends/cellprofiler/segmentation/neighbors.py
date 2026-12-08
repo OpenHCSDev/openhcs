@@ -174,9 +174,22 @@ class NeighborDistancePlanner(
             )
         return cls.for_enum_member(method)
 
-    @abstractmethod
+    def working_labels(self, labels: np.ndarray) -> np.ndarray:
+        """Return the label array used to measure neighborhoods."""
+        return labels.copy()
+
+    def effective_distance(self, neighbor_distance: int) -> int:
+        """Return the pixel neighborhood radius for this distance policy."""
+        del neighbor_distance
+        return 1
+
     def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
         """Return working labels and neighborhood distance."""
+        return NeighborDistancePlan(
+            self.working_labels(labels),
+            self.effective_distance(neighbor_distance),
+            self.measurement_scale(neighbor_distance),
+        )
 
     @abstractmethod
     def measurement_scale(self, neighbor_distance: int) -> int | str:
@@ -188,13 +201,6 @@ class AdjacentNeighborDistancePlanner(NeighborDistancePlanner):
 
     method = DistanceMethod.ADJACENT
 
-    def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
-        return NeighborDistancePlan(
-            labels.copy(),
-            1,
-            self.measurement_scale(neighbor_distance),
-        )
-
     def measurement_scale(self, neighbor_distance: int) -> int | str:
         del neighbor_distance
         return "Adjacent"
@@ -205,17 +211,13 @@ class ExpandedNeighborDistancePlanner(NeighborDistancePlanner):
 
     method = DistanceMethod.EXPAND
 
-    def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
+    def working_labels(self, labels: np.ndarray) -> np.ndarray:
         from scipy.ndimage import distance_transform_edt
 
         i, j = distance_transform_edt(
             labels == 0, return_distances=False, return_indices=True
         )
-        return NeighborDistancePlan(
-            labels[i, j],
-            1,
-            self.measurement_scale(neighbor_distance),
-        )
+        return labels[i, j]
 
     def measurement_scale(self, neighbor_distance: int) -> int | str:
         del neighbor_distance
@@ -227,12 +229,8 @@ class WithinNeighborDistancePlanner(NeighborDistancePlanner):
 
     method = DistanceMethod.WITHIN
 
-    def plan(self, labels: np.ndarray, neighbor_distance: int) -> NeighborDistancePlan:
-        return NeighborDistancePlan(
-            labels.copy(),
-            neighbor_distance,
-            self.measurement_scale(neighbor_distance),
-        )
+    def effective_distance(self, neighbor_distance: int) -> int:
+        return neighbor_distance
 
     def measurement_scale(self, neighbor_distance: int) -> int | str:
         return int(neighbor_distance)

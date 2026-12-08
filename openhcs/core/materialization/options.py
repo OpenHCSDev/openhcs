@@ -129,17 +129,33 @@ class TabularExtractionOptions:
     row_columns: Dict[str, str] = field(default_factory=dict)
     row_unpacker: Optional[Callable[[Any], List[Dict[str, Any]]]] = None
 
-    def declares_fields(self) -> bool:
-        """Whether the columns are restricted to a declared list (possibly empty)."""
-        return self.fields is not None
+    def present_mask_if_included(
+        self,
+        values: Any,
+        *,
+        selected: bool,
+        present_mask_fn: Any,
+        any_fn: Any,
+    ) -> Any:
+        """Return the column's presence mask if included, else ``None``."""
+        if not selected and self.fields is not None:
+            return None
+        mask = present_mask_fn(values)
+        if not selected and bool(any_fn(mask)):
+            return None
+        return mask
 
     def has_fields(self) -> bool:
         """Whether at least one column is declared."""
         return bool(self.fields)
 
-    def extracts_rows(self) -> bool:
-        """Whether rows come from a row field or an unpacker, not the value itself."""
-        return self.row_unpacker is not None or self.row_field is not None
+    def direct_rows_if_unextracted(self, data: Any) -> Any:
+        """Return sequence rows directly when no row unpacker/field extraction applies."""
+        if self.row_unpacker is not None or self.row_field is not None:
+            return None
+        if not isinstance(data, (list, tuple)):
+            return None
+        return data
 
     def requests_extraction(self) -> bool:
         """Whether any extraction option is set."""
@@ -296,9 +312,11 @@ class ImageFileOptions(FileOutputOptions, SourceOptions):
         default_factory=SharedMaterializationRelativePathScope
     )
 
-    def names_files_by_template(self) -> bool:
-        """Whether each file is named from ``relative_path_template``."""
-        return self.relative_path_template is not None
+    def resolve_template_or_default(self, *, on_template: Any, on_default: Any) -> Any:
+        """Invoke ``on_template(template)`` when templated, else ``on_default()``."""
+        if self.relative_path_template is None:
+            return on_default()
+        return on_template(self.relative_path_template)
 
 
 @dataclass(frozen=True)

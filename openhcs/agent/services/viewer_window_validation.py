@@ -609,6 +609,23 @@ class ViewerWindowValidationWarningContext(ViewerValidationPolicyCarrier):
             or self.active_dimension_label_route in self.layer_route_keys
         )
 
+    def active_dimension_label_warning(
+        self, warning_code: str
+    ) -> AgentWarning | None:
+        if (
+            self.active_dimension_label_route is None
+            or self.active_dimension_label_route in self.layer_route_keys
+        ):
+            return None
+        return AgentWarning(
+            code=warning_code,
+            message=(
+                "Viewer active dimension-label route "
+                f"{self.active_dimension_label_route!r} did not name an "
+                "observed layer route."
+            ),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class ViewerLayerValidationWarningContext(ViewerValidationPolicyCarrier):
@@ -694,16 +711,7 @@ class ViewerActiveDimensionLabelRouteMissingWarningRule(
         self,
         context: ViewerWindowValidationWarningContext,
     ) -> AgentWarning | None:
-        if context.active_dimension_label_route_valid:
-            return None
-        return AgentWarning(
-            code=self.warning_code,
-            message=(
-                "Viewer active dimension-label route "
-                f"{context.active_dimension_label_route!r} did not name an "
-                "observed layer route."
-            ),
-        )
+        return context.active_dimension_label_warning(self.warning_code)
 
 
 class ViewerLayerUnmountedWarningRule(ViewerLayerValidationWarningRule):

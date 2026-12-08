@@ -206,11 +206,9 @@ class CellProfilerModuleSettings(OwnDeclarations):
     ) -> tuple[str, ...]:
         """Derive compile-only kwargs from the exact setting/ABI declarations."""
         signature = inspect.signature(cls.require_callable(contract.function_name))
-        return tuple(
-            binding.require_parameter_name()
-            for binding in cls.declared_setting_bindings()
-            if binding.declares_artifact
-            or binding.require_parameter_name() not in signature.parameters
+        return SettingToKeywordBinding.compile_time_parameter_names(
+            cls.declared_setting_bindings(),
+            signature.parameters,
         )
 
     @classmethod

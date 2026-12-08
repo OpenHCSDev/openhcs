@@ -99,11 +99,11 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         """Return the class-declared artifact bindings before value selection."""
 
         return tuple(
-            binding
+            artifact_binding
             for binding in cls.declared_setting_bindings()
-            if binding.declares_artifact
-            if plan_type is None or binding.require_artifact_plan_type() is plan_type
-            if artifact_type is None or binding.require_artifact_type() is artifact_type
+            for artifact_binding in binding.as_artifact_binding_tuple()
+            if plan_type is None or artifact_binding.require_artifact_plan_type() is plan_type
+            if artifact_type is None or artifact_binding.require_artifact_type() is artifact_type
         )
 
     @classmethod

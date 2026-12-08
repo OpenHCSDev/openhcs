@@ -615,37 +615,109 @@ def _resolved_imported_metadata_location(
     return resolve_source_file(location, source_root)
 
 
-def resolve_source_file(location: str, source_root: Path) -> Path:
-    """Resolve a declared local or HTTP source into one verified local path."""
+class SourceLocationScheme(ABC):
+    """Nominal URI scheme family for declared source locations."""
 
-    path = _declared_local_source_path(location)
-    if path is not None:
+    schemes: ClassVar[tuple[str, ...]] = ()
+
+    @classmethod
+    def _all_subclasses(cls) -> tuple[type[SourceLocationScheme], ...]:
+        found: list[type[SourceLocationScheme]] = []
+        for sub in cls.__subclasses__():
+            found.append(sub)
+            found.extend(sub._all_subclasses())
+        return tuple(found)
+
+    @classmethod
+    def from_location(cls, location: str) -> tuple[type[SourceLocationScheme], Any]:
+        """Decode ``location`` once into its scheme owner and parsed URL parts."""
+        parsed = urlsplit(location)
+        if parsed.scheme == "" or PureWindowsPath(location).is_absolute():
+            return LocalPathSourceScheme, parsed
+        for scheme_cls in cls._all_subclasses():
+            if parsed.scheme in scheme_cls.schemes:
+                return scheme_cls, parsed
+        return UnsupportedSourceScheme, parsed
+
+    @classmethod
+    def local_path(cls, location: str, parsed: Any) -> Path | None:
+        """Return the local filesystem path if this scheme targets local storage."""
+        del location, parsed
+        return None
+
+    @classmethod
+    @abstractmethod
+    def resolve(cls, location: str, parsed: Any, source_root: Path) -> Path:
+        """Resolve ``location`` into one verified local file path."""
+
+
+class LocalPathSourceScheme(SourceLocationScheme):
+    """Plain filesystem path (POSIX or Windows drive-rooted)."""
+
+    @classmethod
+    def local_path(cls, location: str, parsed: Any) -> Path | None:
+        del parsed
+        return Path(location)
+
+    @classmethod
+    def resolve(cls, location: str, parsed: Any, source_root: Path) -> Path:
+        path = cls.local_path(location, parsed)
+        assert path is not None
         resolved = path if path.is_absolute() else Path(source_root) / path
         resolved = resolved.resolve()
         if not resolved.is_file():
             raise FileNotFoundError(f"Declared source file does not exist: {resolved}")
         return resolved
-    parsed = urlsplit(location)
-    if parsed.scheme in ("http", "https"):
-        return _materialized_http_source(location, parsed.path)
-    raise ValueError(
-        f"Unsupported source URI scheme {parsed.scheme!r} in {location!r}."
-    )
 
 
-def _declared_local_source_path(location: str) -> Path | None:
-    """Distinguish filesystem paths, including Windows drives, from URI schemes."""
+class FileUriSourceScheme(LocalPathSourceScheme):
+    """Local ``file://`` URI."""
 
-    parsed = urlsplit(location)
-    if parsed.scheme == "file":
+    schemes = ("file",)
+
+    @classmethod
+    def local_path(cls, location: str, parsed: Any) -> Path | None:
         if parsed.netloc not in ("", "localhost"):
             raise ValueError(
                 f"Unsupported non-local file URI authority in {location!r}."
             )
         return Path(unquote(parsed.path))
-    if parsed.scheme == "" or PureWindowsPath(location).is_absolute():
-        return Path(location)
-    return None
+
+
+class HttpSourceScheme(SourceLocationScheme):
+    """HTTP/HTTPS source materialized into local storage."""
+
+    schemes = ("http", "https")
+
+    @classmethod
+    def resolve(cls, location: str, parsed: Any, source_root: Path) -> Path:
+        del source_root
+        return _materialized_http_source(location, parsed.path)
+
+
+class UnsupportedSourceScheme(SourceLocationScheme):
+    """Unknown URI scheme rejected on resolution."""
+
+    @classmethod
+    def resolve(cls, location: str, parsed: Any, source_root: Path) -> Path:
+        del source_root
+        raise ValueError(
+            f"Unsupported source URI scheme {parsed.scheme!r} in {location!r}."
+        )
+
+
+def resolve_source_file(location: str, source_root: Path) -> Path:
+    """Resolve a declared local or HTTP source into one verified local path."""
+
+    scheme, parsed = SourceLocationScheme.from_location(location)
+    return scheme.resolve(location, parsed, source_root)
+
+
+def _declared_local_source_path(location: str) -> Path | None:
+    """Distinguish filesystem paths, including Windows drives, from URI schemes."""
+
+    scheme, parsed = SourceLocationScheme.from_location(location)
+    return scheme.local_path(location, parsed)
 
 
 def _portable_root_anchored_source_path(

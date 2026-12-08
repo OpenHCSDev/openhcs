@@ -1979,41 +1979,44 @@ def _image_relative_output_path(
     *,
     sequence_index: int,
 ) -> str:
-    if not options.names_files_by_template():
-        return context.paths(options).primary_output_path(options)
+    def _expand_template(template: str) -> str:
+        metadata = data.metadata
+        source_identity = metadata.source_provenance.scalar_source_identity
+        component_metadata = source_identity.component_metadata
 
-    metadata = data.metadata
-    source_identity = metadata.source_provenance.scalar_source_identity
-    component_metadata = source_identity.component_metadata
+        def replace_backreference(match: re.Match[str]) -> str:
+            if component_metadata is None:
+                raise ValueError(
+                    "Image materialization path template requires source component "
+                    f"metadata for {match.group('name')!r}."
+                )
+            value = source_metadata_value(component_metadata, match.group("name"))
+            if value is None:
+                raise ValueError(
+                    "Image materialization path template references undeclared source "
+                    f"metadata {match.group('name')!r}; available fields are "
+                    f"{tuple(component_metadata)!r}."
+                )
+            return value
 
-    def replace_backreference(match: re.Match[str]) -> str:
-        if component_metadata is None:
-            raise ValueError(
-                "Image materialization path template requires source component "
-                f"metadata for {match.group('name')!r}."
-            )
-        value = source_metadata_value(component_metadata, match.group("name"))
-        if value is None:
-            raise ValueError(
-                "Image materialization path template references undeclared source "
-                f"metadata {match.group('name')!r}; available fields are "
-                f"{tuple(component_metadata)!r}."
-            )
-        return value
+        expanded = _NAMED_PATH_BACKREFERENCE.sub(
+            replace_backreference,
+            template,
+        )
+        expanded = _format_image_sequence_index(expanded, sequence_index)
+        relative_path = _normalized_relative_materialization_path(expanded)
+        scoped_relative_path = options.relative_path_scope.scoped_path(
+            relative_path,
+            ContextPresence3.from_optional(context.context),
+        )
+        return _relative_materialization_output_path(
+            context.base_path,
+            _normalized_relative_materialization_path(str(scoped_relative_path)),
+        )
 
-    expanded = _NAMED_PATH_BACKREFERENCE.sub(
-        replace_backreference,
-        options.relative_path_template,
-    )
-    expanded = _format_image_sequence_index(expanded, sequence_index)
-    relative_path = _normalized_relative_materialization_path(expanded)
-    scoped_relative_path = options.relative_path_scope.scoped_path(
-        relative_path,
-        ContextPresence3.from_optional(context.context),
-    )
-    return _relative_materialization_output_path(
-        context.base_path,
-        _normalized_relative_materialization_path(str(scoped_relative_path)),
+    return options.resolve_template_or_default(
+        on_template=_expand_template,
+        on_default=lambda: context.paths(options).primary_output_path(options),
     )
 
 
@@ -2026,13 +2029,15 @@ class ImageFileCandidatePathAuthority:
             raise TypeError(
                 "ImageFileCandidatePathAuthority requires ImageFileOptions."
             )
-        if not options.names_files_by_template():
-            candidate = PathHelper(base_path, options).primary_output_path(options)
-        else:
-            candidate = _relative_materialization_output_path(
+        candidate = options.resolve_template_or_default(
+            on_template=lambda template: _relative_materialization_output_path(
                 base_path,
-                _image_template_candidate_path(options.relative_path_template),
-            )
+                _image_template_candidate_path(template),
+            ),
+            on_default=lambda: PathHelper(base_path, options).primary_output_path(
+                options
+            ),
+        )
         ImageFileFormat.require_path(candidate)
         return (candidate,)
 
@@ -2108,22 +2113,27 @@ def write_image_file(
     )
     outputs = []
     for sequence_index, item in enumerate(projected_items, start=1):
-        if options.names_files_by_template():
-            path = _image_relative_output_path(
-                item.value, options, context, sequence_index=sequence_index,
+        def _default_output_path(_item=item) -> str:
+            if preserves_planned_path:
+                return paths.primary_output_path(options)
+            filename = context.named_source_filename(
+                _item.metadata, options.primary_output_suffix
             )
-        elif preserves_planned_path:
-            path = paths.primary_output_path(options)
-        else:
-            filename = context.named_source_filename(item.metadata, options.primary_output_suffix)
             if filename is None:
                 filename = (
                     source_stem_authority.required_source_stem(
-                        item.metadata, context.artifact_filename_identity,
+                        _item.metadata, context.artifact_filename_identity,
                     )
                     + options.primary_output_suffix
                 )
-            path = str(paths.parent / filename)
+            return str(paths.parent / filename)
+
+        path = options.resolve_template_or_default(
+            on_template=lambda _template, _item=item, _idx=sequence_index: _image_relative_output_path(
+                _item.value, options, context, sequence_index=_idx,
+            ),
+            on_default=_default_output_path,
+        )
         outputs.append((path, item))
     output_paths = tuple(path for path, _item in outputs)
     if len(set(output_paths)) != len(output_paths):

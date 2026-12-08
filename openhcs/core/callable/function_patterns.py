@@ -9,7 +9,7 @@ from __future__ import annotations
 
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, fields, replace
 from functools import partial
@@ -130,7 +130,11 @@ class RuntimeInvocationDomain(str, Enum):
         cls,
         invocation: CompiledFunctionInvocation,
     ) -> RuntimeInvocationDomain:
-        stored_input_refs = frozenset(edge.spec.ref() for edge in invocation.artifact_input_edges if edge.uses_runtime_storage())
+        stored_input_refs = frozenset(
+            ref
+            for edge in invocation.artifact_input_edges
+            for ref in edge.stored_artifact_refs()
+        )
         owner_refs = invocation.contract.lifecycle_anchor_owner_inputs.ref_set()
         return (
             cls.ARTIFACT_MANAGED
@@ -301,23 +305,40 @@ class InvocationArtifactInputEdgePlan:
             main_flow_projection=main_flow_projection,
         )
 
-    def uses_runtime_storage(self) -> bool:
-        """Return whether an exact producer storage plan supplies this edge."""
-        return self.storage_plan is not None
+    def stored_artifact_refs(self):
+        """Return ``(spec.ref(),)`` when supplied by producer storage, else ``()``."""
+        return () if self.storage_plan is None else (self.spec.ref(),)
 
     def requires_current_image_carrier(
         self, source_bindings: CompiledSourceBindingPlan,
     ) -> bool:
         """Whether this unstored input consumes declared current source pixels."""
-        if self.uses_runtime_storage():
+        if self.storage_plan is not None:
             return False
         binding = source_bindings.binding_for_artifact_ref(self.spec.ref())
         return binding is not None and binding.requires_current_pixels
 
     def requires_callable_binding(self) -> bool:
         """Admit parameter-bearing sources and validate every stored argument."""
-        return self.spec.binds_callable_parameter() or (
-            self.uses_runtime_storage() and self.main_flow_projection is None
+        return bool(self.spec.as_parameter_binding_tuple()) or (
+            self.storage_plan is not None and self.main_flow_projection is None
+        )
+
+    def load_projected_values(
+        self,
+        scope,
+        source_payload: object,
+        *,
+        make_runtime_value,
+    ) -> tuple[object, ...]:
+        """Load or resolve runtime values for this compiled input edge."""
+        if self.storage_plan is not None and self.main_flow_projection is None:
+            return scope.load_artifact_input(self.spec.name, self)
+        return (
+            make_runtime_value(
+                self.spec,
+                self.resolve_unstored_payload(scope, source_payload),
+            ),
         )
 
     def resolve_unstored_payload(
@@ -380,9 +401,9 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for RuntimeInputBindingRequest.artifact_value."""
         return self if self.storage_plan is not None and primary_projection is None else None
 
-    def for_edge_declared_source_payload(self) -> bool:
-        """Handle edge presence for FunctionCoreExecutor.declared_source_payload."""
-        return self.main_flow_projection is not None
+    def as_main_flow_edge_tuple(self) -> tuple[InvocationArtifactInputEdgePlan, ...]:
+        """Return ``(self,)`` when this edge carries a main-flow projection, else ``()``."""
+        return () if self.main_flow_projection is None else (self,)
 
     def for_edge_from_group_invocation(self, declared_source_bindings, active_source_bindings):
         """Handle edge presence for FunctionCoreExecutor.from_group_invocation."""
@@ -420,9 +441,26 @@ class InvocationArtifactInputEdgePlan:
         if input_plans.get(self.storage_plan.ref()) != self.storage_plan:
             raise ValueError(f'Compiled invocation {owner.key!r} input plan {self.storage_plan.ref()!r} is unavailable in this step.')
 
-    def for_edge_stored_primary_input_edges_for_component(self) -> bool:
-        """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
-        return self.main_flow_projection is not None and self.spec.artifact_type.carries_source_image_context
+    def _collect_stored_primary_source_edge(
+        self,
+        collected: list[InvocationArtifactInputEdgePlan],
+    ) -> None:
+        if (
+            self.main_flow_projection is not None
+            and self.spec.artifact_type.carries_source_image_context
+        ):
+            collected.append(self)
+
+    @classmethod
+    def stored_primary_source_edges(
+        cls,
+        edges: Iterable[InvocationArtifactInputEdgePlan],
+    ) -> tuple[InvocationArtifactInputEdgePlan, ...]:
+        """Select stored primary source image edges from a compiled edge sequence."""
+        collected: list[InvocationArtifactInputEdgePlan] = []
+        for edge in edges:
+            edge._collect_stored_primary_source_edge(collected)
+        return tuple(collected)
 
     def for_edge_stored_primary_input_edges_for_component_2(self) -> bool:
         """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
@@ -573,10 +611,10 @@ class NormalizedFunctionPattern:
                                 {
                                     **item.kwargs_dict,
                                     **{
-                                        spec.parameter_name: values_by_key[spec.name]
+                                        param_name: values_by_key[spec.name]
                                         for spec in item.contract.artifact_inputs
-                                        if spec.binds_callable_parameter()
-                                        and spec.name in values_by_key
+                                        for param_name in spec.as_parameter_binding_tuple()
+                                        if spec.name in values_by_key
                                     },
                                 }
                             ),
@@ -1186,7 +1224,9 @@ class CompiledFunctionGroup:
             for edge in edges
         ):
             return None
-        primary_edges = tuple(edge for invocation, edges in active for edge in edges if edge.for_edge_stored_primary_input_edges_for_component())
+        primary_edges = InvocationArtifactInputEdgePlan.stored_primary_source_edges(
+            edge for _invocation, edges in active for edge in edges
+        )
         if not primary_edges:
             primary_edges = tuple(
                 edge

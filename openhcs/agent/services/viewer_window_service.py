@@ -90,6 +90,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerIntensityWindowField,
     ViewerLayerField,
     ViewerLayerIsolationField,
+    ViewerPayloadContent,
     ViewerPayloadField,
     ViewerPayloadSummary,
     ViewerArrayValueSummary,
@@ -986,8 +987,7 @@ class ViewerWindowService:
                 payload_route_key=payload.route_key,
             )
             for layer in result.layers
-            for payload in layer.payloads
-            if payload.is_image
+            for payload in ViewerPayloadContent.image_payloads(layer.payloads)
         )
         image_layer_route_keys = tuple(
             dict.fromkeys(

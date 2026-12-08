@@ -188,7 +188,11 @@ class PlateStreamingService:
         )
         projections = {}
         producers = []
-        image_records = tuple(record for record in records if record.for_record_receipt_source_projection())
+        image_records = tuple(
+            streamable
+            for record in records
+            for streamable in record.as_streamable_record_tuple()
+        )
         if not image_records:
             raise ValueError(
                 "Image source receipt requires at least one resolved image."

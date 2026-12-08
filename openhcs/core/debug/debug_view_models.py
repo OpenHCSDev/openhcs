@@ -44,9 +44,7 @@ class DebugViewSectionDeclarationBase(ABC, metaclass=AutoRegisterMeta):
         if table is None and text is None:
             return None
         section = cls.section(table=table, text=text)
-        if section.is_empty:
-            return cls.answer_show_empty_snapshot_section(section)
-        return section
+        return section.for_snapshot_declaration(cls)
 
     @classmethod
     def section(
@@ -192,9 +190,12 @@ class DebugViewSection:
     table: DebugViewTable | None = None
     text: str | None = None
 
-    @property
-    def is_empty(self) -> bool:
-        return (self.table is None or not self.table.rows) and not self.text
+    def for_snapshot_declaration(
+        self, declaration: type[DebugViewSectionDeclarationBase]
+    ) -> DebugViewSection | None:
+        if (self.table is None or not self.table.rows) and not self.text:
+            return declaration.answer_show_empty_snapshot_section(self)
+        return self
 
     def for_section_columns(self, owner) -> tuple[str, ...]:
         """Handle section presence for RuntimeDebugInspectionRenderer._columns."""

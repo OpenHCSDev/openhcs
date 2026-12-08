@@ -262,9 +262,11 @@ class WatershedModule(
         return tuple(
             binding
             for binding in bindings
-            if topology.requires_markers or binding is not cls.markers_binding
-            if topology.requires_intensity_image
-            or binding is not cls.intensity_image_binding
+            if topology.includes_artifact_binding(
+                binding,
+                markers_binding=cls.markers_binding,
+                intensity_image_binding=cls.intensity_image_binding,
+            )
             if cls._setting_row_symbol_names(module, cls.mask_setting)
             or binding is not cls.mask_binding
         )
@@ -562,15 +564,20 @@ class WatershedInputTopology:
             declump_method=declump_method,
         )
 
-    @property
-    def requires_markers(self) -> bool:
-        return self.watershed_method is WatershedMethod.MARKERS
-
-    @property
-    def requires_intensity_image(self) -> bool:
-        return (
+    def includes_artifact_binding(
+        self,
+        binding: object,
+        *,
+        markers_binding: object,
+        intensity_image_binding: object,
+    ) -> bool:
+        needs_markers = self.watershed_method is WatershedMethod.MARKERS
+        needs_intensity = (
             self.watershed_method is WatershedMethod.INTENSITY
             or self.declump_method.uses_intensity
+        )
+        return (needs_markers or binding is not markers_binding) and (
+            needs_intensity or binding is not intensity_image_binding
         )
 
     def special_inputs(
@@ -579,7 +586,12 @@ class WatershedInputTopology:
     ) -> WatershedSpecialInputs:
         """Assign ordered auxiliary images to this topology's exact roles."""
 
-        required_count = int(self.requires_markers) + int(self.requires_intensity_image)
+        needs_markers = self.watershed_method is WatershedMethod.MARKERS
+        needs_intensity = (
+            self.watershed_method is WatershedMethod.INTENSITY
+            or self.declump_method.uses_intensity
+        )
+        required_count = int(needs_markers) + int(needs_intensity)
         if len(values) not in (required_count, required_count + 1):
             raise ValueError(
                 f"Watershed {self.watershed_method.value}/{self.declump_method.value} "
@@ -588,11 +600,11 @@ class WatershedInputTopology:
             )
         position = 0
         markers = None
-        if self.requires_markers:
+        if needs_markers:
             markers = values[position]
             position += 1
         intensity_image = None
-        if self.requires_intensity_image:
+        if needs_intensity:
             intensity_image = values[position]
             position += 1
         mask = values[position] if position < len(values) else None

@@ -49,9 +49,9 @@ class ArtifactSpec(DeclaredRelations):
         kw_only=True,
     )
 
-    def binds_callable_parameter(self) -> bool:
-        """Distinguish a runtime argument from a context-only artifact identity."""
-        return self.parameter_name is not None
+    def as_parameter_binding_tuple(self) -> tuple[str, ...]:
+        """Return ``(parameter_name,)`` for callable arguments, else ``()``."""
+        return () if self.parameter_name is None else (self.parameter_name,)
 
     def declares_sidecar(self) -> bool:
         """Whether this declaration is a sidecar of a primary artifact."""
@@ -305,9 +305,9 @@ class ArtifactSpec(DeclaredRelations):
         if self.parameter_name is not None:
             yield self.parameter_name
 
-    def for_spec_measurement_record_source_metadata(self) -> bool:
-        """Handle spec presence for DeclaredImageOutputPayloadMeasurementRecordMixin.measurement_record_source_metadata."""
-        return self.sidecar_role is None
+    def as_primary_spec_tuple(self) -> tuple[ArtifactSpec, ...]:
+        """Return ``(self,)`` for primary (non-sidecar) specs, else ``()``."""
+        return (self,) if self.sidecar_role is None else ()
 
     def for_spec_primary_image_inputs(self) -> bool:
         """Handle spec presence for CellProfilerModuleCallableABI.primary_image_inputs."""
@@ -317,9 +317,6 @@ class ArtifactSpec(DeclaredRelations):
         """Handle spec presence for AreaOccupiedRuntimeInputPolicy.primary_image_inputs."""
         return self.parameter_name is None and (not self.stack_broadcast_sources())
 
-    def for_spec_primary_image_output_spec(self) -> bool:
-        """Handle spec presence for ProducedImageMeasurementRecordMixin.primary_image_output_spec."""
-        return self.sidecar_role is None
 
     def for_spec_prior_measurement_artifact_inputs(self, feature_name, owner, object_refs, source_refs) -> bool:
         """Handle producer.spec presence for PriorMeasurementArtifactInputModule.prior_measurement_artifact_inputs."""

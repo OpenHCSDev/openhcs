@@ -5,7 +5,7 @@ import dataclasses
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from functools import wraps
 from typing import Self
 
@@ -650,7 +650,37 @@ class RuntimeDebugInspectionRequest(
 
 
 @dataclass(frozen=True, slots=True)
+class CliFieldSpec:
+    """Typed CLI argument metadata attached directly to a request dataclass field."""
+
+    help: str
+    positional: bool = False
+    flags: tuple[str, ...] = ()
+
+    def to_argument_spec(self, field_name: str) -> AgentCliArgumentSpec:
+        return AgentCliArgumentSpec(
+            field_name=field_name,
+            positional=self.positional,
+            flags=self.flags,
+            help=self.help,
+        )
+
+
+class FieldMetadataCliArgsMixin:
+    """Derive ``agent_cli_argument_specs`` from dataclass field metadata."""
+
+    @classmethod
+    def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
+        return tuple(
+            spec.to_argument_spec(f.name)
+            for f in fields(cls)
+            if (spec := f.metadata.get("cli")) is not None
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeDebugCommandRequest(
+    FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
     ExecutionConnectionFields,
 ):
@@ -662,20 +692,17 @@ class RuntimeDebugCommandRequest(
     payload module.
     """
 
-    debug_session_id: str
-    command_type: str
-    timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
-
-    @classmethod
-    def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
-        return (
-            AgentCliArgumentSpec(
-                field_name="debug_session_id",
+    debug_session_id: str = field(
+        metadata={
+            "cli": CliFieldSpec(
                 positional=True,
                 help="Exact debug session id reported by the execution server.",
             ),
-            AgentCliArgumentSpec(
-                field_name="command_type",
+        }
+    )
+    command_type: str = field(
+        metadata={
+            "cli": CliFieldSpec(
                 positional=True,
                 help=(
                     "DebugWorkerCommandRequest command type: toggle, step, "
@@ -683,7 +710,9 @@ class RuntimeDebugCommandRequest(
                     "random_source_group, or stop."
                 ),
             ),
-        )
+        }
+    )
+    timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
 
     @classmethod
     def from_fields(
@@ -728,6 +757,7 @@ class RuntimeDebugCommandResult(ExecutionConnectionFields):
 
 @dataclass(frozen=True, slots=True)
 class RuntimeDebugArtifactExportRequest(
+    FieldMetadataCliArgsMixin,
     RuntimeServerConnectionToolRequest,
     ExecutionConnectionFields,
 ):
@@ -738,42 +768,49 @@ class RuntimeDebugArtifactExportRequest(
     issued.
     """
 
-    debug_session_id: str
-    artifact_ref: str
-    export_root: str
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
-    timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
-
-    @classmethod
-    def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
-        return (
-            AgentCliArgumentSpec(
-                field_name="debug_session_id",
+    debug_session_id: str = field(
+        metadata={
+            "cli": CliFieldSpec(
                 positional=True,
                 help="Exact debug session id reported by the execution server.",
             ),
-            AgentCliArgumentSpec(
-                field_name="artifact_ref",
+        }
+    )
+    artifact_ref: str = field(
+        metadata={
+            "cli": CliFieldSpec(
                 positional=True,
                 help="Artifact ref string as reported by runtime-debug-values.",
             ),
-            AgentCliArgumentSpec(
-                field_name="export_root",
+        }
+    )
+    export_root: str = field(
+        metadata={
+            "cli": CliFieldSpec(
                 flags=("--export-root",),
                 help="Writable agent root directory receiving the export.",
             ),
-            AgentCliArgumentSpec(
-                field_name="snapshot_store_ref",
+        }
+    )
+    snapshot_store_ref: str | None = field(
+        default=None,
+        metadata={
+            "cli": CliFieldSpec(
                 flags=("--snapshot-store-ref",),
                 help="Optional snapshot store reference for materialization.",
             ),
-            AgentCliArgumentSpec(
-                field_name="snapshot_store_backend",
+        },
+    )
+    snapshot_store_backend: str | None = field(
+        default=None,
+        metadata={
+            "cli": CliFieldSpec(
                 flags=("--snapshot-store-backend",),
                 help="Optional snapshot store backend for materialization.",
             ),
-        )
+        },
+    )
+    timeout_ms: int = OPENHCS_ZMQ_CONFIG.control_timeout_ms
 
     @classmethod
     def from_fields(

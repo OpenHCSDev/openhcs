@@ -1721,72 +1721,6 @@ class PerObjectAssignmentStrategy(ABC, metaclass=AutoRegisterMeta):
     def indexes_to_keep(self, request: PerObjectAssignmentRequest) -> list[int]:
         """Return child IDs selected by this exact assignment policy."""
 
-    def best_child_indexes_by_parent(
-        self, parent_children: dict[int, set[int]], request: PerObjectAssignmentRequest
-    ) -> list[int]:
-        selected: set[int] = set()
-        for child_ids in parent_children.values():
-            child_values = tuple(
-                (
-                    (
-                        child_id,
-                        self.measurement_value_for_child(
-                            request.measurement_values, child_id
-                        ),
-                    )
-                    for child_id in child_ids
-                )
-            )
-            finite_child_values = tuple(
-                (
-                    (child_id, value)
-                    for child_id, value in child_values
-                    if np.isfinite(value)
-                )
-            )
-            if not finite_child_values:
-                continue
-            selected.add(
-                min(
-                    finite_child_values,
-                    key=(
-                        (lambda item: (-item[1], item[0]))
-                        if request.keep_max
-                        else lambda item: (item[1], item[0])
-                    ),
-                )[0]
-            )
-        return sorted(selected)
-
-    @staticmethod
-    def measurement_value_for_child(
-        measurement_values: np.ndarray, child_id: int
-    ) -> float:
-        value_index = child_id - 1
-        if value_index < 0 or value_index >= len(measurement_values):
-            return float("nan")
-        return float(measurement_values[value_index])
-
-    @staticmethod
-    def overlap_label_pairs(
-        request: PerObjectAssignmentRequest,
-    ) -> tuple[tuple[int, int], ...]:
-        overlap_mask = (request.child_labels > 0) & (request.enclosing_labels > 0)
-        child_ids = request.child_labels[overlap_mask].astype(np.int64, copy=False)
-        parent_ids = request.enclosing_labels[overlap_mask].astype(np.int64, copy=False)
-        return tuple(
-            (
-                (int(child_id), int(parent_id))
-                for child_id, parent_id in zip(child_ids, parent_ids, strict=True)
-            )
-        )
-
-    @abstractmethod
-    def parent_children(
-        self, request: PerObjectAssignmentRequest
-    ) -> dict[int, set[int]]:
-        """Return child labels eligible for each enclosing parent label."""
-
 
 class BothParentsAssignmentStrategy(PerObjectAssignmentStrategy):
     """Assign an overlapping child as a candidate for every touched parent."""
@@ -1802,14 +1736,6 @@ class BothParentsAssignmentStrategy(PerObjectAssignmentStrategy):
             request.keep_max,
         )
 
-    def parent_children(
-        self, request: PerObjectAssignmentRequest
-    ) -> dict[int, set[int]]:
-        parent_children: dict[int, set[int]] = {}
-        for child_id, parent_id in self.overlap_label_pairs(request):
-            parent_children.setdefault(parent_id, set()).add(child_id)
-        return parent_children
-
 
 class ParentWithMostOverlapAssignmentStrategy(PerObjectAssignmentStrategy):
     """Assign each child only to its most-overlapped enclosing parent."""
@@ -1824,22 +1750,6 @@ class ParentWithMostOverlapAssignmentStrategy(PerObjectAssignmentStrategy):
             request.measurement_values,
             request.keep_max,
         )
-
-    def parent_children(
-        self, request: PerObjectAssignmentRequest
-    ) -> dict[int, set[int]]:
-        counts_by_child: dict[int, dict[int, int]] = {}
-        for child_id, parent_id in self.overlap_label_pairs(request):
-            parent_counts = counts_by_child.setdefault(child_id, {})
-            parent_counts[parent_id] = parent_counts.get(parent_id, 0) + 1
-        parent_children: dict[int, set[int]] = {}
-        for child_id, parent_counts in counts_by_child.items():
-            parent_id = min(
-                parent_counts,
-                key=lambda candidate: (-parent_counts[candidate], candidate),
-            )
-            parent_children.setdefault(parent_id, set()).add(child_id)
-        return parent_children
 
 
 def keep_one_object(

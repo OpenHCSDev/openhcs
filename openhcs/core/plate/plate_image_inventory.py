@@ -484,9 +484,9 @@ class PlateFileRecord(MetadataSourceRefMixin):
         if self.source_projection is not None:
             projections[image_path] = self.source_projection
 
-    def for_record_receipt_source_projection(self) -> bool:
-        """Handle record presence for PlateStreamingService._receipt_source_projection."""
-        return self.streamable_image_path is not None
+    def as_streamable_record_tuple(self) -> tuple[PlateFileRecord, ...]:
+        """Return ``(self,)`` when this record carries a streamable image path."""
+        return () if self.streamable_image_path is None else (self,)
 
     def for_record_stream_files(self) -> bool:
         """Handle record presence for PlateStreamingService.stream_files."""

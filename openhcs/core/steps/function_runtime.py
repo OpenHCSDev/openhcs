@@ -1632,7 +1632,12 @@ class FunctionCoreExecutor:
             if request is None else request.source_binding_plan
         )
         source_binding = source_binding_plan.binding_for_artifact_ref(source_ref)
-        main_flow_edges = tuple(edge for edge in self.artifact_inputs.values() if edge.spec.ref() == source_ref if edge.for_edge_declared_source_payload())
+        main_flow_edges = tuple(
+            main_edge
+            for edge in self.artifact_inputs.values()
+            if edge.spec.ref() == source_ref
+            for main_edge in edge.as_main_flow_edge_tuple()
+        )
         uses_main_flow = bool(
             stored_payload is None and source_binding is None and main_flow_edges
         )
@@ -1697,17 +1702,14 @@ class FunctionCoreExecutor:
                     f"edge {input_plan.key!r} has no callable parameter."
                 )
             artifact_ref = input_plan.spec.ref()
-            projected_values = (
-                self.load_artifact_input(input_plan.spec.name, input_plan)
-                if input_plan.uses_runtime_storage()
-                and input_plan.main_flow_projection is None
-                else (
-                    RuntimeValue.from_spec(
-                        input_plan.spec,
-                        input_plan.resolve_unstored_payload(self, source_payload),
-                        execution_scope=self.group_data.axis_scope,
-                    ),
-                )
+            projected_values = input_plan.load_projected_values(
+                self,
+                source_payload,
+                make_runtime_value=lambda spec, payload: RuntimeValue.from_spec(
+                    spec,
+                    payload,
+                    execution_scope=self.group_data.axis_scope,
+                ),
             )
             loaded_value = RuntimeValue.compose(projected_values)
             loaded_artifact_payloads[artifact_ref] = loaded_value

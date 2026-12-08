@@ -38,7 +38,7 @@ class RelationshipAggregateFeatureKeyProjection:
             self.dialect,
         )
         if aggregate_identity is None:
-            return RelationshipAggregateFeatureResolution(None, None)
+            return UnresolvedRelationshipAggregateFeature()
         context = RelationshipAggregateFeatureContext(
             source_name=self.feature.subject.name or "",
             target_name=aggregate_identity.object_name,
@@ -50,29 +50,39 @@ class RelationshipAggregateFeatureKeyProjection:
             required=False,
         )
         if semantics is None:
-            return RelationshipAggregateFeatureResolution(context, None)
-        return RelationshipAggregateFeatureResolution(context, semantics)
+            return UnresolvedRelationshipAggregateFeature(context=context)
+        return ResolvedRelationshipAggregateFeature(context=context, semantics=semantics)
 
     def aggregate_child_feature_name(self) -> str | None:
         return self.resolution().aggregate_child_feature_name()
 
 
-@dataclass(frozen=True)
-class RelationshipAggregateFeatureResolution:
+class RelationshipAggregateFeatureResolution(ABC):
     """Relationship aggregate feature context with its owning semantics."""
 
-    context: RelationshipAggregateFeatureContext | None
-    semantics: RelationshipAggregateFeatureSemantics | None
+    @abstractmethod
+    def aggregate_child_feature_name(self) -> str | None:
+        """Return the child feature name when resolved, else ``None``."""
 
-    @property
-    def is_resolved(self) -> bool:
-        return self.context is not None and self.semantics is not None
+
+@dataclass(frozen=True)
+class UnresolvedRelationshipAggregateFeature(RelationshipAggregateFeatureResolution):
+    """Aggregate feature key lacking owning relationship semantics."""
+
+    context: RelationshipAggregateFeatureContext | None = None
 
     def aggregate_child_feature_name(self) -> str | None:
-        if not self.is_resolved:
-            return None
-        assert self.context is not None
-        assert self.semantics is not None
+        return None
+
+
+@dataclass(frozen=True)
+class ResolvedRelationshipAggregateFeature(RelationshipAggregateFeatureResolution):
+    """Resolved aggregate feature context paired with its owning semantics."""
+
+    context: RelationshipAggregateFeatureContext
+    semantics: RelationshipAggregateFeatureSemantics
+
+    def aggregate_child_feature_name(self) -> str | None:
         return self.semantics.aggregate_child_feature_name(self.context)
 
 
