@@ -572,13 +572,15 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         except ExecutionCancelledError:
             raise
         except Exception as error:
-            self._emit_compile_failure(
-                progress_emitter=progress_emitter,
-                compile_artifact_id=request_context.request_payload.compile_artifact_id,
-                compilation_resolved=compilation_resolved,
-                partition_values=partition_values,
-                error=error,
-            )
+            if (
+                request_context.request_payload.requires_compilation
+                and not compilation_resolved
+            ):
+                self._emit_compile_failure(
+                    progress_emitter=progress_emitter,
+                    partition_values=partition_values,
+                    error=error,
+                )
             raise
         finally:
             if debug_execution_config is not None:
@@ -818,15 +820,9 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         self,
         *,
         progress_emitter: ZMQProgressEmitter,
-        compile_artifact_id: str | None,
-        compilation_resolved: bool,
         partition_values: list[str] | None,
         error: Exception,
     ) -> None:
-        if compile_artifact_id is not None:
-            return
-        if compilation_resolved:
-            return
         progress_emitter.compile_failed(
             axis_ids=self._compile_failure_axis_ids(partition_values),
             error=str(error),

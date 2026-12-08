@@ -7,7 +7,6 @@ from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
 import time
@@ -480,7 +479,7 @@ class CalculateMathRoundingMethod(CellProfilerLiteralEnumMixin, Enum):
 
 
 class CalculateMathModule(
-    ValidatedHighConfidenceModule, HomogeneousObjectNameMeasurementRecordMixin,
+    HomogeneousObjectNameMeasurementRecordMixin,
     CalculateMathInputPolicy,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,

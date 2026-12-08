@@ -13,7 +13,6 @@ from openhcs.core.callable.object_label_execution_modes import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable
 import numpy as np
@@ -383,7 +382,7 @@ class ImageStructuringElementModule(
         )
 
 
-class ClosingModule(ValidatedHighConfidenceModule, ImageStructuringElementModule):
+class ClosingModule(ImageStructuringElementModule):
     module_name = "Closing"
     function_name = "closing"
 
@@ -442,7 +441,6 @@ class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
 
 
 class CombineobjectsModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelsInputBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     PlaneRuntimeArtifactModule,
@@ -520,7 +518,7 @@ class CombineobjectsModule(
         return (SourceStackLineageSourceRelation(source=source.ref()),)
 
 
-class DilateImageModule(ValidatedHighConfidenceModule, ImageStructuringElementModule):
+class DilateImageModule(ImageStructuringElementModule):
     module_name = "DilateImage"
     function_name = "dilate_image"
     aliases = ("Dilation",)
@@ -550,7 +548,7 @@ class ZStackFunctionVariantModule:
 
 
 class DilateObjectsModule(
-    ValidatedHighConfidenceModule, ZStackFunctionVariantModule,
+    ZStackFunctionVariantModule,
     ObjectTransformContractModule,
     StructuringElementSettingsModule,
 ):
@@ -563,14 +561,14 @@ class DilateObjectsModule(
     )
 
 
-class ErodeImageModule(ValidatedHighConfidenceModule, ImageStructuringElementModule):
+class ErodeImageModule(ImageStructuringElementModule):
     module_name = "ErodeImage"
     function_name = "erode_image"
     aliases = ("Erosion",)
 
 
 class ErodeObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectLineageTransformModule,
     StructuringElementSettingsModule,
@@ -588,7 +586,7 @@ class ErodeObjectsModule(
 
 
 class ExpandOrShrinkObjectsModule(
-    ValidatedHighConfidenceModule, LabelDimensionObjectArtifactOutputModule,
+    LabelDimensionObjectArtifactOutputModule,
     ObjectTransformContractModule,
 ):
     module_name = "ExpandOrShrinkObjects"
@@ -619,7 +617,7 @@ class ExpandOrShrinkObjectsModule(
 
 
 class MaskObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelDimensionObjectArtifactOutputModule,
     ObjectLineageTransformContractModule,
 ):
@@ -726,15 +724,12 @@ class MaskObjectsModule(
         )
 
 
-class OpeningModule(ValidatedHighConfidenceModule, ImageStructuringElementModule):
+class OpeningModule(ImageStructuringElementModule):
     module_name = "Opening"
     function_name = "opening"
 
 
-class RemoveHolesModule(
-    ValidatedHighConfidenceModule, ZStackFunctionVariantModule,
-    CellProfilerModule,
-):
+class RemoveHolesModule(ZStackFunctionVariantModule, CellProfilerModule):
     module_name = "RemoveHoles"
     function_name = "remove_holes"
     function_variants = ("remove_holes_3d",)
@@ -750,7 +745,7 @@ class RemoveHolesModule(
 
 
 class ResizeObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin,
     ObjectLineageTransformModule,
@@ -1749,7 +1744,6 @@ def resize_objects_3d(
 
 
 class FillObjectsModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
     ObjectArtifactInputModule,
@@ -1772,7 +1766,7 @@ class FillObjectsModule(
     )
 
 
-class MorphModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class MorphModule(CellProfilerModule):
     module_name = "Morph"
     function_name = "morph"
     input_image_setting = SettingNameFamily("Select the input image")
@@ -1801,7 +1795,7 @@ class MorphologicalskeletonModule(
 
 
 class ShrinkToObjectCentersModule(
-    ValidatedHighConfidenceModule, ZStackFunctionVariantModule,
+    ZStackFunctionVariantModule,
     ObjectTransformContractModule,
 ):
     module_name = "ShrinkToObjectCenters"
@@ -1810,7 +1804,7 @@ class ShrinkToObjectCentersModule(
 
 
 class SplitOrMergeObjectsModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
+    PlaneRuntimeArtifactModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,

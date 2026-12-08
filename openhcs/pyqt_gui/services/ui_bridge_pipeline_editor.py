@@ -283,6 +283,8 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
         session = context.active_session
         actions = tuple(self._action_state(model) for model in self._models())
         debug_projection = self._manager.debug_runtime_projection()
+        current_frame = debug_projection.current_frame
+        last_frame = debug_projection.last_frame
         return UiPipelineDebugSessionState(
             schema_version=SCHEMA_VERSION,
             summary=self.summary(),
@@ -313,8 +315,16 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             ),
             terminal_summary=self._terminal_summary_state(context),
             actions=actions,
-            current_frame=self._runtime_frame_state(debug_projection.current_frame),
-            last_frame=self._runtime_frame_state(debug_projection.last_frame),
+            current_frame=(
+                None
+                if current_frame is None
+                else self._runtime_frame_state(current_frame)
+            ),
+            last_frame=(
+                None
+                if last_frame is None
+                else self._runtime_frame_state(last_frame)
+            ),
             selected_scope_ids=self._target_scope_ids(),
             current_revision_token=self._snapshot_provider.revision_token(
                 self.identity.revision_key
@@ -405,34 +415,31 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     @classmethod
     def _runtime_frame_state(
         cls,
-        frame: DebugRuntimeFrame | None,
-    ) -> UiDebugRuntimeFrameState | None:
-        if frame is not None:
-            present_frame = frame
-            record = present_frame.record
-            identity = record.progress_identity
-            context = record.context
-            cursor_state = cls._cursor_state(context.cursor, None)
-            if cursor_state is None:
-                raise ValueError("Debug runtime frame cursor projection is required.")
-            return UiDebugRuntimeFrameState(
-                debug_session_id=context.debug_session_id,
-                snapshot_store_ref=context.snapshot_store_ref,
-                snapshot_store_backend=context.snapshot_store_backend,
-                progress_identity=UiProgressIdentityState(
-                    execution_id=identity.execution_id,
-                    subject_id=identity.subject_id,
-                    axis_id=identity.axis_id,
-                    step_name=identity.step_name,
-                ),
-                cursor=cursor_state,
-                event_type=context.event_type.name,
-                step_name=record.step_name,
-                callable_name=record.callable_name,
-                snapshot_id=context.snapshot_id,
-                timestamp=record.event.timestamp,
-            )
-        return None
+        frame: DebugRuntimeFrame,
+    ) -> UiDebugRuntimeFrameState:
+        record = frame.record
+        identity = record.progress_identity
+        context = record.context
+        cursor_state = cls._cursor_state(context.cursor, None)
+        if cursor_state is None:
+            raise ValueError("Debug runtime frame cursor projection is required.")
+        return UiDebugRuntimeFrameState(
+            debug_session_id=context.debug_session_id,
+            snapshot_store_ref=context.snapshot_store_ref,
+            snapshot_store_backend=context.snapshot_store_backend,
+            progress_identity=UiProgressIdentityState(
+                execution_id=identity.execution_id,
+                subject_id=identity.subject_id,
+                axis_id=identity.axis_id,
+                step_name=identity.step_name,
+            ),
+            cursor=cursor_state,
+            event_type=context.event_type.name,
+            step_name=record.step_name,
+            callable_name=record.callable_name,
+            snapshot_id=context.snapshot_id,
+            timestamp=record.event.timestamp,
+        )
 
     def _target_scope_ids(self) -> tuple[str, ...]:
         return DebugToolbarActionProjector.target_scope_ids(

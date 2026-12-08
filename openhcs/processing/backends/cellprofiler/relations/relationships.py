@@ -72,7 +72,6 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.processing.backends.cellprofiler.relations.relationship_backend import (
     ObjectRelationshipBackendStrategy,
     RelateObjectsDistanceMethod,
@@ -113,7 +112,6 @@ class RelateObjectsChildMeanMeasurementFeature:
 
 
 class RelateObjectsModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,

@@ -179,8 +179,8 @@ class CellProfilerModule(
     aliases: ClassVar[tuple[str, ...]] = ()
     function_variants: ClassVar[tuple[str, ...]] = ()
     registry_catalog_module: ClassVar[str] = _CELLPROFILER_BACKEND_PACKAGE
-    confidence: ClassVar[float] = 0.5
-    validated: ClassVar[bool] = False
+    validated: ClassVar[bool] = True
+    confidence: ClassVar[float] = 1.0
     respects_masks: ClassVar[bool] = False
     group_by_role: ClassVar[type[AxisRole] | None] = None
     """Axis role this module's invocations group by (resolved per family).
@@ -1019,13 +1019,3 @@ class CellProfilerModule(
             )
         return table
 
-
-class ValidatedHighConfidenceModule:
-    """Mixin: marks a CellProfiler module as validated with full confidence.
-
-    81 module classes each restated ``validated = True`` and ``confidence = 1.0``.
-    Compose this in the base list instead.
-    """
-
-    validated: ClassVar[bool] = True
-    confidence: ClassVar[float] = 1.0

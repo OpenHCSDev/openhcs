@@ -67,10 +67,7 @@ from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ArtifactExportModule
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
 
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
@@ -105,7 +102,7 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables 
 )
 
 
-class ExportToSpreadsheetModule(ValidatedHighConfidenceModule, ArtifactExportModule):
+class ExportToSpreadsheetModule(ArtifactExportModule):
     """Executable plate-scoped CellProfiler spreadsheet export declaration."""
 
     module_name = "ExportToSpreadsheet"

@@ -103,7 +103,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 )
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 logger = logging.getLogger(__name__)
@@ -1460,7 +1459,6 @@ class MeasureObjectNeighborsMeasurementRecordRowsMixin(
 
 
 class MeasureObjectNeighborsModule(
-    ValidatedHighConfidenceModule,
     ObjectLabelDrivenPrimaryImageInputPolicy,
     MeasureObjectNeighborsInputPolicy,
     MeasureObjectNeighborsMeasurementRecordRowsMixin,

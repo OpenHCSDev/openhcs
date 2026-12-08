@@ -38,7 +38,6 @@ from openhcs.core.payload.aligned_image_payload import (
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
@@ -861,7 +860,6 @@ threshold.__openhcs_prepare__ = prepare_threshold
 
 
 class ThresholdModule(
-    ValidatedHighConfidenceModule,
     ProducedImageThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
     ProducedImagePayloadMeasurementRecordMixin,

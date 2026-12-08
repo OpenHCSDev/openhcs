@@ -188,11 +188,17 @@ class LiveMeasurementsWindow(QDialog):
             item.setToolTip(entry.label)
             item.setData(Qt.ItemDataRole.UserRole, entry.sequence_id)
             self.entry_list.addItem(item)
-        selected_row = _row_for_sequence_id(self.entry_list, selected_sequence_id)
+        selected_row = (
+            None
+            if selected_sequence_id is None
+            else _row_for_sequence_id(self.entry_list, selected_sequence_id)
+        )
         if selected_row is None and entries:
-            selected_row = _row_for_sequence_id(
-                self.entry_list,
-                self._model.latest_sequence_id(),
+            latest_sequence_id = self._model.latest_sequence_id()
+            selected_row = (
+                None
+                if latest_sequence_id is None
+                else _row_for_sequence_id(self.entry_list, latest_sequence_id)
             )
         if selected_row is not None:
             self.entry_list.setCurrentRow(selected_row)
@@ -249,7 +255,12 @@ class LiveMeasurementsWindow(QDialog):
         return value if isinstance(value, int) else None
 
     def _selected_entry(self) -> LiveMeasurementTableEntry | None:
-        return self._model.entry_by_sequence_id(self._selected_sequence_id())
+        sequence_id = self._selected_sequence_id()
+        return (
+            None
+            if sequence_id is None
+            else self._model.entry_by_sequence_id(sequence_id)
+        )
 
     def _show_selected_artifact(self) -> None:
         entry = self._selected_entry()
@@ -403,14 +414,12 @@ def _cell_text(value: Any) -> str:
 
 def _row_for_sequence_id(
     list_widget: QListWidget,
-    sequence_id: int | None,
+    sequence_id: int,
 ) -> int | None:
-    if sequence_id is not None:
-        target_id = sequence_id
-        for row in range(list_widget.count()):
-            item = list_widget.item(row)
-            if item.data(Qt.ItemDataRole.UserRole) == target_id:
-                return row
+    for row in range(list_widget.count()):
+        item = list_widget.item(row)
+        if item.data(Qt.ItemDataRole.UserRole) == sequence_id:
+            return row
     return None
 
 

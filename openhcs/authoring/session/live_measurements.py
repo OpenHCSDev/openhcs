@@ -93,14 +93,11 @@ class LiveMeasurementTable:
 
     def entry_by_sequence_id(
         self,
-        sequence_id: int | None,
+        sequence_id: int,
     ) -> LiveMeasurementTableEntry | None:
-        if sequence_id is not None:
-            target_id = sequence_id
-            for entry in self._entries:
-                if entry.sequence_id == target_id:
-                    return entry
-            return None
+        for entry in self._entries:
+            if entry.sequence_id == sequence_id:
+                return entry
         return None
 
     def semantic_entries(self) -> tuple[LiveMeasurementTableEntry, ...]:

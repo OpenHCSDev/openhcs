@@ -6,10 +6,7 @@ Original: medialaxis
 import numpy as np
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy as numpy_backend
-from openhcs.interop.cellprofiler.module_declarations import (
-    ValidatedHighConfidenceModule,
-    CellProfilerModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
@@ -39,7 +36,7 @@ def medialaxis(image: np.ndarray) -> np.ndarray:
     return skeleton.astype(np.float32)
 
 
-class MedialaxisModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class MedialaxisModule(CellProfilerModule):
     module_name = "Medialaxis"
     function_name = "medialaxis"
     setting_bindings = (

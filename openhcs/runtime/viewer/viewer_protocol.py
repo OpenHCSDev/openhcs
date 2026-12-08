@@ -664,14 +664,11 @@ class FijiPayloadKind(Enum):
         self.uses_shared_memory = uses_shared_memory
 
     @classmethod
-    def from_payload(cls, payload: str | None) -> FijiPayloadKind | None:
-        if payload is not None:
-            value = payload
-            wire_value = str(value)
-            for kind in cls:
-                if kind.wire_value == wire_value:
-                    return kind
-            return None
+    def from_payload(cls, payload: str) -> FijiPayloadKind | None:
+        wire_value = str(payload)
+        for kind in cls:
+            if kind.wire_value == wire_value:
+                return kind
         return None
 
 

@@ -200,9 +200,14 @@ def _measurement_tables(
     )
     object_subjects = accumulator.object_subjects()
     if required_subjects is not None:
-        additional_subjects = SpreadsheetFileSelection.reference_mean_subjects(
-            tables.get("Image"), object_subjects
-        ).difference(required_subjects)
+        image_rows = tables.get("Image")
+        additional_subjects = (
+            frozenset()
+            if image_rows is None
+            else SpreadsheetFileSelection.reference_mean_subjects(
+                image_rows, object_subjects
+            ).difference(required_subjects)
+        )
         if additional_subjects:
             accumulator.required_subjects = frozenset(additional_subjects)
             for record, table, projected_rows in projected_tables:

@@ -240,6 +240,10 @@ class ZMQExecutionCompileControl:
             raise ValueError("compile_artifact_id cannot be empty")
         return ZMQExecutionCompileControl(compile_artifact_id=compile_artifact_id)
 
+    @property
+    def requires_compilation(self) -> bool:
+        return self.compile_artifact_id is None
+
     def validate(self) -> None:
         if self.compile_only and self.compile_artifact_id:
             raise ValueError("compile_only and compile_artifact_id cannot both be set")
@@ -339,6 +343,10 @@ class ZMQExecutionRequestPayload(
     @property
     def compile_only(self) -> bool:
         return self.compile_control.compile_only
+
+    @property
+    def requires_compilation(self) -> bool:
+        return self.compile_control.requires_compilation
 
     def resolve_compiled_artifact(self, artifacts: Mapping[str, Any]) -> Any | None:
         """Resolve the declared compile artifact when this request targets one."""

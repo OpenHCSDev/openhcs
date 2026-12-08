@@ -4,7 +4,6 @@ from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable
 import numpy as np
@@ -762,7 +761,6 @@ class _OverlapMeasurementModule:
 
 
 class MeasureImageOverlapModule(
-    ValidatedHighConfidenceModule,
     _OverlapMeasurementModule,
     NoObjectNameMeasurementRecordMixin,
     FieldDerivedMeasurementFeatureModule,
@@ -797,7 +795,6 @@ class MeasureImageOverlapModule(
 
 
 class MeasureObjectOverlapModule(
-    ValidatedHighConfidenceModule,
     _OverlapMeasurementModule,
     NoObjectNameMeasurementRecordMixin,
     FieldDerivedMeasurementFeatureModule,

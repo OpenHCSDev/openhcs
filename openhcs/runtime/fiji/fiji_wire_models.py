@@ -281,7 +281,8 @@ class FijiWireItem(WindowProjectionPayloadProvider):
 
     @property
     def payload_kind(self) -> FijiPayloadKind | None:
-        return FijiPayloadKind.from_payload(self.payload.get("data_type"))
+        raw = self.payload.get("data_type")
+        return None if raw is None else FijiPayloadKind.from_payload(str(raw))
 
     @property
     def payload_kind_text(self) -> str | None:

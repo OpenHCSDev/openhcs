@@ -6,7 +6,6 @@ import openhcs.processing.backends.cellprofiler.image_processing.invert_for_prin
 import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
 from openhcs.core.callable.callable_decorators import requires_payload_axis
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
 from abc import ABC, abstractmethod
@@ -100,9 +99,7 @@ class ColorToGrayMode(Enum):
     SPLIT = "split"
 
 
-class ColorToGrayModule(
-    ValidatedHighConfidenceModule, CellProfilerModule,
-):
+class ColorToGrayModule(CellProfilerModule):
     module_name = "ColorToGray"
     function_name = "color_to_gray"
     input_image_setting = SettingNameFamily("Select the input image")

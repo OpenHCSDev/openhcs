@@ -6,6 +6,10 @@ from openhcs.processing.backends.analysis.region_properties import LabelRegionPr
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,
     ShapeMeasurementBackendStrategy,
+    _shape_feature,
+)
+from openhcs.processing.backends.cellprofiler.measurements.shape_module import (
+    ShapeMeasurementFeatureSchema,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
@@ -92,7 +96,15 @@ class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeM
             np.sqrt((np.cross(edge_a, edge_b) ** 2).sum(axis=2)).sum(axis=1) / 2.0
         )
         surface_areas = surface_cases @ case_areas
-        solidity = None
+        features, measured_labels = self._feature_arrays_from_3d_statistics(
+            label_ids.astype(np.int64),
+            area,
+            centroid,
+            bounds,
+            eigenvalues,
+            euler_scaled // 8,
+            surface_areas,
+        )
         if calculate_advanced:
             from skimage.morphology import convex_hull_image
 
@@ -104,17 +116,10 @@ class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeM
                     == label_id
                 )
                 convex_volumes[index] = np.count_nonzero(convex_hull_image(binary))
-            solidity = area / convex_volumes
-        return self._feature_arrays_from_3d_statistics(
-            label_ids.astype(np.int64),
-            area,
-            centroid,
-            bounds,
-            eigenvalues,
-            euler_scaled // 8,
-            surface_areas,
-            solidity,
-        )
+            features[
+                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
+            ] = area / convex_volumes
+        return features, measured_labels
 
     @staticmethod
     def _local_moments_fit_int64(counts: np.ndarray, bounds: np.ndarray) -> bool:

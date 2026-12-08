@@ -58,7 +58,8 @@ class ObjectStatePresentation(McpDevOutputRenderer):
             "-> "
             f"resolved={cls._preview_text(field.resolved_value_preview, field.resolved_value)} "
             f"inherited={field.inherited_value} "
-            f"provenance={cls._provenance_text(field.provenance)}"
+            "provenance="
+            f"{'<none>' if field.provenance is None else cls._provenance_text(field.provenance)}"
         )
 
     @classmethod
@@ -86,15 +87,12 @@ class ObjectStatePresentation(McpDevOutputRenderer):
         return cls.text(value) if preview is None else preview.text
 
     @classmethod
-    def _provenance_text(cls, provenance: UiObjectStateFieldProvenance | None) -> str:
-        if provenance is not None:
-            present = provenance
-            return (
-                f"{cls.text(present.source_scope_id)}:"
-                f"{cls.text(present.source_field_path)} "
-                f"({cls.short_type(present.source_type)})"
-            )
-        return "<none>"
+    def _provenance_text(cls, provenance: UiObjectStateFieldProvenance) -> str:
+        return (
+            f"{cls.text(provenance.source_scope_id)}:"
+            f"{cls.text(provenance.source_field_path)} "
+            f"({cls.short_type(provenance.source_type)})"
+        )
 
     @staticmethod
     def short_type(value: str | None) -> str:

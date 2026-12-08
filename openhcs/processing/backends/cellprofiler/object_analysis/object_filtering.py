@@ -41,7 +41,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PlaneRuntimeArtifactModule,
     PriorMeasurementArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
@@ -463,7 +462,7 @@ class FilterObjectsInputPolicy(
 
 
 class FilterObjectsModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
+    PlaneRuntimeArtifactModule,
     FilterObjectsInputPolicy,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
@@ -1111,14 +1110,11 @@ class FilterObjectsModule(
         return FilterMode(value.strip().lower())
 
     @staticmethod
-    def optional_float(raw_value: str | None) -> float | None:
-        if raw_value is not None:
-            text = raw_value
-            stripped = text.strip()
-            if not stripped:
-                return None
-            return float(stripped)
-        return None
+    def optional_float(raw_value: str) -> float | None:
+        stripped = raw_value.strip()
+        if not stripped:
+            return None
+        return float(stripped)
 
     @classmethod
     def artifact_contract_inputs(

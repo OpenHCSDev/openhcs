@@ -5,7 +5,6 @@ Original: gaussianfilter
 
 from typing import ClassVar
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -19,7 +18,7 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.core.artifacts.kinds import ImageArtifactType
 
 
-class GaussianFilterModule(ValidatedHighConfidenceModule, CellProfilerModule):
+class GaussianFilterModule(CellProfilerModule):
     module_name = "GaussianFilter"
     function_name = "gaussian_filter"
     setting_bindings: ClassVar[tuple[SettingToKeywordBinding, ...]] = (

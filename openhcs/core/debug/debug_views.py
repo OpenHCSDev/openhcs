@@ -12,7 +12,6 @@ from openhcs.core.debug.debug_runtime import (
 
 from openhcs.core.debug.debug_types import DebugInvocationParameter
 from openhcs.core.debug.debug_view_models import (
-    AvailableEmptySection,
     AvailableEmptyTable,
     DebugViewModel,
     DebugViewSectionDeclarationBase,
@@ -24,7 +23,7 @@ from openhcs.core.debug.debug_view_models import (
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, StoredRuntimeValue
 
 
-class SummaryDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
+class SummaryDebugViewSection(TextDebugViewSectionDeclaration):
     name = "summary"
     title_words = ("Summary",)
     empty_subject = "summary values"
@@ -50,7 +49,7 @@ class SummaryDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclara
         return section
 
 
-class SourcesDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
+class SourcesDebugViewSection(TextDebugViewSectionDeclaration):
     name = "sources"
     title_words = ("Sources",)
     empty_subject = "source paths"
@@ -62,10 +61,7 @@ class SourcesDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclara
         return "\n".join(snapshot.source_paths)
 
 
-class InputArtifactsDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class InputArtifactsDebugViewSection(TableDebugViewSectionDeclaration):
     name = "input_artifacts"
     title_words = ("Input", "Artifacts")
     empty_subject = "input artifacts"
@@ -75,10 +71,7 @@ class InputArtifactsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.input_artifact_refs)
 
 
-class OutputArtifactsDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class OutputArtifactsDebugViewSection(TableDebugViewSectionDeclaration):
     name = "output_artifacts"
     title_words = ("Output", "Artifacts")
     empty_subject = "output artifacts"
@@ -88,10 +81,7 @@ class OutputArtifactsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.output_artifact_refs)
 
 
-class PreviewArtifactsDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class PreviewArtifactsDebugViewSection(TableDebugViewSectionDeclaration):
     name = "preview_artifacts"
     title_words = ("Preview", "Artifacts")
     empty_subject = "preview artifacts"
@@ -101,10 +91,7 @@ class PreviewArtifactsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.preview_refs)
 
 
-class InvocationParametersDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class InvocationParametersDebugViewSection(TableDebugViewSectionDeclaration):
     name = "invocation_parameters"
     title_words = ("Invocation", "Parameters")
     empty_subject = "invocation parameters"
@@ -118,10 +105,7 @@ class InvocationParametersDebugViewSection(
         )
 
 
-class RuntimeValuesDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class RuntimeValuesDebugViewSection(TableDebugViewSectionDeclaration):
     name = "runtime_values"
     title_words = ("Runtime", "Values")
     empty_subject = "runtime values"
@@ -151,10 +135,7 @@ def runtime_inspection_view(controller: object) -> DebugViewModel:
     )
 
 
-class MeasurementsDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class MeasurementsDebugViewSection(TableDebugViewSectionDeclaration):
     name = "measurements"
     title_words = ("Measurements",)
     empty_subject = "measurements"
@@ -164,10 +145,7 @@ class MeasurementsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.measurement_refs)
 
 
-class RelationshipsDebugViewSection(
-    AvailableEmptySection,
-    TableDebugViewSectionDeclaration,
-):
+class RelationshipsDebugViewSection(TableDebugViewSectionDeclaration):
     name = "relationships"
     title_words = ("Relationships",)
     empty_subject = "relationships"
@@ -177,7 +155,7 @@ class RelationshipsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.relationship_refs)
 
 
-class TimingDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
+class TimingDebugViewSection(TextDebugViewSectionDeclaration):
     name = "timing"
     title_words = ("Timing",)
     empty_subject = "timing value"

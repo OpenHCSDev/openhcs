@@ -399,7 +399,7 @@ def _bounded_step_summaries(compiled_contexts, axes: tuple[str, ...]):
                 step_index=int(step_plan.step_index),
                 step_name=str(step_plan.step_name),
                 axis_id=str(step_plan.axis_id),
-                output_dir=_optional_path_text(step_plan.output_dir),
+                output_dir=step_plan.output_dir_text,
                 main_flow_axis_persistence_enabled=(
                     step_plan.main_flow_axis_persistence_enabled
                 ),
@@ -597,6 +597,3 @@ def _relative_virtual_path(
 ) -> str:
     return projection.for_projection_relative_virtual_path(full_virtual_path)
 
-
-def _optional_path_text(path: Path | None) -> str | None:
-    return None if path is None else str(path)

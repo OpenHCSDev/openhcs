@@ -115,7 +115,7 @@ class FileOutputOptions:
 
 
 @dataclass(frozen=True)
-class SourceOptions:
+class SourceOptions(FileOutputOptions):
     """Select a sub-value from the input before writing.
 
     The selector is a dot-path. For dicts, keys are used. For objects, attributes.
@@ -171,11 +171,7 @@ class TabularExtractionOptions:
 
 
 @dataclass(frozen=True)
-class TabularFileOutputOptions(
-    FileOutputOptions,
-    SourceOptions,
-    TabularExtractionOptions,
-):
+class TabularFileOutputOptions(SourceOptions, TabularExtractionOptions):
     """File output options backed by tabular field extraction."""
 
     def handle_tabular_field_names_from_options(self):
@@ -246,7 +242,7 @@ class JsonOptions(TabularFileOutputOptions):
 
 
 @dataclass(frozen=True)
-class ROIOptions(FileOutputOptions, SourceOptions):
+class ROIOptions(SourceOptions):
     """ROI ZIP writer options."""
 
     min_area: int = 10
@@ -260,7 +256,7 @@ class ROIOptions(FileOutputOptions, SourceOptions):
 
 
 @dataclass(frozen=True, kw_only=True)
-class PointROIOptions(FileOutputOptions, SourceOptions):
+class PointROIOptions(SourceOptions):
     """Persist typed 3D object-location measurements as point ROIs."""
 
     z_feature: RuntimeMeasurementFeature
@@ -281,7 +277,7 @@ class PointROIOptions(FileOutputOptions, SourceOptions):
 
 
 @dataclass(frozen=True)
-class SWCOptions(FileOutputOptions, SourceOptions):
+class SWCOptions(SourceOptions):
     """SWC writer options for a rooted neuronal morphology forest."""
 
     filename_suffix: str = ".swc"
@@ -294,7 +290,7 @@ class SWCOptions(FileOutputOptions, SourceOptions):
 
 
 @dataclass(frozen=True)
-class SpatialGraphROIOptions(FileOutputOptions, SourceOptions):
+class SpatialGraphROIOptions(SourceOptions):
     """Polyline ROI ZIP writer options for spatial graph edges."""
 
     graph_suffix: str = ".graph.roi.zip"
@@ -305,7 +301,7 @@ class SpatialGraphROIOptions(FileOutputOptions, SourceOptions):
 
 
 @dataclass(frozen=True)
-class TiffStackOptions(FileOutputOptions, SourceOptions):
+class TiffStackOptions(SourceOptions):
     """TIFF stack writer options (per-slice TIFF + summary)."""
 
     normalize_uint8: bool = False
@@ -319,14 +315,14 @@ class TiffStackOptions(FileOutputOptions, SourceOptions):
 
 
 @dataclass(frozen=True)
-class TextOptions(FileOutputOptions, SourceOptions):
+class TextOptions(SourceOptions):
     """Text writer options."""
 
     filename_suffix: str = ".txt"
 
 
 @dataclass(frozen=True)
-class ImageFileOptions(FileOutputOptions, SourceOptions):
+class ImageFileOptions(SourceOptions):
     """One image file written through the registered image format family."""
 
     relative_path_template: str | None = None

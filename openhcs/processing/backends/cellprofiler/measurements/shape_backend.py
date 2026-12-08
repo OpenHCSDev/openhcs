@@ -87,7 +87,7 @@ class ShapeMeasurementBackendStrategy(
             surface_areas[index] = _surface_area(binary, spacing)
             if solidity is not None:
                 solidity[index] = region.solidity
-        return self._feature_arrays_from_3d_statistics(
+        features, measured_labels = self._feature_arrays_from_3d_statistics(
             measured_labels,
             area,
             centroid,
@@ -95,8 +95,12 @@ class ShapeMeasurementBackendStrategy(
             eigenvalues,
             euler_number,
             surface_areas,
-            solidity,
         )
+        if solidity is not None:
+            features[
+                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
+            ] = solidity
+        return features, measured_labels
 
     @staticmethod
     def _feature_arrays_from_3d_statistics(
@@ -107,7 +111,6 @@ class ShapeMeasurementBackendStrategy(
         inertia_tensor_eigenvalues: np.ndarray,
         euler_number: np.ndarray,
         surface_areas: np.ndarray,
-        solidity: np.ndarray | None,
     ) -> ShapeFeatureArrays:
         """Retain the single declared AreaShape mapping for both algorithms."""
         bounding_box_volume = np.prod(bounds[:, 3:] - bounds[:, :3], axis=1).astype(
@@ -171,11 +174,6 @@ class ShapeMeasurementBackendStrategy(
                 ShapeMeasurementFeatureSchema.MeasurementFeature.EQUIVALENT_DIAMETER
             ): equivalent_diameter,
         }
-        if solidity is not None:
-            solidity_values = solidity
-            features[
-                _shape_feature(ShapeMeasurementFeatureSchema.MeasurementFeature.SOLIDITY)
-            ] = solidity_values
         return features, measured_labels
 
     @abstractmethod

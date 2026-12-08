@@ -267,7 +267,6 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=None,
             )
             if result_only is not None and result_only.total_count:
                 return result_only
@@ -277,7 +276,6 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=None,
             )
             if (
                 result_only is not None
@@ -300,7 +298,7 @@ class PlateInspectionService:
                 result_only = self._result_only_query_files(
                     request=request,
                     plate_path=plate_path,
-                    handler_error=exc,
+                    initial_warnings=(self._handler_detection_failed_warning(exc),),
                 )
                 if result_only is not None:
                     return result_only
@@ -576,12 +574,10 @@ class PlateInspectionService:
         return self._path_config_provider.path_planning_config()
 
     @staticmethod
-    def _handler_detection_failed_warnings(
-        handler_error: Exception | None,
-    ) -> Iterator[AgentWarning]:
-        if handler_error is None:
-            return
-        yield AgentWarning(
+    def _handler_detection_failed_warning(
+        handler_error: Exception,
+    ) -> AgentWarning:
+        return AgentWarning(
             code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value,
             message=(
                 "Microscope handler detection failed, but OpenHCS analysis "
@@ -595,7 +591,7 @@ class PlateInspectionService:
         *,
         request: PlateFileQueryRequest,
         plate_path: Path,
-        handler_error: Exception | None,
+        initial_warnings: tuple[AgentWarning, ...] = (),
     ) -> PlateFileQueryResult | None:
         result_inventory = PlateResultFileInventory.from_configured_output_root(
             plate_path=plate_path,
@@ -604,9 +600,7 @@ class PlateInspectionService:
         if not result_inventory.records:
             return None
 
-        warnings: list[AgentWarning] = list(
-            self._handler_detection_failed_warnings(handler_error)
-        )
+        warnings: list[AgentWarning] = list(initial_warnings)
         query_kind = request.kind
         if query_kind is not None and query_kind.is_image:
             warnings.append(
@@ -717,7 +711,7 @@ class PlateInspectionService:
                 request=request,
                 available_types=available_types,
                 plate_path=plate_path,
-                handler_error=exc,
+                initial_warnings=(self._handler_detection_failed_warning(exc),),
                 bounds=bounds,
             )
             if result_only is not None:
@@ -934,8 +928,8 @@ class PlateInspectionService:
         request: PlatePathInspectionRequest,
         available_types: tuple[str, ...],
         plate_path: Path,
-        handler_error: Exception | None,
         bounds: PlateInspectionBounds,
+        initial_warnings: tuple[AgentWarning, ...] = (),
     ) -> PlatePathInspectionResult | None:
         result_inventory = PlateResultFileInventory.from_configured_output_root(
             plate_path=plate_path,
@@ -945,7 +939,7 @@ class PlateInspectionService:
             return None
 
         warnings: list[AgentWarning] = [
-            *self._handler_detection_failed_warnings(handler_error),
+            *initial_warnings,
             AgentWarning(
                 code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
                 message=(

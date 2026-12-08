@@ -30,7 +30,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_float,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 
 class ProjectionType(Enum):
@@ -205,10 +204,7 @@ def make_projection(
     )
 
 
-class MakeProjectionModule(
-    ValidatedHighConfidenceModule,
-    MeasurementArtifactOutputModule,
-):
+class MakeProjectionModule(MeasurementArtifactOutputModule):
     module_name = "MakeProjection"
     function_name = "make_projection"
     image_input_setting = SettingNameFamily("Select the input image")

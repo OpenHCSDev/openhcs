@@ -52,7 +52,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
@@ -64,7 +63,7 @@ class CropMask(ArtifactSidecarRole):
 
 
 class CropModule(
-    ValidatedHighConfidenceModule, NoObjectNameMeasurementRecordMixin,
+    NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
     SourceQualifiedWideMeasurementRowsModule,
     ObjectArtifactInputModule,

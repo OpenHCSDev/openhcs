@@ -26,10 +26,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
 )
-from openhcs.interop.cellprofiler.module_declarations import (
-    CellProfilerModule,
-    ValidatedHighConfidenceModule,
-)
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -354,7 +351,6 @@ def identify_dead_worms(
 
 
 class IdentifyDeadWormsModule(
-    ValidatedHighConfidenceModule,
     FieldDerivedMeasurementFeatureModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,

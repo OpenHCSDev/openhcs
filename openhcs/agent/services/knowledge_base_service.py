@@ -92,10 +92,14 @@ class _Official30CaseModuleInventory:
     def unique_modules(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(self.modules))
 
-    def append_cppipe_path_line(self, lines) -> None:
-        """Handle inventory presence for KnowledgeBaseService._official30_case_projection."""
+    def case_projection_lines(self) -> tuple[str, ...]:
+        """Render the inventory's case-projection lines for the official30 catalog."""
+        lines: list[str] = []
+        if self.modules:
+            lines.append("modules: " + ", ".join(self.unique_modules))
         if self.cppipe_path is not None:
-            lines.append(f'resolved_cppipe_path: {self.cppipe_path}')
+            lines.append(f"resolved_cppipe_path: {self.cppipe_path}")
+        return tuple(lines)
 
 
 @dataclass(frozen=True, slots=True)
@@ -694,9 +698,10 @@ class KnowledgeBaseService:
         source_cases_by_heading_line: list[tuple[int, Mapping[str, JsonValue]]] = []
         for case in cases:
             case_name = KnowledgeBaseService._official30_case_name(case)
+            inventory = inventories_by_case.get(case_name)
             case_projection = KnowledgeBaseService._official30_case_projection(
                 case,
-                inventories_by_case.get(case_name),
+                () if inventory is None else inventory.case_projection_lines(),
             )
             source_cases_by_heading_line.append(
                 (
@@ -713,7 +718,7 @@ class KnowledgeBaseService:
     @staticmethod
     def _official30_case_projection(
         case: Mapping[str, JsonValue],
-        inventory: _Official30CaseModuleInventory | None,
+        inventory_lines: tuple[str, ...],
     ) -> _Official30CaseProjection:
         name = KnowledgeBaseService._official30_case_name(case)
         lines = [
@@ -737,11 +742,7 @@ class KnowledgeBaseService:
             if key not in case:
                 continue
             lines.append(f"{key}: {KnowledgeBaseService._official30_scalar(case[key])}")
-        if inventory is not None:
-            present_inventory = inventory
-            if present_inventory.modules:
-                lines.append("modules: " + ", ".join(present_inventory.unique_modules))
-            present_inventory.append_cppipe_path_line(lines)
+        lines.extend(inventory_lines)
         if "pipeline_params" in case:
             lines.append(
                 KnowledgeBaseService._official30_mapping_line(
