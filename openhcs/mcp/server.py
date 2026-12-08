@@ -208,6 +208,10 @@ class McpSourceSnapshot:
             mtime_ns=stat_result.st_mtime_ns,
         )
 
+    def mtime_entry(self, source_path: Path) -> tuple[tuple[Path, int], ...]:
+        """Yield ``(source_path, mtime_ns)`` when the snapshot carries an mtime."""
+        return () if self.mtime_ns is None else ((source_path, self.mtime_ns),)
+
     def for_snapshot_required_mcp_source_mtime_ns(self, source_path: Path) -> int:
         """Handle snapshot presence for _required_mcp_source_mtime_ns."""
         if self.mtime_ns is None:
@@ -253,9 +257,9 @@ MCP_SERVER_IMPORT_SOURCE_SNAPSHOTS = {
     for source_path in MCP_SERVER_SOURCE_PATHS
 }
 MCP_SERVER_IMPORT_SOURCE_MTIMES_NS = {
-    source_path: snapshot.mtime_ns
+    path: mtime_ns
     for source_path, snapshot in MCP_SERVER_IMPORT_SOURCE_SNAPSHOTS.items()
-    if snapshot.mtime_ns is not None
+    for path, mtime_ns in snapshot.mtime_entry(source_path)
 }
 MCP_SERVER_SOURCE_PATH = MCP_SERVER_SOURCE_PATHS[0]
 MCP_SERVER_OPENHCS_VERSION = openhcs_package.__version__
@@ -735,14 +739,23 @@ def build_server(
                 )
                 return projected_result
 
-            def project_failure(exception: Exception):
+            def project_agent_error(error: AgentError):
                 observe_invocation(
                     capability,
                     McpInvocationOutcome.FAILED,
                 )
-                return _mcp_tool_error(fn.__name__, exception)
+                return _mcp_tool_error_result(fn.__name__, error)
 
-            if capability.progress_heartbeat_seconds is not None:
+            def project_failure(exception: Exception):
+                return project_agent_error(
+                    AgentError.from_exception(
+                        "mcp_tool_failed",
+                        exception,
+                        hint="The MCP server caught this exception at the tool boundary.",
+                    )
+                )
+
+            if capability.declares_progress_heartbeat():
                 from mcp.server.fastmcp import Context
 
                 @wraps(fn)
@@ -766,6 +779,8 @@ def build_server(
                                 invoke(),
                             )
                         return project_success(result)
+                    except AgentFacingErrorMixin as exc:
+                        return project_agent_error(exc.to_agent_error())
                     except Exception as exc:
                         return project_failure(exc)
 
@@ -794,6 +809,8 @@ def build_server(
                     try:
                         result = await fn(*args, **kwargs)
                         return project_success(result)
+                    except AgentFacingErrorMixin as exc:
+                        return project_agent_error(exc.to_agent_error())
                     except Exception as exc:
                         return project_failure(exc)
 
@@ -810,6 +827,8 @@ def build_server(
                     try:
                         result = await dispatcher.invoke(lambda: fn(*args, **kwargs))
                         return project_success(result)
+                    except AgentFacingErrorMixin as exc:
+                        return project_agent_error(exc.to_agent_error())
                     except Exception as exc:
                         return project_failure(exc)
 
@@ -864,36 +883,23 @@ def _mcp_tool_result_contract(capability: type[AgentCapabilityDeclaration]):
     return dict[str, Any]
 
 
-def _mcp_tool_error(tool_name: str, exception: Exception) -> JsonValue:
+def _mcp_tool_error_result(tool_name: str, error: AgentError) -> JsonValue:
     return to_jsonable(
         McpToolErrorResult(
             schema_version=SCHEMA_VERSION,
             ok=False,
             tool=tool_name,
-            errors=(_mcp_tool_agent_error(exception),),
+            errors=(error,),
         )
-    )
-
-
-def _mcp_tool_agent_error(exception: Exception) -> AgentError:
-    if isinstance(exception, AgentFacingErrorMixin):
-        return exception.to_agent_error()
-    return AgentError.from_exception(
-        "mcp_tool_failed",
-        exception,
-        hint="The MCP server caught this exception at the tool boundary.",
     )
 
 
 def _mcp_server_stale_error(tool_name: str) -> JsonValue:
     stale_source_paths = _mcp_server_stale_source_paths()
     recovery = _mcp_server_recovery_status(stale_source_paths)
-    if stale_source_paths:
-        stale_path = str(stale_source_paths[0])
-    elif recovery.installation_pointer_path is not None:
-        stale_path = recovery.installation_pointer_path
-    else:
-        stale_path = str(MCP_SERVER_SOURCE_PATH)
+    stale_path = recovery.resolved_stale_path(
+        stale_source_paths, MCP_SERVER_SOURCE_PATH
+    )
     return to_jsonable(
         McpServerStaleErrorResult(
             schema_version=SCHEMA_VERSION,

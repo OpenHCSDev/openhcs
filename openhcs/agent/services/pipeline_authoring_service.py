@@ -335,12 +335,20 @@ class PipelineAuthoringService:
         warnings = (PIPELINE_EMPTY_WARNING,) if not spec.steps else ()
         try:
             self.to_function_steps(ref)
+        except AgentFacingErrorMixin as exc:
+            return PipelineValidationResult(
+                schema_version=SCHEMA_VERSION,
+                valid=False,
+                pipeline_ref=ref,
+                errors=(exc.to_agent_error(),),
+                warnings=warnings,
+            )
         except (OSError, LookupError, RuntimeError, TypeError, ValueError) as exc:
             return PipelineValidationResult(
                 schema_version=SCHEMA_VERSION,
                 valid=False,
                 pipeline_ref=ref,
-                errors=(_pipeline_validation_error(exc),),
+                errors=(AgentError.from_exception("pipeline_invalid", exc),),
                 warnings=warnings,
             )
         return PipelineValidationResult(
@@ -473,12 +481,6 @@ def _validate_callable_kwargs(
     signature.bind_partial(**{
         name: value for name, value in kwargs.items() if name not in compile_only
     })
-
-
-def _pipeline_validation_error(exception: Exception) -> AgentError:
-    if isinstance(exception, AgentFacingErrorMixin):
-        return exception.to_agent_error()
-    return AgentError.from_exception("pipeline_invalid", exception)
 
 
 def _step_config_kwargs(step_spec: FunctionStepSpec) -> dict[str, StepConfig]:

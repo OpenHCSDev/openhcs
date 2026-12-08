@@ -40,11 +40,12 @@ from openhcs.core.plate.plate_image_inventory import (
 )
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenancePlanes,
 )
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress, SourcePlaneProjection
+from openhcs.core.source.source_projection import SourcePlaneProjection
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,

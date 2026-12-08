@@ -159,7 +159,7 @@ class CellProfilerProjectedTable:
     """One CP-local external table with exact raw field names."""
 
     table_name: str
-    rows: ColumnarRows | tuple[Mapping[str, Any], ...]
+    rows: ColumnarRows
     columns: tuple[FieldSpec, ...]
     subject: MeasurementSubject | None = None
 
@@ -188,33 +188,14 @@ class CellProfilerProjectedTable:
                 f"duplicate fields {duplicate_names!r}."
             )
         declared_names = frozenset(field_spec.name for field_spec in columns)
-        if isinstance(self.rows, ColumnarRows):
-            self.rows.validate_fields()
-            rows = self.rows
-            row_names = tuple(rows.columns)
-            undeclared = tuple(name for name in row_names if name not in declared_names)
-            if undeclared:
-                raise ValueError(
-                    f"CellProfiler projected table {self.table_name!r} rows "
-                    f"contain undeclared fields {undeclared!r}."
-                )
-            object.__setattr__(self, "columns", columns)
-            return
-        rows = tuple(self.rows)
-        for row in rows:
-            invalid_keys = tuple(key for key in row if not isinstance(key, str))
-            if invalid_keys:
-                raise TypeError(
-                    f"CellProfiler projected table {self.table_name!r} row keys "
-                    f"must be field-name strings, got {invalid_keys!r}."
-                )
-            undeclared = tuple(name for name in row if name not in declared_names)
-            if undeclared:
-                raise ValueError(
-                    f"CellProfiler projected table {self.table_name!r} rows "
-                    f"contain undeclared fields {undeclared!r}."
-                )
-        object.__setattr__(self, "rows", rows)
+        self.rows.validate_fields()
+        row_names = tuple(self.rows.columns)
+        undeclared = tuple(name for name in row_names if name not in declared_names)
+        if undeclared:
+            raise ValueError(
+                f"CellProfiler projected table {self.table_name!r} rows "
+                f"contain undeclared fields {undeclared!r}."
+            )
         object.__setattr__(self, "columns", columns)
 
     def for_table_build(self, settings):

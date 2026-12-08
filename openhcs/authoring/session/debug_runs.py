@@ -25,18 +25,14 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, kw_only=True)
-class DebugRunRequest:
+class DebugRunRequest(DebugExecutionConfig):
     """Debug execution identity threaded through compile and run submission."""
 
-    debug_session_id: str
     snapshot_store_ref: str
-    snapshot_store_backend: str | None
     command_type: type[DebugCommandType]
     pause_step_indices: tuple[int, ...]
     selected_source_group: str | None
     replay_mode: type[DebugReplayMode] = WarmArtifactReplay
-    start_step_index: int = 0
-    start_after_invocation_key: str | None = None
 
     @property
     def execution_config(self) -> DebugExecutionConfig:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from openhcs.core.axes.axis_declarations import AxisFamily, GridAddressed
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 

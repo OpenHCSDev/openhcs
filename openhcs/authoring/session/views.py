@@ -104,10 +104,10 @@ def output_relations(
     output_root_by_source: dict[str, str] = {}
     source_by_output_root: dict[str, DatasetRow] = {}
     for row in rows:
-        orchestrator = ObjectStateRegistry.get_object(row.scope.scope_id)
+        orchestrator = PipelineOrchestrator.registered_at(row.scope.scope_id)
         path_config = (
             orchestrator.get_effective_config().path_planning_config
-            if isinstance(orchestrator, PipelineOrchestrator)
+            if orchestrator is not None
             else default_path_config
         )
         output_root = str(
@@ -153,8 +153,8 @@ class DatasetActivity:
         terminal = self.terminal_status
         if terminal is not None:
             return terminal.orchestrator_state
-        orchestrator = ObjectStateRegistry.get_object(self.scope_id)
-        return orchestrator.state if isinstance(orchestrator, PipelineOrchestrator) else None
+        orchestrator = PipelineOrchestrator.registered_at(self.scope_id)
+        return None if orchestrator is None else orchestrator.state
 
     @property
     def execution_id(self) -> str | None:

@@ -659,7 +659,7 @@ def generated_mcp_dev_command_spec_for_capability(
     capability: type[AgentCapabilityDeclaration],
 ) -> CapabilityBackedCommandSpec | None:
     if (
-        capability.cli_command is None
+        not capability.has_cli_command()
         or capability in CapabilityBackedCommandSpec.__capability_registry__
     ):
         return None

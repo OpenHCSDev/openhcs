@@ -501,13 +501,12 @@ class WidgetTreeOutlineRenderer(McpDevOutputRenderer):
         if root is None:
             lines.append("Tree: <not returned; use --include-tree or outline mode>")
         else:
-            if options.outline_root_class is not None:
-                root = cls._first_node_with_class(root, options.outline_root_class)
-                if root is None:
-                    lines.append(
-                        f'Tree: <no node with class "{options.outline_root_class}">'
-                    )
-                    return "\n".join(lines)
+            root, missing_notice = options.resolve_outline_root(
+                root, cls._first_node_with_class
+            )
+            if missing_notice is not None:
+                lines.append(missing_notice)
+                return "\n".join(lines)
             if lines:
                 lines.append("")
             lines.append("Tree:")
@@ -797,10 +796,7 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
         cls, payload: UiActionCatalog, options: UiActionCatalogRenderOptions
     ) -> str:
         actions = cls._selected_actions(payload, options)
-        header = f"UI actions: count={len(actions)}"
-        if options.widget_id is not None:
-            header = f"{header} widget={options.widget_id}"
-        lines = [header]
+        lines = [options.header_line(len(actions))]
         if actions:
             lines.append("Actions:")
             lines.extend(cls._action_line(action) for action in actions)
@@ -808,11 +804,8 @@ class UiActionCatalogRenderer(McpDevOutputRenderer):
             if hint_lines:
                 lines.append("Disabled hints:")
                 lines.extend(hint_lines)
-        elif options.widget_id is not None:
-            lines.append(
-                "No semantic actions matched this widget. "
-                f"Use widget-tree {options.widget_id} for generic widget action paths."
-            )
+        else:
+            options.append_empty_action_notice(lines)
         return "\n".join(lines)
 
     @staticmethod

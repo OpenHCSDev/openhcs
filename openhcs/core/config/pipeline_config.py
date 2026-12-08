@@ -460,6 +460,11 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
         """Return preview text when ``partition_filter`` is ``None``."""
         return None
 
+    @property
+    def has_partition_filter(self) -> bool:
+        """Whether this config constrains partition values."""
+        return self.partition_filter is not None
+
     partition_filter: Annotated[Optional[Union[List[str], str, int]], abbreviation("")] = (
         None
     )

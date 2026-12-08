@@ -187,6 +187,16 @@ class McpProcessRecoveryStatus:
         """The refused call is safe to repeat on the new session."""
         return self.restart_required
 
+    def resolved_stale_path(
+        self, stale_source_paths: Sequence[Path], fallback_path: Path
+    ) -> str:
+        """Return the primary stale source path reported in recovery errors."""
+        if stale_source_paths:
+            return str(stale_source_paths[0])
+        if self.installation_pointer_path is not None:
+            return self.installation_pointer_path
+        return str(fallback_path)
+
 
 def _validated_absolute_path(raw_path: str, *, variable_name: str) -> Path:
     if not raw_path or "\x00" in raw_path:

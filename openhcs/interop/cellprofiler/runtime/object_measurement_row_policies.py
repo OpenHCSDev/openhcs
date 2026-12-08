@@ -72,6 +72,12 @@ class ObjectMeasurementInvocation:
         """Return kwargs lowered to the CellProfiler function-call ABI."""
         return dict(self.kwargs)
 
+    def require_source_pair(self, context: str) -> CellProfilerSourceImagePair:
+        """Return the required source image pair or raise a contextual error."""
+        if self.source_pair is None:
+            raise ValueError(f"{context} requires an exact source pair.")
+        return self.source_pair
+
 
 @dataclass(frozen=True, slots=True)
 class SourcePairObjectMeasurementInvocation(ObjectMeasurementInvocation):

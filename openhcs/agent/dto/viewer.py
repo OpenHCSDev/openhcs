@@ -923,8 +923,33 @@ class ViewerWindowValidationPolicy:
     require_nonzero_payloads: bool = True
 
 
+class ExpectedLayerCountRequiredAxisLabelsMixin:
+    """Shared expected_layer_count, required_axis_labels, required_component_labels declarations."""
+
+    __slots__ = ()
+
+    @property
+    def expected_layer_count(self) -> int | None:
+        return self.validation_policy.expected_layer_count
+
+    @property
+    def required_axis_labels(self) -> tuple[str, ...]:
+        return self.validation_policy.required_axis_labels
+
+    @property
+    def required_component_labels(self) -> tuple[str, ...]:
+        return self.validation_policy.required_component_labels
+
+    @property
+    def require_nonzero_payloads(self) -> bool:
+        return self.validation_policy.require_nonzero_payloads
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowValidationRequest(ViewerWindowControlRequest):
+class ViewerWindowValidationRequest(
+    ExpectedLayerCountRequiredAxisLabelsMixin,
+    ViewerWindowControlRequest,
+):
     validation_policy: ViewerWindowValidationPolicy = field(
         default_factory=ViewerWindowValidationPolicy
     )
@@ -978,22 +1003,6 @@ class ViewerWindowValidationRequest(ViewerWindowControlRequest):
             }
         )
         return payload
-
-    @property
-    def expected_layer_count(self) -> int | None:
-        return self.validation_policy.expected_layer_count
-
-    @property
-    def required_axis_labels(self) -> tuple[str, ...]:
-        return self.validation_policy.required_axis_labels
-
-    @property
-    def required_component_labels(self) -> tuple[str, ...]:
-        return self.validation_policy.required_component_labels
-
-    @property
-    def require_nonzero_payloads(self) -> bool:
-        return self.validation_policy.require_nonzero_payloads
 
     def for_request_validation_summary(self, state: ViewerWindowStateResult) -> bool:
         """Handle request presence for ViewerWindowValidationAuthority.validation_summary."""
@@ -1665,6 +1674,7 @@ class ViewerWindowLayerValidationSummary(
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowValidationSummaryResult(
+    ExpectedLayerCountRequiredAxisLabelsMixin,
     ViewerWindowValidationErrorResultMixin,
     ViewerWindowValidationCounters,
     AgentResultEnvelope,
@@ -1683,25 +1693,20 @@ class ViewerWindowValidationSummaryResult(
     layer_summaries: tuple[ViewerWindowLayerValidationSummary, ...] = ()
     state: ViewerWindowStateResult | None = None
 
-    @property
-    def expected_layer_count(self) -> int | None:
-        return self.validation_policy.expected_layer_count
-
-    @property
-    def required_axis_labels(self) -> tuple[str, ...]:
-        return self.validation_policy.required_axis_labels
-
-    @property
-    def required_component_labels(self) -> tuple[str, ...]:
-        return self.validation_policy.required_component_labels
-
-    @property
-    def require_nonzero_payloads(self) -> bool:
-        return self.validation_policy.require_nonzero_payloads
-
     def for_viewer_payload_run_installed_demo(self):
         """Handle viewer_payload presence for run_installed_demo."""
         return None if self.viewer is None else self.viewer.viewer_type.value
+
+    def passes_live_viewer_validation(self, expected_viewer_type: ViewerType) -> bool:
+        """Whether this summary confirms an observed, valid viewer with nonzero layers."""
+        return (
+            self.observed
+            and self.valid
+            and self.mounted_layer_count >= 1
+            and self.nonzero_payload_count >= 1
+            and self.viewer is not None
+            and self.viewer.viewer_type is expected_viewer_type
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

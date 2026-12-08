@@ -1507,29 +1507,6 @@ class CellProfilerThresholdResult(ThresholdDiagnosticFields):
         return DataclassMeasurementColumnarRows((record,), row_type=type(record))
 
 
-class CellProfilerThresholdTuple(tuple):
-    """Backward-compatible threshold tuple carrying the conditional guide value."""
-
-    guide_threshold: float | None
-
-    def __new__(
-        cls,
-        mask: np.ndarray,
-        final_threshold: float,
-        original_threshold: float,
-        *,
-        guide_threshold: float | None,
-    ) -> Self:
-        value = super().__new__(
-            cls,
-            (mask, float(final_threshold), float(original_threshold)),
-        )
-        value.guide_threshold = (
-            None if guide_threshold is None else float(guide_threshold)
-        )
-        return value
-
-
 @dataclass(frozen=True)
 class CellProfilerThresholdSettings:
     """CellProfiler threshold settings independent of image provenance."""
@@ -1628,45 +1605,34 @@ class CellProfilerThresholdRequest:
 
     def calculate(self) -> CellProfilerThresholdResult:
         """Apply thresholding and compute CP threshold diagnostics."""
-        threshold_values = self.threshold_tuple()
-        thresholded, threshold_value, original_threshold = threshold_values
-        threshold_scope = self.settings.normalized().threshold_scope
-        guide_threshold = (
-            threshold_values.guide_threshold
-        )
+        computed = self._compute_threshold()
         if not self.enabled:
-            return CellProfilerThresholdResult(
-                final_threshold=float(threshold_value),
-                original_threshold=float(original_threshold),
-                mask=thresholded,
-                threshold_scope=threshold_scope,
-            )
+            return computed
         diagnostics = cellprofiler_threshold_diagnostics(
             self.image,
-            thresholded,
-            final_threshold=threshold_value,
-            original_threshold=original_threshold,
+            computed.mask,
+            final_threshold=computed.final_threshold,
+            original_threshold=computed.original_threshold,
             mask=self.image_mask,
             proven_unit_interval_scale=self.proven_unit_interval_scale,
         )
-        return CellProfilerThresholdResult(
-            final_threshold=float(threshold_value),
+        return replace(
+            computed,
             original_threshold=float(diagnostics.original_threshold),
-            mask=thresholded,
-            guide_threshold=guide_threshold,
-            threshold_scope=threshold_scope,
             weighted_variance=float(diagnostics.weighted_variance),
             sum_of_entropies=float(diagnostics.sum_of_entropies),
         )
 
-    def threshold_tuple(self) -> CellProfilerThresholdTuple:
-        """Apply thresholding and return ``(mask, final, original)``."""
+    def _compute_threshold(self) -> CellProfilerThresholdResult:
+        """Apply thresholding and return the mask, thresholds, and optional guide."""
+        settings = self.settings.normalized()
         if not self.enabled:
-            return CellProfilerThresholdTuple(
-                self.threshold_free_mask,
-                0.0,
-                0.0,
+            return CellProfilerThresholdResult(
+                mask=self.threshold_free_mask,
+                final_threshold=0.0,
+                original_threshold=0.0,
                 guide_threshold=None,
+                threshold_scope=settings.threshold_scope,
             )
         profiler = CellProfilerThresholdProfiler.runtime()
         total_started_at = time.perf_counter()
@@ -1675,7 +1641,6 @@ class CellProfilerThresholdRequest:
         threshold_mask = threshold_mask_for_image_domain(
             MaskPresence20.from_optional(self.image_mask), threshold_image.shape, context="CellProfiler threshold"
         )
-        settings = self.settings.normalized()
         profiler.record("threshold_coerce_settings", phase_started_at)
         if settings.threshold_method.is_measurement:
             raise NotImplementedError(
@@ -1718,11 +1683,12 @@ class CellProfilerThresholdRequest:
         phase_started_at = time.perf_counter()
         if threshold_mask is not None:
             binary = np.asarray(binary, dtype=bool) & threshold_mask
-        result = CellProfilerThresholdTuple(
-            binary.astype(bool),
-            float(np.mean(np.atleast_1d(final_threshold))),
-            float(original_threshold),
-            guide_threshold=guide_threshold,
+        result = CellProfilerThresholdResult(
+            mask=binary.astype(bool),
+            final_threshold=float(np.mean(np.atleast_1d(final_threshold))),
+            original_threshold=float(original_threshold),
+            guide_threshold=None if guide_threshold is None else float(guide_threshold),
+            threshold_scope=settings.threshold_scope,
         )
         profiler.record("threshold_finalize", phase_started_at)
         profiler.record("threshold_total", total_started_at)
@@ -2280,7 +2246,7 @@ def cellprofiler_threshold(
     proven_unit_interval_scale: int | None = None,
 ) -> tuple[np.ndarray, float, float]:
     """Apply CellProfiler threshold semantics without a CP workspace."""
-    return CellProfilerThresholdRequest(
+    computed = CellProfilerThresholdRequest(
         image=image,
         image_mask=mask,
         settings=CellProfilerThresholdSettings(
@@ -2304,7 +2270,8 @@ def cellprofiler_threshold(
             smooth_threshold_application=smooth_threshold_application,
         ),
         proven_unit_interval_scale=proven_unit_interval_scale,
-    ).threshold_tuple()
+    )._compute_threshold()
+    return (computed.mask, computed.final_threshold, computed.original_threshold)
 
 
 def cellprofiler_threshold_diagnostics(

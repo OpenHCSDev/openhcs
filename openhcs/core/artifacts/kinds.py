@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -59,6 +60,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_type
+from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 
@@ -1083,7 +1085,6 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         records: tuple[StoredRuntimeValue, ...],
         output_plan: ArtifactOutputPlan,
     ) -> tuple[StoredRuntimeValue, ...]:
-        from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 
         if not output_plan.materialization_uses_source_identity_filename():
             return records
@@ -1098,7 +1099,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         for record in records:
             metadata = record.materialization_payload().metadata
             address = OpenHCSPlaneAddress.from_complete_source_metadata(
-                metadata.source_component_metadata
+                OptionalPresence.from_optional(metadata.source_component_metadata)
             )
             addressed_records.append((record, address))
             if address is not None:

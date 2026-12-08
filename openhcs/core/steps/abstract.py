@@ -295,3 +295,64 @@ class AbstractStep(abc.ABC):
     def map_function_spec_in_place(self, transform, *, step_idx: int | None = None, step_logger=None) -> None:
         """Transform any owned function spec in place; non-function steps are no-ops."""
         del transform, step_idx, step_logger
+
+    def omits_main_input_for_scope(self, execution_scope) -> bool:
+        """Whether this step takes no main-flow input under ``execution_scope``."""
+        del execution_scope
+        return False
+
+    def validate_sequential_components_compatibility(
+        self, seq_comp_values: set[str]
+    ) -> None:
+        """Validate this step's variable components against sequential pipeline axes."""
+        del seq_comp_values
+
+    def validate_memory_contract(
+        self,
+        step_index: int,
+        context,
+        missing_fields_fn,
+        required_fields,
+    ) -> None:
+        """Validate compiled memory-contract fields for this step."""
+        del step_index, context, missing_fields_fn, required_fields
+
+    def validate_contract_in_pipeline(
+        self,
+        step_index: int,
+        pipeline_context,
+        plate_scope_started: bool,
+        validate_step_fn,
+    ) -> bool:
+        """Validate this step's function contract and return updated plate-scope state."""
+        del step_index, pipeline_context, validate_step_fn
+        return plate_scope_started
+
+    def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):
+        """Advance component scopes across this step; non-function steps keep scopes."""
+        del execution_scope, compiled_pattern
+        return scopes
+
+    def resolve_execution_groups(
+        self,
+        planner_groups,
+        input_component_scopes,
+        *,
+        source_bindings,
+        contracts,
+        default_scope,
+    ):
+        """Resolve execution groups for this step."""
+        del planner_groups, input_component_scopes, source_bindings, contracts
+        return default_scope
+
+    def build_compiled_function_pattern(
+        self,
+        planner_artifacts,
+        step_index: int,
+        artifact_maps,
+        declarations,
+    ):
+        """Build the compiled function pattern for this step, or None."""
+        del planner_artifacts, step_index, artifact_maps, declarations
+        return None

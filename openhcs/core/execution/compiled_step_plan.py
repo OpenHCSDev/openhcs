@@ -653,6 +653,11 @@ class CompiledStepPlan:
             and self.compiled_function_pattern.preserves_input_main_flow()
         )
 
+    @property
+    def has_compiled_function_pattern(self) -> bool:
+        """Whether this plan carries a compiled function pattern."""
+        return self.compiled_function_pattern is not None
+
     def require_compiled_function_pattern(self, step_name: str) -> CompiledFunctionPattern:
         if self.compiled_function_pattern is None:
             raise AssertionError(

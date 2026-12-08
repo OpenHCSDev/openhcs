@@ -195,6 +195,98 @@ class FunctionStep(AbstractStep):
     def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         return extract_artifact_declarations(self.func, declaration_provider=owner.declaration_provider, invocation_contract_provider=provider, step_context=context)
 
+    def omits_main_input_for_scope(self, execution_scope) -> bool:
+        return execution_scope.is_plate
+
+    def validate_sequential_components_compatibility(
+        self, seq_comp_values: set[str]
+    ) -> None:
+        var_comps = self.processing_config.variable_components
+        if not var_comps:
+            return
+        var_comp_values = {vc.name for vc in var_comps}
+        overlap = seq_comp_values & var_comp_values
+        if overlap:
+            raise ValueError(
+                f"Step '{self.name}' has variable_components {sorted(overlap)} that conflict with "
+                f"pipeline's sequential_components {sorted(seq_comp_values)}. "
+                f"A component cannot be both sequential (pipeline-level) and variable (step-level). "
+                f"Either remove {sorted(overlap)} from step's variable_components or from "
+                f"pipeline's sequential_components."
+            )
+
+    def validate_memory_contract(
+        self,
+        step_index: int,
+        context,
+        missing_fields_fn,
+        required_fields,
+    ) -> None:
+        if step_index not in context.step_plans:
+            raise AssertionError(
+                f"Memory validation requires a compiled plan for FunctionStep {self.name} (index: {step_index})."
+            )
+        step_plan = context.step_plans[step_index]
+        compiled_pattern = step_plan.compiled_function_pattern
+        if (
+            compiled_pattern is not None
+            and compiled_pattern.execution_scope.is_plate
+        ):
+            return
+        missing_fields = missing_fields_fn(step_plan, required_fields)
+        if missing_fields:
+            raise AssertionError(
+                f"Memory validation must set {missing_fields} for FunctionStep {step_plan.step_name} (index: {step_index})."
+            )
+
+    def validate_contract_in_pipeline(
+        self,
+        step_index: int,
+        pipeline_context,
+        plate_scope_started: bool,
+        validate_step_fn,
+    ) -> bool:
+        return validate_step_fn(self, step_index, pipeline_context, plate_scope_started)
+
+    def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):
+        return compiled_pattern.for_compiled_pattern_output_after(
+            scopes, self, execution_scope
+        )
+
+    def resolve_execution_groups(
+        self,
+        planner_groups,
+        input_component_scopes,
+        *,
+        source_bindings,
+        contracts,
+        default_scope,
+    ):
+        del default_scope
+        return planner_groups._function_step_execution_groups(
+            self,
+            input_component_scopes,
+            source_bindings=source_bindings,
+            contracts=contracts,
+        )
+
+    def build_compiled_function_pattern(
+        self,
+        planner_artifacts,
+        step_index: int,
+        artifact_maps,
+        declarations,
+    ):
+        return planner_artifacts.build_step_compiled_function_pattern(
+            self,
+            step_index,
+            artifact_maps.inputs,
+            artifact_maps.outputs,
+            artifact_maps.relation_source_scopes,
+            artifact_maps.group_scope,
+            planner_artifacts.inject_metadata(declarations),
+        )
+
 
 def _first_callable(func: FunctionSpec | None) -> Callable | None:
     if isinstance(func, tuple):

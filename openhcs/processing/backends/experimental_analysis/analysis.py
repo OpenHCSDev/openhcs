@@ -160,6 +160,20 @@ class PlateLayoutRoleState:
     positions_replicates: object = None
     positions: object = None
 
+    @property
+    def has_wells(self) -> bool:
+        """Whether this role currently has accumulated well rows."""
+        return self.wells is not None
+
+    @property
+    def has_aligned_exclusion_columns(self) -> bool:
+        """Whether wells, groups, and replicates are all populated for exclusion."""
+        return (
+            self.wells_aligned is not None
+            and self.groups is not None
+            and self.positions_replicates is not None
+        )
+
     def append_wells(self, values) -> None:
         if self.wells is None:
             self.wells = []
@@ -342,7 +356,7 @@ class PlateLayoutRoleReader:
             if content_match
             else row.name_is("plate group")
         )
-        if not (is_plate_group and role.wells is not None):
+        if not (is_plate_group and role.has_wells):
             return False
         role.append_groups(row.values)
         return True
@@ -373,7 +387,7 @@ class PlateLayoutRoleReader:
         is_group_row = (
             row.marker_is("group n") if content_match else row.name_is("group n")
         )
-        if not (is_group_row and role.wells is not None):
+        if not (is_group_row and role.has_wells):
             return False
         role.align_current_wells(row.values)
         return True
@@ -386,12 +400,7 @@ class PlateLayoutRoleReader:
 
     def finalize_excluded_positions(self) -> None:
         excluded = self.state.excluded
-        has_exclusions = (
-            excluded.wells_aligned is not None
-            and excluded.groups is not None
-            and excluded.positions_replicates is not None
-        )
-        if not has_exclusions:
+        if not excluded.has_aligned_exclusion_columns:
             excluded.positions = None
             return
 

@@ -599,39 +599,52 @@ class FuncStepContractValidator:
 
         # Process each step in the pipeline
         for i, step in enumerate(steps):
-            # Only validate FunctionStep instances
-            if isinstance(step, FunctionStep):
-                if i not in pipeline_context.step_plans:
-                    raise AssertionError(
-                        f"Clause 101 Violation: Step {step.name} (index: {i}) missing from step_plans."
-                    )
-                step_plan = pipeline_context.step_plans[i]
-                compiled_pattern = step_plan.require_compiled_function_pattern(step.name)
-                try:
-                    execution_scope = compiled_pattern.execution_scope
-                    if execution_scope.is_plate:
-                        plate_scope_started = True
-                    elif plate_scope_started:
-                        raise ValueError(
-                            f"Axis-scoped FunctionStep {step.name!r} cannot follow a "
-                            "plate-scoped FunctionStep. Plate execution is terminal."
-                        )
-                    FuncStepContractValidator.validate_compiled_step_plan(
-                        step_plan,
-                    )
-                    input_type, output_type = (
-                        FuncStepContractValidator.validate_compiled_function_pattern(
-                            step_plan.compiled_function_pattern,
-                            step_plan.step_name,
-                        )
-                    )
-                except ValueError as exc:
-                    raise ValueError(
-                        f"FunctionStep {step_plan.step_name!r} (index: {i}) failed "
-                        f"compile-time contract validation: {exc}"
-                    ) from exc
-                step_plan.input_memory_type = input_type
-                step_plan.output_memory_type = output_type
+            plate_scope_started = step.validate_contract_in_pipeline(
+                i,
+                pipeline_context,
+                plate_scope_started,
+                FuncStepContractValidator._validate_function_step_in_pipeline,
+            )
+
+    @staticmethod
+    def _validate_function_step_in_pipeline(
+        step: FunctionStep,
+        i: int,
+        pipeline_context,
+        plate_scope_started: bool,
+    ) -> bool:
+        if i not in pipeline_context.step_plans:
+            raise AssertionError(
+                f"Clause 101 Violation: Step {step.name} (index: {i}) missing from step_plans."
+            )
+        step_plan = pipeline_context.step_plans[i]
+        compiled_pattern = step_plan.require_compiled_function_pattern(step.name)
+        try:
+            execution_scope = compiled_pattern.execution_scope
+            if execution_scope.is_plate:
+                plate_scope_started = True
+            elif plate_scope_started:
+                raise ValueError(
+                    f"Axis-scoped FunctionStep {step.name!r} cannot follow a "
+                    "plate-scoped FunctionStep. Plate execution is terminal."
+                )
+            FuncStepContractValidator.validate_compiled_step_plan(
+                step_plan,
+            )
+            input_type, output_type = (
+                FuncStepContractValidator.validate_compiled_function_pattern(
+                    step_plan.compiled_function_pattern,
+                    step_plan.step_name,
+                )
+            )
+        except ValueError as exc:
+            raise ValueError(
+                f"FunctionStep {step_plan.step_name!r} (index: {i}) failed "
+                f"compile-time contract validation: {exc}"
+            ) from exc
+        step_plan.input_memory_type = input_type
+        step_plan.output_memory_type = output_type
+        return plate_scope_started
 
     @staticmethod
     def validate_compiled_step_plan(step_plan) -> None:

@@ -335,6 +335,10 @@ class ClientSkillSyncResult:
     results: tuple[SkillSyncResult, ...] = ()
     error: str | None = None
 
+    @property
+    def failed(self) -> bool:
+        return self.error is not None
+
     def for_result_main(self) -> None:
         """Handle result presence for main."""
         if self.error is not None:
@@ -376,11 +380,11 @@ class ClientRegistrationReport:
         return cls(
             schema_version=CLIENT_REGISTRATION_SCHEMA_VERSION,
             ok=not failed
-            and not any(result.error is not None for result in frozen_skill_sync),
+            and not any(result.failed for result in frozen_skill_sync),
             required_ok=(
                 not any(result.required for result in failed)
                 and not any(
-                    result.required and result.error is not None
+                    result.required and result.failed
                     for result in frozen_skill_sync
                 )
             ),

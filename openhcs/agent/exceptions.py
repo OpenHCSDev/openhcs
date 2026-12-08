@@ -7,7 +7,7 @@ from typing import ClassVar
 from formbridge.contracts import AgentError
 
 
-class AgentFacingErrorMixin:
+class AgentFacingErrorMixin(Exception):
     """Mixin for exceptions that can project themselves to stable agent errors."""
 
     agent_error_code: ClassVar[str]

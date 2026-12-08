@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import hashlib
 import logging
 import time
@@ -309,7 +310,7 @@ class _IntensityDistributionHeatmapOutputsRuntimeParameter(KeywordRuntimeParamet
     parameter_default = ()
 
 
-class IntensityDistributionCenterChoice(Enum):
+class IntensityDistributionCenterChoice(CellProfilerLiteralEnumMixin, Enum):
     """Nominal CP center choices for radial intensity distribution."""
 
     def __new__(
@@ -327,7 +328,7 @@ class IntensityDistributionCenterChoice(Enum):
     EDGES_OF_OTHER = ("edges_of_other", "Edges of other objects")
 
 
-class IntensityDistributionZernikeMode(Enum):
+class IntensityDistributionZernikeMode(CellProfilerLiteralEnumMixin, Enum):
     """Nominal CP Zernike output modes for intensity distribution."""
 
     def __new__(

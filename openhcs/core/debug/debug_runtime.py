@@ -13,7 +13,9 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, ClassVar, Mapping, Self
+from typing import Any, Callable, ClassVar, Mapping, Self, TypeVar
+
+_T = TypeVar("_T")
 from uuid import uuid4
 
 from metaclass_registry import AutoRegisterMeta
@@ -903,6 +905,14 @@ class DebugSessionRequest(ABC):
                 raise ValueError(f"{field_name} cannot be empty.")
 
 
+@dataclass(frozen=True, kw_only=True)
+class SnapshotStoreRefSnapshotStoreBackendMixin:
+    """Shared snapshot_store_ref and snapshot_store_backend declarations."""
+
+    snapshot_store_ref: str | None = None
+    snapshot_store_backend: str | None = None
+
+
 @dataclass(frozen=True)
 class DebugSnapshotReadRequest(DebugSessionRequest, TypedWireMessage):
     """Control-channel request for reading one debug snapshot from the server."""
@@ -930,15 +940,17 @@ class DebugSnapshotReadResponse(DebugControlResponse):
 
 
 @dataclass(frozen=True)
-class DebugArtifactExportRequest(DebugSessionRequest, TypedWireMessage):
+class DebugArtifactExportRequest(
+    SnapshotStoreRefSnapshotStoreBackendMixin,
+    DebugSessionRequest,
+    TypedWireMessage,
+):
     """Control-channel request for server-side artifact export/materialization."""
 
     wire_type: ClassVar[str] = "openhcs_debug_export_artifact"
 
     artifact_ref: DebugArtifactRef
     export_root: str
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
 
     @property
     def required_non_empty_values(self) -> tuple[tuple[str, str | None], ...]:
@@ -1360,8 +1372,11 @@ class DebugEvent(DebugBoundaryState):
         return project_dataclass(DebugSnapshot, self, snapshot_id=snapshot_id)
 
 
-@dataclass(frozen=True)
-class DebugProgressContext(ProgressContextPayload):
+@dataclass(frozen=True, kw_only=True)
+class DebugProgressContext(
+    SnapshotStoreRefSnapshotStoreBackendMixin,
+    ProgressContextPayload,
+):
     """Small debug context intended for ProgressEvent.context transport."""
 
     context_key: ClassVar[str] = "debug"
@@ -1370,8 +1385,21 @@ class DebugProgressContext(ProgressContextPayload):
     snapshot_id: str | None
     cursor: DebugCursor
     event_type: type[DebugBoundary]
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
+
+    def with_snapshot_id(self, fn: Callable[[str], _T]) -> _T | None:
+        """Invoke ``fn`` with ``snapshot_id`` when this context references a snapshot."""
+        if self.snapshot_id is None:
+            return None
+        return fn(self.snapshot_id)
+
+    def with_readable_snapshot(
+        self,
+        fn: Callable[[str, str], _T],
+    ) -> _T | None:
+        """Invoke ``fn`` with ``(snapshot_id, snapshot_store_ref)`` when both are present."""
+        if self.snapshot_store_ref is None or self.snapshot_id is None:
+            return None
+        return fn(self.snapshot_id, self.snapshot_store_ref)
 
     @classmethod
     def from_event(
@@ -1396,12 +1424,10 @@ class DebugProgressContext(ProgressContextPayload):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SnapshotIdSnapshotStoreRefMixin:
+class SnapshotIdSnapshotStoreRefMixin(SnapshotStoreRefSnapshotStoreBackendMixin):
     """Shared snapshot_id, snapshot_store_ref, snapshot_store_backend declarations."""
 
     snapshot_id: str | None = None
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1554,15 +1580,23 @@ class DebugSessionIdAxisIdMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class DebugSession(DebugSessionIdAxisIdMixin):
+class DebugSessionExecutionFieldsMixin(SnapshotStoreRefSnapshotStoreBackendMixin):
+    """Shared debug session id, snapshot store, and selected source group fields."""
+
+    debug_session_id: str
+    selected_source_group: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class DebugSession(
+    DebugSessionExecutionFieldsMixin,
+    DebugSessionIdAxisIdMixin,
+):
     """Controller identity for one short-lived debug/test-mode execution."""
 
     execution_id: str | None = None
     subject_id: str | None = None
-    selected_source_group: str | None = None
     breakpoints: tuple[DebugCursor, ...] = ()
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
     dirty_from_cursor: DebugCursor | None = None
 
     @classmethod
@@ -1687,17 +1721,13 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
         return snapshot.for_snapshot_with_snapshot(summary)
 
 
-@dataclass(slots=True)
-class DebugExecutionConfig:
+@dataclass(frozen=True, kw_only=True)
+class DebugExecutionConfig(DebugSessionExecutionFieldsMixin):
     """Serializable debug execution settings carried by existing run requests."""
 
     CONFIG_PARAMS_KEY: ClassVar[str] = "debug_execution"
 
-    debug_session_id: str
-    snapshot_store_ref: str | None = None
-    snapshot_store_backend: str | None = None
     command_type: type[DebugCommandType] = RunDebugCommand
-    selected_source_group: str | None = None
     pause_step_indices: tuple[int, ...] = ()
     start_step_index: int = 0
     start_after_invocation_key: str | None = None

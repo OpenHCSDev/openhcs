@@ -226,11 +226,10 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
         if plate_manager is None or not plate_manager.session.current_scope_id:
             return None
 
-        from objectstate import ObjectStateRegistry
-
-
-        orchestrator = ObjectStateRegistry.get_object(plate_manager.session.current_scope_id)
-        if not isinstance(orchestrator, PipelineOrchestrator):
+        orchestrator = PipelineOrchestrator.registered_at(
+            plate_manager.session.current_scope_id
+        )
+        if orchestrator is None:
             return None
         return orchestrator.state.handle_get_current_orchestrator_2(orchestrator)
 

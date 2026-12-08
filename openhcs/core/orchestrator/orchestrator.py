@@ -1071,6 +1071,12 @@ class PipelineOrchestrator:
         self.metadata_cache.clear_cache()
         logger.info(f"Cleared per-orchestrator config for dataset: {self.dataset_root}")
 
+    @classmethod
+    def registered_at(cls, scope_id: str) -> PipelineOrchestrator | None:
+        """Return the registered PipelineOrchestrator for ``scope_id``, if any."""
+        candidate = ObjectStateRegistry.get_object(scope_id)
+        return candidate if isinstance(candidate, cls) else None
+
     def for_orchestrator_dataset_pipeline_request(self, scope_id: str) -> None:
         """Handle orchestrator presence for dataset_pipeline_request."""
         if self.dataset_root is None:

@@ -3,10 +3,28 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import TypeVar
+from typing import ClassVar, TypeVar
 import warnings
 
 CellProfilerEnumT = TypeVar("CellProfilerEnumT", bound=Enum)
+
+
+class CellProfilerLiteralEnumMixin:
+    """Nominal mixin for enums that attach extra CellProfiler UI setting literals."""
+
+    cellprofiler_literals: tuple[str, ...] = ()
+    _literal_enum_types: ClassVar[set[type]] = set()
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        CellProfilerLiteralEnumMixin._literal_enum_types.add(cls)
+
+    @classmethod
+    def literals_for(cls, member: Enum) -> tuple[str, ...]:
+        """Return extra CellProfiler literals declared on ``member``."""
+        if type(member) in cls._literal_enum_types:
+            return member.cellprofiler_literals
+        return ()
 
 
 def decode_cellprofiler_setting_literal(value: str) -> str:

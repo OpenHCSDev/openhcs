@@ -1231,6 +1231,16 @@ class AgentCapabilityDeclaration(
     invocation: ClassVar[AgentCapabilityInvocation]
 
     @classmethod
+    def has_cli_command(cls) -> bool:
+        """Whether this capability exposes a generated dev CLI command."""
+        return cls.cli_command is not None
+
+    @classmethod
+    def declares_progress_heartbeat(cls) -> bool:
+        """Whether this capability emits MCP progress heartbeats."""
+        return cls.progress_heartbeat_seconds is not None
+
+    @classmethod
     def supports_transport(cls, transport: CapabilityTransport) -> bool:
         """Return whether this declaration permits registration on ``transport``."""
         return transport in cls.transport_availability

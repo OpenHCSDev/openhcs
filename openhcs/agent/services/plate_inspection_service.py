@@ -1203,8 +1203,13 @@ class PlateInspectionService:
                 ),
             )
 
-        if request.result_directory is not None:
-            return self._query_explicit_result_directory(request, plate_path)
+        explicit_result = request.resolve_explicit_result_directory(
+            lambda _result_dir: self._query_explicit_result_directory(
+                request, plate_path
+            )
+        )
+        if explicit_result is not None:
+            return explicit_result
 
         query_kind = request.kind
         can_use_result_only = self._can_use_result_only_fallback(request)
@@ -1627,22 +1632,20 @@ class PlateInspectionService:
             )
 
         filemanager = self._filemanager_factory.create()
-        if (
-            request.detects_source_format
-            and request.pattern_format is None
-        ):
-            result_only = self._result_only_inspection(
+        result_only = request.resolve_result_only_auto_detection(
+            lambda: self._result_only_inspection(
                 request=request,
                 available_types=available_types,
                 plate_path=plate_path,
                 handler_error=AbsentHandlerErrorPresence2(),
                 bounds=bounds,
             )
-            if (
-                result_only is not None
-                and self._has_disk_image_files(filemanager, plate_path) is False
-            ):
-                return result_only
+        )
+        if (
+            result_only is not None
+            and self._has_disk_image_files(filemanager, plate_path) is False
+        ):
+            return result_only
 
         try:
             handler = self._create_handler(request, plate_path, filemanager)

@@ -138,18 +138,15 @@ class PlateFileRecordPresentation:
     ) -> list[str]:
         lines: list[str] = []
         for record in records:
-            head = f"- {record.kind.value} {record.key}"
-            suffix = cls.metadata_suffix(record)
-            if record.source_path is not None:
-                lines.append(f"{head} -> {record.source_path}{suffix}")
-            elif record.full_path is not None:
-                lines.append(
-                    f"{head} type={McpDevOutputRenderer.text(record.file_format)} "
-                    f"-> {record.full_path}{suffix}"
+            lines.extend(
+                record.render_query_lines(
+                    suffix=cls.metadata_suffix(record),
+                    format_text=McpDevOutputRenderer.text,
+                    preview_lines=lambda preview: ResultPreviewPresentation.lines(
+                        PreviewPresence.from_optional(preview)
+                    ),
                 )
-                lines.extend(ResultPreviewPresentation.lines(PreviewPresence.from_optional(record.preview)))
-            else:
-                lines.append(f"{head}{suffix}")
+            )
         return lines
 
 
@@ -904,16 +901,15 @@ class SelectedPlateImagesRenderer(SelectedPlateRenderer):
         lines = [cls.selected_plate_line(payload)]
         if payload.errors:
             return "\n".join(("Selected plate images: failed", *lines))
-        if payload.inspection is None:
-            lines.append("Inspection: <none>")
-            return "\n".join(lines)
         target_prefix = (
             payload.target.for_is_selected_row_root_render_payload_2()
         )
         lines.append(
-            PlateInspectionRenderer.inspection_text(
-                payload.inspection,
-                lambda image_path: f"selected-plate-sample {target_prefix}{image_path}",
+            payload.render_inspection_line(
+                lambda inspection: PlateInspectionRenderer.inspection_text(
+                    inspection,
+                    lambda image_path: f"selected-plate-sample {target_prefix}{image_path}",
+                )
             )
         )
         return "\n".join(lines)
@@ -966,9 +962,9 @@ class SelectedPlateSampleRenderer(SelectedPlateRenderer):
         if payload.errors:
             return "\n".join(("Selected plate sample: failed", *lines))
         lines.append(
-            "Sample: <none>"
-            if payload.sample is None
-            else PlateImageSampleRenderer.render_payload(payload.sample, options)
+            payload.render_sample_line(
+                lambda sample: PlateImageSampleRenderer.render_payload(sample, options)
+            )
         )
         return "\n".join(lines)
 
@@ -988,8 +984,11 @@ class SelectedPlateStreamRenderer(SelectedPlateRenderer):
         header = cls.selected_plate_line(payload)
         if payload.errors:
             return "\n".join(("Selected plate stream: failed", header))
-        if payload.stream is None:
-            return "\n".join((header, "Stream: <none>"))
         return "\n".join(
-            (header, PlateFileStreamRenderer.render_payload(payload.stream, options))
+            (
+                header,
+                payload.render_stream_line(
+                    lambda stream: PlateFileStreamRenderer.render_payload(stream, options)
+                ),
+            )
         )

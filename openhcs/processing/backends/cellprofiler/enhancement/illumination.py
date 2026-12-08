@@ -6,6 +6,7 @@ from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from functools import lru_cache
 import logging
 import time
@@ -103,7 +104,7 @@ class IntensityChoice(Enum):
     REGULAR = "regular"
     BACKGROUND = "background"
 
-class SmoothingMethod(Enum):
+class SmoothingMethod(CellProfilerLiteralEnumMixin, Enum):
     """CellProfiler CorrectIlluminationCalculate smoothing method."""
 
     NONE = "none"

@@ -4,11 +4,13 @@ from __future__ import annotations
 import dataclasses
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from functools import partial
-from typing import ClassVar
+from typing import ClassVar, TypeVar
+
+_T = TypeVar("_T")
 
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.identity import (
@@ -419,6 +421,14 @@ class PlatePathInspectionRequest(DatasetTarget):
             **self.bounds.tool_arguments(),
         }
 
+    def resolve_result_only_auto_detection(
+        self, resolver: Callable[[], _T | None]
+    ) -> _T | None:
+        """Run ``resolver`` only when auto-detecting source format without an explicit pattern format."""
+        if not self.detects_source_format or self.pattern_format is not None:
+            return None
+        return resolver()
+
 
 @dataclass(frozen=True)
 class PlateImageSampleRequest(DatasetTarget):
@@ -494,6 +504,14 @@ class PlateFileQueryRequest(DatasetTarget):
     include_previews: bool = True
     max_preview_lines: int = 8
     max_preview_bytes: int = 64 * 1024
+
+    def resolve_explicit_result_directory(
+        self, resolver: Callable[[str], _T]
+    ) -> _T | None:
+        """Run ``resolver`` when this query targets an explicit result directory."""
+        if self.result_directory is None:
+            return None
+        return resolver(self.result_directory)
 
     @classmethod
     def from_fields(
@@ -1211,6 +1229,24 @@ class PlateFileQueryRecordSummary:
     file_format: str | None = None
     preview: PlateInspectionResultFilePreview | None = None
 
+    def render_query_lines(
+        self,
+        *,
+        suffix: str,
+        format_text: Callable[[object], str],
+        preview_lines: Callable[[PlateInspectionResultFilePreview | None], list[str]],
+    ) -> list[str]:
+        """Render compact query summary lines owned by this file record."""
+        head = f"- {self.kind.value} {self.key}"
+        if self.source_path is not None:
+            return [f"{head} -> {self.source_path}{suffix}"]
+        if self.full_path is not None:
+            return [
+                f"{head} type={format_text(self.file_format)} -> {self.full_path}{suffix}",
+                *preview_lines(self.preview),
+            ]
+        return [f"{head}{suffix}"]
+
 
 @dataclass(frozen=True, kw_only=True)
 class PlatePathRequestedSourceFormatMixin:
@@ -1427,38 +1463,71 @@ class PlateImageSampleResult(AgentResultEnvelope):
 
 
 @dataclass(frozen=True, kw_only=True)
-class SelectedPlateImageInspectionResult(AgentResultEnvelope):
-    """Image inspection for the single plate currently selected in the UI."""
+class SelectedPlateResultEnvelope(AgentResultEnvelope):
+    """Shared selected-plate target context for UI selected-plate results."""
 
     selected_plate: JsonObject = field(default_factory=dict)
     target: type[SelectedPlateFileQueryTarget] = SelectedRowRoot
-    inspection: PlatePathInspectionResult | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
-class SelectedPlateFileQueryResult(AgentResultEnvelope):
+class SelectedPlateImageInspectionResult(SelectedPlateResultEnvelope):
+    """Image inspection for the single plate currently selected in the UI."""
+
+    inspection: PlatePathInspectionResult | None = None
+
+    def render_inspection_line(
+        self,
+        render_inspection: Callable[[PlatePathInspectionResult], str],
+    ) -> str:
+        """Render the owned inspection payload or explicit empty placeholder."""
+        return (
+            "Inspection: <none>"
+            if self.inspection is None
+            else render_inspection(self.inspection)
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class SelectedPlateFileQueryResult(SelectedPlateResultEnvelope):
     """File query for the single plate currently selected in the UI."""
 
-    selected_plate: JsonObject = field(default_factory=dict)
-    target: type[SelectedPlateFileQueryTarget] = SelectedRowRoot
     query: PlateFileQueryResult | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
-class SelectedPlateImageSampleResult(AgentResultEnvelope):
+class SelectedPlateImageSampleResult(SelectedPlateResultEnvelope):
     """Bounded image sample for the single plate currently selected in the UI."""
 
-    selected_plate: JsonObject = field(default_factory=dict)
-    target: type[SelectedPlateFileQueryTarget] = SelectedRowRoot
     image_path: str | None = None
     auto_selected_image_path: bool = False
     sample: PlateImageSampleResult | None = None
 
+    def render_sample_line(
+        self,
+        render_sample: Callable[[PlateImageSampleResult], str],
+    ) -> str:
+        """Render the owned image sample payload or explicit empty placeholder."""
+        return (
+            "Sample: <none>"
+            if self.sample is None
+            else render_sample(self.sample)
+        )
+
 
 @dataclass(frozen=True, kw_only=True)
-class SelectedPlateFileStreamResult(AgentResultEnvelope):
+class SelectedPlateFileStreamResult(SelectedPlateResultEnvelope):
     """Streaming result for the single plate currently selected in the UI."""
 
-    selected_plate: JsonObject = field(default_factory=dict)
-    target: type[SelectedPlateFileQueryTarget] = SelectedRowRoot
     stream: PlateFileStreamResult | None = None
+
+    def render_stream_line(
+        self,
+        render_stream: Callable[[PlateFileStreamResult], str],
+    ) -> str:
+        """Render the owned file stream payload or explicit empty placeholder."""
+        return (
+            "Stream: <none>"
+            if self.stream is None
+            else render_stream(self.stream)
+        )

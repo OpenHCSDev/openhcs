@@ -640,8 +640,7 @@ class PipelineEditorWidget(
     def _get_current_orchestrator(self) -> Optional[PipelineOrchestrator]:
         if not self.current_plate:
             return None
-        candidate = ObjectStateRegistry.get_object(self.current_plate)
-        return candidate if isinstance(candidate, PipelineOrchestrator) else None
+        return PipelineOrchestrator.registered_at(self.current_plate)
 
     def current_source_binding_context(self) -> SourceBindingContext | None:
         orchestrator = self._get_current_orchestrator()

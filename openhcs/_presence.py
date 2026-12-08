@@ -16,6 +16,10 @@ class OptionalPresence(ABC, Generic[_T]):
     def __iter__(self) -> Iterator[_T]:
         return iter(())
 
+    @classmethod
+    def from_optional(cls, value: _T | None) -> OptionalPresence[_T]:
+        return AbsentPresence() if value is None else HeldPresence(value)
+
 
 @dataclass(frozen=True, slots=True)
 class AbsentPresence(OptionalPresence[_T]):

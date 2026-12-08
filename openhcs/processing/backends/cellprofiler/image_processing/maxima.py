@@ -8,6 +8,7 @@ from openhcs.core.callable.processing_contracts import (
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import Annotated, ClassVar, TYPE_CHECKING
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
@@ -48,7 +49,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
-class ExcludeMode(Enum):
+class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     THRESHOLD = "threshold"
     MASK = "mask"
     OBJECTS = "objects"
