@@ -11,9 +11,9 @@ from zmqruntime.messages import ProcessIdentity
 from formbridge.contracts import AgentError, AgentResultEnvelope
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
+from openhcs.agent.dto.function_catalog_control_dto import FunctionCatalogControlResponseBase
 from openhcs.agent.dto.functions import (
     FunctionCatalogControlRequestABC,
-    FunctionCatalogControlResponseBase,
     FunctionCatalogEntry,
     FunctionCatalogOperationHandle,
 )

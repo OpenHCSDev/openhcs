@@ -17,19 +17,21 @@ from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationResult,
 )
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.agent.dto.functions import (
-    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
+from openhcs.agent.dto.function_catalog_control_dto import (
     FunctionCatalogControlRequest,
-    FunctionCatalogEntry,
-    FunctionCatalogPage,
     FunctionCatalogPreparationCancelRequest,
-    FunctionCatalogPreparationHandle,
     FunctionCatalogPreparationStartRequest,
-    FunctionCatalogPreparationState,
     FunctionCatalogPreparationStatusRequest,
-    FunctionDetail,
     FunctionDetailControlRequest,
     FunctionReferenceControlRequest,
+)
+from openhcs.agent.dto.functions import (
+    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
+    FunctionCatalogEntry,
+    FunctionCatalogPage,
+    FunctionCatalogPreparationHandle,
+    FunctionCatalogPreparationState,
+    FunctionDetail,
     FunctionSearchRequest,
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin

@@ -10,6 +10,7 @@ from python_introspect import Enableable
 
 from formbridge.pattern_metadata import PatternScopeToken
 from openhcs.core.callable.callable_contract import CallableProjection
+from openhcs.core.callable.callable_preparation import CallablePreparation
 from openhcs.core.callable.function_pattern_syntax import (
     AuthoredFunctionPattern,
     FunctionGroupKey,
@@ -19,7 +20,6 @@ from openhcs.core.callable.function_pattern_syntax import (
     RuntimeKwargItems,
     RuntimeKwargMap,
 )
-from openhcs.core.callable.preparation_cache_batch import CallablePreparation
 
 
 @dataclass(frozen=True)

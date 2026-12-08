@@ -1,8 +1,8 @@
 """Object-label image rendering for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
-from openhcs.core.callable.preparation_cache_batch import PersistentNumbaKernelPreparation
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 from abc import ABC, abstractmethod

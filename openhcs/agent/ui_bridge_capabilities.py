@@ -51,15 +51,17 @@ from openhcs.agent.capability_declarations import (
     MainThreadProgressCapability,
     ProgressAcknowledgedCapability,
 )
-from openhcs.agent.capability_transport import (
+from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
-    AgentCompactActionsProjectionMixin,
-    AgentUiConnectionMixin,
     CapabilityRole,
     CapabilityTargetContext,
     CapabilityVisibility,
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
+)
+from openhcs.agent.capability_transport import (
+    AgentCompactActionsProjectionMixin,
+    AgentUiConnectionMixin,
 )
 from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryRequest,

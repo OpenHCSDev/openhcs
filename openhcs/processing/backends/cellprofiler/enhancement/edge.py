@@ -51,7 +51,7 @@ class EnhanceEdgesModule(CellProfilerModule):
 
 
 from abc import abstractmethod
-from openhcs.core.callable.preparation_cache_batch import PersistentNumbaKernelPreparation
+from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 from dataclasses import replace
 from typing import ClassVar
 import warnings

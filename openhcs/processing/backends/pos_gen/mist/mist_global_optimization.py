@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Tuple
 
-from openhcs.processing.backends.pos_gen.mist.phase_correlation import (
+from openhcs.processing.backends.pos_gen.mist.phase_correlation import phase_correlation_gpu_only
+from openhcs.processing.backends.pos_gen.mist.phase_correlation_nist import (
     TileDirection,
-    phase_correlation_gpu_only,
     phase_correlation_nist_gpu,
 )
 from openhcs.processing.backends.pos_gen.mist.position_reconstruction import (

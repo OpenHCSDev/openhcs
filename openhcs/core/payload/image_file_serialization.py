@@ -14,7 +14,7 @@ import numpy as np
 from arraybridge import MemoryType, detect_memory_type
 from polystore.config import TiffConfig, TiffPhotometric, TiffPlanarConfig
 
-from openhcs.core.callable.preparation_cache_batch import PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily
+from openhcs.core.callable.callable_preparation import PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily
 from openhcs.core.io.result_file_formats import NumpyResultFile, TiffResultFile
 from openhcs.core.payload.image_uint8_conversion import (
     ImagePayloadUint8Strategy,

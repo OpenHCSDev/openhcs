@@ -27,7 +27,7 @@ from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
-from openhcs.core.io.viewer_streaming_sources import StreamingViewerLifecycle
+from openhcs.core.io.viewer_streaming_lifecycle import StreamingViewerLifecycle
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
