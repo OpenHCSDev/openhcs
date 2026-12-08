@@ -180,8 +180,34 @@ class RuntimeArtifactQuery:
         backend: str,
         group_key: str | None = None,
     ) -> RuntimeArtifactQuery:
-        """Build the runtime-store query for one compiled artifact input."""
-        return input_plan.group_scope.from_input_plan(cls, axis_id, input_plan, backend, group_key, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget)
+        """Build the runtime-store location query for one compiled artifact input."""
+        return cls(
+            name=input_plan.name,
+            artifact_type=input_plan.artifact_type,
+            axis_id=axis_id,
+            target=RuntimeArtifactLocationTarget(
+                RuntimeArtifactLocation(
+                    path=input_plan.path_for_runtime_query(group_key),
+                    backend=backend,
+                )
+            ),
+        )
+
+    @classmethod
+    def dynamic_from_input_plan(
+        cls,
+        input_plan: ArtifactInputPlan,
+        *,
+        axis_id: str,
+        backend: str,
+    ) -> RuntimeArtifactQuery:
+        """Build the dynamic runtime-store query for one dynamically grouped input."""
+        return cls(
+            name=input_plan.name,
+            artifact_type=input_plan.artifact_type,
+            axis_id=axis_id,
+            target=RuntimeArtifactDynamicComponentTarget(input_plan, backend),
+        )
 
     @classmethod
     def from_output_plan(
@@ -329,15 +355,13 @@ class RuntimeArtifactInput:
         identity_policy = self._source_context_identity_policy()
         candidates = tuple(
             record
-            for group_key in producer_scope.keys
-            for record in store.find_matching(
-                RuntimeArtifactQuery.from_input_plan(
-                    storage_plan,
-                    axis_id=self.axis_scope.axis_id,
-                    backend=self.backend,
-                    group_key=group_key,
-                )
+            for query in producer_scope.queries_for_input_plan(
+                RuntimeArtifactQuery,
+                axis_id=self.axis_scope.axis_id,
+                input_plan=storage_plan,
+                backend=self.backend,
             )
+            for record in store.find_matching(query)
         )
         scopes = {}
         for record in candidates:

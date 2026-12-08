@@ -276,9 +276,17 @@ class ComponentGroupScope(ABC):
         """Answer has_compiled_keys branch for RuntimeArtifactInput.all_records."""
         return tuple((record for group_key in self.keys for record in owner._records(store, self, group_key)))
 
-    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
-        """Build the runtime-store query for one compiled artifact input."""
-        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
+    def queries_for_input_plan(self, owner, *, axis_id: str, input_plan, backend: str):
+        """Build runtime-store queries covering this scope's compiled keys."""
+        return tuple(
+            owner.from_input_plan(
+                input_plan,
+                axis_id=axis_id,
+                backend=backend,
+                group_key=group_key,
+            )
+            for group_key in self.keys
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -440,7 +448,17 @@ class DynamicGroupScope(GroupedScope):
         return artifact_type.reduce_materialization_records(records=tuple((record for _, record in sorted(record_sort_items, key=lambda item: item[0]))), output_plan=output_plan)
 
     def for_has_compiled_keys_all_records(self, store, owner, storage_plan, RuntimeArtifactQuery):
-        records = tuple((record for record in store.find_matching(RuntimeArtifactQuery.from_input_plan(storage_plan, axis_id=owner.axis_scope.axis_id, backend=owner.backend)) if owner._matches_execution_scope(record)))
+        records = tuple(
+            record
+            for record in store.find_matching(
+                RuntimeArtifactQuery.dynamic_from_input_plan(
+                    storage_plan,
+                    axis_id=owner.axis_scope.axis_id,
+                    backend=owner.backend,
+                )
+            )
+            if owner._matches_execution_scope(record)
+        )
         if not records:
             raise RuntimeError(f'Missing dynamic grouped artifact input {storage_plan.name!r} ({storage_plan.artifact_type.value}) on axis {owner.axis_scope.axis_id!r} for producer component {self.component.name!r}.')
         records_by_group = OrderedDict()
@@ -451,10 +469,15 @@ class DynamicGroupScope(GroupedScope):
             records_by_group.setdefault(group_key, []).append(record)
         return tuple((record for group_key, group_records in records_by_group.items() for record in owner._validate_selected_records(tuple(group_records), self, group_key)))
 
-    def from_input_plan(self, owner, axis_id: str, input_plan, backend: str, group_key: str | None, RuntimeArtifactDynamicComponentTarget, RuntimeArtifactLocation, RuntimeArtifactLocationTarget):
-        if group_key is None:
-            return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactDynamicComponentTarget(input_plan, backend))
-        return owner(name=input_plan.name, artifact_type=input_plan.artifact_type, axis_id=axis_id, target=RuntimeArtifactLocationTarget(RuntimeArtifactLocation(path=input_plan.path_for_runtime_query(group_key), backend=backend)))
+    def queries_for_input_plan(self, owner, *, axis_id: str, input_plan, backend: str):
+        """Build the dynamic runtime-store query for this dynamic scope."""
+        return (
+            owner.dynamic_from_input_plan(
+                input_plan,
+                axis_id=axis_id,
+                backend=backend,
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)

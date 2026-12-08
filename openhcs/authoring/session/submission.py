@@ -27,7 +27,10 @@ from openhcs.core.execution.execution_state import (
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.constants.constants import OrchestratorExecFailed
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionRequestBuilder
+from openhcs.runtime.zmq.zmq_execution_client import (
+    ZMQExecutionClient,
+    ZMQExecutionRequestBuilder,
+)
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryExecutionParams
 
 from zmqruntime.messages import PongResponse
@@ -53,7 +56,7 @@ class ExecutionSubmission:
         *,
         compile_artifact_id: str,
         auxiliary_params: ZMQAuxiliaryExecutionParams | None,
-        timeout_ms: int | None = None,
+        submit_prepared: Callable[[object, object], object] = ZMQExecutionClient.submit_prepared_pipeline,
     ) -> None:
         """Submit an ordinary execution and keep what was submitted, for evidence."""
 
@@ -67,7 +70,7 @@ class ExecutionSubmission:
         execution_id = await self._submit_request(
             request,
             compile_artifact_id=compile_artifact_id,
-            send=lambda: client.submit_prepared_pipeline(prepared, timeout_ms=timeout_ms),
+            send=lambda: submit_prepared(client, prepared),
             label="execution",
         )
         if execution_id is not None:

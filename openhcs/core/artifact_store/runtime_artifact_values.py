@@ -9,6 +9,7 @@ from typing import Any
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
 
 
 @dataclass(frozen=True)
@@ -159,7 +160,7 @@ class RuntimeValue:
         value: Any,
         *,
         source_payload: object,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector,
         execution_scope: RuntimeExecutionAxisScope,
         materialization_source_metadata: ImagePayloadMetadata | None = None,
     ) -> RuntimeValue:

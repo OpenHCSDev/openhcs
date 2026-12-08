@@ -452,7 +452,12 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for RuntimeArtifactQuery.records_for_input_edge."""
         if self.storage_plan is None:
             return ()
-        queries = (owner.from_input_plan(self.storage_plan, axis_id=axis_id, backend=backend, group_key=group_key) for group_key in self.projection.producer_selection_scope.keys)
+        queries = self.projection.producer_selection_scope.queries_for_input_plan(
+            owner,
+            axis_id=axis_id,
+            input_plan=self.storage_plan,
+            backend=backend,
+        )
         return tuple((record for query in queries for record in records if query.matches(record)))
 
     def for_edge_rows_for_step(self, claimed_plans: list[ArtifactPlan]) -> None:

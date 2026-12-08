@@ -46,6 +46,7 @@ from openhcs.core.object_labels.runtime_relationship_values import ObjectRelatio
 from arraybridge import detect_memory_type
 from openhcs.core.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
+    RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,
     RuntimePlaneOutputProjection,
 )
@@ -349,7 +350,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector,
     ) -> object:
         """Keep context-free artifacts outside image-axis projection."""
         del source_payload, target, plane_projector
@@ -373,35 +374,16 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector,
     ) -> object:
         """Resolve plane projection only after the artifact strategy is selected."""
-
-
         output_value = owned_runtime_value(output_value)
-        plane_projection = (
-            None
-            if plane_projector is None
-            else preserve_declared_image_payload_axis(
-                plane_projector,
-                output_value,
-                source_payload=source_payload,
-            )
+        plane_projection = preserve_declared_image_payload_axis(
+            plane_projector,
+            output_value,
+            source_payload=source_payload,
         )
         if plane_projection is None and target.variable_components:
-            if plane_projector is None:
-                if cls.output_owns_source_context(
-                    source_payload,
-                    output_value,
-                    target,
-                    NO_PLANE_OUTPUT_PROJECTION,
-                ):
-                    return output_value
-                raise ValueError(
-                    f"Artifact output {target.describe()} preserves variable "
-                    f"components {target.variable_components!r} but the "
-                    "runtime invocation supplies no plane projector."
-                )
             plane_projection = RuntimePlaneAxisValueProjection.require_from_projector(
                 plane_projector,
                 RuntimeSlicePlaneAxis,
@@ -743,7 +725,7 @@ class SourceContextKind:
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector,
     ) -> object:
         return cls.contextualize_projected_output(
             source_payload,
@@ -1572,7 +1554,7 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector,
     ) -> object:
         """Validate nominal identity before generic plane projection inspects it."""
 

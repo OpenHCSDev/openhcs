@@ -1127,13 +1127,13 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         scope_ids: tuple[str, ...],
         *,
         auxiliary_params: ZMQAuxiliaryExecutionParams | None = None,
-        submit_timeout_ms: int | None = None,
+        submit_prepared: Callable[[object, object], object] = ZMQExecutionClient.submit_prepared_pipeline,
         wait_timeout_ms: int | None = None,
     ) -> None:
         """Compile then submit every dataset in one execution batch.
 
-        ``submit_timeout_ms`` bounds each submission; ``wait_timeout_ms`` bounds
-        the batch after submission, then the session force-stops it.
+        ``submit_prepared`` submits each compiled request; ``wait_timeout_ms``
+        bounds the batch after submission, then the session force-stops it.
         """
 
         batch_number = self._begin_batch(scope_ids)
@@ -1166,7 +1166,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                     request,
                     compile_artifact_id=artifacts[request.scope_id],
                     auxiliary_params=auxiliary_params,
-                    timeout_ms=submit_timeout_ms,
+                    submit_prepared=submit_prepared,
                 )
             if wait_timeout_ms is not None:
                 self._arm_run_deadline(batch_number, scope_ids, wait_timeout_ms)

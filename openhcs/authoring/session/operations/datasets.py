@@ -415,7 +415,7 @@ class RunDatasets(DatasetTargetsOperation, DatasetWorkflowOperation, HeadlessOpe
             session.run_datasets,
             tuple(request.scope_ids),
             auxiliary_params=auxiliary_params,
-            submit_timeout_ms=request.submit_timeout_ms,
+            submit_prepared=request.submit_prepared_pipeline,
             wait_timeout_ms=request.wait_timeout_ms,
         )
         return cls.accepted(session, request.scope_ids)
