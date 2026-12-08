@@ -12,6 +12,8 @@ from urllib.parse import urlparse
 from packaging.requirements import Requirement
 from packaging.version import Version
 
+from openhcs.desktop.update_worker import DesktopPackageContractFields
+
 
 class DesktopPackageExtra(str, Enum):
     """Closed package extras selected by the native desktop surface."""
@@ -201,7 +203,7 @@ class DesktopPackageInstallSelection:
 
 
 @dataclass(frozen=True, slots=True)
-class DesktopInstallerContract:
+class DesktopInstallerContract(DesktopPackageContractFields):
     """Nominal cross-language document embedded in one native installer."""
 
     schema_version: DesktopInstallerSchemaVersion = field(
@@ -210,9 +212,6 @@ class DesktopInstallerContract:
     )
     product_name: str
     python_version: str
-    package_requirement: str
-    binary_only_packages: str
-    package_source_override_variables: str
     entry_point: str
     gui_entry_point: str
     uv_release: DesktopUvRelease
@@ -220,14 +219,12 @@ class DesktopInstallerContract:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._-]*", self.product_name):
             raise ValueError("Installer contract product name has an invalid format.")
-        if not re.fullmatch(
-            r"[A-Z][A-Z0-9_]*(?:,[A-Z][A-Z0-9_]*)*",
-            self.package_source_override_variables,
-        ):
-            raise ValueError(
+        self.validate_package_source_override_variables(
+            error_message=(
                 "Installer contract package-source override variables have an "
                 "invalid format."
             )
+        )
         for value, description in (
             (self.entry_point, "command entry point"),
             (self.gui_entry_point, "GUI entry point"),

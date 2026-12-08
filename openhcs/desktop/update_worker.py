@@ -224,7 +224,27 @@ class DesktopUpdateExecution:
 
 
 @dataclass(frozen=True, slots=True)
-class DesktopUpdatePlan:
+class DesktopPackageContractFields:
+    """Shared package-install policy fields serialized for installers and updates."""
+
+    package_requirement: str
+    binary_only_packages: str
+    package_source_override_variables: str
+
+    def validate_package_source_override_variables(
+        self,
+        *,
+        error_message: str,
+    ) -> None:
+        if not re.fullmatch(
+            r"[A-Z][A-Z0-9_]*(?:,[A-Z][A-Z0-9_]*)*",
+            self.package_source_override_variables,
+        ):
+            raise ValueError(error_message)
+
+
+@dataclass(frozen=True, slots=True)
+class DesktopUpdatePlan(DesktopPackageContractFields):
     """Serializable staged-environment transaction consumed by this worker."""
 
     update_executable: str
@@ -232,9 +252,6 @@ class DesktopUpdatePlan:
     previous_environment: str
     candidate_environment: str
     candidate_python_executable: str
-    package_requirement: str
-    binary_only_packages: str
-    package_source_override_variables: str
     expected_version: str
     installation_pointer: str
 
@@ -296,13 +313,9 @@ class DesktopUpdatePlan:
             self.binary_only_packages,
         ):
             raise ValueError("Desktop update native-wheel policy is unsafe.")
-        if not re.fullmatch(
-            r"[A-Z][A-Z0-9_]*(?:,[A-Z][A-Z0-9_]*)*",
-            self.package_source_override_variables,
-        ):
-            raise ValueError(
-                "Desktop update package-source override variables are unsafe."
-            )
+        self.validate_package_source_override_variables(
+            error_message="Desktop update package-source override variables are unsafe."
+        )
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.*+!_-]+", self.expected_version):
             raise ValueError("Desktop update expected version is unsafe.")
 

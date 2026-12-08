@@ -86,8 +86,6 @@ from openhcs.core.source.source_matching import (
 from openhcs.core.source.source_bindings import (
     SOURCE_BINDING_ALIAS_METADATA_FIELD,
     FromPipelineStart,
-    GroupKeyPresence5,
-    MainFlowRefsPresence,
 )
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
@@ -205,12 +203,12 @@ class PatternGroupExecutionScope:
         declared_plan = self.execution_plan.source_binding_plan
         return declared_plan.for_main_flow_scope(
             component=self.execution_plan.execution_group_scope.component,
-            group_key=GroupKeyPresence5.from_optional(self.component_key),
-            main_flow_refs=MainFlowRefsPresence.from_optional(self.compiled_group.main_flow_input_refs_for_component(
+            group_key=self.component_key,
+            main_flow_refs=self.compiled_group.main_flow_input_refs_for_component(
                 self.execution_plan.execution_group_scope,
                 self.component_key,
                 source_bindings=declared_plan,
-            )),
+            ),
         )
 
     def active_main_flow_source_binding_plan(

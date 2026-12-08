@@ -85,12 +85,7 @@ from openhcs.core.source.source_image_provenance import (
     source_component_metadata_consensus,
 )
 from openhcs.interop.cellprofiler.database_column_dialect import (
-    AbsentMetadataPresence9,
-    AbsentSourcePathPresence3,
     CellProfilerDatabaseColumnDialect,
-    MetadataPresence10,
-    MetadataPresence9,
-    SourcePathPresence3,
 )
 from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,
@@ -1046,18 +1041,18 @@ def _source_metadata_measurement_rows(
     for slice_index in image_numbers_by_slice:
         provenance = table.source_provenance.for_source_plane(slice_index)
         metadata = dialect.source_metadata_values(
-            MetadataPresence9.from_optional(provenance.source_component_metadata),
-            AbsentSourcePathPresence3(),
+            provenance.source_component_metadata,
+            None,
         )
         acquisition = {}
         if add_image_metadata:
             acquisition.update(
-                dialect.source_acquisition_values(MetadataPresence10.from_optional(provenance.source_component_metadata))
+                dialect.source_acquisition_values(provenance.source_component_metadata)
             )
             acquisition.update(
                 dialect.source_metadata_values(
-                    AbsentMetadataPresence9(),
-                    SourcePathPresence3.from_optional(provenance.for_provenance_source_metadata_measurement_rows()),
+                    None,
+                    provenance.for_provenance_source_metadata_measurement_rows(),
                 )
             )
         file_values: dict[str, str] = {}

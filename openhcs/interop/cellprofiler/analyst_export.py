@@ -8,6 +8,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
@@ -1271,99 +1272,6 @@ class CellProfilerAnalystProjectionBuilder:
         return CellProfilerDatabaseColumnDialect(settings.table_prefix)
 
 
-class ObjectNamePresence(ABC):
-    """Presence family for object_name in CPAPropertiesRenderer._file_name."""
-
-    @abstractmethod
-    def for_object_name_file_name(self, base_name) -> str:
-        """Apply object_name presence in CPAPropertiesRenderer._file_name."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ObjectNamePresence:
-        return AbsentObjectNamePresence() if value is None else HeldObjectNamePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentObjectNamePresence(ObjectNamePresence):
-    """Absent `ObjectNamePresence` carrying no value."""
-
-    def for_object_name_file_name(self, base_name) -> str:
-        return f'{base_name}.properties'
-
-
-@dataclass(frozen=True)
-class HeldObjectNamePresence(ObjectNamePresence):
-    """Held `ObjectNamePresence` carrying its present value."""
-
-    value: str
-
-    def for_object_name_file_name(self, base_name) -> str:
-        return f'{base_name}_{self.value}.properties'
-
-
-class FieldNamePresence(ABC):
-    """Presence family for field_name in CPAPropertiesRenderer._matching_fields."""
-
-    @abstractmethod
-    def for_field_name_matching_fields(self, table: CellProfilerProjectedTable | None) -> tuple[FieldSpec, ...]:
-        """Apply field_name presence in CPAPropertiesRenderer._matching_fields."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> FieldNamePresence:
-        return AbsentFieldNamePresence() if value is None else HeldFieldNamePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentFieldNamePresence(FieldNamePresence):
-    """Absent `FieldNamePresence` carrying no value."""
-
-    def for_field_name_matching_fields(self, table: CellProfilerProjectedTable | None) -> tuple[FieldSpec, ...]:
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldFieldNamePresence(FieldNamePresence):
-    """Held `FieldNamePresence` carrying its present value."""
-
-    value: str
-
-    def for_field_name_matching_fields(self, table: CellProfilerProjectedTable | None) -> tuple[FieldSpec, ...]:
-        return tuple((field_spec for field_spec in table.columns if field_spec.name == self.value))
-
-
-class TablePresence2(ABC):
-    """Presence family for table in CPAPropertiesRenderer._matching_fields."""
-
-    @abstractmethod
-    def for_table_matching_fields(self, field_name: FieldNamePresence) -> tuple[FieldSpec, ...]:
-        """Apply table presence in CPAPropertiesRenderer._matching_fields."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: CellProfilerProjectedTable | None) -> TablePresence2:
-        return AbsentTablePresence2() if value is None else HeldTablePresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentTablePresence2(TablePresence2):
-    """Absent `TablePresence2` carrying no value."""
-
-    def for_table_matching_fields(self, field_name: FieldNamePresence) -> tuple[FieldSpec, ...]:
-        return ()
-
-
-@dataclass(frozen=True)
-class HeldTablePresence2(TablePresence2):
-    """Held `TablePresence2` carrying its present value."""
-
-    value: CellProfilerProjectedTable
-
-    def for_table_matching_fields(self, field_name: FieldNamePresence) -> tuple[FieldSpec, ...]:
-        return field_name.for_field_name_matching_fields(self.value)
-
-
 @dataclass(frozen=True, slots=True)
 class CPAPropertiesRenderer:
     """Render CPA properties text from a projection and export request."""
@@ -1430,7 +1338,7 @@ class CPAPropertiesRenderer:
         )
         return CPAPropertiesFile(
             object_name=object_name,
-            file_name=self._file_name(settings=settings, object_name=ObjectNamePresence.from_optional(object_name)),
+            file_name=self._file_name(settings=settings, object_name=object_name),
             properties=properties,
             text="\n".join(f"{key} = {value}" for key, value in properties.items())
             + "\n",
@@ -1642,77 +1550,85 @@ class CPAPropertiesRenderer:
         image_table = projection.image_table
         return {
             CPAPropertyName.IMAGE_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.image_id_field().name),
+                image_table,
+                dialect.image_id_field().name,
             ),
             CPAPropertyName.OBJECT_ID: cls._matching_fields(
-                TablePresence2.from_optional(projected_object_table),
-                FieldNamePresence.from_optional(object_id_name),
+                projected_object_table,
+                object_id_name,
             ),
             CPAPropertyName.PLATE_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.metadata_field(FieldSpec(settings.plate_metadata)).name),
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.plate_metadata)).name,
             ),
             CPAPropertyName.WELL_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.metadata_field(FieldSpec(settings.well_metadata)).name),
+                image_table,
+                dialect.metadata_field(FieldSpec(settings.well_metadata)).name,
             ),
             CPAPropertyName.SERIES_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.group_field("Number").name),
+                image_table,
+                dialect.group_field("Number").name,
             ),
             CPAPropertyName.GROUP_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.group_field("Number").name),
+                image_table,
+                dialect.group_field("Number").name,
             ),
             CPAPropertyName.TIMEPOINT_ID: cls._matching_fields(
-                TablePresence2.from_optional(image_table),
-                FieldNamePresence.from_optional(dialect.group_field("Index").name),
+                image_table,
+                dialect.group_field("Index").name,
             ),
             **locations,
             CPAPropertyName.IMAGE_PATH_COLUMNS: tuple(
                 field_spec
                 for channel in image_channels
                 for field_spec in cls._matching_fields(
-                    TablePresence2.from_optional(image_table),
-                    FieldNamePresence.from_optional(dialect.source_image_path_field(channel.alias).name),
+                    image_table,
+                    dialect.source_image_path_field(channel.alias).name,
                 )
             ),
             CPAPropertyName.IMAGE_FILE_COLUMNS: tuple(
                 field_spec
                 for channel in image_channels
                 for field_spec in cls._matching_fields(
-                    TablePresence2.from_optional(image_table),
-                    FieldNamePresence.from_optional(dialect.source_image_file_field(channel.alias).name),
+                    image_table,
+                    dialect.source_image_file_field(channel.alias).name,
                 )
             ),
             CPAPropertyName.IMAGE_THUMBNAIL_COLUMNS: tuple(
                 field_spec
                 for image_name in settings.thumbnail_image_names
                 for field_spec in cls._matching_fields(
-                    TablePresence2.from_optional(image_table),
-                    FieldNamePresence.from_optional(dialect.thumbnail_field(image_name).name),
+                    image_table,
+                    dialect.thumbnail_field(image_name).name,
                 )
             ),
         }
 
     @staticmethod
     def _matching_fields(
-        table: TablePresence2,
-        field_name: FieldNamePresence,
+        table: CellProfilerProjectedTable | None,
+        field_name: str | None,
     ) -> tuple[FieldSpec, ...]:
-        return table.for_table_matching_fields(field_name)
+        return tuple(
+            field_spec
+            for present_table in OptionalPresence.from_optional(table)
+            for present_name in OptionalPresence.from_optional(field_name)
+            for field_spec in present_table.columns
+            if field_spec.name == present_name
+        )
 
     def _file_name(
         self,
         *,
         settings: CellProfilerDatabaseExportSettings,
-        object_name: ObjectNamePresence,
+        object_name: str | None,
     ) -> str:
         sqlite_stem = Path(settings.sqlite_file).stem
         prefix = settings.table_prefix.rstrip("_")
         base_name = "_".join(part for part in (sqlite_stem, prefix) if part)
-        return object_name.for_object_name_file_name(base_name)
+        for present_name in OptionalPresence.from_optional(object_name):
+            return f"{base_name}_{present_name}.properties"
+        return f"{base_name}.properties"
 
     def _dialect(
         self,

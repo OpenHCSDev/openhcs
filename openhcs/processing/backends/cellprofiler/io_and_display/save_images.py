@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-
+from openhcs._presence import OptionalPresence
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from dataclasses import dataclass
@@ -87,37 +86,6 @@ class SaveImagesImageKind(CellProfilerLiteralEnumMixin, str, Enum):
     IMAGE = "image"
 
 
-class DirectoryPresence(ABC):
-    """Presence family for directory in SaveImagesFilenameMethod.relative_path_template."""
-
-    @abstractmethod
-    def for_directory_relative_path_template(self, filename: str) -> str:
-        """Apply directory presence in SaveImagesFilenameMethod.relative_path_template."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> DirectoryPresence:
-        return AbsentDirectoryPresence() if value is None else HeldDirectoryPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentDirectoryPresence(DirectoryPresence):
-    """Absent `DirectoryPresence` carrying no value."""
-
-    def for_directory_relative_path_template(self, filename: str) -> str:
-        return filename
-
-
-@dataclass(frozen=True)
-class HeldDirectoryPresence(DirectoryPresence):
-    """Held `DirectoryPresence` carrying its present value."""
-
-    value: str
-
-    def for_directory_relative_path_template(self, filename: str) -> str:
-        return str(PurePosixPath(self.value) / filename)
-
-
 class SaveImagesFilenameMethod(CellProfilerLiteralEnumMixin, str, Enum):
     """CellProfiler filename construction modes supported by SaveImages."""
 
@@ -151,7 +119,7 @@ class SaveImagesFilenameMethod(CellProfilerLiteralEnumMixin, str, Enum):
     def relative_path_template(
         self,
         *,
-        directory: DirectoryPresence,
+        directory: str | None,
         single_name: str,
         sequential_prefix: str,
         sequential_digits: int,
@@ -221,58 +189,45 @@ class SaveImagesSeriesAxis(CellProfilerLiteralEnumMixin, str, Enum):
     SLICE = "slice"
 
 
-class ValuePresence17(ABC):
-    """Presence family for value in SaveImagesOutputLocation.relative_directory_from_literal."""
-
-    def for_value_relative_directory_from_literal(self, owner: type[SaveImagesOutputLocation]) -> str | None:
-        """Apply value presence in SaveImagesOutputLocation.relative_directory_from_literal."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ValuePresence17:
-        return AbsentValuePresence17() if value is None else HeldValuePresence17(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence17(ValuePresence17):
-    """Absent `ValuePresence17` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldValuePresence17(ValuePresence17):
-    """Held `ValuePresence17` carrying its present value."""
-
-    value: str
-
-    def for_value_relative_directory_from_literal(self, owner: type[SaveImagesOutputLocation]) -> str | None:
-        normalized = self.value.strip()
-        if not normalized or normalized.lower() == 'none':
-            return None
-        if '|' not in normalized:
-            return normalized
-        location_literal, directory_literal = normalized.split('|', 1)
-        location = coerce_cellprofiler_enum(owner, location_literal)
-        directory = directory_literal.strip()
-        if location is owner.DEFAULT_OUTPUT_FOLDER:
-            if directory.lower() in {'', '.', 'none'}:
-                return None
-            raise ValueError(f'SaveImages default output-folder settings cannot also declare a relative directory: {self.value!r}.')
-        if not directory or directory.lower() == 'none':
-            raise ValueError('SaveImages default output sub-folder requires a relative path.')
-        return directory
-
-
 class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
     """Output-directory roots representable by generic materialization."""
 
     DEFAULT_OUTPUT_FOLDER = "default_output_folder"
     DEFAULT_OUTPUT_SUBFOLDER = "default_output_subfolder"
 
-    @classmethod
-    def relative_directory_from_literal(cls, value: ValuePresence17) -> str | None:
-        """Lower one CellProfiler output location to a relative directory."""
+    def resolve_relative_directory(
+        self,
+        directory_literal: str,
+        raw_value: str,
+    ) -> str | None:
+        """Validate and extract the relative directory for this output root."""
+        directory = _optional_text(directory_literal)
+        if self is SaveImagesOutputLocation.DEFAULT_OUTPUT_FOLDER:
+            for present_directory in OptionalPresence.from_optional(directory):
+                if present_directory == ".":
+                    return None
+                raise ValueError(
+                    "SaveImages default output-folder settings cannot also "
+                    f"declare a relative directory: {raw_value!r}."
+                )
+            return None
+        for present_directory in OptionalPresence.from_optional(directory):
+            return present_directory
+        raise ValueError(
+            "SaveImages default output sub-folder requires a relative path."
+        )
 
-        return value.for_value_relative_directory_from_literal(cls)
+    @classmethod
+    def relative_directory_from_literal(cls, value: str | None) -> str | None:
+        """Lower one CellProfiler output location to a relative directory."""
+        for raw_value in OptionalPresence.from_optional(value):
+            for normalized in OptionalPresence.from_optional(_optional_text(raw_value)):
+                if "|" not in normalized:
+                    return normalized
+                location_literal, directory_literal = normalized.split("|", 1)
+                location = coerce_cellprofiler_enum(cls, location_literal)
+                return location.resolve_relative_directory(directory_literal, raw_value)
+        return None
 
 
 SaveImagesImageKind.IMAGE.cellprofiler_literals = ("Image",)
@@ -344,13 +299,15 @@ def _optional_text(value: str) -> str | None:
 
 
 def _parse_output_location_setting(value: str) -> str | None:
-    return SaveImagesOutputLocation.relative_directory_from_literal(ValuePresence17.from_optional(value))
+    return SaveImagesOutputLocation.relative_directory_from_literal(value)
 
 
-def _relative_template(directory: DirectoryPresence, filename: str) -> str:
+def _relative_template(directory: str | None, filename: str) -> str:
     if not filename:
         raise ValueError("SaveImages filename cannot be empty.")
-    return directory.for_directory_relative_path_template(filename)
+    for present_directory in OptionalPresence.from_optional(directory):
+        return str(PurePosixPath(present_directory) / filename)
+    return filename
 
 
 def _image_payload_as_uint16(payload: object) -> np.ndarray:
@@ -906,10 +863,10 @@ class SaveImagesModule(
         ).strip()
         sequential_prefix = single_name
         directory = SaveImagesOutputLocation.relative_directory_from_literal(
-            ValuePresence17.from_optional(optional_setting_value(module, cls.output_location_setting))
+            optional_setting_value(module, cls.output_location_setting)
         )
         relative_path_template = filename_method.relative_path_template(
-            directory=DirectoryPresence.from_optional(directory),
+            directory=directory,
             single_name=single_name,
             sequential_prefix=sequential_prefix,
             sequential_digits=digits,
@@ -974,7 +931,7 @@ def _recorded_save_images_rows(
     )
     relative_path = str(
         SaveImagesModule.relative_path_scope.scoped_path(
-            PurePosixPath(_relative_template(DirectoryPresence.from_optional(output_location), filename)),
+            PurePosixPath(_relative_template(output_location, filename)),
             ContextPresence3.from_optional(context),
         )
     )

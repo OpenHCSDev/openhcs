@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
-from metaclass_registry import AutoRegisterMeta
-
+from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -365,155 +364,6 @@ class ZCellProfilerDatabaseColumnDialectObjectLocationFieldDispatchCase(XCellPro
     case = 'Z'
 
 
-class ValuePresence11(ABC):
-    """Presence family for value in CellProfilerDatabaseColumnDialect._required."""
-
-    @abstractmethod
-    def for_value_required(self, field_name: str) -> str:
-        """Apply value presence in CellProfilerDatabaseColumnDialect._required."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ValuePresence11:
-        return AbsentValuePresence11() if value is None else HeldValuePresence11(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence11(ValuePresence11):
-    """Absent `ValuePresence11` carrying no value."""
-
-    def for_value_required(self, field_name: str) -> str:
-        raise ValueError(f'CellProfiler field projection requires {field_name}.')
-
-
-@dataclass(frozen=True)
-class HeldValuePresence11(ValuePresence11):
-    """Held `ValuePresence11` carrying its present value."""
-
-    value: str
-
-    def for_value_required(self, field_name: str) -> str:
-        if not self.value.strip():
-            raise ValueError(f'CellProfiler field projection requires {field_name}.')
-        return self.value.strip()
-
-
-class SubjectPresence(ABC):
-    """Presence family for subject in CellProfilerDatabaseColumnDialect._required_subject."""
-
-    @abstractmethod
-    def for_subject_required_subject(self, field_name: str) -> MeasurementSubject:
-        """Apply subject presence in CellProfilerDatabaseColumnDialect._required_subject."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: MeasurementSubject | None) -> SubjectPresence:
-        return AbsentSubjectPresence() if value is None else HeldSubjectPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSubjectPresence(SubjectPresence):
-    """Absent `SubjectPresence` carrying no value."""
-
-    def for_subject_required_subject(self, field_name: str) -> MeasurementSubject:
-        raise ValueError(f'CellProfiler field projection requires {field_name}.')
-
-
-@dataclass(frozen=True)
-class HeldSubjectPresence(SubjectPresence):
-    """Held `SubjectPresence` carrying its present value."""
-
-    value: MeasurementSubject
-
-    def for_subject_required_subject(self, field_name: str) -> MeasurementSubject:
-        return self.value
-
-
-class MetadataPresence10(ABC):
-    """Presence family for metadata in CellProfilerDatabaseColumnDialect.source_acquisition_values."""
-
-    @abstractmethod
-    def for_metadata_source_acquisition_values(self) -> dict[str, object]:
-        """Apply metadata presence in CellProfilerDatabaseColumnDialect.source_acquisition_values."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: SourceMetadataMapping | None) -> MetadataPresence10:
-        return AbsentMetadataPresence10() if value is None else HeldMetadataPresence10(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence10(MetadataPresence10):
-    """Absent `MetadataPresence10` carrying no value."""
-
-    def for_metadata_source_acquisition_values(self) -> dict[str, object]:
-        return {}
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence10(MetadataPresence10):
-    """Held `MetadataPresence10` carrying its present value."""
-
-    value: SourceMetadataMapping
-
-    def for_metadata_source_acquisition_values(self) -> dict[str, object]:
-        return {component.name: SourceMetadataFields.canonical_component_value(ComponentPresence7.from_optional(component), domain[0]) if len(domain) == 1 else None for component, domain in SourceMetadataFields.component_domains(self.value).items()}
-
-
-class MetadataPresence9(ABC):
-    """Presence family for metadata in CellProfilerDatabaseColumnDialect.source_metadata_values."""
-
-    def for_metadata_source_metadata_values(self, values: dict[str, object]) -> None:
-        """Apply metadata presence in CellProfilerDatabaseColumnDialect.source_metadata_values."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: SourceMetadataMapping | None) -> MetadataPresence9:
-        return AbsentMetadataPresence9() if value is None else HeldMetadataPresence9(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataPresence9(MetadataPresence9):
-    """Absent `MetadataPresence9` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMetadataPresence9(MetadataPresence9):
-    """Held `MetadataPresence9` carrying its present value."""
-
-    value: SourceMetadataMapping
-
-    def for_metadata_source_metadata_values(self, values: dict[str, object]) -> None:
-        values.update(SourceMetadataFields.declared_items(self.value))
-
-
-class SourcePathPresence3(ABC):
-    """Presence family for source_path in CellProfilerDatabaseColumnDialect.source_metadata_values."""
-
-    def for_source_path_source_metadata_values(self, values: dict[str, object]) -> None:
-        """Apply source_path presence in CellProfilerDatabaseColumnDialect.source_metadata_values."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: Path | None) -> SourcePathPresence3:
-        return AbsentSourcePathPresence3() if value is None else HeldSourcePathPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourcePathPresence3(SourcePathPresence3):
-    """Absent `SourcePathPresence3` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSourcePathPresence3(SourcePathPresence3):
-    """Held `SourcePathPresence3` carrying its present value."""
-
-    value: Path
-
-    def for_source_path_source_metadata_values(self, values: dict[str, object]) -> None:
-        values.setdefault(CellProfilerSourceMetadataField.FILE_LOCATION.field_name, self.value.as_uri() if self.value.is_absolute() else str(self.value))
-
-
 @dataclass(frozen=True, slots=True)
 class CellProfilerDatabaseColumnDialect:
     """Construct and finally map CellProfiler/CPA database names."""
@@ -603,25 +453,46 @@ class CellProfilerDatabaseColumnDialect:
 
     @staticmethod
     def source_metadata_values(
-        metadata: MetadataPresence9,
-        source_path: SourcePathPresence3,
+        metadata: SourceMetadataMapping | None,
+        source_path: Path | None = None,
     ) -> dict[str, object]:
         """Project original extraction fields and the declared source path."""
         values: dict[str, object] = {}
-        metadata.for_metadata_source_metadata_values(values)
-        source_path.for_source_path_source_metadata_values(values)
+        for present_metadata in OptionalPresence.from_optional(metadata):
+            values.update(SourceMetadataFields.declared_items(present_metadata))
+        for present_path in OptionalPresence.from_optional(source_path):
+            values.setdefault(
+                CellProfilerSourceMetadataField.FILE_LOCATION.field_name,
+                present_path.as_uri()
+                if present_path.is_absolute()
+                else str(present_path),
+            )
         return values
 
     @staticmethod
     def source_acquisition_values(
-        metadata: MetadataPresence10,
+        metadata: SourceMetadataMapping | None,
     ) -> dict[str, object]:
         """Project declared acquisition components, never absent axes.
 
         A represented multi-value domain is not a single acquisition coordinate.
         This is distinct from the original extraction-field namespace.
         """
-        return metadata.for_metadata_source_acquisition_values()
+        for present_metadata in OptionalPresence.from_optional(metadata):
+            return {
+                component.name: (
+                    SourceMetadataFields.canonical_component_value(
+                        ComponentPresence7.from_optional(component),
+                        domain[0],
+                    )
+                    if len(domain) == 1
+                    else None
+                )
+                for component, domain in SourceMetadataFields.component_domains(
+                    present_metadata
+                ).items()
+            }
+        return {}
 
     def source_image_file_values(
         self,
@@ -643,7 +514,7 @@ class CellProfilerDatabaseColumnDialect:
     def from_image_table(cls, table_name: str) -> CellProfilerDatabaseColumnDialect:
         """Invert an exact CPA image-table name into its database dialect."""
 
-        declared_table = cls._required(ValuePresence11.from_optional(table_name), "image table name")
+        declared_table = cls._required(table_name, "image table name")
         unprefixed_table = cls().image_table_name()
         if not declared_table.endswith(unprefixed_table):
             raise ValueError(
@@ -739,7 +610,7 @@ class CellProfilerDatabaseColumnDialect:
                 f"object-number feature: {object_id_field_name!r}."
             )
         object_name = self._required(
-            ValuePresence11.from_optional(raw_object_id[: -len(suffix)]),
+            raw_object_id[: -len(suffix)],
             "object_id object name",
         )
         subject = MeasurementSubject(
@@ -858,7 +729,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def group_field(group_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            ValuePresence11.from_optional(group_name),
+            group_name,
             "group_name",
         )
         return FieldSpec(
@@ -871,7 +742,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def source_image_path_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            ValuePresence11.from_optional(source_image_name),
+            source_image_name,
             "source_image_name",
         )
         return FieldSpec(
@@ -884,7 +755,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def source_image_file_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            ValuePresence11.from_optional(source_image_name),
+            source_image_name,
             "source_image_name",
         )
         return FieldSpec(
@@ -900,7 +771,7 @@ class CellProfilerDatabaseColumnDialect:
         field_spec: FieldSpec,
     ) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            ValuePresence11.from_optional(source_image_name),
+            source_image_name,
             "source_image_name",
         )
         return replace(field_spec, name=f"Image_{field_spec.name}_{required_name}")
@@ -920,7 +791,7 @@ class CellProfilerDatabaseColumnDialect:
     @staticmethod
     def thumbnail_field(source_image_name: str) -> FieldSpec:
         required_name = CellProfilerDatabaseColumnDialect._required(
-            ValuePresence11.from_optional(source_image_name),
+            source_image_name,
             "source_image_name",
         )
         return FieldSpec(
@@ -948,20 +819,26 @@ class CellProfilerDatabaseColumnDialect:
 
     @staticmethod
     def _required_subject(
-        subject: SubjectPresence,
+        subject: MeasurementSubject | None,
         field_name: str,
     ) -> MeasurementSubject:
-        return subject.for_subject_required_subject(field_name)
+        for present in OptionalPresence.from_optional(subject):
+            return present
+        raise ValueError(f"CellProfiler field projection requires {field_name}.")
 
     @classmethod
     def _required_object_name(cls, subject: MeasurementSubject | None) -> str:
-        required_subject = cls._required_subject(SubjectPresence.from_optional(subject), "subject")
-        return cls._required(ValuePresence11.from_optional(required_subject.object_name), "subject.object_name")
+        required_subject = cls._required_subject(subject, "subject")
+        return cls._required(required_subject.object_name, "subject.object_name")
 
     @staticmethod
-    def _required(value: ValuePresence11, field_name: str) -> str:
-        return value.for_value_required(field_name)
+    def _required(value: str | None, field_name: str) -> str:
+        for present in OptionalPresence.from_optional(value):
+            stripped = present.strip()
+            if stripped:
+                return stripped
+        raise ValueError(f"CellProfiler field projection requires {field_name}.")
 
     @classmethod
     def _require_name(cls, value: str, field_name: str) -> None:
-        cls._required(ValuePresence11.from_optional(value), field_name)
+        cls._required(value, field_name)

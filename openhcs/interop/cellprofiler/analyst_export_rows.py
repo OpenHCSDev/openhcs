@@ -49,11 +49,10 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
     CellProfilerDatabaseExportSettings,
     CPAImageChannelSpec,
 )
+from openhcs._presence import OptionalPresence
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
     CellProfilerSourceImageProjectionField,
-    MetadataPresence9,
-    SourcePathPresence3,
 )
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
@@ -144,43 +143,6 @@ def _thumbnail_png_base64(pixels: np.ndarray, *, auto_scale: bool) -> str:
     output = BytesIO()
     pil_image.save(output, format="PNG")
     return b64encode(output.getvalue()).decode()
-
-
-class SourcePathPresence2(ABC):
-    """Presence family for source_path in CPATableRowProjection._resolved_source_path."""
-
-    def for_source_path_without_context(self) -> Path | None:
-        return None
-
-    def for_source_path_with_context(
-        self, context: ExecutingContext
-    ) -> Path | None:
-        del context
-        return None
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> SourcePathPresence2:
-        return AbsentSourcePathPresence2() if value is None else HeldSourcePathPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourcePathPresence2(SourcePathPresence2):
-    """Absent `SourcePathPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSourcePathPresence2(SourcePathPresence2):
-    """Held `SourcePathPresence2` carrying its present value."""
-
-    value: str
-
-    def for_source_path_without_context(self) -> Path | None:
-        return Path(self.value).resolve(strict=False)
-
-    def for_source_path_with_context(
-        self, context: ExecutingContext
-    ) -> Path | None:
-        return context.for_context_for_source_path_resolved_source_path(self)
 
 
 @dataclass(slots=True)
@@ -553,7 +515,7 @@ class CPATableRowProjection:
                 {image_id.name: image_number},
             )
             values: dict[str, Any] = {}
-            source_path = self._resolved_source_path(SourcePathPresence2.from_optional(plane_provenance.source_path))
+            source_path = self._resolved_source_path(plane_provenance.source_path)
             if source_path is not None:
                 values.update(
                     self.dialect.source_image_file_values(
@@ -610,7 +572,7 @@ class CPATableRowProjection:
                 for field_name, value in self.dialect.source_metadata_defaults().items()
             }
             metadata_items.update(
-                self.dialect.source_metadata_values(MetadataPresence9.from_optional(component_metadata), SourcePathPresence3.from_optional(source_path))
+                self.dialect.source_metadata_values(component_metadata, source_path)
             )
             _merge_projected_row_values(
                 target,
@@ -818,10 +780,12 @@ class CPATableRowProjection:
             for plane_index in plane_indices
         )
 
-    def _resolved_source_path(self, source_path: SourcePathPresence2) -> Path | None:
-        if self.context is None:
-            return source_path.for_source_path_without_context()
-        return source_path.for_source_path_with_context(self.context)
+    def _resolved_source_path(self, source_path: str | None) -> Path | None:
+        for raw_path in OptionalPresence.from_optional(source_path):
+            for context in OptionalPresence.from_optional(self.context):
+                return context.resolve_virtual_source_path(raw_path)
+            return Path(raw_path).resolve(strict=False)
+        return None
 
     def required_int(
         self,

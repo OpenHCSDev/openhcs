@@ -355,14 +355,20 @@ class ExecutingContext(CompiledContext):
         by_axis = MappingProxyType({axis_id: tuple(values) for axis_id, values in numbers.items()})
         self.record_runtime_step_outputs(StepExecutionObservation(MappingProxyType({}), sample_numbers_by_export_path=MappingProxyType({Path(path): by_axis for path in paths})))
 
-    def for_context_for_source_path_resolved_source_path(self, caller) -> Path | None:
-        """Handle owner.context presence for HeldSourcePathPresence2.for_source_path_resolved_source_path."""
+    def resolve_virtual_source_path(self, source_path: str | Path) -> Path:
+        """Resolve one virtual workspace path to its physical source path."""
         if self.filemanager is None:
-            raise RuntimeError('Virtual workspace source resolution requires a runtime FileManager.')
+            raise RuntimeError("Virtual workspace source resolution requires a runtime FileManager.")
         projection = self.runtime_source_workspace_projections.projection_if_available()
         if projection is None:
-            return Path(caller.value).resolve(strict=False)
-        return Path(projection.resolved_source_path_for(VirtualWorkspacePathLookup.from_paths(caller.value, caller.value), self.filemanager)).resolve(strict=False)
+            return Path(source_path).resolve(strict=False)
+        raw_path = str(source_path)
+        return Path(
+            projection.resolved_source_path_for(
+                VirtualWorkspacePathLookup.from_paths(raw_path, raw_path),
+                self.filemanager,
+            )
+        ).resolve(strict=False)
 
 
 DebugExecutionContext.register(ExecutingContext)
