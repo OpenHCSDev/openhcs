@@ -1,6 +1,7 @@
 """Object-filtering semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -475,36 +476,6 @@ class FilterObjectsInputPolicy(
         return bound
 
 
-class RawValuePresence(ABC):
-    """Presence family for raw_value in FilterObjectsModule.optional_float."""
-
-    def for_raw_value_optional_float(self) -> float | None:
-        """Apply raw_value presence in FilterObjectsModule.optional_float."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> RawValuePresence:
-        return AbsentRawValuePresence() if value is None else HeldRawValuePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentRawValuePresence(RawValuePresence):
-    """Absent `RawValuePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldRawValuePresence(RawValuePresence):
-    """Held `RawValuePresence` carrying its present value."""
-
-    value: str
-
-    def for_raw_value_optional_float(self) -> float | None:
-        stripped = self.value.strip()
-        if not stripped:
-            return None
-        return float(stripped)
-
-
 @dataclass(frozen=True, kw_only=True)
 class MeasurementLimitBoundsFields:
     """Shared minimum/maximum filter threshold flags and bounds."""
@@ -800,7 +771,7 @@ class FilterObjectsModule(
                     )
                 ),
                 min_value=FilterObjectsModule.optional_float(
-                    RawValuePresence.from_optional(block_setting_value(block, FilterObjectsModule.minimum_setting))
+                    block_setting_value(block, FilterObjectsModule.minimum_setting)
                 ),
                 use_maximum=parse_cellprofiler_bool(
                     block_setting_value(
@@ -808,7 +779,7 @@ class FilterObjectsModule(
                     )
                 ),
                 max_value=FilterObjectsModule.optional_float(
-                    RawValuePresence.from_optional(block_setting_value(block, FilterObjectsModule.maximum_setting))
+                    block_setting_value(block, FilterObjectsModule.maximum_setting)
                 ),
             ).validated(module)
 
@@ -1136,13 +1107,13 @@ class FilterObjectsModule(
                         RepeatedSettingSequence(use_minimum, default="No").at(index)
                     ),
                     min_value=cls.optional_float(
-                        RawValuePresence.from_optional(RepeatedSettingSequence(min_values).at(index))
+                        RepeatedSettingSequence(min_values).at(index)
                     ),
                     use_maximum=parse_cellprofiler_bool(
                         RepeatedSettingSequence(use_maximum, default="No").at(index)
                     ),
                     max_value=cls.optional_float(
-                        RawValuePresence.from_optional(RepeatedSettingSequence(max_values).at(index))
+                        RepeatedSettingSequence(max_values).at(index)
                     ),
                 ).validated(module)
                 for index in range(len(feature_names))
@@ -1164,8 +1135,13 @@ class FilterObjectsModule(
         return FilterMode(value.strip().lower())
 
     @staticmethod
-    def optional_float(raw_value: RawValuePresence) -> float | None:
-        return raw_value.for_raw_value_optional_float()
+    def optional_float(raw_value: str | None) -> float | None:
+        for text in OptionalPresence.from_optional(raw_value):
+            stripped = text.strip()
+            if not stripped:
+                return None
+            return float(stripped)
+        return None
 
     @classmethod
     def artifact_contract_inputs(

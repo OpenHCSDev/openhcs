@@ -205,7 +205,7 @@ from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
+from openhcs.core.payload.payload_axes import PayloadAxes
 
 # Optional napari import - this module should only be imported if napari is available
 try:
@@ -686,7 +686,7 @@ class NapariStreamLayerContext(
                 )
                 if ViewerWireField.IMAGE_METADATA.value in payload.payload
                 else ImagePayloadMetadata(
-                    axes=PayloadAxes.colour_samples(PositionPresence.from_optional(source_channel_axis)),
+                    axes=PayloadAxes.colour_samples(source_channel_axis),
                     plane_axis=plane_axis,
                     source_spatial_domain=SourceSpatialDomain.from_viewer_wire_mapping(
                         payload.payload,

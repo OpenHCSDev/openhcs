@@ -8,6 +8,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs._presence import OptionalPresence
+from openhcs.core.source.source_workspace_projection import (
+    VirtualWorkspaceSourceProjection,
+)
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -360,42 +364,6 @@ class PatternGroupExecutionScope:
         return step_output_manifest(self.context).producer_output_records_for_paths(
             self.execution_plan, matching_files, self.context.microscope_handler.parser
         )
-
-
-class SourceProjectionPresence4(ABC):
-    """Presence family for source_projection in PatternGroupExecutionRequest._apply_source_image_loading_semantics."""
-
-    @abstractmethod
-    def for_source_projection_apply_source_image_loading_semantics(self, owner: PatternGroupExecutionRequest, workspace_path_lookups: Sequence[VirtualWorkspacePathLookup], raw_slices: Sequence[RuntimeArrayData], workspace_source_lookups: Sequence[VirtualWorkspacePathLookup]) -> list[RuntimeArrayData]:
-        """Apply source_projection presence in PatternGroupExecutionRequest._apply_source_image_loading_semantics."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: VirtualWorkspaceSourceProjection | None) -> SourceProjectionPresence4:
-        return AbsentSourceProjectionPresence4() if value is None else HeldSourceProjectionPresence4(value)
-
-
-@dataclass(frozen=True)
-class AbsentSourceProjectionPresence4(SourceProjectionPresence4):
-    """Absent `SourceProjectionPresence4` carrying no value."""
-
-    def for_source_projection_apply_source_image_loading_semantics(self, owner: PatternGroupExecutionRequest, workspace_path_lookups: Sequence[VirtualWorkspacePathLookup], raw_slices: Sequence[RuntimeArrayData], workspace_source_lookups: Sequence[VirtualWorkspacePathLookup]) -> list[RuntimeArrayData]:
-        universe_state = SourceUniverseRequest.from_context(context=owner.context, plan=owner.execution_plan, matching_files=tuple((lookup.virtual_path for lookup in workspace_path_lookups)), source_projection=None).runtime_universe_state()
-        cache = owner.context.runtime_source_binding_context_cache
-        source_metadata = cache.normalized_source_metadata(universe_state.source_metadata_by_path)
-        source_context = SourcePatternResolutionContext.from_sources(parser=owner.context.microscope_handler.parser, source_paths_by_virtual_path={}, source_metadata_by_path=source_metadata, metadata_rules=owner.source_binding_plan.metadata_rules)
-        return [owner._apply_source_binding_payload(payload, source_metadata=source_context.merged_metadata_for_paths((lookup.virtual_path, lookup.full_virtual_path)), source_path=source_context.source_path_for(lookup.full_virtual_path), read_backend=owner.execution_plan.read_backend) for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)]
-
-
-@dataclass(frozen=True)
-class HeldSourceProjectionPresence4(SourceProjectionPresence4):
-    """Held `SourceProjectionPresence4` carrying its present value."""
-
-    value: VirtualWorkspaceSourceProjection
-
-    def for_source_projection_apply_source_image_loading_semantics(self, owner: PatternGroupExecutionRequest, workspace_path_lookups: Sequence[VirtualWorkspacePathLookup], raw_slices: Sequence[RuntimeArrayData], workspace_source_lookups: Sequence[VirtualWorkspacePathLookup]) -> list[RuntimeArrayData]:
-        source_lookups = frozenset(workspace_source_lookups)
-        return [owner._apply_workspace_source_binding_payload(payload, source_projection=self.value, lookup=lookup) if lookup in source_lookups else owner._apply_workspace_source_payload(payload, source_projection=self.value, lookup=lookup) for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -765,7 +733,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                     raw_slices,
                     workspace_path_lookups,
                     workspace_source_lookups,
-                    SourceProjectionPresence4.from_optional(source_projection),
+                    source_projection,
                 )
 
             if not raw_slices:
@@ -856,9 +824,47 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         raw_slices: Sequence[RuntimeArrayData],
         workspace_path_lookups: Sequence[VirtualWorkspacePathLookup],
         workspace_source_lookups: Sequence[VirtualWorkspacePathLookup],
-        source_projection: SourceProjectionPresence4,
+        source_projection: VirtualWorkspaceSourceProjection | None,
     ) -> list[RuntimeArrayData]:
-        return source_projection.for_source_projection_apply_source_image_loading_semantics(self, workspace_path_lookups, raw_slices, workspace_source_lookups)
+        for projection in OptionalPresence.from_optional(source_projection):
+            source_lookups = frozenset(workspace_source_lookups)
+            return [
+                self._apply_workspace_source_binding_payload(
+                    payload, source_projection=projection, lookup=lookup
+                )
+                if lookup in source_lookups
+                else self._apply_workspace_source_payload(
+                    payload, source_projection=projection, lookup=lookup
+                )
+                for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)
+            ]
+        universe_state = SourceUniverseRequest.from_context(
+            context=self.context,
+            plan=self.execution_plan,
+            matching_files=tuple(lookup.virtual_path for lookup in workspace_path_lookups),
+            source_projection=None,
+        ).runtime_universe_state()
+        cache = self.context.runtime_source_binding_context_cache
+        source_metadata = cache.normalized_source_metadata(
+            universe_state.source_metadata_by_path
+        )
+        source_context = SourcePatternResolutionContext.from_sources(
+            parser=self.context.microscope_handler.parser,
+            source_paths_by_virtual_path={},
+            source_metadata_by_path=source_metadata,
+            metadata_rules=self.source_binding_plan.metadata_rules,
+        )
+        return [
+            self._apply_source_binding_payload(
+                payload,
+                source_metadata=source_context.merged_metadata_for_paths(
+                    (lookup.virtual_path, lookup.full_virtual_path)
+                ),
+                source_path=source_context.source_path_for(lookup.full_virtual_path),
+                read_backend=self.execution_plan.read_backend,
+            )
+            for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)
+        ]
 
     def _apply_workspace_source_payload(
         self,

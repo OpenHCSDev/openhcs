@@ -27,7 +27,6 @@ from python_introspect import declared_public_names
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.measurements.measurement_row_qualifiers import DEFAULT_MEASUREMENT_ROW_QUALIFIER_SEQUENCES, DEFAULT_MEASUREMENT_ROW_QUALIFIERS
 from openhcs.core.payload.runtime_identifier import (
-    SourceNamePresence2,
     normalize_runtime_identifier,
     normalize_runtime_source_name,
     runtime_source_name_tokens,
@@ -53,7 +52,7 @@ class RuntimeMeasurementSourceQualifiedFeature:
         object.__setattr__(
             self,
             "source_name",
-            normalize_runtime_source_name(SourceNamePresence2.from_optional(self.source_name)),
+            normalize_runtime_source_name(self.source_name),
         )
 
 
@@ -654,7 +653,7 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     ) -> RuntimeMeasurementSourceQualifiedFeature:
         """Encode source identity into a feature according to this dialect."""
         normalized_feature_name = normalize_runtime_identifier(feature_name)
-        normalized_source_name = normalize_runtime_source_name(SourceNamePresence2.from_optional(source_name))
+        normalized_source_name = normalize_runtime_source_name(source_name)
         if normalized_source_name is None:
             return RuntimeMeasurementSourceQualifiedFeature(normalized_feature_name)
         return self.source_name_encoding(scope).encode(
@@ -825,7 +824,7 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     ) -> RuntimeMeasurementSourceQualifiedFeature | None:
         """Bind a feature to a declared base family and source identity."""
         normalized_feature_name = normalize_runtime_identifier(feature_name)
-        normalized_source_name = normalize_runtime_source_name(SourceNamePresence2.from_optional(source_name))
+        normalized_source_name = normalize_runtime_source_name(source_name)
         normalized_families = tuple(
             sorted(
                 {

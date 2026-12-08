@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
 from openhcs.core.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
 from python_introspect import declared_public_names
@@ -203,36 +204,11 @@ class CellProfilerMeasurementFeature:
             yield self.object_name
 
 
-class FeatureNamePresence2(ABC):
-    """Presence family for feature_name in count_feature_object_name."""
-
-    def for_feature_name_count_feature_object_name(self) -> str | None:
-        """Apply feature_name presence in count_feature_object_name."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> FeatureNamePresence2:
-        return AbsentFeatureNamePresence2() if value is None else HeldFeatureNamePresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentFeatureNamePresence2(FeatureNamePresence2):
-    """Absent `FeatureNamePresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldFeatureNamePresence2(FeatureNamePresence2):
-    """Held `FeatureNamePresence2` carrying its present value."""
-
-    value: str
-
-    def for_feature_name_count_feature_object_name(self) -> str | None:
-        return ObjectCountFeatureName.object_name_in(self.value.strip())
-
-
-def count_feature_object_name(feature_name: FeatureNamePresence2) -> str | None:
+def count_feature_object_name(feature_name: str | None) -> str | None:
     """Return the object-set name encoded by a CellProfiler Count_* feature."""
-    return feature_name.for_feature_name_count_feature_object_name()
+    for raw_name in OptionalPresence.from_optional(feature_name):
+        return ObjectCountFeatureName.object_name_in(raw_name.strip())
+    return None
 
 
 def child_count_feature_child_name(feature_name: str | None) -> str | None:

@@ -19,6 +19,7 @@ from typing import (
     Optional,
 )
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, OrchestratorCompleted, OrchestratorExecFailed, OrchestratorExecuting, OrchestratorReady
 from openhcs.core.artifacts.kinds import SpecialArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
@@ -199,7 +200,7 @@ def execute_bundle_request(
         visualizers = bootstrap_execution_visualizers(
             orchestrator=orchestrator,
             compiled_contexts=validated.compiled_contexts,
-            visualizer=VisualizerPresence.from_optional(request.visualizer),
+            visualizer=request.visualizer,
             progress_queue=validated.progress_queue,
             progress_context=validated,
         )
@@ -913,59 +914,41 @@ def actual_max_workers(
     return max(min(requested_workers, active_lane_count), 1)
 
 
-class VisualizerPresence(ABC):
-    """Presence family for visualizer in bootstrap_execution_visualizers."""
-
-    @abstractmethod
-    def for_visualizer_bootstrap_execution_visualizers(self, orchestrator, compiled_contexts: Dict[str, CompiledContext], progress_queue: ProgressQueue, progress_context: ProgressExecutionContext) -> list[ExecutionVisualizerABC]:
-        """Apply visualizer presence in bootstrap_execution_visualizers."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ExecutionVisualizerABC | None) -> VisualizerPresence:
-        return AbsentVisualizerPresence() if value is None else HeldVisualizerPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentVisualizerPresence(VisualizerPresence):
-    """Absent `VisualizerPresence` carrying no value."""
-
-    def for_visualizer_bootstrap_execution_visualizers(self, orchestrator, compiled_contexts: Dict[str, CompiledContext], progress_queue: ProgressQueue, progress_context: ProgressExecutionContext) -> list[ExecutionVisualizerABC]:
-        visualizers: list[ExecutionVisualizerABC] = []
-        try:
-            for created_visualizer in iter_required_visualizers(orchestrator=orchestrator, compiled_contexts=compiled_contexts, progress_queue=progress_queue, progress_context=progress_context):
-                visualizers.append(created_visualizer)
-            if not visualizers:
-                return visualizers
-            wait_until_visualizers_ready(orchestrator=orchestrator, visualizers=visualizers, progress_queue=progress_queue, progress_context=progress_context)
-            clear_viewer_state(visualizers)
-            return visualizers
-        except BaseException:
-            rollback_failed_visualizer_bootstrap(visualizers)
-            raise
-
-
-@dataclass(frozen=True)
-class HeldVisualizerPresence(VisualizerPresence):
-    """Held `VisualizerPresence` carrying its present value."""
-
-    value: ExecutionVisualizerABC
-
-    def for_visualizer_bootstrap_execution_visualizers(self, orchestrator, compiled_contexts: Dict[str, CompiledContext], progress_queue: ProgressQueue, progress_context: ProgressExecutionContext) -> list[ExecutionVisualizerABC]:
-        return []
-
-
 def bootstrap_execution_visualizers(
     *,
     orchestrator: PipelineOrchestrator,
     compiled_contexts: Dict[str, CompiledContext],
-    visualizer: VisualizerPresence,
+    visualizer: ExecutionVisualizerABC | None,
     progress_queue: ProgressQueue,
     progress_context: ProgressExecutionContext,
 ) -> list[ExecutionVisualizerABC]:
     """Create and readiness-check streaming visualizers for one execution."""
 
-    return visualizer.for_visualizer_bootstrap_execution_visualizers(orchestrator, compiled_contexts, progress_queue, progress_context)
+    for _ in OptionalPresence.from_optional(visualizer):
+        return []
+    visualizers: list[ExecutionVisualizerABC] = []
+    try:
+        visualizers.extend(
+            iter_required_visualizers(
+                orchestrator=orchestrator,
+                compiled_contexts=compiled_contexts,
+                progress_queue=progress_queue,
+                progress_context=progress_context,
+            )
+        )
+        if not visualizers:
+            return visualizers
+        wait_until_visualizers_ready(
+            orchestrator=orchestrator,
+            visualizers=visualizers,
+            progress_queue=progress_queue,
+            progress_context=progress_context,
+        )
+        clear_viewer_state(visualizers)
+        return visualizers
+    except BaseException:
+        rollback_failed_visualizer_bootstrap(visualizers)
+        raise
 
 
 def iter_required_visualizers(

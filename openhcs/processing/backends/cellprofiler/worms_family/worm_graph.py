@@ -8,6 +8,7 @@ import numpy as np
 import scipy.ndimage
 from scipy.ndimage import label
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -434,7 +435,7 @@ class WormClusterPathSelectionPolicy:
             overlap_weight=self.overlap_weight,
             leftover_weight=self.leftover_weight,
             max_worms=_cluster_max_worms(
-                self.component_area, median_worm_area=MedianWormAreaPresence.from_optional(self.median_worm_area)
+                self.component_area, median_worm_area=self.median_worm_area
             ),
         ).select()
         return [
@@ -443,41 +444,14 @@ class WormClusterPathSelectionPolicy:
         ]
 
 
-class MedianWormAreaPresence(ABC):
-    """Presence family for median_worm_area in _cluster_max_worms."""
-
-    @abstractmethod
-    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
-        """Apply median_worm_area presence in _cluster_max_worms."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: object) -> MedianWormAreaPresence:
-        return AbsentMedianWormAreaPresence() if value is None else HeldMedianWormAreaPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentMedianWormAreaPresence(MedianWormAreaPresence):
-    """Absent `MedianWormAreaPresence` carrying no value."""
-
-    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
-        return 1
-
-
-@dataclass(frozen=True)
-class HeldMedianWormAreaPresence(MedianWormAreaPresence):
-    """Held `MedianWormAreaPresence` carrying its present value."""
-
-    value: float
-
-    def for_median_worm_area_cluster_max_worms(self, component_area: int) -> int:
-        if self.value <= 0:
+def _cluster_max_worms(
+    component_area: int, *, median_worm_area: float | None
+) -> int:
+    for area in OptionalPresence.from_optional(median_worm_area):
+        if area <= 0:
             return 1
-        return max(1, int(np.ceil(component_area / self.value)))
-
-
-def _cluster_max_worms(component_area: int, *, median_worm_area: MedianWormAreaPresence) -> int:
-    return median_worm_area.for_median_worm_area_cluster_max_worms(component_area)
+        return max(1, int(np.ceil(component_area / area)))
+    return 1
 
 
 @dataclass(frozen=True, slots=True)

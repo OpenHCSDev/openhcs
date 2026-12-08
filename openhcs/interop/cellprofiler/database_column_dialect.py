@@ -24,7 +24,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_metadata import (
-    ComponentPresence7,
     SourceMetadataFields,
     SourceMetadataMapping,
 )
@@ -482,7 +481,7 @@ class CellProfilerDatabaseColumnDialect:
             return {
                 component.name: (
                     SourceMetadataFields.canonical_component_value(
-                        ComponentPresence7.from_optional(component),
+                        component,
                         domain[0],
                     )
                     if len(domain) == 1

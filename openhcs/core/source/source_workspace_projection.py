@@ -35,7 +35,6 @@ from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadat
 from openhcs.core.source.source_image_provenance import SourceImageIdentity
 
 
-from openhcs.core.source.source_spatial_domain import ImageShapeYxPresence
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataPayload
@@ -675,9 +674,9 @@ class VirtualWorkspaceImagePayloadProjection:
         metadata = metadata.replace_fields(
             source_spatial_domain=metadata.source_spatial_domain.with_native_image_context(
                 current_metadata.source_spatial_domain,
-                image_shape_yx=ImageShapeYxPresence.from_optional(current_metadata.spatial_shape_yx(
+                image_shape_yx=current_metadata.spatial_shape_yx(
                     payload.data
-                )),
+                ),
             )
         )
         if source_metadata is not None and self.persisted_metadata is None:

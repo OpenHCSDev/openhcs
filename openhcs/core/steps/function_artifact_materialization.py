@@ -15,6 +15,7 @@ from polystore.filemanager import FileManager
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 
+from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
@@ -35,7 +36,7 @@ from openhcs.core.source.source_image_provenance import (
 from openhcs.core.source.source_matching import (
     source_component_metadata_items,
 )
-from openhcs.core.source.source_metadata import ComponentPresence7, SourceMetadataFields
+from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.steps.function_output_identity import (
@@ -366,35 +367,6 @@ def actual_materialization_records(
     return output_plan.group_scope.for_has_compiled_keys_actual_materialization_records(artifact_type, output_plan, store, plan)
 
 
-class RecordPresence(ABC):
-    """Presence family for record in RuntimeArtifactMaterialization.record_payload_metadata."""
-
-    def for_record_record_payload_metadata(self) -> ImagePayloadMetadata | None:
-        """Apply record presence in RuntimeArtifactMaterialization.record_payload_metadata."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: StoredRuntimeValue | None) -> RecordPresence:
-        return AbsentRecordPresence() if value is None else HeldRecordPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentRecordPresence(RecordPresence):
-    """Absent `RecordPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldRecordPresence(RecordPresence):
-    """Held `RecordPresence` carrying its present value."""
-
-    value: StoredRuntimeValue
-
-    def for_record_record_payload_metadata(self) -> ImagePayloadMetadata | None:
-        if isinstance(self.value.data, SourceImageProvenanceFields):
-            return ImagePayloadMetadata(source_provenance=self.value.data.source_provenance)
-        return as_runtime_value(self.value.data).image_metadata
-
-
 @dataclass(frozen=True)
 class RuntimeArtifactMaterialization:
     """One exact compiled artifact value and its generic materialization target."""
@@ -484,7 +456,7 @@ class RuntimeArtifactMaterialization:
             if record.key.artifact_type.uses_aggregate_materialization_identity(
                 record.data
             ):
-                metadata = cls.record_payload_metadata(RecordPresence.from_optional(record))
+                metadata = cls.record_payload_metadata(record)
                 aggregate_provenance = (
                     None
                     if metadata is None
@@ -591,9 +563,15 @@ class RuntimeArtifactMaterialization:
 
     @staticmethod
     def record_payload_metadata(
-        record: RecordPresence,
+        record: StoredRuntimeValue | None,
     ) -> ImagePayloadMetadata | None:
-        return record.for_record_record_payload_metadata()
+        for present_record in OptionalPresence.from_optional(record):
+            if isinstance(present_record.data, SourceImageProvenanceFields):
+                return ImagePayloadMetadata(
+                    source_provenance=present_record.data.source_provenance
+                )
+            return as_runtime_value(present_record.data).image_metadata
+        return None
 
     @classmethod
     def record_metadata_with_runtime_scope(
@@ -620,7 +598,7 @@ class RuntimeArtifactMaterialization:
                         (
                             component,
                             SourceMetadataFields.canonical_component_value(
-                                ComponentPresence7.from_optional(component), value
+                                component, value
                             ),
                         )
                         for component, value in source_component_metadata_items(
@@ -654,7 +632,7 @@ class RuntimeArtifactMaterialization:
         exact_fixed_scope = record.key.scope.has_fixed_components
         if not materialization_spec.uses_source_identity_filename():
             return None
-        metadata = cls.record_payload_metadata(RecordPresence.from_optional(record))
+        metadata = cls.record_payload_metadata(record)
         if metadata is None:
             return None
         if output_plan.names_files_from_independent_source():
@@ -742,7 +720,7 @@ class RuntimeArtifactMaterialization:
                     (
                         component,
                         SourceMetadataFields.canonical_component_value(
-                            ComponentPresence7.from_optional(component), value
+                            component, value
                         ),
                     )
                     for component, value in source_component_metadata_items(
@@ -841,7 +819,7 @@ class RuntimeArtifactMaterialization:
         if output_plan.names_files_from_independent_source():
             metadata = cls.record_metadata_with_runtime_scope(
                 record,
-                cls.record_payload_metadata(RecordPresence.from_optional(record)),
+                cls.record_payload_metadata(record),
                 context.microscope_handler.parser,
             )
             source_identity = metadata.source_provenance.scalar_source_identity

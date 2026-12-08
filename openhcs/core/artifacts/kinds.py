@@ -35,7 +35,6 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.artifacts.payloads import AnyPayloadShape, ArrayPayloadShape, MappingPayloadShape, NamedArtifactPayload, TablePayloadShape
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.object_labels.runtime_object_labels import (
-    ChannelAxisPresence,
     ObjectLabelSet,
     ObjectLabelValue,
     normalize_source_label_data,
@@ -1288,7 +1287,7 @@ class ObjectLabelsArtifactType(
         """Convert color-coded source labels into integer label IDs."""
 
 
-        return normalize_source_label_data(data, ChannelAxisPresence.from_optional(channel_axis)), None
+        return normalize_source_label_data(data, channel_axis), None
 
     @classmethod
     def _aggregated(cls, name: str, labels: tuple[object, ...]) -> object:

@@ -762,11 +762,32 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     def project_cellprofiler_main_flow_output(
         cls,
         output_image: Any,
-        plane_projection: Any,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
         input_image: Any,
+        *,
+        output_shape: tuple[int, ...],
+        input_shape: tuple[int, ...],
     ) -> Any:
-        return plane_projection.for_plane_projection_cellprofiler_main_flow_output(
-            cls, output_image, input_image
+        for projection in OptionalPresence.from_optional(plane_projection):
+            if cls is not projection.axis:
+                raise ValueError(
+                    f"CellProfiler main-flow output axis conflicts with the invocation projection: {cls.name!r} != {projection.axis.name!r}."
+                )
+            projection.validate_shape(
+                output_shape, value_name="CellProfiler main-flow output"
+            )
+            input_image.metadata.plane_axis.validate_main_flow_input(
+                projection, input_shape
+            )
+            if output_image.metadata.has_complete_source_identity(
+                output_image, projection
+            ):
+                return output_image
+            return input_image.metadata.derive_payload(
+                input_image, output_image, plane_projection=projection
+            )
+        raise ValueError(
+            "CellProfiler main-flow output declares a plane axis but the invocation supplied no plane projection."
         )
 
     @classmethod
@@ -1582,10 +1603,13 @@ class NoPlaneAxis(RuntimePlaneAxis):
     def project_cellprofiler_main_flow_output(
         cls,
         output_image: Any,
-        plane_projection: Any,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
         input_image: Any,
+        *,
+        output_shape: tuple[int, ...],
+        input_shape: tuple[int, ...],
     ) -> Any:
-        del plane_projection, input_image
+        del plane_projection, input_image, output_shape, input_shape
         return output_image
 
     @classmethod

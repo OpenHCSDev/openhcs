@@ -42,7 +42,6 @@ from openhcs.mcp.dev_client_rendering import (
     CatalogRenderOptions,
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
-    ValuesPresence3,
     ViewerImageSampleRenderOptions,
 )
 
@@ -76,7 +75,7 @@ class ViewerResultRenderer(McpDevOutputRenderer):
         """Axis selectors are either positional indices or named indices."""
         if isinstance(value, Mapping):
             return cls.mapping_text(value)
-        return cls.sequence_text(ValuesPresence3.from_optional(value))
+        return cls.sequence_text(value)
 
     @classmethod
     def path_text(cls, value: str | None) -> str:
@@ -93,7 +92,7 @@ class ViewerResultRenderer(McpDevOutputRenderer):
     def position_line(cls, payload) -> str:
         return (
             "Position: "
-            f"axes={cls.sequence_text(ValuesPresence3.from_optional(payload.axis_labels))} "
+            f"axes={cls.sequence_text(payload.axis_labels)} "
             f"current_step={cls.json_text(payload.current_step)} "
             f"active_route={cls.text(payload.active_dimension_label_route)}"
         )
@@ -145,9 +144,9 @@ class ViewerValidationRenderer(ViewerResultRenderer):
             (
                 "Policy: "
                 f"expected_layers={cls.text(policy.expected_layer_count)} "
-                f"required_axes={cls.sequence_text(ValuesPresence3.from_optional(policy.required_axis_labels))} "
+                f"required_axes={cls.sequence_text(policy.required_axis_labels)} "
                 "required_components="
-                f"{cls.sequence_text(ValuesPresence3.from_optional(policy.required_component_labels))} "
+                f"{cls.sequence_text(policy.required_component_labels)} "
                 f"require_nonzero={policy.require_nonzero_payloads}"
             ),
             (
@@ -161,16 +160,16 @@ class ViewerValidationRenderer(ViewerResultRenderer):
             lines.extend(
                 "- "
                 f"{layer.route_key}: valid={layer.valid} mounted={layer.mounted} "
-                f"items={layer.item_count} axes={cls.sequence_text(ValuesPresence3.from_optional(layer.axis_labels))} "
-                f"stack={cls.sequence_text(ValuesPresence3.from_optional(layer.stack_axes))} "
+                f"items={layer.item_count} axes={cls.sequence_text(layer.axis_labels)} "
+                f"stack={cls.sequence_text(layer.stack_axes)} "
                 f"payloads={layer.payload_count} nonzero={layer.nonzero_payload_count} "
                 f"gaps={layer.coordinate_gap_count} "
-                f"missing_axes={cls.sequence_text(ValuesPresence3.from_optional(layer.missing_required_axis_labels))} "
-                f"components={cls.sequence_text(ValuesPresence3.from_optional(layer.component_labels))} "
+                f"missing_axes={cls.sequence_text(layer.missing_required_axis_labels)} "
+                f"components={cls.sequence_text(layer.component_labels)} "
                 "missing_components="
-                f"{cls.sequence_text(ValuesPresence3.from_optional(layer.missing_required_component_labels))} "
+                f"{cls.sequence_text(layer.missing_required_component_labels)} "
                 "axis_as_components="
-                f"{cls.sequence_text(ValuesPresence3.from_optional(layer.axis_labels_present_as_components))} "
+                f"{cls.sequence_text(layer.axis_labels_present_as_components)} "
                 f"title={cls.quoted(layer.title)}"
                 for layer in payload.layer_summaries
             )
@@ -192,7 +191,7 @@ class ViewerStateRenderer(ViewerResultRenderer):
             (
                 "Window: "
                 f"layers={payload.layer_count} ndim={payload.viewer_ndim} "
-                f"axes={cls.sequence_text(ValuesPresence3.from_optional(payload.axis_labels))} "
+                f"axes={cls.sequence_text(payload.axis_labels)} "
                 f"current_step={cls.json_text(payload.current_step)} "
                 f"active_route={cls.text(payload.active_dimension_label_route)}"
             ),
@@ -219,7 +218,7 @@ class ViewerStateRenderer(ViewerResultRenderer):
     def _dimension_lines(cls, dimensions) -> tuple[str, ...]:
         return (
             "Native dimensions: "
-            f"displayed_axes={cls.sequence_text(ValuesPresence3.from_optional(dimensions.displayed_axes))} "
+            f"displayed_axes={cls.sequence_text(dimensions.displayed_axes)} "
             f"ndisplay={dimensions.ndisplay} order={cls.json_text(dimensions.order)} "
             f"point={cls.json_text(dimensions.point)} "
             f"camera_angles={cls.json_text(dimensions.camera_angles)}",
@@ -238,9 +237,9 @@ class ViewerStateRenderer(ViewerResultRenderer):
                 f"{layer.route_key}: "
                 f"title={cls.quoted(layer.title)} "
                 f"visible={layer.visible} selected={layer.selected} items={layer.item_count} "
-                f"types={cls.sequence_text(ValuesPresence3.from_optional(layer.data_types))} "
-                f"axes={cls.sequence_text(ValuesPresence3.from_optional(layer.axis_labels))} "
-                f"stack={cls.sequence_text(ValuesPresence3.from_optional(layer.stack_axes))} "
+                f"types={cls.sequence_text(layer.data_types)} "
+                f"axes={cls.sequence_text(layer.axis_labels)} "
+                f"stack={cls.sequence_text(layer.stack_axes)} "
                 f"shape={cls.json_text(layer.data_shape)}"
             )
             lines.append(
@@ -319,8 +318,8 @@ class ViewerPayloadRenderer(ViewerResultRenderer):
                     f"{layer.route_key}: "
                     f"title={cls.quoted(layer.title)} "
                     f"mounted={layer.mounted} items={layer.item_count} "
-                    f"axes={cls.sequence_text(ValuesPresence3.from_optional(layer.axis_labels))} "
-                    f"stack={cls.sequence_text(ValuesPresence3.from_optional(layer.stack_axes))} "
+                    f"axes={cls.sequence_text(layer.axis_labels)} "
+                    f"stack={cls.sequence_text(layer.stack_axes)} "
                     f"payloads={len(payloads)} "
                     f"pending={layer.pending_update}"
                 )
@@ -495,7 +494,7 @@ class ViewerImageSampleRenderer(ViewerResultRenderer):
         ]
         if payload.candidate_image_route_keys:
             lines.append(
-                f"Image routes: {cls.sequence_text(ValuesPresence3.from_optional(payload.candidate_image_route_keys))}"
+                f"Image routes: {cls.sequence_text(payload.candidate_image_route_keys)}"
             )
         if payload.records:
             lines.append("Image records:")
@@ -596,12 +595,12 @@ class ViewerLayerIsolationRenderer(ViewerResultRenderer):
                 f"layers={payload.layer_count}"
             ),
             cls.position_line(payload),
-            f"Visible: {cls.sequence_text(ValuesPresence3.from_optional(payload.visible_route_keys))}",
-            f"Hidden: {cls.sequence_text(ValuesPresence3.from_optional(payload.hidden_route_keys))}",
+            f"Visible: {cls.sequence_text(payload.visible_route_keys)}",
+            f"Hidden: {cls.sequence_text(payload.hidden_route_keys)}",
         ]
         if payload.missing_route_keys:
             lines.append(
-                f"Missing routes: {cls.sequence_text(ValuesPresence3.from_optional(payload.missing_route_keys))}"
+                f"Missing routes: {cls.sequence_text(payload.missing_route_keys)}"
             )
         lines.extend(cls.visibility_lines("Available layers", payload.available_layers))
         lines.extend(cls.visibility_lines("Visible layers", payload.visible_layers))
@@ -650,7 +649,7 @@ class RuntimeServerScanRenderer(RuntimeServerInfoRenderer):
     def render_payload(cls, payload: RuntimeServerScanResult, options) -> str:
         lines = [
             "Runtime scan: "
-            f"ports={cls.sequence_text(ValuesPresence3.from_optional(payload.ports))} "
+            f"ports={cls.sequence_text(payload.ports)} "
             f"timeout_ms={payload.timeout_ms} "
             f"servers={len(payload.servers)}"
         ]

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from abc import ABC
 from dataclasses import dataclass, replace
 from typing import Mapping, Sequence
 
 from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
+
+from openhcs._presence import OptionalPresence
 
 from openhcs.core.debug.debug_runtime import DebugProgressContext
 
@@ -135,36 +136,6 @@ class EventsByExecutionSessionMixin(SessionTerminalSummaryMixin):
     snapshots: Sequence[DebugSnapshot] = ()
 
 
-class SnapshotIdPresence2(ABC):
-    """Presence family for snapshot_id in DebugProjectionSource.snapshot_for_id."""
-
-    def for_snapshot_id_snapshot_for_id_2(self, owner: DebugProjectionSource) -> DebugSnapshot | None:
-        """Apply snapshot_id presence in DebugProjectionSource.snapshot_for_id."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> SnapshotIdPresence2:
-        return AbsentSnapshotIdPresence2() if value is None else HeldSnapshotIdPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentSnapshotIdPresence2(SnapshotIdPresence2):
-    """Absent `SnapshotIdPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSnapshotIdPresence2(SnapshotIdPresence2):
-    """Held `SnapshotIdPresence2` carrying its present value."""
-
-    value: str
-
-    def for_snapshot_id_snapshot_for_id_2(self, owner: DebugProjectionSource) -> DebugSnapshot | None:
-        for snapshot in owner.snapshots:
-            if snapshot.snapshot_id == self.value:
-                return snapshot
-        return None
-
-
 @dataclass(frozen=True, kw_only=True)
 class DebugProjectionSource(
     RuntimeProjectionSessionMixin,
@@ -172,8 +143,12 @@ class DebugProjectionSource(
 ):
     """Core inputs required to build a debug runtime projection."""
 
-    def snapshot_for_id(self, snapshot_id: SnapshotIdPresence2) -> DebugSnapshot | None:
-        return snapshot_id.for_snapshot_id_snapshot_for_id_2(self)
+    def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
+        for target_id in OptionalPresence.from_optional(snapshot_id):
+            for snapshot in self.snapshots:
+                if snapshot.snapshot_id == target_id:
+                    return snapshot
+        return None
 
     def for_source_current_frame(self, records: Sequence[DebugProgressRecord]) -> DebugRuntimeFrame | None:
         """Handle source presence for DebugRuntimeProjectionBuilder._current_frame."""
@@ -231,9 +206,7 @@ class DebugRuntimeProjectionBuilder:
                     continue
                 records.append(
                     record.with_snapshot(
-                        source.snapshot_for_id(
-                            SnapshotIdPresence2.from_optional(record.context.snapshot_id)
-                        )
+                        source.snapshot_for_id(record.context.snapshot_id)
                     )
                 )
         return tuple(sorted(records, key=lambda record: record.event.timestamp))

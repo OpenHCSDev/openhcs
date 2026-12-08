@@ -595,7 +595,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
+from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
@@ -1283,7 +1283,7 @@ def tile(
     metadata = image.metadata.plane_axis.collapse_leading_axis_on(image.metadata)
     return (
         metadata.replace_fields(
-            axes=PayloadAxes.colour_samples(PositionPresence.from_optional(-1 if image_data.ndim == 4 else None))
+            axes=PayloadAxes.colour_samples(-1 if image_data.ndim == 4 else None)
         )
         .with_spatial_resize((output_height, output_width))
         .payload_with(output_pixels, None)

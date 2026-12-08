@@ -35,7 +35,7 @@ from openhcs.core.axes.axis_boundaries import AxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.source.source_matching import source_filters_match, semantic_source_metadata_value, source_component_metadata_values, source_metadata_values_equal
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
+from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImageUnitIntervalIntensityMetadata
 from openhcs.core.source.source_metadata import SourceMetadataMapping, SourceMetadataScalar
 
@@ -1367,10 +1367,10 @@ class NamedSourceBinding(SourceAssignmentBase):
         if source_context is None:
             metadata = metadata.replace_fields(
                 axes=PayloadAxes.colour_samples(
-                    PositionPresence.from_optional(self.source_channel_axis_for_shape(
+                    self.source_channel_axis_for_shape(
                         np.shape(payload.data),
                         observed_axis=metadata.axis_position(ColourAxis),
-                    ))
+                    )
                 ),
             )
         metadata.axis_index(ColourAxis, payload)
@@ -1392,7 +1392,7 @@ class NamedSourceBinding(SourceAssignmentBase):
             )
 
         metadata = metadata.replace_fields(
-            axes=PayloadAxes.colour_samples(PositionPresence.from_optional(colour_axis_position))
+            axes=PayloadAxes.colour_samples(colour_axis_position)
         )
         return metadata.payload_with(data, payload.mask)
 

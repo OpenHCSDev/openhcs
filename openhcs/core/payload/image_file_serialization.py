@@ -24,7 +24,7 @@ from openhcs.core.payload.image_quantization_numba import quantize_image_uint8
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
 from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
 from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
+from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
@@ -52,7 +52,7 @@ class SourceImagePixelSemantics:
     @property
     def axes(self) -> PayloadAxes:
         """Return the payload axes this file format declares for its pixels."""
-        return PayloadAxes.colour_samples(PositionPresence.from_optional(self.channel_axis))
+        return PayloadAxes.colour_samples(self.channel_axis)
 
     def validated_channel_axis(self, payload: Any) -> int | None:
         """Validate loaded pixels against this format-owned declaration."""

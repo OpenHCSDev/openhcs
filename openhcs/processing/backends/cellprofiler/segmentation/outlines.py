@@ -162,7 +162,6 @@ from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.payload_axes import (
     ColourSampleAxisSpec,
     PayloadAxes,
-    PositionPresence,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
@@ -837,11 +836,9 @@ class OutlineDisplayMode(Enum):
             return skimage.color.rgb2gray(output).astype(np.float32)
         return output.astype(np.float32)
 
-    def colour_sample_position(self) -> PositionPresence:
+    def colour_sample_position(self) -> int | None:
         """Return colour-sample axis presence for output payload metadata."""
-        return PositionPresence.from_optional(
-            -1 if self is OutlineDisplayMode.COLOR else None
-        )
+        return -1 if self is OutlineDisplayMode.COLOR else None
 
 
 class MaxType(Enum):

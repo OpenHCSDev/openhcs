@@ -14,7 +14,7 @@ from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_path_identity import source_path_identity
 from openhcs.core.components.parser_metaprogramming import MissingFilenameComponentError
 from openhcs.core.source.source_image_provenance import SourceComponentMetadata, SourceImageIdentity
-from openhcs.core.source.source_metadata import ComponentPresence7, SourceMetadataFields
+from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_matching import (
     source_component_metadata_items,
 )
@@ -380,7 +380,7 @@ class FunctionOutputIdentity:
         for present_metadata in OptionalPresence.from_optional(metadata):
             return {
                 component.name: SourceMetadataFields.canonical_component_value(
-                    ComponentPresence7.from_optional(component), value
+                    component, value
                 )
                 for component, value in source_component_metadata_items(present_metadata)
             }
@@ -393,7 +393,7 @@ class FunctionOutputIdentity:
     ) -> dict[str, FunctionOutputComponentValue]:
         return {
             str(component.name): SourceMetadataFields.canonical_component_value(
-                ComponentPresence7.from_optional(component), value
+                component, value
             )
             for component, value in parsed.declared_values()
             if value is not None

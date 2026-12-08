@@ -12,11 +12,12 @@ Format example:
 
 import logging
 import re
-from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
+
+from openhcs._presence import OptionalPresence
 
 from openhcs.constants import Backend
 from openhcs.core.source.source_bindings import ImagePlaneSource
@@ -122,43 +123,6 @@ class _ImagePlaneDetailsRow:
     Series: str | None = None
     Index: str | None = None
     Channel: str | None = None
-
-
-class CurrentModulePresence(ABC):
-    """Presence family for current_module in CPPipeParser.module_setting_from_line."""
-
-    def for_current_module_module_setting_from_line(self, owner, include_legacy_unindented: bool, line: str) -> ModuleSetting | None:
-        """Apply current_module presence in CPPipeParser.module_setting_from_line."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: ModuleBlock | None) -> 'CurrentModulePresence':
-        return AbsentCurrentModulePresence() if value is None else HeldCurrentModulePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentCurrentModulePresence(CurrentModulePresence):
-    """Absent `CurrentModulePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldCurrentModulePresence(CurrentModulePresence):
-    """Held `CurrentModulePresence` carrying its present value."""
-
-    value: ModuleBlock
-
-    def for_current_module_module_setting_from_line(self, owner, include_legacy_unindented: bool, line: str) -> ModuleSetting | None:
-        patterns = (owner.SETTING_PATTERN,)
-        if include_legacy_unindented:
-            patterns = (*patterns, owner.UNINDENTED_SETTING_PATTERN)
-        for pattern in patterns:
-            setting_match = pattern.match(line)
-            if setting_match is None:
-                continue
-            if not setting_match.group(1).strip():
-                continue
-            return ModuleSetting(name=setting_match.group(1), value=setting_match.group(2))
-        return None
 
 
 class CPPipeParser:
@@ -272,7 +236,7 @@ class CPPipeParser:
 
             setting = self.module_setting_from_line(
                 line,
-                CurrentModulePresence.from_optional(current_module),
+                current_module,
                 include_legacy_unindented=False,
             )
             if setting is not None and current_module is not None:
@@ -289,7 +253,7 @@ class CPPipeParser:
 
             setting = self.module_setting_from_line(
                 line,
-                CurrentModulePresence.from_optional(current_module),
+                current_module,
                 include_legacy_unindented=True,
             )
             if setting is not None and current_module is not None:
@@ -334,12 +298,25 @@ class CPPipeParser:
     def module_setting_from_line(
         self,
         line: str,
-        current_module: CurrentModulePresence,
+        current_module: ModuleBlock | None,
         *,
         include_legacy_unindented: bool,
     ) -> ModuleSetting | None:
         """Parse one module setting line for the current CellProfiler module."""
-        return current_module.for_current_module_module_setting_from_line(self, include_legacy_unindented, line)
+        for _ in OptionalPresence.from_optional(current_module):
+            patterns = (self.SETTING_PATTERN,)
+            if include_legacy_unindented:
+                patterns = (*patterns, self.UNINDENTED_SETTING_PATTERN)
+            for pattern in patterns:
+                setting_match = pattern.match(line)
+                if setting_match is None:
+                    continue
+                if not setting_match.group(1).strip():
+                    continue
+                return ModuleSetting(
+                    name=setting_match.group(1), value=setting_match.group(2)
+                )
+        return None
 
     def _parse_metadata(self, metadata_str: str) -> dict[str, str]:
         """Parse module metadata from bracket content."""

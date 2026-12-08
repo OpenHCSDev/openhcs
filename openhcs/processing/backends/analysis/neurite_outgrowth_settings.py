@@ -12,6 +12,7 @@ from scipy import ndimage as ndi
 from skimage.measure import regionprops
 from skimage.segmentation import expand_labels
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -310,7 +311,7 @@ class CellProfilerNeuriteEngineProfile:
                 cell_body,
                 coordinate_scale,
                 bright_objects=bright_objects,
-                nuclei_labels=NucleiLabelsPresence.from_optional(nuclei_labels if use_nuclear_stain else None),
+                nuclei_labels=nuclei_labels if use_nuclear_stain else None,
             )
             cell_body_labels = object_label_dense_array(
                 cell_body_payload,
@@ -1325,60 +1326,13 @@ def _cellprofiler_adaptive_window(
     return min(scale_window, maximum_window)
 
 
-class NucleiLabelsPresence(ABC):
-    """Presence family for nuclei_labels in _identify_cell_bodies_cellprofiler."""
-
-    def for_nuclei_labels_identify_cell_bodies_cellprofiler(self, detected_labels: np.ndarray, response: np.ndarray, intensity_threshold: float, maximum_width_px: float) -> np.ndarray | None:
-        """Apply nuclei_labels presence in _identify_cell_bodies_cellprofiler."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: object) -> NucleiLabelsPresence:
-        return AbsentNucleiLabelsPresence() if value is None else HeldNucleiLabelsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentNucleiLabelsPresence(NucleiLabelsPresence):
-    """Absent `NucleiLabelsPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldNucleiLabelsPresence(NucleiLabelsPresence):
-    """Held `NucleiLabelsPresence` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_nuclei_labels_identify_cell_bodies_cellprofiler(self, detected_labels: np.ndarray, response: np.ndarray, intensity_threshold: float, maximum_width_px: float) -> np.ndarray | None:
-        supported = np.zeros(int(detected_labels.max()) + 1, dtype=bool)
-        if not np.any(detected_labels):
-            return supported
-        distance, nearest = ndi.distance_transform_edt(detected_labels == 0, return_indices=True)
-        foreground_distance = ndi.distance_transform_edt(response >= intensity_threshold)
-        maximum_seed_distance = maximum_width_px / 2.0
-        for nucleus in regionprops(self.value):
-            centroid = tuple((int(np.clip(round(value), 0, detected_labels.shape[axis] - 1)) for axis, value in enumerate(nucleus.centroid)))
-            if distance[centroid] > maximum_seed_distance:
-                continue
-            foreground_radius = float(foreground_distance[centroid])
-            if foreground_radius <= 0:
-                continue
-            local_foreground_width = 2.0 * foreground_radius - 1.0
-            if local_foreground_width > maximum_width_px:
-                continue
-            nearest_position = tuple((indices[centroid] for indices in nearest))
-            candidate = int(detected_labels[nearest_position])
-            if candidate > 0:
-                supported[candidate] = True
-        return supported
-
-
 def _identify_cell_bodies_cellprofiler(
     image: np.ndarray,
     settings: MetaXpressCellBodySettings,
     coordinate_scale: float,
     *,
     bright_objects: bool,
-    nuclei_labels: NucleiLabelsPresence = AbsentNucleiLabelsPresence(),
+    nuclei_labels: np.ndarray | None = None,
 ):
     """Detect with CP IPO, then apply the MetaXpress-owned body predicates."""
 
@@ -1472,14 +1426,43 @@ def _cell_body_contract_candidates(
 def _nuclear_supported_body_candidates(
     detected_labels: np.ndarray,
     response: np.ndarray,
-    nuclei_labels: NucleiLabelsPresence,
+    nuclei_labels: np.ndarray | None,
     *,
     maximum_width_px: float,
     intensity_threshold: float,
 ) -> np.ndarray | None:
     """Map valid nuclear seeds onto contract-qualified CP body candidates."""
 
-    return nuclei_labels.for_nuclei_labels_identify_cell_bodies_cellprofiler(detected_labels, response, intensity_threshold, maximum_width_px)
+    for present_nuclei in OptionalPresence.from_optional(nuclei_labels):
+        supported = np.zeros(int(detected_labels.max()) + 1, dtype=bool)
+        if not np.any(detected_labels):
+            return supported
+        distance, nearest = ndi.distance_transform_edt(
+            detected_labels == 0, return_indices=True
+        )
+        foreground_distance = ndi.distance_transform_edt(
+            response >= intensity_threshold
+        )
+        maximum_seed_distance = maximum_width_px / 2.0
+        for nucleus in regionprops(present_nuclei):
+            centroid = tuple(
+                int(np.clip(round(value), 0, detected_labels.shape[axis] - 1))
+                for axis, value in enumerate(nucleus.centroid)
+            )
+            if distance[centroid] > maximum_seed_distance:
+                continue
+            foreground_radius = float(foreground_distance[centroid])
+            if foreground_radius <= 0:
+                continue
+            local_foreground_width = 2.0 * foreground_radius - 1.0
+            if local_foreground_width > maximum_width_px:
+                continue
+            nearest_position = tuple(indices[centroid] for indices in nearest)
+            candidate = int(detected_labels[nearest_position])
+            if candidate > 0:
+                supported[candidate] = True
+        return supported
+    return None
 
 
 def _identify_neurites_cellprofiler(

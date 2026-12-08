@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from abc import ABC
-from dataclasses import dataclass
-
 from objectstate import ScopeKey
 from typing import Any
+
+from openhcs._presence import OptionalPresence
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -190,11 +189,11 @@ class LiveMeasurementsWindow(QDialog):
             item.setToolTip(entry.label)
             item.setData(Qt.ItemDataRole.UserRole, entry.sequence_id)
             self.entry_list.addItem(item)
-        selected_row = _row_for_sequence_id(self.entry_list, SequenceIdPresence2.from_optional(selected_sequence_id))
+        selected_row = _row_for_sequence_id(self.entry_list, selected_sequence_id)
         if selected_row is None and entries:
             selected_row = _row_for_sequence_id(
                 self.entry_list,
-                SequenceIdPresence2.from_optional(self._model.latest_sequence_id()),
+                self._model.latest_sequence_id(),
             )
         if selected_row is not None:
             self.entry_list.setCurrentRow(selected_row)
@@ -403,42 +402,16 @@ def _cell_text(value: Any) -> str:
     return str(value)
 
 
-class SequenceIdPresence2(ABC):
-    """Presence family for sequence_id in _row_for_sequence_id."""
-
-    def for_sequence_id_row_for_sequence_id(self, list_widget: QListWidget) -> int | None:
-        """Apply sequence_id presence in _row_for_sequence_id."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: object) -> SequenceIdPresence2:
-        return AbsentSequenceIdPresence2() if value is None else HeldSequenceIdPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentSequenceIdPresence2(SequenceIdPresence2):
-    """Absent `SequenceIdPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSequenceIdPresence2(SequenceIdPresence2):
-    """Held `SequenceIdPresence2` carrying its present value."""
-
-    value: int
-
-    def for_sequence_id_row_for_sequence_id(self, list_widget: QListWidget) -> int | None:
-        for row in range(list_widget.count()):
-            item = list_widget.item(row)
-            if item.data(Qt.ItemDataRole.UserRole) == self.value:
-                return row
-        return None
-
-
 def _row_for_sequence_id(
     list_widget: QListWidget,
-    sequence_id: SequenceIdPresence2,
+    sequence_id: int | None,
 ) -> int | None:
-    return sequence_id.for_sequence_id_row_for_sequence_id(list_widget)
+    for target_id in OptionalPresence.from_optional(sequence_id):
+        for row in range(list_widget.count()):
+            item = list_widget.item(row)
+            if item.data(Qt.ItemDataRole.UserRole) == target_id:
+                return row
+    return None
 
 
 def _navigation_label(entry: LiveMeasurementTableEntry) -> str:

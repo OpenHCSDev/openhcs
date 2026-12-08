@@ -12,7 +12,6 @@ from openhcs.constants.constants import Backend
 from openhcs.core.components.parser_metaprogramming import GenericFilenameParser
 from openhcs.core.components.component_values import AxisValues
 from openhcs.core.source.source_metadata import (
-    MetadataPresence5,
     SourceVoxelSpacing,
     source_metadata_dict,
 )
@@ -580,7 +579,7 @@ class MetadataHandler(ViewerMetadataHandlerABC):
             if parsed is None:
                 continue
             values = source_metadata_dict(parsed.wire_mapping())
-            SourceVoxelSpacing.from_source_metadata(MetadataPresence5.from_optional(values)).with_missing_from(
+            SourceVoxelSpacing.from_source_metadata(values).with_missing_from(
                 acquisition_spacing
             ).merge_into(values, path=path)
             sources[path] = values

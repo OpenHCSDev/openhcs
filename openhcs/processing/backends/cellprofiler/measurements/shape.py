@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from typing import Annotated, ClassVar, TYPE_CHECKING, TypeAlias
+from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.core.payload.field_spec import FieldSpec
@@ -1187,33 +1188,6 @@ class ShapeCoordinateFeatureFields:
                     )
 
 
-class SolidityPresence(ABC):
-    """Presence family for solidity in ShapeMeasurementBackendStrategy._feature_arrays_from_3d_statistics."""
-
-    def for_solidity_feature_arrays_from_3d_statistics(self, features) -> None:
-        """Apply solidity presence in ShapeMeasurementBackendStrategy._feature_arrays_from_3d_statistics."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: np.ndarray | None) -> SolidityPresence:
-        return AbsentSolidityPresence() if value is None else HeldSolidityPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSolidityPresence(SolidityPresence):
-    """Absent `SolidityPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldSolidityPresence(SolidityPresence):
-    """Held `SolidityPresence` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_solidity_feature_arrays_from_3d_statistics(self, features) -> None:
-        features[_shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY)] = self.value
-
-
 class ShapeMeasurementBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
@@ -1285,7 +1259,7 @@ class ShapeMeasurementBackendStrategy(
             eigenvalues,
             euler_number,
             surface_areas,
-            SolidityPresence.from_optional(solidity),
+            solidity,
         )
 
     @staticmethod
@@ -1297,7 +1271,7 @@ class ShapeMeasurementBackendStrategy(
         inertia_tensor_eigenvalues: np.ndarray,
         euler_number: np.ndarray,
         surface_areas: np.ndarray,
-        solidity: SolidityPresence,
+        solidity: np.ndarray | None,
     ) -> ShapeFeatureArrays:
         """Retain the single declared AreaShape mapping for both algorithms."""
         bounding_box_volume = np.prod(bounds[:, 3:] - bounds[:, :3], axis=1).astype(
@@ -1361,7 +1335,10 @@ class ShapeMeasurementBackendStrategy(
                 MeasureObjectSizeShapeModule.MeasurementFeature.EQUIVALENT_DIAMETER
             ): equivalent_diameter,
         }
-        solidity.for_solidity_feature_arrays_from_3d_statistics(features)
+        for solidity_values in OptionalPresence.from_optional(solidity):
+            features[
+                _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY)
+            ] = solidity_values
         return features, measured_labels
 
     @abstractmethod
@@ -1505,7 +1482,7 @@ class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeM
             eigenvalues,
             euler_scaled // 8,
             surface_areas,
-            SolidityPresence.from_optional(solidity),
+            solidity,
         )
 
     @staticmethod

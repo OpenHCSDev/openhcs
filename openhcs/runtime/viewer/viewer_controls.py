@@ -239,43 +239,6 @@ class ViewerNativeDimensions:
         return asdict(self)
 
 
-class ImageMetadataPresence(ABC):
-    """Presence family for image_metadata in ViewerImageSpatialSampleControls.sample_axis_indices."""
-
-    @abstractmethod
-    def for_image_metadata_sample_axis_indices(self, source_data: np.ndarray, removed_leading_axes: int, data: np.ndarray) -> tuple[int, ...]:
-        """Apply image_metadata presence in ViewerImageSpatialSampleControls.sample_axis_indices."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: ImagePayloadMetadata | None) -> ImageMetadataPresence:
-        return AbsentImageMetadataPresence() if value is None else HeldImageMetadataPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentImageMetadataPresence(ImageMetadataPresence):
-    """Absent `ImageMetadataPresence` carrying no value."""
-
-    def for_image_metadata_sample_axis_indices(self, source_data: np.ndarray, removed_leading_axes: int, data: np.ndarray) -> tuple[int, ...]:
-        raise ValueError('Spatial image sampling requires image metadata.')
-
-
-@dataclass(frozen=True)
-class HeldImageMetadataPresence(ImageMetadataPresence):
-    """Held `ImageMetadataPresence` carrying its present value."""
-
-    value: ImagePayloadMetadata
-
-    def for_image_metadata_sample_axis_indices(self, source_data: np.ndarray, removed_leading_axes: int, data: np.ndarray) -> tuple[int, ...]:
-        axes = self.value.spatial_axes_yx(source_data)
-        if axes is None:
-            raise ValueError('Image metadata does not declare a spatial Y/X layout.')
-        projected = tuple((axis - removed_leading_axes for axis in axes))
-        if any((axis < 0 or axis >= data.ndim for axis in projected)):
-            raise ValueError('Spatial Y/X axes were removed by the payload projection.')
-        return projected
-
-
 @dataclass(frozen=True, kw_only=True)
 class SampleControlFields:
     """Shared route and array-value controls for viewer payload/sample requests."""
@@ -297,7 +260,7 @@ class ViewerPayloadControlOptions(SampleControlFields):
     def sample_axis_indices(
         self,
         data: np.ndarray,
-        image_metadata: ImageMetadataPresence,
+        image_metadata: ImagePayloadMetadata | None,
         source_data: np.ndarray,
         removed_leading_axes: int,
     ) -> tuple[int, ...]:
@@ -418,7 +381,7 @@ class ViewerPayloadControlOptions(SampleControlFields):
         """Handle controls presence for NapariViewerPayloadProjection.array_value_sample."""
         if self.array_slices is None:
             return (data, {'slice_ranges': tuple(((0, int(axis_size)) for axis_size in data.shape))})
-        axes = self.sample_axis_indices(data, ImageMetadataPresence.from_optional(image_metadata), data if source_data is None else source_data, removed_leading_axes)
+        axes = self.sample_axis_indices(data, image_metadata, data if source_data is None else source_data, removed_leading_axes)
         if len(self.array_slices) > data.ndim:
             sample = data.reshape((1,))[0:0] if data.ndim == 0 else data[tuple((slice(0, 0) for _ in data.shape))]
             return (sample, {'slice_ranges': (), 'requested_slice_ranges': self.array_slices, 'omitted_reason': 'slice_rank_exceeds_array_rank'})
@@ -446,11 +409,19 @@ class ViewerImageSpatialSampleControls(ViewerPayloadControlOptions):
     def sample_axis_indices(
         self,
         data: np.ndarray,
-        image_metadata: ImageMetadataPresence,
+        image_metadata: ImagePayloadMetadata | None,
         source_data: np.ndarray,
         removed_leading_axes: int,
     ) -> tuple[int, ...]:
-        return image_metadata.for_image_metadata_sample_axis_indices(source_data, removed_leading_axes, data)
+        for metadata in OptionalPresence.from_optional(image_metadata):
+            axes = metadata.spatial_axes_yx(source_data)
+            if axes is None:
+                raise ValueError("Image metadata does not declare a spatial Y/X layout.")
+            projected = tuple(axis - removed_leading_axes for axis in axes)
+            if any(axis < 0 or axis >= data.ndim for axis in projected):
+                raise ValueError("Spatial Y/X axes were removed by the payload projection.")
+            return projected
+        raise ValueError("Spatial image sampling requires image metadata.")
 
 
 @dataclass(frozen=True, kw_only=True)

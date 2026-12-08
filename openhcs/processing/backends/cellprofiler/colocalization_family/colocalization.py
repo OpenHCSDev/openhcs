@@ -73,7 +73,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
-    ValuePresence12,
     coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.module_settings import (
@@ -2857,7 +2856,7 @@ def measure_colocalization_objects(
             image pair; leave unset for ordinary calls.
     """
     target_scope = coerce_cellprofiler_measurement_target_scope(
-        ValuePresence12.from_optional(measurement_scope),
+        measurement_scope,
         CellProfilerMeasurementTargetScope.OBJECT,
     ).measurement_scope_selection
     if costes_threshold_batch is not None and not isinstance(
