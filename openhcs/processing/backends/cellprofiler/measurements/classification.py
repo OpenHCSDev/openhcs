@@ -1355,15 +1355,9 @@ class _SingleMeasurementClassificationMethodBehavior(_ClassificationMethodBehavi
         return module_type._single_measurement_classified_image_outputs(module)
 
     def finalize_mode_blocks(self, module_type, blocks, invocation):
-        rules = invocation.kwargs_dict.get("classification_rules")
-        if rules is not None:
-            if not isinstance(rules, tuple) or any(
-                not isinstance(rule, SingleMeasurementClassificationRule) for rule in rules
-            ):
-                raise TypeError(
-                    "ClassifyObjects classification_rules must be a tuple of "
-                    "SingleMeasurementClassificationRule values."
-                )
+        rules = SingleMeasurementClassificationRule.coerce_optional_tuple(
+            invocation.kwargs_dict.get("classification_rules")
+        )
         if not rules:
             retained_image_name = normalized_symbol_name(
                 str(invocation.kwargs_dict.get("retained_image_name") or "")
@@ -1569,6 +1563,21 @@ class SingleMeasurementClassificationRule(RuntimeSliceInvariantValue):
             raise ValueError(
                 "SingleMeasurementClassificationRule bin names must not be blank."
             )
+
+    @classmethod
+    def coerce_optional_tuple(
+        cls,
+        raw: object,
+    ) -> tuple[SingleMeasurementClassificationRule, ...] | None:
+        """Validate optional serialized single-measurement classification rules."""
+        if raw is None:
+            return None
+        if not isinstance(raw, tuple) or any(not isinstance(rule, cls) for rule in raw):
+            raise TypeError(
+                "ClassifyObjects classification_rules must be a tuple of "
+                "SingleMeasurementClassificationRule values."
+            )
+        return raw
 
     def retained_image_rule_indices(self, rule_index: int) -> tuple[int, ...]:
         """Return ``(rule_index,)`` when this rule retains a classified image."""

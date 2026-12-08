@@ -1,7 +1,7 @@
 """Relationship measurement row authorities for CellProfiler runtime outputs."""
 
 from __future__ import annotations
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 import time
 
 from openhcs.core.artifacts.specs import ArtifactSpec
@@ -10,7 +10,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementSparseColumnarRows,
 )
 from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
@@ -19,7 +18,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -131,6 +129,11 @@ class RelationshipMeasurementRows:
             )
         return tuple(entries)
 
+    def source_provenance(self):
+        return as_runtime_value(
+            self.request.source.payload
+        ).image_metadata.source_provenance
+
     def canonical_relationships(
         self,
         spec: ArtifactSpec,
@@ -138,67 +141,11 @@ class RelationshipMeasurementRows:
         value: RuntimeCallableArgument,
     ) -> tuple[ObjectRelationship, ...]:
         """Normalize one exact output without querying another runtime authority."""
-
-        match value:
-            case ObjectRelationship() as relationship:
-                if relationship.declaration != declaration:
-                    raise ValueError(
-                        f"Relationship output {spec.ref()!r} payload declaration "
-                        "differs from its callable artifact relation."
-                    )
-                return (relationship,)
-            case DirectedObjectRelationshipPayload() as payload:
-                return (
-                    ObjectRelationship.from_payload(
-                        name=spec.name,
-                        declaration=declaration,
-                        payload=payload,
-                        source_provenance=as_runtime_value(
-                            self.request.source.payload
-                        ).image_metadata.source_provenance,
-                    ),
-                )
-            case RuntimeSliceAlignedValues(slices=slices):
-                relationships: list[ObjectRelationship] = []
-                slice_count = len(slices)
-                for slice_index, slice_value in enumerate(slices):
-                    for relationship in self.canonical_relationships(
-                        spec,
-                        declaration,
-                        slice_value,
-                    ):
-                        if relationship.payload.slice_count not in (None, 1):
-                            raise ValueError(
-                                "RuntimeSliceAlignedValues relationship entries must "
-                                "be payload-local before outer-axis projection."
-                            )
-                        local_indices = tuple(relationship.payload.slice_indices)
-                        if local_indices and any(index != 0 for index in local_indices):
-                            raise ValueError(
-                                "RuntimeSliceAlignedValues relationship entries must "
-                                "use payload-local slice_index 0."
-                            )
-                        relationships.append(
-                            replace(
-                                relationship,
-                                payload=replace(
-                                    relationship.payload,
-                                    slice_indices=tuple(
-                                        slice_index
-                                        for _source_id in relationship.payload.source_ids
-                                    ),
-                                    slice_count=slice_count,
-                                ),
-                            )
-                        )
-                return tuple(relationships)
-            case _:
-                raise TypeError(
-                    f"Callable {self.request.callable_contract.function_name!r} "
-                    f"relationship output {spec.name!r} "
-                    "must be ObjectRelationship or DirectedObjectRelationshipPayload, "
-                    f"got {type(value).__name__}."
-                )
+        return as_runtime_value(value).canonical_relationships_for(
+            self,
+            spec,
+            declaration,
+        )
 
     def child_count_rows(
         self,

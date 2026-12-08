@@ -513,19 +513,18 @@ class NapariAcceptedControlRequest:
     @classmethod
     def from_wire_mapping(cls, message: Mapping[str, object]) -> NapariAcceptedControlRequest:
         """Admit one host-local budget; Qt never decodes or restarts it."""
-        from python_introspect import validate_annotated_dataclass
         from zmqruntime.messages import MessageFields
 
         deadline = ControlRequestHeader.admit_observation(message)
         accepted = dict(message)
         del accepted[MessageFields.OBSERVATION_BUDGET_SECONDS]
         del accepted[MessageFields.OBSERVATION_OPERATION]
-        payload = accepted.get(ViewerControlResponseField.PAYLOAD.value)
-        if isinstance(payload, ViewerWindowControlRequest):
-            validate_annotated_dataclass(payload)
-            payload.for_payload_from_wire_mapping()
-            accepted[ViewerControlResponseField.PAYLOAD.value] = replace(
-                payload, operation_deadline=deadline,
+        if ViewerControlResponseField.PAYLOAD.value in accepted:
+            accepted[ViewerControlResponseField.PAYLOAD.value] = (
+                ViewerWindowControlRequest.admit_wire_payload(
+                    accepted[ViewerControlResponseField.PAYLOAD.value],
+                    deadline,
+                )
             )
         return cls(accepted, observation_deadline=deadline)
 

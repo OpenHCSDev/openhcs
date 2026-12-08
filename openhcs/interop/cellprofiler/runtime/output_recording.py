@@ -370,15 +370,11 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
 
     artifact_type = ObjectLabelsArtifactType
 
-    def object_labels(
+    def build_object_label_set_from_image(
         self,
         spec: ArtifactSpec,
         value: RuntimeCallableArgument,
     ) -> ObjectLabelSet:
-        """Return the native object value carrying its source-image provenance."""
-
-        if isinstance(value, ObjectLabelSet):
-            return value
         metadata = value.metadata
         return SourceImageObjectLabelBuildRequest(
             image=value,
@@ -390,6 +386,14 @@ class ObjectLabelsOutputRecorder(CellProfilerOutputRecorder):
             name=spec.name,
             source_image_name=spec.name,
         )
+
+    def object_labels(
+        self,
+        spec: ArtifactSpec,
+        value: RuntimeCallableArgument,
+    ) -> ObjectLabelSet:
+        """Return the native object value carrying its source-image provenance."""
+        return value.record_as_object_label_set(self, spec)
 
     def runtime_input_value(
         self, spec: ArtifactSpec, value: RuntimeCallableArgument

@@ -392,11 +392,7 @@ def runtime_batch_executors_from_callable(
         raise TypeError(f"{func}.{_BATCH_EXECUTORS_ATTRIBUTE} must be a mapping.")
     batch_executors: dict[RuntimeBatchExecutionDomain, Callable] = {}
     for raw_domain, executor in declared.items():
-        domain = (
-            raw_domain
-            if isinstance(raw_domain, RuntimeBatchExecutionDomain)
-            else RuntimeBatchExecutionDomain(str(raw_domain))
-        )
+        domain = RuntimeBatchExecutionDomain(raw_domain)
         if not callable(executor):
             raise TypeError(
                 f"{func}.{_BATCH_EXECUTORS_ATTRIBUTE}[{domain.value!r}] must "

@@ -27,13 +27,12 @@ from openhcs.core.measurements.runtime_measurements import (
     object_location_coordinate_arrays,
 )
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata, as_runtime_value
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     ObjectLabelDomainScope,
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
 )
@@ -444,15 +443,4 @@ class LabelDimensionObjectLocationMeasurementRows(
 
 
 def measurement_table_rows(rows: RuntimeCallableArgument) -> ColumnarRows:
-    match rows:
-        case ColumnarRows():
-            return rows
-        case RuntimeSliceAlignedValues(slices=slices) if all(
-            isinstance(row, ColumnarRows) for row in slices
-        ):
-            return ConcatenatedColumnarRows(slices)
-        case _:
-            raise TypeError(
-                "CellProfiler measurement outputs must be schema-bearing "
-                f"ColumnarRows, got {type(rows).__name__}."
-            )
+    return as_runtime_value(rows).as_measurement_table_rows(ConcatenatedColumnarRows)

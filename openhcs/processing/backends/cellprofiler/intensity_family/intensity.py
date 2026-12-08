@@ -846,6 +846,15 @@ class ObjectIntensityPreparedLabels:
     def object_count(self) -> int:
         return self.projection.object_count
 
+    @classmethod
+    def coerce_optional(cls, raw: object) -> ObjectIntensityPreparedLabels | None:
+        """Validate an optional prepared-labels carrier from runtime kwargs."""
+        if raw is None or isinstance(raw, cls):
+            return raw
+        raise TypeError(
+            f"object_intensity_prepared_labels must be ObjectIntensityPreparedLabels or None; got {type(raw).__name__}."
+        )
+
     @property
     def measurement_row_identity(self) -> MeasurementObjectRowIdentity | None:
         """Return the row identity declared by the prepared label plane domain."""
@@ -922,28 +931,22 @@ class ObjectIntensityMeasurementContext(ObjectIntensityMeasurementAxisContext):
         _decoded_kwargs = _ObjectIntensityRuntimeKwargs.from_mapping(kwargs)
         labels = _decoded_kwargs.labels
         backend_provider = _decoded_kwargs.object_intensity_backend_provider
-        prepared_labels = (
+        prepared_labels = ObjectIntensityPreparedLabels.coerce_optional(
             kwargs[OBJECT_INTENSITY_PREPARED_LABELS_KWARG]
             if OBJECT_INTENSITY_PREPARED_LABELS_KWARG in kwargs
             else None
         )
-        if prepared_labels is None or isinstance(
-            prepared_labels, ObjectIntensityPreparedLabels
-        ):
-            return cls(
-                labels=labels,
-                backend_provider=CellProfilerBackendSelection.from_input(
-                    backend_provider
-                ),
-                slice_index=(
-                    int(_decoded_kwargs.slice_index)
-                    if "slice_index" in kwargs
-                    else OBJECT_INTENSITY_DEFAULT_SLICE_INDEX
-                ),
-                prepared_labels=prepared_labels,
-            )
-        raise TypeError(
-            f"object_intensity_prepared_labels must be ObjectIntensityPreparedLabels or None; got {type(prepared_labels).__name__}."
+        return cls(
+            labels=labels,
+            backend_provider=CellProfilerBackendSelection.from_input(
+                backend_provider
+            ),
+            slice_index=(
+                int(_decoded_kwargs.slice_index)
+                if "slice_index" in kwargs
+                else OBJECT_INTENSITY_DEFAULT_SLICE_INDEX
+            ),
+            prepared_labels=prepared_labels,
         )
 
     def batch_key_items(self) -> tuple[tuple[str, Hashable], ...]:

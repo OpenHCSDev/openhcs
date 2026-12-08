@@ -165,6 +165,19 @@ class RuntimeArrayPayload(ArrayPayload, ABC):
         """Dispatch behavior for cellprofiler_profile_payload_fields."""
         return tuple(self.shape)
 
+    def profile_payload_fields(self, prefix: str) -> dict[str, Any]:
+        """Return cheap payload shape/size fields without materializing pixels."""
+        shape = self.handle_cellprofiler_profile_payload_fields()
+        return {
+            f"{prefix}_type": type(self).__name__,
+            f"{prefix}_shape": shape,
+            f"{prefix}_nbytes": (
+                None
+                if shape is None
+                else int(np.prod(shape)) * np.dtype(self.dtype).itemsize
+            ),
+        }
+
 
 class DataBackedRuntimeArrayPayload(RuntimeArrayPayload):
     """Runtime array payload whose concrete array is stored in ``data``."""

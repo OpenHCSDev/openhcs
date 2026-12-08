@@ -1972,6 +1972,10 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
             for output_index in range(resolved_projection.axis_size)
         )
 
+    def record_as_object_label_set(self, recorder: Any, spec: Any) -> Any:
+        """Build a native object-label set from this image payload via ``recorder``."""
+        return recorder.build_object_label_set_from_image(spec, self)
+
 
 @dataclass(frozen=True)
 class ImagePayloadSourceSpatialDomainAdapter(SourceSpatialDomainAdapter):
@@ -2192,7 +2196,7 @@ class BareArraySourceSpatialDomainAdapter(
         )
 
 
-def owned_runtime_value(value: object) -> Any:
+def owned_runtime_value(value: object) -> object:
     """Return a function's returned value with a bare array wrapped once.
 
     Owned values (every ``RuntimeSliceProjectableValue``) and foreign
@@ -2231,9 +2235,10 @@ def as_runtime_value(value: object) -> RuntimeSliceProjectableValue:
     Layers that hold values of every artifact kind call this once and then ask
     the member (``image_metadata``, ``array_data``).
     """
-    value = owned_runtime_value(value)
     if isinstance(value, RuntimeSliceProjectableValue):
         return value
+    if is_array_payload(value):
+        return PlainImagePayload(value)
     return UnownedRuntimeValue(value)
 
 

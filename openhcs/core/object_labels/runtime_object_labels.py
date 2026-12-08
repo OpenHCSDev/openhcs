@@ -1490,6 +1490,10 @@ class ObjectLabelSet(ObjectLabelMetadataFields, ObjectLabelValue, NamedArtifactP
             ("source_image_name", self.source_image_name),
         )
 
+    def record_as_object_label_set(self, recorder: Any, spec: Any) -> ObjectLabelSet:
+        del recorder, spec
+        return self
+
 
 class ObjectLabelValueIdDomainStrategy(ObjectLabelIdDomainStrategy):
     """Extract present object IDs from nominal object-label values."""

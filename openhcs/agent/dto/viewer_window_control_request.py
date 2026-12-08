@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields as dataclass_fields
+from dataclasses import dataclass, field, fields as dataclass_fields, replace
 from typing import Self
 
-from python_introspect import JsonValue
+from python_introspect import JsonValue, validate_annotated_dataclass
 from zmqruntime.timeouts import OperationDeadline
 
 from openhcs.agent.dto.execution_connection import ExecutionConnectionFields
@@ -20,9 +20,29 @@ class ViewerWindowControlRequest(ExecutionConnectionFields):
     operation_deadline: OperationDeadline | None = field(default=None, repr=False)
 
     def start_operation(self) -> Self:
-        from dataclasses import replace
-
         return replace(self, operation_deadline=self.control_deadline())
+
+    @classmethod
+    def strip_wire_deadline(cls, payload: object) -> object:
+        """Strip any sender-local deadline before serializing a control payload."""
+        if isinstance(payload, cls):
+            return replace(payload, operation_deadline=None)
+        return payload
+
+    def _admit_with_deadline(self, deadline: OperationDeadline) -> Self:
+        validate_annotated_dataclass(self)
+        if self.operation_deadline is not None:
+            raise ValueError(
+                "A control payload cannot carry a sender-host deadline."
+            )
+        return replace(self, operation_deadline=deadline)
+
+    @classmethod
+    def admit_wire_payload(cls, payload: object, deadline: OperationDeadline) -> object:
+        """Validate a received control payload and stamp its host-local deadline."""
+        if isinstance(payload, cls):
+            return payload._admit_with_deadline(deadline)
+        return payload
 
     def control_deadline(self) -> OperationDeadline:
         return self.operation_deadline or OperationDeadline.after_milliseconds(
