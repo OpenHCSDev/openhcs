@@ -472,26 +472,49 @@ def _prepare_cellprofiler_backend_family_cached(
         strategy_cls().prepare_backend()
 
 
-class NumbaNumpyDefaultBackend:
-    """Mixin: Numba+NumPy default backend (memory_type, provider, is_default)."""
+class NumpyBackend:
+    """Mixin: NumPy-memory backend provider base."""
 
     memory_type: ClassVar[MemoryType] = MemoryType.NUMPY
+
+
+class NumbaNumpyBackend(NumpyBackend):
+    """Mixin: Numba+NumPy backend (memory_type, provider, non-default)."""
+
     backend_provider: ClassVar[type[BackendProvider]] = NumbaBackendProvider
+    is_default_backend: ClassVar[bool] = False
+
+
+class NumbaNumpyDefaultBackend(NumbaNumpyBackend):
+    """Mixin: Numba+NumPy default backend (memory_type, provider, is_default)."""
+
     is_default_backend: ClassVar[bool] = True
 
 
-class NativeNumpyBackend:
+class NativeNumpyBackend(NumpyBackend):
     """Mixin: native NumPy backend (memory_type, provider)."""
 
-    memory_type: ClassVar[MemoryType] = MemoryType.NUMPY
     backend_provider: ClassVar[type[BackendProvider]] = NativeBackendProvider
 
 
-class CentrosomeNumpyBackend:
+class CentrosomeNumpyBackend(NumpyBackend):
     """Mixin: Centrosome NumPy backend (memory_type, provider)."""
 
-    memory_type: ClassVar[MemoryType] = MemoryType.NUMPY
     backend_provider: ClassVar[type[BackendProvider]] = CentrosomeBackendProvider
+
+
+class LegacyFastNumpyBackend(NumpyBackend):
+    """Mixin: LegacyFast NumPy backend (memory_type, provider, non-default)."""
+
+    backend_provider: ClassVar[type[BackendProvider]] = LegacyFastBackendProvider
+    is_default_backend: ClassVar[bool] = False
+
+
+class OpenCVNumpyBackend(NumpyBackend):
+    """Mixin: OpenCV NumPy backend (memory_type, provider, non-default)."""
+
+    backend_provider: ClassVar[type[BackendProvider]] = OpencvBackendProvider
+    is_default_backend: ClassVar[bool] = False
 
 
 __all__ = [
@@ -510,11 +533,15 @@ __all__ = [
     "CucimBackendProvider",
     "DefaultBackendSelection",
     "LegacyFastBackendProvider",
+    "LegacyFastNumpyBackend",
     "NativeBackendProvider",
     "NativeNumpyBackend",
+    "NumbaNumpyBackend",
     "NumbaNumpyDefaultBackend",
     "NumbaBackendProvider",
+    "NumpyBackend",
     "OpencvBackendProvider",
+    "OpenCVNumpyBackend",
     "PyclesperantoBackendProvider",
     "SkimageBackendProvider",
 ]

@@ -476,7 +476,7 @@ from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
     _numpy124_aquicksort_indices,
     _numpy124_ordered_label_maximum_indices,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
 from openhcs.processing.backends.cellprofiler.measurements.zernike import shape_zernike_moments

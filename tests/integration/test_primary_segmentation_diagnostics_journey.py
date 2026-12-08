@@ -38,9 +38,7 @@ def test_real_registered_ipo_returns_same_run_stage_pixels(mode):
         UnclumpMethod,
         WatershedMethod,
     )
-    from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-        CellProfilerThresholdMethod,
-    )
+    from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
 
     image = _field(mode == "empty")
     method = (
@@ -156,9 +154,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         SecondaryMethod,
         identify_secondary_objects,
     )
-    from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-        CellProfilerThresholdMethod,
-    )
+    from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
     from openhcs.core.materialization.contracts import MaterializationInput
     from python_introspect import to_jsonable
 
