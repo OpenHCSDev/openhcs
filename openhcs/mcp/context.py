@@ -12,10 +12,8 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
 from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from openhcs.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
-from openhcs.agent.services.function_catalog_service import (
-    FunctionCatalogService,
-    FunctionCatalogServiceABC,
-)
+from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
+from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
 from openhcs.agent.services.object_state_field_help_service import (

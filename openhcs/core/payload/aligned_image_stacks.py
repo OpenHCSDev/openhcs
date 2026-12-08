@@ -26,7 +26,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 @dataclass(frozen=True)

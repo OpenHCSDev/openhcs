@@ -11,6 +11,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import (
+    _dotted_expression_name,
+    _memory_type_from_decorator,
+    _module_import_bindings,
+    _module_source,
+    _parsed_source,
+)
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
@@ -193,7 +200,7 @@ def _frameworks_bound_at_module_level(module_ast: ast.Module) -> frozenset[str]:
             for node in ast.walk(statement.value):
                 if (
                     isinstance(node, ast.Call)
-                    and openhcs_registry._dotted_expression_name(node.func)
+                    and _dotted_expression_name(node.func)
                     in OPTIONAL_IMPORT_FUNCTIONS
                 ):
                     bound |= {
@@ -207,14 +214,14 @@ def _frameworks_bound_at_module_level(module_ast: ast.Module) -> frozenset[str]:
 
 
 def _declared_memory_types(module_ast: ast.Module) -> frozenset[str]:
-    import_bindings = openhcs_registry._module_import_bindings(module_ast)
+    import_bindings = _module_import_bindings(module_ast)
     return frozenset(
         memory_type
         for node in ast.walk(module_ast)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         for decorator in node.decorator_list
         for memory_type in (
-            openhcs_registry._memory_type_from_decorator(decorator, import_bindings),
+            _memory_type_from_decorator(decorator, import_bindings),
         )
         if memory_type is not None
     )
@@ -230,10 +237,10 @@ def test_catalog_modules_bind_only_the_frameworks_they_declare() -> None:
     undeclared = {}
     declaring_modules = 0
     for module_name in openhcs_registry.OpenHCSRegistry()._get_openhcs_modules():
-        module_source = openhcs_registry._module_source(module_name)
+        module_source = _module_source(module_name)
         if module_source is None:
             continue
-        module_ast = openhcs_registry._parsed_source(*module_source)
+        module_ast = _parsed_source(*module_source)
         declared = _declared_memory_types(module_ast)
         if not declared:
             continue

@@ -773,7 +773,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping

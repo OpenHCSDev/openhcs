@@ -22,7 +22,7 @@ import numpy as np
 
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 DeclaredObjectIds = tuple[int, ...] | list[int] | None

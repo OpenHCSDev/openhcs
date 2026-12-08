@@ -37,7 +37,7 @@ from openhcs.core.payload.runtime_slice_memory import (
     unplanned_device,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 @dataclass(slots=True)

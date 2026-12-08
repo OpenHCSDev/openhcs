@@ -24,13 +24,13 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
     UiSelectedPlateWorkflowResult,
 )
+from openhcs.agent.services.function_catalog_contract_summary import (
+    FunctionCatalogServiceABC,
+    UnknownFunctionIdError,
+)
 from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,
-)
-from openhcs.agent.services.function_catalog_service import (
-    FunctionCatalogServiceABC,
-    UnknownFunctionIdError,
 )
 from openhcs.core.callable.function_reference import (
     FunctionReference,

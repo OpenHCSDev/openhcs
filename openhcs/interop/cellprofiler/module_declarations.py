@@ -57,9 +57,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
-from openhcs.processing.backends.lib_registry.openhcs_registry import (
-    OpenHCSFunctionCatalogDeclaration,
-)
+from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import OpenHCSFunctionCatalogDeclaration
 from openhcs.core.axes.axis_declarations import (
     Axis,
     AxisFamily,

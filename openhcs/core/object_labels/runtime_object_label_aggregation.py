@@ -19,11 +19,10 @@ from openhcs.core.payload import runtime_image_values
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomain
 from openhcs.core.object_labels.runtime_object_labels import FinalLabels
-from openhcs.core.source.source_spatial_domain import (
-    SourceSpatialDomain,
-    SourceSpatialDomainAdapter,
-)
+from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from arraybridge.types import MemoryType
+
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,12 +5,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from openhcs.processing.backends.analysis.consolidate_analysis_results import (
-    consolidate_multi_plate_summaries,
-)
 
 from openhcs.authoring.session.execution_batch import ExecutionBatchRuntime
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.processing.backends.analysis.consolidate_analysis_tables import consolidate_multi_plate_summaries
 
 logger = logging.getLogger(__name__)
 

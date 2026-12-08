@@ -69,11 +69,11 @@ _PLATE_INSPECTION_ERRORS: tuple[type[Exception], ...] = (
 from openhcs.core.plate.plate_image_records import PlateResultFileRecord
 from openhcs.core.plate.plate_result_preview import PlateResultFilePreviewReader
 from openhcs.core.plate.plate_image_sampler import PlateImageSampler
+from openhcs.core.plate.plate_result_file_inventory import PlateResultFileInventory
 from openhcs.core.plate.plate_image_inventory import (
     PlateFileKind,
     PlateFileInventory,
     PlateImageInventory,
-    PlateResultFileInventory,
 )
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.dataset_sources.source import DatasetSource
