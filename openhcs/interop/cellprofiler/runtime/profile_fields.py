@@ -11,7 +11,8 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     ObjectLabelStorageStrategy,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload, runtime_array_operand
+from openhcs.core.payload.runtime_array_values import runtime_array_operand
+from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerMeasurementImage
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
@@ -79,26 +80,7 @@ def cellprofiler_profile_payload_fields(
     value: RuntimeCallableArgument,
 ) -> dict[str, RuntimeProfileFieldValue]:
     """Return cheap payload shape/size fields for CellProfiler runtime profiling."""
-    if isinstance(value, RuntimeArrayPayload):
-        # Structured array owners declare geometry without materializing pixels.
-        shape = (
-            value.handle_cellprofiler_profile_payload_fields()
-        )
-        return {
-            f"{prefix}_type": type(value).__name__,
-            f"{prefix}_shape": shape,
-            f"{prefix}_nbytes": (
-                None if shape is None
-                else int(np.prod(shape)) * np.dtype(value.dtype).itemsize
-            ),
-        }
-    data = value.data
-    data_array = data if isinstance(data, np.ndarray) else None
-    return {
-        f"{prefix}_type": type(data).__name__,
-        f"{prefix}_shape": None if data_array is None else data_array.shape,
-        f"{prefix}_nbytes": None if data_array is None else int(data_array.nbytes),
-    }
+    return as_runtime_value(value).profile_payload_fields(prefix)
 
 
 def object_label_artifact_profile_fields(

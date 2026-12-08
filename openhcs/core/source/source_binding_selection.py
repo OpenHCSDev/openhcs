@@ -174,10 +174,9 @@ class SourcePatternResolutionContext:
             metadata_by_path: Mapping[str, SourceMetadataRecord] = {}
         else:
             metadata_by_path = {
-                str(path): (
-                    metadata
-                    if isinstance(metadata, SourceMetadataRecord)
-                    else DeclaredSourceMetadataRecord.from_mapping(metadata)
+                str(path): SourceMetadataRecord.coerce(
+                    metadata,
+                    default_cls=DeclaredSourceMetadataRecord,
                 )
                 for path, metadata in source_metadata_by_path.items()
             }

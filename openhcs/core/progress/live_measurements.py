@@ -146,7 +146,7 @@ class LiveMeasurementProgressPayload(ProgressContextPayload):
 
 
 def _measurement_row_preview(
-    rows: Any,
+    rows: object,
     row_limit: int,
     column_limit: int,
 ) -> LiveMeasurementRowPreview:

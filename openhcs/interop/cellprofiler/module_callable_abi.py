@@ -57,7 +57,7 @@ RuntimeCallableArgument,
 RuntimeCallableKwargs,
 RuntimeFunctionOutput,
 )
-def _callable_return_slot_variants(annotation: Any) -> tuple[tuple[Any, ...], ...]:
+def _callable_return_slot_variants(annotation: object) -> tuple[tuple[object, ...], ...]:
     """Return statically declared positional return-slot variants."""
 
     origin = get_origin(annotation)

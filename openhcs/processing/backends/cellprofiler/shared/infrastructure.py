@@ -40,7 +40,6 @@ from openhcs.core.source.source_bindings import (
     PrimaryPlaneRole,
     SourceArtifactRole,
     SourceBindingOrigin,
-    SourceExtension,
     SourceFileName,
     SourceProjectionRole,
     SourceSelector,
@@ -524,17 +523,12 @@ def _source_filter_clause_from_parts(
         SourceFilterSubject, subject_literal.strip().casefold()
     )
     normalized_operator = operator_literal.casefold()
-    if (
-        subject is SourceExtension
-        and not negated
-        and normalized_operator.startswith("is")
-        and normalized_operator not in {"isimage", "istif"}
-    ):
-        return SourceFilterClause(
-            subject=subject,
-            match_type=TextEquals,
-            value=f".{normalized_operator.removeprefix('is')}",
-        )
+    shorthand = subject.cellprofiler_shorthand_clause(
+        normalized_operator,
+        negated=negated,
+    )
+    if shorthand is not None:
+        return shorthand
     return SourceFilterClause(
         subject=subject,
         match_type=_cellprofiler_filter_match(

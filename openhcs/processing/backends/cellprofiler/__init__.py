@@ -65,12 +65,8 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
             raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
         return module_type.require_callable(name)
 
-
-def __dir__() -> list[str]:
-    module = sys.modules[__name__]
-    if not isinstance(module, CellProfilerBackendModule):
-        return sorted(globals())
-    return sorted((*globals(), *module.declared_function_names()))
+    def __dir__(self) -> list[str]:
+        return sorted((*super().__dir__(), *self.declared_function_names()))
 
 
 sys.modules[__name__].__class__ = CellProfilerBackendModule

@@ -6,6 +6,7 @@ import logging
 
 from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QTreeWidgetItem
+from formbridge.services.tree_item_key import EndpointPortProviderABC
 from formbridge.services.zmq_server_info import BaseServerInfo, ExecutionServerInfo
 from formbridge.services.zmq_server_scan_service import (
     EndpointObservationSnapshot,
@@ -37,7 +38,6 @@ from openhcs.pyqt_gui.config import ProgressUIConfig
 from formbridge.bridge.contracts import UiLiveOverviewWidget
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.shared.server_browser.live_tree_sync import (
-    LaunchingViewerServerInfo,
     LiveServerTreeSync,
 )
 from openhcs.pyqt_gui.widgets.shared.server_browser.presentation_models import (
@@ -258,17 +258,7 @@ class ZMQServerManagerWidget(UiLiveOverviewWidget, ZMQServerBrowserWidgetABC):
         for idx in range(self.server_tree.topLevelItemCount()):
             item = self.server_tree.topLevelItem(idx)
             data = item.data(0, Qt.ItemDataRole.UserRole)
-            if (
-                isinstance(
-                    data,
-                    (
-                        BaseServerInfo,
-                        LaunchingViewerServerInfo,
-                        StartingEndpointObservation,
-                    ),
-                )
-                and data.port == port
-            ):
+            if isinstance(data, EndpointPortProviderABC) and data.port == port:
                 return item
         return None
 

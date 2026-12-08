@@ -171,6 +171,9 @@ class ColumnarRows(RuntimeSliceProjectableValue, Jsonable):
         for values in zip(*column_values, strict=True):
             yield dict(zip(columns, values, strict=True))
 
+    def as_flat_columnar_rows(self) -> ColumnarRows:
+        return self
+
     def for_row_batch_common_object_row_identity(self):
         """Handle row_batch presence for ColumnarRows.common_object_row_identity."""
         if self.object_row_identity is not None:

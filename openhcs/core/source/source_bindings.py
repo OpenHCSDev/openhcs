@@ -249,6 +249,25 @@ class SourceExtension(SourceFilterSubject):
     def text_of(file_path: str) -> str:
         return os.path.splitext(file_path)[1].lower()
 
+    @classmethod
+    def cellprofiler_shorthand_clause(
+        cls,
+        normalized_operator: str,
+        *,
+        negated: bool,
+    ) -> SourceFilterClause | None:
+        if (
+            not negated
+            and normalized_operator.startswith("is")
+            and normalized_operator not in {"isimage", "istif"}
+        ):
+            return SourceFilterClause(
+                subject=cls,
+                match_type=TextEquals,
+                value=f".{normalized_operator.removeprefix('is')}",
+            )
+        return None
+
 
 class TextMatchType(SourceFilterMatchType):
     """Compares the subject text with the clause's value."""

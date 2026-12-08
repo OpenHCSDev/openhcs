@@ -60,11 +60,12 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
 
     def published(self) -> ProducedOutputSemantics:
         """Fix the saved slot while retaining live provenance and storage aliases."""
-        if isinstance(self.component_values, DurableSourceMetadata):
+        durable = DurableSourceMetadata.coerce(self.component_values)
+        if durable is self.component_values:
             return self
         return replace(
             self,
-            component_values=DurableSourceMetadata.from_mapping(self.component_values),
+            component_values=durable,
             filename_component_values=self.filename_values,
         )
 

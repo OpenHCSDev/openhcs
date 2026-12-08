@@ -1003,7 +1003,7 @@ class CellProfilerModule(
         for feature_type in cls.measurement_feature_types():
             for feature in feature_type:
                 family = tuple((part for part in feature.feature_family().split('_') if part))
-                if any((suffix[:len(family)] == family for suffix in suffixes)) and any((issubclass(marker, ObjectLocationFeatureMarker) for marker in feature.semantic_markers)):
+                if any(suffix[:len(family)] == family for suffix in suffixes) and ObjectLocationFeatureMarker.matches_feature(feature):
                     return True
         return False
 

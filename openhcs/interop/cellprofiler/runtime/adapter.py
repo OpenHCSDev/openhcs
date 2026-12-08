@@ -100,6 +100,14 @@ class CellProfilerRuntimeAdapterSpec(RuntimeAdapterSpec):
             contract, contract.artifact_inputs.specs,
         ))
 
+    def plane_projector_for(
+        self,
+        adapter_value: CellProfilerRuntimeAdapter,
+        default: RuntimePlaneAxisProjector,
+    ) -> RuntimePlaneAxisProjector:
+        del default
+        return adapter_value
+
 
 @dataclass(slots=True)
 class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):

@@ -1647,14 +1647,11 @@ class ViewerControlMessageRequest:
             ViewerControlResponseField.TYPE.value: self.message_type
         }
         if self.payload is not None:
-            from dataclasses import replace
-
             # Full snapshot/retirement carriers contain a sender-local clock.
             # Their enclosing budget is accepted once from the envelope below.
-            payload = self.payload
-            if isinstance(payload, ViewerWindowControlRequest):
-                payload = replace(payload, operation_deadline=None)
-            request[ViewerControlResponseField.PAYLOAD.value] = payload
+            request[ViewerControlResponseField.PAYLOAD.value] = (
+                ViewerWindowControlRequest.strip_wire_deadline(self.payload)
+            )
         deadline = deadline or self.operation_deadline or OperationDeadline.after_milliseconds(
             max(1, int(self.timeout * 1000)), operation="viewer control request",
         )

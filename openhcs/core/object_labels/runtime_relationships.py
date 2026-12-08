@@ -350,6 +350,20 @@ class ObjectRelationship(
         del label_plane_count, relationship_name
         return owner(records=(record_cls(self),))
 
+    def canonical_relationships_for(
+        self,
+        recorder: Any,
+        spec: Any,
+        declaration: Any,
+    ) -> tuple[ObjectRelationship, ...]:
+        del recorder
+        if self.declaration != declaration:
+            raise ValueError(
+                f"Relationship output {spec.ref()!r} payload declaration "
+                "differs from its callable artifact relation."
+            )
+        return (self,)
+
 
 def _directed_relationship_payload_fields(
     source_ids: Iterable[int],
@@ -538,6 +552,21 @@ class DirectedObjectRelationshipPayload(
                 "Non-empty multi-slice relationships require one slice_index per pair."
             )
         return tuple(0 for _source_id in self.source_ids)
+
+    def canonical_relationships_for(
+        self,
+        recorder: Any,
+        spec: Any,
+        declaration: Any,
+    ) -> tuple[ObjectRelationship, ...]:
+        return (
+            ObjectRelationship.from_payload(
+                name=spec.name,
+                declaration=declaration,
+                payload=self,
+                source_provenance=recorder.source_provenance(),
+            ),
+        )
 
 
 class DirectedRelationshipPure2DOutputAggregator(Pure2DAuxiliaryOutputAggregator):

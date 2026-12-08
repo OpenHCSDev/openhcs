@@ -64,6 +64,17 @@ class SourceFilterSubject(ABC, metaclass=AutoRegisterMeta):
     def text_of(file_path: str) -> str:
         """The text of ``file_path`` this subject names."""
 
+    @classmethod
+    def cellprofiler_shorthand_clause(
+        cls,
+        normalized_operator: str,
+        *,
+        negated: bool,
+    ) -> object | None:
+        """Return a shorthand filter clause when this subject declares one."""
+        del normalized_operator, negated
+        return None
+
 
 class SourceFilterMatchType(ABC, metaclass=AutoRegisterMeta):
     """How one source filter clause matches a source path."""
@@ -660,6 +671,18 @@ class SourceMetadataRecord(SourceMetadataFields):
     ) -> SourceMetadataRecord | None:
         """Resolve fields through their declared metadata lifetime."""
 
+    @classmethod
+    def coerce(
+        cls,
+        metadata: SourceMetadataMapping,
+        *,
+        default_cls: type[SourceMetadataRecord],
+    ) -> SourceMetadataRecord:
+        """Return ``metadata`` unchanged when already a record, else decode with ``default_cls``."""
+        if isinstance(metadata, cls):
+            return metadata
+        return default_cls.from_mapping(metadata)
+
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, SourceMetadataRecord):
             return NotImplemented
@@ -689,6 +712,13 @@ class OwnedSourceMetadataFields(SourceMetadataFields):
         )
         object.__setattr__(self, "fields", self._normalized_fields(fields))
         self._initialize_derived_views()
+
+    @classmethod
+    def coerce(cls, metadata: SourceMetadataMapping) -> Self:
+        """Return ``metadata`` unchanged when already an instance of ``cls``."""
+        if isinstance(metadata, cls):
+            return metadata
+        return cls.from_mapping(metadata)
 
     @staticmethod
     def _normalized_fields(

@@ -1184,13 +1184,7 @@ class AgentCapabilityDeclarationMeta(JsonableTypeMeta):
 
     @property
     def output_contract_types(cls) -> tuple[type, ...]:
-        if isinstance(cls.output_contract, AgentResultFamilyContract):
-            return cls.output_contract.result_types
-        return (
-            ()
-            if cls.output_contract is None
-            else (require_agent_type_contract(cls.output_contract),)
-        )
+        return AgentResultFamilyContract.contract_result_types(cls.output_contract)
 
 
 class AgentCapabilityDeclaration(

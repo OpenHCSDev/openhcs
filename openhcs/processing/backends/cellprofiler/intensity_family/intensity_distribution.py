@@ -214,6 +214,18 @@ class IntensityDistributionHeatmapGroup:
                 "Intensity-distribution heatmap bin_count must be positive."
             )
 
+    @classmethod
+    def coerce_tuple(cls, raw: object) -> tuple[IntensityDistributionHeatmapGroup, ...]:
+        """Validate a sequence of serialized heatmap groups."""
+        if not isinstance(raw, (tuple, list)) or any(
+            not isinstance(group, cls) for group in raw
+        ):
+            raise TypeError(
+                "MeasureObjectIntensityDistribution heatmap_groups must contain "
+                "only IntensityDistributionHeatmapGroup values."
+            )
+        return tuple(raw)
+
 
 class IntensityDistributionSettingSchema(Enum):
     """Exact repeating-group count layout for one CellProfiler revision."""
@@ -803,16 +815,9 @@ class MeasureObjectIntensityDistributionModule(
             invocation=invocation,
             step_context=step_context,
         )
-        raw_groups = invocation.kwargs_dict.get("heatmap_groups", ())
-        if not isinstance(raw_groups, (tuple, list)) or any(
-            not isinstance(group, IntensityDistributionHeatmapGroup)
-            for group in raw_groups
-        ):
-            raise TypeError(
-                "MeasureObjectIntensityDistribution heatmap_groups must contain "
-                "only IntensityDistributionHeatmapGroup values."
-            )
-        groups = tuple(raw_groups)
+        groups = IntensityDistributionHeatmapGroup.coerce_tuple(
+            invocation.kwargs_dict.get("heatmap_groups", ())
+        )
         return tuple(cls._block_with_heatmap_groups(block, groups) for block in blocks)
 
     @classmethod

@@ -377,8 +377,10 @@ class RuntimeSliceProjection:
 
     @classmethod
     def aligned_value(
-        cls, value: Any, resolver: AlignedImageStackKwargResolver,
-    ) -> Any:
+        cls,
+        value: RuntimeProjectionData,
+        resolver,
+    ) -> RuntimeProjectionData:
         """Bind one value beside one slice of an aligned image stack."""
         if isinstance(value, RuntimeSliceProjectableValue):
             return value.aligned_value(resolver)
@@ -524,9 +526,9 @@ class RuntimeSliceProjection:
     @classmethod
     def value_for_slice(
         cls,
-        value: ProjectionT,
+        value: RuntimeProjectionData,
         context: RuntimePlaneAxisValueProjection,
-    ) -> ProjectionT:
+    ) -> RuntimeProjectionData:
         if isinstance(value, RuntimeSliceProjectableValue):
             return value.value_for_slice(context)
         if isinstance(value, (tuple, list)):

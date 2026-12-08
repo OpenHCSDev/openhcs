@@ -299,6 +299,16 @@ class SourceCandidate:
         if self.declared_address is None or self.store_identity is None:
             raise ValueError('Store-emitted source planes require exact address and store identity.')
 
+    @classmethod
+    def coerce_tuple(cls, raw: object) -> tuple[SourceCandidate, ...]:
+        """Validate a sequence of store-emitted source candidates."""
+        candidates = tuple(raw)
+        if any(not isinstance(item, cls) for item in candidates):
+            raise TypeError(
+                "SourceInventory.candidates must contain SourceCandidate values."
+            )
+        return candidates
+
     def for_candidate_source_set_projections(self, binding, well, projection_index, source_set):
         """Handle candidate presence for SourceBindingWorkspaceProjector._source_set_projections."""
         if self.declared_address is not None and (not binding.component_identity):

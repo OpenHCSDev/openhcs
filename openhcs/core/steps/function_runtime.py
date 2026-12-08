@@ -1911,9 +1911,10 @@ class FunctionCoreExecutor:
         runtime_adapter = self.invocation.contract.runtime_adapter
         if runtime_adapter is not None:
             adapter_parameter = self.invocation.adapter_parameter_name
-            adapter_value = final_kwargs[adapter_parameter]
-            if isinstance(adapter_value, RuntimePlaneAxisProjector):
-                plane_projector = adapter_value
+            plane_projector = runtime_adapter.plane_projector_for(
+                final_kwargs[adapter_parameter],
+                plane_projector,
+            )
         if debug_sink is not None:
             if primary_parameter is None:
                 raise TypeError(

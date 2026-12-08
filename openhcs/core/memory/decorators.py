@@ -87,7 +87,7 @@ def _declares_image_payload(annotation: Any, *, member: type) -> bool:
     return isinstance(annotation, type) and issubclass(annotation, member)
 
 
-def _admits_plain_image_payload(annotation: Any) -> bool:
+def _admits_plain_image_payload(annotation: object) -> bool:
     """Whether a parameter annotation names ``ImagePayload`` itself."""
     from python_introspect import is_union_type, resolve_annotated
     from typing import get_args

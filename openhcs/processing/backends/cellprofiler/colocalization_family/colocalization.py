@@ -206,6 +206,18 @@ class ColocalizationThresholdMaskGroup:
         """Handle group presence for MeasureColocalizationModule.active_artifact_bindings."""
         return self.object_name is not None
 
+    @classmethod
+    def coerce_tuple(cls, raw: object) -> tuple[ColocalizationThresholdMaskGroup, ...]:
+        """Validate a sequence of serialized threshold-mask groups."""
+        if not isinstance(raw, (tuple, list)) or any(
+            not isinstance(group, cls) for group in raw
+        ):
+            raise TypeError(
+                "MeasureColocalization threshold_mask_groups must contain only "
+                "ColocalizationThresholdMaskGroup values."
+            )
+        return tuple(raw)
+
     def for_group_artifact_output_relations(self, artifact_inputs: ArtifactSpecCollection, object_relation: tuple[ArtifactSpecRelation, ...]):
         """Handle group presence for MeasureColocalizationModule.artifact_output_relations."""
         if self.object_name is not None:
@@ -1169,16 +1181,9 @@ class MeasureColocalizationModule(
             invocation=invocation,
             step_context=step_context,
         )
-        raw_groups = invocation.kwargs_dict.get("threshold_mask_groups", ())
-        if not isinstance(raw_groups, (tuple, list)) or any(
-            not isinstance(group, ColocalizationThresholdMaskGroup)
-            for group in raw_groups
-        ):
-            raise TypeError(
-                "MeasureColocalization threshold_mask_groups must contain only "
-                "ColocalizationThresholdMaskGroup values."
-            )
-        groups = tuple(raw_groups)
+        groups = ColocalizationThresholdMaskGroup.coerce_tuple(
+            invocation.kwargs_dict.get("threshold_mask_groups", ())
+        )
         reconstructed = tuple(
             cls._block_with_threshold_mask_groups(block, groups) for block in blocks
         )

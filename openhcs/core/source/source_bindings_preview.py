@@ -27,11 +27,7 @@ class SourceInventory:
     source_root: Path = Path(".")
 
     def __post_init__(self) -> None:
-        candidates = tuple(self.candidates)
-        if any(not isinstance(item, SourceCandidate) for item in candidates):
-            raise TypeError(
-                "SourceInventory.candidates must contain SourceCandidate values."
-            )
+        candidates = SourceCandidate.coerce_tuple(self.candidates)
         object.__setattr__(self, "candidates", candidates)
         object.__setattr__(self, "source_root", Path(self.source_root))
 

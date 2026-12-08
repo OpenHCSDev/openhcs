@@ -10,7 +10,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 
 from abc import abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Generic, TypeVar
 
 import numpy as np
@@ -19,8 +19,9 @@ from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxisValueProjection,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from openhcs.core.payload.runtime_image_values import ImagePayload, as_runtime_value
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 
 SliceValueT = TypeVar("SliceValueT")
@@ -304,3 +305,51 @@ class RuntimeSliceAlignedValues(RuntimeSliceAlignedValueSet[SliceValueT]):
 
     def handle_relationship_pairs_by_slice(self) -> tuple[dict[int | None, tuple[tuple[int, int], ...]], int | None]:
         return ({slice_index: tuple(zip(relationship.payload.source_ids, relationship.payload.target_ids, strict=True)) for slice_index, relationship in enumerate(self.slices)}, self.slice_count)
+
+    def as_measurement_table_rows(self, concatenated_cls: Any) -> ColumnarRows:
+        return concatenated_cls(
+            tuple(
+                as_runtime_value(row).as_flat_columnar_rows()
+                for row in self.slices
+            )
+        )
+
+    def canonical_relationships_for(
+        self,
+        recorder: Any,
+        spec: Any,
+        declaration: Any,
+    ) -> tuple[Any, ...]:
+        relationships: list[Any] = []
+        slice_count = len(self.slices)
+        for slice_index, slice_value in enumerate(self.slices):
+            for relationship in recorder.canonical_relationships(
+                spec,
+                declaration,
+                slice_value,
+            ):
+                if relationship.payload.slice_count not in (None, 1):
+                    raise ValueError(
+                        "RuntimeSliceAlignedValues relationship entries must "
+                        "be payload-local before outer-axis projection."
+                    )
+                local_indices = tuple(relationship.payload.slice_indices)
+                if local_indices and any(index != 0 for index in local_indices):
+                    raise ValueError(
+                        "RuntimeSliceAlignedValues relationship entries must "
+                        "use payload-local slice_index 0."
+                    )
+                relationships.append(
+                    replace(
+                        relationship,
+                        payload=replace(
+                            relationship.payload,
+                            slice_indices=tuple(
+                                slice_index
+                                for _source_id in relationship.payload.source_ids
+                            ),
+                            slice_count=slice_count,
+                        ),
+                    )
+                )
+        return tuple(relationships)

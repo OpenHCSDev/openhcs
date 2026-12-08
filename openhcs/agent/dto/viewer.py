@@ -111,11 +111,6 @@ class ViewerWindowDescriptor:
             title=title,
         )
 
-    def for_payload_from_wire_mapping(self) -> None:
-        """Handle payload presence for NapariAcceptedControlRequest.from_wire_mapping."""
-        if self.operation_deadline is not None:
-            raise ValueError('A control payload cannot carry a sender-host deadline.')
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowCloseRequest(ViewerWindowControlRequest):

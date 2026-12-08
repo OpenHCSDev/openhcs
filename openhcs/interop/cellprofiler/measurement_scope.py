@@ -51,7 +51,5 @@ def coerce_cellprofiler_measurement_target_scope(
 ) -> CellProfilerMeasurementTargetScope:
     """Coerce an invocation value into a closed measurement target scope."""
     for present_value in OptionalPresence.from_optional(value):
-        if isinstance(present_value, CellProfilerMeasurementTargetScope):
-            return present_value
-        return CellProfilerMeasurementTargetScope(str(present_value))
+        return CellProfilerMeasurementTargetScope(present_value)
     return default

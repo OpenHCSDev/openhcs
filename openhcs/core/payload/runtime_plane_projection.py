@@ -250,6 +250,42 @@ class RuntimeSliceProjectableValue(ABC):
         del source_memory_type, target_memory_type, target_device
         return self
 
+    def as_flat_columnar_rows(self) -> Any:
+        """Return this value when it is a single schema-bearing columnar table."""
+        raise TypeError(
+            "CellProfiler measurement outputs must be schema-bearing "
+            f"ColumnarRows, got {type(self).__name__}."
+        )
+
+    def as_measurement_table_rows(self, concatenated_cls: Any) -> Any:
+        """Return schema-bearing measurement table rows for this runtime value."""
+        del concatenated_cls
+        return self.as_flat_columnar_rows()
+
+    def canonical_relationships_for(
+        self,
+        recorder: Any,
+        spec: Any,
+        declaration: Any,
+    ) -> tuple[Any, ...]:
+        """Normalize this runtime value into canonical directed relationships."""
+        raise TypeError(
+            f"Callable {recorder.request.callable_contract.function_name!r} "
+            f"relationship output {spec.name!r} "
+            "must be ObjectRelationship or DirectedObjectRelationshipPayload, "
+            f"got {type(self).__name__}."
+        )
+
+    def profile_payload_fields(self, prefix: str) -> dict[str, Any]:
+        """Return cheap payload shape/size fields for CellProfiler runtime profiling."""
+        data = self.array_data
+        data_array = data if isinstance(data, np.ndarray) else None
+        return {
+            f"{prefix}_type": type(data).__name__,
+            f"{prefix}_shape": None if data_array is None else data_array.shape,
+            f"{prefix}_nbytes": None if data_array is None else int(data_array.nbytes),
+        }
+
     def aligned_stack_label_slices(
         self,
         slice_count: int,
@@ -483,12 +519,10 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
         projection = None
         for active_projector in OptionalPresence.from_optional(plane_projector):
-            if cls.for_one_plane_per_runtime_slice_debug_value_facts(active_projector):
-                projection = RuntimePlaneAxisValueProjection.from_projector(
-                    active_projector,
-                    cls,
-                    metadata.source_image_names,
-                )
+            projection = cls.debug_projection_for_projector(
+                active_projector,
+                metadata.source_image_names,
+            )
         if projection is None:
             facts.append(f"plane_axis={cls.name!r}")
         return projection, payload_shape[0]
@@ -1016,9 +1050,13 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         """
 
     @classmethod
-    def for_one_plane_per_runtime_slice_debug_value_facts(cls, plane_projector: RuntimePlaneAxisProjector | None):
-        """Answer one_plane_per_runtime_slice branch for ImagePayload.debug_value_facts."""
-        return not isinstance(plane_projector, RuntimePlaneProjection)
+    def debug_projection_for_projector(
+        cls,
+        projector: RuntimePlaneAxisProjector,
+        source_image_names: tuple[str, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Project leading debug facts for this plane axis and active projector."""
+        return projector.non_slice_debug_projection(cls, source_image_names)
 
     @classmethod
     def runtime_slice_count_for(
@@ -1148,8 +1186,16 @@ class RuntimeSlicePlaneAxis(RuntimePlaneAxis):
         )
 
     @classmethod
-    def for_one_plane_per_runtime_slice_debug_value_facts(cls, plane_projector: RuntimePlaneAxisProjector | None):
-        return True
+    def debug_projection_for_projector(
+        cls,
+        projector: RuntimePlaneAxisProjector,
+        source_image_names: tuple[str, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        return RuntimePlaneAxisValueProjection.from_projector(
+            projector,
+            cls,
+            source_image_names,
+        )
 
     @classmethod
     def runtime_slice_count_for(
@@ -1756,6 +1802,18 @@ class RuntimePlaneAxisProjector(ABC):
         """Return the source-binding axis size for this execution scope."""
         return None
 
+    def non_slice_debug_projection(
+        self,
+        plane_axis: type[RuntimePlaneAxis],
+        source_image_names: tuple[str, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Return debug projection for a non-runtime-slice plane axis."""
+        return RuntimePlaneAxisValueProjection.from_projector(
+            self,
+            plane_axis,
+            source_image_names,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class RuntimePlaneProjection(RuntimePlaneAxisProjector):
@@ -1790,6 +1848,14 @@ class RuntimePlaneProjection(RuntimePlaneAxisProjector):
     def runtime_slice_axis_size(self) -> int | None:
         """Return the grouped runtime-slice axis size when known."""
         return self.plane_count
+
+    def non_slice_debug_projection(
+        self,
+        plane_axis: type[RuntimePlaneAxis],
+        source_image_names: tuple[str, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del plane_axis, source_image_names
+        return None
 
     def answer_selects_one_plane(self, rows, MeasurementRowsAxisProjection):
         """Answer selects_one_plane branch on openhcs.core.payload.runtime_plane_projection.RuntimePlaneProjection."""

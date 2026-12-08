@@ -247,6 +247,15 @@ class AgentResultFamilyContract:
     def schema_name(self) -> str:
         return self.advertised_contract.__name__
 
+    @classmethod
+    def contract_result_types(cls, contract: object) -> tuple[type, ...]:
+        """Return concrete output types declared by one capability output contract."""
+        if contract is None:
+            return ()
+        if isinstance(contract, cls):
+            return contract.result_types
+        return (require_agent_type_contract(contract),)
+
 
 AgentContract: TypeAlias = type | AgentScalarInputContract | AgentResultFamilyContract
 
