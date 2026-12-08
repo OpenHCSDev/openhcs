@@ -35,12 +35,14 @@ from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.pipeline.path_planner import PathPlannerPathAuthority
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.count_cells_simple import (
-    MetaXpressW2Settings,
-    MetaXpressWavelengthSettings,
     SimpleCellSegmentationConfig,
-    StainedArea,
     ThresholdMethod,
     count_cells_simple,
+)
+from openhcs.processing.backends.analysis.metaxpress_round_objects import (
+    MetaXpressW2Settings,
+    MetaXpressWavelengthSettings,
+    StainedArea,
     count_cells_simple_dual_channel,
 )
 from openhcs.processing.custom_functions import CustomFunctionManager

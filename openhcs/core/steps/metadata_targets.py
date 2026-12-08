@@ -33,8 +33,8 @@ from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,
-    SourceProjectionMetadataSerializer,
 )
+from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 from openhcs.core.steps.function_artifact_materialization import MaterializedRuntimeArtifact
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 

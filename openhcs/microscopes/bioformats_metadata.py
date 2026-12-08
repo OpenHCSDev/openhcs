@@ -25,7 +25,7 @@ from openhcs.core.source.source_candidate import (
 from openhcs.core.source.source_matching import with_source_component_metadata
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
-from openhcs.core.source.source_projection import SourceDatasetDiagnostic
+from openhcs.core.source.source_projection_set import SourceDatasetDiagnostic
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_well_key import BIOFORMATS_WELL_KEYS

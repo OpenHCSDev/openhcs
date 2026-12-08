@@ -46,17 +46,17 @@ from openhcs.core.config.pipeline_config import (
     MultiprocessingStartMethod,
     PartitionFilterConfig,
 )
+from openhcs.core.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.source.source_matching import with_source_component_metadata
-from openhcs.core.source.source_projection import (
-    OpenHCSPlaneAddress,
-    SourceProjectionMetadataSerializer,
-    SourceProjectionSet,
-)
+from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,

@@ -21,6 +21,10 @@ from openhcs.core.payload.aligned_image_contexts import ImagePayloadStackComposi
 from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.source.source_image_identity import SourceImageIdentity
+from openhcs.core.source.source_pattern_resolution import (
+    SourceBindingCandidateMatcher,
+    SourcePatternResolutionContext,
+)
 from openhcs.core.source.source_universe_requests import (
     SourceBindingMatchedImageSet,
     SourceFileUniverse,
@@ -86,10 +90,6 @@ from openhcs.core.payload.runtime_slice_alignment import (
     RuntimeSliceAlignedValueSet,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_binding_selection import (
-    SourceBindingCandidateMatcher,
-    SourcePatternResolutionContext,
-)
 from openhcs.core.source.source_matching import (
     source_component_metadata_value,
     with_source_component_metadata,

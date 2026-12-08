@@ -59,8 +59,10 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
 )
 from openhcs.core.source.source_selectors import MetadataSelector
-from openhcs.core.source.source_metadata import MetadataExtractionRule
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_metadata_filters import (
+    MetadataExtractionRule,
+    SourceFilterClause,
+)
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 

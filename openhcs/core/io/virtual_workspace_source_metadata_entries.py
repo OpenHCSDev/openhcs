@@ -13,10 +13,8 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     JsonValue,
     OpenHCSSubdirectoryPayload,
 )
-from openhcs.core.source.source_metadata import (
-    DurableSourceMetadata,
-    SourceMetadataMapping,
-)
+from openhcs.core.source.source_metadata import SourceMetadataMapping
+from openhcs.core.source.source_metadata_records import DurableSourceMetadata
 
 
 @dataclass(frozen=True)

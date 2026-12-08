@@ -57,7 +57,10 @@ from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from dataclasses import replace
 from pathlib import PurePosixPath
-from openhcs.core.source.source_projection import SourceProjectionMetadataSerializer, SourceProjectionSet
+from openhcs.core.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from openhcs.core.context.processing_context import ExecutingContext
 
 

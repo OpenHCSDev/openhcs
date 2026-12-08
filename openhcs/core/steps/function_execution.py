@@ -25,7 +25,8 @@ from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimePr
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
-from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy, SourceCandidatePath
+from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy
+from openhcs.core.source.source_pattern_resolution import SourceCandidatePath
 from openhcs.core.steps.function_io import (
     generate_materialized_paths,
     get_all_image_paths,

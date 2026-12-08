@@ -105,10 +105,10 @@ def fixture(root: Path) -> tuple[Path, object]:
     from polystore.virtual_workspace import SourcePixelRef
 
     from openhcs.core.payload.image_file_serialization import ImageFileFormat
+    from openhcs.core.source.source_projection_set import SourceProjectionSet
     from openhcs.core.source.source_projection import (
         OpenHCSPlaneAddress,
         SourcePlaneProjection,
-        SourceProjectionSet,
     )
     from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
     from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser

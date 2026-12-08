@@ -30,7 +30,7 @@ from openhcs.core.source.source_bindings import (
     SourceArtifactRole,
 )
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
-from openhcs.core.source.source_projection import SourceProjectionSet
+from openhcs.core.source.source_projection_set import SourceProjectionSet
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (
     METADATA_CONFIG,
