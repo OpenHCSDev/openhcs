@@ -21,6 +21,7 @@ from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     coerce_cellprofiler_enum,
@@ -32,10 +33,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    MeasurementArtifactOutputModule,
-    ObjectArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_structuring_element_settings import (
     StructuringElementSetting,
 )

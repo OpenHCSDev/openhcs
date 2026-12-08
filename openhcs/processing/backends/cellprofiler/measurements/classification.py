@@ -22,6 +22,7 @@ from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     block_setting_value,
@@ -42,7 +43,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectMeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    PriorMeasurementArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     setting_values,

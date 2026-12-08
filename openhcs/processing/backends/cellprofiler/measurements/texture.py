@@ -1,6 +1,7 @@
 """Texture-measurement backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
 
@@ -11,6 +12,8 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
@@ -25,10 +28,7 @@ import numpy as np
 
 from openhcs.constants.constants import MemoryType
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
@@ -57,11 +57,7 @@ from openhcs.interop.cellprofiler.measurement_scope import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    PerObjectMeasurementExecutionModule,
-    ScopedMeasurementModule,
-    SourceQualifiedWideMeasurementRowsModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import ScopedMeasurementModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,

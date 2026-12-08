@@ -27,6 +27,12 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
+    LabelDimensionObjectArtifactOutputModule,
+    ObjectArtifactOutputModule,
+    ObjectLineageTransformContractModule,
+    PlaneRuntimeArtifactModule,
+)
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -55,10 +61,6 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    ObjectArtifactOutputModule,
-    LabelDimensionObjectArtifactOutputModule,
-    ObjectLineageTransformContractModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.module_structuring_element_settings import (
     StructuringElementSettingBinding,

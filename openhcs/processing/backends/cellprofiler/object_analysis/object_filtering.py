@@ -19,6 +19,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -34,12 +35,12 @@ from openhcs.core.steps.function_runtime import (
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ObjectArtifactInputModule,
+from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     PlaneRuntimeArtifactModule,
-    PriorMeasurementArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
@@ -91,9 +92,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelIdDomainStrategy,
 )
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
-from openhcs.core.measurements.runtime_measurements import (
-    ObjectLabelMeasurementValues,
-)
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )

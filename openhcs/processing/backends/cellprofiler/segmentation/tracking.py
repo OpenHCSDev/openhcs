@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -44,10 +45,7 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    DataclassMeasurementColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, required_axis_roles, special_inputs)
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData

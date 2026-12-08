@@ -16,9 +16,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,
-    SourceQualifiedWideMeasurementRowsModule,
 )
 from dataclasses import dataclass
 import numpy as np
@@ -36,6 +34,8 @@ from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.parser import ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,

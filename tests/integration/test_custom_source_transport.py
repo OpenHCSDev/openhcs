@@ -286,7 +286,7 @@ def _assert_payload(payload, kind):
     from openhcs.core.util.artifact_inspection import CompiledArtifactInvocationInspection
     from openhcs.core.callable.callable_contract import CallableContract
     from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
-    from openhcs.core.measurements.runtime_measurements import ObjectMeasurementValueRow
+    from openhcs.core.measurements.object_label_measurement_values import ObjectMeasurementValueRow
     from openhcs.processing import custom_functions
 
     owners = []

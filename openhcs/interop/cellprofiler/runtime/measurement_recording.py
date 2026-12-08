@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
@@ -37,7 +38,6 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSliceIdentityProjectableValue,
 )
 from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
     MeasurementProjectedColumnarRows,
     MeasurementRowsAxisProjection,
 )

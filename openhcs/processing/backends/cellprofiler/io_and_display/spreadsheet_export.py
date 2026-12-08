@@ -15,11 +15,11 @@ from openhcs.core.callable.runtime_batch_executors import (
 )
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import FileBundleOptions
-from openhcs.core.materialization.outputs import (
+from openhcs.core.materialization.csv_outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
 )
+from openhcs.core.materialization.options import FileBundleOptions
 from openhcs.core.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec

@@ -17,6 +17,10 @@ from openhcs.core.payload.aligned_image_payload import (
     ImagePayloadExecutionMode,
 )
 from metaclass_registry import AutoRegisterMeta
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
+    LabelDimensionObjectArtifactOutputModule,
+    PlaneRuntimeArtifactModule,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     GridRuntimeDefinitionRequest,
@@ -63,8 +67,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    LabelDimensionObjectArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.core.steps.function_runtime import (

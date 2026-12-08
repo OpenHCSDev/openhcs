@@ -37,11 +37,9 @@ from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.runtime.zmq.zmq_execution_client import (
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-)
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
+from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 from openhcs.serialization.pycodify_formatters import FunctionStepFormatter
 
 InspectableSymbol: TypeAlias = Callable | type

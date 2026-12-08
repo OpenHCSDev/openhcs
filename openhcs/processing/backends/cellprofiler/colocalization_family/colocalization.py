@@ -4,6 +4,7 @@ from __future__ import annotations
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
@@ -27,7 +28,6 @@ from openhcs.core.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.memory import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
 )
@@ -48,14 +48,14 @@ from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     BlankObjectGateIgnoredSettingsModule,
-    PerObjectMeasurementExecutionModule,
     ScopedMeasurementModule,
-    SourceQualifiedMeasurementFeatureModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.invocation import (

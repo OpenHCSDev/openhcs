@@ -58,6 +58,8 @@ from openhcs.interop.cellprofiler.measurement_scope import (
 # declaration-owned CellProfiler callables exposed by the processing package.
 from openhcs.interop.cellprofiler import (
     compile_time_contracts as _compile_time_contracts,
+    module_measurement_artifact_declarations as module_measurement_artifact_declarations,
+    module_object_artifact_declarations as module_object_artifact_declarations,
 )
 
 __all__ = exported_public_names(

@@ -14,6 +14,7 @@ from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
     setting_values,
@@ -68,10 +69,7 @@ from openhcs.interop.cellprofiler.module_settings import (
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ObjectArtifactInputModule,
-    PlaneRuntimeArtifactModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,
 )

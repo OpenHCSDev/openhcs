@@ -44,10 +44,7 @@ from openhcs.processing.backends.analysis.count_cells_simple import (
     count_cells_simple_dual_channel,
 )
 from openhcs.processing.custom_functions import CustomFunctionManager
-from openhcs.runtime.zmq.zmq_execution_client import (
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-)
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,
 )
@@ -56,6 +53,7 @@ from openhcs.demo.synthetic_data import (
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.imagexpress import ImageXpressHandler
+from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 def _write_known_dual_channel_images(plate_dir):

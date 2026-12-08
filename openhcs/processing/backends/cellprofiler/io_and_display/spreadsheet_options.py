@@ -13,8 +13,8 @@ from typing import ClassVar, TypeVar
 import numpy as np
 
 from openhcs.core._tabular_native import render_csv as _render_native_csv
+from openhcs.core.materialization.csv_outputs import ColumnarCsvOutput
 from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.materialization.outputs import ColumnarCsvOutput
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
     MeasurementSparseCell,

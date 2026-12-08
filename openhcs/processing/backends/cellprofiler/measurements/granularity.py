@@ -10,6 +10,8 @@ from collections.abc import Callable
 import logging
 from typing import ClassVar
 
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,
@@ -34,8 +36,6 @@ from openhcs.interop.cellprofiler.module_settings import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
-    PerObjectMeasurementExecutionModule,
-    SourceQualifiedWideMeasurementRowsModule,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,

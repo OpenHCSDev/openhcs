@@ -18,8 +18,8 @@ from openhcs.core.debug.debug_runtime import (
     DebugReplayMode,
 )
 from openhcs.core.debug.debug_types import DebugArtifactExportResponse
-from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionRequestBuilder
 from openhcs.core.debug.debug_runtime import WarmArtifactReplay
+from openhcs.runtime.zmq.zmq_execution_submission import ZMQExecutionRequestBuilder
 
 logger = logging.getLogger(__name__)
 

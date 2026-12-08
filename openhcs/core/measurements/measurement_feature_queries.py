@@ -14,7 +14,6 @@ import numpy as np
 
 from openhcs.core.measurements.measurement_dialect import EXECUTING_MEASUREMENT_DIALECT, MeasurementDialect, resolve_measurement_dialect
 from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementRowOwnership,
     columnar_row_values,
     measurement_rows,
     measurement_table_axis_values,
@@ -29,12 +28,13 @@ from openhcs.core.measurements.measurement_row_values import (
     measurement_row_object_name,
     measurement_row_source_image_name,
 )
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowValueField,
     MeasurementRowAxisField,
     MeasurementScalarLiteral,
-    ObjectLabelMeasurementValues,
     measurement_axis_integer_domain,
     measurement_axis_integer_value,
 )

@@ -33,8 +33,8 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    SourceQualifiedWideMeasurementRowsModule,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.setting_names import (
     OptionalSettingSymbol,
     optional_setting_value,
