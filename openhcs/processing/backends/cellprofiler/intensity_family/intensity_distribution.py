@@ -1584,10 +1584,6 @@ class ObjectIntensityDistributionMeasurementColumnarRows(
         )
         self.validate_fields()
 
-    @property
-    def columns(self) -> Mapping[str, np.ndarray]:
-        return self._columns
-
 
 @dataclass(frozen=True)
 class DeclaredRadialDistributionObjectRow:
@@ -1880,10 +1876,6 @@ class RadialDistributionBackendStrategy(
         )
         RadialLabelGeometryCache.process_cache().store_value(cache_key, geometry)
         return geometry
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NativeNumpyRadialDistributionBackendStrategy(NativeNumpyBackend, RadialDistributionBackendStrategy):

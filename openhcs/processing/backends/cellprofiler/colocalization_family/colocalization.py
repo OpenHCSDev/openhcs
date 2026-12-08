@@ -61,6 +61,7 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureRelation,
 )
+from openhcs.core.payload.runtime_tabular_values import StoredColumnsMixin
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSliceInvariantValue,
     RuntimeSliceIndexedValue,
@@ -1302,10 +1303,6 @@ class ColocalizationCostesBackendStrategy(
     ) -> tuple[float, float, float]:
         """Return Pearson correlation plus forward/reverse regression slopes."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyColocalizationCostesBackendStrategy(
     NumbaNumpyDefaultBackend, ColocalizationCostesBackendStrategy
@@ -1660,11 +1657,10 @@ class ColocalizationImagePairContext:
             return np.isfinite(first_pixels) & np.isfinite(second_pixels)
         valid = np.isfinite(first_pixels) & np.isfinite(second_pixels)
         metadata = image.metadata
-        if metadata.plane_axis.unstacked:
-            raise ValueError(
-                "MeasureColocalization masked image pairs require a declared "
-                "image plane axis."
-            )
+        metadata.plane_axis.require_leading_data(
+            "MeasureColocalization masked image pairs require a declared "
+            "image plane axis."
+        )
         projector = ImagePayloadSliceProjector(
             mask=mask,
             metadata=metadata,
@@ -2043,17 +2039,13 @@ class ObjectColocalizationMetricArrays:
 
 
 @dataclass(frozen=True, kw_only=True)
-class SliceIndexColumnsMixin:
+class SliceIndexColumnsMixin(StoredColumnsMixin):
     """Shared slice_index, _columns, columns declarations."""
 
     __slots__ = ()
 
     slice_index: int = 0
     _columns: Mapping[str, np.ndarray] = field(init=False, repr=False, compare=False)
-
-    @property
-    def columns(self) -> Mapping[str, np.ndarray]:
-        return self._columns
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -3022,7 +3014,7 @@ def _colocalization_source_plane_output(
     """Attach one declared composed-image source plane to a derived output."""
 
     metadata = image.metadata
-    if metadata.plane_axis.unstacked:
+    if metadata.plane_axis.choose_by_leading(leading=False, unstacked=True):
         return metadata.project_channel_payload(
             image,
             image_data,

@@ -709,10 +709,10 @@ class CellProfilerModuleExecutor:
                 ImageArtifactType,
             ).raw_runtime_input_value(spec, value)
         )
-        plane_projection = (
-            preserved_image_plane_projection(payload, adapter, source_aliases)
-            if payload.metadata.plane_axis.leads_data
-            else None
+        plane_projection = payload.metadata.plane_axis.when_leading(
+            lambda _axis: preserved_image_plane_projection(
+                payload, adapter, source_aliases
+            )
         )
         return CellProfilerMeasurementImage(
             source_image_name=spec.name,
@@ -808,16 +808,17 @@ class CellProfilerModuleExecutor:
                 (),
             )
             projected_binding = (
-                RuntimeInputBindingRequest(
-                    adapter=adapter,
-                    kwargs={},
-                    current_image=RuntimeSliceProjection.value_for_slice(
-                        current_image,
-                        runtime_projection,
-                    ),
+                runtime_projection.when_selected(
+                    lambda projection: RuntimeInputBindingRequest(
+                        adapter=adapter,
+                        kwargs={},
+                        current_image=RuntimeSliceProjection.value_for_slice(
+                            current_image,
+                            projection,
+                        ),
+                    )
                 )
                 if runtime_projection is not None
-                and runtime_projection.selects_one_plane
                 else None
             )
             source_names = []
@@ -1263,18 +1264,17 @@ class CellProfilerModuleExecutor:
             RuntimeSlicePlaneAxis,
             (),
         )
-        current_runtime_payload = current_image
-        if (
-            runtime_projection is not None
-            and runtime_projection.selects_one_plane
-        ):
-            current_runtime_payload = cast(
+        current_runtime_payload = (
+            current_image
+            if runtime_projection is None
+            else cast(
                 RuntimeCallableArgument,
-                RuntimeSliceProjection.value_for_slice(
+                runtime_projection.project_selected_value(
                     current_image,
-                    runtime_projection,
+                    RuntimeSliceProjection.value_for_slice,
                 ),
             )
+        )
         if not image_inputs:
             current_image_payload = current_runtime_payload
             current_image_payload = normalize_cellprofiler_image_payload(
@@ -1282,15 +1282,14 @@ class CellProfilerModuleExecutor:
             )
             if (
                 runtime_projection is not None
-                and runtime_projection.selects_one_plane
                 and current_image_payload.metadata.plane_axis
                 is runtime_projection.axis
             ):
                 current_image_payload = cast(
                     RuntimeCallableArgument,
-                    RuntimeSliceProjection.value_for_slice(
+                    runtime_projection.project_selected_value(
                         current_image_payload,
-                        runtime_projection,
+                        RuntimeSliceProjection.value_for_slice,
                     ),
                 )
             return CellProfilerImageRequest(
@@ -1473,15 +1472,12 @@ class CellProfilerModuleExecutor:
             RuntimeSlicePlaneAxis,
             (),
         )
-        if (
-            runtime_projection is not None
-            and runtime_projection.selects_one_plane
-        ):
+        if runtime_projection is not None:
             runtime_kwargs = cast(
                 dict[str, RuntimeCallableArgument],
-                RuntimeSliceProjection.kwargs_for_slice(
+                runtime_projection.project_selected_value(
                     runtime_kwargs,
-                    runtime_projection,
+                    RuntimeSliceProjection.kwargs_for_slice,
                 ),
             )
         if profile_enabled:

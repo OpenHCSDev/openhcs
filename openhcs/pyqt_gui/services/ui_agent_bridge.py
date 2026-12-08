@@ -576,7 +576,7 @@ class OpenHCSUiAgentBridgeService(UiAgentBridgeService):
         """The hosting session's events; the wait runs off the UI thread."""
         if self._session is None:
             raise LookupError("This UI bridge hosts no session.")
-        records = self._session.events_after(
+        records = self._session.event_log.after(
             request.after_sequence, timeout_seconds=request.timeout_seconds
         )
         return SessionEventBatch(

@@ -14,16 +14,6 @@ CELLPROFILER_THRESHOLD_ENTROPY_BINS = 256
 
 
 @dataclass(frozen=True, slots=True)
-class QuantizedThresholdLogTables:
-    """Log lookup tables for CellProfiler threshold diagnostics."""
-
-    values: np.ndarray
-    weighted_log_values: np.ndarray
-    entropy_log_values: np.ndarray
-    entropy_log_delta_values: np.ndarray
-
-
-@dataclass(frozen=True, slots=True)
 class RectangularMaskDomain:
     """The true region of a mask that is exactly one filled 2D rectangle."""
 
@@ -50,26 +40,6 @@ def rectangular_mask_domain(mask: np.ndarray) -> RectangularMaskDomain | None:
     if int(np.sum(mask)) != (y1 - y0) * (x1 - x0):
         return None
     return RectangularMaskDomain(slice(y0, y1), slice(x0, x1))
-
-
-@lru_cache(maxsize=8)
-def _quantized_log_tables(
-    scale: int,
-) -> QuantizedThresholdLogTables:
-    codes = np.arange(int(scale) + 1, dtype=np.float32)
-    values = (codes / np.float32(scale)).astype(np.float64, copy=False)
-    weighted_log_values = np.zeros_like(values)
-    positive_values = values > 0.0
-    weighted_log_values[positive_values] = np.log2(values[positive_values])
-    entropy_values = np.clip(values, CELLPROFILER_THRESHOLD_ENTROPY_DELTA, 1.0)
-    return QuantizedThresholdLogTables(
-        values=values,
-        weighted_log_values=weighted_log_values,
-        entropy_log_values=np.log2(entropy_values),
-        entropy_log_delta_values=np.log2(
-            entropy_values + CELLPROFILER_THRESHOLD_ENTROPY_DELTA
-        ),
-    )
 
 
 @njit(cache=True, inline="always")

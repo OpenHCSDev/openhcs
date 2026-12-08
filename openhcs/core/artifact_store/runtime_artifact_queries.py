@@ -294,22 +294,20 @@ class MeasurementLabelSliceAxisSelection:
                 )
             )
         )
-        full_axis_values = tuple(range(self.plane_projection.axis_size))
-        selects_one_plane = self.plane_projection.selects_one_plane
+        allowed_values = self.plane_projection.allowed_measurement_row_axis_values(
+            self.row_axis_values
+        )
         missing_values = tuple(
             value for value in required_values if value not in observed_values
         )
         unexpected_values = tuple(
-            value
-            for value in observed_values
-            if value
-            not in (full_axis_values if selects_one_plane else self.row_axis_values)
+            value for value in observed_values if value not in allowed_values
         )
         if missing_values or unexpected_values:
             raise ValueError(
                 "Object-label measurement row axis does not match the declared "
                 f"label domain: required {required_values!r}, allowed "
-                f"{(full_axis_values if selects_one_plane else self.row_axis_values)!r}, "
+                f"{allowed_values!r}, "
                 f"observed {observed_values!r}."
             )
 

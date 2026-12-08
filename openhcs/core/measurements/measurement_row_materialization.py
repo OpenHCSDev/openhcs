@@ -38,11 +38,10 @@ from openhcs.core.measurements.runtime_measurements import (
     measurement_axis_integer_value,
 )
 from openhcs.core.payload.runtime_tabular_values import (
-    MeasurementObjectRowIdentity,
-    measurement_row_mapping,
-)
-from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
+    MeasurementObjectRowIdentity,
+    StoredColumnsMixin,
+    measurement_row_mapping,
 )
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_matching import source_component_metadata_value
@@ -134,8 +133,8 @@ MeasurementFeatureNameProjection: TypeAlias = Callable[
 ]
 
 
-class ObjectMeasurementColumnarRows(ColumnarRows):
-    """Object measurement columns spanning their declared label domain."""
+class RuntimeSliceProjectedMeasurementColumnarRows(ColumnarRows):
+    """Columnar measurement rows projected along a declared runtime-slice axis."""
 
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
         if context.axis.one_plane_per_runtime_slice:
@@ -143,6 +142,30 @@ class ObjectMeasurementColumnarRows(ColumnarRows):
                 self
             ).project_runtime_slice_index(context.require_plane_index())
         return self
+
+
+class DeclaredObjectMeasurementDomainFlagColumnarRows(ColumnarRows):
+    """Columnar measurement rows declaring object-domain coverage via a boolean field."""
+
+    @property
+    def covers_declared_object_measurement_domain(self) -> bool:
+        """Return whether these rows span their declared object domain."""
+        return bool(self.declared_object_measurement_domain_covered)
+
+
+class DirectColumnMappingRowsMixin(ColumnarRows):
+    """Columnar measurement rows yielding row mappings directly from ``_columns``."""
+
+    def iter_row_mappings(self):
+        columns = self._columns
+        for row_index in range(len(self)):
+            yield {
+                field_name: values[row_index] for field_name, values in columns.items()
+            }
+
+
+class ObjectMeasurementColumnarRows(RuntimeSliceProjectedMeasurementColumnarRows):
+    """Object measurement columns spanning their declared label domain."""
 
     @property
     def covers_declared_object_measurement_domain(self) -> bool:
@@ -385,20 +408,16 @@ class MeasurementRowObjectIdentityRole(MeasurementRowDeclaredValue):
 
 
 @dataclass(frozen=True, slots=True)
-class MeasurementProjectedColumnarRows(ColumnarRows):
+class MeasurementProjectedColumnarRows(
+    RuntimeSliceProjectedMeasurementColumnarRows,
+    DeclaredObjectMeasurementDomainFlagColumnarRows,
+):
     """Columnar measurement rows with projected row-axis values."""
 
     columns: Mapping[str, Sequence[Any]]
     fields: tuple[FieldSpec, ...] = ()
     declared_object_measurement_domain_covered: bool = False
     object_row_identity: MeasurementObjectRowIdentity | None = None
-
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
-        if context.axis.one_plane_per_runtime_slice:
-            return MeasurementRowsAxisProjection.from_rows(
-                self
-            ).project_runtime_slice_index(context.require_plane_index())
-        return self
 
     def __post_init__(self) -> None:
         self.validate_fields()
@@ -451,11 +470,6 @@ class MeasurementProjectedColumnarRows(ColumnarRows):
             ),
             object_row_identity=object_row_identity,
         )
-
-    @property
-    def covers_declared_object_measurement_domain(self) -> bool:
-        """Return whether projection preserved complete object-domain rows."""
-        return bool(self.declared_object_measurement_domain_covered)
 
     def __iter__(self):
         yield from self.iter_row_mappings()
@@ -592,7 +606,7 @@ def _batch_aligns_with_segment(
 
 
 @dataclass(frozen=True, slots=True)
-class MeasurementSparseColumnarRows(ColumnarRows):
+class MeasurementSparseColumnarRows(DeclaredObjectMeasurementDomainFlagColumnarRows):
     """Columnar measurement rows whose missing cells are structural, not values."""
 
     columns: Mapping[str, Sequence[Any]]
@@ -811,11 +825,6 @@ class MeasurementSparseColumnarRows(ColumnarRows):
             missing_cell=missing_cell,
             object_row_identity=ColumnarRows.common_object_row_identity(batches),
         )
-
-    @property
-    def covers_declared_object_measurement_domain(self) -> bool:
-        """Return whether these sparse rows were completed over object domain."""
-        return bool(self.declared_object_measurement_domain_covered)
 
     def __iter__(self):
         yield from self.iter_row_mappings()
@@ -1603,7 +1612,10 @@ def dataclass_init_field_names(row_type: type[object]) -> frozenset[str]:
 
 
 @dataclass(frozen=True, slots=True)
-class ColumnarMeasurementRowsAxisProjection(MeasurementRowsAxisProjection):
+class ColumnarMeasurementRowsAxisProjection(
+    StoredColumnsMixin,
+    MeasurementRowsAxisProjection,
+):
     """Row-axis projection for nominal columnar measurement payloads."""
 
     value_type = ColumnarRows
@@ -1639,10 +1651,6 @@ class ColumnarMeasurementRowsAxisProjection(MeasurementRowsAxisProjection):
     @property
     def row_count(self) -> int:
         return self.rows.row_count()
-
-    @property
-    def columns(self) -> Mapping[str, Sequence[Any]]:
-        return self._columns
 
     def declares_axis_field(self, axis: MeasurementRowAxisField) -> bool:
         return axis.value in self.columns
@@ -2246,7 +2254,10 @@ class ConcatenatedMeasurementRowsAxisProjection(ColumnarMeasurementRowsAxisProje
 
 
 @dataclass(slots=True)
-class DataclassMeasurementColumnarRows(ColumnarRows):
+class DataclassMeasurementColumnarRows(
+    RuntimeSliceProjectedMeasurementColumnarRows,
+    DirectColumnMappingRowsMixin,
+):
     """Columnar view over homogeneous dataclass measurement rows."""
 
     rows: Sequence[object]
@@ -2299,24 +2310,12 @@ class DataclassMeasurementColumnarRows(ColumnarRows):
     def __iter__(self):
         yield from self.iter_row_mappings()
 
-    def iter_row_mappings(self):
-        columns = self._columns
-        for row_index in range(len(self)):
-            yield {
-                field_name: values[row_index] for field_name, values in columns.items()
-            }
-
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
-        if context.axis.one_plane_per_runtime_slice:
-            return MeasurementRowsAxisProjection.from_rows(
-                self
-            ).project_runtime_slice_index(context.require_plane_index())
-        return self
-
 
 @dataclass(slots=True)
 class QualifiedMeasurementColumnarRows(
     DelegatedObjectMeasurementDomainMixin,
+    RuntimeSliceProjectedMeasurementColumnarRows,
+    DirectColumnMappingRowsMixin,
     MeasurementColumnarRowsView,
 ):
     """Columnar measurement rows with table-ownership qualifiers attached."""
@@ -2342,20 +2341,6 @@ class QualifiedMeasurementColumnarRows(
 
     def __iter__(self):
         yield from self.iter_row_mappings()
-
-    def iter_row_mappings(self):
-        columns = self._columns
-        for row_index in range(len(self)):
-            yield {
-                field_name: values[row_index] for field_name, values in columns.items()
-            }
-
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
-        if context.axis.one_plane_per_runtime_slice:
-            return MeasurementRowsAxisProjection.from_rows(
-                self
-            ).project_runtime_slice_index(context.require_plane_index())
-        return self
 
 
 def measurement_rows_with_source_provenance(

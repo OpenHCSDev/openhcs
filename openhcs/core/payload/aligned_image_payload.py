@@ -255,11 +255,12 @@ class AlignedStackExecution(ImagePayloadExecutionMode):
             "Aligned runtime batch execution requires a compiled runtime-slice "
             "projection.",
         )
-        if projection.selects_one_plane:
-            raise ValueError(
+        projection.require_complete_axis(
+            message=(
                 "Aligned runtime batch execution received an image after its "
                 "runtime-slice projection was already selected."
-            )
+            ),
+        )
         if projection.axis_size != len(request.image.slices):
             raise ValueError(
                 "Aligned runtime batch image cardinality conflicts with its "
@@ -321,12 +322,13 @@ class AlignedStackExecution(ImagePayloadExecutionMode):
             f"RuntimeSlicePlaneAxis, got {projection.axis!r}.",
             error=RuntimeSliceProjectionDeclarationError,
         )
-        if projection.selects_one_plane:
-            raise RuntimeSliceProjectionDeclarationError(
+        projection.require_complete_axis(
+            message=(
                 f"{owner} received an AlignedImageStack after the compiled "
-                "runtime-slice projection already selected plane "
-                f"{projection.plane_index}."
-            )
+                "runtime-slice projection already selected plane {plane_index}."
+            ),
+            error=RuntimeSliceProjectionDeclarationError,
+        )
         if projection.axis_size != len(image.slices):
             raise RuntimeSliceProjectionDeclarationError(
                 f"{owner} aligned image cardinality conflicts with its compiled "
@@ -572,7 +574,7 @@ class ImagePayloadStackComposition(ABC):
                 # runtime axis; distinct output contexts introduce a binding axis.
                 metadata_mode = (
                     SourceBindingPlaneAxis
-                    if declared_axis.unstacked
+                    if declared_axis.choose_by_leading(leading=False, unstacked=True)
                     and len(
                         {record.output_context for record in producer_records}
                     ) > 1
@@ -844,12 +846,12 @@ class ImagePayloadComposition:
         """Return the complete projection owned by the composed payload axis."""
 
         axis = self.plane_axis
-        if axis.unstacked:
-            return None
-        return preserved_image_plane_projection(
-            self.payload,
-            projector,
-            source_aliases,
+        return axis.when_leading(
+            lambda _axis: preserved_image_plane_projection(
+                self.payload,
+                projector,
+                source_aliases,
+            )
         )
 
 
@@ -889,7 +891,7 @@ class ImagePayloadBundleContext(ImagePayloadStackContext):
             for index, (payload, metadata) in enumerate(
                 zip(self.payloads, self.source_metadata, strict=True)
             )
-            if metadata.plane_axis.leads_data
+            if metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
         )
         if declared_axes:
             raise ValueError(
@@ -1480,8 +1482,11 @@ class ImagePayloadSliceStack(ImagePayloadStackComposition, ImagePayload):
         """Prepare an independent output buffer in this owner's declared domain."""
         payloads = tuple(payload for payload, _context in projected_outputs)
         metadata_mode = self.projected_output_composition_mode
-        if metadata_mode.unstacked:
-            return payloads[0].copied(memory_type=memory_type, device=device)
+        unstacked_copy = metadata_mode.when_unstacked(
+            lambda _axis: payloads[0].copied(memory_type=memory_type, device=device)
+        )
+        if unstacked_copy is not None:
+            return unstacked_copy
         data = tuple(payload.data for payload in payloads)
         declared_axes = {
             self.plane_axis_for_output_context(context)
@@ -1633,7 +1638,7 @@ class AlignedImageStack(ImagePayloadSliceStack):
         provenances = tuple(
             (
                 fields.source_provenance.for_source_plane(0)
-                if fields.plane_axis.unstacked
+                if fields.plane_axis.choose_by_leading(leading=False, unstacked=True)
                 and fields.source_provenance.source_plane_count == 1
                 else fields.source_provenance
             )

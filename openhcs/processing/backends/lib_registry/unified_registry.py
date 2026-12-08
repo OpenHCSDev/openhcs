@@ -992,9 +992,9 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
             self._create_array(plane_shape, dtype),
         )
 
-    @abstractmethod
     def _create_array(self, shape: Tuple[int, ...], dtype):
-        """Create array with specified shape and dtype. Library-specific implementation."""
+        """Create a NumPy test array with specified shape and dtype."""
+        return np.random.rand(*shape).astype(dtype)
 
     def _get_float_dtype(self):
         """Get the appropriate float dtype for this library."""
@@ -1049,10 +1049,6 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
     @abstractmethod
     def _stack_2d_results(self, func, test_3d):
         """Stack 2D results. Library-specific implementation required."""
-
-    @abstractmethod
-    def _arrays_close(self, arr1, arr2):
-        """Compare arrays. Library-specific implementation required."""
 
     def runtime_owned_parameter_names(
         self,
@@ -1178,13 +1174,13 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
             }
         )
 
-    @abstractmethod
     def _preprocess_input(self, image, func_name: str):
-        """Preprocess input image. Library-specific implementation."""
+        """Preprocess input image; default passes through unchanged."""
+        return image
 
-    @abstractmethod
     def _postprocess_output(self, result, original_image, func_name: str):
-        """Postprocess output result. Library-specific implementation."""
+        """Postprocess output result; default passes through unchanged."""
+        return result
 
     # ===== BASIC FILTERING =====
     def should_include_function(self, func: Callable, func_name: str) -> bool:

@@ -97,13 +97,6 @@ class CupyRegistry(RuntimeTestingRegistryBase):
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
         return first_param.name.lower() in {"image", "input", "array", "img"}
 
-    def _preprocess_input(self, image, func_name: str):
-        return image  # No preprocessing needed for CuPy
-
-    def _postprocess_output(self, result, original_image, func_name: str):
-        # ProcessingContract system handles dimensional behavior - no categorization needed
-        return result
-
     # ===== LIBRARY-SPECIFIC IMPLEMENTATIONS =====
     def _generate_function_name(self, name: str, module_name: str) -> str:
         """Generate function name - original for filters, prefixed for others."""
@@ -119,7 +112,3 @@ class CupyRegistry(RuntimeTestingRegistryBase):
         """Stack 2D results using CuPy."""
         results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
         return self._cupy.stack(results)
-
-    def _arrays_close(self, arr1, arr2):
-        """Compare arrays using CuPy."""
-        return np.allclose(arr1.get(), arr2.get(), rtol=1e-5, atol=1e-8)

@@ -440,8 +440,10 @@ class InvocationArtifactInputEdgePlan:
         member_count = RuntimeSliceProjection.slice_count_from_values((payload,))
         payload = SourceUniverseRequest.admit_source_artifact_cohort(payload, source_binding_plan=request.source_binding_plan, member_count=member_count if member_count is not None else 1)
         projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(request.plane_projection), RuntimeSlicePlaneAxis, ())
-        if projection is not None and projection.selects_one_plane:
-            payload = RuntimeSliceProjection.value_for_slice(payload, projection)
+        if projection is not None:
+            payload = projection.project_selected_value(
+                payload, RuntimeSliceProjection.value_for_slice
+            )
         return payload
 
 

@@ -134,10 +134,6 @@ class LabelRegionPropertiesBackendStrategy(
     ) -> DenseLabelRegionProperties:
         """Measure reusable 2-D dense-label region properties."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class MemoryTypeBackendProviderMixin:
     """Shared memory_type, backend_provider, is_default_backend declarations."""

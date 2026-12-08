@@ -226,7 +226,7 @@ class PlateManagerWidget(
         self.session.select(selected or ((scope_id,) if scope_id else ()))
 
     def selection_scope_ids(self) -> tuple[str, ...]:
-        return tuple(row.scope_id for row in self.get_selected_items())
+        return tuple(row.scope.scope_id for row in self.get_selected_items())
 
     # -- session events -------------------------------------------------------
 
@@ -300,31 +300,31 @@ class PlateManagerWidget(
         self, item: DatasetRow, live_ctx=None
     ) -> Tuple[str, str]:
         del live_ctx
-        return (self._format_item_content(item, 0, None), item.scope_id)
+        return (self._format_item_content(item, 0, None), item.scope.scope_id)
 
     @override
     def _format_item_content(self, item: DatasetRow, index: int, context: None):
         del index, context
         return self.build_item_display_from_format(
             item=item,
-            item_name=item.name,
-            status_prefix=DatasetActivity(self.session, item.scope_id).status_prefix,
-            detail_line=item.scope_id,
+            item_name=item.scope.display_name,
+            status_prefix=DatasetActivity(self.session, item.scope.scope_id).status_prefix,
+            detail_line=item.scope.scope_id,
         )
 
     @override
     def _get_list_item_tooltip(self, item: DatasetRow) -> str:
-        orchestrator = ObjectStateRegistry.get_object(item.scope_id)
+        orchestrator = ObjectStateRegistry.get_object(item.scope.scope_id)
         return f"Status: {orchestrator.state.name}" if orchestrator else ""
 
     @override
     def _get_item_scope_id(self, item: DatasetRow, index: int) -> Optional[str]:
         del index
-        return item.scope_id
+        return item.scope.scope_id
 
     @override
     def _get_scope_for_item(self, item: DatasetRow) -> str:
-        return item.scope_id
+        return item.scope.scope_id
 
     @override
     def _post_update_list(self) -> None:
@@ -360,7 +360,7 @@ class PlateManagerWidget(
     ) -> DatasetDocument:
         """The dataset code document: the selection, else every dataset."""
 
-        every = tuple(row.scope_id for row in self.plates)
+        every = tuple(row.scope.scope_id for row in self.plates)
         scope_ids = selection_mode.pick(self.selection_scope_ids(), every) or every
         return render_dataset_document(
             self.session, scope_ids, selection_mode=selection_mode

@@ -489,10 +489,6 @@ class NeighborTopologyBackendStrategy(
     ) -> NeighborClosestArrays:
         """Return nearest-neighbor vectors and final object numbering."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyNeighborTopologyBackendStrategy(NumbaNumpyDefaultBackend, NeighborTopologyBackendStrategy):
     """Numba-accelerated NumPy backend for neighbor topology."""

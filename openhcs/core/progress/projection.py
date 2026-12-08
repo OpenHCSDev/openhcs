@@ -313,8 +313,7 @@ class SubjectRuntimeIdentity:
 
 
 @dataclass(frozen=True)
-class SubjectRuntimeProjection:
-    identity: SubjectRuntimeIdentity
+class SubjectRuntimeProjection(SubjectRuntimeIdentity):
     state: type[SubjectRuntimeState]
     percent: float
     axis_progress: Tuple[AxisRuntimeProjection, ...]
@@ -334,7 +333,8 @@ class SubjectRuntimeProjection:
             for axis in generic_subject.axis_progress
         )
         return cls(
-            identity=SubjectRuntimeIdentity.from_generic_subject(generic_subject),
+            execution_id=generic_subject.execution_id,
+            subject_id=generic_subject.subject_id,
             state=generic_subject.state,
             percent=generic_subject.state.percent_from_generic_projection(
                 generic_percent=generic_subject.percent,
@@ -346,12 +346,8 @@ class SubjectRuntimeProjection:
         )
 
     @property
-    def execution_id(self) -> str:
-        return self.identity.execution_id
-
-    @property
-    def subject_id(self) -> str:
-        return self.identity.subject_id
+    def identity(self) -> SubjectRuntimeIdentity:
+        return SubjectRuntimeIdentity(self.execution_id, self.subject_id)
 
     @property
     def active_axes(self) -> Tuple[AxisRuntimeProjection, ...]:
@@ -485,7 +481,8 @@ class ExecutionRuntimeProjection:
             ):
                 self.upsert_subject(
                     SubjectRuntimeProjection(
-                        identity=identity,
+                        execution_id=identity.execution_id,
+                        subject_id=identity.subject_id,
                         state=QueuedSubjectRuntimeState,
                         percent=0.0,
                         axis_progress=(),
@@ -510,7 +507,8 @@ class ExecutionRuntimeProjection:
             ):
                 self.upsert_subject(
                     SubjectRuntimeProjection(
-                        identity=identity,
+                        execution_id=identity.execution_id,
+                        subject_id=identity.subject_id,
                         state=server_state,
                         percent=0.0 if current is None else current.percent,
                         axis_progress=(

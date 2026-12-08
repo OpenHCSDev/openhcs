@@ -371,14 +371,6 @@ class SourceImageProvenancePlane(ABC, metaclass=AutoRegisterMeta):
         )
 
     @property
-    def path(self) -> str | None:
-        return self.source_identity.path
-
-    @property
-    def component_metadata(self) -> SourceComponentMetadata | None:
-        return self.source_identity.component_metadata
-
-    @property
     def addressable(self) -> bool:
         return self.source_identity.addressable or (
             bool(self.contributors)
@@ -548,9 +540,9 @@ class SourceImageProvenancePlanes(MappingJsonable):
                 "SourceImageProvenancePlane hierarchy, got "
                 f"{invalid_plane_types!r}."
             )
-        self._paths = tuple(plane.path for plane in self.planes)
+        self._paths = tuple(plane.source_identity.path for plane in self.planes)
         self._component_metadata = tuple(
-            plane.component_metadata for plane in self.planes
+            plane.source_identity.component_metadata for plane in self.planes
         )
         self._identity = tuple(plane.identity for plane in self.planes)
         self._runtime_planes = tuple(
@@ -738,7 +730,9 @@ class SourceImageProvenancePlanes(MappingJsonable):
         self,
     ) -> SourceImageProvenancePlaneMetadataValues:
         """Return component metadata for projectable runtime planes only."""
-        return tuple(plane.component_metadata for plane in self._runtime_planes)
+        return tuple(
+            plane.source_identity.component_metadata for plane in self._runtime_planes
+        )
 
     @property
     def count(self) -> int:
@@ -865,10 +859,14 @@ class SourceImageProvenancePlanes(MappingJsonable):
                 contributor.source_image_name is not None
                 and contributor.source_identity.addressable
             ):
-                address = (contributor.source_image_name, contributor.path)
+                address = (
+                    contributor.source_image_name,
+                    contributor.source_identity.path,
+                )
                 same_address = named_addresses.setdefault(address, [])
                 if any(
-                    existing.component_metadata == contributor.component_metadata
+                    existing.source_identity.component_metadata
+                    == contributor.source_identity.component_metadata
                     for existing in same_address
                 ):
                     continue

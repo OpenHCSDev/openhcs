@@ -546,10 +546,6 @@ class SecondaryDistanceTransformBackendStrategy(
     ) -> np.ndarray:
         """Expand labels to pixels within ``max_distance`` of a seed."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumpySecondaryDistanceTransformBackendStrategy(
     NativeNumpyBackend, SecondaryDistanceTransformBackendStrategy
@@ -670,10 +666,6 @@ class SecondaryPropagationBackendStrategy(
             regularization,
             max_distance=max_distance,
         )
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumpySecondaryPropagation(SecondaryPropagationBackendStrategy):

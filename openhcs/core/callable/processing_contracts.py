@@ -407,7 +407,7 @@ class ImagePayloadPure2DInputSlicer(Pure2DInputSlicer):
     value_type = None
 
     def is_single_plane_value(self, value: Any) -> bool:
-        return value.metadata.plane_axis.unstacked
+        return value.metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
 
     def slice_value(self, value: Any, memory_type: str) -> tuple[Any, ...]:
         data = value.data
@@ -1261,10 +1261,9 @@ class VolumetricToSliceContract(WholeStackInputContract):
         metadata = as_runtime_value(source_payload).image_metadata
         if not metadata.has_values:
             return source_payload
-        if metadata.plane_axis.unstacked:
-            raise ValueError(
-                "VOLUMETRIC_TO_SLICE output requires a declared input plane axis."
-            )
+        metadata.plane_axis.require_leading_data(
+            "VOLUMETRIC_TO_SLICE output requires a declared input plane axis."
+        )
         return metadata.collapse_leading_plane_axis().attach_to(source_payload)
 
     @classmethod
@@ -1362,11 +1361,10 @@ class LibraryContractCall(CallableContractContractCall):
             return None
         input_metadata = image.metadata
         plane_axis = input_metadata.plane_axis
-        if plane_axis.unstacked:
-            raise ValueError(
-                "PURE_2D multi-plane execution requires the input payload to "
-                "declare its runtime plane axis."
-            )
+        plane_axis.require_leading_data(
+            "PURE_2D multi-plane execution requires the input payload to "
+            "declare its runtime plane axis."
+        )
         kwargs = dict(kwargs)
         if self.args:
             positional_parameters = self._positional_parameters()

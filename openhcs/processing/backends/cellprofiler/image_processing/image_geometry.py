@@ -950,11 +950,10 @@ class CellProfilerPlaneGeometry:
         image = ImagePayload.of(image)
         image_array = np.asarray(image.data)
         metadata = image.metadata
-        if metadata.plane_axis.leads_data:
-            raise ValueError(
-                "CellProfiler plane geometry requires an already-projected image; "
-                f"got declared {metadata.plane_axis.name!r} plane axis."
-            )
+        metadata.plane_axis.require_unstacked(
+            "CellProfiler plane geometry requires an already-projected image; "
+            f"got declared {metadata.plane_axis.name!r} plane axis."
+        )
         channel_axis = metadata.axis_index(ColourAxis, image_array)
         expected_rank = 2 if channel_axis is None else 3
         if image_array.ndim != expected_rank:
@@ -1297,8 +1296,11 @@ def tile(
     for image_index in range(num_images):
         put_tile(image_data[image_index], output_pixels, image_index, geometry)
     metadata = image.metadata
-    if metadata.plane_axis.leads_data:
-        metadata = metadata.collapse_leading_plane_axis()
+    collapsed = metadata.plane_axis.when_leading(
+        lambda _axis: metadata.collapse_leading_plane_axis()
+    )
+    if collapsed is not None:
+        metadata = collapsed
     return (
         metadata.replace_fields(
             axes=PayloadAxes.colour_samples(PositionPresence.from_optional(-1 if image_data.ndim == 4 else None))

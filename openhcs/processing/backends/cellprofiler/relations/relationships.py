@@ -908,10 +908,6 @@ class ObjectRelationshipBackendStrategy(
                 parents_of[child_id - 1] = int(parent_id)
         return parents_of
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class SliceIndexPresence2(ABC):
     """Presence family for slice_index in RelateObjectsRelationshipMeasurementRows.parent_mean_distance_rows."""

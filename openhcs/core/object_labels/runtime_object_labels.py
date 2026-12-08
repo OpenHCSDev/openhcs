@@ -797,6 +797,14 @@ class ObjectLabelValue(
 
     # -- derived image outputs ------------------------------------------------
 
+    def can_contextualize_output_plane(self) -> bool:
+        """Whether this volume label source can bind an output's undeclared plane axis."""
+        return (
+            self.metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
+            and not self.metadata.persists_whole_image()
+            and np.ndim(object_label_dense_array(self)) >= 3
+        )
+
     def requires_output_plane_contextualization(
         self,
         output: runtime_image_values.ImagePayload,
@@ -806,10 +814,7 @@ class ObjectLabelValue(
         del output
         return (
             plane_projection is not None
-            and plane_projection.preserves_complete_axis
-            and self.metadata.plane_axis.unstacked
-            and not self.metadata.persists_whole_image()
-            and np.ndim(object_label_dense_array(self)) >= 3
+            and plane_projection.requires_label_output_plane_contextualization(self)
         )
 
     def contextualize_image_output(
@@ -821,27 +826,9 @@ class ObjectLabelValue(
         source_metadata = self.metadata
         if source_metadata.persists_whole_image():
             return source_metadata.derive_payload(self, output, plane_projection=None)
-        if plane_projection is None or plane_projection.selects_one_plane:
-            return source_metadata.derive_payload(
-                self, output, plane_projection=plane_projection,
-            )
-        plane_count = source_metadata.source_provenance.source_plane_count
-        if plane_count != plane_projection.axis_size:
-            raise ValueError(
-                "Object-label image output source-plane provenance must match the "
-                "declared runtime plane axis: "
-                f"{plane_count} != {plane_projection.axis_size}."
-            )
-        plane_projection.validate_shape(
-            output.geometry.shape,
-            value_name="Object-label image output payload",
-        )
-        contextualized_output = output.metadata.replace_fields(
-            plane_axis=plane_projection.axis,
-        ).attach_to(output)
-        return source_metadata.derive_payload(
-            self, contextualized_output, plane_projection=plane_projection,
-        )
+        if plane_projection is None:
+            return source_metadata.derive_payload(self, output, plane_projection=None)
+        return plane_projection.contextualize_label_image_output(self, output)
 
     def object_label_output(
         self,
@@ -1045,8 +1032,9 @@ class ObjectLabelValue(
         source_plane_indices: tuple[int, ...] | None,
     ) -> ObjectLabelValue:
         """Return this carrier projected onto one runtime slice."""
-        if self.plane_axis.unstacked:
-            return self
+        unstacked_self = self.plane_axis.when_unstacked(lambda _axis: self)
+        if unstacked_self is not None:
+            return unstacked_self
         source_variants = self.variant_data
         variants = (
             (

@@ -1092,14 +1092,6 @@ class ViewerRuntimeEndpoint:
     config: ZMQConfig
 
     @property
-    def port(self) -> int:
-        return self.transport.port
-
-    @property
-    def host(self) -> str:
-        return self.transport.host
-
-    @property
     def mode(self) -> TransportMode:
         return resolve_transport_mode(self.transport.transport_mode)
 
@@ -1143,9 +1135,9 @@ class ViewerRuntimeEndpoint:
         from zmqruntime.transport import ping_control_port
 
         return ping_control_port(
-            self.port,
+            self.transport.port,
             self.mode,
-            host=self.host,
+            host=self.transport.host,
             config=self.config,
             timeout_ms=timeout_ms,
             require_ready=require_ready,
@@ -1170,11 +1162,13 @@ class ViewerRuntimeEndpoint:
         heartbeat = self.heartbeat(timeout_ms=timeout_ms)
         if heartbeat is None:
             raise RuntimeError(
-                f"Viewer endpoint on port {self.port} did not answer its "
+                f"Viewer endpoint on port {self.transport.port} did not answer its "
                 "compatibility handshake."
             )
         if require_ready and not heartbeat.ready:
-            raise RuntimeError(f"Viewer endpoint on port {self.port} is not ready.")
+            raise RuntimeError(
+                f"Viewer endpoint on port {self.transport.port} is not ready."
+            )
 
         return OPENHCS_ENDPOINT_APPLICATION.compatibility_with(heartbeat.application)
 
@@ -1182,9 +1176,9 @@ class ViewerRuntimeEndpoint:
         from zmqruntime.transport import wait_for_server_ready
 
         return wait_for_server_ready(
-            self.port,
+            self.transport.port,
             self.mode,
-            host=self.host,
+            host=self.transport.host,
             config=self.config,
             timeout=timeout,
             require_ready=require_ready,

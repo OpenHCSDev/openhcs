@@ -716,13 +716,20 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
 
 
 @dataclass(frozen=True)
-class ArtifactInputPlan(ArtifactPlan):
-    """Producer-owned storage plan for one consumed artifact."""
+class SourceStepReferenceMixin:
+    """Shared source-step identity fields for consumed artifact plans and summaries."""
 
-    plan_role: ClassVar[str] = "input"
+    __slots__ = ()
 
     source_step_id: int | str | None = None
     source_step_scope_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ArtifactInputPlan(SourceStepReferenceMixin, ArtifactPlan):
+    """Producer-owned storage plan for one consumed artifact."""
+
+    plan_role: ClassVar[str] = "input"
 
     def for_group(self, group_key: str | None) -> ArtifactInputPlan | None:
         """Return a group-specific input plan, or None if not available."""

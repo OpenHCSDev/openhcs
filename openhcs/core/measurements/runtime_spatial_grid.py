@@ -331,30 +331,14 @@ class SpatialGrid(
     def __post_init__(self) -> None:
         self.require_name()
         if self.total_width is None:
-            self.total_width = self.x_spacing * self.columns
+            self.total_width = self.column_axis.spacing * self.columns
         if self.total_height is None:
-            self.total_height = self.y_spacing * self.rows
+            self.total_height = self.row_axis.spacing * self.rows
         if self.source_spatial_shape_yx is not None:
             self.source_spatial_shape_yx = SpatialShapeYX.from_sequence(
                 self.source_spatial_shape_yx,
                 field_name="SpatialGrid.source_spatial_shape_yx",
             ).as_tuple()
-
-    @property
-    def x_spacing(self) -> float:
-        return self.column_axis.spacing
-
-    @property
-    def y_spacing(self) -> float:
-        return self.row_axis.spacing
-
-    @property
-    def x_origin(self) -> float:
-        return self.column_axis.origin
-
-    @property
-    def y_origin(self) -> float:
-        return self.row_axis.origin
 
     @property
     def x_locations(self) -> tuple[float, ...]:
@@ -416,10 +400,10 @@ class SpatialGrid(
         return {
             "columns": self.columns,
             "rows": self.rows,
-            "x_origin": self.x_origin,
-            "x_spacing": self.x_spacing,
-            "y_origin": self.y_origin,
-            "y_spacing": self.y_spacing,
+            "x_origin": self.column_axis.origin,
+            "x_spacing": self.column_axis.spacing,
+            "y_origin": self.row_axis.origin,
+            "y_spacing": self.row_axis.spacing,
         }
 
     def derived_spot_table(self) -> tuple[tuple[int, ...], ...]:
@@ -448,10 +432,10 @@ class SpatialGrid(
         return {
             **shape_values,
             "slice_index": self.slice_index,
-            "x_spacing": self.x_spacing,
-            "y_spacing": self.y_spacing,
-            "x_origin": self.x_origin,
-            "y_origin": self.y_origin,
+            "x_spacing": self.column_axis.spacing,
+            "y_spacing": self.row_axis.spacing,
+            "x_origin": self.column_axis.origin,
+            "y_origin": self.row_axis.origin,
             "total_width": self.total_width,
             "total_height": self.total_height,
             "x_locations": self.x_locations,

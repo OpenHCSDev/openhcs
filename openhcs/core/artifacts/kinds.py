@@ -875,12 +875,8 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> object:
 
-        if (
-            target.variable_components
-            and plane_projection is not None
-            and plane_projection.preserves_complete_axis
-        ):
-            output_value = output_value.with_undeclared_plane_axis(plane_projection)
+        if target.variable_components and plane_projection is not None:
+            output_value = plane_projection.apply_undeclared_plane_axis(output_value)
         if target.collapses_runtime_slices():
             if output_value.declared_plane_axis.one_plane_per_runtime_slice:
                 output_value = RuntimeSliceProjection.value_for_singleton_slice(
@@ -1183,8 +1179,15 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         if slice_count is None:
             return value
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(owner.adapter), RuntimeSlicePlaneAxis, ())
-        if runtime_projection is not None and runtime_projection.selects_one_plane and (runtime_projection.axis_size == slice_count):
-            return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, runtime_projection))
+        if runtime_projection is not None and runtime_projection.axis_size == slice_count:
+            projected = runtime_projection.when_selected(
+                lambda projection: cast(
+                    RuntimeCallableArgument,
+                    RuntimeSliceProjection.value_for_slice(value, projection),
+                )
+            )
+            if projected is not None:
+                return projected
         source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
         if source_slice_count == slice_count:
             return value

@@ -92,7 +92,7 @@ class HeldMetadataPresence8(MetadataPresence8):
         colour_axis_position = self.value.axis_position(ColourAxis)
         if colour_axis_position is not None:
             item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = colour_axis_position
-        if self.value.plane_axis.unstacked:
+        if self.value.plane_axis.choose_by_leading(leading=False, unstacked=True):
             return item_fields
         item_fields[ViewerWireField.PLANE_AXIS.value] = self.value.plane_axis.name
         plane_component_values = self.value.retained_plane_component_values()
@@ -445,7 +445,10 @@ class StreamSourceComponentMetadataItems:
                 provenance.for_source_plane(index).scalar_source_identity
                 for index in range(provenance.source_plane_count)
             )
-            if metadata.plane_axis.leads_data and provenance.source_plane_count
+            if (
+                metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
+                and provenance.source_plane_count
+            )
             else (provenance.scalar_source_identity,)
         )
         return cls.from_source_identities(

@@ -1054,10 +1054,6 @@ class ObjectTrackingBackendStrategy(
     ) -> tuple[int, int]:
         """Return lost and merged counts from inter-frame label overlap."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyObjectTrackingBackendStrategy(NumbaNumpyDefaultBackend, ObjectTrackingBackendStrategy):
     """Numba implementation of TrackObjects dense-label primitives."""
