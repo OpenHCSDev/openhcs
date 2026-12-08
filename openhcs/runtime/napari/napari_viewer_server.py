@@ -139,8 +139,10 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
 )
 from openhcs.runtime.viewer.viewer_layer_projection import (
     ViewerLayerAxisProjection,
-    ViewerLayerAxisProjectionRequestBuilder,
     ViewerLayerAxisProjector,
+)
+from openhcs.runtime.viewer.viewer_layer_projection_requests import (
+    ViewerLayerAxisProjectionRequestBuilder,
     ViewerRouteComponentValueTracker,
 )
 from openhcs.runtime.viewer.viewer_measurement_controls import (

@@ -22,9 +22,6 @@ from openhcs.agent.services.knowledge_base_documents import (
     MAX_SEARCH_HITS,
     KnowledgeBaseDocumentSpec,
     KnowledgeBaseIssueCode,
-    KnowledgeBaseSearchQuery,
-    _native_example_query_is_specific_to_source,
-    _native_example_source_files,
     _native_example_source_section,
     _official30_public_source,
     _Official30CaseModuleInventory,
@@ -49,6 +46,11 @@ from openhcs.agent.dto.knowledge import (
 )
 from openhcs.agent.services.config_reference_service import (
     expand_config_reference_directives,
+)
+from openhcs.agent.services.knowledge_base_search import (
+    KnowledgeBaseSearchQuery,
+    _native_example_query_is_specific_to_source,
+    _native_example_source_files,
 )
 
 

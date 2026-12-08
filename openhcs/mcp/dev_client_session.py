@@ -22,7 +22,7 @@ from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.mcp.dev_client_cli_models import McpDevToolCall
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_models import McpDevToolResult
-from openhcs.mcp.dev_client_transport import (
+from openhcs.mcp.dev_client_sessions import (
     McpDevStdioSession,
     call_mcp_tool,
 )

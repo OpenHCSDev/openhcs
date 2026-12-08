@@ -48,7 +48,7 @@ from openhcs.mcp.dev_client_renderers.pipeline import (
     PipelineDraftStepRenderer,
 )
 from openhcs.mcp.dev_client_session import SessionJourney
-from openhcs.mcp.dev_client_transport import (
+from openhcs.mcp.dev_client_sessions import (
     McpDevStdioSession,
     call_mcp_tool,
 )
