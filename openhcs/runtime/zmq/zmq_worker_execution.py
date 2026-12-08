@@ -15,6 +15,7 @@ from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
 from openhcs.core.orchestrator.bundle_execution import (
     BundleExecutionExtras,
     BundleExecutionResults,
+    BundleExecutionTargetFields,
 )
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode
 from openhcs.core.orchestrator.worker_execution import PreparedForkWorkerLaneRunner
@@ -24,19 +25,16 @@ from openhcs.core.util.xdg_paths import get_openhcs_log_dir
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQWorkerExecutionRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQWorkerExecutionRequest(BundleExecutionTargetFields):
     """Inputs needed to run compiled OpenHCS work under the ZMQ server."""
 
     execution_id: str
     orchestrator: Any
-    execution_bundle: CompiledExecutionBundle
-    runtime_observation_mode: type[RuntimeObservationMode]
     progress_context: ProgressExecutionContext
     debug_execution_policy: Any
     active_execution_record: Any
     forward_worker_progress: Callable[[Any], None]
-    prepared_worker_runner: PreparedForkWorkerLaneRunner | None = None
 
     def execute(self) -> Any:
         log_dir = get_openhcs_log_dir()

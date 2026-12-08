@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from types import MappingProxyType
@@ -30,11 +30,7 @@ class RuntimeMeasurementSubjectKey:
     _hash_value: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        scope = (
-            self.scope
-            if isinstance(self.scope, MeasurementScope)
-            else MeasurementScope(self.scope)
-        )
+        scope = MeasurementScope(self.scope)
         name = (
             normalize_runtime_identifier(self.name) if self.name is not None else None
         )
@@ -207,6 +203,19 @@ class RuntimeMeasurementFeatureKey:
             self,
             "_hash_value",
             hash((self.subject, feature_name, statistic, source_name)),
+        )
+
+    def matches_unqualified_subject_value(
+        self,
+        expected_subject: RuntimeMeasurementSubjectKey,
+        *,
+        is_value_label: Callable[[str], bool],
+    ) -> bool:
+        """Whether this key targets ``expected_subject`` with no source qualifier and a value statistic."""
+        return (
+            self.subject == expected_subject
+            and self.source_name is None
+            and is_value_label(self.statistic)
         )
 
     def __hash__(self) -> int:

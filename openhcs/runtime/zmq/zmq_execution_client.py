@@ -99,6 +99,7 @@ from openhcs.runtime.zmq.zmq_execution_signature import (
     ZMQExecutionCompileControl,
     ZMQExecutionConfigTransport,
     ZMQExecutionIdentity,
+    ZMQExecutionRequestCoreFields,
     ZMQExecutionRequestPayload,
 )
 
@@ -513,11 +514,8 @@ def _pycodify_config_source(
     )
 
 
-@dataclass(frozen=True)
-class ZMQExecutionRequestBuilder:
-    identity: ZMQExecutionIdentity
-    compile_control: ZMQExecutionCompileControl
-    pipeline_code: str
+@dataclass(frozen=True, kw_only=True)
+class ZMQExecutionRequestBuilder(ZMQExecutionRequestCoreFields):
     config_projection: ZMQConfigProjection
 
     @classmethod

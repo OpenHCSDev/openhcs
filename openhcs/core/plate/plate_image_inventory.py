@@ -421,6 +421,12 @@ class PlateFileRecord(PlateFileRecordIdentityMixin, MetadataSourceRefMixin):
             raise ValueError("Streamable image requires an inventory source reference.")
         return self.source_ref
 
+    def result_file_target(self) -> tuple[type[ResultFileFormat], Path] | None:
+        """Return ``(file_format, full_path)`` when this record addresses a browsable result file."""
+        if self.file_format is None or self.full_path is None:
+            return None
+        return (self.file_format, Path(self.full_path))
+
     @property
     def streamable_image_path(self) -> str | None:
         """Expose ordinary images and registered native image secondaries."""

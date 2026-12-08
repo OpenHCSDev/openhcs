@@ -1528,6 +1528,14 @@ class SplitOrMergeRequest:
     def input_object_count(self) -> int:
         return positive_dense_label_count(self.labels)
 
+    def require_parent_labels(self) -> np.ndarray:
+        """Return parent labels required for per-parent merging, failing loud if absent."""
+        if self.parent_labels is None:
+            raise ValueError(
+                "parent_labels are required when merge_method is PER_PARENT"
+            )
+        return self.parent_labels
+
 
 class SplitOrMergeOperationStrategy(
     EnumKeyedStrategyMixin[SplitOrMergeOperation], ABC, metaclass=AutoRegisterMeta

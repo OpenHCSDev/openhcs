@@ -255,11 +255,7 @@ class AnalysisConsolidationHook(PostExecuteHook):
         if observation is None:
             return
         first_context = next(iter(executed_contexts.values()))
-        if first_context.output_dataset_root is None:
-            raise ValueError(
-                "Analysis consolidation requires the compiled output plate root."
-            )
-        output_dataset_root = Path(first_context.output_dataset_root)
+        output_dataset_root = first_context.require_output_dataset_root()
 
         successful_dirs, failed_dirs = consolidate_runtime_analysis_table_output_groups(
             analysis_outputs_by_directory=observation.outputs_by_directory,

@@ -268,16 +268,13 @@ class ParentSplitOrMergeMergeMethodStrategy(SplitOrMergeMergeMethodStrategy):
     method = SplitOrMergeMergeMethod.PER_PARENT
 
     def merge(self, request: SplitOrMergeRequest) -> np.ndarray:
-        if request.parent_labels is None:
-            raise ValueError(
-                "parent_labels are required when merge_method is PER_PARENT"
-            )
+        parent_labels = request.require_parent_labels()
         from skimage.measure import regionprops
 
         output_labels = np.zeros_like(request.labels)
         for prop in regionprops(request.labels):
             child_mask = request.labels == prop.label
-            parent_values = request.parent_labels[child_mask]
+            parent_values = parent_labels[child_mask]
             parent_values = parent_values[parent_values > 0]
             if len(parent_values) > 0:
                 output_labels[child_mask] = np.bincount(parent_values).argmax()

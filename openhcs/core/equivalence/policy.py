@@ -92,9 +92,8 @@ class RuntimeMeasurementFeatureNumericTolerance(
                 "one feature name, prefix, or suffix."
             )
         subject_scope = (
-            self.subject_scope
+            None
             if self.subject_scope is None
-            or isinstance(self.subject_scope, MeasurementScope)
             else MeasurementScope(self.subject_scope)
         )
         statistic = (

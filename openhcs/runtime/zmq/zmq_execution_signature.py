@@ -331,14 +331,23 @@ class SubjectIdSelectedPipelinePathMixin:
         return self.compile_control.compile_artifact_id
 
 
-@dataclass(frozen=True, slots=True)
-class ZMQExecutionRequestPayload(SubjectIdSelectedPipelinePathMixin):
-    """Normalized execution request fields used by server execution phases."""
+@dataclass(frozen=True, kw_only=True)
+class ZMQExecutionRequestCoreFields:
+    """Shared execution identity, compile control, and pipeline code."""
 
     identity: ZMQExecutionIdentity
-    pipeline_code: str
-    config_transport: ZMQExecutionConfigTransport
     compile_control: ZMQExecutionCompileControl
+    pipeline_code: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ZMQExecutionRequestPayload(
+    ZMQExecutionRequestCoreFields,
+    SubjectIdSelectedPipelinePathMixin,
+):
+    """Normalized execution request fields used by server execution phases."""
+
+    config_transport: ZMQExecutionConfigTransport
     client_address: str | None = None
 
     @classmethod

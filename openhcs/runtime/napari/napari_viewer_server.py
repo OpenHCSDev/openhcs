@@ -132,6 +132,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariShapesLayerHandle,
     NapariStreamLayerAddress,
     NapariStreamLayerItem,
+    NapariStreamLayerMetadataFields,
     NapariViewerLayerCreator,
     VisualMetadataField,
 )
@@ -638,14 +639,13 @@ class NapariStreamMessageReply:
         return reply
 
 
-@dataclass(frozen=True)
-class NapariStreamLayerContext(ViewerComponentAxisSemantics):
+@dataclass(frozen=True, kw_only=True)
+class NapariStreamLayerContext(
+    NapariStreamLayerMetadataFields,
+    ViewerComponentAxisSemantics,
+):
     """Wire-derived routing facts for one streamed Napari payload."""
 
-    producer: StreamProducerIdentity
-    address: NapariStreamLayerAddress
-    image_metadata: ImagePayloadMetadata
-    plane_component_domain: ViewerComponentValueDomainPayload
     display_config: NapariDisplaySettings
 
     @classmethod
@@ -5647,8 +5647,9 @@ class NapariNavigationControlAction(
         request: ViewerNavigationControlOptions,
     ) -> NapariPreparedNavigation:
         layer = self._mounted_layer(server, request.route_key)
-        viewer_order = None
-        if request.display_axes is not None:
+        def _resolve_viewer_order(
+            display_axes: tuple[str, str],
+        ) -> tuple[int, ...]:
             dimension_state = server.layer_route_state.dimension_state_for(
                 request.route_key
             )
@@ -5657,56 +5658,31 @@ class NapariNavigationControlAction(
                 raise ValueError(
                     "Orthogonal review requires a mounted semantic route presentation."
                 )
-            viewer_order = presentation.display_order(
-                request.display_axes, tuple(server.viewer.dims.order)
+            order = presentation.display_order(
+                display_axes, tuple(server.viewer.dims.order)
             )
-            self._require_display_compatibility(
-                server, layer, request, viewer_order[-2:]
-            )
-        if request.data_index is not None:
-            NapariResultElementSelections.require_data_index(
-                layer,
-                request.data_index,
-            )
-            target_visible = (
-                bool(layer.visible) if request.visible is None else request.visible
-            )
-            target_selected = (
-                server.viewer.layers.selection.active is layer
-                if request.selected is None
-                else request.selected
-            )
-            if not target_visible or not target_selected:
-                raise ValueError(
-                    "Viewer data_index requires the target result layer to be "
-                    "visible and selected."
-                )
-            result_axis_indices = self.result_element_axis_indices(
+            self._require_display_compatibility(server, layer, request, order[-2:])
+            return order
+
+        viewer_order = request.resolve_display_axes(_resolve_viewer_order)
+        request = request.resolve_data_index_axis_indices(
+            current_visible=bool(layer.visible),
+            current_selected=server.viewer.layers.selection.active is layer,
+            require_data_index=lambda data_index: NapariResultElementSelections.require_data_index(
+                layer, data_index
+            ),
+            resolve_axis_indices=lambda data_index: self.result_element_axis_indices(
                 server,
                 layer,
                 request.route_key,
-                request.data_index,
+                data_index,
                 displayed_axis_indices=(
                     tuple(server.viewer.dims.displayed)
                     if viewer_order is None
                     else viewer_order[-2:]
                 ),
-            )
-            conflicts = {
-                axis_name: (result_index, request.axis_indices[axis_name])
-                for axis_name, result_index in result_axis_indices.items()
-                if axis_name in request.axis_indices
-                and request.axis_indices[axis_name] != result_index
-            }
-            if conflicts:
-                raise ValueError(
-                    "Viewer data_index axis coordinates conflict with explicit "
-                    f"axis_indices: {conflicts!r}."
-                )
-            request = replace(
-                request,
-                axis_indices={**result_axis_indices, **request.axis_indices},
-            )
+            ),
+        )
         viewer_step = (
             self.axis_step(server, layer, request) if request.axis_indices else None
         )
@@ -5727,8 +5703,8 @@ class NapariNavigationControlAction(
         """Validate the resulting visible graph before mutating any member."""
         for layer in server.viewer.layers:
             visible = (
-                request.visible
-                if layer is target and request.visible is not None
+                request.effective_target_visible(bool(layer.visible))
+                if layer is target
                 else layer.visible
             )
             if not visible:

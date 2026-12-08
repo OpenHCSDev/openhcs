@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import TypeVar, cast
+from typing import Any, TypeVar, cast
 
 
 from polystore.filemanager import FileManager
@@ -92,6 +92,28 @@ class ProcessingContext:
         if not self.axis_id:
             raise ValueError(f"{type(self).__name__} requires an axis_id.")
         return self.axis_id
+
+    def require_metadata_cache(self) -> dict[str, dict[str, str | None]]:
+        """Return the populated metadata cache, failing loud if unset."""
+        if self.metadata_cache is None:
+            raise RuntimeError(
+                "ExecutingContext metadata_cache must be populated by create_context()"
+            )
+        return self.metadata_cache
+
+    def require_step_plans(self) -> dict[int, Any]:
+        """Return the compiled step plans, failing loud if unset."""
+        if self.step_plans is None:
+            raise ValueError("CompilationSession requires context.step_plans.")
+        return self.step_plans
+
+    def require_output_dataset_root(self) -> Path:
+        """Return the compiled output dataset root path, failing loud if unset."""
+        if self.output_dataset_root is None:
+            raise ValueError(
+                "Analysis consolidation requires the compiled output plate root."
+            )
+        return Path(self.output_dataset_root)
 
 
 class CompilingContext(ProcessingContext):

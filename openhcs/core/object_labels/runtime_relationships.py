@@ -456,6 +456,23 @@ class DirectedObjectRelationshipPayload(
             slice_count=int(slice_count),
         )
 
+    def with_fallback_slice_pairs(
+        self,
+        *,
+        source_ids: tuple[int, ...],
+        target_ids: tuple[int, ...],
+        slice_index: int,
+    ) -> DirectedObjectRelationshipPayload:
+        """Retain this payload if already slice-scoped, else build a slice-scoped replacement."""
+        if self.slice_indices or self.slice_count is not None:
+            return self
+        return type(self)(
+            source_ids=source_ids,
+            target_ids=target_ids,
+            slice_indices=tuple(slice_index for _ in target_ids),
+            slice_count=slice_index + 1,
+        )
+
     def runtime_slice_pairs(
         self,
     ) -> tuple[tuple[int, tuple[tuple[int, int], ...]], ...] | None:

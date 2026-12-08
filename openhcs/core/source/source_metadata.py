@@ -47,6 +47,17 @@ class MetadataSource(ABC, metaclass=AutoRegisterMeta):
     def texts(file_path: str) -> tuple[str, ...]:
         """The texts a rule's pattern is searched in, in order."""
 
+    @classmethod
+    def select_by_source(
+        cls,
+        *,
+        folder: SourceBindingValue,
+        file: SourceBindingValue,
+    ) -> SourceBindingValue:
+        """Select the value matching this metadata source kind."""
+        del folder
+        return file
+
 
 class SourceFilterSubject(ABC, metaclass=AutoRegisterMeta):
     """Which part of a source path one filter clause inspects."""

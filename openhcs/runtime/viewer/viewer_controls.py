@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field, replace
 from enum import Enum
 from math import floor, isfinite
 from numbers import Real
-from typing import ClassVar, Self, TypeAlias, TypeVar
+from typing import Any, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
 from polystore.streaming.identity import (
@@ -848,6 +848,55 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
     route_key: str
     axis_indices: Mapping[str, int] = field(default_factory=dict)
     display_axes: tuple[str, str] | None = None
+
+    def resolve_display_axes(
+        self,
+        resolver: Callable[[tuple[str, str]], Any],
+    ) -> Any | None:
+        """Compute display order via ``resolver`` when ``display_axes`` is declared."""
+        if self.display_axes is None:
+            return None
+        return resolver(self.display_axes)
+
+    def resolve_data_index_axis_indices(
+        self,
+        *,
+        current_visible: bool,
+        current_selected: bool,
+        require_data_index: Callable[[int], None],
+        resolve_axis_indices: Callable[[int], Mapping[str, int]],
+    ) -> ViewerNavigationControlOptions:
+        """Validate and merge feature-row axis coordinates when ``data_index`` is declared."""
+        if self.data_index is None:
+            return self
+        require_data_index(self.data_index)
+        target_visible = current_visible if self.visible is None else self.visible
+        target_selected = current_selected if self.selected is None else self.selected
+        if not target_visible or not target_selected:
+            raise ValueError(
+                "Viewer data_index requires the target result layer to be "
+                "visible and selected."
+            )
+        result_axis_indices = resolve_axis_indices(self.data_index)
+        conflicts = {
+            axis_name: (result_index, self.axis_indices[axis_name])
+            for axis_name, result_index in result_axis_indices.items()
+            if axis_name in self.axis_indices
+            and self.axis_indices[axis_name] != result_index
+        }
+        if conflicts:
+            raise ValueError(
+                "Viewer data_index axis coordinates conflict with explicit "
+                f"axis_indices: {conflicts!r}."
+            )
+        return replace(
+            self,
+            axis_indices={**result_axis_indices, **self.axis_indices},
+        )
+
+    def effective_target_visible(self, current_visible: bool) -> bool:
+        """Return resulting visibility for the target layer after applying this request."""
+        return current_visible if self.visible is None else self.visible
 
     def __post_init__(self) -> None:
         if self.display_axes is not None:

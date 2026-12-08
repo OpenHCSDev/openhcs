@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.common import NamedStepDescriptorFields, SCHEMA_VERSION
 from formbridge.contracts import AgentDataclassCliRequest, AgentError, AgentWarning
 from enum import Enum
 
@@ -140,9 +142,25 @@ class OutputRelation:
     source_scope_id: str | None = None
     source_root: str | None = None
 
+    def resolve_source_scope(self, lookup: Callable[[str], Any]) -> Any | None:
+        """Resolve the source scope object when this relation points back to a source."""
+        if self.source_scope_id is None:
+            return None
+        return lookup(self.source_scope_id)
+
+
+@dataclass(frozen=True, kw_only=True)
+class DatasetExecutionLifecycleFields:
+    """Shared initialization, compilation, execution id, and terminal status."""
+
+    initialized: bool
+    compiled: bool
+    execution_id: str | None
+    terminal_status: str | None
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class DatasetRowState(OutputRelation):
+class DatasetRowState(DatasetExecutionLifecycleFields, OutputRelation):
     """One dataset row as every client sees it."""
 
     scope_id: str
@@ -150,15 +168,11 @@ class DatasetRowState(OutputRelation):
     root: str
     pipeline_path: str | None
     selected: bool
-    initialized: bool
-    compiled: bool
     init_pending: bool
     compile_pending: bool
     execution_active: bool
     status_prefix: str
     orchestrator_state: str | None
-    execution_id: str | None
-    terminal_status: str | None
     runtime_state: str | None
     runtime_percent: float | None
     queue_position: int | None
@@ -197,17 +211,14 @@ class DatasetListState:
     schema_version: str = SCHEMA_VERSION
 
 
-@dataclass(frozen=True, slots=True)
-class PipelineStepState:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PipelineStepState(NamedStepDescriptorFields):
     step_scope_id: str | None
     index: int
-    name: str
     enabled: bool
     selected: bool
     dirty: bool
     default_diff: bool
-    description: str | None = None
-    debug_pause: bool = False
     function_names: tuple[str, ...] = ()
     function_ids: tuple[str, ...] = ()
 

@@ -1213,9 +1213,7 @@ class ImageMeasurementInputModule(
             for spec in inputs.of_artifact_type(ImageArtifactType)
         )
         return tuple(
-            replace(spec, relations=(*spec.relations, *image_contexts))
-            if spec.artifact_type is ObjectLabelsArtifactType and image_contexts
-            else spec
+            spec.artifact_type.attach_image_context_relations(spec, image_contexts)
             for spec in inputs
         )
 

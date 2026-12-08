@@ -28,7 +28,9 @@ from openhcs.core.payload.runtime_plane_projection import (
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from pathlib import Path
-from typing import ClassVar, cast
+from typing import ClassVar, TypeVar, cast
+
+_ArtifactOptionT = TypeVar("_ArtifactOptionT")
 
 from metaclass_registry import AutoRegisterMeta
 
@@ -152,6 +154,25 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         """Return the stored MeasurementTable payload for live preview, if any."""
         del record
         return None
+
+    @classmethod
+    def attach_image_context_relations(
+        cls, spec: _ArtifactOptionT, image_contexts: tuple[object, ...]
+    ) -> _ArtifactOptionT:
+        """Attach image-set context relations only to object-label artifact specs."""
+        del image_contexts
+        return spec
+
+    @classmethod
+    def select_source_alias_settings(
+        cls,
+        *,
+        object_settings: _ArtifactOptionT,
+        image_settings: _ArtifactOptionT,
+    ) -> _ArtifactOptionT:
+        """Select object-alias vs image-alias settings for source-binding extraction."""
+        del object_settings
+        return image_settings
 
     @classmethod
     def declared_measurement_tables(
@@ -1278,6 +1299,24 @@ class ObjectLabelsArtifactType(
     def runtime_payload_type(cls) -> type:
 
         return ObjectLabelValue
+
+    @classmethod
+    def attach_image_context_relations(
+        cls, spec: _ArtifactOptionT, image_contexts: tuple[object, ...]
+    ) -> _ArtifactOptionT:
+        if not image_contexts:
+            return spec
+        return replace(spec, relations=(*spec.relations, *image_contexts))
+
+    @classmethod
+    def select_source_alias_settings(
+        cls,
+        *,
+        object_settings: _ArtifactOptionT,
+        image_settings: _ArtifactOptionT,
+    ) -> _ArtifactOptionT:
+        del image_settings
+        return object_settings
 
     @classmethod
     def contextualize_value(

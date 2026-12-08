@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import (
+    Callable,
     Iterable,
     Mapping,
     Sequence,
@@ -33,6 +34,31 @@ class ColumnarRows(RuntimeSliceProjectableValue, Jsonable):
     def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
         """Select the rows of one runtime slice through the rows' declared axis."""
         return self
+
+    def flat_row_batches(self) -> tuple[ColumnarRows, ...]:
+        """Return the leaf columnar batches carried by this payload."""
+        return (self,)
+
+    def map_row_batches(
+        self,
+        transform: Callable[[ColumnarRows], ColumnarRows],
+    ) -> ColumnarRows:
+        """Apply ``transform`` to each leaf batch, preserving concatenation structure."""
+        return transform(self)
+
+    def split_declared_object_rows_or(
+        self,
+        *,
+        on_declared_object_domain: Callable[[ColumnarRows], Any],
+        on_mixed: Callable[[], Any],
+    ) -> Any:
+        """Fast-path rows that already cover a declared object measurement domain."""
+        if (
+            self.covers_declared_object_measurement_domain
+            and self.object_row_identity is not None
+        ):
+            return on_declared_object_domain(self)
+        return on_mixed()
 
     @staticmethod
     def column_array(values: Sequence[object]) -> np.ndarray:

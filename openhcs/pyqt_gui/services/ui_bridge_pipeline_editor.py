@@ -106,6 +106,7 @@ class PipelineDebugToolbarActionProvider(UiActionProviderABC):
 
     def summary(self, action_id: str) -> UiActionSummary:
         model = self._model(action_id)
+        enabled, disabled_error = model.action_availability()
         return UiActionSummary(
             schema_version=SCHEMA_VERSION,
             identity=UiActionIdentity(
@@ -113,12 +114,8 @@ class PipelineDebugToolbarActionProvider(UiActionProviderABC):
                 action_id=action_id,
             ),
             title=model.label,
-            enabled=model.disabled_reason is None,
-            disabled_error=(
-                None
-                if model.disabled_reason is None
-                else model.disabled_reason.as_agent_error()
-            ),
+            enabled=enabled,
+            disabled_error=disabled_error,
             invocation_mode="sync",
             side_effects=model.side_effects,
             confirmation_required=model.confirmation_required,
@@ -510,16 +507,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             )
             for action in state.actions
         )
-        cursor_parts = None
-        if state.cursor is not None:
-            cursor_parts = (
-                state.cursor.step_index,
-                state.cursor.step_scope_id,
-                state.cursor.group_key,
-                state.cursor.invocation_key,
-                state.cursor.pattern_group_identity,
-                state.cursor.dirty,
-            )
+        cursor_parts = state.cursor_revision_parts()
         parts = (
             self.identity.revision_key,
             str(state.object_state_token),
@@ -540,22 +528,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             state.snapshot_store_backend,
             state.terminal_status,
             cursor_parts,
-            (
-                None
-                if state.terminal_summary is None
-                else (
-                    state.terminal_summary.debug_session_id,
-                    state.terminal_summary.terminal_status,
-                    state.terminal_summary.command_type,
-                    state.terminal_summary.axis_id,
-                    state.terminal_summary.snapshot_id,
-                    state.terminal_summary.snapshot_store_ref,
-                    state.terminal_summary.snapshot_store_backend,
-                    state.terminal_summary.step_name,
-                    state.terminal_summary.callable_name,
-                    state.terminal_summary.completed_at_unix,
-                )
-            ),
+            state.terminal_summary_revision_parts(),
             self._frame_revision_parts(FramePresence2.from_optional(state.current_frame)),
             self._frame_revision_parts(FramePresence2.from_optional(state.last_frame)),
             action_parts,

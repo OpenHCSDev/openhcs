@@ -507,6 +507,16 @@ class HeldRawValuePresence(RawValuePresence):
         return float(stripped)
 
 
+@dataclass(frozen=True, kw_only=True)
+class MeasurementLimitBoundsFields:
+    """Shared minimum/maximum filter threshold flags and bounds."""
+
+    use_minimum: bool
+    min_value: float | None
+    use_maximum: bool
+    max_value: float | None
+
+
 class FilterObjectsModule(
     ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
     FilterObjectsInputPolicy,
@@ -772,15 +782,11 @@ class FilterObjectsModule(
             ).validate(module)
             return self
 
-    @dataclass(frozen=True, slots=True)
-    class MeasurementRule:
+    @dataclass(frozen=True, slots=True, kw_only=True)
+    class MeasurementRule(MeasurementLimitBoundsFields):
         """One measurement limit rule used by FilterObjects."""
 
         feature_name: str
-        use_minimum: bool
-        min_value: float | None
-        use_maximum: bool
-        max_value: float | None
 
         @classmethod
         def from_block(
@@ -1284,14 +1290,10 @@ def filter_objects_relationship_endpoint_ids(values: object) -> tuple[int, ...]:
 
 
 @dataclass(frozen=True, slots=True)
-class FilterObjectsMeasurementLimitWindow:
+class FilterObjectsMeasurementLimitWindow(MeasurementLimitBoundsFields):
     """Object-id retention policy for FilterObjects measurement bounds."""
 
     values: ObjectLabelMeasurementValues
-    min_value: float | None
-    max_value: float | None
-    use_minimum: bool
-    use_maximum: bool
 
     @classmethod
     def from_label_indexed_values(
@@ -1388,8 +1390,8 @@ class FilterObjectsRelabeledPlane:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class FilterObjectsSelectionRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FilterObjectsSelectionRequest(MeasurementLimitBoundsFields):
     """Inputs needed to choose retained primary object labels."""
 
     labels: np.ndarray
@@ -1405,10 +1407,6 @@ class FilterObjectsSelectionRequest:
     enclosing_labels: np.ndarray | None
     parent_child_relationships: FilterObjectsParentChildRelationships
     per_object_assignment: PerObjectAssignment
-    min_value: float | None
-    max_value: float | None
-    use_minimum: bool
-    use_maximum: bool
 
     @property
     def num_objects_pre(self) -> int:

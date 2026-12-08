@@ -12,7 +12,7 @@ import hashlib
 import json
 import logging
 import inspect
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 from typing import Optional, Union, List, Annotated, ClassVar, Self
@@ -129,6 +129,11 @@ class MaterializationBackend(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     backend: ClassVar[Backend]
 
+    @classmethod
+    def when_materializing_to_zarr(cls, action: Callable[[], None]) -> None:
+        """Run ``action`` only when this backend materializes to a Zarr store."""
+        del action
+
 
 class MaterializeAuto(MaterializationBackend):
     """Use the dataset source's primary backend."""
@@ -142,6 +147,10 @@ class MaterializeToZarr(MaterializationBackend):
 
     name = "zarr"
     backend = Backend.ZARR
+
+    @classmethod
+    def when_materializing_to_zarr(cls, action: Callable[[], None]) -> None:
+        action()
 
 
 class MaterializeToDisk(MaterializationBackend):
@@ -1051,7 +1060,7 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
         from objectstate import get_base_type_for_lazy
 
         lazy_base_type = get_base_type_for_lazy(type(self))
-        if lazy_base_type is SourceBindingsConfig:
+        if lazy_base_type is not None:
             concrete_defaults = SourceBindingsConfig()
             return SourceBindingsConfig(
                 **{
@@ -1070,12 +1079,7 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
                     if item.init
                 }
             )
-        if isinstance(self, SourceBindingsConfig):
-            return self
-        raise TypeError(
-            "Source-binding defaults must resolve to SourceBindingsConfig, got "
-            f"{type(self).__name__}."
-        )
+        return self
 
 @global_pipeline_config(
     preview_label="STEP_SRC",

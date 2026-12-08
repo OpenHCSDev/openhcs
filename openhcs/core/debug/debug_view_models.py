@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, fields
 from typing import ClassVar
 
@@ -212,6 +213,21 @@ class DebugViewSection:
         if self.table is None:
             return ()
         return tuple((tuple((owner._bounded_cell(cell) for cell in row)) for row in self.table.rows))
+
+    def render_content(
+        self,
+        *,
+        on_table: Callable[[DebugViewTable], None],
+        on_text: Callable[[str], None],
+        on_empty: Callable[[], None],
+    ) -> None:
+        """Dispatch section table, text, or empty-state rendering."""
+        if self.table is not None:
+            on_table(self.table)
+        if self.text is not None:
+            on_text(self.text)
+        if self.table is None and self.text is None:
+            on_empty()
 
     def for_section_section_actions_widget(self, owner):
         """Handle section presence for DebugInspectorWindow._section_actions_widget."""

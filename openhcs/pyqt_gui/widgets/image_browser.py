@@ -188,8 +188,9 @@ class BrowsedFile(Mapping[str, RecordValue], ABC):
         image_path = record.streamable_image_path
         if image_path is not None:
             return HeldPresence(ImageFile(record, image_path))
-        if record.file_format is not None and record.full_path is not None:
-            return HeldPresence(ResultFile(record, record.file_format, Path(record.full_path)))
+        result_target = record.result_file_target()
+        if result_target is not None:
+            return HeldPresence(ResultFile(record, result_target[0], result_target[1]))
         return AbsentPresence()
 
     @property

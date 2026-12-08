@@ -1219,6 +1219,21 @@ class MeasurementSubject:
         """Return the concrete object set represented by this subject, if any."""
         return self.name if self.scope.is_object else None
 
+    def resolve_query_object_mask(
+        self,
+        object_name: str,
+        *,
+        has_row_object_names: bool,
+        mask_for_object: Callable[[str], Any],
+    ) -> tuple[bool, Any]:
+        """Return ``(matched, optional_row_mask)`` for a query targeting ``object_name``."""
+        declared = self.object_name
+        if declared is not None:
+            return (declared == object_name, None)
+        if not has_row_object_names:
+            return (False, None)
+        return (True, mask_for_object(object_name))
+
     @property
     def object_id_field(self) -> str | None:
         """Return the object identifier field represented by this subject."""

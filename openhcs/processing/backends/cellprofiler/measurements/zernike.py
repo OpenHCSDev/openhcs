@@ -498,13 +498,19 @@ class IntensityZernikeMeasurementFeature(RuntimeMeasurementFeature):
 IntensityZernikeFeatureAuthority.MeasurementFeature = IntensityZernikeMeasurementFeature
 
 
-@dataclass(frozen=True)
-class _ZernikeLabelGeometry:
+@dataclass(frozen=True, kw_only=True)
+class _ZernikeLabelCoordinatesFields:
+    """Shared per-object centers, radii, coordinates, and label values for Zernike moments."""
+
     centers: np.ndarray
     radii: np.ndarray
     y_coords: np.ndarray
     x_coords: np.ndarray
     label_values: np.ndarray
+
+
+@dataclass(frozen=True, kw_only=True)
+class _ZernikeLabelGeometry(_ZernikeLabelCoordinatesFields):
     raw_label_values: np.ndarray
 
 
@@ -522,8 +528,8 @@ class ZernikeIntensityDebugArrayTrace:
         return cls(shape=shape, dtype=dtype, digest=digest)
 
 
-@dataclass(frozen=True)
-class ZernikeIntensityDebugTrace:
+@dataclass(frozen=True, kw_only=True)
+class ZernikeIntensityDebugTrace(_ZernikeLabelCoordinatesFields):
     """Object-indexed Zernike state emitted only when debug tracing is enabled."""
 
     backend_provider: type[BackendProvider]
@@ -532,12 +538,7 @@ class ZernikeIntensityDebugTrace:
     max_order: int
     object_ids: np.ndarray
     zernike_numbers: tuple[tuple[int, int], ...]
-    centers: np.ndarray
-    radii: np.ndarray
     areas: np.ndarray
-    y_coords: np.ndarray
-    x_coords: np.ndarray
-    label_values: np.ndarray
     pixel_values: np.ndarray
     magnitudes: np.ndarray
     phases: np.ndarray
