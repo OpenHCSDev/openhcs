@@ -593,9 +593,9 @@ def _image_relative_output_path(
     )
     expanded = _format_image_sequence_index(expanded, sequence_index)
     relative_path = _normalized_relative_materialization_path(expanded)
-    scoped_relative_path = options.relative_path_scope.scoped_path(
+    scoped_relative_path = context.scoped_relative_path(
         relative_path,
-        context.context,
+        options.relative_path_scope,
     )
     return _relative_materialization_output_path(
         context.base_path,

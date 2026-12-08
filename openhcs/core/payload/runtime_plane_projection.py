@@ -534,16 +534,18 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         cls,
         metadata: Any,
         payload_shape: tuple[int, ...],
-        plane_projector: RuntimePlaneAxisProjector | None,
         facts: list[str],
+        *,
+        plane_projector: RuntimePlaneAxisProjector | None = None,
     ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
-        projection = None
-        if plane_projector is not None:
-            active_projector = plane_projector
-            projection = cls.debug_projection_for_projector(
-                active_projector,
+        projection = (
+            None
+            if plane_projector is None
+            else cls.debug_projection_for_projector(
+                plane_projector,
                 metadata.source_image_names,
             )
+        )
         if projection is None:
             facts.append(f"plane_axis={cls.name!r}")
         return projection, payload_shape[0]
@@ -822,33 +824,32 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     def project_cellprofiler_main_flow_output(
         cls,
         output_image: Any,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
         input_image: Any,
         *,
         output_shape: tuple[int, ...],
         input_shape: tuple[int, ...],
+        plane_projection: RuntimePlaneAxisValueProjection | None = None,
     ) -> Any:
-        if plane_projection is not None:
-            projection = plane_projection
-            if cls is not projection.axis:
-                raise ValueError(
-                    f"CellProfiler main-flow output axis conflicts with the invocation projection: {cls.name!r} != {projection.axis.name!r}."
-                )
-            projection.validate_shape(
-                output_shape, value_name="CellProfiler main-flow output"
+        if plane_projection is None:
+            raise ValueError(
+                "CellProfiler main-flow output declares a plane axis but the invocation supplied no plane projection."
             )
-            input_image.metadata.plane_axis.validate_main_flow_input(
-                projection, input_shape
+        if cls is not plane_projection.axis:
+            raise ValueError(
+                f"CellProfiler main-flow output axis conflicts with the invocation projection: {cls.name!r} != {plane_projection.axis.name!r}."
             )
-            if output_image.metadata.has_complete_source_identity(
-                output_image, projection
-            ):
-                return output_image
-            return input_image.metadata.derive_payload(
-                input_image, output_image, plane_projection=projection
-            )
-        raise ValueError(
-            "CellProfiler main-flow output declares a plane axis but the invocation supplied no plane projection."
+        plane_projection.validate_shape(
+            output_shape, value_name="CellProfiler main-flow output"
+        )
+        input_image.metadata.plane_axis.validate_main_flow_input(
+            plane_projection, input_shape
+        )
+        if output_image.metadata.has_complete_source_identity(
+            output_image, plane_projection
+        ):
+            return output_image
+        return input_image.metadata.derive_payload(
+            input_image, output_image, plane_projection=plane_projection
         )
 
     @classmethod
@@ -1449,8 +1450,9 @@ class NoPlaneAxis(RuntimePlaneAxis):
         cls,
         metadata: Any,
         payload_shape: tuple[int, ...],
-        plane_projector: RuntimePlaneAxisProjector | None,
         facts: list[str],
+        *,
+        plane_projector: RuntimePlaneAxisProjector | None = None,
     ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
         del metadata, payload_shape, plane_projector, facts
         return None, None
@@ -1667,11 +1669,11 @@ class NoPlaneAxis(RuntimePlaneAxis):
     def project_cellprofiler_main_flow_output(
         cls,
         output_image: Any,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
         input_image: Any,
         *,
         output_shape: tuple[int, ...],
         input_shape: tuple[int, ...],
+        plane_projection: RuntimePlaneAxisValueProjection | None = None,
     ) -> Any:
         del plane_projection, input_image, output_shape, input_shape
         return output_image
@@ -2211,24 +2213,21 @@ class RuntimePlaneAxisValueProjection(
     @classmethod
     def from_projector(
         cls,
-        projector: RuntimePlaneAxisProjector | None,
+        projector: RuntimePlaneAxisProjector,
         axis: type[RuntimePlaneAxis],
         source_aliases: tuple[str, ...],
     ) -> RuntimePlaneAxisValueProjection | None:
         """Return the runtime-axis projection declared by a runtime projector."""
-        if projector is not None:
-            active_projector = projector
-            normalized_aliases = tuple(source_aliases)
-            axis_size = axis.axis_size(active_projector, normalized_aliases)
-            if axis_size is None:
-                return None
-            return cls.for_plane(
-                axis=axis,
-                source_aliases=normalized_aliases,
-                plane_index=axis.plane_index(active_projector, normalized_aliases),
-                axis_size=axis_size,
-            )
-        return None
+        normalized_aliases = tuple(source_aliases)
+        axis_size = axis.axis_size(projector, normalized_aliases)
+        if axis_size is None:
+            return None
+        return cls.for_plane(
+            axis=axis,
+            source_aliases=normalized_aliases,
+            plane_index=axis.plane_index(projector, normalized_aliases),
+            axis_size=axis_size,
+        )
 
     def validate_source_declaration(
         self, axis: type[RuntimePlaneAxis], source: PlaneProvenance,

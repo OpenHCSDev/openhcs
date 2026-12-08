@@ -52,7 +52,9 @@ class RuntimeMeasurementSourceQualifiedFeature:
         object.__setattr__(
             self,
             "source_name",
-            normalize_runtime_source_name(self.source_name),
+            None
+            if self.source_name is None
+            else normalize_runtime_source_name(self.source_name),
         )
 
     def has_source_name(self) -> bool:
@@ -619,23 +621,6 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
 
     # -- source-qualified features ---------------------------------------------
 
-    def source_feature_family_for_relation(
-        self,
-        relation_type: type[RuntimeMeasurementFeatureRelation],
-        feature_name: str,
-        source_name: str | None,
-        scope: MeasurementScope,
-    ) -> RuntimeMeasurementSourceQualifiedFeature | None:
-        """Return the source-qualified family for one declared relation type."""
-        return self.source_qualified_feature_family(
-            feature_name,
-            source_name,
-            scope,
-            self.measurement_feature_relation_declarations().source_family_names(
-                relation_type,
-            ),
-        )
-
     def target_family_for_relation_source_family(
         self,
         relation_type: type[RuntimeMeasurementFeatureRelation],
@@ -650,14 +635,18 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     def encode_source_qualified_feature(
         self,
         feature_name: str,
-        source_name: str | None,
         scope: MeasurementScope,
         *,
+        source_name: str | None = None,
         qualifiers: tuple[str, ...] = (),
     ) -> RuntimeMeasurementSourceQualifiedFeature:
         """Encode source identity into a feature according to this dialect."""
         normalized_feature_name = normalize_runtime_identifier(feature_name)
-        normalized_source_name = normalize_runtime_source_name(source_name)
+        normalized_source_name = (
+            None
+            if source_name is None
+            else normalize_runtime_source_name(source_name)
+        )
         if normalized_source_name is None:
             return RuntimeMeasurementSourceQualifiedFeature(normalized_feature_name)
         return self.source_name_encoding(scope).encode(
@@ -822,13 +811,18 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     def source_qualified_feature_family(
         self,
         feature_name: str,
-        source_name: str | None,
         scope: MeasurementScope,
         feature_families: Iterable[str],
+        *,
+        source_name: str | None = None,
     ) -> RuntimeMeasurementSourceQualifiedFeature | None:
         """Bind a feature to a declared base family and source identity."""
         normalized_feature_name = normalize_runtime_identifier(feature_name)
-        normalized_source_name = normalize_runtime_source_name(source_name)
+        normalized_source_name = (
+            None
+            if source_name is None
+            else normalize_runtime_source_name(source_name)
+        )
         normalized_families = tuple(
             sorted(
                 {

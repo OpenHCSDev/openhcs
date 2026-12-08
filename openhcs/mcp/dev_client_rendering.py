@@ -432,8 +432,8 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
         return json.dumps(str(value))
 
     @staticmethod
-    def sequence_text(values: Iterable[object] | None) -> str:
-        items = () if values is None else tuple(values)
+    def sequence_text(values: Iterable[object]) -> str:
+        items = tuple(values)
         if not items:
             return "<none>"
         return ",".join(McpDevOutputRenderer.text(item) for item in items)

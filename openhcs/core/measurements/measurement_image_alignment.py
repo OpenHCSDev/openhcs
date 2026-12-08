@@ -129,14 +129,28 @@ class MeasurementImageLabelAlignmentRequest:
 
     def with_source_projected_image(self) -> MeasurementImageLabelAlignmentRequest:
         """Return this request with only the measurement image source-projected."""
-        projection = RuntimePlaneAxisValueProjection.from_projector(
-            self.plane_projector,
-            SourceBindingPlaneAxis,
-            self.source.alignment_source_aliases,
+        projection = (
+            None
+            if self.plane_projector is None
+            else RuntimePlaneAxisValueProjection.from_projector(
+                self.plane_projector,
+                SourceBindingPlaneAxis,
+                self.source.alignment_source_aliases,
+            )
         )
         if projection is None:
             return self
         return projection.source_project_measurement_request(self)
+
+    def alignment_runtime_projection(self) -> RuntimePlaneAxisValueProjection | None:
+        """Return the runtime plane projection for this request's label payload."""
+        if self.plane_projector is None or self.label_payload is None:
+            return None
+        return RuntimePlaneAxisValueProjection.from_projector(
+            self.plane_projector,
+            self.label_payload.plane_axis,
+            self.source_aliases,
+        )
 
     def with_source_projected_labels(self) -> MeasurementImageLabelAlignmentRequest:
         """Project labels only through their declared axis and runtime context."""

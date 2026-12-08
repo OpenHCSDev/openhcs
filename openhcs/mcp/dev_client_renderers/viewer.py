@@ -73,6 +73,8 @@ class ViewerResultRenderer(McpDevOutputRenderer):
     @classmethod
     def axis_text(cls, value) -> str:
         """Axis selectors are either positional indices or named indices."""
+        if value is None:
+            return "<none>"
         if isinstance(value, Mapping):
             return cls.mapping_text(value)
         return cls.sequence_text(value)

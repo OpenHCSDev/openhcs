@@ -591,7 +591,7 @@ class AlignedImageStack(ImagePayloadSliceStack):
         *,
         canonical_specs: tuple[Any, ...],
         function_name: str,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneAxisValueProjection | None = None,
         slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
     ) -> tuple[Any, ...] | None:
         del canonical_specs, function_name, plane_projection, slice_value_for_plane

@@ -911,7 +911,7 @@ def _recorded_save_images_rows(
     filename_suffix: str,
     file_format: SaveImagesFileFormat,
     output_location: str = "",
-    context: ExecutingContext | None,
+    context: ExecutingContext | None = None,
 ) -> DataclassMeasurementColumnarRows:
     suffix = filename_suffix if append_suffix else ""
     source_path = filename_source.metadata.source_path
@@ -927,9 +927,12 @@ def _recorded_save_images_rows(
         suffix=suffix,
         file_format=file_format,
     )
+    base_relative_path = PurePosixPath(_relative_template(output_location, filename))
     relative_path = str(
-        SaveImagesModule.relative_path_scope.scoped_path(
-            PurePosixPath(_relative_template(output_location, filename)),
+        base_relative_path
+        if context is None
+        else SaveImagesModule.relative_path_scope.scoped_path(
+            base_relative_path,
             context,
         )
     )

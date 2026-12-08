@@ -558,11 +558,7 @@ class FunctionStepExecutor:
         ) -> dict[RuntimeExecutionAxisScope, str]:
             return RuntimeArtifactInput(
                 edge_plan=edge,
-                axis_scope=RuntimeExecutionAxisScope.from_raw(
-                    plan.axis_id,
-                    component=None,
-                    value=None,
-                ),
+                axis_scope=RuntimeExecutionAxisScope.unscoped(plan.axis_id),
                 backend=Backend.MEMORY.value,
                 source_binding_plan=plan.source_binding_plan,
             ).candidate_execution_scopes(

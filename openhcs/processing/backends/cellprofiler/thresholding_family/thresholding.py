@@ -267,14 +267,18 @@ class ThresholdApplicationSmoothing:
         return weight
 
     def smooth(
-        self, image: np.ndarray, mask: np.ndarray | None
+        self, image: np.ndarray, mask: np.ndarray | None = None
     ) -> tuple[np.ndarray, float]:
         """Return the image CellProfiler thresholds against after estimation."""
         if not self.enabled:
             return (np.asarray(image), 0.0)
         image_array = np.asarray(image)
-        mask_array = threshold_mask_for_image_domain(
-            mask, image_array.shape, context="Threshold application"
+        mask_array = (
+            None
+            if mask is None
+            else threshold_mask_for_image_domain(
+                mask, image_array.shape, context="Threshold application"
+            )
         )
         full_mask = mask_array is None
         if capture_enabled():
@@ -318,6 +322,8 @@ class ThresholdApplicationRequest:
 
     @property
     def normalized_mask(self) -> np.ndarray | None:
+        if self.mask is None:
+            return None
         return threshold_mask_for_image_domain(
             self.mask, np.asarray(self.image).shape, context="Threshold application"
         )
@@ -436,8 +442,14 @@ class CellProfilerThresholdRequest:
         total_started_at = time.perf_counter()
         phase_started_at = time.perf_counter()
         threshold_image = np.asarray(self.image)
-        threshold_mask = threshold_mask_for_image_domain(
-            self.image_mask, threshold_image.shape, context="CellProfiler threshold"
+        threshold_mask = (
+            None
+            if self.image_mask is None
+            else threshold_mask_for_image_domain(
+                self.image_mask,
+                threshold_image.shape,
+                context="CellProfiler threshold",
+            )
         )
         profiler.record("threshold_coerce_settings", phase_started_at)
         if settings.threshold_method.is_measurement:

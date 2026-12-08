@@ -500,10 +500,15 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
     ) -> StoredRuntimeValue:
         total_started_at = time.perf_counter()
         plan_started_at = time.perf_counter()
-        output_plan = self._require_output_plan(
+        raw_output_plan = self._require_output_plan(
             name,
             expected_kind,
-        ).for_invocation_group(self.request.group_key)
+        )
+        output_plan = (
+            raw_output_plan.for_ungrouped_invocation()
+            if self.request.group_key is None
+            else raw_output_plan.for_invocation_group(self.request.group_key)
+        )
         CellProfilerRuntimeProfileLogger.artifact(
             "adapter_require_output_plan",
             time.perf_counter() - plan_started_at,

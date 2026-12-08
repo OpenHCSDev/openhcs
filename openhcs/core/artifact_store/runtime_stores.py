@@ -216,10 +216,14 @@ class RuntimeArtifactQuery:
         *,
         axis_id: str,
         backend: str,
-        group_key: str | None,
+        group_key: str | None = None,
     ) -> RuntimeArtifactQuery:
         """Build the exact runtime-store query for one compiled artifact output."""
-        resolved_plan = output_plan.for_invocation_group(group_key)
+        resolved_plan = (
+            output_plan.for_ungrouped_invocation()
+            if group_key is None
+            else output_plan.for_invocation_group(group_key)
+        )
         return cls(
             name=resolved_plan.name,
             artifact_type=resolved_plan.artifact_type,

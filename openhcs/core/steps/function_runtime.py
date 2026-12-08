@@ -278,6 +278,11 @@ class PatternGroupExecutionScope:
 
     @property
     def axis_scope(self) -> RuntimeExecutionAxisScope:
+        if self.axis_component is None:
+            return RuntimeExecutionAxisScope.unscoped(
+                self.execution_plan.axis_id,
+                fixed_component_values=self.fixed_component_values,
+            )
         return RuntimeExecutionAxisScope.from_raw(
             self.execution_plan.axis_id,
             component=self.axis_component,
@@ -1478,12 +1483,16 @@ def _save_artifact_value(
     source_payload: RuntimePayload,
     *,
     execution_scope: RuntimeExecutionAxisScope,
-    group_key: str | None,
+    group_key: str | None = None,
     plane_projector: RuntimePlaneAxisProjector,
     materialization_source_metadata: ImagePayloadMetadata | None = None,
 ) -> RuntimePayload:
     """Validate and save one planned artifact value to the memory VFS."""
-    resolved_output_plan = output_plan.for_invocation_group(group_key)
+    resolved_output_plan = (
+        output_plan.for_ungrouped_invocation()
+        if group_key is None
+        else output_plan.for_invocation_group(group_key)
+    )
     vfs_path = resolved_output_plan.path
     runtime_value = RuntimeValue.normalize_output_from_projector(
         resolved_output_plan,

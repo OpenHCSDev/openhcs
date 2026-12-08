@@ -12,7 +12,13 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, TypeAlias
 
-from polystore.atomic import FileLockError, atomic_update_json
+from polystore.atomic import (
+    LOCK_CONFIG,
+    FileLockError,
+    atomic_update_json,
+    atomic_write_json,
+    file_lock,
+)
 from polystore.metadata_writer import MetadataConfig
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
@@ -70,15 +76,18 @@ class AtomicMetadataWriter:
         metadata_path: str | Path,
         available_backends: dict[str, bool],
     ) -> None:
-        def update(data: dict[str, Any] | None) -> dict[str, Any]:
-            if data is None:
-                raise MetadataWriteError(
-                    "Cannot update backends: metadata file does not exist"
-                )
-            data[METADATA_CONFIG.AVAILABLE_BACKENDS_KEY] = available_backends
-            return data
-
-        self._execute_update(metadata_path, update)
+        file_path = Path(metadata_path)
+        try:
+            with file_lock(LOCK_CONFIG.lock_path(file_path), timeout=self.timeout):
+                if not file_path.exists():
+                    raise MetadataWriteError(
+                        "Cannot update backends: metadata file does not exist"
+                    )
+                data = json.loads(file_path.read_text(encoding="utf-8"))
+                data[METADATA_CONFIG.AVAILABLE_BACKENDS_KEY] = available_backends
+                atomic_write_json(file_path, data)
+        except FileLockError as exc:
+            raise MetadataWriteError(f"Failed to update metadata: {exc}") from exc
 
     def merge_subdirectory_metadata(
         self,
@@ -456,6 +465,33 @@ class _ExecutionScopeMapping:
     component: str | None = None
     value: str | None = None
 
+    @classmethod
+    def from_mapping(cls, value: Mapping[str, JsonValue]) -> _ExecutionScopeMapping:
+        return cls(
+            fixed_component_values=value.get("fixed_component_values", ()),
+            component=value.get("component"),
+            value=value.get("value"),
+        )
+
+    def to_runtime_scope(self, axis_id: str) -> RuntimeExecutionAxisScope:
+        fixed_components = tuple(self.parsed_fixed_components())
+        if self.component is None and self.value is None:
+            return RuntimeExecutionAxisScope.unscoped(
+                axis_id,
+                fixed_component_values=fixed_components,
+            )
+        if self.component is None or self.value is None:
+            raise ValueError(
+                "RuntimeExecutionAxisScope component and value must be declared "
+                "together."
+            )
+        return RuntimeExecutionAxisScope.from_raw(
+            axis_id,
+            component=AxisFamily.active().named(str(self.component)),
+            value=str(self.value),
+            fixed_component_values=fixed_components,
+        )
+
     def parsed_fixed_components(self) -> list[tuple[str, str]]:
         fixed_value = self.fixed_component_values
         if not isinstance(fixed_value, Sequence) or isinstance(
@@ -762,21 +798,8 @@ class VirtualWorkspaceSourceProjectionEntries:
                 "virtual_workspace source_projection execution_scope must be a "
                 "mapping."
             )
-        decoded = _ExecutionScopeMapping(
-            fixed_component_values=value.get("fixed_component_values", ()),
-            component=value.get("component"),
-            value=value.get("value"),
-        )
-        fixed_components = decoded.parsed_fixed_components()
-        component = decoded.component
-        scope_value = decoded.value
-        return RuntimeExecutionAxisScope.from_raw(
-            cls._required_text(value, "axis_id"),
-            component=(
-                None if component is None else AxisFamily.active().named(str(component))
-            ),
-            value=None if scope_value is None else str(scope_value),
-            fixed_component_values=tuple(fixed_components),
+        return _ExecutionScopeMapping.from_mapping(value).to_runtime_scope(
+            cls._required_text(value, "axis_id")
         )
 
     @staticmethod

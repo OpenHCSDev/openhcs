@@ -620,7 +620,9 @@ class ArtifactOutputPlan(ArtifactPlan, ArtifactOutputPublishing, OutputTarget):
                     f"undeclared group-scope sources {undeclared!r}."
                 )
             normalized_sources_by_group[
-                ComponentGroupScope.normalize_key(group_key)
+                None
+                if group_key is None
+                else ComponentGroupScope.normalize_key(group_key)
             ] = normalized_refs
         object.__setattr__(
             self,
@@ -712,18 +714,16 @@ class ArtifactOutputPlan(ArtifactPlan, ArtifactOutputPublishing, OutputTarget):
             raise RuntimeError("ArtifactOutputPlan group resolution must be total.")
         return plan
 
+    def for_ungrouped_invocation(self) -> ArtifactOutputPlan:
+        """Resolve storage scope for an ungrouped invocation."""
+        return self.for_group(self.group_scope.select_runtime_key(None))
+
     def for_invocation_group(
         self,
-        group_key: str | None,
+        group_key: str,
     ) -> ArtifactOutputPlan:
-        """Resolve storage scope from the invocation or this exact output plan."""
-
-        scope = self.group_scope
-        return self.for_group(
-            scope.select_runtime_key(None)
-            if group_key is None
-            else scope.resolve_runtime_key(group_key)
-        )
+        """Resolve storage scope from one concrete invocation group key."""
+        return self.for_group(self.group_scope.resolve_runtime_key(group_key))
 
     def for_execution_scope(
         self,

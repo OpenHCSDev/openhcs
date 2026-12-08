@@ -154,10 +154,6 @@ class PathPlannerExecutionGroups:
 
     planner: PathPlanner
 
-    @staticmethod
-    def normalize_group_key(key: Hashable | None) -> PlannerGroupKey:
-        return ComponentGroupScope.normalize_key(key)
-
     def context_producer_scope(
         self,
         producer: ArtifactProducer,

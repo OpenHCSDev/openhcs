@@ -114,11 +114,7 @@ def _emit_spawned_runtime_observation(worker_queue) -> None:
             key=ArtifactKey(
                 name="ResultImage",
                 artifact_type=ImageArtifactType,
-                scope=RuntimeExecutionAxisScope.from_raw(
-                    "A01",
-                    component=None,
-                    value=None,
-                ),
+                scope=RuntimeExecutionAxisScope.unscoped("A01"),
             ),
             data=b"pixels",
         ),
@@ -246,11 +242,7 @@ def test_compiled_bundle_populates_static_view_then_runtime_enriches_same_row() 
         key=ArtifactKey(
             name=output_plan.name,
             artifact_type=output_plan.artifact_type,
-            scope=RuntimeExecutionAxisScope.from_raw(
-                "A01",
-                component=None,
-                value=None,
-            ),
+            scope=RuntimeExecutionAxisScope.unscoped("A01"),
         ),
         location=RuntimeArtifactLocation(
             path=output_plan.path,

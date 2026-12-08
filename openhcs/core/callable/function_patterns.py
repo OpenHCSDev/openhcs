@@ -1077,8 +1077,11 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
                     "is unavailable in this step."
                 )
             if runtime_plan != compiled_plan:
-                expected_projection = compiled_plan.for_invocation_group(
-                    runtime_plan.require_single_group_key()
+                single_group_key = runtime_plan.require_single_group_key()
+                expected_projection = (
+                    compiled_plan.for_ungrouped_invocation()
+                    if single_group_key is None
+                    else compiled_plan.for_invocation_group(single_group_key)
                 )
                 if runtime_plan != expected_projection:
                     raise ValueError(

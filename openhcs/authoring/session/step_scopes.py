@@ -58,18 +58,9 @@ class StepEditorScope:
     def is_function_scope(self) -> bool:
         return False
 
-    def window_field_path(self, field_path: str | None) -> str | None:
+    def window_field_path(self, field_path: str) -> str:
         """Map this ObjectState scope field to the parent editor field path."""
-        if self.child_scope_id is None or field_path is None:
-            return field_path
-        if is_function_field_path(field_path):
-            target_path = field_path
-        else:
-            target_path = f"{FUNCTION_FIELD_ROOT}.{field_path}"
-        return build_function_token_field_path(
-            self.child_scope_id,
-            fallback_base_field_path=target_path,
-        )
+        return field_path
 
     @classmethod
     def parse(cls, scope_id: str) -> StepEditorScope:
@@ -102,9 +93,11 @@ class StepEditorScope:
     def window_field_path_for_scope(
         cls,
         scope_id: str,
-        field_path: str | None,
+        field_path: str | None = None,
     ) -> str | None:
         """Resolve a scope field path to the editor window navigation path."""
+        if field_path is None:
+            return None
         return cls.parse(scope_id).window_field_path(field_path)
 
     @staticmethod
@@ -158,6 +151,17 @@ class IsFunctionScopeStepEditorScope(StepEditorScope):
     @property
     def is_function_scope(self) -> bool:
         return True
+
+    def window_field_path(self, field_path: str) -> str:
+        target_path = (
+            field_path
+            if is_function_field_path(field_path)
+            else f"{FUNCTION_FIELD_ROOT}.{field_path}"
+        )
+        return build_function_token_field_path(
+            self.child_scope_id,
+            fallback_base_field_path=target_path,
+        )
 
     def when_is_function_scope(self, object_state, ObjectStateRegistry, owner) -> Optional[FunctionStep]:
         step = self.function_step_at_scope(self.step_scope_id, ObjectStateRegistry)
