@@ -257,6 +257,14 @@ class RuntimeAdapterRequest:
             source_binding_plan=self.source_binding_plan,
         )
 
+    def require_source_payload(self, binding_alias: str) -> object:
+        """Return the current step-input payload or fail loud when absent."""
+        if self.source_payload is None:
+            raise ValueError(
+                f"STEP_INPUT binding {binding_alias!r} requires current pixels."
+            )
+        return self.source_payload
+
     def source_artifact_payload(self, ref: ArtifactSpecRef) -> object:
         """Resolve a named input through its existing source-origin owner."""
         binding = self.source_binding_for_artifact_ref(ref)

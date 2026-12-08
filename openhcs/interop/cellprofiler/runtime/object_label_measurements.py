@@ -97,18 +97,7 @@ class RuntimeRelationshipPlaneRecord:
             if self.plane_index != slice_index:
                 return ()
             return tuple((self.plane_index for _source_id in relationship.payload.source_ids))
-        relationship_slice_indices = tuple(relationship.payload.slice_indices)
-        if relationship.payload.slice_count is None:
-            if owner.label_plane_count != 1 or relationship_slice_indices:
-                raise ValueError('Relationship records aligned to multiple label planes must declare slice_count and slice_indices.')
-            return tuple((0 for _source_id in relationship.payload.source_ids))
-        if relationship.payload.slice_count != owner.label_plane_count:
-            raise ValueError(f'Relationship declares {relationship.payload.slice_count} slices for {owner.label_plane_count} label planes.')
-        if relationship_slice_indices:
-            return relationship_slice_indices
-        if relationship.payload.source_ids and relationship.payload.slice_count != 1:
-            raise ValueError('Non-empty multi-slice relationships require one slice_index per pair.')
-        return tuple((0 for _source_id in relationship.payload.source_ids))
+        return relationship.payload.slice_indices_for_label_planes(owner.label_plane_count)
 
 
 @dataclass(frozen=True, slots=True)

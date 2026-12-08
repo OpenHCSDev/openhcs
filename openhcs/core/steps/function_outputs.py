@@ -510,10 +510,7 @@ class StreamOutputBatch:
         )
         if identity is None:
             return produced_path
-        if produced_output.filename_qualifier is not None:
-            identity = identity.with_filename_qualifier(
-                produced_output.filename_qualifier
-            )
+        identity = produced_output.apply_filename_qualifier(identity)
         filename = identity.filename(parser)
         return str(Path(produced_path).parent / filename)
 

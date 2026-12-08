@@ -264,6 +264,14 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
             relative_output_path=source_path_identity(str(path)).name,
         )
 
+    def apply_filename_qualifier(
+        self, identity: FunctionOutputIdentity
+    ) -> FunctionOutputIdentity:
+        """Apply this output's declared filename qualifier to ``identity`` when set."""
+        if self.filename_qualifier is None:
+            return identity
+        return identity.with_filename_qualifier(self.filename_qualifier)
+
     def for_record_source_binding_members(self):
         """Handle record presence for ProducedPathRecordIndex.source_binding_members."""
         return self.component_values if self.image_metadata is None else self.source_metadata_for_projection(self.image_metadata, self.output_path)

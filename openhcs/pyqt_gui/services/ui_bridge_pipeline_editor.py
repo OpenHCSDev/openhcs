@@ -392,9 +392,7 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             debug_session_id=summary.debug_session_id,
             plate_scope_id=summary.subject_id,
             terminal_status=summary.terminal_status,
-            command_type=(
-                None if summary.command_type is None else summary.command_type.name
-            ),
+            command_type=summary.command_type_name,
             axis_id=summary.axis_id,
             snapshot_id=summary.snapshot_id,
             snapshot_store_ref=summary.snapshot_store_ref,

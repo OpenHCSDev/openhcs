@@ -1261,9 +1261,7 @@ class SourceBindingPlaneAxis(RuntimePlaneAxis):
 
     @classmethod
     def shared_spatial_mask_shape(cls, owner) -> tuple[int, ...] | None:
-        if owner.placement_axes is not None:
-            return tuple(owner.data_shape[axis] for axis in owner.placement_axes)
-        return None
+        return owner.placement_shape()
 
     @classmethod
     def source_alias_plane_index(cls, source_aliases: tuple[str, ...], axis_size: int, owner) -> int | None:

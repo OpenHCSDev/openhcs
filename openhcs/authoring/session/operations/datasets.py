@@ -165,14 +165,14 @@ class AddDatasets(PromptedOperation, HeadlessOperation):
 
     @classmethod
     def available(cls, session, request) -> AgentError | None:
-        roots = (*request.roots, *filter(None, (request.execution_root,)))
+        roots = request.declared_roots()
         missing = [root for root in roots if not Path(root).exists()]
         if missing:
             return AgentError(
                 code="dataset_root_missing",
                 message=f"Dataset roots do not exist: {', '.join(missing)}.",
             )
-        if request.execution_root is not None and len(request.roots) != 1:
+        if request.has_conflicting_execution_root():
             return AgentError(
                 code="execution_root_needs_one_root",
                 message="A prepared execution root pairs with exactly one root.",

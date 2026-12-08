@@ -579,12 +579,7 @@ class FuncStepContractValidator:
 
         sample_step_index = next(iter(pipeline_context.step_plans.keys()))
         sample_plan = pipeline_context.step_plans[sample_step_index]
-        if sample_plan.read_backend is None or sample_plan.write_backend is None:
-            raise AssertionError(
-                "Clause 101 Violation: Materialization planner must run before "
-                "FuncStepContractValidator. Step plans missing "
-                "read_backend/write_backend fields."
-            )
+        sample_plan.require_materialization_backends()
 
         plate_scope_started = False
 
@@ -718,14 +713,9 @@ class FuncStepContractValidator:
         for invocation in compiled_pattern.iter_invocations():
             invocation.select_inputs(step_plan.artifact_inputs)
             for edge in invocation.artifact_input_edges:
-                if edge.storage_plan is None or edge.projection is None:
-                    continue
-                if invocation.contract.execution_scope.is_plate:
-                    edge.projection.validate_complete_producer_projection(
-                        edge.storage_plan
-                    )
-                else:
-                    edge.projection.validate_axis_projection(edge.storage_plan)
+                edge.validate_scope_availability(
+                    is_plate=invocation.contract.execution_scope.is_plate
+                )
 
     @staticmethod
     def validate_funcstep(
@@ -868,59 +858,10 @@ class FuncStepContractValidator:
                 contract.func,
                 step_name,
             )
-            if (
-                contract.input_memory_type is not None
-                or contract.output_memory_type is not None
-                or contract.execution_memory_type is not None
-                or contract.processing_contract is not None
-            ):
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} cannot declare axis-local memory or processing "
-                    "contracts."
-                )
-            if not contract.artifact_outputs:
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} must declare artifact outputs."
-                )
-            if contract.runtime_adapter is not None:
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} cannot declare a runtime image adapter."
-                )
-            if contract.runtime_bound_parameter_types != (RuntimeArtifactBatch,):
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} must declare RuntimeArtifactBatch as its "
-                    "only runtime-bound parameter."
-                )
-            if contract.runtime_image_execution_mode is not None:
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} cannot declare an image execution mode."
-                )
-
-            runtime_callable = contract.resolve_runtime_callable()
-            parameter_name = RuntimeArtifactBatch.require_parameter_name()
-            parameter = inspect.signature(runtime_callable).parameters.get(
-                parameter_name
+            runtime_callable, parameter_name = contract.validate_plate_scoped_abi(
+                step_name,
+                RuntimeArtifactBatch,
             )
-            if parameter is None:
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} must declare keyword-only parameter "
-                    f"{parameter_name!r}."
-                )
-            if (
-                parameter.kind is not inspect.Parameter.KEYWORD_ONLY
-                or parameter.default is not inspect.Parameter.empty
-            ):
-                raise ValueError(
-                    f"Plate-scoped callable {contract.function_name!r} in step "
-                    f"{step_name!r} parameter {parameter_name!r} must be required "
-                    "and keyword-only."
-                )
             try:
                 annotation = get_type_hints(runtime_callable).get(parameter_name)
             except Exception as exc:

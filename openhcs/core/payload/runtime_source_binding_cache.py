@@ -77,23 +77,23 @@ class RuntimeSourceResolutionSnapshot:
             if not identity.addressable:
                 matches.append(())
                 continue
-            path_positions = (
-                None if identity.path is None else positions_by_path.get(
-                    source_path_identity_key(identity.path), set(),
+            components = tuple(component for component, _ in query)
+            if components:
+                component_positions = component_indexes[components].get(
+                    tuple(str(value) for _, value in query), set(),
+                )
+                candidate_positions = tuple(
+                    position for position in positions if position in component_positions
+                )
+            else:
+                candidate_positions = positions
+            matches.append(
+                identity.matching_positions(
+                    candidate_positions,
+                    positions_by_path=positions_by_path,
+                    has_components=bool(components),
                 )
             )
-            components = tuple(component for component, _ in query)
-            component_positions = (
-                component_indexes[components].get(
-                    tuple(str(value) for _, value in query), set(),
-                ) if components else None
-            )
-            matches.append(tuple(
-                position for position in positions
-                if (path_positions is None or position in path_positions)
-                and (component_positions is None or position in component_positions)
-                and (components or identity.path is not None)
-            ))
         return tuple(matches)
 
     @classmethod

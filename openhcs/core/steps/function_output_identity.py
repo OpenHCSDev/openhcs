@@ -613,22 +613,21 @@ class FunctionOutputIdentity:
                     ),
                     identity_cache,
                 )
-            if source_identity.path is not None:
-                return cls._parsed_path_identity_with_cache(
-                    parser,
-                    source_identity.path,
-                    source="single represented payload source path",
-                    identity_cache=identity_cache,
-                )
-
-        if metadata.source_path is not None:
-            return cls._parsed_path_identity_with_cache(
+            parsed_source = source_identity.parsed_path_identity(
                 parser,
-                metadata.source_path,
-                source="payload source path",
+                cls,
+                source="single represented payload source path",
                 identity_cache=identity_cache,
             )
-        return None
+            if parsed_source is not None:
+                return parsed_source
+
+        return metadata.parsed_source_path_identity(
+            parser,
+            cls,
+            source="payload source path",
+            identity_cache=identity_cache,
+        )
 
     @classmethod
     def from_filename_metadata(

@@ -257,6 +257,15 @@ class ExecutingContext(CompiledContext):
             self._runtime_source_workspace_projections = authority
         return authority
 
+    def require_execution_runtime(self):
+        """Return this context's execution runtime or fail loud if unbound."""
+        if self.execution_runtime is None:
+            raise RuntimeError(
+                "Streaming component domain requires ExecutingContext.execution_runtime "
+                "for the multiprocessing axis."
+            )
+        return self.execution_runtime
+
     def execution_axis_count(self) -> int:
         """Return how many axis values this execution's lane runs; 0 without a lane."""
         if self.execution_runtime is None:

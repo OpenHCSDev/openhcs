@@ -43,7 +43,7 @@ class OpenHCSCallableFormatter(SourceFormatter):
 class MaterializationSpecFormatter(SourceFormatter):
     priority = 110
 
-    def can_format(self, value) -> bool:
+    def can_format(self, value: object) -> bool:
 
         return isinstance(value, MaterializationSpec)
 
@@ -190,7 +190,7 @@ class FunctionPatternListFormatter(SourceFormatter):
 class FunctionStepFormatter(SourceFormatter):
     priority = 80
 
-    def can_format(self, value) -> bool:
+    def can_format(self, value: object) -> bool:
         return isinstance(value, FunctionStep)
 
     def format(self, value: FunctionStep, context: FormatContext) -> SourceFragment:

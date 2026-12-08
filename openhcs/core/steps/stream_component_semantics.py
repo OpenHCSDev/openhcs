@@ -679,12 +679,7 @@ class StreamExecutionAxisDomainProvider(StreamComponentDomainProvider):
         component: str,
         metadata_roots: tuple[StreamMetadataRoot, ...],
     ) -> StreamExecutionAxisDomainProvider:
-        if context.execution_runtime is None:
-            raise RuntimeError(
-                "Streaming component domain requires ExecutingContext.execution_runtime "
-                "for the multiprocessing axis."
-            )
-        values = context.execution_runtime.execution_axis_values
+        values = context.require_execution_runtime().execution_axis_values
         if not values:
             raise RuntimeError(
                 "Streaming component domain requires at least one execution axis value."

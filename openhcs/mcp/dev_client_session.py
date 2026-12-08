@@ -131,8 +131,8 @@ class SessionJourney:
             McpDevToolCall(agent_capabilities.session_datasets.name, {}),
             self.timeout_seconds,
         )
-        state = result.first_decoded_payload()
-        if not isinstance(state, DatasetListState):
+        state = result.decoded_payload_as(DatasetListState)
+        if state is None:
             return ()
         return tuple(state.rows)
 

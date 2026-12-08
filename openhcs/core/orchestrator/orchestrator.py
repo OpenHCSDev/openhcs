@@ -266,7 +266,7 @@ class PipelineOrchestrator:
             subject_id=str(self.dataset_root),
         )
 
-    def get_or_create_visualizer(self, config, vis_config=None):
+    def get_or_create_visualizer(self, config: StreamingConfig, vis_config=None):
         """
         Get existing visualizer or create a new one for the given config.
 
@@ -281,36 +281,21 @@ class PipelineOrchestrator:
             Visualizer instance
         """
 
-        # Streaming configs should be managed by the centralized ViewerStateManager
-        if isinstance(config, StreamingConfig):
-            key = (config.viewer_family, config.port)
-            persistence_mode = ViewerPersistenceMode.from_flag(config.persistent)
+        key = (config.viewer_family, config.port)
+        persistence_mode = ViewerPersistenceMode.from_flag(config.persistent)
 
-            viewer = StreamingViewerLifecycle.get_or_create_visualizer(
-                filemanager=self.filemanager,
-                config=config,
-                visualizer_config=vis_config,
-                transport_config=self.transport_config,
-                fresh=persistence_mode.execution_session_owns_process,
-                ready_timeout=30.0,
-            )
-
-            # Keep a reference for backward compatibility
-            self._visualizers[key] = viewer
-            return viewer
-
-        # Non-streaming (local) visualizers: create and start synchronously
-        vis = config.create_visualizer(
-            self.filemanager,
-            vis_config,
-            self.transport_config,
+        viewer = StreamingViewerLifecycle.get_or_create_visualizer(
+            filemanager=self.filemanager,
+            config=config,
+            visualizer_config=vis_config,
+            transport_config=self.transport_config,
+            fresh=persistence_mode.execution_session_owns_process,
+            ready_timeout=30.0,
         )
-        vis.start_viewer()
 
-        # Store for compatibility
-        backend_name = config.viewer_family.backend.name
-        self._visualizers[(backend_name,)] = vis
-        return vis
+        # Keep a reference for backward compatibility
+        self._visualizers[key] = viewer
+        return viewer
 
     def initialize_microscope_handler(
         self, resolved_config: GlobalPipelineConfig | None = None

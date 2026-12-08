@@ -337,11 +337,7 @@ class RuntimeArtifactInput:
                 record_coordinates.pop(producer_scope.component, None)
             if projected_components:
                 provenance = record.data.metadata.source_provenance
-                plane_metadata = provenance.source_image_provenance_planes.runtime_component_metadata
-                metadata_rows = plane_metadata or (
-                    (provenance.source_component_metadata,)
-                    if provenance.source_component_metadata is not None else ()
-                )
+                metadata_rows = provenance.projected_component_metadata_rows()
             else:
                 metadata_rows = (None,)
             for metadata in metadata_rows:

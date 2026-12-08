@@ -625,6 +625,11 @@ class WorkflowPollSummary(Jsonable):
     def mcp_error(self) -> bool:
         return self.status.handle_mcp_error()
 
+    def append_skip_reason_line(self, lines: list[str]) -> None:
+        """Append the formatted skip-reason line when this summary recorded one."""
+        if self.skip_reason is not None:
+            lines.append(f"Skip reason: {self.skip_reason.value}")
+
     def as_payload(self) -> dict[str, JsonValue]:
         payload: dict[str, JsonValue] = {
             "poll_status": self.status.name,

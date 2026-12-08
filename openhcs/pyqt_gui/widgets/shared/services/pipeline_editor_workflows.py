@@ -18,7 +18,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.debug.debug_runtime import (
     DebugCommandType,
     DebugCursor,
-    FileManagerDebugSnapshotStore,
 )
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.callable.function_patterns import (
@@ -87,9 +86,8 @@ class PipelineEditorFunctionPresentation:
             metadata_cache = orchestrator.metadata_cache if orchestrator else None
             step = state.to_object(update_delegate=False) if state else None
             grouping_axes = (
-                step.processing_config.group_by.grouping_axes()
+                step.processing_config.grouping_axes()
                 if isinstance(step, AbstractStep)
-                and step.processing_config.group_by is not None
                 else ()
             )
             entries = []
@@ -290,7 +288,7 @@ class PipelineEditorDebugWorkflow(DebugActionWorkflow):
 
     def show_snapshot(self, notification) -> None:
         context = notification.debug_context
-        if context.snapshot_store_ref is None or context.snapshot_id is None:
+        if not context.has_snapshot_location():
             self.editor.status_message.emit(
                 "Debug snapshot event did not include a snapshot store."
             )
@@ -299,21 +297,10 @@ class PipelineEditorDebugWorkflow(DebugActionWorkflow):
         snapshot = notification.snapshot
         if snapshot is not None:
             inspector.set_snapshot(snapshot)
-        elif context.snapshot_store_backend is None:
-            snapshot = inspector.load_snapshot(
-                root_path=context.snapshot_store_ref,
-                debug_session_id=context.debug_session_id,
-                snapshot_id=context.snapshot_id,
-            )
         else:
-            snapshot = inspector.load_snapshot_from_store(
-                store=FileManagerDebugSnapshotStore(
-                    filemanager=self.editor.service_adapter.get_file_manager(),
-                    backend=context.snapshot_store_backend,
-                    root_path=context.snapshot_store_ref,
-                    debug_session_id=context.debug_session_id,
-                ),
-                snapshot_id=context.snapshot_id,
+            snapshot = context.load_snapshot_for_inspector(
+                inspector,
+                self.editor.service_adapter,
             )
         self.editor.session.inspect_debug_snapshot(notification, snapshot)
         inspector.show()

@@ -411,6 +411,26 @@ class PlateManagerWidget(
             else orchestrator.state.initialized_orchestrator(orchestrator)
         )
 
+    def show_live_results_window(self) -> None:
+        """Open or refresh the live measurements window for the active orchestrator."""
+        orchestrator = self.results_orchestrator(None)
+        if self.live_measurements_window is None:
+            self.live_measurements_window = LiveMeasurementsWindow(
+                self.session.live_measurements,
+                orchestrator=orchestrator,
+                color_scheme=self.color_scheme,
+                zmq_config=self._ui_config.zmq,
+                progress_config=self._ui_config.progress,
+                parent=self,
+            )
+        else:
+            self.live_measurements_window.set_orchestrator(orchestrator)
+        window = self.live_measurements_window
+        window.refresh(select_latest=True)
+        window.show()
+        window.raise_()
+        window.activateWindow()
+
 
 # ---------------------------------------------------------------------------
 # How the desktop GUI presents the dataset list's renderer operations
@@ -510,24 +530,7 @@ class ShowLiveResultsPresenter(OperationPresenter):
 
     def present(self, renderer: GuiRenderer, request) -> None:
         del request
-        manager = renderer.main_window.plate_manager_widget
-        orchestrator = manager.results_orchestrator(None)
-        if manager.live_measurements_window is None:
-            manager.live_measurements_window = LiveMeasurementsWindow(
-                manager.session.live_measurements,
-                orchestrator=orchestrator,
-                color_scheme=manager.color_scheme,
-                zmq_config=manager._ui_config.zmq,
-                progress_config=manager._ui_config.progress,
-                parent=manager,
-            )
-        else:
-            manager.live_measurements_window.set_orchestrator(orchestrator)
-        window = manager.live_measurements_window
-        window.refresh(select_latest=True)
-        window.show()
-        window.raise_()
-        window.activateWindow()
+        renderer.main_window.plate_manager_widget.show_live_results_window()
 
 
 class ShowDatasetImagesPresenter(OperationPresenter):

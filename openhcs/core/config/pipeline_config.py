@@ -634,6 +634,10 @@ class ProcessingConfig(AnnotatedDataclassValidationMixin):
     ``InputSource`` value.
     """
 
+    def grouping_axes(self) -> tuple[type[Axis], ...]:
+        """Return the grouping axes declared by ``group_by``, or empty when unset."""
+        return () if self.group_by is None else self.group_by.grouping_axes()
+
 
 @global_pipeline_config(
     inherit_as_none=False,
@@ -1162,6 +1166,10 @@ class PathPlanningConfig(PartitionFilterConfig):
     def for_config_build_output_path(cls):
         """Handle config presence for PathPlannerPathAuthority.build_output_path."""
         return None if cls.global_output_folder is None else str(cls.global_output_folder)
+
+    def global_output_folder_str(self) -> str | None:
+        """Return the configured global output folder as a string, or None."""
+        return None if self.global_output_folder is None else str(self.global_output_folder)
 
 
 @abbreviation("step_pf")

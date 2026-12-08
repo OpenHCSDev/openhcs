@@ -243,6 +243,19 @@ class ColumnarMeasurementTableSchema:
         """Derive current subjects from table ownership and admitted row columns."""
         return table.subject.for_subject_object_names(self)
 
+    def distinct_object_names(self) -> tuple[str, ...]:
+        """Return deduplicated non-empty object names from row values, if present."""
+        if self.object_name_values is None:
+            return ()
+        return tuple(
+            dict.fromkeys(
+                name
+                for value in self.object_name_values
+                for name in (str(value).strip(),)
+                if name
+            )
+        )
+
     def feature_names(self, table: MeasurementTable) -> frozenset[str]:
         """Derive current declared features without a parallel semantics carrier."""
         if self.feature_name_values is not None:

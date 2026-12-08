@@ -250,9 +250,7 @@ def _configure_viewer(
     configured_steps: list[FunctionStep] = []
     for step in steps:
         configured_step = copy.copy(step)
-        streaming_config = step.napari_streaming_config
-        if not isinstance(streaming_config, LazyNapariStreamingConfig):
-            streaming_config = LazyNapariStreamingConfig()
+        streaming_config = step.napari_streaming_config or LazyNapariStreamingConfig()
         configured_step.napari_streaming_config = replace(
             streaming_config,
             enabled=enabled,
