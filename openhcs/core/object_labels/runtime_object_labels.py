@@ -9,6 +9,7 @@ from openhcs.core.object_labels.label_declarations import (
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomainDeclaration,
     PayloadLabelScope,
+    PlaneLabelScope,
     PreserveSourceObjectLabelDomainDeclaration,
 )
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
@@ -803,9 +804,11 @@ class ObjectLabelValue(
         self,
         source: Any,
         plane_projection: RuntimePlaneAxisValueProjection | None,
+        *,
+        build_request_cls: type | None = None,
     ) -> ObjectLabelValue:
         """Keep this label domain, filling missing source-image context from ``source``."""
-        del plane_projection
+        del plane_projection, build_request_cls
         return self.with_source_image_context(source).with_parent_image_context(source)
 
     def alignment_slices(self) -> tuple[Any, ...]:
@@ -2238,6 +2241,12 @@ def object_label_project_plane(
         context="Object-label data plane projection",
     )
     return authority.project_plane(labels, plane_index)
+
+
+PlaneLabelScope.register_label_plane_operations(
+    project_plane=object_label_project_plane,
+    validate_plane_count=object_label_validate_plane_count,
+)
 
 
 def object_label_value_with_dense_labels(

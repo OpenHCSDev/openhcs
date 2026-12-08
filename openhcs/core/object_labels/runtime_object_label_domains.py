@@ -7,7 +7,7 @@ from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from abc import ABC
 from abc import abstractmethod
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from metaclass_registry import AutoRegisterMeta
 from openhcs._presence import OptionalPresence
@@ -791,6 +791,19 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         del declared_identity
         return MeasurementObjectRowIdentity.LABEL_ID
 
+    _project_plane_fn: ClassVar[Callable[..., Any] | None] = None
+    _validate_plane_count_fn: ClassVar[Callable[..., None] | None] = None
+
+    @classmethod
+    def register_label_plane_operations(
+        cls,
+        *,
+        project_plane: Callable[..., Any],
+        validate_plane_count: Callable[..., None],
+    ) -> None:
+        cls._project_plane_fn = project_plane
+        cls._validate_plane_count_fn = validate_plane_count
+
     @classmethod
     def present_domain(
         cls,
@@ -798,10 +811,10 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         *,
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> ObjectLabelDomain:
-        from openhcs.core.object_labels.runtime_object_labels import (
-            object_label_project_plane as _project_plane,
-            object_label_validate_plane_count as _validate_plane_count,
-        )
+        if cls._project_plane_fn is None or cls._validate_plane_count_fn is None:
+            raise RuntimeError("PlaneLabelScope plane operations not registered.")
+        _project_plane = cls._project_plane_fn
+        _validate_plane_count = cls._validate_plane_count_fn
 
         for projection in OptionalPresence.from_optional(plane_projection):
             _validate_plane_count(
@@ -849,9 +862,9 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         labels: ObjectLabelValue,
         projection: RuntimePlaneAxisValueProjection | None,
     ) -> tuple[ObjectLabelValue, ...]:
-        from openhcs.core.object_labels.runtime_object_labels import (
-            object_label_project_plane as _project_plane,
-        )
+        if cls._project_plane_fn is None:
+            raise RuntimeError("PlaneLabelScope plane operations not registered.")
+        _project_plane = cls._project_plane_fn
 
         for present_projection in OptionalPresence.from_optional(projection):
             return present_projection.measurement_planes_for_labels(labels, _project_plane)

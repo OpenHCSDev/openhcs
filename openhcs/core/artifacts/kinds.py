@@ -34,11 +34,15 @@ from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.payloads import AnyPayloadShape, ArrayPayloadShape, MappingPayloadShape, NamedArtifactPayload, TablePayloadShape
 from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.object_labels.runtime_object_label_building import (
+    SourceImageObjectLabelBuildRequest,
+)
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelSet,
     ObjectLabelValue,
     normalize_source_label_data,
 )
+from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
 from openhcs.core.memory import detect_memory_type
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
@@ -1275,7 +1279,11 @@ class ObjectLabelsArtifactType(
         target: OutputTarget,
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> object:
-        return output_value.object_label_output(source_payload, plane_projection)
+        return output_value.object_label_output(
+            source_payload,
+            plane_projection,
+            build_request_cls=SourceImageObjectLabelBuildRequest,
+        )
 
     @classmethod
     def contextualize_aligned(
@@ -1285,7 +1293,11 @@ class ObjectLabelsArtifactType(
         target: OutputTarget,
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> object:
-        return output_value.object_label_output(source_payload, plane_projection)
+        return output_value.object_label_output(
+            source_payload,
+            plane_projection,
+            build_request_cls=SourceImageObjectLabelBuildRequest,
+        )
 
     @classmethod
     def _bind_compiled_name(cls, name: str, value: object) -> object:
@@ -1677,10 +1689,9 @@ class ObjectLineageArtifactType(
 
     value = "object_lineage"
     payload_shape = TablePayloadShape
+
     @classmethod
     def runtime_payload_type(cls) -> type:
-        from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-
         return ObjectRelationship
 
     @classmethod

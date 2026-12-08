@@ -19,7 +19,11 @@ from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxisValueProjection,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload, as_runtime_value
+from openhcs.core.payload.runtime_image_values import (
+    ImagePayload,
+    as_runtime_value,
+    stack_image_payloads,
+)
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
@@ -195,8 +199,6 @@ class RuntimeSliceAlignedValueSet(
             output_array.shape,
             value_name="Runtime-slice-aligned image output",
         )
-        from openhcs.core.payload.aligned_image_payload import stack_image_payloads
-
         return stack_image_payloads(
             self.map_indexed_slices(
                 lambda index, source: source.contextualize_image_output(
@@ -210,7 +212,11 @@ class RuntimeSliceAlignedValueSet(
         )
 
     def object_label_output(
-        self, source: Any, plane_projection: RuntimePlaneAxisValueProjection | None,
+        self,
+        source: Any,
+        plane_projection: RuntimePlaneAxisValueProjection | None,
+        *,
+        build_request_cls: type,
     ) -> RuntimeSliceAlignedValues[Any]:
         """Build object labels for each slice from that slice of ``source``."""
         projection = RuntimePlaneAxisValueProjection.require_runtime_slice_axis(
@@ -225,6 +231,7 @@ class RuntimeSliceAlignedValueSet(
                     source, projection.selected_plane(index),
                 ),
                 None,
+                build_request_cls=build_request_cls,
             )
         )
 

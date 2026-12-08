@@ -11,7 +11,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from abc import ABC
 from traceback import TracebackException
-from typing import TYPE_CHECKING
+from types import ModuleType
+from typing import ClassVar
 
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
@@ -103,11 +104,8 @@ class PersistedLifetime(CustomFunctionLifetime):
 
     @classmethod
     def require_current_source(cls, source: CustomFunctionSource) -> None:
-        from openhcs.processing.custom_functions.manager import (
-            CustomFunctionManager,
-        )
-
-        CustomFunctionManager(create_storage=False).require_source(source)
+        manager_type = CustomFunctionRuntimeRegistry._require_source_manager()
+        manager_type(create_storage=False).require_source(source)
 
     @classmethod
     def handle_publish(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
@@ -155,7 +153,33 @@ class CustomFunctionRuntimeRegistry:
     _preparation_outcomes: dict[CustomFunctionSource, Future[FunctionMetadata]] = {}
     _preparation_threads: dict[CustomFunctionSource, int] = {}
     _source_revision: CustomFunctionSourceRevision | None = None
+    _export_module: ClassVar[ModuleType | None] = None
+    _source_manager_type: ClassVar[type | None] = None
     _lock = threading.RLock()
+
+    @classmethod
+    def bind_export_module(cls, module: ModuleType) -> None:
+        cls._export_module = module
+
+    @classmethod
+    def _require_export_module(cls) -> ModuleType:
+        if cls._export_module is None:
+            raise RuntimeError(
+                "CustomFunctionRuntimeRegistry export module not bound."
+            )
+        return cls._export_module
+
+    @classmethod
+    def bind_source_manager(cls, manager_type: type) -> None:
+        cls._source_manager_type = manager_type
+
+    @classmethod
+    def _require_source_manager(cls) -> type:
+        if cls._source_manager_type is None:
+            raise RuntimeError(
+                "CustomFunctionRuntimeRegistry source manager not bound."
+            )
+        return cls._source_manager_type
 
     @classmethod
     def _canonical_metadata_for_publication(
@@ -234,9 +258,8 @@ class CustomFunctionRuntimeRegistry:
             if declaration is not None:
                 return declaration.metadata
 
-        from openhcs.processing.custom_functions.manager import CustomFunctionManager
-
-        CustomFunctionManager(create_storage=False).load_custom_function(
+        manager_type = cls._require_source_manager()
+        manager_type(create_storage=False).load_custom_function(
             name, clear_caches=False, publish_only_if_missing=True,
         )
         with cls._lock:
@@ -393,8 +416,7 @@ class CustomFunctionRuntimeRegistry:
             published = cls._published_exports.get(function_name)
             if published is None:
                 return False
-            import openhcs.processing.custom_functions as custom_functions
-
+            custom_functions = cls._require_export_module()
             return vars(custom_functions).get(function_name) is published
 
     @classmethod
@@ -557,8 +579,7 @@ class CustomFunctionRuntimeRegistry:
     ) -> None:
         """Protect public attributes owned outside the custom runtime."""
 
-        import openhcs.processing.custom_functions as custom_functions
-
+        custom_functions = cls._require_export_module()
         namespace = vars(custom_functions)
         if function_name not in namespace:
             return
@@ -577,14 +598,13 @@ class CustomFunctionRuntimeRegistry:
 
     @classmethod
     def _publish_module_export_locked(cls, metadata: FunctionMetadata) -> None:
-        import openhcs.processing.custom_functions as custom_functions
-
+        custom_functions = cls._require_export_module()
         setattr(custom_functions, metadata.original_name, metadata.func)
         cls._published_exports[metadata.original_name] = metadata.func
 
     @classmethod
     def _remove_module_exports_locked(cls, function_names: tuple[str, ...]) -> None:
-        import openhcs.processing.custom_functions as custom_functions
+        custom_functions = cls._require_export_module()
         from openhcs.processing.backends.lib_registry.registry_service import (
             RegistryService,
         )
@@ -595,6 +615,9 @@ class CustomFunctionRuntimeRegistry:
             published = cls._published_exports.pop(function_name, None)
             if published is not None and namespace.get(function_name) is published:
                 namespace.pop(function_name, None)
+
+
+CustomFunctionSourceNamespace.bind_runtime_registry(CustomFunctionRuntimeRegistry)
 
 
 def project_custom_function(

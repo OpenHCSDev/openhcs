@@ -82,6 +82,19 @@ class CustomFunctionSourceNamespace:
     source: CustomFunctionSource
     bindings: dict[str, object] = field(repr=False)
     member_prefix: ClassVar[str] = "__openhcs_member_"
+    _runtime_registry: ClassVar[type | None] = None
+
+    @classmethod
+    def bind_runtime_registry(cls, registry_type: type) -> None:
+        cls._runtime_registry = registry_type
+
+    @classmethod
+    def _require_runtime_registry(cls) -> type:
+        if cls._runtime_registry is None:
+            raise RuntimeError(
+                "CustomFunctionSourceNamespace used before runtime registry bound."
+            )
+        return cls._runtime_registry
 
     @property
     def export_attribute(self) -> str:
@@ -138,12 +151,9 @@ class CustomFunctionSourceNamespace:
 
     def require_current(self) -> None:
         """Reject replaced, removed, changed-on-disk or unpublished ownership."""
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
-
-        with CustomFunctionRuntimeRegistry.lifecycle():
-            declaration = CustomFunctionRuntimeRegistry.declaration_for_source(
+        registry = self._require_runtime_registry()
+        with registry.lifecycle():
+            declaration = registry.declaration_for_source(
                 self.source
             )
             if declaration is None:
@@ -164,11 +174,8 @@ class CustomFunctionSourceNamespace:
         except (ValueError, UnicodeDecodeError) as exc:
             raise AttributeError(name) from exc
 
-        from openhcs.processing.custom_functions.runtime_registry import (
-            CustomFunctionRuntimeRegistry,
-        )
-
-        with CustomFunctionRuntimeRegistry.lifecycle():
+        registry = self._require_runtime_registry()
+        with registry.lifecycle():
             self.require_current()
             first, *remaining = relative_qualname.split(".")
             try:

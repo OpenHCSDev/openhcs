@@ -20,7 +20,7 @@ from typing import Any, TypeVar
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
 from openhcs.core.memory.accelerator import uses_accelerator
-from arraybridge.devices import Device
+from arraybridge.devices import HOST, Device
 from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.viewer_protocol import (
     ViewerWireField,
@@ -990,8 +990,6 @@ class ImagePayloadMetadata(
         projected_planes: tuple[ImagePayload, ...],
         metadata_mode: type[RuntimePlaneAxis],
     ) -> ImagePayload:
-        from openhcs.core.payload.aligned_image_payload import stack_image_payloads
-
         return stack_image_payloads(projected_planes, metadata_mode=metadata_mode)
 
     def project_source_planes(
@@ -1634,11 +1632,11 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         self,
         source: Any,
         plane_projection: RuntimePlaneAxisValueProjection | None,
+        *,
+        build_request_cls: type,
     ) -> Any:
         """Build object labels from these dense label pixels in ``source``'s domain."""
-        from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
-
-        return SourceImageObjectLabelBuildRequest(
+        return build_request_cls(
             image=source,
             labels=self.data,
             plane_projection=plane_projection,
@@ -2901,5 +2899,109 @@ class ImageMaskDomain:
             memory_type.library.reshape(candidate, tuple(broadcast_shape)),
             self.data_shape,
         )
+
+
+def stack_image_payloads(
+    image_payloads: Sequence[Any],
+    *,
+    metadata_mode: type[RuntimePlaneAxis],
+    memory_type: str | None = None,
+    device: Device = HOST,
+) -> Any:
+    """Stack image payloads in their declared memory domain with full context."""
+    payloads = tuple(ImagePayload.of(payload) for payload in image_payloads)
+    if not payloads:
+        raise ValueError("Cannot stack an empty image payload sequence.")
+    raw_arrays = tuple(payload.data for payload in payloads)
+    if memory_type is None:
+        memory_type = detect_memory_type(raw_arrays[0])
+        device = MemoryType(memory_type).library.device_of(raw_arrays[0])
+    coherent_payloads = ImagePayloadMetadata.intensity_coherent_payloads(payloads)
+    composed = stack_runtime_slices(
+        tuple(payload.data for payload in coherent_payloads),
+        memory_type,
+        device,
+    )
+    metadata = ImagePayloadMetadata.compose(
+        coherent_payloads,
+        mode=metadata_mode,
+        source_metadata=tuple(payload.metadata for payload in coherent_payloads),
+    )
+    return metadata.payload_with(
+        composed,
+        _stack_image_payload_mask(
+            coherent_payloads,
+            composed,
+            output_mask_domain=metadata.mask_domain(composed),
+        ),
+    )
+
+
+def _stack_image_payload_mask(
+    image_payloads: Sequence[Any],
+    stack: RuntimeArrayData,
+    *,
+    output_mask_domain: ImageMaskDomain | None = None,
+) -> RuntimeArrayData | None:
+    masks = tuple(payload.mask for payload in image_payloads)
+    if not any(mask is not None for mask in masks):
+        return None
+    payloads = tuple(image_payloads)
+    stack_shape = tuple(np.shape(stack))
+    if stack_shape[:1] != (len(payloads),):
+        raise ValueError(
+            "Image payload stack mask composition requires output stack "
+            f"axis length {len(payloads)}, got stack shape {stack_shape!r}."
+        )
+    output_slice_domains = tuple(
+        stack[slice_index] for slice_index in range(len(payloads))
+    )
+    resolved_masks = tuple(
+        _complete_image_payload_mask(payload, slice_domain, mask)
+        for payload, slice_domain, mask in zip(
+            payloads,
+            output_slice_domains,
+            masks,
+            strict=True,
+        )
+    )
+    stacked_mask_shape = (len(payloads), *tuple(np.shape(resolved_masks[0])))
+    if output_mask_domain is not None and not output_mask_domain.accepts(
+        stacked_mask_shape
+    ):
+        resolved_masks = tuple(
+            payload.metadata
+            .mask_domain(slice_domain)
+            .broadcast_to_data(mask)
+            for payload, slice_domain, mask in zip(
+                payloads, output_slice_domains, resolved_masks, strict=True
+            )
+        )
+    return stack_runtime_slices(
+        resolved_masks,
+        detect_memory_type(stack),
+        MemoryType(detect_memory_type(stack)).library.device_of(stack),
+    )
+
+
+def _complete_image_payload_mask(
+    payload: Any,
+    payload_data: RuntimeArrayData,
+    mask: RuntimeArrayData | None,
+) -> RuntimeArrayData:
+    mask_domain = payload.metadata.mask_domain(payload_data)
+    for present_mask in OptionalPresence.from_optional(mask):
+        if not mask_domain.accepts(tuple(np.shape(present_mask))):
+            raise ValueError(
+                "Image payload mask must match the selected output slice domain; "
+                f"got mask {tuple(np.shape(present_mask))!r} for slice "
+                f"{tuple(np.shape(payload_data))!r}."
+            )
+        return project_image_mask_to_data_domain(
+            present_mask, payload_data, metadata=payload.metadata
+        )
+    return MemoryType(detect_memory_type(payload_data)).library.ones_like(
+        payload_data, shape=mask_domain.default_mask_shape(), dtype=bool
+    )
 
 
