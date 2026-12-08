@@ -22,10 +22,10 @@ from polystore.filemanager import FileManager
 from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.pipeline_config import TiffConfig
+from openhcs.core.debug.debug_execution_policies import NO_OP_DEBUG_EVENT_SINK
 from openhcs.core.debug.debug_runtime import (
     DebugEventSink,
     DebugExecutionContext,
-    NO_OP_DEBUG_EVENT_SINK,
 )
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCache

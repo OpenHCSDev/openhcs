@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from polystore.base import reset_memory_backend, storage_registry
 
 from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
-from openhcs.core.debug.debug_runtime import DebugExecutionConfig, DebugExecutionPolicy
+from openhcs.core.debug.debug_execution_policies import DebugExecutionPolicy
+from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionIdentity
 
 

@@ -57,7 +57,7 @@ from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distrib
     radial_distribution_backend,
     runtime_profiler,
 )
-from openhcs.processing.backends.cellprofiler.measurements.zernike import (
+from openhcs.processing.backends.cellprofiler.measurements.zernike_descriptors import (
     IntensityZernikeFeatureAuthority,
     SourceImageNameSliceIndexMixin,
 )

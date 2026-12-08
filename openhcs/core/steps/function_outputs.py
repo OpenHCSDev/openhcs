@@ -26,6 +26,7 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
+from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.execution.compiled_step_plan import (
     CompiledStepPlan,
     OutputDirBackendMixin,
@@ -63,7 +64,6 @@ from openhcs.core.steps.stream_component_semantics import (
     StreamViewerComponentMetadataProjector,
 )
 from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG, AtomicMetadataWriter, VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
 from openhcs.core.steps.function_artifact_materialization import MaterializedRuntimeArtifact
 
