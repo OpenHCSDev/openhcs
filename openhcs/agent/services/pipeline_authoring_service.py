@@ -25,10 +25,8 @@ from openhcs.agent.dto.pipeline import (
     PipelineValidationResult,
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
-from openhcs.agent.services.config_service import (
-    ConfigService,
-    coerce_dataclass_patch_values,
-)
+from openhcs.agent.services.config_patch_coercion import coerce_dataclass_patch_values
+from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.function_catalog_search import PARAMETER_DOCUMENTATION_POLICY
 from openhcs.agent.services.function_catalog_service import (
     FunctionCatalogService,

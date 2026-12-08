@@ -45,7 +45,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.processing.backends.cellprofiler.shared.label_geometry import _numpy124_ordered_label_maximum_indices
+from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import _numpy124_ordered_label_maximum_indices
 
 logger = logging.getLogger(__name__)
 

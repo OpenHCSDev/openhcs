@@ -48,11 +48,11 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentAxisSemantics,
 )
-from openhcs.runtime.viewer.viewer_controls import (
+from openhcs.runtime.viewer.viewer_display import NapariSlots
+from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerPointCoordinates,
     ViewerResultElementCoordinates,
 )
-from openhcs.runtime.viewer.viewer_display import NapariSlots
 
 
 logger = logging.getLogger(__name__)

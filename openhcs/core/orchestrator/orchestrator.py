@@ -27,6 +27,7 @@ from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
+from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
 
@@ -57,7 +58,7 @@ from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.pipeline.path_planner import PipelinePathPlanner
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection, WorkspaceSourceProjections
+from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 
 # Import generic component system - required for orchestrator functionality
 

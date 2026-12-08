@@ -56,9 +56,6 @@ from openhcs.core.pipeline.compilation_session import (
     resolve_declared_dataclass_paths,
 )
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
-from openhcs.core.source.source_workspace_projection import (
-    DEFAULT_SOURCE_PROJECTION_CACHE,
-)
 from openhcs.core.pipeline.materialization_flag_planner import (
     MaterializationFlagPlanner,
 )
@@ -84,6 +81,7 @@ from openhcs.core.payload.image_file_serialization import (
 from openhcs.core.source.source_bindings import PrimaryPlaneRole
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from objectstate import ObjectState, ObjectStateRegistry, get_base_type_for_lazy
+from openhcs.core.source.source_workspace_projection_cache import DEFAULT_SOURCE_PROJECTION_CACHE
 from openhcs.core.steps.function_step import FunctionStep  # Used for isinstance check
 from dataclasses import dataclass, replace
 from openhcs.core.axes.axis_declarations import AxisFamily
