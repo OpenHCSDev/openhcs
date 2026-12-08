@@ -10,12 +10,12 @@ from arraybridge import MemoryType, convert_memory, detect_memory_type
 from arraybridge.devices import HOST, Device
 
 from openhcs.core.axes.axis_declarations import ColourAxis
+from openhcs.core.payload.image_mask_domain import _stack_image_payload_mask
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData, array_geometry
 from openhcs.core.payload.runtime_image_values import (
     ImagePayload,
     ImagePayloadMetadata,
     ImagePayloadSourceSpatialDomainAdapter,
-    _stack_image_payload_mask,
     stack_image_payloads,
 )
 from openhcs.core.payload.runtime_plane_projection import (

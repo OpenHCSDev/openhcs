@@ -11,9 +11,9 @@ from typing import Any
 
 import openhcs.serialization.pycodify_formatters
 from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
 from openhcs.core.callable.function_pattern_normalization import NormalizedFunctionPattern
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
-from openhcs.core.callable.function_patterns import CompiledFunctionPattern
 from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,

@@ -11,6 +11,7 @@ from typing import Any, ClassVar, Mapping, Sequence
 from polystore.streaming.identity import StreamProducerIdentity
 
 from arraybridge.devices import HOST, Device
+from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
 from openhcs.core.execution.step_plan_components import (
     FrameworkDeviceAssignment,
     InputConversionPlan,
@@ -35,7 +36,6 @@ from openhcs.core.source.source_binding_plans import (
 from openhcs.core.util.step_dependencies import UnresolvedStepInput
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_group_scope import ComponentGroupScope
-from openhcs.core.callable.function_patterns import CompiledFunctionPattern
 from openhcs.core.util.step_dependencies import StepInputDependency
 
 

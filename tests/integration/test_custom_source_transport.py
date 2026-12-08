@@ -457,7 +457,7 @@ def _compiled_custom_contexts(payload, runtime):
     from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
     from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
     from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-    from openhcs.core.callable.function_patterns import compile_function_pattern
+    from openhcs.core.callable.compiled_function_pattern import compile_function_pattern
     from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 
     contexts = {}

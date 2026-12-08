@@ -24,13 +24,15 @@ from openhcs.core.artifacts.plans import (
     grouped_artifact_path,
 )
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.compiled_function_pattern import (
+    CompiledFunctionPattern,
+    compile_function_pattern,
+)
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.function_pattern_syntax import InvocationArtifactInputProjectionKey
 from openhcs.core.callable.function_patterns import (
-    CompiledFunctionPattern,
     InvocationArtifactInputEdgePlan,
     RuntimeParameterBinding,
-    compile_function_pattern,
 )
 from objectstate import get_base_type_for_lazy
 from openhcs.core.callable.invocation_artifacts import (
@@ -60,11 +62,11 @@ from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
     CompilationSession,
 )
+from openhcs.core.source.source_binding_declarations import source_binding_group_keys_for_group_by
 from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     CompiledSourceUniversePlan,
 )
-from openhcs.core.source.source_bindings import source_binding_group_keys_for_group_by
 from openhcs.core.util.step_dependencies import StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep

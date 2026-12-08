@@ -20,6 +20,7 @@ from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
     NaturalExecution,
 )
+from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
@@ -57,10 +58,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-    image_intensity_scale_for_dtype,
-)
+from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )

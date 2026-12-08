@@ -30,10 +30,10 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     METADATA_CONFIG,
     get_metadata_path,
 )
+from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
-from openhcs.core.source.source_bindings import SourceBindingDeclarationsMixin
 from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
 
 logger = logging.getLogger(__name__)

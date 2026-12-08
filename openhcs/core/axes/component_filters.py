@@ -6,13 +6,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.util.jsonable import Jsonable
 
 ComponentFilterMapping = Mapping[str, Sequence[str] | str]
 """Boundary spelling: axis name to one accepted value or several."""
 
 
 @dataclass(frozen=True, slots=True)
-class ComponentFilters:
+class ComponentFilters(Jsonable):
     """Accepted values per axis.
 
     A record matches when, for every filtered axis, its metadata holds one of
@@ -65,6 +66,9 @@ class ComponentFilters:
 
     def as_mapping(self) -> dict[str, list[str]]:
         return {name: list(values) for name, values in self.by_axis}
+
+    def to_jsonable(self) -> dict[str, list[str]]:
+        return self.as_mapping()
 
     def matches(self, metadata: Mapping[str, object]) -> bool:
         return all(

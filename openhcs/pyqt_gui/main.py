@@ -65,7 +65,8 @@ from openhcs.authoring.session.events import (
     ServerConnectionChanged,
     SessionEventObserver,
 )
-from openhcs.authoring.session.session import DispatcherThread, Session
+from openhcs.authoring.session.session import Session
+from openhcs.authoring.session.session_policies import DispatcherThread
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     get_all_streaming_ports,

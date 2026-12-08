@@ -3,10 +3,9 @@ from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass
 
-from python_introspect import JsonValue
+from python_introspect import JsonValue, to_jsonable
 
 from formbridge.contracts import AgentResultEnvelope
-from openhcs.agent.dto import _dto_wire_value
 from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
@@ -118,7 +117,7 @@ class SyntheticPlateGenerationRequest:
         )
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {f.name: _dto_wire_value(getattr(self, f.name)) for f in dataclasses.fields(self)}
+        return {f.name: to_jsonable(getattr(self, f.name)) for f in dataclasses.fields(self)}
 
 
 @dataclass(frozen=True, kw_only=True)
