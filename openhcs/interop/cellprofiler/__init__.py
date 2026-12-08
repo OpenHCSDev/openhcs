@@ -61,8 +61,15 @@ from openhcs.interop.cellprofiler import (
     module_measurement_artifact_declarations as module_measurement_artifact_declarations,
     module_object_artifact_declarations as module_object_artifact_declarations,
 )
+from openhcs.interop.cellprofiler.runtime import (
+    output_recorders as output_recorders,
+)
 
 __all__ = exported_public_names(
     globals(),
-    excluded_names=("exported_public_names", "_compile_time_contracts"),
+    excluded_names=(
+        "exported_public_names",
+        "_compile_time_contracts",
+        "output_recorders",
+    ),
 )

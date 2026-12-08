@@ -14,7 +14,7 @@ from openhcs.core.equivalence.arrays import (
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.source.source_projection import SourceArtifactProjection
-from openhcs.core.source.source_image_provenance import SourcePlaneIndexedMetadata
+from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_matching import source_component_metadata_value
 

@@ -61,9 +61,9 @@ from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,
     AtomicMetadataWriter,
-    VirtualWorkspaceMapping,
     VirtualWorkspaceSourceProjectionEntries,
 )
+from openhcs.core.io.virtual_workspace_metadata_schema import VirtualWorkspaceMapping
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )

@@ -39,24 +39,28 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
-    ImportedMetadataJoin,
-    ImportedMetadataTable,
-    MetadataSelector,
-    FromFileName,
     FromPipelineStart,
     NamedSourceBinding,
+    SourceSelector,
+)
+from openhcs.core.source.imported_metadata_table import (
+    ImportedMetadataJoin,
+    ImportedMetadataTable,
+)
+from openhcs.core.source.source_binding_plans import (
     SourceBindingMatchDimension,
     SourceBindingMatchField,
     PairByMetadata,
     PairByOrder,
+)
+from openhcs.core.source.source_matchers import (
+    FromFileName,
     PathIsImage,
     SourceFileName,
-    SourceSelector,
 )
-from openhcs.core.source.source_metadata import (
-    MetadataExtractionRule,
-    SourceFilterClause,
-)
+from openhcs.core.source.source_selectors import MetadataSelector
+from openhcs.core.source.source_metadata import MetadataExtractionRule
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 

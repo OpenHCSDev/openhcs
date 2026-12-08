@@ -245,9 +245,6 @@ class CatalogFilterText:
             return CatalogTextMatch(NoMatch, 0)
         return min(matches, key=lambda match: (-match.score, match.rank.order))
 
-    def _matches_text(self, value: str) -> bool:
-        return self._text_score(value) > 0
-
     def _text_score(self, value: str) -> int:
         text = _normalized_search_text(value)
         if self.text in text:

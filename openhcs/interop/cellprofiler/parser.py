@@ -348,15 +348,6 @@ class CPPipeParser:
             metadata[key] = value
         return metadata
 
-    def _parse_image_plane_sources(
-        self,
-        lines: list[str],
-    ) -> tuple[ImagePlaneSource, ...]:
-        """Parse CellProfiler's optional embedded image-plane details table."""
-
-        details = self._parse_image_plane_details(lines)
-        return details.sources if details is not None else ()
-
     def _parse_image_plane_details(
         self,
         lines: list[str],

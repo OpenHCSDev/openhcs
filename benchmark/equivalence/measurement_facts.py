@@ -9,15 +9,15 @@ from typing import Generic, TypeVar
 from openhcs.core.equivalence.cells import (
     RuntimeCellMissingStrategy,
     RuntimeCellSignature,
-    finite_signature_number,
     runtime_cell_signature,
 )
+from openhcs.core.equivalence.cell_numeric_equivalence import finite_signature_number
 from openhcs.core.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementNamePartsProjection,
     RuntimeMeasurementSourcePair,
     RuntimeMeasurementSubjectKey,
 )
+from openhcs.core.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier

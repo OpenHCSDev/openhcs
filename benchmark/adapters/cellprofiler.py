@@ -47,7 +47,7 @@ from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
 )
-from openhcs.core.source.source_bindings import ImportedMetadataTable
+from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from benchmark.equivalence.runtime import RuntimeOutputSnapshot
 from openhcs.interop.cellprofiler.parser import CPPipeParser
@@ -55,7 +55,7 @@ from openhcs.interop.cellprofiler.pipeline_import import (
     import_cellprofiler_pipeline,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
-from openhcs.processing.backends.cellprofiler.shared.infrastructure import MetadataModule
+from openhcs.processing.backends.cellprofiler.shared.source_metadata_modules import MetadataModule
 from openhcs.domains.microscopy.axes import Microscopy
 
 PYTHONHASHSEED_ENV = "PYTHONHASHSEED"

@@ -47,7 +47,6 @@ SourceProvenanceInitValues = tuple[
 ]
 
 SourceImageProvenanceAliasValueT = TypeVar("SourceImageProvenanceAliasValueT")
-SourceImageProvenancePlaneValueT = TypeVar("SourceImageProvenancePlaneValueT")
 
 
 def _tuple_value(values: tuple[Any, ...], index: int) -> Any | None:
@@ -605,14 +604,6 @@ class SourceImageProvenancePlanes(MappingJsonable):
     @property
     def identity(self) -> tuple[SourceImageProvenancePlaneIdentity, ...]:
         return self._identity
-
-    def _plane_values(
-        self,
-        select: Callable[
-            [SourceImageProvenancePlane], SourceImageProvenancePlaneValueT
-        ],
-    ) -> tuple[SourceImageProvenancePlaneValueT, ...]:
-        return tuple(select(plane) for plane in self.planes)
 
     def plane(self, index: int) -> SourceImageProvenancePlane:
         if 0 <= index < len(self._runtime_planes):

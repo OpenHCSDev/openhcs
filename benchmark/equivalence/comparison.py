@@ -6,8 +6,8 @@ from collections import Counter
 
 import numpy as np
 
-from openhcs.core.equivalence.cells import (
-    RuntimeCellSignature,
+from openhcs.core.equivalence.cells import RuntimeCellSignature
+from openhcs.core.equivalence.cell_numeric_equivalence import (
     runtime_cell_signature_counters_equivalent,
 )
 from benchmark.equivalence.images import RuntimeImageSnapshot

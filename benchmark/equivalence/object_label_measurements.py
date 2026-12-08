@@ -43,11 +43,11 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelData,
-    ObjectLabelSet,
     ObjectLabelValue,
     object_label_dense_array,
     object_label_project_plane,
 )
+from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.artifact_store.runtime_artifact_values import (
     RuntimeValue,
 )
@@ -76,7 +76,7 @@ from openhcs.core.equivalence.cells import (
 from openhcs.core.equivalence.measurement_features import (
     object_measurement_feature_matches_marker,
 )
-from openhcs.core.object_labels.runtime_relationships import (
+from openhcs.core.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectLabelInstanceDomains,
 )
