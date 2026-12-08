@@ -8,6 +8,7 @@ from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
@@ -33,10 +34,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSliceInvariantValue,

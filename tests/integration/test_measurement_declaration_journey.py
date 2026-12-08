@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from openhcs.core.materialization.contracts import MaterializationSpec
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.progress.types import ProgressExecutionContext
 from dataclasses import dataclass, replace
 from csv import DictReader
@@ -48,7 +49,6 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureOwner,
@@ -80,9 +80,9 @@ from openhcs.processing.backends.cellprofiler.segmentation.primary_objects impor
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     IdentifySecondaryObjectsModule,
-    SecondaryMethod,
     identify_secondary_objects,
 )
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
@@ -304,7 +304,10 @@ def test_photometry_carrier_preserves_raw_aliases_and_produced_pixels(
     tmp_path, image_names, current_scale, registered_current_transform,
 ):
     """A stored label cohort must not substitute label IDs for measured images."""
-    from openhcs.processing.backends.cellprofiler.intensity_family.intensity import rescale_intensity, RescaleMethod
+    from openhcs.processing.backends.cellprofiler.intensity_family.rescale_intensity import (
+        rescale_intensity,
+        RescaleMethod,
+    )
     dna = np.zeros((16, 16), dtype=np.float32)
     dna[6:8, 6:8] = ((0.6, 0.7), (0.8, 0.9))
     actin = (0.1 + np.arange(256).reshape(16, 16) * 0.001).astype(np.float32)

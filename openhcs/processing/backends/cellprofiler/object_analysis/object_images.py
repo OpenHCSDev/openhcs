@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -29,10 +30,7 @@ from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisFie
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

@@ -4,11 +4,12 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import ClassVar
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
+from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.constants.constants import MemoryType
@@ -19,7 +20,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-    object_label_dense_array,
     object_label_value_with_dense_labels,
 )
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
@@ -192,6 +192,12 @@ class FillObjectsModeStrategy(
 ):
     """Nominal implementation for one FillObjects mode."""
 
+    __registry_config__ = RegistryConfig(
+        registry_dict=LazyDiscoveryDict(enable_cache=False),
+        key_attribute="strategy_label",
+        skip_if_no_key=True,
+        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+    )
     __enum_member_attr__ = "mode"
     mode: ClassVar[FillMode | None] = None
 
@@ -460,8 +466,12 @@ def _majority(image: np.ndarray, iterations: int = 1) -> np.ndarray:
 class OpenLineStructuringElement(ABC, metaclass=AutoRegisterMeta):
     """Registered structuring-element authority for Morph OPENLINES angles."""
 
-    __registry_key__ = "angle"
-    __skip_if_no_key__ = True
+    __registry_config__ = RegistryConfig(
+        registry_dict=LazyDiscoveryDict(enable_cache=False),
+        key_attribute="angle",
+        skip_if_no_key=True,
+        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+    )
     angle: ClassVar[int | None] = None
 
     @classmethod
@@ -1588,6 +1598,12 @@ class SplitOrMergeMergeMethodStrategy(
 ):
     """Nominal implementation for one SplitOrMergeObjects merge method."""
 
+    __registry_config__ = RegistryConfig(
+        registry_dict=LazyDiscoveryDict(enable_cache=False),
+        key_attribute="strategy_label",
+        skip_if_no_key=True,
+        discovery_package="openhcs.processing.backends.cellprofiler.morphology_family",
+    )
     method: ClassVar[SplitOrMergeMergeMethod]
 
     @classmethod

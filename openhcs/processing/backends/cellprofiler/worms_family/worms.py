@@ -9,6 +9,11 @@ associating all of a worm's pieces together.
 from __future__ import annotations
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.object_labels.object_label_storage import (
+    object_label_dense_array,
+    object_label_sparse_ijv_rows,
+)
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -45,10 +50,7 @@ from scipy.ndimage import (
 )
 from python_introspect import set_signature_analysis_target
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -68,8 +70,6 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
-    object_label_dense_array,
-    object_label_sparse_ijv_rows,
 )
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from metaclass_registry.strategies import EnumKeyedStrategyMixin

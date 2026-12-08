@@ -43,17 +43,15 @@ from openhcs.core.callable.callable_declarations import (
 )
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter
-from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.payload.runtime_image_values import owned_runtime_value
 from openhcs.core.payload.runtime_output_matching import split_runtime_output
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection

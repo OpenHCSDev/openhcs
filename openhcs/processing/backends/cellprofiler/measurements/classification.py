@@ -9,16 +9,14 @@ import numpy as np
 
 
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection, ArtifactSpec
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
@@ -1214,10 +1212,8 @@ from openhcs.core.pipeline.function_contracts import (
     special_inputs,
 )
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

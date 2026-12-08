@@ -4,6 +4,8 @@ from __future__ import annotations
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
 
 from abc import abstractmethod
@@ -20,7 +22,6 @@ import numpy as np
 from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
     FullStackExecution,
     pack_aligned_image_outputs,
 )
@@ -38,10 +39,7 @@ from openhcs.core.pipeline.function_contracts import (composed_image_payload, ob
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,

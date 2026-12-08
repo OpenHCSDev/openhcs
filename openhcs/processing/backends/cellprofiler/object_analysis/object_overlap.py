@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -22,10 +23,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure3DContract,

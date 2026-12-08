@@ -37,16 +37,17 @@ from openhcs.core.callable.runtime_batch_executors import (
     runtime_batch_executors_from_callable,
 )
 from openhcs._registry import KeyedAutoRegistry
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageStack,
-    ImagePayloadSliceStack,
-    PlaneSliceStackFields,
-    ProducedImageStack,
-    aligned_image_stack_kwargs,
-)
+from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
+from openhcs.core.payload.aligned_image_contexts import PlaneSliceStackFields
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementRowsAxisProjection,
+)
+from openhcs.core.payload.aligned_image_stacks import (
+    AlignedImageStack,
+    ImagePayloadSliceStack,
+    ProducedImageStack,
+    aligned_image_stack_kwargs,
 )
 from openhcs.core.payload.runtime_slice_memory import (
     stack_runtime_slices,
@@ -71,7 +72,7 @@ from openhcs.core.payload.runtime_image_values import (
 from openhcs.core.object_labels.runtime_object_label_aggregation import (
     ObjectLabelPure2DSliceAggregator,
 )
-from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload, ObjectLabelSet
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.core.payload.runtime_output_matching import (
     RuntimeOutputBundle,
     runtime_output_tuple,

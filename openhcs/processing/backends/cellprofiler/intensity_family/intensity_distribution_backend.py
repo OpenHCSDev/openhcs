@@ -28,7 +28,7 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_backend import 
     ShapeMeasurementBackendStrategy,
     shape_measurement_backend,
 )
-from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
+from openhcs.processing.backends.cellprofiler.segmentation.secondary_backends import (
     SecondaryPropagationBackendStrategy,
     secondary_propagation_backend,
 )

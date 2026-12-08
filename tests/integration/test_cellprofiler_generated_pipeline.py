@@ -1,5 +1,6 @@
 from __future__ import annotations
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
@@ -63,10 +64,7 @@ from openhcs.core.source.source_matchers import (
 from openhcs.core.source.source_metadata import SourceFilterClause
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,

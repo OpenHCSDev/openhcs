@@ -7,6 +7,8 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -20,10 +22,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from dataclasses import dataclass
 import numpy as np
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageSliceContext,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifactType
 from openhcs.core.memory.decorators import numpy as numpy_backend
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -35,10 +34,7 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.parser import ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (

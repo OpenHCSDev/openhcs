@@ -3,6 +3,10 @@
 from __future__ import annotations
 from typing import Annotated, TypeAlias
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.object_labels.object_label_storage import (
+    object_label_dense_array,
+    object_label_sparse_ijv_rows,
+)
 from openhcs.processing.backends.cellprofiler.measurements import shape_numba_backend as shape_numba_backend
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,
@@ -79,8 +83,6 @@ from openhcs.core.measurements.measurement_row_materialization import ObjectMeas
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
-    object_label_dense_array,
-    object_label_sparse_ijv_rows,
 )
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy

@@ -8,6 +8,7 @@ to a pass-through that optionally applies renumbering. For actual manual editing
 use the interactive napari-based tools in OpenHCS.
 """
 from __future__ import annotations
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 
@@ -34,7 +35,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-    object_label_dense_array,
     object_label_value_with_dense_labels,
 )
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (

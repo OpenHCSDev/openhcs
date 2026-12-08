@@ -32,7 +32,7 @@ from openhcs.core.materialization.options import FileOutputOptions, ROIOptions
 from openhcs.core.materialization.outputs import MaterializationValue, Output
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
-from openhcs.core.source.source_image_provenance import (
+from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )

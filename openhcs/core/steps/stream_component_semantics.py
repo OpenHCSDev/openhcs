@@ -29,6 +29,10 @@ from zmqruntime.viewer_protocol import (
 )
 
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from openhcs.core.source.source_image_identity import (
+    SourceComponentMetadata,
+    SourceImageIdentity,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
@@ -37,7 +41,6 @@ from openhcs.runtime.viewer.viewer_display import DeclaredAxes, ViewerSlotFamily
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
 
-from openhcs.core.source.source_image_provenance import SourceComponentMetadata, SourceImageIdentity
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.source.source_matching import (
     source_component_metadata_raw_value,

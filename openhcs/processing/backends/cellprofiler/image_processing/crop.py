@@ -23,14 +23,12 @@ from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
+from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelValue,
-    object_label_dense_array,
-)
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

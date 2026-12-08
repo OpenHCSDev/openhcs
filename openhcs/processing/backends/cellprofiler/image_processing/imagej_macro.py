@@ -8,11 +8,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageSliceContext,
-    AlignedImageStack,
-    pack_aligned_image_outputs,
-)
+from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     ArtifactSpecRelation,
@@ -21,6 +18,7 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.config.pipeline_config import FijiStreamingConfig
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.interop.cellprofiler.module_settings import (

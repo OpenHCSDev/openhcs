@@ -9,253 +9,60 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from zmqruntime.messages import ImageTransferIdentity
-from typing import ClassVar, TypeAlias
 
-import numpy as np
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
-from polystore.streaming import StreamingSharedMemoryAuthority
-from polystore.streaming.receivers.core import (
-    DebouncedBatchEngine,
-    GroupedWindowItems,
-)
-from polystore.streaming_constants import StreamingDataType
-from zmqruntime.config import TransportMode, ZMQConfig
+from polystore.streaming.receivers.core import DebouncedBatchEngine
 
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
-from openhcs.runtime.fiji.fiji_macro_runtime import (
-    FijiMacroExecutionRequest,
-    FijiMacroExecutionResponse,
-)
 from openhcs.runtime.fiji.fiji_wire_models import (
+    FijiBatchProcessingContext,
     FijiBatchSettlementState,
-    FijiDimensionAxis,
-    FijiDimensionComponents,
-    FijiFixedLabels,
+    FijiBatchWireParser,
+    FijiControlAction,
+    FijiDisplayItemContext,
+    FijiDisplayRanges,
+    FijiHyperstackCoordinateComponents,
     FijiHyperstackCoordinates,
+    FijiImageIntensityRange,
     FijiImageItemCollection,
     FijiImagePayload,
     FijiImagePlaneLookup,
     FijiImageStackBuilder,
-    FijiPayloadLocalPlaneExpander,
+    FijiInteractiveModeFailure,
+    FijiPayloadKindItemGroup,
     FijiPlaneGeometry,
+    FijiSharedMemoryItemCopier,
+    FijiViewerServerLaunchConfig,
+    FijiWindowItemProjection,
+    FijiWindowProcessingRequest,
     FijiWindowRegistry,
     FijiWireItem,
     FijiWireValue,
 )
 from openhcs.runtime.viewer.viewer_component_system import (
-    ViewerBatchPayloadFields,
-    ViewerComponentAxisSemantics,
     ViewerComponentNameMetadata,
-    ViewerDisplayBatchContext,
-    ViewerMappingDisplayConfigInput,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
-from openhcs.runtime.viewer.viewer_control_actions import (
-    ViewerControlAction,
-    ViewerServerPort,
-    control_reply,
-)
-from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings, FijiSlots
-from openhcs.runtime.viewer.viewer_lifecycle import (
-    OpenHCSViewerServerABC,
-    ViewerServerLaunchRequest,
-)
+from openhcs.runtime.viewer.viewer_control_actions import ViewerServerPort
+from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings
+from openhcs.runtime.viewer.viewer_lifecycle import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
     ViewerBatchContextWireField,
     ViewerBatchMessageType,
     ViewerBatchWireField,
-    ViewerControlResponseField,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 logger = logging.getLogger(__name__)
 _ACK_ERROR = ViewerProtocolStatus.ERROR.value
 _ACK_SUCCESS = ViewerProtocolStatus.SUCCESS.value
-FijiDisplayRange: TypeAlias = tuple[float, float]
-FijiDisplayRanges: TypeAlias = list[FijiDisplayRange]
-
-
-@dataclass(frozen=True)
-class FijiDisplayItemContext(ViewerDisplayBatchContext[FijiDisplaySettings]):
-    """Shared Fiji display context for item batches and deferred processing."""
-
-
-@dataclass(frozen=True)
-class FijiBatchProcessingContext(FijiDisplayItemContext):
-    """Semantic context carried through PolyStore's debounced batch engine."""
-
-    images_dir: str | None
-
-
-@dataclass(frozen=True)
-class FijiImageIntensityRange:
-    """Global display range across typed Fiji image payloads."""
-
-    minimum: float
-    maximum: float
-
-    @classmethod
-    def from_images(
-        cls,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiImageIntensityRange:
-        minimum = float("inf")
-        maximum = float("-inf")
-        for image in FijiImageItemCollection.from_images(images).items:
-            plane = FijiPlaneGeometry.extract_2d_plane(image.data)
-            minimum = min(minimum, float(np.min(plane)))
-            maximum = max(maximum, float(np.max(plane)))
-        return cls(minimum=minimum, maximum=maximum)
-
-
-@dataclass(frozen=True)
-class FijiSharedMemoryItemCopier:
-    """Copy shared-memory Fiji image payloads into local process memory."""
-
-    send_error_ack: Callable[[ImageTransferIdentity | None, str], None]
-
-    def copy(self, items: Sequence[FijiWireItem]) -> list[FijiWireItem]:
-        copied_items = []
-        for item in items:
-            shared_memory_spec = item.shared_memory
-            if shared_memory_spec is None:
-                copied_items.append(item)
-                continue
-
-            try:
-                data = StreamingSharedMemoryAuthority.copy_sender_owned_array(
-                    name=shared_memory_spec.name,
-                    shape=shared_memory_spec.shape,
-                    dtype=shared_memory_spec.dtype,
-                )
-                copied_items.append(item.with_local_data(data))
-                logger.debug(
-                    "📋 FIJI SERVER: Copied image data from shared memory %s",
-                    shared_memory_spec.name,
-                )
-            except Exception as error:
-                logger.error(
-                    "📋 FIJI SERVER: Failed to copy from shared memory %s: %s",
-                    shared_memory_spec.name,
-                    error,
-                )
-                self.send_error_ack(item.transfer, str(error))
-        return copied_items
-
-
-@dataclass(frozen=True)
-class FijiHyperstackCoordinateComponents:
-    """OpenHCS components assigned to ImageJ C/Z/T dimensions."""
-
-    c: FijiDimensionComponents
-    z: FijiDimensionComponents
-    t: FijiDimensionComponents
-
-    def collect(self, items: Sequence[FijiWireItem]) -> FijiHyperstackCoordinates:
-        return FijiHyperstackCoordinates(
-            c=FijiDimensionAxis.collect(
-                name="c",
-                components=self.c,
-                items=items,
-            ),
-            z=FijiDimensionAxis.collect(
-                name="z",
-                components=self.z,
-                items=items,
-            ),
-            t=FijiDimensionAxis.collect(
-                name="t",
-                components=self.t,
-                items=items,
-            ),
-        )
-
-    def collect_images(
-        self,
-        images: Sequence[FijiImagePayload],
-    ) -> FijiHyperstackCoordinates:
-        return FijiHyperstackCoordinates(
-            c=FijiDimensionAxis.collect_from_images(
-                name="c",
-                components=self.c,
-                images=images,
-            ),
-            z=FijiDimensionAxis.collect_from_images(
-                name="z",
-                components=self.z,
-                images=images,
-            ),
-            t=FijiDimensionAxis.collect_from_images(
-                name="t",
-                components=self.t,
-                images=images,
-            ),
-        )
-
-
-@dataclass(frozen=True)
-class FijiItemBatch(FijiDisplayItemContext):
-    """Shared Fiji item batch payload after display/config normalization."""
-
-    items: list[FijiWireItem]
-
-
-@dataclass(frozen=True)
-class FijiWindowProcessingRequest(FijiDisplayItemContext):
-    """Inputs for processing one Fiji window projection."""
-
-    window_key: str
-    projection: FijiWindowItemProjection
-
-    @property
-    def items(self) -> list[FijiWireItem]:
-        return self.projection.windows[self.window_key]
-
-    @property
-    def coordinate_components(self) -> FijiHyperstackCoordinateComponents:
-        return self.projection.coordinate_components
-
-    @property
-    def fixed_labels(self) -> FijiFixedLabels:
-        return self.projection.fixed_window_labels[self.window_key]
-
-
-class FijiControlAction(ViewerControlAction, family_root=True):
-    """Fiji control actions, answered on the server's control thread."""
-
-    __registry__: ClassVar[dict[str, type[ViewerControlAction]]] = {}
-
-
-class FijiRunMacroControlAction(FijiControlAction):
-    """Execute an ImageJ macro inside the managed PyImageJ process."""
-
-    message_type = FijiMacroExecutionRequest.message_type
-
-    def handle(self, server, message: Mapping[str, FijiWireValue]) -> dict[str, object]:
-        payload = message.get(ViewerControlResponseField.PAYLOAD.value)
-        try:
-            if not isinstance(payload, FijiMacroExecutionRequest):
-                raise TypeError(
-                    "Fiji macro control payload must be a FijiMacroExecutionRequest."
-                )
-            outputs = payload.execute(server.ij)
-        except (LookupError, OSError, RuntimeError, TypeError, ValueError) as error:
-            logger.exception("Managed Fiji macro execution failed")
-            return control_reply(ViewerProtocolStatus.ERROR, message=str(error))
-        return control_reply(
-            ViewerProtocolStatus.SUCCESS,
-            payload=FijiMacroExecutionResponse(outputs),
-        )
 
 
 @dataclass(frozen=True)
@@ -279,84 +86,6 @@ class FijiPayloadHandler(
     metaclass=ViewerStreamingDataTypeHandlerMeta,
 ):
     """Executable handler for one Fiji streaming payload kind."""
-
-
-FIJI_BATCH_REQUIRED_FIELDS: tuple[
-    ViewerBatchWireField | ViewerBatchContextWireField, ...
-] = (
-    ViewerBatchWireField.IMAGES,
-    ViewerBatchWireField.DISPLAY_CONFIG,
-    ViewerBatchContextWireField.IMAGES_DIR,
-    ViewerBatchWireField.COMPONENT_NAMES_METADATA,
-    ViewerBatchWireField.COMPONENT_VALUE_DOMAIN,
-)
-
-
-@dataclass(frozen=True)
-class FijiBatchWireParser:
-    """Validate and normalize one raw Fiji batch message."""
-
-    payload: Mapping[str, FijiWireValue]
-
-    def batch_message(self) -> FijiBatchMessage:
-        fields = ViewerBatchPayloadFields(self.payload, "Fiji batch message")
-        fields.require_batch_message()
-        fields.require_fields(FIJI_BATCH_REQUIRED_FIELDS)
-        raw_items = fields.required_sequence(ViewerBatchWireField.IMAGES)
-        display_config_payload = fields.required_mapping(
-            ViewerBatchWireField.DISPLAY_CONFIG
-        )
-        display_config = FijiDisplaySettings.from_display_payload(display_config_payload)
-        component_axis_semantics = fields.component_axis_semantics(
-            ViewerMappingDisplayConfigInput(display_config_payload),
-            context="Fiji component value domain",
-        )
-        component_names_metadata = fields.required_component_names_metadata(
-            declared_axes=component_axis_semantics.layout.declared_axes,
-            context="Fiji batch component-name metadata",
-        )
-        return FijiBatchMessage(
-            items=FijiWireItem.from_payloads(raw_items),
-            viewer_display_config=display_config,
-            images_dir=fields.required_optional_string(
-                ViewerBatchContextWireField.IMAGES_DIR
-            ),
-            store=component_names_metadata.store,
-            declared_axes=component_names_metadata.declared_axes,
-            entries=component_axis_semantics.entries,
-            layout=component_axis_semantics.layout,
-        )
-
-
-@dataclass(frozen=True)
-class FijiBatchMessage(FijiItemBatch):
-    """Validated Fiji stream batch payload."""
-
-    images_dir: str | None
-
-    def processing_context(self) -> FijiBatchProcessingContext:
-        return FijiBatchProcessingContext(
-            viewer_display_config=self.viewer_display_config,
-            images_dir=self.images_dir,
-            store=self.store,
-            declared_axes=self.declared_axes,
-            entries=self.entries,
-            layout=self.layout,
-        )
-
-
-@dataclass(frozen=True)
-class FijiPayloadKindItemGroup:
-    """Items for one registered Fiji streaming handler type."""
-
-    payload_stream_data_type: StreamingDataType
-    items: list[FijiWireItem] = field(default_factory=list)
-
-    def accepts(self, payload_kind: FijiPayloadKind) -> bool:
-        return self.payload_stream_data_type is payload_kind.streaming_data_type
-
-    def add(self, item: FijiWireItem) -> None:
-        self.items.append(item)
 
 
 @dataclass(frozen=True)
@@ -428,50 +157,6 @@ class FijiPayloadKindGroups:
                     work_unit_completed=work_unit_completed,
                 )
             )
-
-
-@dataclass(frozen=True)
-class FijiWindowItemProjection(GroupedWindowItems[FijiWireItem]):
-    """Fiji-owned bridge from component layout to windowed item processing."""
-
-    coordinate_components: FijiHyperstackCoordinateComponents
-    component_value_counts: tuple[tuple[str, int], ...]
-
-    @classmethod
-    def from_items(
-        cls,
-        items: Sequence[FijiWireItem],
-        component_axis_semantics: ViewerComponentAxisSemantics,
-    ) -> FijiWindowItemProjection:
-        projected_items = FijiPayloadLocalPlaneExpander(
-            component_axis_semantics.layout.declared_axes
-        ).expand_items(items)
-        layout = component_axis_semantics.layout
-        projection = layout.group_window_payload_providers(projected_items)
-        return cls(
-            window_components=projection.window_components,
-            coordinate_components=FijiHyperstackCoordinateComponents(
-                c=layout.components_in(FijiSlots.HyperstackChannel),
-                z=layout.components_in(FijiSlots.HyperstackSlice),
-                t=layout.components_in(FijiSlots.HyperstackFrame),
-            ),
-            windows=projection.windows,
-            fixed_window_labels=projection.fixed_window_labels,
-            component_value_counts=component_axis_semantics.component_value_counts(
-                component_axis_semantics.layout.component_order
-            ),
-        )
-
-    def log_summary(self) -> None:
-        logger.info(
-            "🔍 FIJI SERVER: Component cardinality: %s",
-            list(self.component_value_counts),
-        )
-        logger.info("🗂️  FIJI SERVER: Dimension mapping:")
-        logger.info("  WINDOW: %s", self.window_components)
-        logger.info("  CHANNEL: %s", self.coordinate_components.c)
-        logger.info("  SLICE: %s", self.coordinate_components.z)
-        logger.info("  FRAME: %s", self.coordinate_components.t)
 
 
 @dataclass(slots=True)
@@ -678,37 +363,6 @@ class FijiBatchDispatcher:
             request,
             coordinates,
             work_unit_completed=work_unit_completed,
-        )
-
-
-@dataclass(frozen=True)
-class FijiViewerServerLaunchConfig(ViewerServerLaunchRequest):
-    """Nominal launch configuration for a Fiji viewer server process."""
-
-    fiji_viewer_title: str
-    fiji_display_config: FijiDisplaySettings | None
-    display_enabled: bool = True
-    zmq_config: ZMQConfig | None = None
-
-    @property
-    def resolved_zmq_config(self) -> ZMQConfig:
-        if self.zmq_config is not None:
-            return self.zmq_config
-        return OPENHCS_ZMQ_CONFIG
-
-
-@dataclass(frozen=True)
-class FijiInteractiveModeFailure:
-    """Classify PyImageJ interactive-mode startup failures at the boundary."""
-
-    error: OSError
-
-    CANNOT_ENABLE_INTERACTIVE_MODE: ClassVar[str] = "Cannot enable interactive mode"
-
-    def is_supported_headless_fallback(self) -> bool:
-        return any(
-            str(argument) == self.CANNOT_ENABLE_INTERACTIVE_MODE
-            for argument in self.error.args
         )
 
 
@@ -1721,281 +1375,3 @@ class FijiViewerServer(ViewerServerPort, OpenHCSViewerServerABC):
         """Request graceful shutdown."""
         self._shutdown_requested = True
         self.stop()
-
-
-@dataclass(frozen=True)
-class FijiImagePayloadHandler(FijiPayloadHandler):
-    """Build or update Fiji hyperstacks from image payloads."""
-
-    streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.IMAGE
-
-    def handle(self, request: FijiPayloadHandlerRequest) -> None:
-        image_data_list: list[FijiImagePayload] = []
-        for item in request.items:
-            image_payload = item.image_payload()
-            if image_payload is not None:
-                image_data_list.append(image_payload)
-            else:
-                item.for_item_handle(image_data_list, request)
-
-        if not image_data_list:
-            return
-
-        request.server._build_single_hyperstack(
-            request.window_key,
-            image_data_list,
-            request.viewer_display_config,
-            request.coordinates,
-            request,
-            work_unit_completed=request.work_unit_completed,
-        )
-
-
-@dataclass(frozen=True)
-class FijiRoiManagerProvider:
-    """Create or retrieve the ImageJ ROI manager on the correct thread."""
-
-    def manager(self):
-        import scyjava as sj
-
-        RoiManager = sj.jimport("ij.plugin.frame.RoiManager")
-        roi_manager = RoiManager.getInstance()
-        if roi_manager is not None:
-            return roi_manager
-
-        roi_manager_holder = [None]
-        self.invoke_on_event_dispatch_thread(
-            lambda: roi_manager_holder.__setitem__(0, RoiManager())
-        )
-        return roi_manager_holder[0]
-
-    def add_rois(self, roi_manager, java_rois: Sequence[object]) -> None:
-        """Apply one bounded ROI-manager mutation on Swing's event thread."""
-
-        def add_work_unit() -> None:
-            for java_roi in java_rois:
-                roi_manager.addRoi(java_roi)
-
-        self.invoke_on_event_dispatch_thread(add_work_unit)
-
-    def show(self, roi_manager) -> None:
-        """Show the ROI manager on Swing's event thread."""
-
-        self.invoke_on_event_dispatch_thread(lambda: roi_manager.setVisible(True))
-
-    @staticmethod
-    def invoke_on_event_dispatch_thread(action: Callable[[], None]) -> None:
-        """Run one bounded ImageJ UI mutation on Swing's event thread."""
-
-        import scyjava as sj
-
-        try:
-            from jpype import JImplements, JOverride
-        except ImportError:
-            logger.warning(
-                "JPype not available; running Fiji UI work without EDT dispatch."
-            )
-            action()
-            return
-
-        SwingUtilities = sj.jimport("javax.swing.SwingUtilities")
-        if SwingUtilities.isEventDispatchThread():
-            action()
-            return
-
-        @JImplements("java.lang.Runnable")
-        class FijiUiWorkUnit:
-            @JOverride
-            def run(self):
-                action()
-
-        SwingUtilities.invokeAndWait(FijiUiWorkUnit())
-
-
-@dataclass(frozen=True)
-class FijiRoiPayloadHandler(FijiPayloadHandler):
-    """Add ROI payloads to ImageJ's ROI manager in hyperstack coordinates."""
-
-    ROIS_PER_WORK_UNIT: ClassVar[int] = 128
-
-    streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.ROIS
-    roi_manager_provider: FijiRoiManagerProvider = field(
-        default_factory=FijiRoiManagerProvider
-    )
-
-    def handle(self, request: FijiPayloadHandlerRequest) -> None:
-        from pathlib import Path
-
-        import scyjava as sj
-        from polystore.roi_converters import FijiROIConverter
-
-        roi_manager = self.roi_manager_provider.manager()
-        group_id = request.server.windows.group_id(request.window_key)
-        total_rois_added = 0
-
-        for roi_item in request.items:
-            rois_encoded = roi_item.rois
-            if not rois_encoded:
-                request.server.send_ack(roi_item.transfer, status=_ACK_SUCCESS)
-                continue
-
-            metadata = roi_item.metadata
-            file_path = roi_item.path
-
-            logger.info(f"🔬 FIJI SERVER: ROI metadata: {metadata}")
-            logger.info(f"🔬 FIJI SERVER: Channel axis: {request.coordinates.c}")
-            logger.info(
-                f"🔬 FIJI SERVER: Slice axis: {request.coordinates.z}"
-            )
-            logger.info(f"🔬 FIJI SERVER: Frame axis: {request.coordinates.t}")
-
-            c_value, z_value, t_value = request.coordinates.imagej_position(metadata)
-
-            logger.info(
-                f"🔬 FIJI SERVER: ROI '{file_path}' position: C={c_value}, Z={z_value}, T={t_value}"
-            )
-
-            base_name = Path(file_path).stem
-
-            for roi_offset in range(0, len(rois_encoded), self.ROIS_PER_WORK_UNIT):
-                encoded_work_unit = rois_encoded[
-                    roi_offset : roi_offset + self.ROIS_PER_WORK_UNIT
-                ]
-                java_rois = FijiROIConverter.transmission_to_java_rois(
-                    list(encoded_work_unit),
-                    sj,
-                )
-                for work_unit_index, java_roi in enumerate(java_rois):
-                    roi_idx = roi_offset + work_unit_index
-                    java_roi.setName(f"{base_name}_{roi_idx:04d}")
-                    java_roi.setPosition(c_value, z_value, t_value)
-                    java_roi.setGroup(group_id)
-                    total_rois_added += 1
-                self.roi_manager_provider.add_rois(roi_manager, java_rois)
-                request.notify_work_unit_completed()
-
-            request.server.send_ack(roi_item.transfer, status=_ACK_SUCCESS)
-
-        if not roi_manager.isVisible():
-            self.roi_manager_provider.show(roi_manager)
-
-        logger.info(
-            f"🔬 FIJI SERVER: Added {total_rois_added} ROIs to group {group_id} ('{request.window_key}') with shared coordinate space"
-        )
-
-
-def fiji_viewer_server_process(
-    port: int,
-    viewer_title: str,
-    display_config: FijiDisplaySettings | None,
-    log_file_path: str = None,
-    display_enabled: bool = True,
-    transport_mode: TransportMode = TransportMode.IPC,
-    zmq_config: ZMQConfig | None = None,
-    listen_host: str = "127.0.0.1",
-):
-    """
-    Fiji viewer server process function.
-
-    Runs in separate process to manage Fiji instance and handle incoming image data.
-
-    Args:
-        port: ZMQ port to listen on
-        viewer_title: Title for the Fiji viewer window
-        display_config: FijiDisplaySettings instance
-        log_file_path: Path to log file (for client discovery via ping/pong)
-        transport_mode: ZMQ transport mode (IPC or TCP)
-        zmq_config: ZMQ configuration object (optional, uses default if None)
-        listen_host: Explicit TCP bind interface; defaults to local-only
-    """
-    server = None
-    try:
-        import zmq
-
-        server = FijiViewerServer(
-            FijiViewerServerLaunchConfig(
-                port=port,
-                fiji_viewer_title=viewer_title,
-                fiji_display_config=display_config,
-                log_file_path=log_file_path,
-                display_enabled=display_enabled,
-                transport_mode=transport_mode,
-                zmq_config=zmq_config,
-                process_launch=ViewerProcessLaunchConfig(listen_host=listen_host),
-            )
-        )
-
-        # Start the server (binds sockets, initializes PyImageJ)
-        server.start()
-
-        logger.info(
-            "🔬 FIJI SERVER: Server started on port %s, control port %s",
-            server.port,
-            server.control_port,
-        )
-        logger.info("🔬 FIJI SERVER: Waiting for images...")
-
-        # Message processing loop
-        # REP socket requires sending reply after each receive (synchronous request/reply)
-        while not server._shutdown_requested:
-            # Process control messages (ping/pong handled by ABC)
-            server.process_messages()
-
-            # Process data messages (images) if ready
-            if server._ready:
-                # REP socket is synchronous - process one message at a time
-                # Worker blocks until we send reply, ensuring no shared memory race conditions
-
-                # CRITICAL: ZMQ REP sockets require strict recv->send->recv->send alternation
-                # If recv() succeeds but send() doesn't happen, the socket enters an invalid
-                # state and refuses all future recv() calls, causing the server to hang.
-
-                # Step 1: Try to receive a message (non-blocking)
-                try:
-                    message = server.data_socket.recv(zmq.NOBLOCK)
-                except zmq.Again:
-                    # No messages available - this is normal
-                    pass
-                else:
-                    # Step 2: We received a message, so we MUST send a response
-                    try:
-                        # Process the message and get acknowledgment
-                        ack_response = server.batch_processor.process_image_message(
-                            message
-                        )
-                    except Exception as e:
-                        # ANY error during processing - send error response to maintain socket state
-                        logger.error(
-                            f"🔬 FIJI SERVER: Error processing image message: {e}",
-                            exc_info=True,
-                        )
-                        ack_response = {"status": "error", "message": str(e)}
-
-                    # Step 3: ALWAYS send response (even if it's an error response)
-                    try:
-                        server.data_socket.send_json(ack_response)
-                        logger.info(
-                            f"🔬 FIJI SERVER: Sent ack to worker: {ack_response['status']}"
-                        )
-                    except Exception as e:
-                        # If send fails, the socket is likely broken - log and continue
-                        logger.error(
-                            f"🔬 FIJI SERVER: Failed to send ack on data socket: {e}",
-                            exc_info=True,
-                        )
-
-            time.sleep(0.001)  # 1ms sleep - faster polling for multiprocessing
-
-        logger.info("🔬 FIJI SERVER: Shutting down...")
-
-    except Exception as e:
-        logger.error(f"🔬 FIJI SERVER: Error: {e}")
-        import traceback
-
-        traceback.print_exc()
-    finally:
-        try:
-            if server is not None:
-                server.stop()
-        finally:
-            logger.info("🔬 FIJI SERVER: Process terminated")

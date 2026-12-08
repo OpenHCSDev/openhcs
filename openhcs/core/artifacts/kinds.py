@@ -36,11 +36,9 @@ from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
-from openhcs.core.object_labels.runtime_object_labels import (
-    ObjectLabelSet,
-    ObjectLabelValue,
-    normalize_source_label_data,
-)
+from openhcs.core.object_labels.object_label_storage import normalize_source_label_data
+from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
 from arraybridge import detect_memory_type
 from openhcs.core.payload.runtime_plane_projection import (
@@ -1044,10 +1042,10 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         payloads = tuple(value.data for value in values)
         metadata_mode = RuntimeSlicePlaneAxis
         if not keeps_memory_type:
-            from openhcs.core.payload.aligned_image_payload import stack_image_payloads
+            from openhcs.core.payload.runtime_image_values import stack_image_payloads
 
             return stack_image_payloads(payloads, metadata_mode=metadata_mode)
-        from openhcs.core.payload.aligned_image_payload import stack_image_payloads
+        from openhcs.core.payload.runtime_image_values import stack_image_payloads
 
         return stack_image_payloads(
             payloads,

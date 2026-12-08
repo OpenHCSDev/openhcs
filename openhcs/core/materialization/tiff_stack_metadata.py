@@ -21,14 +21,14 @@ from openhcs.core.materialization.options import TiffStackOptions
 from openhcs.core.materialization.outputs import MaterializationValue
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
-from openhcs.core.source.source_image_provenance import (
+from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
-    SourceImageProvenance,
-    SourcePlaneIndexedMetadata,
-    VariableComponentAxisProjection,
 )
+from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_matching import source_component_metadata_value
+from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
+from openhcs.core.source.source_provenance_requirements import VariableComponentAxisProjection
 
 
 def _tiff_stack_slice_path(
