@@ -191,12 +191,12 @@ class DisplayMeasurementInputPolicy(
 def _measurement_vector(
     measurement_tables: tuple[MeasurementTable, ...],
     *,
-    feature_name: str | None,
+    feature_name: str,
     object_name: str | None,
 ) -> np.ndarray:
     """Resolve one exact numeric feature vector from declared measurement tables."""
 
-    if feature_name is None:
+    if not feature_name.strip():
         raise ValueError("Display modules require a selected measurement feature.")
     if not measurement_tables:
         raise ValueError(
@@ -614,9 +614,9 @@ class DensityPlotData(PlotAxesScaleTitleFields):
 def display_density_plot(
     image: np.ndarray,
     x_object_name: str | None = None,
-    x_measurement_feature: str | None = None,
+    x_measurement_feature: str = "",
     y_object_name: str | None = None,
-    y_measurement_feature: str | None = None,
+    y_measurement_feature: str = "",
     gridsize: int = 100,
     x_scale: DensityPlotScaleType = DensityPlotScaleType.LINEAR,
     y_scale: DensityPlotScaleType = DensityPlotScaleType.LINEAR,
@@ -798,7 +798,7 @@ class HistogramResult:
 def display_histogram(
     image: np.ndarray,
     object_name: str | None = None,
-    measurement_feature: str | None = None,
+    measurement_feature: str = "",
     num_bins: int = 100,
     x_scale: AxisScale = AxisScale.LINEAR,
     y_scale: AxisScale = AxisScale.LINEAR,
@@ -1230,10 +1230,10 @@ def display_scatter_plot(
     image: np.ndarray,
     x_source: MeasurementSource = MeasurementSource.IMAGE,
     x_object_name: str | None = None,
-    x_measurement_feature: str | None = None,
+    x_measurement_feature: str = "",
     y_source: MeasurementSource = MeasurementSource.IMAGE,
     y_object_name: str | None = None,
-    y_measurement_feature: str | None = None,
+    y_measurement_feature: str = "",
     x_scale: ScatterPlotScaleType = ScatterPlotScaleType.LINEAR,
     y_scale: ScatterPlotScaleType = ScatterPlotScaleType.LINEAR,
     title: str = "",

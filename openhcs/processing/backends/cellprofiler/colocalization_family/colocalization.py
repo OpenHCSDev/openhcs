@@ -1740,6 +1740,22 @@ class ColocalizationImagePairContext:
         """Return image pixels in CellProfiler's native float image domain."""
         return np.asarray(cls.measurement_pixels(image), dtype=np.float32)
 
+    @property
+    def measurement_shape(self) -> tuple[int, ...]:
+        return tuple(self.first_image.shape)
+
+    def intersect_valid_mask(self, object_mask: np.ndarray) -> np.ndarray:
+        """Validate shape against this image pair and intersect its valid mask."""
+        if self.pair_valid_mask is None:
+            return object_mask
+        if self.pair_valid_mask.shape != object_mask.shape:
+            raise ValueError(
+                "MeasureColocalization valid mask and projected labels must share "
+                f"a shape; got mask {self.pair_valid_mask.shape!r} and labels "
+                f"{object_mask.shape!r}."
+            )
+        return object_mask & self.pair_valid_mask
+
 
 @dataclass(frozen=True)
 class ColocalizationObjectLabelContext:
@@ -1758,14 +1774,12 @@ class ColocalizationObjectLabelContext:
         cls,
         labels: ObjectLabelValue,
         *,
-        pair_valid_mask: np.ndarray | None,
-        measurement_shape: tuple[int, ...] | None = None,
+        image_pair: ColocalizationImagePairContext,
         slice_index: int = 0,
     ) -> ColocalizationObjectLabelContext:
         return cls.from_dense_labels(
             object_label_dense_array(labels, dtype=np.int32),
-            pair_valid_mask=pair_valid_mask,
-            measurement_shape=measurement_shape,
+            image_pair=image_pair,
             slice_index=slice_index,
         )
 
@@ -1774,8 +1788,7 @@ class ColocalizationObjectLabelContext:
         cls,
         label_array: np.ndarray,
         *,
-        pair_valid_mask: np.ndarray | None,
-        measurement_shape: tuple[int, ...] | None = None,
+        image_pair: ColocalizationImagePairContext,
         slice_index: int = 0,
     ) -> ColocalizationObjectLabelContext:
         """Build reductions from an already-resolved dense label array."""
@@ -1785,25 +1798,16 @@ class ColocalizationObjectLabelContext:
                 "MeasureColocalization object labels must be projected to one "
                 f"2-D plane, got shape {label_array.shape!r}."
             )
-        if measurement_shape is not None and tuple(label_array.shape) != tuple(
-            measurement_shape
-        ):
+        measurement_shape = image_pair.measurement_shape
+        if tuple(label_array.shape) != measurement_shape:
             raise ValueError(
                 "MeasureColocalization projected labels must match the image-pair "
                 f"spatial domain; got labels {label_array.shape!r} and image "
                 f"{measurement_shape!r}."
             )
-        if pair_valid_mask is not None and pair_valid_mask.shape != label_array.shape:
-            raise ValueError(
-                "MeasureColocalization valid mask and projected labels must share "
-                f"a shape; got mask {pair_valid_mask.shape!r} and labels "
-                f"{label_array.shape!r}."
-            )
         max_label = int(np.max(label_array)) if label_array.size else 0
         label_range = np.arange(1, max_label + 1, dtype=np.int32)
-        object_mask = label_array > 0
-        if pair_valid_mask is not None:
-            object_mask = object_mask & pair_valid_mask
+        object_mask = image_pair.intersect_valid_mask(label_array > 0)
         object_labels = label_array[object_mask].astype(np.int32, copy=False)
         aggregation = DenseObjectLabelAggregation(
             labels=object_labels, object_count=max_label
@@ -2256,8 +2260,7 @@ def _prepare_object_colocalization_context(
     if object_label_context is None:
         object_label_context = ColocalizationObjectLabelContext.from_labels(
             labels,
-            pair_valid_mask=image_pair_context.pair_valid_mask,
-            measurement_shape=tuple(image_pair_context.first_image.shape),
+            image_pair=image_pair_context,
         )
     options = ColocalizationMeasurementOptions(
         threshold_percent=threshold_percent,
@@ -3225,8 +3228,7 @@ class ColocalizationCostesThresholdBatch(RuntimeSliceInvariantValue):
         if context is None:
             context = ColocalizationObjectLabelContext.from_dense_labels(
                 dense_label_array,
-                pair_valid_mask=image_pair_context.pair_valid_mask,
-                measurement_shape=measurement_shape,
+                image_pair=image_pair_context,
                 slice_index=slice_index,
             )
             self._label_contexts[key] = context

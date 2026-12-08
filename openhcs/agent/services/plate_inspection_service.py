@@ -499,22 +499,23 @@ class PlateInspectionParsedFileSet:
 class PlateInspectionFilenameParser:
     """Parse bounded image filenames through the selected microscope parser."""
 
+    def skipped(self, image_files: tuple[str, ...]) -> PlateInspectionParsedFileSet:
+        """Return an unparsed summary when no filename parser is available."""
+        return PlateInspectionParsedFileSet(
+            summary=PlateInspectionParseSummary(
+                skipped_file_count=len(image_files),
+            ),
+            components=PlateInspectionMutableParsedComponents().freeze(),
+        )
+
     def parse(
         self,
         *,
-        parser: FilenameParserCapability | None,
+        parser: FilenameParserCapability,
         image_files: tuple[str, ...],
         bounds: PlateInspectionBounds,
     ) -> PlateInspectionParsedFileSet:
         parsed_components = PlateInspectionMutableParsedComponents()
-        if parser is None:
-            return PlateInspectionParsedFileSet(
-                summary=PlateInspectionParseSummary(
-                    skipped_file_count=len(image_files),
-                ),
-                components=parsed_components.freeze(),
-            )
-
         parse_limit = min(len(image_files), bounds.max_files_to_parse)
         failures: list[PlateInspectionParseFailure] = []
         parsed_count = 0
@@ -712,7 +713,7 @@ class PlateInspectionWorkspacePreparationPolicy:
 
     def for_microscope(
         self,
-        source_format: str | None,
+        source_format: str,
     ) -> PlateInspectionWorkspacePreparation:
 
         if (
@@ -727,17 +728,9 @@ class PlateInspectionWorkspacePreparationPolicy:
             )
         return PlateInspectionWorkspacePreparation(
             read_only_inspection=True,
-            required_before_execution=source_format is not None,
-            operation=(
-                PlateWorkspacePreparationOperation.INITIALIZE_WORKSPACE
-                if source_format is not None
-                else PlateWorkspacePreparationOperation.NONE
-            ),
-            reason=(
-                PlateInspectionText.RAW_WORKSPACE_PREPARATION_REASON
-                if source_format is not None
-                else None
-            ),
+            required_before_execution=True,
+            operation=PlateWorkspacePreparationOperation.INITIALIZE_WORKSPACE,
+            reason=PlateInspectionText.RAW_WORKSPACE_PREPARATION_REASON,
         )
 
 
@@ -1607,18 +1600,20 @@ class PlateInspectionService:
         image_files = tuple(
             record.virtual_path for record in file_inventory.image_records
         )
-        parsed = self._filename_parser.parse(
-            parser=handler if parser is not None else None,
-            image_files=image_files,
-            bounds=bounds,
-        )
         if parser is None:
+            parsed = self._filename_parser.skipped(image_files)
             warnings.append(
                 AgentWarning(
                     code=PlateInspectionIssueCode.PARSER_UNAVAILABLE.value,
                     message=PlateInspectionText.PARSER_HINT,
                     hint=PlateInspectionText.PARSER_HINT,
                 )
+            )
+        else:
+            parsed = self._filename_parser.parse(
+                parser=handler,
+                image_files=image_files,
+                bounds=bounds,
             )
         if parsed.summary.skipped_file_count:
             warnings.append(

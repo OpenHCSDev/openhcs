@@ -1074,12 +1074,10 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     def submit_pipeline(
         self,
         submission: OpenHCSExecutionSubmission,
-        *,
-        timeout_ms: int | None = None,
     ):
         return self._submit_submission(
             lambda: self.serialize_task(submission),
-            timeout_ms=self._submission_timeout_ms(timeout_ms),
+            timeout_ms=self.config.submission_timeout_ms,
         )
 
     def submit_prepared_pipeline(
@@ -1099,7 +1097,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         submission: OpenHCSExecutionSubmission,
         *,
         debug_config: DebugExecutionConfig,
-        timeout_ms: int | None = None,
     ):
         config_params_boundary = ZMQConfigParamsBoundary.from_optional(
             submission.config_params
@@ -1108,18 +1105,16 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
             lambda: self.serialize_task(
                 submission.with_config_params(config_params_boundary.params)
             ),
-            timeout_ms=self._submission_timeout_ms(timeout_ms),
+            timeout_ms=self.config.submission_timeout_ms,
         )
 
     def submit_compile(
         self,
         submission: OpenHCSExecutionSubmission,
-        *,
-        timeout_ms: int | None = None,
     ):
         return self._submit_submission(
             lambda: self.serialize_task(submission.compile_request()),
-            timeout_ms=self._submission_timeout_ms(timeout_ms),
+            timeout_ms=self.config.submission_timeout_ms,
         )
 
     def execute_pipeline(
@@ -1135,19 +1130,15 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     def get_status(
         self,
         execution_id=None,
-        *,
-        timeout_ms: int | None = None,
     ):
         return self._send_control_request(
             StatusRequest(execution_id=execution_id or None).to_dict(),
-            timeout_ms=self._control_timeout_ms(timeout_ms),
+            timeout_ms=self.config.control_timeout_ms,
         )
 
     def cancel_execution(
         self,
         execution_id: str,
-        *,
-        timeout_ms: int | None = None,
     ):
         """Request cancellation through the ordinary bounded control channel."""
         request = CancelRequest(execution_id)
@@ -1156,11 +1147,8 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
             raise ValueError(validation_error)
         return self._send_control_request(
             request.to_dict(),
-            timeout_ms=self._control_timeout_ms(timeout_ms),
+            timeout_ms=self.config.control_timeout_ms,
         )
-
-    def _control_timeout_ms(self, timeout_ms: int | None) -> int:
-        return self.config.control_timeout_ms if timeout_ms is None else timeout_ms
 
     def _submission_timeout_ms(self, timeout_ms: int | None) -> int:
         return (

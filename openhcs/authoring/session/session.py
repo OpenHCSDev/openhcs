@@ -1368,7 +1368,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     def inspect_debug_snapshot(
         self,
         notification: DebugSnapshotAvailableNotification,
-        snapshot: DebugSnapshot | None,
+        snapshot: DebugSnapshot,
     ) -> None:
         """Move the displayed debug cursor to a snapshot a client opened."""
 
@@ -1385,13 +1385,12 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             ).with_cursor(context.cursor)
         elif summary is not None and summary.debug_session_id == context.debug_session_id:
             self.inspected_debug_sessions.pop(scope_id, None)
-            if snapshot is not None:
-                self.debug_terminal_summaries[scope_id] = summary.with_snapshot(
-                    snapshot=snapshot,
-                    snapshot_id=context.snapshot_id,
-                    snapshot_store_ref=context.snapshot_store_ref,
-                    snapshot_store_backend=context.snapshot_store_backend,
-                )
+            self.debug_terminal_summaries[scope_id] = summary.with_snapshot(
+                snapshot=snapshot,
+                snapshot_id=context.snapshot_id,
+                snapshot_store_ref=context.snapshot_store_ref,
+                snapshot_store_backend=context.snapshot_store_backend,
+            )
         else:
             self.inspected_debug_sessions[scope_id] = DebugSession(
                 debug_session_id=context.debug_session_id,

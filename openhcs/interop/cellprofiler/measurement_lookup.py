@@ -8,7 +8,6 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureDeclaration
 from openhcs.core.object_labels.runtime_relationships import DirectParentReferenceFeatureMarker
 from python_introspect import declared_public_names
@@ -173,10 +172,8 @@ class CellProfilerMeasurementFeature:
     object_name: str | None = None
 
     @classmethod
-    def parse(cls, feature_name: str | None) -> CellProfilerMeasurementFeature | None:
+    def parse(cls, feature_name: str) -> CellProfilerMeasurementFeature | None:
         """Parse a CellProfiler feature name into its convention and object."""
-        if feature_name is None:
-            return None
         normalized = feature_name.strip()
         if not normalized:
             return None
@@ -204,17 +201,13 @@ class CellProfilerMeasurementFeature:
             yield self.object_name
 
 
-def count_feature_object_name(feature_name: str | None) -> str | None:
+def count_feature_object_name(feature_name: str) -> str | None:
     """Return the object-set name encoded by a CellProfiler Count_* feature."""
-    for raw_name in OptionalPresence.from_optional(feature_name):
-        return ObjectCountFeatureName.object_name_in(raw_name.strip())
-    return None
+    return ObjectCountFeatureName.object_name_in(feature_name.strip())
 
 
-def child_count_feature_child_name(feature_name: str | None) -> str | None:
+def child_count_feature_child_name(feature_name: str) -> str | None:
     """Return the child object name encoded by Children_<object>_Count."""
-    if feature_name is None:
-        return None
     return ChildCountFeatureName.object_name_in(feature_name.strip())
 
 

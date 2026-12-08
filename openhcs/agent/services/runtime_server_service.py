@@ -193,10 +193,10 @@ class ZMQRuntimeServerGateway(RuntimeServerGatewayABC):
         timeout_ms: int,
     ) -> JsonObject:
         return dict(
-            self._client(connection).get_status(
-                execution_id,
+            self._client(
+                connection,
                 timeout_ms=timeout_ms,
-            )
+            ).get_status(execution_id)
         )
 
     def runtime_debug_inspection(
