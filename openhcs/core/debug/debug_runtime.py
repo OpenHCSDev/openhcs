@@ -2187,9 +2187,56 @@ class DebugEventSink(SkipIfNoKeyShouldSkipInvocationMixin, metaclass=AutoRegiste
     def record(self, event: DebugEvent) -> None:
         """Record one debug event."""
 
-    def captures_invocation_events(self) -> bool:
-        """Return whether invocation debug events need to be constructed."""
-        return True
+    def record_before_invocation(
+        self,
+        executor: object,
+        main_data_arg: object,
+        final_kwargs: Mapping[str, object],
+        *,
+        loaded_artifact_payloads: Mapping[ArtifactSpecRef, object],
+        plane_projector: object,
+    ) -> None:
+        """Record a before-invocation boundary event when this sink captures events."""
+        primary_parameter = executor.invocation.primary_input_parameter_name
+        if primary_parameter is None:
+            raise TypeError(
+                f"Callable {executor.invocation.contract.function_name!r} has no declared primary input "
+                "parameter for runtime invocation diagnostics."
+            )
+        bound_parameters = dict(final_kwargs)
+        bound_parameters[primary_parameter] = main_data_arg
+        self.record(
+            executor.debug_event(
+                BeforeInvocationDebugBoundary,
+                invocation_parameters=DebugInvocationParameter.from_kwargs(
+                    bound_parameters,
+                    plane_projector=plane_projector,
+                ),
+                input_artifact_values=loaded_artifact_payloads,
+            )
+        )
+
+    def record_exception(self, executor: object, exception: Exception) -> None:
+        """Record an invocation exception when this sink captures events."""
+        self.record(
+            executor.debug_event(
+                ExceptionDebugBoundary,
+                exception=exception,
+            )
+        )
+
+    def record_after_invocation(
+        self,
+        executor: object,
+        timing_seconds: float,
+    ) -> bool:
+        """Record an after-invocation event and return whether execution should stop."""
+        after_event = executor.debug_event(
+            AfterInvocationDebugBoundary,
+            timing_seconds=timing_seconds,
+        )
+        self.record(after_event)
+        return self.should_stop_after_invocation(after_event)
 
 
 class NoOpDebugEventSink(DebugEventSink):
@@ -2197,11 +2244,30 @@ class NoOpDebugEventSink(DebugEventSink):
 
     sink_kind = "noop"
 
-    def captures_invocation_events(self) -> bool:
-        return False
-
     def record(self, event: DebugEvent) -> None:
         del event
+
+    def record_before_invocation(
+        self,
+        executor: object,
+        main_data_arg: object,
+        final_kwargs: Mapping[str, object],
+        *,
+        loaded_artifact_payloads: Mapping[ArtifactSpecRef, object],
+        plane_projector: object,
+    ) -> None:
+        del executor, main_data_arg, final_kwargs, loaded_artifact_payloads, plane_projector
+
+    def record_exception(self, executor: object, exception: Exception) -> None:
+        del executor, exception
+
+    def record_after_invocation(
+        self,
+        executor: object,
+        timing_seconds: float,
+    ) -> bool:
+        del executor, timing_seconds
+        return False
 
 
 class RecordingDebugEventSink(DebugEventSink):

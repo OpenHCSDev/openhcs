@@ -662,9 +662,9 @@ def _execute_untangle_worms(
     median_worm_area: float | None = None,
     max_radius: float | None = None,
     max_skel_length: float | None = None,
-    mean_angles: tuple[float, ...] | None = None,
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None = None,
-    radii_from_training: tuple[float, ...] | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
 ) -> UntangleWormsExecution:
     """
     Untangle overlapping worms in a binary image.
@@ -824,9 +824,9 @@ def _untangle_worms_output(
     median_worm_area: float | None,
     max_radius: float | None,
     max_skel_length: float | None,
-    mean_angles: tuple[float, ...] | None,
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None,
-    radii_from_training: tuple[float, ...] | None,
+    mean_angles: tuple[float, ...],
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...],
+    radii_from_training: tuple[float, ...],
     retain_overlapping_outline: bool,
     retain_nonoverlapping_outline: bool,
     overlapping_outline_colormap: str,
@@ -894,9 +894,9 @@ def untangle_worms(
     median_worm_area: float | None = None,
     max_radius: float | None = None,
     max_skel_length: float | None = None,
-    mean_angles: tuple[float, ...] | None = None,
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None = None,
-    radii_from_training: tuple[float, ...] | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
     retain_overlapping_outline: bool = False,
     retain_nonoverlapping_outline: bool = False,
     overlapping_outline_colormap: str = "viridis",
@@ -947,9 +947,9 @@ def untangle_worms_with_overlap(
     median_worm_area: float | None = None,
     max_radius: float | None = None,
     max_skel_length: float | None = None,
-    mean_angles: tuple[float, ...] | None = None,
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None = None,
-    radii_from_training: tuple[float, ...] | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
     retain_overlapping_outline: bool = False,
     retain_nonoverlapping_outline: bool = False,
     overlapping_outline_colormap: str = "viridis",
@@ -1000,9 +1000,9 @@ def untangle_worms_both(
     median_worm_area: float | None = None,
     max_radius: float | None = None,
     max_skel_length: float | None = None,
-    mean_angles: tuple[float, ...] | None = None,
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None = None,
-    radii_from_training: tuple[float, ...] | None = None,
+    mean_angles: tuple[float, ...] = (),
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] = (),
+    radii_from_training: tuple[float, ...] = (),
     retain_overlapping_outline: bool = False,
     retain_nonoverlapping_outline: bool = False,
     overlapping_outline_colormap: str = "viridis",
@@ -1202,26 +1202,26 @@ def _nonoverlapping_worm_outline(
 
 
 def _coerce_mean_angles(
-    mean_angles: tuple[float, ...] | None, num_control_points: int
+    mean_angles: tuple[float, ...], num_control_points: int
 ) -> np.ndarray:
-    if mean_angles is None:
+    if not mean_angles:
         return np.zeros(max(num_control_points - 1, 0), dtype=float)
     return np.asarray(mean_angles, dtype=float)
 
 
 def _coerce_inverse_covariance(
-    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...] | None,
+    inv_angles_covariance_matrix: tuple[tuple[float, ...], ...],
     num_control_points: int,
 ) -> np.ndarray:
-    if inv_angles_covariance_matrix is None:
+    if not inv_angles_covariance_matrix:
         return np.eye(max(num_control_points - 1, 0), dtype=float)
     return np.asarray(inv_angles_covariance_matrix, dtype=float)
 
 
 def _coerce_worm_radii(
-    radii_from_training: tuple[float, ...] | None, num_control_points: int
+    radii_from_training: tuple[float, ...], num_control_points: int
 ) -> np.ndarray:
-    if radii_from_training is None:
+    if not radii_from_training:
         return np.ones(num_control_points, dtype=float)
     radii = np.asarray(radii_from_training, dtype=float)
     if len(radii) == num_control_points:

@@ -376,36 +376,6 @@ class MeasurementRowObjectIdentityRole(MeasurementRowDeclaredValue):
             return MeasurementObjectRowIdentity.LABEL_ID
         return None
 
-    @classmethod
-    def resolve_value_from_row(
-        cls,
-        row: Mapping[str, object],
-        *,
-        carrier_identity: MeasurementObjectRowIdentity | None,
-        normalized_fields: Mapping[str, str] | None = None,
-    ) -> MeasurementObjectRowIdentity | None:
-        """Resolve row identity with the nominal columnar carrier as authority."""
-        explicit_identity = cls.explicit_value_from_row(
-            row,
-            normalized_fields=normalized_fields,
-        )
-        if (
-            explicit_identity is not None
-            and carrier_identity is not None
-            and explicit_identity is not carrier_identity
-        ):
-            raise ValueError(
-                "Measurement row identity conflicts with its nominal columnar "
-                f"carrier: {explicit_identity.value!r} != "
-                f"{carrier_identity.value!r}."
-            )
-        if carrier_identity is not None:
-            return carrier_identity
-        return cls.value_from_row(
-            row,
-            normalized_fields=normalized_fields,
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class MeasurementProjectedColumnarRows(
@@ -1866,14 +1836,12 @@ class MeasurementRowQualifier:
     value: str
 
     @classmethod
-    def optional(
+    def non_empty(
         cls,
         *,
         field_name: str,
-        value: str | None,
-    ) -> MeasurementRowQualifier | None:
-        if value is None:
-            return None
+        value: str,
+    ) -> MeasurementRowQualifier:
         normalized = value.strip()
         if not normalized:
             raise ValueError(f"{field_name} cannot be empty.")
@@ -1913,20 +1881,22 @@ class MeasurementRowOwnership:
 
     @property
     def qualifiers(self) -> tuple[MeasurementRowQualifier, ...]:
-        return tuple(
-            qualifier
-            for qualifier in (
-                MeasurementRowQualifier.optional(
+        qualifiers: list[MeasurementRowQualifier] = []
+        if self.object_name is not None:
+            qualifiers.append(
+                MeasurementRowQualifier.non_empty(
                     field_name=MeasurementRowAxisField.OBJECT_NAME.value,
                     value=self.object_name,
-                ),
-                MeasurementRowQualifier.optional(
+                )
+            )
+        if self.source_image_name is not None:
+            qualifiers.append(
+                MeasurementRowQualifier.non_empty(
                     field_name=MeasurementRowAxisField.SOURCE_IMAGE_NAME.value,
                     value=self.source_image_name,
-                ),
+                )
             )
-            if qualifier is not None
-        )
+        return tuple(qualifiers)
 
     def annotate_rows(
         self, rows: Sequence[object] | ColumnarRows

@@ -643,6 +643,37 @@ class WatershedSpecialInputs:
         """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
         return None if self.markers is None else watershed_image_array(self.markers, parameter_name='markers').astype(np.int32, copy=False)
 
+    def watershed_inputs(self, image_array: np.ndarray) -> WatershedInputs:
+        """Validate and bundle auxiliary arrays against ``image_array`` once."""
+        intensity_image_array = self.for_resolved_inputs_execute()
+        if (
+            intensity_image_array is not None
+            and intensity_image_array.shape != image_array.shape
+        ):
+            raise ValueError(
+                "Watershed reference image shape must match the input image shape; "
+                f"got intensity_image={intensity_image_array.shape!r}, "
+                f"image={image_array.shape!r}."
+            )
+        binary = image_array.astype(bool, copy=False)
+        raw_mask = self.mask_array()
+        mask_array = (
+            binary.astype(bool)
+            if raw_mask is None
+            else np.asarray(raw_mask, dtype=bool)
+        )
+        if mask_array.shape != image_array.shape:
+            raise ValueError(
+                f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image_array.shape!r}."
+            )
+        return WatershedInputs(
+            image=image_array,
+            intensity_image=intensity_image_array,
+            binary=binary,
+            mask=mask_array,
+            markers=self.markers_array(),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class WatershedStats:
@@ -693,26 +724,9 @@ class WatershedInvocationRequest:
 
         resolved_inputs = self.topology.special_inputs(special_inputs)
         image_array = watershed_image_array(self.image, parameter_name="image")
-        intensity_image_array = (
-            resolved_inputs.for_resolved_inputs_execute()
-        )
-        if (
-            intensity_image_array is not None
-            and intensity_image_array.shape != image_array.shape
-        ):
-            raise ValueError(
-                "Watershed reference image shape must match the input image shape; "
-                f"got intensity_image={intensity_image_array.shape!r}, "
-                f"image={image_array.shape!r}."
-            )
-        mask_array = (
-            resolved_inputs.mask_array()
-        )
-        markers_array = (
-            resolved_inputs.markers_array()
-        )
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")
+        watershed_inputs = resolved_inputs.watershed_inputs(image_array)
         parameters = WatershedParameters.from_settings(
             image_ndim=image_array.ndim,
             watershed_method=self.watershed_method,
@@ -733,10 +747,7 @@ class WatershedInvocationRequest:
             structuring_element_size=self.structuring_element_size,
         )
         labels = runtime().labels(
-            image_array,
-            intensity_image_array,
-            markers_array,
-            mask_array,
+            watershed_inputs,
             parameters,
         )
         object_count, mean_area = watershed_regionprops_stats(labels)
@@ -775,12 +786,58 @@ class WatershedInputs:
     mask: np.ndarray
     markers: np.ndarray | None
 
-    def required_intensity_image(self) -> np.ndarray:
+    def required_intensity_image(
+        self,
+        message: str = "Watershed intensity mode requires a declared reference image.",
+    ) -> np.ndarray:
         if self.intensity_image is None:
-            raise ValueError(
-                "Watershed intensity mode requires a declared reference image."
-            )
+            raise ValueError(message)
         return self.intensity_image
+
+    def required_markers(self, message: str) -> np.ndarray:
+        if self.markers is None:
+            raise ValueError(message)
+        return np.asarray(self.markers)
+
+    def for_library_runtime(self, downsample: int) -> WatershedInputs:
+        """Prepare binary, mask, marker, and optional intensity arrays for library mode."""
+        from skimage.transform import downscale_local_mean
+
+        working_image: np.ndarray = self.binary
+        working_mask: np.ndarray = self.mask
+        working_markers = (
+            None
+            if self.markers is None
+            else object_label_dense_array(self.markers, dtype=np.int32)
+        )
+        working_intensity_image = (
+            None
+            if self.intensity_image is None
+            else np.asarray(self.intensity_image)
+        )
+        if downsample > 1:
+            factors = watershed_xy_downsample_factors(self.binary.ndim, downsample)
+            working_image = downscale_local_mean(
+                self.binary.astype(np.float32), factors
+            )
+            if working_intensity_image is not None:
+                working_intensity_image = downscale_local_mean(
+                    working_intensity_image.astype(np.float32), factors
+                )
+            working_mask = (
+                downscale_local_mean(working_mask.astype(np.float32), factors) > 0
+            )
+            if working_markers is not None:
+                working_markers = downscale_local_mean(
+                    working_markers.astype(np.float32), factors
+                )
+        return WatershedInputs(
+            image=working_image,
+            intensity_image=working_intensity_image,
+            binary=working_image,
+            mask=working_mask,
+            markers=working_markers,
+        )
 
     def for_inputs_markers(self, parameters: WatershedParameters) -> np.ndarray:
         """Handle inputs presence for MarkerWatershedMethodStrategy.markers."""
@@ -802,7 +859,7 @@ class WatershedSegmentationSurface:
 
     def labels(
         self,
-        mask: np.ndarray | None,
+        mask: np.ndarray,
         *,
         connectivity: int | np.ndarray = 1,
         compactness: float = 0.0,
@@ -817,11 +874,7 @@ class WatershedSegmentationSurface:
 
         image = np.asarray(self.watershed_input_image)
         markers = np.asarray(self.markers)
-        mask_array = (
-            np.ones(image.shape, dtype=bool)
-            if mask is None
-            else np.asarray(mask, dtype=bool)
-        )
+        mask_array = np.asarray(mask, dtype=bool)
         eligible = (
             compactness == 0.0
             and not watershed_line
@@ -1207,10 +1260,7 @@ class WatershedRuntimeStrategy(ABC, metaclass=AutoRegisterMeta):
     @abstractmethod
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
         """Return object labels using one CellProfiler runtime family."""
@@ -1266,10 +1316,7 @@ class CellProfiler4InitialWatershedStrategy(
     @abstractmethod
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return the initial labels and the image-domain mask source."""
@@ -1282,13 +1329,10 @@ class CellProfiler4DistanceInitialWatershedStrategy(
 
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> tuple[np.ndarray, np.ndarray]:
-        del intensity_image, markers, mask
+        image = inputs.image
         import mahotas
         import scipy.ndimage
         import skimage.filters
@@ -1351,15 +1395,12 @@ class CellProfiler4MarkerInitialWatershedStrategy(
 
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> tuple[np.ndarray, np.ndarray]:
-        del intensity_image
-        if markers is None:
-            raise ValueError("CellProfiler 4 marker watershed requires markers.")
+        markers_array = inputs.required_markers(
+            "CellProfiler 4 marker watershed requires markers."
+        )
         if parameters.compactness != 0.0:
             raise NotImplementedError(
                 "CellProfiler 4 marker watershed compactness requires legacy compact watershed semantics."
@@ -1368,13 +1409,9 @@ class CellProfiler4MarkerInitialWatershedStrategy(
             raise NotImplementedError(
                 "CellProfiler 4 marker watershed lines require legacy watershed-line semantics."
             )
+        image = inputs.image
         image_array = np.asarray(image)
-        markers_array = np.asarray(markers)
-        mask_array = (
-            image_array.astype(bool, copy=False)
-            if mask is None
-            else np.asarray(mask, dtype=bool)
-        )
+        mask_array = inputs.mask
         if (
             np.issubdtype(markers_array.dtype, np.integer)
             and markers_array.shape == image_array.shape == mask_array.shape
@@ -1402,10 +1439,7 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
 
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
         import scipy.ndimage
@@ -1414,12 +1448,13 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
         import skimage.morphology
         import skimage.segmentation
 
+        image = inputs.image
         morphology = MorphologyBackendStrategy.for_memory_type(MemoryType.NUMPY)
         profiler = WatershedProfiler()
         phase_started_at = time.perf_counter()
         y_data, x_data = CellProfiler4InitialWatershedStrategy.for_enum_member(
             parameters.method
-        ).labels(image, intensity_image, markers, mask, parameters)
+        ).labels(inputs, parameters)
         profiler.record_method(
             "watershed_cp4_initial", phase_started_at, parameters.method
         )
@@ -1437,10 +1472,9 @@ class CellProfiler4WatershedRuntimeStrategy(WatershedRuntimeStrategy):
                 watershed_image = -peak_image
                 watershed_image -= watershed_image.min()
             else:
-                if intensity_image is None:
-                    raise ValueError(
-                        "CellProfiler 4 intensity declumping requires a declared reference image."
-                    )
+                intensity_image = inputs.required_intensity_image(
+                    "CellProfiler 4 intensity declumping requires a declared reference image."
+                )
                 watershed_image = 1.0 - intensity_image.astype(float, copy=False)
             phase_started_at = time.perf_counter()
             watershed_image = skimage.filters.gaussian(
@@ -1517,57 +1551,16 @@ class LibraryWatershedRuntimeStrategy(WatershedRuntimeStrategy):
 
     def labels(
         self,
-        image: np.ndarray,
-        intensity_image: np.ndarray | None,
-        markers: np.ndarray | None,
-        mask: np.ndarray | None,
+        inputs: WatershedInputs,
         parameters: WatershedParameters,
     ) -> np.ndarray:
         from skimage.segmentation import clear_border
-        from skimage.transform import downscale_local_mean
         from scipy.ndimage import label as ndi_label
 
-        binary = image.astype(bool, copy=False)
-        mask_array = binary.astype(bool) if mask is None else np.asarray(mask) > 0
-        if mask_array.shape != image.shape:
-            raise ValueError(
-                f"Watershed mask shape must match the input image shape; got mask={mask_array.shape!r}, image={image.shape!r}."
-            )
-        input_shape = binary.shape
-        working_image = binary
-        working_mask = mask_array
-        working_markers = (
-            None
-            if markers is None
-            else object_label_dense_array(markers, dtype=np.int32)
-        )
-        working_intensity_image = (
-            None if intensity_image is None else np.asarray(intensity_image)
-        )
-        if parameters.downsample > 1:
-            factors = watershed_xy_downsample_factors(
-                binary.ndim, parameters.downsample
-            )
-            working_image = downscale_local_mean(binary.astype(np.float32), factors)
-            if working_intensity_image is not None:
-                working_intensity_image = downscale_local_mean(
-                    working_intensity_image.astype(np.float32), factors
-                )
-            if working_mask is not None:
-                working_mask = (
-                    downscale_local_mean(working_mask.astype(np.float32), factors) > 0
-                )
-            if working_markers is not None:
-                working_markers = downscale_local_mean(
-                    working_markers.astype(np.float32), factors
-                )
-        working_inputs = WatershedInputs(
-            image=working_image,
-            intensity_image=working_intensity_image,
-            binary=working_image,
-            mask=working_mask,
-            markers=working_markers,
-        )
+        input_shape = inputs.binary.shape
+        working_inputs = inputs.for_library_runtime(parameters.downsample)
+        working_image = working_inputs.image
+        working_mask = working_inputs.mask
         if parameters.declump_method.skips_declumping:
             labels, _count = ndi_label(working_image)
             labels = np.where(working_mask, labels, 0)

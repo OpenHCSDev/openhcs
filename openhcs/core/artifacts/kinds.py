@@ -242,14 +242,13 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         cls,
         *,
         descriptor_filename: str,
-        source_filename: str | None,
-        uses_source_identity_filename: bool,
+        source_identity_filename: str,
         analysis_output_dir: str | Path,
         image_output_dir: str | Path,
     ) -> Path:
         """Return the persistent base path for one scalar artifact output."""
 
-        del source_filename, uses_source_identity_filename, image_output_dir
+        del source_identity_filename, image_output_dir
         return Path(analysis_output_dir) / descriptor_filename
 
     @classmethod
@@ -935,19 +934,17 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         cls,
         *,
         descriptor_filename: str,
-        source_filename: str | None,
-        uses_source_identity_filename: bool,
+        source_identity_filename: str,
         analysis_output_dir: str | Path,
         image_output_dir: str | Path,
     ) -> Path:
         """Place source-named scalar images in the pipeline image output."""
 
-        if uses_source_identity_filename and source_filename is not None:
-            return Path(image_output_dir) / source_filename
+        if source_identity_filename:
+            return Path(image_output_dir) / source_identity_filename
         return super().materialization_base_path(
             descriptor_filename=descriptor_filename,
-            source_filename=source_filename,
-            uses_source_identity_filename=uses_source_identity_filename,
+            source_identity_filename=source_identity_filename,
             analysis_output_dir=analysis_output_dir,
             image_output_dir=image_output_dir,
         )

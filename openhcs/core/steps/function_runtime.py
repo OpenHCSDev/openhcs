@@ -989,9 +989,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             return unstack_runtime_slices(
                 processed_data,
                 self.execution_plan.output_memory_type,
-                self.execution_plan.device_for(
-                    self.execution_plan.output_memory_type
-                ),
+                self.execution_plan.output_device,
                 expected_count=expected_count,
             )
         except ValueError as exc:
@@ -1088,7 +1086,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         stack_payload = processed_stack.output_stack_copy(
             projected_outputs,
             memory_type=plan.output_memory_type,
-            device=plan.device_for(plan.output_memory_type),
+            device=plan.output_device,
         )
         RuntimeProfileLogger.log(
             logger,
@@ -1309,9 +1307,7 @@ class ArtifactPatternGroupExecutionRequest(PatternGroupExecutionRequest):
             payloads.append(
                 source_payload.copied(
                     memory_type=self.execution_plan.input_memory_type,
-                    device=self.execution_plan.device_for(
-                        self.execution_plan.input_memory_type,
-                    ),
+                    device=self.execution_plan.input_device,
                 )
             )
             matching_files.extend(record.location.path for record in records)
@@ -1421,10 +1417,7 @@ class PatternGroupData(PatternGroupExecutionScope):
             )
             if executor is None:
                 continue
-            captures_debug = debug_sink.captures_invocation_events()
-            if captures_debug and debug_sink.should_skip_invocation(
-                executor.debug_cursor()
-            ):
+            if debug_sink.should_skip_invocation(executor.debug_cursor()):
                 continue
 
             invocation_started_at = time.perf_counter()
@@ -1436,23 +1429,11 @@ class PatternGroupData(PatternGroupExecutionScope):
                     )
                 )
             except Exception as exc:
-                if captures_debug:
-                    debug_sink.record(
-                        executor.debug_event(
-                            ExceptionDebugBoundary,
-                            exception=exc,
-                        )
-                    )
+                debug_sink.record_exception(executor, exc)
                 raise
             invocation_seconds = time.perf_counter() - invocation_started_at
-            if captures_debug:
-                after_event = executor.debug_event(
-                    AfterInvocationDebugBoundary,
-                    timing_seconds=invocation_seconds,
-                )
-                debug_sink.record(after_event)
-                if debug_sink.should_stop_after_invocation(after_event):
-                    break
+            if debug_sink.record_after_invocation(executor, invocation_seconds):
+                break
             RuntimeProfileLogger.log(
                 logger,
                 "invocation_total",
@@ -1921,24 +1902,13 @@ class FunctionCoreExecutor:
                 final_kwargs[adapter_parameter],
                 plane_projector,
             )
-        if debug_sink.captures_invocation_events():
-            if primary_parameter is None:
-                raise TypeError(
-                    f"Callable {self.invocation.contract.function_name!r} has no declared primary input "
-                    "parameter for runtime invocation diagnostics."
-                )
-            bound_parameters = dict(final_kwargs)
-            bound_parameters[primary_parameter] = main_data_arg
-            debug_sink.record(
-                self.debug_event(
-                    BeforeInvocationDebugBoundary,
-                    invocation_parameters=DebugInvocationParameter.from_kwargs(
-                        bound_parameters,
-                        plane_projector=plane_projector,
-                    ),
-                    input_artifact_values=loaded_artifact_payloads,
-                )
-            )
+        debug_sink.record_before_invocation(
+            self,
+            main_data_arg,
+            final_kwargs,
+            loaded_artifact_payloads=loaded_artifact_payloads,
+            plane_projector=plane_projector,
+        )
         call_started_at = time.perf_counter()
         try:
             with self.invocation.execution_device_scope():

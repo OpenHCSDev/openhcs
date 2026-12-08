@@ -283,9 +283,7 @@ class RuntimeArtifactInput:
         if self.selects_complete_producer():
             return self.all_records(store)
 
-        runtime_key = self.axis_scope.value_text_for_component(
-            selection_scope.component
-        )
+        runtime_key = selection_scope.runtime_key_from_scope(self.axis_scope)
         selected_key = producer_scope.resolve_runtime_key(
             selection_scope.select_runtime_key(runtime_key)
         )

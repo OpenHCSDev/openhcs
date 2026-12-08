@@ -803,12 +803,15 @@ class RuntimeArtifactMaterialization:
                 materialization_spec=spec,
                 output_plan=output_plan,
             )
+            source_identity_filename = (
+                source_filename
+                if source_filename is not None
+                and output_plan.materialization_uses_source_identity_filename()
+                else ""
+            )
             base_path = output_plan.artifact_type.materialization_base_path(
                 descriptor_filename=filename,
-                source_filename=source_filename,
-                uses_source_identity_filename=(
-                    output_plan.materialization_uses_source_identity_filename()
-                ),
+                source_identity_filename=source_identity_filename,
                 analysis_output_dir=plan.artifact_analysis_output_dir,
                 image_output_dir=plan.artifact_images_dir,
             )

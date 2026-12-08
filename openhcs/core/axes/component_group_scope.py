@@ -136,6 +136,14 @@ class ComponentGroupScope(ABC):
         """Whether this scope groups by ``component``."""
         return False
 
+    def runtime_key_from_scope(
+        self,
+        axis_scope: RuntimeExecutionAxisScope,
+    ) -> str | None:
+        """Return this scope's runtime coordinate value from ``axis_scope``."""
+        del axis_scope
+        return None
+
     @abstractmethod
     def runtime_keys(
         self,
@@ -337,6 +345,12 @@ class GroupedScope(ComponentGroupScope):
 
     def may_supply_key(self, component, key):
         return self.component is not component or self.contains_runtime_key(key)
+
+    def runtime_key_from_scope(
+        self,
+        axis_scope: RuntimeExecutionAxisScope,
+    ) -> str | None:
+        return axis_scope.value_text_for_component(self.component)
 
     @abstractmethod
     def _contains_keys_of(self, required: ComponentGroupScope) -> bool:
@@ -689,12 +703,10 @@ class RuntimeExecutionAxisScope:
 
     def value_text_for_component(
         self,
-        component: type[Axis] | None,
+        component: type[Axis],
     ) -> str | None:
         """Return this runtime scope's value for one component axis."""
 
-        if component is None:
-            return None
         resolved_component = AxisFamily.active().require(component)
         return resolved_component.handle_value_text_for_component(self)
 

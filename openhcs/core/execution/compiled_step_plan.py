@@ -597,20 +597,21 @@ class CompiledStepPlan:
 
         return bool(self.gpu_memory_types)
 
-    def device_for(self, declaration: str | None) -> Device:
-        """Return the compiled framework-local device for one declaration."""
+    @property
+    def input_device(self) -> Device:
+        """Return the compiled framework-local device for input arrays."""
 
-        if declaration is None:
+        if self.input_memory_type is None:
             return HOST
-        return self.device_assignment.device_for(MemoryType(declaration))
+        return self.device_assignment.device_for(MemoryType(self.input_memory_type))
 
-    def memory_device_scope(
-        self,
-        declaration: str | None,
-    ) -> AbstractContextManager[None]:
-        """Return the compiled declaration-owned framework device scope."""
+    @property
+    def output_device(self) -> Device:
+        """Return the compiled framework-local device for output arrays."""
 
-        return self.device_assignment.scope_for(declaration)
+        if self.output_memory_type is None:
+            return HOST
+        return self.device_assignment.device_for(MemoryType(self.output_memory_type))
 
 
     @property

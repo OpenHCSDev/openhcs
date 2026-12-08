@@ -518,7 +518,7 @@ class ImagePayloadStackComposition(ABC):
         ):
             main_data_stack = payloads[0].copied(
                 memory_type=execution_plan.input_memory_type,
-                device=execution_plan.device_for(execution_plan.input_memory_type),
+                device=execution_plan.input_device,
             )
         else:
             metadata_mode = RuntimeSlicePlaneAxis
@@ -538,7 +538,7 @@ class ImagePayloadStackComposition(ABC):
                 main_data_stack = stack_image_payloads(
                     payloads, metadata_mode=metadata_mode,
                     memory_type=execution_plan.input_memory_type,
-                    device=execution_plan.device_for(execution_plan.input_memory_type),
+                    device=execution_plan.input_device,
                 )
             elif metadata_mode.one_plane_per_source_binding:
                 main_data_stack = ImagePayloadBundleContext.from_payloads(

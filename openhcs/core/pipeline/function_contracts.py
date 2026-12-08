@@ -34,17 +34,14 @@ from openhcs.core.axes.axis_declarations import AxisRole
 F = TypeVar("F", bound=Callable)
 
 
-def runtime_context_parameter(parameter_name: str | None) -> Callable[[F], F]:
-    """Declare context injection, or disable it while retaining the public ABI."""
+def runtime_context_parameter(parameter_name: str) -> Callable[[F], F]:
+    """Declare context injection on one callable parameter."""
 
-    if parameter_name is not None and not isinstance(parameter_name, str):
-        raise TypeError("runtime_context_parameter must be a parameter name or None.")
+    if not isinstance(parameter_name, str) or not parameter_name:
+        raise TypeError("runtime_context_parameter must be a non-empty parameter name.")
 
     def decorator(func: F) -> F:
-        if (
-            parameter_name is not None
-            and parameter_name not in inspect.signature(func).parameters
-        ):
+        if parameter_name not in inspect.signature(func).parameters:
             raise ValueError(
                 f"Callable {func.__name__!r} does not declare parameter "
                 f"{parameter_name!r}."

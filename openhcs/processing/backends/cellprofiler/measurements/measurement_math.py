@@ -668,7 +668,7 @@ class CalculateMathModule(
         return tuple(
             normalized_symbol_name(optional_setting_value(module, object_setting) or "")
             or count_feature_object_name(
-                optional_setting_value(module, feature_setting)
+                optional_setting_value(module, feature_setting) or ""
             )
             for object_setting, feature_setting in zip(
                 (
