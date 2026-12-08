@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from functools import partial
+from pathlib import Path
 from typing import ClassVar, TypeVar
 
 _T = TypeVar("_T")
@@ -482,13 +483,24 @@ class PlatePathInspectionRequest(DatasetTarget):
             **self.bounds.tool_arguments(),
         }
 
-    def resolve_result_only_auto_detection(
-        self, resolver: Callable[[], _T | None]
-    ) -> _T | None:
-        """Run ``resolver`` only when auto-detecting source format without an explicit pattern format."""
+    def result_only_auto_detection(
+        self,
+        service: object,
+        *,
+        available_types: tuple[str, ...],
+        plate_path: Path,
+        bounds: PlateInspectionBounds,
+    ) -> PlatePathInspectionResult | None:
+        """Run result-only inspection when auto-detecting without an explicit pattern."""
         if not self.detects_source_format or self.pattern_format is not None:
             return None
-        return resolver()
+        return service._result_only_inspection(
+            request=self,
+            available_types=available_types,
+            plate_path=plate_path,
+            handler_error=None,
+            bounds=bounds,
+        )
 
 
 @dataclass(frozen=True)
@@ -546,13 +558,15 @@ class PlateFileQueryRequest(
 ):
     """Query image/result files exposed by a local plate inventory."""
 
-    def resolve_explicit_result_directory(
-        self, resolver: Callable[[str], _T]
-    ) -> _T | None:
-        """Run ``resolver`` when this query targets an explicit result directory."""
+    def explicit_result_directory_query(
+        self,
+        service: object,
+        plate_path: Path,
+    ) -> PlateFileQueryResult | None:
+        """Execute an explicit result-directory query when requested."""
         if self.result_directory is None:
             return None
-        return resolver(self.result_directory)
+        return service._query_explicit_result_directory(self, plate_path)
 
     @classmethod
     def from_fields(
@@ -1473,13 +1487,18 @@ class SelectedPlateImageInspectionResult(SelectedPlateResultEnvelope):
 
     def render_inspection_line(
         self,
-        render_inspection: Callable[[PlatePathInspectionResult], str],
+        renderer: object,
+        *,
+        target_prefix: str,
     ) -> str:
         """Render the owned inspection payload or explicit empty placeholder."""
         return (
             "Inspection: <none>"
             if self.inspection is None
-            else render_inspection(self.inspection)
+            else renderer.inspection_text(
+                self.inspection,
+                lambda image_path: f"selected-plate-sample {target_prefix}{image_path}",
+            )
         )
 
 
@@ -1500,13 +1519,14 @@ class SelectedPlateImageSampleResult(SelectedPlateResultEnvelope):
 
     def render_sample_line(
         self,
-        render_sample: Callable[[PlateImageSampleResult], str],
+        renderer: object,
+        options: object,
     ) -> str:
         """Render the owned image sample payload or explicit empty placeholder."""
         return (
             "Sample: <none>"
             if self.sample is None
-            else render_sample(self.sample)
+            else renderer.render_payload(self.sample, options)
         )
 
 
@@ -1518,11 +1538,12 @@ class SelectedPlateFileStreamResult(SelectedPlateResultEnvelope):
 
     def render_stream_line(
         self,
-        render_stream: Callable[[PlateFileStreamResult], str],
+        renderer: object,
+        options: object,
     ) -> str:
         """Render the owned file stream payload or explicit empty placeholder."""
         return (
             "Stream: <none>"
             if self.stream is None
-            else render_stream(self.stream)
+            else renderer.render_payload(self.stream, options)
         )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -316,16 +317,35 @@ class SettingToKeywordBinding:
             or parameter_name not in signature_parameters
         )
 
-    def dispatch_artifact_or_setting(
+    def resolve_invocation_records(
         self,
         *,
-        on_artifact: Callable[[SettingToKeywordBinding], object],
-        on_setting: Callable[[SettingToKeywordBinding], object],
-    ) -> object:
-        """Dispatch by whether this binding declares an artifact contract term."""
-        if self.artifact_type is not None:
-            return on_artifact(self)
-        return on_setting(self)
+        explicit_kwargs: Mapping[str, object],
+        signature_parameters: Mapping[str, inspect.Parameter],
+        module_name: str,
+    ) -> tuple[tuple[ModuleSetting, ...], str | None]:
+        """Resolve setting records and any consumed identity kwarg name for one invocation."""
+        parameter_name = self.require_parameter_name()
+        parameter = (
+            None
+            if self.artifact_type is not None
+            else signature_parameters.get(parameter_name)
+        )
+        if parameter is None:
+            if parameter_name not in explicit_kwargs:
+                return (), None
+            return self.records_from_kwargs(explicit_kwargs), parameter_name
+        if parameter_name in explicit_kwargs:
+            value = explicit_kwargs[parameter_name]
+        elif parameter.default is not inspect.Parameter.empty:
+            value = parameter.default
+        else:
+            raise ValueError(
+                f"CellProfiler module {module_name!r} requires public "
+                f"kwarg {parameter_name!r} for setting "
+                f"{setting_names(self.setting_name)[0]!r}."
+            )
+        return self.records_from_kwargs({parameter_name: value}), None
 
     def require_artifact_plan_type(self) -> type[ArtifactPlan]:
         """Return this binding's exact artifact plan role."""

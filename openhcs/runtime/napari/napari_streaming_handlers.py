@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, ClassVar, TypeAlias
 import numpy as np
 from napari.layers.shapes._shapes_constants import ShapeType
 from napari.utils.transforms import Affine
+from openhcs._presence import OptionalPresence
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.viewer_protocol import ViewerWireField
@@ -1217,16 +1218,10 @@ class NapariDimensionLayerState:
         if self.presentation is not None:
             layouts.append(self.presentation.layout)
 
-    def with_presentation_or(
-        self,
-        *,
-        on_present: Callable[[NapariAxisPresentation], object],
-        on_absent: Callable[[], object],
-    ) -> object:
-        """Dispatch on whether this dimension state carries a mounted axis presentation."""
-        if self.presentation is None:
-            return on_absent()
-        return on_present(self.presentation)
+    @property
+    def presentation_presence(self) -> OptionalPresence[NapariAxisPresentation]:
+        """Return zero-or-one presence of this dimension state's axis presentation."""
+        return OptionalPresence.from_optional(self.presentation)
 
     @property
     def stack_axes(self) -> tuple[str, ...]:

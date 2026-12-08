@@ -70,13 +70,20 @@ class RuntimeImageExecutionContext:
     def contextualize_recorded_output(
         self,
         *,
-        on_unprojected: Callable[[], Any],
-        on_projected: Callable[[], Any],
+        artifact_type: Any,
+        source_payload: Any,
+        output_value: Any,
+        output_plan: Any,
+        adapter: Any,
     ) -> Any:
-        """Dispatch output contextualization on whether this source carries a plane projection."""
+        """Contextualize one recorded output using this source's projection status."""
         if self.plane_projection is None:
-            return on_unprojected()
-        return on_projected()
+            return artifact_type.contextualize_output(
+                source_payload, output_value, output_plan, None
+            )
+        return artifact_type.contextualize_output_from_projector(
+            source_payload, output_value, output_plan, adapter
+        )
 
 
 @dataclass(frozen=True, kw_only=True)

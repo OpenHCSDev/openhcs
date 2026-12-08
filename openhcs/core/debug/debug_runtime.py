@@ -23,6 +23,7 @@ from python_introspect import dataclass_from_mapping, project_dataclass, to_json
 from zmqruntime.messages import ResponseType, TypedWireMessage, WireView
 import numpy as np
 
+from openhcs._presence import OptionalPresence
 from openhcs.authoring.session.events import StatusReported
 from openhcs.core.artifacts.plans import (
     ArtifactOutputPlan,
@@ -1390,20 +1391,21 @@ class DebugProgressContext(
     cursor: DebugCursor
     event_type: type[DebugBoundary]
 
-    def with_snapshot_id(self, fn: Callable[[str], _T]) -> _T | None:
-        """Invoke ``fn`` with ``snapshot_id`` when this context references a snapshot."""
-        if self.snapshot_id is None:
-            return None
-        return fn(self.snapshot_id)
+    @property
+    def snapshot_id_presence(self) -> OptionalPresence[str]:
+        """Return the referenced snapshot id as a nominal presence value."""
+        return OptionalPresence.from_optional(self.snapshot_id)
 
-    def with_readable_snapshot(
-        self,
-        fn: Callable[[str, str], _T],
-    ) -> _T | None:
-        """Invoke ``fn`` with ``(snapshot_id, snapshot_store_ref)`` when both are present."""
+    def read_snapshot(self, zmq_client: object) -> DebugSnapshot | None:
+        """Fetch the server-side debug snapshot referenced by this context, if readable."""
         if self.snapshot_store_ref is None or self.snapshot_id is None:
             return None
-        return fn(self.snapshot_id, self.snapshot_store_ref)
+        return zmq_client.get_debug_snapshot(
+            debug_session_id=self.debug_session_id,
+            snapshot_id=self.snapshot_id,
+            snapshot_store_ref=self.snapshot_store_ref,
+            snapshot_store_backend=self.snapshot_store_backend,
+        )
 
     @classmethod
     def from_event(

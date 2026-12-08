@@ -46,19 +46,13 @@ class ColumnarRows(RuntimeSliceProjectableValue, Jsonable):
         """Apply ``transform`` to each leaf batch, preserving concatenation structure."""
         return transform(self)
 
-    def split_declared_object_rows_or(
-        self,
-        *,
-        on_declared_object_domain: Callable[[ColumnarRows], Any],
-        on_mixed: Callable[[], Any],
-    ) -> Any:
-        """Fast-path rows that already cover a declared object measurement domain."""
-        if (
+    @property
+    def is_declared_object_domain_only(self) -> bool:
+        """Whether these rows already cover a declared object measurement domain."""
+        return (
             self.covers_declared_object_measurement_domain
             and self.object_row_identity is not None
-        ):
-            return on_declared_object_domain(self)
-        return on_mixed()
+        )
 
     @staticmethod
     def column_array(values: Sequence[object]) -> np.ndarray:

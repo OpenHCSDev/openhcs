@@ -501,9 +501,7 @@ class WidgetTreeOutlineRenderer(McpDevOutputRenderer):
         if root is None:
             lines.append("Tree: <not returned; use --include-tree or outline mode>")
         else:
-            root, missing_notice = options.resolve_outline_root(
-                root, cls._first_node_with_class
-            )
+            root, missing_notice = options.resolve_outline_root(root, cls)
             if missing_notice is not None:
                 lines.append(missing_notice)
                 return "\n".join(lines)

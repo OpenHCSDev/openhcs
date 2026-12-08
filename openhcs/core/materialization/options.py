@@ -16,6 +16,7 @@ from typing import Any, Callable, ClassVar, Dict, List, Optional
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
 from openhcs.core.materialization.path_scopes import SharedMaterializationRelativePathScope
 from openhcs.core.materialization.path_scopes import MaterializationRelativePathScope
@@ -312,11 +313,10 @@ class ImageFileOptions(FileOutputOptions, SourceOptions):
         default_factory=SharedMaterializationRelativePathScope
     )
 
-    def resolve_template_or_default(self, *, on_template: Any, on_default: Any) -> Any:
-        """Invoke ``on_template(template)`` when templated, else ``on_default()``."""
-        if self.relative_path_template is None:
-            return on_default()
-        return on_template(self.relative_path_template)
+    @property
+    def relative_path_template_presence(self) -> OptionalPresence[str]:
+        """Return any custom relative path template as a nominal presence value."""
+        return OptionalPresence.from_optional(self.relative_path_template)
 
 
 @dataclass(frozen=True)

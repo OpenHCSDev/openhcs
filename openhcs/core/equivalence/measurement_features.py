@@ -990,7 +990,7 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
     ) -> bool:
         if not candidate_key.matches_unqualified_subject_value(
             self.feature.subject,
-            is_value_label=MeasurementStatistic.is_value_label,
+            statistic_owner=MeasurementStatistic,
         ):
             return False
         return object_measurement_feature_matches_marker(

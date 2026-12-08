@@ -1135,11 +1135,10 @@ class Pure2DContract(ProcessingContract):
         cls, callable_contract: CallableContract, source_payload: Any,
     ) -> Any:
         """Retain plane context only for the declared contract execution wrapper."""
-        return callable_contract.retain_pure2d_main_flow_payload(
-            source_payload,
-            fallback=lambda: super(Pure2DContract, cls).main_flow_call_argument(
-                callable_contract, source_payload
-            ),
+        for _raw_func in callable_contract.raw_processing_function_presence:
+            return source_payload
+        return super().main_flow_call_argument(
+            callable_contract, source_payload
         )
 
     @classmethod

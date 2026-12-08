@@ -28,6 +28,7 @@ from python_introspect import (
 from zmqruntime import OperationCancellation
 
 import openhcs.processing.custom_functions.manager as custom_function_manager
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.functions import (
     CellProfilerArtifactBindingSummary,
@@ -223,45 +224,16 @@ class AgentFunctionSearchPolicy:
         return tuple(dict.fromkeys(variants))
 
 
-class ValuePresence3(ABC):
-    """Presence family for value in CatalogFilterText.from_request."""
-
-    @abstractmethod
-    def for_value_from_request(self, owner: type[CatalogFilterText]) -> CatalogFilterText:
-        """Apply value presence in CatalogFilterText.from_request."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ValuePresence3:
-        return AbsentValuePresence3() if value is None else HeldValuePresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence3(ValuePresence3):
-    """Absent `ValuePresence3` carrying no value."""
-
-    def for_value_from_request(self, owner: type[CatalogFilterText]) -> CatalogFilterText:
-        return owner.all_pass()
-
-
-@dataclass(frozen=True)
-class HeldValuePresence3(ValuePresence3):
-    """Held `ValuePresence3` carrying its present value."""
-
-    value: str
-
-    def for_value_from_request(self, owner: type[CatalogFilterText]) -> CatalogFilterText:
-        return owner.from_text(self.value)
-
-
 @dataclass(frozen=True, slots=True)
 class CatalogFilterText:
     text: str = ""
     tokens: tuple[str, ...] = ()
 
     @classmethod
-    def from_request(cls, value: ValuePresence3) -> CatalogFilterText:
-        return value.for_value_from_request(cls)
+    def from_request(cls, value: str | None) -> CatalogFilterText:
+        for text in OptionalPresence.from_optional(value):
+            return cls.from_text(text)
+        return cls.all_pass()
 
     @classmethod
     def all_pass(cls) -> CatalogFilterText:
@@ -321,7 +293,7 @@ class CatalogFilterText:
             (SummaryContains, entry.summary or ""),
             (
                 DocContains,
-                PARAMETER_DOCUMENTATION_POLICY.detail_doc(metadata.func, MetadataDocPresence.from_optional(metadata.doc)) or "",
+                PARAMETER_DOCUMENTATION_POLICY.detail_doc(metadata.func, metadata.doc) or "",
             ),
         ):
             score = self._text_score(value)
@@ -431,35 +403,6 @@ class CatalogSearchProjection:
     compact_entry: FunctionCatalogEntry
 
 
-class MetadataDocPresence(ABC):
-    """Presence family for metadata_doc in ParameterDocumentationPolicy.detail_doc."""
-
-    def for_metadata_doc_detail_doc(self) -> str | None:
-        """Apply metadata_doc presence in ParameterDocumentationPolicy.detail_doc."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> MetadataDocPresence:
-        return AbsentMetadataDocPresence() if value is None else HeldMetadataDocPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentMetadataDocPresence(MetadataDocPresence):
-    """Absent `MetadataDocPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMetadataDocPresence(MetadataDocPresence):
-    """Held `MetadataDocPresence` carrying its present value."""
-
-    value: str
-
-    def for_metadata_doc_detail_doc(self) -> str | None:
-        if self.value.strip():
-            return self.value
-        return None
-
-
 class ParameterDocumentationPolicy:
     """Nominal policy for exposing callable parameters to agents."""
 
@@ -470,7 +413,7 @@ class ParameterDocumentationPolicy:
     def detail_doc(
         self,
         func: Callable,
-        metadata_doc: MetadataDocPresence,
+        metadata_doc: str | None,
         contract: CallableContract | None = None,
     ) -> str | None:
         """Project authored prose from the original semantic callable owner.
@@ -484,7 +427,10 @@ class ParameterDocumentationPolicy:
         doc = inspect.getdoc(callable_contract.resolve_raw_runtime_callable())
         if doc is not None:
             return doc
-        return metadata_doc.for_metadata_doc_detail_doc()
+        for text in OptionalPresence.from_optional(metadata_doc):
+            if text.strip():
+                return text
+        return None
 
     def summary(
         self,
@@ -493,7 +439,7 @@ class ParameterDocumentationPolicy:
         view: type[SummaryView],
         contract: CallableContract | None = None,
     ) -> str | None:
-        doc = self.detail_doc(func, MetadataDocPresence.from_optional(metadata_doc), contract)
+        doc = self.detail_doc(func, metadata_doc, contract)
         if doc is None:
             return None
         for line in doc.splitlines():
@@ -1047,8 +993,8 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         tuple[FunctionCatalogEntry, ...],
     ]:
         """Return ranked entries selected from the authoritative registry."""
-        query_filter = CatalogFilterText.from_request(ValuePresence3.from_optional(query))
-        library_filter = CatalogFilterText.from_request(ValuePresence3.from_optional(library))
+        query_filter = CatalogFilterText.from_request(query)
+        library_filter = CatalogFilterText.from_request(library)
         metadata_by_id = self._all_metadata(
             status_callback=status_callback,
             cancellation=cancellation,
@@ -1126,7 +1072,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
                     ),
                     compact_entry=entry.with_compact_presentation(
                         signature=CompactSignature.render(signature, entry.name),
-                        bound_summary=CompactSummary.bounded,
+                        summary_view=CompactSummary,
                     ),
                 )
             )
@@ -1151,7 +1097,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         # Owner resolution completes any declaration-projected callable help
         # before this immutable detail snapshot is assembled.
         runtime_contract = _runtime_contract_summary(func, contract)
-        doc = PARAMETER_DOCUMENTATION_POLICY.detail_doc(func, MetadataDocPresence.from_optional(metadata.doc), contract)
+        doc = PARAMETER_DOCUMENTATION_POLICY.detail_doc(func, metadata.doc, contract)
         bounded_doc, doc_truncated, effective_max_doc_chars = _bounded_detail_doc(
             doc, max_doc_chars=max_doc_chars
         )
@@ -1392,8 +1338,9 @@ def _runtime_contract_summary(
     artifact_inputs = _artifact_specs(contract.artifact_inputs)
     artifact_outputs = _artifact_specs(contract.artifact_outputs)
     cellprofiler_module = _cellprofiler_module_summary(contract)
+    is_cellprofiler_module = cellprofiler_module is not None
     callable_kind = (
-        "cellprofiler_module" if cellprofiler_module is not None else "regular"
+        "cellprofiler_module" if is_cellprofiler_module else "regular"
     )
     return FunctionRuntimeContractSummary(
         callable_kind=callable_kind,
@@ -1407,10 +1354,10 @@ def _runtime_contract_summary(
         artifact_inputs=artifact_inputs,
         artifact_outputs=artifact_outputs,
         cellprofiler_module=cellprofiler_module,
-        source_binding_rule=_source_binding_rule(cellprofiler_module, contract),
-        materialization_rule=_materialization_rule(cellprofiler_module, contract),
-        measurement_rule=_measurement_rule(cellprofiler_module, contract),
-        pattern_compatibility_rule=_pattern_compatibility_rule(cellprofiler_module),
+        source_binding_rule=_source_binding_rule(is_cellprofiler_module, contract),
+        materialization_rule=_materialization_rule(is_cellprofiler_module, contract),
+        measurement_rule=_measurement_rule(is_cellprofiler_module, contract),
+        pattern_compatibility_rule=_pattern_compatibility_rule(is_cellprofiler_module),
     )
 
 
@@ -1467,183 +1414,76 @@ def _cellprofiler_module_type(contract: CallableContract):
     return CellProfilerModule.for_callable_contract(contract)
 
 
-class CellprofilerModulePresence(ABC):
-    """Presence family for cellprofiler_module in _source_binding_rule."""
-
-    @abstractmethod
-    def for_cellprofiler_module_source_binding_rule(self, contract: CallableContract) -> str | None:
-        """Apply cellprofiler_module presence in _source_binding_rule."""
-        ...
-
-
-@dataclass(frozen=True)
-class AbsentCellprofilerModulePresence(CellprofilerModulePresence):
-    """Absent `CellprofilerModulePresence` carrying no value."""
-
-    def for_cellprofiler_module_source_binding_rule(self, contract: CallableContract) -> str | None:
-        if contract.artifact_inputs:
-            return 'Artifact input bindings are resolved from canonical CallableContract artifact_inputs during compilation.'
-        return None
-
-
-@dataclass(frozen=True)
-class HeldCellprofilerModulePresence(CellprofilerModulePresence):
-    """Held `CellprofilerModulePresence` carrying its present value."""
-
-    value: CellProfilerModuleDeclarationSummary
-
-    def for_cellprofiler_module_source_binding_rule(self, contract: CallableContract) -> str | None:
-        return "CellProfiler exact artifact names are resolved from the module declaration, concrete FunctionStep groups, and compile-time setting identities. Callable-level artifact arrays can therefore be empty before compilation; inspect the module artifact_bindings here and the compiled artifact plan for exact names. Author selectors in FunctionStep func kwargs using each binding's parameter_name; for repeated bindings, use a tuple of exact artifact names (a one-element tuple selects one producer). These compile-time selectors are consumed by the declaration, not passed to the callable. runtime_parameter_name is runtime-owned: do not pass labels or other runtime payloads as function kwargs. When multiple label producers are available, select the exact intended output name; omission remains ambiguous and fails closed."
-
-
 def _source_binding_rule(
-    cellprofiler_module: CellprofilerModulePresence,
+    is_cellprofiler_module: bool,
     contract: CallableContract,
 ) -> str | None:
-    return cellprofiler_module.for_cellprofiler_module_source_binding_rule(contract)
-
-
-class CellprofilerModulePresence2(ABC):
-    """Presence family for cellprofiler_module in _materialization_rule."""
-
-    @abstractmethod
-    def for_cellprofiler_module_materialization_rule(self, contract: CallableContract) -> str | None:
-        """Apply cellprofiler_module presence in _materialization_rule."""
-        ...
-
-
-@dataclass(frozen=True)
-class AbsentCellprofilerModulePresence2(CellprofilerModulePresence2):
-    """Absent `CellprofilerModulePresence2` carrying no value."""
-
-    def for_cellprofiler_module_materialization_rule(self, contract: CallableContract) -> str | None:
-        if contract.artifact_outputs:
-            return 'Artifact output materialization is derived from output artifact kinds and compile/runtime materialization policy.'
-        return None
-
-
-@dataclass(frozen=True)
-class HeldCellprofilerModulePresence2(CellprofilerModulePresence2):
-    """Held `CellprofilerModulePresence2` carrying its present value."""
-
-    value: CellProfilerModuleDeclarationSummary
-
-    def for_cellprofiler_module_materialization_rule(self, contract: CallableContract) -> str | None:
-        return 'Concrete CellProfiler sidecars and materialized artifacts are derived from canonical callable artifact outputs and the runtime plan, not chosen by MCP.'
+    if is_cellprofiler_module:
+        return (
+            "CellProfiler exact artifact names are resolved from the module declaration, "
+            "concrete FunctionStep groups, and compile-time setting identities. "
+            "Callable-level artifact arrays can therefore be empty before compilation; "
+            "inspect the module artifact_bindings here and the compiled artifact plan "
+            "for exact names. Author selectors in FunctionStep func kwargs using each "
+            "binding's parameter_name; for repeated bindings, use a tuple of exact "
+            "artifact names (a one-element tuple selects one producer). These compile-time "
+            "selectors are consumed by the declaration, not passed to the callable. "
+            "runtime_parameter_name is runtime-owned: do not pass labels or other runtime "
+            "payloads as function kwargs. When multiple label producers are available, "
+            "select the exact intended output name; omission remains ambiguous and fails closed."
+        )
+    if contract.artifact_inputs:
+        return "Artifact input bindings are resolved from canonical CallableContract artifact_inputs during compilation."
+    return None
 
 
 def _materialization_rule(
-    cellprofiler_module: CellprofilerModulePresence2,
+    is_cellprofiler_module: bool,
     contract: CallableContract,
 ) -> str | None:
-    return cellprofiler_module.for_cellprofiler_module_materialization_rule(contract)
-
-
-class CellprofilerModulePresence3(ABC):
-    """Presence family for cellprofiler_module in _measurement_rule."""
-
-    def for_cellprofiler_module_measurement_rule(self) -> str | None:
-        """Apply cellprofiler_module presence in _measurement_rule."""
-        pass
-
-
-@dataclass(frozen=True)
-class AbsentCellprofilerModulePresence3(CellprofilerModulePresence3):
-    """Absent `CellprofilerModulePresence3` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldCellprofilerModulePresence3(CellprofilerModulePresence3):
-    """Held `CellprofilerModulePresence3` carrying its present value."""
-
-    value: CellProfilerModuleDeclarationSummary
-
-    def for_cellprofiler_module_measurement_rule(self) -> str | None:
-        return 'If this module emits measurements, row ownership and sharing are declaration/runtime-plan behavior rather than agent-authored wiring.'
+    if is_cellprofiler_module:
+        return "Concrete CellProfiler sidecars and materialized artifacts are derived from canonical callable artifact outputs and the runtime plan, not chosen by MCP."
+    if contract.artifact_outputs:
+        return "Artifact output materialization is derived from output artifact kinds and compile/runtime materialization policy."
+    return None
 
 
 def _measurement_rule(
-    cellprofiler_module: CellprofilerModulePresence3,
+    is_cellprofiler_module: bool,
     contract: CallableContract,
 ) -> str | None:
     measurement_kinds = {MeasurementsArtifactType, RelationshipsArtifactType}
     if any(
-        (
-            spec.artifact_type in measurement_kinds
-            for spec in (*contract.artifact_inputs, *contract.artifact_outputs)
-        )
+        spec.artifact_type in measurement_kinds
+        for spec in (*contract.artifact_inputs, *contract.artifact_outputs)
     ):
         return "Measurement and relationship rows are projected by the selected runtime plan and materialized as declared artifacts."
-    return cellprofiler_module.for_cellprofiler_module_measurement_rule()
-
-
-class CellprofilerModulePresence4(ABC):
-    """Presence family for cellprofiler_module in _pattern_compatibility_rule."""
-
-    @abstractmethod
-    def for_cellprofiler_module_pattern_compatibility_rule(self, dict_rule) -> str | None:
-        """Apply cellprofiler_module presence in _pattern_compatibility_rule."""
-        ...
-
-
-@dataclass(frozen=True)
-class AbsentCellprofilerModulePresence4(CellprofilerModulePresence4):
-    """Absent `CellprofilerModulePresence4` carrying no value."""
-
-    def for_cellprofiler_module_pattern_compatibility_rule(self, dict_rule) -> str | None:
-        return f'Regular OpenHCS callables may participate in standard FunctionStep callable, tuple, list, or dict patterns subject to compiler validation. {dict_rule}'
-
-
-@dataclass(frozen=True)
-class HeldCellprofilerModulePresence4(CellprofilerModulePresence4):
-    """Held `CellprofilerModulePresence4` carrying its present value."""
-
-    value: CellProfilerModuleDeclarationSummary
-
-    def for_cellprofiler_module_pattern_compatibility_rule(self, dict_rule) -> str | None:
-        return f'Generated CellProfiler lowering uses one CP module contract per FunctionStep by default. Do not mix multiple CP module callables in one generated step unless declarations and compile-time invocation contracts explicitly allow it. {dict_rule}'
+    if is_cellprofiler_module:
+        return "If this module emits measurements, row ownership and sharing are declaration/runtime-plan behavior rather than agent-authored wiring."
+    return None
 
 
 def _pattern_compatibility_rule(
-    cellprofiler_module: CellprofilerModulePresence4,
-) -> str | None:
+    is_cellprofiler_module: bool,
+) -> str:
     dict_rule = "Dictionary keys are normalized group identities selected by group_by, may intentionally cover only a subset of available component values, and omit groups that should not be invoked; compilation rejects keys absent from the available component domain."
-    return cellprofiler_module.for_cellprofiler_module_pattern_compatibility_rule(dict_rule)
-
-
-class DocPresence(ABC):
-    """Presence family for doc in _bounded_detail_doc."""
-
-    @abstractmethod
-    def for_doc_bounded_detail_doc(self, max_doc_chars: int | None) -> tuple[str | None, bool, int | None]:
-        """Apply doc presence in _bounded_detail_doc."""
-        ...
-
-
-@dataclass(frozen=True)
-class AbsentDocPresence(DocPresence):
-    """Absent `DocPresence` carrying no value."""
-
-    def for_doc_bounded_detail_doc(self, max_doc_chars: int | None) -> tuple[str | None, bool, int | None]:
-        return (None, False, max_doc_chars)
-
-
-@dataclass(frozen=True)
-class HeldDocPresence(DocPresence):
-    """Held `DocPresence` carrying its present value."""
-
-    value: str
-
-    def for_doc_bounded_detail_doc(self, max_doc_chars: int | None) -> tuple[str | None, bool, int | None]:
-        if max_doc_chars is None:
-            return (self.value, False, None)
-        effective_max_doc_chars = max(0, min(max_doc_chars, MAX_FUNCTION_DETAIL_DOC_CHARS))
-        if len(self.value) <= effective_max_doc_chars:
-            return (self.value, False, effective_max_doc_chars)
-        return (self.value[:effective_max_doc_chars].rstrip(), True, effective_max_doc_chars)
+    if is_cellprofiler_module:
+        return f"Generated CellProfiler lowering uses one CP module contract per FunctionStep by default. Do not mix multiple CP module callables in one generated step unless declarations and compile-time invocation contracts explicitly allow it. {dict_rule}"
+    return f"Regular OpenHCS callables may participate in standard FunctionStep callable, tuple, list, or dict patterns subject to compiler validation. {dict_rule}"
 
 
 def _bounded_detail_doc(
-    doc: DocPresence, *, max_doc_chars: int | None
+    doc: str | None, *, max_doc_chars: int | None
 ) -> tuple[str | None, bool, int | None]:
-    return doc.for_doc_bounded_detail_doc(max_doc_chars)
+    for text in OptionalPresence.from_optional(doc):
+        for limit in OptionalPresence.from_optional(max_doc_chars):
+            effective_max_doc_chars = max(0, min(limit, MAX_FUNCTION_DETAIL_DOC_CHARS))
+            if len(text) <= effective_max_doc_chars:
+                return (text, False, effective_max_doc_chars)
+            return (
+                text[:effective_max_doc_chars].rstrip(),
+                True,
+                effective_max_doc_chars,
+            )
+        return (text, False, None)
+    return (None, False, max_doc_chars)

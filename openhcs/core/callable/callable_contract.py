@@ -642,27 +642,15 @@ class CallableDeclaration:
                 return dataclasses.replace(self, processing_contract=inherited)
         return self
 
-    def retain_pure2d_main_flow_payload(
-        self,
-        source_payload: Any,
-        *,
-        fallback: Callable[[], Any],
-    ) -> Any:
-        """Retain full plane context when this declaration wraps a raw processing function."""
-        if self.raw_processing_function is not None:
-            return source_payload
-        return fallback()
+    @property
+    def raw_processing_function_presence(self) -> OptionalPresence[Callable]:
+        """Return any wrapped raw processing function as a nominal presence value."""
+        return OptionalPresence.from_optional(self.raw_processing_function)
 
-    def with_processing_contract_or(
-        self,
-        *,
-        on_present: Callable[[], Any],
-        on_absent: Callable[[], Any],
-    ) -> Any:
-        """Dispatch on whether this declaration owns a processing contract."""
-        if self.processing_contract is not None:
-            return on_present()
-        return on_absent()
+    @property
+    def processing_contract_presence(self) -> OptionalPresence[Any]:
+        """Return any explicit processing contract as a nominal presence value."""
+        return OptionalPresence.from_optional(self.processing_contract)
 
     def validated_for_registry(
         self,

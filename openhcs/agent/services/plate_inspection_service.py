@@ -12,6 +12,7 @@ from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentError, AgentWarning
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (
@@ -678,45 +679,6 @@ class PlateInspectionParseCoverage:
         return self.ratio * 100.0
 
 
-class DetectedSourceFormatPresence(ABC):
-    """Presence family for detected_source_format in PlateInspectionStatusPolicy.confidence."""
-
-    @abstractmethod
-    def for_detected_source_format_confidence(self, image_file_count: int, parse_coverage: PlateInspectionParseCoverage) -> PlateInspectionConfidence:
-        """Apply detected_source_format presence in PlateInspectionStatusPolicy.confidence."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> DetectedSourceFormatPresence:
-        return AbsentDetectedSourceFormatPresence() if value is None else HeldDetectedSourceFormatPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentDetectedSourceFormatPresence(DetectedSourceFormatPresence):
-    """Absent `DetectedSourceFormatPresence` carrying no value."""
-
-    def for_detected_source_format_confidence(self, image_file_count: int, parse_coverage: PlateInspectionParseCoverage) -> PlateInspectionConfidence:
-        return PlateInspectionConfidence.NONE
-
-
-@dataclass(frozen=True)
-class HeldDetectedSourceFormatPresence(DetectedSourceFormatPresence):
-    """Held `DetectedSourceFormatPresence` carrying its present value."""
-
-    value: str
-
-    def for_detected_source_format_confidence(self, image_file_count: int, parse_coverage: PlateInspectionParseCoverage) -> PlateInspectionConfidence:
-        if not image_file_count:
-            return PlateInspectionConfidence.LOW
-        if parse_coverage.parsed_file_count <= 0:
-            return PlateInspectionConfidence.LOW
-        if parse_coverage.is_low:
-            return PlateInspectionConfidence.LOW
-        if parse_coverage.ratio < 1.0:
-            return PlateInspectionConfidence.MEDIUM
-        return PlateInspectionConfidence.HIGH
-
-
 class PlateInspectionStatusPolicy:
     """Derive status and confidence from inspection evidence."""
 
@@ -738,11 +700,21 @@ class PlateInspectionStatusPolicy:
         errors: tuple[AgentError, ...],
         image_file_count: int,
         parse_coverage: PlateInspectionParseCoverage,
-        detected_source_format: DetectedSourceFormatPresence,
+        detected_source_format: str | None,
     ) -> PlateInspectionConfidence:
         if errors:
             return PlateInspectionConfidence.NONE
-        return detected_source_format.for_detected_source_format_confidence(image_file_count, parse_coverage)
+        for _source_format in OptionalPresence.from_optional(detected_source_format):
+            if not image_file_count:
+                return PlateInspectionConfidence.LOW
+            if parse_coverage.parsed_file_count <= 0:
+                return PlateInspectionConfidence.LOW
+            if parse_coverage.is_low:
+                return PlateInspectionConfidence.LOW
+            if parse_coverage.ratio < 1.0:
+                return PlateInspectionConfidence.MEDIUM
+            return PlateInspectionConfidence.HIGH
+        return PlateInspectionConfidence.NONE
 
 
 class PlateInspectionWorkspacePreparationPolicy:
@@ -975,60 +947,6 @@ class PlateInspectionPathPlanningConfigProvider:
         return global_config.path_planning_config
 
 
-class HandlerErrorPresence2(ABC):
-    """Presence family for handler_error in PlateInspectionService._result_only_inspection."""
-
-    def for_handler_error_result_only_inspection(self, warnings: list[AgentWarning]) -> None:
-        """Apply handler_error presence in PlateInspectionService._result_only_inspection."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: Exception | None) -> HandlerErrorPresence2:
-        return AbsentHandlerErrorPresence2() if value is None else HeldHandlerErrorPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentHandlerErrorPresence2(HandlerErrorPresence2):
-    """Absent `HandlerErrorPresence2` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldHandlerErrorPresence2(HandlerErrorPresence2):
-    """Held `HandlerErrorPresence2` carrying its present value."""
-
-    value: Exception
-
-    def for_handler_error_result_only_inspection(self, warnings: list[AgentWarning]) -> None:
-        warnings.insert(0, AgentWarning(code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value, message='Microscope handler detection failed, but OpenHCS analysis result artifacts were found.', hint=str(self.value)))
-
-
-class HandlerErrorPresence(ABC):
-    """Presence family for handler_error in PlateInspectionService._result_only_query_files."""
-
-    def for_handler_error_result_only_query_files(self, warnings: list[AgentWarning]) -> None:
-        """Apply handler_error presence in PlateInspectionService._result_only_query_files."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: Exception | None) -> HandlerErrorPresence:
-        return AbsentHandlerErrorPresence() if value is None else HeldHandlerErrorPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentHandlerErrorPresence(HandlerErrorPresence):
-    """Absent `HandlerErrorPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldHandlerErrorPresence(HandlerErrorPresence):
-    """Held `HandlerErrorPresence` carrying its present value."""
-
-    value: Exception
-
-    def for_handler_error_result_only_query_files(self, warnings: list[AgentWarning]) -> None:
-        warnings.append(AgentWarning(code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value, message='Microscope handler detection failed, but OpenHCS analysis result artifacts were found.', hint=str(self.value)))
-
-
 class PlateInspectionService:
     """Read local plate folders through OpenHCS microscope handlers."""
 
@@ -1203,11 +1121,7 @@ class PlateInspectionService:
                 ),
             )
 
-        explicit_result = request.resolve_explicit_result_directory(
-            lambda _result_dir: self._query_explicit_result_directory(
-                request, plate_path
-            )
-        )
+        explicit_result = request.explicit_result_directory_query(self, plate_path)
         if explicit_result is not None:
             return explicit_result
 
@@ -1217,7 +1131,7 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=AbsentHandlerErrorPresence(),
+                handler_error=None,
             )
             if result_only is not None and result_only.total_count:
                 return result_only
@@ -1227,7 +1141,7 @@ class PlateInspectionService:
             result_only = self._result_only_query_files(
                 request=request,
                 plate_path=plate_path,
-                handler_error=AbsentHandlerErrorPresence(),
+                handler_error=None,
             )
             if (
                 result_only is not None
@@ -1250,7 +1164,7 @@ class PlateInspectionService:
                 result_only = self._result_only_query_files(
                     request=request,
                     plate_path=plate_path,
-                    handler_error=HandlerErrorPresence.from_optional(exc),
+                    handler_error=exc,
                 )
                 if result_only is not None:
                     return result_only
@@ -1525,12 +1439,28 @@ class PlateInspectionService:
     def _path_planning_config(self) -> PathPlanningConfig:
         return self._path_config_provider.path_planning_config()
 
+    @staticmethod
+    def _handler_detection_failed_warnings(
+        handler_error: Exception | None,
+    ) -> tuple[AgentWarning, ...]:
+        return tuple(
+            AgentWarning(
+                code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value,
+                message=(
+                    "Microscope handler detection failed, but OpenHCS analysis "
+                    "result artifacts were found."
+                ),
+                hint=str(error),
+            )
+            for error in OptionalPresence.from_optional(handler_error)
+        )
+
     def _result_only_query_files(
         self,
         *,
         request: PlateFileQueryRequest,
         plate_path: Path,
-        handler_error: HandlerErrorPresence,
+        handler_error: Exception | None,
     ) -> PlateFileQueryResult | None:
         result_inventory = PlateResultFileInventory.from_configured_output_root(
             plate_path=plate_path,
@@ -1539,8 +1469,9 @@ class PlateInspectionService:
         if not result_inventory.records:
             return None
 
-        warnings: list[AgentWarning] = []
-        handler_error.for_handler_error_result_only_query_files(warnings)
+        warnings: list[AgentWarning] = list(
+            self._handler_detection_failed_warnings(handler_error)
+        )
         query_kind = request.kind
         if query_kind is not None and query_kind.is_image:
             warnings.append(
@@ -1632,14 +1563,11 @@ class PlateInspectionService:
             )
 
         filemanager = self._filemanager_factory.create()
-        result_only = request.resolve_result_only_auto_detection(
-            lambda: self._result_only_inspection(
-                request=request,
-                available_types=available_types,
-                plate_path=plate_path,
-                handler_error=AbsentHandlerErrorPresence2(),
-                bounds=bounds,
-            )
+        result_only = request.result_only_auto_detection(
+            self,
+            available_types=available_types,
+            plate_path=plate_path,
+            bounds=bounds,
         )
         if (
             result_only is not None
@@ -1654,7 +1582,7 @@ class PlateInspectionService:
                 request=request,
                 available_types=available_types,
                 plate_path=plate_path,
-                handler_error=HandlerErrorPresence2.from_optional(exc),
+                handler_error=exc,
                 bounds=bounds,
             )
             if result_only is not None:
@@ -1823,7 +1751,7 @@ class PlateInspectionService:
             errors=errors,
             image_file_count=len(image_files),
             parse_coverage=parse_coverage,
-            detected_source_format=DetectedSourceFormatPresence.from_optional(detected_type),
+            detected_source_format=detected_type,
         )
 
         return PlatePathInspectionResult(
@@ -1869,7 +1797,7 @@ class PlateInspectionService:
         request: PlatePathInspectionRequest,
         available_types: tuple[str, ...],
         plate_path: Path,
-        handler_error: HandlerErrorPresence2,
+        handler_error: Exception | None,
         bounds: PlateInspectionBounds,
     ) -> PlatePathInspectionResult | None:
         result_inventory = PlateResultFileInventory.from_configured_output_root(
@@ -1880,6 +1808,7 @@ class PlateInspectionService:
             return None
 
         warnings: list[AgentWarning] = [
+            *self._handler_detection_failed_warnings(handler_error),
             AgentWarning(
                 code=PlateInspectionIssueCode.RESULT_FILES_AVAILABLE.value,
                 message=(
@@ -1887,9 +1816,8 @@ class PlateInspectionService:
                     "image inventory."
                 ),
                 hint=PlateInspectionText.RESULT_FILES_AVAILABLE_HINT,
-            )
+            ),
         ]
-        handler_error.for_handler_error_result_only_inspection(warnings)
         return PlatePathInspectionResult(
             schema_version=SCHEMA_VERSION,
             plate_path=str(plate_path),

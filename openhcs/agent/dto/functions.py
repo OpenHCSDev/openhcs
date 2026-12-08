@@ -504,13 +504,13 @@ class FunctionCatalogEntry(FunctionIdentity, ImportPathRef):
         self,
         *,
         signature: str,
-        bound_summary: Callable[[str], str],
+        summary_view: Any,
     ) -> FunctionCatalogEntry:
         """Return a search-projection copy with bounded signature and summary."""
         return replace(
             self,
             signature=signature,
-            summary=None if self.summary is None else bound_summary(self.summary),
+            summary=None if self.summary is None else summary_view.bounded(self.summary),
         )
 
 

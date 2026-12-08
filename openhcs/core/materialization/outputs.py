@@ -16,6 +16,7 @@ from dataclasses import (
 from functools import singledispatch
 from pathlib import Path
 from types import MappingProxyType
+from openhcs._presence import OptionalPresence
 from typing import ClassVar
 
 import numpy as np
@@ -284,11 +285,10 @@ class Output:
             return self.content
         return ImagePayload.of(self.content).with_metadata(self.metadata)
 
-    def with_image_metadata_or(self, *, on_metadata, on_plain):
-        """Invoke ``on_metadata(metadata)`` when image metadata is present, else ``on_plain()``."""
-        if self.metadata is None:
-            return on_plain()
-        return on_metadata(self.metadata)
+    @property
+    def image_metadata_presence(self) -> OptionalPresence[ImagePayloadMetadata]:
+        """Return zero-or-one presence of this output's image metadata."""
+        return OptionalPresence.from_optional(self.metadata)
 
     @staticmethod
     def sample_numbers_by_path(

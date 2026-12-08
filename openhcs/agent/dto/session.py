@@ -142,11 +142,11 @@ class OutputRelation:
     source_scope_id: str | None = None
     source_root: str | None = None
 
-    def resolve_source_scope(self, lookup: Callable[[str], Any]) -> Any | None:
+    def resolve_source_scope(self, registry: Any) -> Any | None:
         """Resolve the source scope object when this relation points back to a source."""
         if self.source_scope_id is None:
             return None
-        return lookup(self.source_scope_id)
+        return registry.get_object(self.source_scope_id)
 
 
 @dataclass(frozen=True, kw_only=True)

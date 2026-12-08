@@ -644,11 +644,19 @@ class SourceBindingMatchResolution:
             )
         return self.binding
 
-    def when_bound(self, fn):
-        """Invoke ``fn(binding)`` when statically bound, else return ``None``."""
+    def metadata_image_set_key(
+        self,
+        selector: object,
+        metadata: object,
+        *,
+        allow_missing: bool,
+    ) -> object | None:
+        """Resolve the image-set key when statically bound, else return ``None``."""
         if self.binding is None:
             return None
-        return fn(self.binding)
+        return selector._metadata_image_set_key(
+            metadata, binding=self.binding, allow_missing=allow_missing
+        )
 
 
 class SourceBoundAnchorPatternPolicy(
@@ -916,12 +924,10 @@ class MetadataMatchedImageSetAnchorPatternPolicy(MatchedImageSetAnchorPatternPol
                 selector_bindings=selector_bindings,
                 source_context=source_context,
             )
-            key = binding.when_bound(
-                lambda resolved_binding: self._metadata_image_set_key(
-                    metadata,
-                    binding=resolved_binding,
-                    allow_missing=source_context.has_virtual_source_workspace,
-                )
+            key = binding.metadata_image_set_key(
+                self,
+                metadata,
+                allow_missing=source_context.has_virtual_source_workspace,
             )
             if key is None:
                 return list(compatible)

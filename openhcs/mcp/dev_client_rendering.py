@@ -273,12 +273,12 @@ class WidgetTreeRenderOptions(McpDevOutputRenderOptions):
     def resolve_outline_root(
         self,
         root: object,
-        find_first: Callable[[object, str], object | None],
+        renderer: object,
     ) -> tuple[object | None, str | None]:
         """Select the requested outline root node, or return a missing-class notice."""
         if self.outline_root_class is None:
             return root, None
-        matched = find_first(root, self.outline_root_class)
+        matched = renderer._first_node_with_class(root, self.outline_root_class)
         if matched is None:
             return None, f'Tree: <no node with class "{self.outline_root_class}">'
         return matched, None

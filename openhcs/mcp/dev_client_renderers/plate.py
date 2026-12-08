@@ -906,10 +906,8 @@ class SelectedPlateImagesRenderer(SelectedPlateRenderer):
         )
         lines.append(
             payload.render_inspection_line(
-                lambda inspection: PlateInspectionRenderer.inspection_text(
-                    inspection,
-                    lambda image_path: f"selected-plate-sample {target_prefix}{image_path}",
-                )
+                PlateInspectionRenderer,
+                target_prefix=target_prefix,
             )
         )
         return "\n".join(lines)
@@ -962,9 +960,7 @@ class SelectedPlateSampleRenderer(SelectedPlateRenderer):
         if payload.errors:
             return "\n".join(("Selected plate sample: failed", *lines))
         lines.append(
-            payload.render_sample_line(
-                lambda sample: PlateImageSampleRenderer.render_payload(sample, options)
-            )
+            payload.render_sample_line(PlateImageSampleRenderer, options)
         )
         return "\n".join(lines)
 
@@ -987,8 +983,6 @@ class SelectedPlateStreamRenderer(SelectedPlateRenderer):
         return "\n".join(
             (
                 header,
-                payload.render_stream_line(
-                    lambda stream: PlateFileStreamRenderer.render_payload(stream, options)
-                ),
+                payload.render_stream_line(PlateFileStreamRenderer, options),
             )
         )
