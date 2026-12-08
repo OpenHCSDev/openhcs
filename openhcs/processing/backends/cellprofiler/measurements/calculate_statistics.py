@@ -82,7 +82,6 @@ class CalculateStatisticsInputPolicy(CellProfilerObjectInputPolicyMixin):
     """Bind only declaration-selected measurement artifacts at runtime."""
 
     binds_without_declared_inputs = True
-    supported_non_object_input_kinds = frozenset({MeasurementsArtifactType})
 
     @classmethod
     def bind_runtime_inputs(

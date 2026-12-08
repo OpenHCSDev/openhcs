@@ -496,7 +496,7 @@ def diagnostic_lines(errors) -> tuple[str, ...]:
     grouped_hints: dict[str, list[str]] = {}
     for error in errors:
         message = error.message
-        hint = getattr(error, "hint", None)
+        hint = error.hint
         codes = grouped_codes.setdefault(message, [])
         if error.code not in codes:
             codes.append(error.code)

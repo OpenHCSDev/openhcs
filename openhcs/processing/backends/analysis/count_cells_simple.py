@@ -246,7 +246,7 @@ ThresholdMethod.__module__ = _count_cells_simple.__name__
 setattr(_count_cells_simple, ThresholdMethod.__name__, ThresholdMethod)
 
 Foreground.__module__ = _count_cells_simple.__name__
-setattr(_count_cells_simple, "Foreground", Foreground)
+setattr(_count_cells_simple, Foreground.__name__, Foreground)
 
 SimpleCellSegmentationConfig.__module__ = _count_cells_simple.__name__
 setattr(

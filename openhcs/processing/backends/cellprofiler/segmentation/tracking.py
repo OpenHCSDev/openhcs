@@ -1,6 +1,7 @@
 """Tracking backends for CellProfiler-compatible TrackObjects."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -115,9 +116,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.pipeline.function_contracts import (
-    FullStackLabels,
-)
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock

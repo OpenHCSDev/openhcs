@@ -15,6 +15,10 @@ from collections.abc import Callable
 from types import ModuleType
 from typing import ClassVar, TypeVar, overload
 
+import numpy as np
+
+NUMBA_FLOAT_DTYPES: tuple[type[np.floating], ...] = (np.float32, np.float64)
+
 logger = logging.getLogger(__name__)
 
 _CallableT = TypeVar("_CallableT", bound=Callable[..., object])

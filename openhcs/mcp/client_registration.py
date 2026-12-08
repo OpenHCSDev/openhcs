@@ -852,13 +852,10 @@ def _read_config(path: Path) -> tuple[str, bytes | None]:
 def _toml_server_matches(existing: Any, launcher: McpLauncherSpec) -> bool:
     if not isinstance(existing, Mapping):
         return False
-    if set(existing) != {"command", "args"}:
-        return False
-    arguments = existing.get("args")
+    expected = launcher.stdio_server_entry()
     return (
-        existing.get("command") == launcher.command
-        and isinstance(arguments, list)
-        and list(arguments) == list(launcher.arguments)
+        dict(existing) == expected
+        and isinstance(existing.get("args"), list)
     )
 
 

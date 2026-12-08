@@ -38,14 +38,6 @@ from openhcs.core.axes.axis_declarations import (
 )
 from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
 
-_MISSING_KEY = object()
-
-def _require_mapping_key(value: object, key: str) -> object:
-    if value is _MISSING_KEY:
-        raise KeyError(key)
-    return value
-
-
 logger = logging.getLogger(__name__)
 
 DECLARED_AXES_FIELD = "declared_axes"
@@ -81,6 +73,12 @@ class DeclaredAxis:
     roles: tuple[type[AxisRole], ...]
     value_kind: type[AxisValueKind]
 
+    def __post_init__(self) -> None:
+        if not self.name:
+            raise TypeError(
+                f"Declared axis needs nonempty text name, got {self.name!r}."
+            )
+
     @classmethod
     def of(cls, axis: type[Axis]) -> DeclaredAxis:
         return cls(
@@ -108,9 +106,24 @@ class DeclaredAxis:
 
         return self.value_kind.handle_normalize_value(value)
 
+    @staticmethod
+    def _decode_roles(value: object, context: str) -> tuple[type[AxisRole], ...]:
+        if isinstance(value, str) or not isinstance(value, Sequence):
+            raise TypeError(f"{context} roles must be a sequence.")
+        return tuple(_decode_kind(AxisRole, role, context=context) for role in value)
+
+    @staticmethod
+    def _decode_value_kind(value: object, context: str) -> type[AxisValueKind]:
+        return _decode_kind(AxisValueKind, value, context=context)
+
     _WIRE_TRANSFORMS: ClassVar[dict[str, Callable]] = {
         "roles": lambda roles: [role.__name__ for role in roles],
         "value_kind": lambda vk: vk.__name__,
+    }
+
+    _WIRE_DECODERS: ClassVar[dict[str, Callable[[object, str], object]]] = {
+        "roles": _decode_roles,
+        "value_kind": _decode_value_kind,
     }
 
     def to_wire(self) -> dict[str, ViewerWireValue]:
@@ -125,26 +138,25 @@ class DeclaredAxis:
     def from_wire(cls, payload: object) -> DeclaredAxis:
         if not isinstance(payload, Mapping):
             raise TypeError("A declared axis must be a mapping.")
-        _decoded_payload = DeclaredAxis(
-            name=payload['name'],
-            label=payload['label'],
-            roles=payload['roles'],
-            value_kind=payload.get('value_kind', _MISSING_KEY),
-        )
-        name = _decoded_payload.name
-        label = _decoded_payload.label
-        roles = _decoded_payload.roles
-        if not isinstance(name, str) or not name or not isinstance(label, str):
-            raise TypeError(f"Declared axis needs text name and label, got {payload!r}.")
-        if isinstance(roles, str) or not isinstance(roles, Sequence):
-            raise TypeError(f"Declared axis {name!r} roles must be a sequence.")
-        context = f"Declared axis {name!r}"
-        return cls(
-            name=name,
-            label=label,
-            roles=tuple(_decode_kind(AxisRole, role, context=context) for role in roles),
-            value_kind=_decode_kind(AxisValueKind, _require_mapping_key(_decoded_payload.value_kind, 'value_kind'), context=context),
-        )
+        expected = {declared.name for declared in fields(cls)}
+        if set(payload) != expected:
+            raise ValueError(
+                f"Declared axis requires keys {sorted(expected)}, got {sorted(payload)!r}."
+            )
+        context = f"Declared axis {payload.get('name')!r}"
+        decoded: dict[str, object] = {}
+        for declared in fields(cls):
+            raw_value = payload[declared.name]
+            decoder = cls._WIRE_DECODERS.get(declared.name)
+            if decoder is not None:
+                decoded[declared.name] = decoder(raw_value, context)
+            else:
+                if not isinstance(raw_value, str):
+                    raise TypeError(
+                        f"{context} needs text {declared.name}, got {payload!r}."
+                    )
+                decoded[declared.name] = raw_value
+        return cls(**decoded)
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,8 +241,19 @@ class ViewerSlot(ABC):
     wire_value: ClassVar[str]
     roles: ClassVar[tuple[type[AxisRole], ...]] = ()
     """Axes with one of these roles default to this slot."""
-    separates_values: ClassVar[bool] = False
-    """Each value of an axis in this slot gets its own native layer or window."""
+
+    @classmethod
+    def collect_separating_wire_values(cls, wire_values: set[str]) -> None:
+        """Record this slot's wire value if it separates axis values apart."""
+        del wire_values
+
+
+class SeparatingViewerSlot(ViewerSlot):
+    """Slot whose axis values each get their own native layer or window."""
+
+    @classmethod
+    def collect_separating_wire_values(cls, wire_values: set[str]) -> None:
+        wire_values.add(cls.wire_value)
 
 
 class ViewerSlotFamily(ABC):
@@ -238,11 +261,9 @@ class ViewerSlotFamily(ABC):
 
     slots: ClassVar[tuple[type[ViewerSlot], ...]] = ()
     default_slot: ClassVar[type[ViewerSlot]]
-    families: ClassVar[list[type[ViewerSlotFamily]]] = []
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
-        ViewerSlotFamily.families.append(cls)
         cls.slots = tuple(
             value
             for key, value in cls.__dict__.items()
@@ -251,16 +272,25 @@ class ViewerSlotFamily(ABC):
             and key == value.__name__
         )
 
+    @classmethod
+    def _all_families(cls) -> tuple[type[ViewerSlotFamily], ...]:
+        found: list[type[ViewerSlotFamily]] = []
+        pending = list(cls.__subclasses__())
+        while pending:
+            family = pending.pop()
+            found.append(family)
+            pending.extend(family.__subclasses__())
+        return tuple(found)
+
     @staticmethod
     def separating_wire_values() -> frozenset[str]:
         """Wire values of every slot, in any viewer, that splits values apart."""
 
-        return frozenset(
-            slot.wire_value
-            for family in ViewerSlotFamily.families
-            for slot in family.slots
-            if slot.separates_values
-        )
+        wire_values: set[str] = set()
+        for family in ViewerSlotFamily._all_families():
+            for slot in family.slots:
+                slot.collect_separating_wire_values(wire_values)
+        return frozenset(wire_values)
 
     @classmethod
     def slot_for_roles(cls, roles: Sequence[type[AxisRole]]) -> type[ViewerSlot]:
@@ -302,9 +332,8 @@ class ViewerSlotFamily(ABC):
 class NapariSlots(ViewerSlotFamily):
     """Napari places each axis on a stacked dims slider or in separate layers."""
 
-    class Layer(ViewerSlot):
+    class Layer(SeparatingViewerSlot):
         wire_value = "layer"
-        separates_values = True
 
     class Stack(ViewerSlot):
         wire_value = "stack"
@@ -318,9 +347,8 @@ class FijiSlots(ViewerSlotFamily):
     Several axes in one slot combine their values in declared order.
     """
 
-    class Window(ViewerSlot):
+    class Window(SeparatingViewerSlot):
         wire_value = "window"
-        separates_values = True
 
     class HyperstackChannel(ViewerSlot):
         wire_value = "channel"
@@ -351,19 +379,13 @@ class ViewerDisplaySettings(AnnotatedDataclassValidationMixin):
     """
 
     slot_family: ClassVar[type[ViewerSlotFamily]]
-    _viewer_settings: ClassVar[list[type[ViewerDisplaySettings]]] = []
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if ViewerDisplaySettings in cls.__bases__:
-            ViewerDisplaySettings._viewer_settings.append(cls)
 
     @classmethod
     def settings_type(cls) -> type[ViewerDisplaySettings]:
         """The viewer settings class this class is or inherits."""
 
         return next(
-            base for base in cls.__mro__ if base in ViewerDisplaySettings._viewer_settings
+            base for base in cls.__mro__ if ViewerDisplaySettings in base.__bases__
         )
 
     @classmethod

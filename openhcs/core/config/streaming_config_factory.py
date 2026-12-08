@@ -84,8 +84,6 @@ class ViewerProcessLaunchConfig(WireMessage):
     listen_host: str = "127.0.0.1"
 
     def __post_init__(self) -> None:
-        if not isinstance(self.listen_host, str):
-            raise TypeError("Viewer listen host must be a string.")
         if not self.listen_host.strip():
             raise ValueError("Viewer listen host must not be blank.")
         if isinstance(self.qt_font_dpi, bool) or not isinstance(

@@ -131,7 +131,6 @@ class FlagImageInputPolicy(CellProfilerObjectInputPolicyMixin):
     """Bind declaration-selected prior measurements to FlagImage."""
 
     binds_without_declared_inputs = True
-    supported_non_object_input_kinds = frozenset({MeasurementsArtifactType})
 
     @classmethod
     def bind_runtime_inputs(

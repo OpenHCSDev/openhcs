@@ -1,6 +1,6 @@
 """Nominal image-tile blending contract shared by assembly backends."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from math import floor, isfinite
@@ -9,6 +9,56 @@ from typing import TypeVar
 from arraybridge import MemoryType, detect_memory_type
 
 BlendMasksT = TypeVar("BlendMasksT")
+
+
+@dataclass(frozen=True, slots=True)
+class DynamicBlendEdgeOverlaps:
+    """Pixel overlap extents for one tile's four blendable edges."""
+
+    top: int | None = None
+    bottom: int | None = None
+    left: int | None = None
+    right: int | None = None
+
+    def apply_to_weights(self, y_weight, x_weight, overlap_fraction: float) -> None:
+        """Populate 1D edge fade weights using endpoint=False ramps on the weight's array backend."""
+        array_module = MemoryType(detect_memory_type(y_weight)).library.module
+        if self.top is not None:
+            overlap_pixels = int(self.top * overlap_fraction)
+            if overlap_pixels > 0:
+                y_weight[:overlap_pixels] = array_module.linspace(
+                    0, 1, overlap_pixels, endpoint=False
+                )
+        if self.bottom is not None:
+            overlap_pixels = int(self.bottom * overlap_fraction)
+            if overlap_pixels > 0:
+                y_weight[-overlap_pixels:] = array_module.linspace(
+                    1, 0, overlap_pixels, endpoint=False
+                )
+        if self.left is not None:
+            overlap_pixels = int(self.left * overlap_fraction)
+            if overlap_pixels > 0:
+                x_weight[:overlap_pixels] = array_module.linspace(
+                    0, 1, overlap_pixels, endpoint=False
+                )
+        if self.right is not None:
+            overlap_pixels = int(self.right * overlap_fraction)
+            if overlap_pixels > 0:
+                x_weight[-overlap_pixels:] = array_module.linspace(
+                    1, 0, overlap_pixels, endpoint=False
+                )
+
+
+def decode_dynamic_blend_edge_overlaps(
+    edge_overlaps: Mapping[str, int],
+) -> DynamicBlendEdgeOverlaps:
+    """Decode an edge-direction overlap mapping into a typed overlap record."""
+    return DynamicBlendEdgeOverlaps(
+        top=edge_overlaps.get("top"),
+        bottom=edge_overlaps.get("bottom"),
+        left=edge_overlaps.get("left"),
+        right=edge_overlaps.get("right"),
+    )
 
 
 def max_tile_overlaps(

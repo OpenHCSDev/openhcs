@@ -110,16 +110,16 @@ class ObjectIntensityArrays(ObjectIntensityFeatureValues[np.ndarray]):
         positions: tuple[np.ndarray, ...],
     ) -> ObjectIntensityArrays:
         """Return these measurements with CP-native max-location coordinates."""
-        if len(positions) == 2:
-            max_intensity_y, max_intensity_x = positions
-            max_intensity_z = np.zeros_like(max_intensity_x)
-        elif len(positions) == 3:
-            max_intensity_z, max_intensity_y, max_intensity_x = positions
-        else:
-            raise ValueError(
-                "Object-intensity maximum positions require a 2-D or 3-D domain, "
-                f"got {len(positions)} axes."
-            )
+        match positions:
+            case (max_intensity_y, max_intensity_x):
+                max_intensity_z = np.zeros_like(max_intensity_x)
+            case (max_intensity_z, max_intensity_y, max_intensity_x):
+                pass
+            case _:
+                raise ValueError(
+                    "Object-intensity maximum positions require a 2-D or 3-D domain, "
+                    f"got {len(positions)} axes."
+                )
         return replace(
             self,
             max_intensity_x=max_intensity_x,

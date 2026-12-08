@@ -27,6 +27,7 @@ from openhcs.core.callable.function_patterns import (
     NormalizedFunctionItem,
 )
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
@@ -46,7 +47,6 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.pipeline.function_contracts import (
-    SliceAlignedLabels,
     object_label_input_execution_mode,
     required_axis_roles,
     runtime_bound_parameters,

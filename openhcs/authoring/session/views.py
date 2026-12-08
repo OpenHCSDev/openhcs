@@ -45,11 +45,7 @@ from openhcs.authoring.session.operations.datasets import (
     ShowLiveResults,
 )
 from openhcs.authoring.session.operations.pipelines import (
-    AddPipelineStep,
-    DeletePipelineSteps,
-    EditPipelineStep,
-    LoadExamplePipeline,
-    ShowPipelineCode,
+    InitializedDatasetOperation,
 )
 from openhcs.core.config.pipeline_config import PathPlanningConfig
 from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
@@ -348,12 +344,10 @@ class PipelineStepsView(SessionView):
     view_id = "pipeline_steps"
     window = PipelineEditorWidgetIdentity
     state = PipelineStepsState
-    operations = (
-        AddPipelineStep,
-        DeletePipelineSteps,
-        EditPipelineStep,
-        LoadExamplePipeline,
-        ShowPipelineCode,
+    operations = tuple(
+        operation
+        for operation in SessionOperation.__registry__.values()
+        if issubclass(operation, InitializedDatasetOperation)
     )
 
     @classmethod

@@ -12,19 +12,15 @@ from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.core.callable.processing_contracts import (
     VolumetricToSliceContract,
 )
-from openhcs.processing.backends.assemblers.assemble_stack_cupy import _CreateDynamicBlendMaskEdgeOverlapsRecord
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
+    decode_dynamic_blend_edge_overlaps,
     max_tile_overlaps,
 )
 
-# For type checking only
-if TYPE_CHECKING:
-    import numpy as np
-    from scipy.ndimage import affine_transform
-
 # Import NumPy
+from arraybridge import MemoryType, detect_memory_type
 import numpy as np  # type: ignore
 from scipy.ndimage import affine_transform  # type: ignore
 
@@ -141,39 +137,9 @@ def _create_dynamic_blend_mask(
 
     # Process each edge based on actual overlap (same as old working version)
     # CRITICAL: endpoint=False (this is what made the old version work!)
-    _decoded_edge_overlaps = _CreateDynamicBlendMaskEdgeOverlapsRecord(
-        top=edge_overlaps.get('top'),
-        bottom=edge_overlaps.get('bottom'),
-        left=edge_overlaps.get('left'),
-        right=edge_overlaps.get('right'),
+    decode_dynamic_blend_edge_overlaps(edge_overlaps).apply_to_weights(
+        y_weight, x_weight, overlap_fraction
     )
-    if "top" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.top * overlap_fraction)
-        if overlap_pixels > 0:
-            y_weight[:overlap_pixels] = np.linspace(
-                0, 1, overlap_pixels, endpoint=False
-            )
-
-    if "bottom" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.bottom * overlap_fraction)
-        if overlap_pixels > 0:
-            y_weight[-overlap_pixels:] = np.linspace(
-                1, 0, overlap_pixels, endpoint=False
-            )
-
-    if "left" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.left * overlap_fraction)
-        if overlap_pixels > 0:
-            x_weight[:overlap_pixels] = np.linspace(
-                0, 1, overlap_pixels, endpoint=False
-            )
-
-    if "right" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.right * overlap_fraction)
-        if overlap_pixels > 0:
-            x_weight[-overlap_pixels:] = np.linspace(
-                1, 0, overlap_pixels, endpoint=False
-            )
 
     # Use outer product (same as old working version)
     mask = np.outer(y_weight, x_weight)
@@ -202,10 +168,10 @@ def assemble_stack_cpu(
     """
     # --- 1. Validate inputs ---
     if not isinstance(image_tiles, np.ndarray) or image_tiles.ndim != 3:
+        shape = image_tiles.shape if isinstance(image_tiles, np.ndarray) else None
         raise TypeError(
             "image_tiles must be a 3D NumPy ndarray of shape (N, H, W); "
-            f"got {type(image_tiles).__name__} with shape "
-            f"{getattr(image_tiles, 'shape', None)!r}."
+            f"got {type(image_tiles).__name__} with shape {shape!r}."
         )
 
     if image_tiles.shape[0] == 0:
@@ -360,14 +326,10 @@ def assemble_stack_cpu(
     return stitched_output
 
 
-def to_numpy(tensor):
-    """Convert various tensor types to numpy"""
-    if hasattr(tensor, "dtype") and tensor.__class__.__module__ == "numpy":
-        return tensor
-    if hasattr(tensor, "get"):  # CuPy
-        return tensor.get()
-    if hasattr(tensor, "detach"):  # PyTorch
-        return tensor.detach().cpu().numpy()
-    if hasattr(tensor, "numpy") and hasattr(tensor, "device"):  # TF
-        return tensor.numpy()
-    raise ValueError(f"Unsupported tensor type: {type(tensor)}")
+def to_numpy(tensor) -> np.ndarray:
+    """Convert any registered array backend value to a NumPy ndarray."""
+    try:
+        memory_type = MemoryType(detect_memory_type(tensor))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Unsupported tensor type: {type(tensor)}") from exc
+    return memory_type.library.to_numpy(tensor)

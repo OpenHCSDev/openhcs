@@ -453,7 +453,7 @@ def _run_persistent_shell(
                 args.timeout_seconds,
                 DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
             ),
-            use_resident_server=getattr(args, "resident_server", True),
+            use_resident_server=args.resident_server,
             stdin_context=stdin_context,
         ) as client:
             while True:

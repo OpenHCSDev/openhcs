@@ -1,6 +1,7 @@
 """Colocalization backends for CellProfiler-compatible measurements."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -143,9 +144,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.pipeline.function_contracts import (
-    SliceAlignedLabels,
-)
 
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
@@ -523,7 +521,6 @@ class CostesMethod(Enum):
 
 
 class MeasureColocalizationModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     NoObjectNameMeasurementRecordMixin,
     MeasureColocalizationMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,

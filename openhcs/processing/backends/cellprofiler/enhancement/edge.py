@@ -126,6 +126,14 @@ class EdgeEnhancementStrategyKey:
     method: EdgeMethod
     direction: EdgeDirection
 
+    @classmethod
+    def from_owner(cls, owner: object) -> EdgeEnhancementStrategyKey:
+        return cls(
+            backend_provider=owner.backend_provider,
+            method=owner.method,
+            direction=owner.direction,
+        )
+
     @property
     def label(self) -> str:
         return (
@@ -182,9 +190,7 @@ class EdgeEnhancementRequest:
 
     @property
     def strategy_key(self) -> EdgeEnhancementStrategyKey:
-        return EdgeEnhancementStrategyKey(
-            backend_provider=self.backend_provider, method=self.method, direction=self.direction
-        )
+        return EdgeEnhancementStrategyKey.from_owner(self)
 
     @property
     def fallback_strategy_key(self) -> EdgeEnhancementStrategyKey:
@@ -246,9 +252,7 @@ class EdgeEnhancementStrategyLeaf(EdgeEnhancementStrategy):
         super().__init_subclass__(**kwargs)
         if cls.backend_provider is None or cls.method is None or cls.direction is None:
             return
-        cls.strategy_key = EdgeEnhancementStrategyKey(
-            backend_provider=cls.backend_provider, method=cls.method, direction=cls.direction
-        )
+        cls.strategy_key = EdgeEnhancementStrategyKey.from_owner(cls)
         cls.strategy_label = cls.strategy_key.label
 
 

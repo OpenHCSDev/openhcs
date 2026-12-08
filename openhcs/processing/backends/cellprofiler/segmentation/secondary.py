@@ -1414,7 +1414,7 @@ set_signature_analysis_target(
 
 
 class IdentifySecondaryObjectsModule(
-    ValidatedHighConfidenceModule, PrimaryObjectLabelInputPolicy,
+    PrimaryObjectLabelInputPolicy,
     OutputObjectThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,

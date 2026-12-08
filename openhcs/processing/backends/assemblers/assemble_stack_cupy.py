@@ -8,7 +8,6 @@ from __future__ import annotations
 
 
 import logging
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Tuple, Union
 
 from openhcs.core.memory import cupy as cupy_func
@@ -16,6 +15,7 @@ from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,
+    decode_dynamic_blend_edge_overlaps,
     max_tile_overlaps,
 )
 from openhcs.core.callable.processing_contracts import (
@@ -222,14 +222,6 @@ def _create_batch_fixed_masks_gpu(
     return masks.astype(cp.float32)
 
 
-@dataclass(frozen=True)
-class _CreateDynamicBlendMaskEdgeOverlapsRecord:
-    top: object = None
-    bottom: object = None
-    left: object = None
-    right: object = None
-
-
 def _create_batch_dynamic_masks_gpu(
     tile_shape: tuple, all_edge_overlaps: list, overlap_fraction: float = 1.0
 ) -> cp.ndarray:
@@ -245,39 +237,9 @@ def _create_batch_dynamic_masks_gpu(
 
     # Apply gradients to each tile
     for i, edge_overlaps in enumerate(all_edge_overlaps):
-        _decoded_edge_overlaps = _CreateDynamicBlendMaskEdgeOverlapsRecord(
-            top=edge_overlaps.get('top'),
-            bottom=edge_overlaps.get('bottom'),
-            left=edge_overlaps.get('left'),
-            right=edge_overlaps.get('right'),
+        decode_dynamic_blend_edge_overlaps(edge_overlaps).apply_to_weights(
+            y_weights[i], x_weights[i], overlap_fraction
         )
-        if "top" in edge_overlaps:
-            overlap_pixels = int(_decoded_edge_overlaps.top * overlap_fraction)
-            if overlap_pixels > 0:
-                y_weights[i, :overlap_pixels] = cp.linspace(
-                    0, 1, overlap_pixels, endpoint=False
-                )
-
-        if "bottom" in edge_overlaps:
-            overlap_pixels = int(_decoded_edge_overlaps.bottom * overlap_fraction)
-            if overlap_pixels > 0:
-                y_weights[i, -overlap_pixels:] = cp.linspace(
-                    1, 0, overlap_pixels, endpoint=False
-                )
-
-        if "left" in edge_overlaps:
-            overlap_pixels = int(_decoded_edge_overlaps.left * overlap_fraction)
-            if overlap_pixels > 0:
-                x_weights[i, :overlap_pixels] = cp.linspace(
-                    0, 1, overlap_pixels, endpoint=False
-                )
-
-        if "right" in edge_overlaps:
-            overlap_pixels = int(_decoded_edge_overlaps.right * overlap_fraction)
-            if overlap_pixels > 0:
-                x_weights[i, -overlap_pixels:] = cp.linspace(
-                    1, 0, overlap_pixels, endpoint=False
-                )
 
     # Batch outer product using broadcasting
     masks = y_weights[:, :, cp.newaxis] * x_weights[:, cp.newaxis, :]
@@ -300,39 +262,9 @@ def _create_dynamic_blend_mask_gpu(
 
     # Process each edge based on actual overlap (same as working CPU version)
     # CRITICAL: endpoint=False (this is what made the CPU version work!)
-    _decoded_edge_overlaps = _CreateDynamicBlendMaskEdgeOverlapsRecord(
-        top=edge_overlaps.get('top'),
-        bottom=edge_overlaps.get('bottom'),
-        left=edge_overlaps.get('left'),
-        right=edge_overlaps.get('right'),
+    decode_dynamic_blend_edge_overlaps(edge_overlaps).apply_to_weights(
+        y_weight, x_weight, overlap_fraction
     )
-    if "top" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.top * overlap_fraction)
-        if overlap_pixels > 0:
-            y_weight[:overlap_pixels] = cp.linspace(
-                0, 1, overlap_pixels, endpoint=False
-            )
-
-    if "bottom" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.bottom * overlap_fraction)
-        if overlap_pixels > 0:
-            y_weight[-overlap_pixels:] = cp.linspace(
-                1, 0, overlap_pixels, endpoint=False
-            )
-
-    if "left" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.left * overlap_fraction)
-        if overlap_pixels > 0:
-            x_weight[:overlap_pixels] = cp.linspace(
-                0, 1, overlap_pixels, endpoint=False
-            )
-
-    if "right" in edge_overlaps:
-        overlap_pixels = int(_decoded_edge_overlaps.right * overlap_fraction)
-        if overlap_pixels > 0:
-            x_weight[-overlap_pixels:] = cp.linspace(
-                1, 0, overlap_pixels, endpoint=False
-            )
 
     # Use outer product (same as working CPU version)
     mask = cp.outer(y_weight, x_weight)

@@ -366,6 +366,69 @@ class McpHttpResourceServerSettings:
             return PlainTextResponse(self.openai_domain_challenge_token)
 
 
+@dataclass(frozen=True, slots=True)
+class _TokenIntrospectionPayload:
+    """Typed RFC 7662 token introspection response fields."""
+
+    active: object
+    iss: str
+    sub: str
+    aud: object
+    exp: object
+    scope: str
+    client_id: object
+
+    def audiences(self) -> tuple[str, ...]:
+        if isinstance(self.aud, str):
+            return (self.aud,)
+        if isinstance(self.aud, list) and all(
+            isinstance(value, str) for value in self.aud
+        ):
+            return tuple(self.aud)
+        return ()
+
+    def to_access_token(
+        self,
+        *,
+        token: str,
+        oauth: McpHttpOAuthSettings,
+        public_url: str,
+    ):
+        from mcp.server.auth.provider import AccessToken
+
+        if self.active is not True:
+            return None
+        if not hmac.compare_digest(self.iss, oauth.issuer_url):
+            return None
+        if not hmac.compare_digest(self.sub, oauth.tenant_subject):
+            return None
+        audiences = self.audiences()
+        if not any(
+            hmac.compare_digest(audience, public_url) for audience in audiences
+        ):
+            return None
+        if not isinstance(self.exp, int) or self.exp <= int(time.time()):
+            return None
+        scopes = tuple(self.scope.split())
+        if not set(oauth.required_scopes).issubset(scopes):
+            return None
+        if not isinstance(self.client_id, str) or not self.client_id:
+            return None
+        return AccessToken(
+            token=token,
+            client_id=self.client_id,
+            scopes=list(scopes),
+            expires_at=self.exp,
+            resource=public_url,
+            subject=oauth.tenant_subject,
+            claims={
+                "iss": oauth.issuer_url,
+                "aud": list(audiences),
+                "tenant_subject": oauth.tenant_subject,
+            },
+        )
+
+
 class IntrospectionTokenVerifier:
     """Validate opaque bearer tokens with RFC 7662 and strict tenant binding."""
 
@@ -383,21 +446,9 @@ class IntrospectionTokenVerifier:
         self.oauth = settings.oauth
         self._http_client_factory = http_client_factory
 
-    @staticmethod
-    def _audiences(payload: dict[str, Any]) -> tuple[str, ...]:
-        audience = payload.get("aud")
-        if isinstance(audience, str):
-            return (audience,)
-        if isinstance(audience, list) and all(
-            isinstance(value, str) for value in audience
-        ):
-            return tuple(audience)
-        return ()
-
     async def verify_token(self, token: str):
         """Return MCP access metadata only for a live, scoped, tenant-bound token."""
         import httpx
-        from mcp.server.auth.provider import AccessToken
 
         http_client_factory = self._http_client_factory or httpx.AsyncClient
         try:
@@ -418,40 +469,18 @@ class IntrospectionTokenVerifier:
                 payload = response.json()
         except (httpx.HTTPError, ValueError):
             return None
-        if not isinstance(payload, dict) or payload.get("active") is not True:
+        if not isinstance(payload, dict):
             return None
-        if not hmac.compare_digest(str(payload.get("iss", "")), self.oauth.issuer_url):
-            return None
-        if not hmac.compare_digest(
-            str(payload.get("sub", "")),
-            self.oauth.tenant_subject,
-        ):
-            return None
-        audiences = self._audiences(payload)
-        if not any(
-            hmac.compare_digest(audience, self.settings.public_url)
-            for audience in audiences
-        ):
-            return None
-        expires_at = payload.get("exp")
-        if not isinstance(expires_at, int) or expires_at <= int(time.time()):
-            return None
-        scopes = tuple(str(payload.get("scope", "")).split())
-        if not set(self.oauth.required_scopes).issubset(scopes):
-            return None
-        client_id = payload.get("client_id")
-        if not isinstance(client_id, str) or not client_id:
-            return None
-        return AccessToken(
+        return _TokenIntrospectionPayload(
+            active=payload.get("active"),
+            iss=str(payload.get("iss", "")),
+            sub=str(payload.get("sub", "")),
+            aud=payload.get("aud"),
+            exp=payload.get("exp"),
+            scope=str(payload.get("scope", "")),
+            client_id=payload.get("client_id"),
+        ).to_access_token(
             token=token,
-            client_id=client_id,
-            scopes=list(scopes),
-            expires_at=expires_at,
-            resource=self.settings.public_url,
-            subject=self.oauth.tenant_subject,
-            claims={
-                "iss": self.oauth.issuer_url,
-                "aud": list(audiences),
-                "tenant_subject": self.oauth.tenant_subject,
-            },
+            oauth=self.oauth,
+            public_url=self.settings.public_url,
         )

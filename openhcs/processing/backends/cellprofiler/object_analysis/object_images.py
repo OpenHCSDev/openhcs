@@ -1,6 +1,7 @@
 """Object-label image rendering for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -63,9 +64,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.pipeline.function_contracts import (
-    FullStackLabels,
-)
 
 
 class ImageMode(Enum):

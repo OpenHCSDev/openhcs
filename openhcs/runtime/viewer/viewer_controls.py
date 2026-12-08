@@ -298,22 +298,16 @@ class ViewerPayloadControlOptions:
         return tuple(range(data.ndim - len(self.array_slices), data.ndim))
 
     def __post_init__(self) -> None:
-        if self.route_key is not None and (
-            not isinstance(self.route_key, str) or not self.route_key
-        ):
+        if self.route_key is not None and not self.route_key:
             raise ValueError("Viewer payload route_key must be a non-empty string.")
         if self.axis_indices is not None:
             self._validate_axis_indices(self.axis_indices)
-        if not isinstance(self.include_array_values, bool):
-            raise TypeError("Viewer payload include_array_values must be a bool.")
         self._validate_nonnegative_int(
             self.max_array_elements,
             "max_array_elements",
         )
         if self.array_slices is not None:
             self._validate_array_slices(self.array_slices)
-        if not isinstance(self.include_shape_payloads, bool):
-            raise TypeError("Viewer payload include_shape_payloads must be a bool.")
         self._validate_nonnegative_int(
             self.max_shape_payloads,
             "max_shape_payloads",
@@ -483,18 +477,12 @@ class ViewerStateControlOptions:
     max_payload_summaries_per_layer: int | None = None
 
     def __post_init__(self) -> None:
-        if self.route_key is not None and (
-            not isinstance(self.route_key, str) or not self.route_key
-        ):
+        if self.route_key is not None and not self.route_key:
             raise ValueError("Viewer state route_key must be a non-empty string.")
-        if not isinstance(self.include_component_values, bool):
-            raise TypeError("Viewer state include_component_values must be a bool.")
         self._validate_optional_limit(
             self.max_component_values_per_layer,
             "max_component_values_per_layer",
         )
-        if not isinstance(self.include_payload_summaries, bool):
-            raise TypeError("Viewer state include_payload_summaries must be a bool.")
         self._validate_optional_limit(
             self.max_payload_summaries_per_layer,
             "max_payload_summaries_per_layer",
@@ -545,7 +533,7 @@ class ViewerRoutedImageControlOptions:
     axis_indices: Mapping[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.route_key, str) or not self.route_key:
+        if not self.route_key:
             raise ValueError("Viewer image route_key must be a non-empty string.")
         ViewerPayloadControlOptions._validate_axis_indices(dict(self.axis_indices))
 
@@ -657,9 +645,7 @@ class ViewerPolylineControlOptions(ViewerFeatureMeasurementControlOptions):
         ViewerFeatureMeasurementControlOptions.__post_init__(self)
         self.validate_budget(self.line_width, "line_width", 31)
         self.validate_budget(self.max_samples, "max_samples", 4096)
-        if isinstance(self.interpolation_order, bool) or not isinstance(
-            self.interpolation_order, int
-        ):
+        if isinstance(self.interpolation_order, bool):
             raise TypeError("Measurement interpolation_order must be an integer.")
         if self.interpolation_order not in (0, 1):
             raise ValueError(
@@ -857,7 +843,7 @@ class ViewerNavigationControlOptions:
             if axes[0] == axes[1]:
                 raise ValueError("Viewer display_axes must select distinct axes.")
             object.__setattr__(self, "display_axes", axes)
-        if not isinstance(self.route_key, str) or not self.route_key:
+        if not self.route_key:
             raise ValueError("Viewer navigation route_key must be a non-empty string.")
         if not isinstance(self.axis_indices, Mapping):
             raise TypeError("Viewer navigation axis_indices must be a mapping.")

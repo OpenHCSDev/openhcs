@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Sequence, Mapping
-from dataclasses import InitVar, dataclass, field, replace
+from dataclasses import InitVar, dataclass, field, fields, replace
 from pathlib import Path
 from inspect import signature
 from math import isfinite
@@ -129,6 +129,14 @@ def _tuple_value(values: tuple[Any, ...], index: int) -> Any | None:
     return None
 
 
+@dataclass(frozen=True, slots=True)
+class _FactoredProvenanceWire:
+    """Factored wire container pairing deduplicated identities with plane records."""
+
+    identities: Sequence[object]
+    planes: Sequence[object]
+
+
 @dataclass(slots=True)
 class SourceImageIdentity:
     """Scalar source-image address from path and parsed component metadata."""
@@ -161,7 +169,8 @@ class SourceImageIdentity:
         """Admit current wire facts, with independent nested metadata ownership."""
         if not isinstance(values, Mapping):
             raise TypeError("Source image identity must be a mapping.")
-        unknown = set(values) - {"path", "component_metadata"}
+        allowed = {declared.name for declared in fields(cls) if declared.init}
+        unknown = set(values) - allowed
         if unknown:
             raise ValueError(f"Unknown source identity fields: {sorted(unknown)!r}.")
         path = values.get("path")
@@ -651,12 +660,17 @@ class SourceImageProvenancePlanes:
     def from_mapping(cls, values: object) -> SourceImageProvenancePlanes:
         """Admit factored current wire or the historic flat persisted sequence."""
         if isinstance(values, Mapping):
-            if set(values) != {"identities", "planes"}:
+            expected_keys = {declared.name for declared in fields(_FactoredProvenanceWire)}
+            if set(values) != expected_keys:
                 raise ValueError(
                     "Factored provenance requires exactly identities and planes."
                 )
-            identities = values["identities"]
-            planes = values["planes"]
+            wire = _FactoredProvenanceWire(
+                identities=values["identities"],
+                planes=values["planes"],
+            )
+            identities = wire.identities
+            planes = wire.planes
             if not isinstance(identities, Sequence) or isinstance(
                 identities, (str, bytes, bytearray)
             ):

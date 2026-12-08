@@ -30,7 +30,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     OpencvBackendProvider,
 )
-from openhcs.utils.numba_runtime import njit
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 import numpy as np
 
 from openhcs.constants.constants import MemoryType
@@ -208,7 +208,6 @@ class MeasureGranularityObjectMeasurementRowPolicy(
 
 
 class MeasureGranularityModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     MeasureGranularityObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     SourceQualifiedWideMeasurementRowsModule,
@@ -772,7 +771,7 @@ class NumbaGranularityReconstructionBackendStrategy(
     """Single-thread exact radius-one FIFO reconstruction for granularity spectra."""
 
     def prepare_backend(self) -> None:
-        for dtype in (np.float32, np.float64):
+        for dtype in NUMBA_FLOAT_DTYPES:
             seed = np.zeros((8, 8), dtype=dtype)
             mask = np.zeros((8, 8), dtype=dtype)
             mask[2:6, 2:6] = 1.0
@@ -1676,7 +1675,7 @@ measurement_image_batch_executor(measure_granularity_objects_batch)(
 def _prepare_granularity_backend() -> None:
     """Compile Numba kernels used by the granularity backend before execution."""
     GranularityReconstructionBackendStrategy.prepare_registered_family()
-    for dtype in (np.float32, np.float64):
+    for dtype in NUMBA_FLOAT_DTYPES:
         image = np.linspace(0.0, 1.0, 64 * 64, dtype=dtype).reshape((64, 64))
         labels = np.zeros((64, 64), dtype=np.int32)
         labels[8:24, 8:24] = 1

@@ -870,10 +870,20 @@ class NapariLayerKind(ABC):
 
     name: ClassVar[str]
     """Napari's name for the layer type."""
-    adder: ClassVar[str]
-    """The ``napari.Viewer`` method that creates the layer."""
     holds_items: ClassVar[bool] = False
     """The layer's data is a sequence of items (shapes, points), not an array."""
+
+    @classmethod
+    @abstractmethod
+    def _add_layer(
+        cls,
+        viewer: NapariViewerLayerCreator,
+        data: LayerData,
+        *,
+        name: str,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        raise NotImplementedError
 
     @classmethod
     def create(
@@ -883,7 +893,7 @@ class NapariLayerKind(ABC):
         layer_name: str,
         layer_kwargs: Mapping[str, LayerKwargValue],
     ) -> NapariLayerHandle:
-        layer = getattr(viewer, cls.adder)(data, name=layer_name, **dict(layer_kwargs))
+        layer = cls._add_layer(viewer, data, name=layer_name, layer_kwargs=layer_kwargs)
         cls.answer_holds_items(layer_name, data)
         return layer
 
@@ -895,7 +905,17 @@ class NapariLayerKind(ABC):
 
 class NapariImageLayer(NapariLayerKind):
     name = "image"
-    adder = "add_image"
+
+    @classmethod
+    def _add_layer(
+        cls,
+        viewer: NapariViewerLayerCreator,
+        data: LayerData,
+        *,
+        name: str,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        return viewer.add_image(data, name=name, **dict(layer_kwargs))
 
 
 class AnswerHoldsItemsNapariLayerKind(NapariLayerKind):
@@ -910,17 +930,47 @@ class AnswerHoldsItemsNapariLayerKind(NapariLayerKind):
 
 class NapariShapesLayer(AnswerHoldsItemsNapariLayerKind):
     name = "shapes"
-    adder = "add_shapes"
+
+    @classmethod
+    def _add_layer(
+        cls,
+        viewer: NapariViewerLayerCreator,
+        data: LayerData,
+        *,
+        name: str,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        return viewer.add_shapes(data, name=name, **dict(layer_kwargs))
 
 
 class NapariPointsLayer(AnswerHoldsItemsNapariLayerKind):
     name = "points"
-    adder = "add_points"
+
+    @classmethod
+    def _add_layer(
+        cls,
+        viewer: NapariViewerLayerCreator,
+        data: LayerData,
+        *,
+        name: str,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        return viewer.add_points(data, name=name, **dict(layer_kwargs))
 
 
 class NapariLabelsLayer(NapariLayerKind):
     name = "labels"
-    adder = "add_labels"
+
+    @classmethod
+    def _add_layer(
+        cls,
+        viewer: NapariViewerLayerCreator,
+        data: LayerData,
+        *,
+        name: str,
+        layer_kwargs: Mapping[str, LayerKwargValue],
+    ) -> NapariLayerHandle:
+        return viewer.add_labels(data, name=name, **dict(layer_kwargs))
 
 
 class NapariImageLayerPresentationPolicy(ABC):

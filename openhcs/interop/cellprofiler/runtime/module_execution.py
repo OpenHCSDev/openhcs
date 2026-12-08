@@ -37,6 +37,11 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementSparseColumnarRows,
     joined_measurement_source_provenance,
 )
+from openhcs.core.callable.object_label_execution_modes import (
+    NoSingletonRuntimeSlice,
+    SelectedSingletonRuntimeSlice,
+    SingletonRuntimeSlice,
+)
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
@@ -1504,12 +1509,20 @@ class CellProfilerModuleExecutor:
                 time.perf_counter() - phase_started_at,
                 module=module_name,
             )
+        candidate_slice: SingletonRuntimeSlice = (
+            SelectedSingletonRuntimeSlice(runtime_projection.selected_plane(0))
+            if runtime_projection is not None and runtime_projection.axis_size == 1
+            else NoSingletonRuntimeSlice()
+        )
+        singleton_slice = image_request.singleton_runtime_slice(
+            execution_mode=execution_mode,
+            candidate=candidate_slice,
+        )
         invocation_kwargs = object_label_input_execution_mode_from_callable(
             self.raw_func
         ).invocation_kwargs(
-            runtime_kwargs, execution_mode=execution_mode,
-            image_projection=image_request.plane_projection,
-            runtime_projection=runtime_projection,
+            runtime_kwargs,
+            singleton_slice=singleton_slice,
             semantic_controls=_execution_mode_semantic_control_kwargs(
                 self.callable_contract.require_processing_contract(),
                 execution_mode,

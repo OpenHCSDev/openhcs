@@ -12,6 +12,7 @@ from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentMetadataPayload,
@@ -677,7 +678,7 @@ class FijiImageStackBuilder:
         if flattened.dtype in (np.uint16, np.int16):
             java_array = jpype.JArray(jpype.JShort)(flattened.astype(np.int16))
             return ShortProcessor(self.width, self.height, java_array, None)
-        if flattened.dtype in (np.float32, np.float64):
+        if flattened.dtype in NUMBA_FLOAT_DTYPES:
             java_array = jpype.JArray(jpype.JFloat)(flattened.astype(np.float32))
             return FloatProcessor(self.width, self.height, java_array)
 

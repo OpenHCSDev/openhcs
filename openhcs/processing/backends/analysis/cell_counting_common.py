@@ -26,11 +26,41 @@ class DetectionMethod(Enum):
 
 
 
+@dataclass(frozen=True, slots=True)
+class CellDetectionParams:
+    """Typed single-channel cell detection parameters shared across backends."""
+
+    detection_method: str
+    min_sigma: float
+    max_sigma: float
+    num_sigma: int
+    threshold: float
+    overlap: float
+    watershed_footprint_size: int
+    watershed_min_distance: int | None
+    watershed_threshold_method: str
+    gaussian_sigma: float
+    median_disk_size: int
+    min_cell_area: int
+    max_cell_area: int
+    remove_border_cells: bool
+
+    def as_mapping(self) -> dict[str, Any]:
+        return dataclasses.asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class CpuCellDetectionParams(CellDetectionParams):
+    """Typed CPU single-channel cell detection parameters with eccentricity control."""
+
+    watershed_max_eccentricity: float = 0.95
+
+
 def detect_cells_single_method(
     image: object,
     slice_idx: int,
     method: DetectionMethod,
-    params: dict[str, object],
+    params: CellDetectionParams,
     *,
     methods: dict[DetectionMethod, DetectionMethodHandler],
 ) -> CellCountResult:

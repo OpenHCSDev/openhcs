@@ -183,11 +183,13 @@ class DebugSessionProjectionContext:
 
 
 class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegisterMeta):
-    """One debugger session phase; ``name`` is its spelling for UI and MCP."""
+    """One debugger session phase; ``name`` is its spelling for UI and MCP.
+
+    Subclasses are declared in evaluation order.
+    """
 
     __registry__: ClassVar[dict[str, type[DebugSessionPhase]]] = {}
 
-    priority: ClassVar[int]
     detail: ClassVar[str]
     status_prefix: ClassVar[str] = ""
     is_terminal: ClassVar[bool] = False
@@ -201,10 +203,7 @@ class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegiste
         cls,
         context: DebugSessionProjectionContext,
     ) -> type[DebugSessionPhase]:
-        for declaration in sorted(
-            cls.__registry__.values(),
-            key=lambda candidate: candidate.priority,
-        ):
+        for declaration in cls.__registry__.values():
             if declaration.matches(context):
                 return declaration
         raise ValueError("No debugger session phase matched the projection context.")
@@ -217,7 +216,6 @@ class DebugSessionPhase(RegistryKeySkipIfNoKeyMixin2, ABC, metaclass=AutoRegiste
 
 class NoPlateDebugSessionPhase(DebugSessionPhase):
     name = "no_plate"
-    priority = 0
     title = "No Plate"
     detail = "Select a plate to debug."
 
@@ -228,7 +226,6 @@ class NoPlateDebugSessionPhase(DebugSessionPhase):
 
 class NeedsInitializationDebugSessionPhase(DebugSessionPhase):
     name = "needs_initialization"
-    priority = 10
     title = "Needs Init"
     detail = "Initialize the selected plate before debugging."
 
@@ -239,7 +236,6 @@ class NeedsInitializationDebugSessionPhase(DebugSessionPhase):
 
 class NeedsCompileDebugSessionPhase(DebugSessionPhase):
     name = "needs_compile"
-    priority = 20
     title = "Needs Compile"
     detail = "Compile the selected plate before debugging."
 
@@ -250,7 +246,6 @@ class NeedsCompileDebugSessionPhase(DebugSessionPhase):
 
 class PendingExecutionDebugSessionPhase(DebugSessionPhase):
     name = "pending_execution"
-    priority = 30
     title = "Debug Starting"
     detail = "Debug execution is queued or starting."
     status_prefix = "Debug starting"
@@ -266,7 +261,6 @@ class PendingExecutionDebugSessionPhase(DebugSessionPhase):
 
 class ActiveDebugSessionPhase(DebugSessionPhase):
     name = "active_session"
-    priority = 40
     title = "Debug Active"
     detail = "Debug session has an active cursor or paused worker."
     status_prefix = "Debug paused"
@@ -295,7 +289,6 @@ class TerminalDebugSessionPhase(DebugSessionPhase):
 
 class TerminalCompleteDebugSessionPhase(TerminalDebugSessionPhase):
     name = "terminal_complete"
-    priority = 50
     title = "Debug Complete"
     detail = "Last debug command completed."
     status_prefix = "Debug complete"
@@ -304,7 +297,6 @@ class TerminalCompleteDebugSessionPhase(TerminalDebugSessionPhase):
 
 class TerminalFailedDebugSessionPhase(TerminalDebugSessionPhase):
     name = "terminal_failed"
-    priority = 51
     title = "Debug Failed"
     detail = "Last debug command failed."
     status_prefix = "Debug failed"
@@ -313,7 +305,6 @@ class TerminalFailedDebugSessionPhase(TerminalDebugSessionPhase):
 
 class TerminalCancelledDebugSessionPhase(TerminalDebugSessionPhase):
     name = "terminal_cancelled"
-    priority = 52
     title = "Debug Cancelled"
     detail = "Last debug command was cancelled."
     status_prefix = "Debug cancelled"
@@ -322,7 +313,6 @@ class TerminalCancelledDebugSessionPhase(TerminalDebugSessionPhase):
 
 class ReadyDebugSessionPhase(DebugSessionPhase):
     name = "ready"
-    priority = 100
     title = "Ready"
     detail = "Debug controls are ready."
 

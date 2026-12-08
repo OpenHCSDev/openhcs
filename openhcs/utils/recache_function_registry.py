@@ -91,14 +91,14 @@ def recache_function_registry():
             for library in available_libraries:
                 try:
                     status = get_cache_status(library)
-                    status_icon = "✅" if status["exists"] else "❌"
+                    status_icon = "✅" if status.exists else "❌"
                     library_name = {
                         "skimage": "scikit-image",
                         "pyclesperanto": "pyclesperanto",
                         "cupy": "CuPy",
                     }.get(library, library)
                     print(
-                        f"  {status_icon} {library_name}: {status['function_count'] or 0} functions cached"
+                        f"  {status_icon} {library_name}: {status.function_count or 0} functions cached"
                     )
                 except Exception as e:
                     print(f"  ❌ {library_name}: Error checking cache status: {e}")
@@ -230,14 +230,14 @@ def recache_function_registry():
             for library_key, library_name in libraries_to_check:
                 try:
                     status = get_cache_status(library_key)
-                    status_icon = "✅" if status["exists"] else "❌"
+                    status_icon = "✅" if status.exists else "❌"
                     age_info = (
-                        f" ({status['cache_age_days']:.1f} days old)"
-                        if status["cache_age_days"]
+                        f" ({status.cache_age_days:.1f} days old)"
+                        if status.cache_age_days
                         else ""
                     )
                     print(
-                        f"  {status_icon} {library_name}: {status['function_count'] or 0} functions cached{age_info}"
+                        f"  {status_icon} {library_name}: {status.function_count or 0} functions cached{age_info}"
                     )
                 except Exception as e:
                     print(f"  ❌ {library_name}: Error checking cache status: {e}")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 from typing import Annotated, ClassVar, TYPE_CHECKING, TypeAlias
+from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -49,9 +51,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
-from openhcs.core.pipeline.function_contracts import (
-    FullStackLabels,
-)
 
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
@@ -65,7 +64,6 @@ class ZeroFilledShapeFeature(RuntimeMeasurementFeatureSemanticMarker):
 
 
 class MeasureObjectSizeShapeModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     CurrentPayloadMeasurementRecordMixin,
     DenseColumnarObjectMeasurementRowsMixin,
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
@@ -1535,7 +1533,7 @@ class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeM
         self.radius_features_from_labels(labels, label_ids)
         self.feret_diameters(labels, label_ids)
         self.distance_to_edge(labels)
-        for dtype in (np.float32, np.float64):
+        for dtype in NUMBA_FLOAT_DTYPES:
             ordering_image = image.astype(dtype)
             _numpy124_aquicksort_indices(ordering_image.ravel())
             self.maximum_position_of_labels(ordering_image, labels, label_ids)

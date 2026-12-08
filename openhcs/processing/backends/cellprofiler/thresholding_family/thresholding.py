@@ -2931,14 +2931,10 @@ class ThresholdMeasurementRecordRowsMixin(FieldDerivedMeasurementFeatureModule):
 
 
 class OutputObjectThresholdMeasurementRecordRowsMixin(
-    ThresholdMeasurementRecordRowsMixin
+    ValidatedHighConfidenceModule,
+    ThresholdMeasurementRecordRowsMixin,
 ):
     """Qualify threshold rows by the emitted object artifact."""
-
-    @classmethod
-    def clear_source_when_rows_declare_object_name(cls) -> bool:
-        """Keep output-object threshold and relationship rows source-neutral."""
-        return True
 
     @classmethod
     def threshold_measurement_object_name(cls, request) -> str:

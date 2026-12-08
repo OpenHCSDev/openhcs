@@ -430,10 +430,6 @@ class FilterObjectsInputPolicy(
 ):
     """Bind ordered primary/additional object rows for FilterObjects."""
 
-    supported_non_object_input_kinds = frozenset(
-        {MeasurementsArtifactType, ObjectLineageArtifactType}
-    )
-
     @classmethod
     def primary_image_domain_input_binding(cls) -> SettingToKeywordBinding:
         return cls.input_binding

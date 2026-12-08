@@ -589,6 +589,11 @@ class ObjectLabelValue(
     def object_label_domain(self) -> ObjectLabelDomain:
         return self.domain
 
+    def materialization_plane_projection(
+        self,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        return self.declared_plane_projection()
+
     def measurement_object_row_identity(
         self,
         declared_identity: MeasurementObjectRowIdentity,

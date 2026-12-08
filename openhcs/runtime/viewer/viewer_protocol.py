@@ -1624,7 +1624,7 @@ class ViewerControlMessageRequest:
     operation_deadline: OperationDeadline | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.message_type, str) or not self.message_type:
+        if not self.message_type:
             raise ValueError("Viewer control message_type must be a non-empty string.")
         if self.timeout <= 0:
             raise ValueError("Viewer control timeout must be positive.")

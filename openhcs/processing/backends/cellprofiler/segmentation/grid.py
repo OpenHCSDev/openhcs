@@ -52,11 +52,11 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
 from openhcs.core.measurements.runtime_spatial_grid import (
+    SpatialGrid,
     SpatialGridOrdering,
     SpatialGridOrigin,
-)
-from openhcs.core.measurements.runtime_spatial_grid import (
-    SpatialGrid,
+    SpatialGridShapeFields,
+    SpatialGridSpacingFields,
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
@@ -845,18 +845,15 @@ class GridSpotReference:
     column: int
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class SpatialGridDefinitionBase(
+    SpatialGridShapeFields,
     RegistryKeySkipIfNoKeyMixin3,
     ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Shared CellProfiler DefineGrid coordinate policy."""
 
-    rows: int
-    columns: int
-    origin: SpatialGridOrigin
-    ordering: SpatialGridOrdering
     image_shape_yx: tuple[int, int]
 
     @classmethod
@@ -879,7 +876,7 @@ class SpatialGridDefinitionBase(
         return (self.canonical_row_index(row), self.canonical_column_index(column))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class SpatialGridManualDefinition(SpatialGridDefinitionBase):
     """Manual two-spot CellProfiler DefineGrid geometry policy."""
 
@@ -921,7 +918,7 @@ class SpatialGridManualDefinition(SpatialGridDefinitionBase):
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class SpatialGridAutomaticDefinition(SpatialGridDefinitionBase):
     """Automatic CellProfiler DefineGrid geometry policy from object extrema."""
 
@@ -1015,19 +1012,16 @@ def spatial_grid_from_spacing(
     )
 
 
-@dataclass(frozen=True, slots=True)
-class GridRuntimeDefinitionRequest:
+@dataclass(slots=True, kw_only=True)
+class GridRuntimeDefinitionRequest(SpatialGridSpacingFields):
     """Runtime grid geometry fields shared by grid-definition builders."""
 
     image_shape: tuple[int, int]
     grid: SpatialGrid | None
     grid_rows: int
     grid_columns: int
-    x_spacing: float
-    y_spacing: float
     x_origin: float
     y_origin: float
-    ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS
 
     def spatial_grid(self) -> SpatialGrid:
         if self.grid is not None:
@@ -1045,14 +1039,12 @@ class GridRuntimeDefinitionRequest:
         )
 
 
-@dataclass
-class GridDefinition:
+@dataclass(slots=True, kw_only=True)
+class GridDefinition(SpatialGridSpacingFields):
     """Executable grid geometry derived from OpenHCS spatial-grid artifacts."""
 
     rows: int
     columns: int
-    x_spacing: float
-    y_spacing: float
     x_location_of_lowest_x_spot: float
     y_location_of_lowest_y_spot: float
     x_locations: np.ndarray
@@ -1060,7 +1052,6 @@ class GridDefinition:
     spot_table: np.ndarray
     image_height: int
     image_width: int
-    ordering: SpatialGridOrdering = SpatialGridOrdering.BY_ROWS
 
     @classmethod
     def from_runtime(
