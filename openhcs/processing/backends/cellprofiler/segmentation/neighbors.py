@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Annotated, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (

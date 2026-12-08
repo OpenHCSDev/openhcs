@@ -95,16 +95,11 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
             return ""
         return cls.count_label.format(count=count)
 
-    server_lifecycle_rank: ClassVar[int] = 0
-    min_accepted_server_rank: ClassVar[int | None] = None
-
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
         """Return whether a live server snapshot may advance this state."""
 
-        if cls.min_accepted_server_rank is None:
-            return False
-        return state.server_lifecycle_rank >= cls.min_accepted_server_rank
+        return False
 
     @classmethod
     def all_leaves_queued(cls, children) -> bool:
@@ -117,25 +112,48 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
         )
 
 
+class QueuedOrLaterServerState:
+    """Server lifecycle phase at or beyond queued."""
+
+
+class CompilingOrLaterServerState(QueuedOrLaterServerState):
+    """Server lifecycle phase at or beyond compiling."""
+
+
+class ExecutingOrLaterServerState(CompilingOrLaterServerState):
+    """Server lifecycle phase at or beyond executing."""
+
+
+class AcceptsServerLifecyclePhaseMixin:
+    """Mixin for runtime states that advance from server snapshots at or beyond a phase."""
+
+    accepted_server_lifecycle_phase: ClassVar[type[QueuedOrLaterServerState]]
+
+    @classmethod
+    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
+        return issubclass(state, cls.accepted_server_lifecycle_phase)
+
+
 class TerminalSubjectRuntimeState:
     """Trait for subject runtime states that close the current execution."""
 
     is_terminal: ClassVar[bool] = True
 
 
-class IdleSubjectRuntimeState(SubjectRuntimeState):
+class IdleSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState):
     state_name = "idle"
-    min_accepted_server_rank = 1
+    accepted_server_lifecycle_phase = QueuedOrLaterServerState
 
 
-class QueuedSubjectRuntimeState(SubjectRuntimeState):
+class QueuedSubjectRuntimeState(
+    QueuedOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+):
     state_name = "queued"
     status_label = "⏳ Queued"
     count_label = "⏳ {count} queued"
     count_sort_order = 5
     is_active = True
-    server_lifecycle_rank = 1
-    min_accepted_server_rank = 1
+    accepted_server_lifecycle_phase = QueuedOrLaterServerState
 
     @classmethod
     def formatted_status_for_subject(cls, subject: SubjectRuntimeProjection) -> str:
@@ -149,35 +167,37 @@ class QueuedSubjectRuntimeState(SubjectRuntimeState):
         return super().all_leaves_queued(children)
 
 
-class CompilingSubjectRuntimeState(SubjectRuntimeState):
+class CompilingSubjectRuntimeState(
+    CompilingOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+):
     state_name = "compiling"
     default_stream = CompileProgressStream
     status_label = "⏳ Compiling"
     count_label = "⏳ {count} compiling"
     count_sort_order = 10
     is_active = True
-    server_lifecycle_rank = 2
-    min_accepted_server_rank = 2
+    accepted_server_lifecycle_phase = CompilingOrLaterServerState
 
 
-class CompiledSubjectRuntimeState(SubjectRuntimeState):
+class CompiledSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState):
     state_name = "compiled"
     default_stream = CompileProgressStream
     status_label = "✅ Compiled"
     count_label = "✓ {count} compiled"
     count_sort_order = 30
-    min_accepted_server_rank = 3
+    accepted_server_lifecycle_phase = ExecutingOrLaterServerState
 
 
-class ExecutingSubjectRuntimeState(SubjectRuntimeState):
+class ExecutingSubjectRuntimeState(
+    ExecutingOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+):
     state_name = "executing"
     default_stream = PipelineProgressStream
     status_label = "⚙️ Executing"
     count_label = "⚙️ {count} executing"
     count_sort_order = 20
     is_active = True
-    server_lifecycle_rank = 3
-    min_accepted_server_rank = 3
+    accepted_server_lifecycle_phase = ExecutingOrLaterServerState
 
 
 class CompleteSubjectRuntimeState(

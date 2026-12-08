@@ -54,8 +54,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.processing.backends.analysis.region_properties import MemoryTypeBackendProviderMixin
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.utils.environment import parse_bool_string
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -1665,7 +1664,7 @@ class MahotasCellProfiler4DistanceMarkerBackendStrategy(
 
 
 class NumbaCellProfiler4DistanceMarkerBackendStrategy(
-    MemoryTypeBackendProviderMixin,
+    NumbaNumpyDefaultBackend,
     CellProfiler4DistanceMarkerBackendStrategy,
 ):
     """Exact numba backend for CellProfiler 4 regional-maxima markers."""

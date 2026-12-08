@@ -11,7 +11,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.constants.constants import MemoryType
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
-    NumbaBackendProvider,
+    NumbaNumpyDefaultBackend,
     SkimageBackendProvider,
 )
 from openhcs.processing.backends.numpy_runtime import (
@@ -135,16 +135,8 @@ class LabelRegionPropertiesBackendStrategy(
         """Measure reusable 2-D dense-label region properties."""
 
 
-class MemoryTypeBackendProviderMixin:
-    """Shared memory_type, backend_provider, is_default_backend declarations."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = NumbaBackendProvider
-    is_default_backend = True
-
-
 class NumbaNumpyLabelRegionPropertiesBackendStrategy(
-    MemoryTypeBackendProviderMixin,
+    NumbaNumpyDefaultBackend,
     LabelRegionPropertiesBackendStrategy,
 ):
     """Numba-accelerated NumPy dense-label region properties."""

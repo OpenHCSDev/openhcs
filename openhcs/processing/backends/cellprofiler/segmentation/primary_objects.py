@@ -47,11 +47,13 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.processing.backends.cellprofiler.measurements.shape import shape_measurement_backend
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
-    CellProfilerDeclumpMethod,
-    MorphologyBackendStrategy,
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_area_numba,
     filter_physical_border_objects_numba,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
+    CellProfilerDeclumpMethod,
+    MorphologyBackendStrategy,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import (
     ExecutedDeclumpingEvidence,
@@ -67,6 +69,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
+    OutputObjectThresholdMeasurementRecordRowsMixin,
+    ThresholdSettingsModule,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerAveragingMethod,
     CellProfilerOtsuMethod,
@@ -74,13 +80,13 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerVarianceMethod,
     normalize_cellprofiler_image,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdRequest,
     CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
-    OutputObjectThresholdMeasurementRecordRowsMixin,
-    ThresholdSettingsModule,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+    CellProfilerThresholdRequest,
     cellprofiler_threshold_diagnostics,
     unit_interval_scale_for_threshold_selection,
 )

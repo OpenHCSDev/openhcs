@@ -34,6 +34,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerOtsuMethod,
     CellProfilerThresholdAssignment,
+    threshold_primitives,
 )
 from openhcs.utils.numba_runtime import njit
 import numpy as np
@@ -90,7 +91,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import threshold_primitives
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )

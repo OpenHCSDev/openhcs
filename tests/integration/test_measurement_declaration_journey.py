@@ -83,9 +83,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     SecondaryMethod,
     identify_secondary_objects,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-    CellProfilerThresholdMethod,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )

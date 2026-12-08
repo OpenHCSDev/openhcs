@@ -176,9 +176,11 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies
     _morph_image_payload,
     _morph_image_pixels,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
     ConnectedComponentConnectivity,
     MorphologyBackendStrategy,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_area_numba,
     filter_labels_by_diameter_range_numba,
     filter_physical_border_objects_numba,

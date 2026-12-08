@@ -34,17 +34,18 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
-from openhcs.processing.backends.cellprofiler.measurements.granularity import MemoryTypeBackendProviderMixin5
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
-    MorphologyBackendStrategy,
-    NumbaNumpyMorphologyBackendStrategy,
-    NumpyMorphologyBackendStrategy,
-    _binary_shrink_2d_numba,
-    _binary_shrink_table_stack,
-    _cellprofiler_fill_labeled_holes_2d,
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     _expand_point_labels_defined_pixels_numba,
     _labels_are_points_numba,
     _shrink_to_point_numba,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import (
+    NumbaNumpyMorphologyBackendStrategy,
+    _binary_shrink_2d_numba,
+    _binary_shrink_table_stack,
 )
 from openhcs.processing.backends.cellprofiler.relations.relationships import ObjectRelationshipBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
@@ -52,6 +53,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProviderInput,
     CentrosomeNumpyBackend,
     MethodKeyedStrategy,
+    OpenCVNumpyBackend,
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
@@ -730,7 +732,7 @@ class CentrosomeNumpyMorphologyBackendStrategy(CentrosomeNumpyBackend, NumpyMorp
 
 
 class OpenCVNumpyMorphologyBackendStrategy(
-    MemoryTypeBackendProviderMixin5,
+    OpenCVNumpyBackend,
     NumbaNumpyMorphologyBackendStrategy,
 ):
     """OpenCV-accelerated NumPy morphology backend."""

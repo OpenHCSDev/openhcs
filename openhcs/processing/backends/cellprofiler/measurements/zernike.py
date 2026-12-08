@@ -24,13 +24,13 @@ from typing import TypeAlias
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin3
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     ArrayContentIdentity,
     BackendProvider,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
+    LegacyFastNumpyBackend,
     NativeBackendProvider,
     NativeNumpyBackend,
 )
@@ -806,7 +806,7 @@ class ShapeZernikeBackendStrategy(
 
 
 class LegacyFastNumpyShapeZernikeBackendStrategy(
-    MemoryTypeBackendProviderMixin3,
+    LegacyFastNumpyBackend,
     ShapeZernikeBackendStrategy,
 ):
     """Default shape-Zernike backend using shared label geometry."""

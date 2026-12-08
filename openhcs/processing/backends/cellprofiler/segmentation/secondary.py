@@ -1,7 +1,6 @@
 from __future__ import annotations
 import dataclasses
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
-from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin2
 
 """Secondary-object backend strategies for CellProfiler-compatible processing."""
 
@@ -286,7 +285,7 @@ from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (
     CellProfilerPlaneGeometry,
 )
-from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import MorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.outlines import ObjectOutlineBackendStrategy
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     CellProfilerAveragingMethod,
@@ -295,22 +294,31 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerVarianceMethod,
     normalize_cellprofiler_image,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdRequest,
     CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
     OutputObjectThresholdMeasurementRecordRowsMixin,
-    ThresholdPrimitiveBackendStrategy,
     ThresholdSettingsModule,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
+    ThresholdPrimitiveBackendStrategy,
     threshold_primitives,
+)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+    CellProfilerThresholdRequest,
     unit_interval_scale_for_threshold_selection,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed import cellprofiler_legacy_watershed
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.processing.backends.cellprofiler.shared._backend import MethodKeyedStrategy
-from openhcs.processing.backends.cellprofiler.shared._backend import NativeNumpyBackend
-from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
+from openhcs.processing.backends.cellprofiler.shared._backend import (
+    MethodKeyedStrategy,
+    NativeNumpyBackend,
+    NumbaNumpyBackend,
+    NumbaNumpyDefaultBackend,
+)
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
@@ -576,7 +584,7 @@ class NumpySecondaryDistanceTransformBackendStrategy(
 
 
 class NumbaSecondaryDistanceTransformBackendStrategy(
-    MemoryTypeBackendProviderMixin2,
+    NumbaNumpyBackend,
     SecondaryDistanceTransformBackendStrategy,
 ):
     """Numba-accelerated exact 2-D Euclidean distance-transform backend."""

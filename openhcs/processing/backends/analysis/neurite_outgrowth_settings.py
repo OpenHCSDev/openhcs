@@ -73,11 +73,11 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     identify_secondary_objects,
     secondary_propagation_backend,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
     CellProfilerThresholdMethod,
     CellProfilerThresholdScope,
-    threshold,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import threshold
 
 
 class NeuriteIllumination(str, Enum):

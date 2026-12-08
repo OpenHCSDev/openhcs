@@ -20,14 +20,15 @@ from typing import ClassVar
 
 import cv2
 from metaclass_registry import AutoRegisterMeta
-from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization import SliceIndexColumnsMixin
-from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin2
+from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
     CppBackendProvider,
     NativeBackendProvider,
+    NumbaNumpyBackend,
+    OpenCVNumpyBackend,
     NativeNumpyBackend,
     OpencvBackendProvider,
 )
@@ -760,7 +761,7 @@ class NativeGranularityReconstructionBackendStrategy(
 
 
 class NumbaGranularityReconstructionBackendStrategy(
-    MemoryTypeBackendProviderMixin2,
+    NumbaNumpyBackend,
     GranularityReconstructionBackendStrategy,
 ):
     """Single-thread exact radius-one FIFO reconstruction for granularity spectra."""
@@ -950,16 +951,8 @@ class CppGranularityReconstructionBackendStrategy(
         return tuple(reconstructions)
 
 
-class MemoryTypeBackendProviderMixin5:
-    """Shared memory_type, backend_provider, is_default_backend declarations."""
-
-    memory_type = MemoryType.NUMPY
-    backend_provider = OpencvBackendProvider
-    is_default_backend = False
-
-
 class OpenCVGranularityReconstructionBackendStrategy(
-    MemoryTypeBackendProviderMixin5,
+    OpenCVNumpyBackend,
     GranularityReconstructionBackendStrategy,
 ):
     """Single-thread exact radius-one reconstruction via geodesic OpenCV dilation."""
