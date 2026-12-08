@@ -1,11 +1,11 @@
 {
-  "generator_sha256": "8b29df0e74ef5e4c88eb49f0519b396d1f5b68a884475415b98558b8dce6d26b",
+  "generator_sha256": "03ea452bdc6041bb1708cd44764357e56c5784258c3f44bc419ba014853035d3",
   "source_sha256": {
     "paper/figures/slas/figure1_readable_native_20261103/capture_evidence.json": "7f34a537b3ecc920f2b09b8b767b0bc59cee175a114a6aa2f1e6a9cbf7e01785",
     "paper/figures/slas/figure1_readable_native_20261103/main_window_capture_provenance.json": "1c116ceed7609c810c316b31248e0efd0db80c92fb040e6327e08c9d2008350a",
     "paper/figures/slas/figure1_readable_native_20261103/20261104T015012398480Z_main_window_OpenHCS.png": "99179bd61eb0cf011a3de6494d684401abcfd3f8fce77c44b4278cf8eeb353aa",
-    "paper/figures/slas/submission_custom_function_provenance.json": "d72087a271818b87ba6dfab741c553516e4c7c896f00e3313edc4a1d8afcb3c8",
-    "paper/figures/slas/submission_custom_function.png": "37901e93d0f1237fa0827fff8c9d35852da4b2eaf4efa43de30fdd05a20d96a6"
+    "paper/figures/slas/submission_custom_function_provenance.json": "5e6c03803e41bc8502a5555f3fe0b51c313b3d71e2d4b9c88213479fae347465",
+    "paper/figures/slas/submission_custom_function.png": "54dca7aba2d007dac2b2037fbd9c880f41ce1419fe13d134469133255c6a9f50"
   },
   "input_root": "/",
   "ui_crops": [
@@ -51,9 +51,9 @@
   ],
   "display_transforms": [],
   "output_sha256": {
-    "submission_shared_workflow.png": "d6f537ac4532bfa6d1d20b9b2f2b4a1ee25b20a8458974ca532287a4223e3d10",
-    "submission_shared_workflow.pdf": "e37292275d935b9dd14c9fa2b7f3124ca80ef714095d8b12f3cd2ecc87c64cb9",
-    "submission_shared_workflow.svg": "bec70c4016a45475f8c00ba37bb45162bebe125201849875c9d2d2a094e31b17"
+    "submission_shared_workflow.png": "a895182a85cc5eeb9f16ab3ecfcfae43c758b199e3b4324a590655c548b66fed",
+    "submission_shared_workflow.pdf": "233c180393c69e5028ca3ea982831f2ab4cd1d0fa9c724f53c5b9b9ac74f7291",
+    "submission_shared_workflow.svg": "6a4c073ae1f275c522eb1de06f6f810299b288a323c8023b74d57812779ce65b"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }

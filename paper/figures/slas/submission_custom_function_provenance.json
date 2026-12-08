@@ -1,11 +1,11 @@
 {
-  "generator_sha256": "c1db21d4b9780a9ba0c3f72e5bf58b58f929860c5c930ffbf06ba811eeff5318",
+  "generator_sha256": "03ea452bdc6041bb1708cd44764357e56c5784258c3f44bc419ba014853035d3",
   "source_sha256": {
     "paper/figures/slas/custom_signal_example.py": "b84af3e2857cd16636d631244aaf82d34d3bd5ebd658bd92a56281b2b3aef26c",
     "paper/figures/slas/custom_extension_fixed_openhcs_register_custom_function.json": "04d98eeb7559fdcbd9710810f72aebdea14eaa6d219d09db0bef3d0f8af87d25",
     "paper/figures/slas/custom_extension_live_function_detail.json": "538d863131beb12f3dc0c3c24310cad350147d1209e40dcbf5c12c4d7c3a48a5",
-    "paper/figures/build_slas_extension.py": "78456465e527702dae0e00e5550f88e412475377e89c3c189a010b8116f7dbd0",
-    "paper/figures/slas/custom_extension_evidence.json": "dd72dc4c73be803c61ac6864ec611b6f2a37048caa2a0b8f7176a67a345d98bc",
+    "paper/figures/build_slas_extension.py": "3e9428e59f7ef44302df5da6f9ea9cea85c2e6088939127a6a7cf264e04aa104",
+    "paper/figures/slas/custom_extension_evidence.json": "37bf44be333ca564e32f58d33d0789894db86631896aef23a44c780fb0bf2c4e",
     "paper/figures/slas/custom_extension_code_before.json": "0643feb3e37b62fab001619e68e6ff993a35cc9919e96aabe696c4ad47d99f0f",
     "paper/figures/slas/custom_extension_load_authoring.json": "178c109f95ed1793d616c319cceecca7d353a5292223e8e0d501cd14fc24ceec",
     "paper/figures/slas/custom_extension_registration_after_second_gui_start.json": "37b6075b59ca68aa4389d0895badf4ee1a7b0c6bb5d589e51c82a2bc2c846575",
@@ -19,9 +19,9 @@
     "paper/figures/slas/custom_extension_selector_selected_tree.json": "ab7c7a4f0011aa3130952fb69e6ddc645d229e397d54e4434b1d2b7158e823c8",
     "paper/figures/slas/custom_extension_accept_custom_function.json": "83f1edffcf055087ec218b77ac21ba78abab4f139fa7d00519f6b34b9661488c",
     "paper/figures/slas/custom_extension_custom_parameters_tree.json": "62fb8fd96c919eb39f9e6228a7f98ae1399b5560d4acc606234761aa1fa6ac58",
-    "openhcs/processing/custom_functions/manager.py": "f0b97f40384f8ad1acd3b018592be940386fc16af4c3bb2521764c4913a78cc7",
-    "openhcs/agent/services/function_catalog_service.py": "6b697e56fe05cea564f648dda68632c89a4f6425f3a6456a5d39a86334e57da6",
-    "openhcs/core/steps/function_step.py": "b3ead022a8b62f4b5cdd8e0d3fa326b6b53546bf7f5657a915340bfb68d8c849",
+    "openhcs/processing/custom_functions/manager.py": "511a46336a3e997deefc87b22daa8b1bd272dff286cb6fdd405916ea18b29e11",
+    "openhcs/agent/services/function_catalog_service.py": "af9a1f6f7526b1b41d716d9faeef557064d5b8f6b0ed47b4dd8bf170aae9a519",
+    "openhcs/core/steps/function_step.py": "88b41fea5bce1a873a7231de9455497d86139a04a041539a3aa2b40d11978c24",
     "paper/figures/slas/custom_extension_live_code_document.json": "68c3ff38182720c8c30916edc2fb64f75dbd8942a226e37287ff80b3d57a4dcb",
     "paper/figures/slas/custom_extension_live_evidence.json": "dbde62764c5050a4d33f61d2734659892d45ab6b782d309aad0af2ebebba2bac",
     "paper/figures/slas/custom_extension_live_parameters_capture_provenance.json": "b733220db62aba8ec0838318b784678b844546f817516f394e9083d3f4e43230",
@@ -61,9 +61,9 @@
   ],
   "display_transforms": [],
   "output_sha256": {
-    "submission_custom_function.png": "37901e93d0f1237fa0827fff8c9d35852da4b2eaf4efa43de30fdd05a20d96a6",
-    "submission_custom_function.pdf": "1c15335f6e2ceced8face4f0748ed32f5c8dfc23a884094c308dc80c70e714b9",
-    "submission_custom_function.svg": "c3a259b2b25001b99ccf5f87b059f1f6cd80894e565c9026d96bb570edbb6e4c"
+    "submission_custom_function.png": "54dca7aba2d007dac2b2037fbd9c880f41ce1419fe13d134469133255c6a9f50",
+    "submission_custom_function.pdf": "cd75bdb6b39e927dbfffc15a54621712f926ce1d739af6115a8369546432af51",
+    "submission_custom_function.svg": "af43b691669328c0a399cd10de2e0f3ce4e3582e75ba46419523a191e1f5356d"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }

@@ -179,23 +179,22 @@ def localisation_diagnostic(sheet, *, bounds=(0.17, 0.23, 0.73, 0.55)):
 
 
 def autonomous_treatment_endpoints():
-    """Put every additional endpoint and both correlation maps on one canvas."""
-    autonomous = SupplementFigure("supp_neurite_autonomous_endpoints", 10)
-    autonomous.figure.set_size_inches(10, 10)
+    """Put the four core complementary endpoints and full 9-endpoint correlations on one canvas."""
+    autonomous = SupplementFigure("supp_neurite_autonomous_endpoints", 8.8)
+    autonomous.figure.set_size_inches(10, 8.8)
     autonomous.plot_font_size = 12
-    autonomous.heading("Fixed-code re-evaluation of three frozen blind analyses", 99)
+    autonomous.heading("Fixed-code re-evaluation of three frozen blind analyses", 98.5)
     tables = NeuriteEffectFigure.cohort_tables(autonomous)
-    metrics = tuple(metric for metric in endpoint_declarations()
-                    if metric not in NeuriteEffectFigure.primary_metrics)
+    metrics = ("cell_count", "total_outgrowth", "mean_process_length", "total_branches")
     NeuriteEffectFigure.draw_panels(
-        autonomous, tables, metrics=metrics, bounds=(0, 30, 100, 77),
+        autonomous, tables, metrics=metrics, bounds=(0, 38, 100, 56),
         metric_columns=2, label_width=15,
-        legend_offset=(.25, -.74), legend_rows=2,
+        legend_offset=(0.0, 0.095), legend_rows=1,
     )
-    autonomous.panel("O–P", "Correlations with MetaXpress", 3, 28)
+    autonomous.panel("I–J", "Correlations with\nMetaXpress", 3, 33.5)
     counts = NeuriteEffectFigure.draw_correlations(
-        autonomous, tables, bounds=(.36, .015, .54, .195),
-        heading_y=28, font_size=11, label_rotation=0, label_alignment="center",
+        autonomous, tables, bounds=(0.36, 0.02, 0.54, 0.24),
+        heading_y=33.5, font_size=11, label_rotation=0, label_alignment="center",
         column_label_width=8,
     )
     if len(counts) != 1:
