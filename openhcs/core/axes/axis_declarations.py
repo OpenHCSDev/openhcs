@@ -408,16 +408,6 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
         del default_decoder
         return AxisFamily.active().grouping_named(str(key))
 
-    @classmethod
-    def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:
-        """Dispatch behavior for validate_source_group_domains."""
-        if FunctionStepExecutionScope.require_uniform((item.contract for item in pattern.iter_items())).is_plate:
-            return
-        result = validator.validate_dict_pattern_keys(pattern, cls, context.step_name, orchestrator, resolved_config=global_config)
-        if not result.is_valid:
-            raise ValueError(f'FunctionStep {context.step_name!r} (index: {index}) failed compile-time contract validation: {result.error_message}')
-
-
 class Axis(GroupingDeclaration):
     """One declared axis. Subclasses are nested in an :class:`AxisFamily`."""
 
@@ -542,10 +532,6 @@ class Ungrouped(GroupingDeclaration):
     @classmethod
     def grouping_axes(cls) -> tuple[type[Axis], ...]:
         return ()
-
-    @classmethod
-    def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:
-        pass
 
 
 def is_axis(value: object) -> TypeGuard[type[Axis]]:

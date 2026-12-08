@@ -73,17 +73,13 @@ class DebugCommandType(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
         """Dispatch behavior for _replay_cursor."""
-        return cls.handle_handle_replay_cursor(displayed, scope_id, owner)
+        del displayed, scope_id, owner
+        return None
 
     @classmethod
     def handle_run_debug(cls, scope_id: str, owner) -> None:
         """Dispatch behavior for run_debug."""
         pass
-
-    @classmethod
-    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
-        """Dispatch behavior for handle_replay_cursor."""
-        return None
 
 
 class AdvancesOneDebugBoundary:
@@ -102,13 +98,13 @@ class StepDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
     name = "step"
 
     @classmethod
-    def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
+    def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
         if displayed is not None and displayed.has_cursor():
             return displayed.cursor
         summary = owner.editor.session.debug_terminal_summaries.get(scope_id)
         if summary is not None:
             return summary.cursor
-        return super().handle_handle_replay_cursor(displayed, scope_id, owner)
+        return None
 
 
 class RunDebugCommand(DebugCommandType):
@@ -239,7 +235,7 @@ class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBou
                 owner._state = RunningDebugWorker
                 return
             owner._state = PausedDebugWorker
-            while owner._state.handle_handle_wait_at_boundary():
+            while owner._state.waits_at_boundary:
                 owner._condition.wait()
             if owner._state is StoppedDebugWorker:
                 raise RuntimeError('Persistent debug worker was stopped.')

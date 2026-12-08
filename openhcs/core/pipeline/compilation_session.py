@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping, Sequence, get_type_hints
@@ -17,11 +16,10 @@ from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSour
 from openhcs.core.callable.function_patterns import (
     ABSOLUTE_ONLY_PATH_RESOLVER,
     DeclaredPathResolver,
-    normalize_prepared_function_pattern,
 )
 from openhcs.core.callable.invocation_artifacts import InvocationContractProvider, ArtifactDeclarationStepContext, callable_contract_artifact_declarations, PipelineInvocationContractProviderAuthority
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
-from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
+from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.pipeline.artifact_planning import extract_artifact_declarations
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.components.validation import GenericValidator
@@ -302,7 +300,24 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
             pattern = graph.pattern
             if pattern is None or not pattern.is_grouped:
                 continue
-            context.group_by.handle_validate_source_group_domains(pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope)
+            if not context.group_by.grouping_axes():
+                continue
+            if FunctionStepExecutionScope.require_uniform(
+                (item.contract for item in pattern.iter_items())
+            ).is_plate:
+                continue
+            result = validator.validate_dict_pattern_keys(
+                pattern,
+                context.group_by,
+                context.step_name,
+                orchestrator,
+                resolved_config=global_config,
+            )
+            if not result.is_valid:
+                raise ValueError(
+                    f"FunctionStep {context.step_name!r} (index: {index}) failed "
+                    f"compile-time contract validation: {result.error_message}"
+                )
 
     def __call__(
         self,

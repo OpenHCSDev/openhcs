@@ -82,6 +82,15 @@ class SourceSelectionRole(ABC):
         return replace_raw(base, dataset_source=cls.require_registered_source())
 
     @classmethod
+    def registered_sources(cls) -> tuple[type[DatasetSource], ...]:
+        """Return every registered dataset source declaring this selection role."""
+        return tuple(
+            source_type
+            for source_type in DatasetSource.__registry__.values()
+            if source_type.source_selection_role() is cls
+        )
+
+    @classmethod
     def require_available_source(cls, source_path: Path) -> None:
         """Enforce the path availability owned by this role."""
 
@@ -89,6 +98,17 @@ class SourceSelectionRole(ABC):
             raise FileNotFoundError(f"Plate path does not exist: {source_path}")
         if not source_path.is_dir():
             raise NotADirectoryError(f"Plate path is not a directory: {source_path}")
+
+    @classmethod
+    def candidate_inspection_paths(
+        cls,
+        selected_handler: DatasetSource,
+        plate_path: Path,
+        max_files_to_parse: int,
+    ) -> tuple[str, ...]:
+        """Return physical source paths when this role exposes format-specific candidates."""
+        del selected_handler, plate_path, max_files_to_parse
+        return ()
 
 
 class FormatSpecificSource(SourceSelectionRole):
@@ -111,6 +131,23 @@ class BroadStoreSource(SourceSelectionRole):
             "metadata file alone does not make the broad decoder semantically "
             "preferable when a format-specific parser recognizes the filenames."
         )
+
+    @classmethod
+    def candidate_inspection_paths(
+        cls,
+        selected_handler: DatasetSource,
+        plate_path: Path,
+        max_files_to_parse: int,
+    ) -> tuple[str, ...]:
+        try:
+            return tuple(
+                str(path)
+                for path in selected_handler.metadata_handler.physical_source_paths(
+                    plate_path
+                )[:max_files_to_parse]
+            )
+        except (OSError, LookupError, RuntimeError, TypeError, ValueError):
+            return ()
 
 
 class DeclaredFileSource(SourceSelectionRole):
@@ -237,9 +274,16 @@ class DatasetSourceChoice(ABC):
         return source
 
     @classmethod
-    def handle_candidates(cls, BroadStoreSource, selected_handler: DatasetSource, plate_path: Path, max_files_to_parse: int, FormatSpecificSource, DatasetSource, owner, filemanager):
-        """Dispatch behavior for candidates."""
-        return ()
+    def format_specific_inspection_targets(
+        cls,
+        selected_handler: DatasetSource,
+        plate_path: Path,
+        *,
+        max_files_to_parse: int,
+    ) -> tuple[tuple[str, ...], tuple[type[DatasetSource], ...]]:
+        """Return source paths and format-specific handlers to probe for this choice."""
+        del selected_handler, plate_path, max_files_to_parse
+        return (), ()
 
     @classmethod
     def initialization_description(cls, ingestion_owner):
@@ -658,23 +702,21 @@ class AutoDetectedSource(DatasetSourceChoice):
         return DeclaredFileSource.require_registered_source()
 
     @classmethod
-    def handle_candidates(cls, BroadStoreSource, selected_handler: DatasetSource, plate_path: Path, max_files_to_parse: int, FormatSpecificSource, DatasetSource, owner, filemanager):
-        if type(selected_handler).source_selection_role() is not BroadStoreSource:
-            return ()
-        try:
-            source_paths = tuple((str(path) for path in selected_handler.metadata_handler.physical_source_paths(plate_path)[:max_files_to_parse]))
-        except (OSError, LookupError, RuntimeError, TypeError, ValueError):
-            return ()
+    def format_specific_inspection_targets(
+        cls,
+        selected_handler: DatasetSource,
+        plate_path: Path,
+        *,
+        max_files_to_parse: int,
+    ) -> tuple[tuple[str, ...], tuple[type[DatasetSource], ...]]:
+        source_paths = type(selected_handler).source_selection_role().candidate_inspection_paths(
+            selected_handler,
+            plate_path,
+            max_files_to_parse,
+        )
         if not source_paths:
-            return ()
-        candidates = []
-        for handler_type in DatasetSource.__registry__.values():
-            if handler_type.source_selection_role() is not FormatSpecificSource:
-                continue
-            candidate = owner._candidate(handler_type=handler_type, source_paths=source_paths, plate_path=plate_path, filemanager=filemanager)
-            if candidate is not None:
-                candidates.append(candidate)
-        return tuple(candidates)
+            return (), ()
+        return source_paths, FormatSpecificSource.registered_sources()
 
     @classmethod
     def initialization_description(cls, ingestion_owner):

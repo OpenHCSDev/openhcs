@@ -3,7 +3,6 @@ from __future__ import annotations
 import csv
 import io
 import re
-from abc import abstractmethod
 from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -13,7 +12,6 @@ from typing import ClassVar, TypeVar
 
 import numpy as np
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core._tabular_native import render_csv as _render_native_csv
 from openhcs.core.materialization.options import CsvOptions
 from openhcs.core.materialization.outputs import ColumnarCsvOutput
@@ -62,35 +60,6 @@ class SpreadsheetDelimiter(CellProfilerLiteralEnumMixin, str, Enum):
         return ".csv" if self is SpreadsheetDelimiter.COMMA else ".txt"
 
 
-class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(
-    KeyedAutoRegistry,
-    registry_key="case",
-):
-    __registry__: ClassVar[dict[object, type[SpreadsheetNanRepresentationFromCellprofilerDispatchCase]]] = {}
-
-    @abstractmethod
-    def apply(_dispatch_strategy, cls, value):
-        raise NotImplementedError
-
-
-class NanSpreadsheetNanRepresentationFromCellprofilerDispatchCase(SpreadsheetNanRepresentationFromCellprofilerDispatchCase):
-    case = 'nan'
-
-    def apply(_dispatch_strategy, cls, value):
-        return cls.NAN
-
-
-class NullSpreadsheetNanRepresentationFromCellprofilerDispatchCase(SpreadsheetNanRepresentationFromCellprofilerDispatchCase):
-    case = 'null'
-
-    def apply(_dispatch_strategy, cls, value):
-        return cls.NULL
-
-
-class NullsSpreadsheetNanRepresentationFromCellprofilerDispatchCase(NullSpreadsheetNanRepresentationFromCellprofilerDispatchCase):
-    case = 'nulls'
-
-
 class SpreadsheetNanRepresentation(str, Enum):
     """How non-finite numeric values appear in spreadsheet cells."""
 
@@ -102,10 +71,14 @@ class SpreadsheetNanRepresentation(str, Enum):
         """Parse one CellProfiler NaN/Inf representation setting."""
 
         normalized = value.strip().casefold()
-        _dispatch_case_type = SpreadsheetNanRepresentationFromCellprofilerDispatchCase.__registry__.get(normalized)
-        if _dispatch_case_type is None:
-            raise ValueError(f'Unsupported spreadsheet NaN representation {value!r}.')
-        return _dispatch_case_type().apply(cls, value)
+        if normalized == "nulls":
+            return cls.NULL
+        try:
+            return cls(normalized)
+        except ValueError as exc:
+            raise ValueError(
+                f"Unsupported spreadsheet NaN representation {value!r}."
+            ) from exc
 
 
 @dataclass(frozen=True, slots=True)

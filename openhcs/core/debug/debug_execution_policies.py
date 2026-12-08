@@ -399,8 +399,9 @@ class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):
 
         return runtime_environment
 
-    def handle_handle_execute_single_axis_static(self, context):
-        """Dispatch behavior for handle_execute_single_axis_static."""
+    def allows_early_memory_release(self, context) -> bool:
+        """Whether this policy allows releasing intermediate memory early."""
+        del context
         return False
 
 
@@ -421,8 +422,11 @@ class NoOpDebugExecutionPolicy(DebugExecutionPolicy):
     ) -> list[str]:
         return list(available_axis_ids)
 
-    def handle_handle_execute_single_axis_static(self, context):
-        return not any((plan.visualize or plan.streaming_configs for plan in context.step_plans.values()))
+    def allows_early_memory_release(self, context) -> bool:
+        return not any(
+            plan.visualize or plan.streaming_configs
+            for plan in context.step_plans.values()
+        )
 
 
 @dataclass(frozen=True)

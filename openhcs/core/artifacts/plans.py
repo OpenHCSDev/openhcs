@@ -308,6 +308,15 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
 
     relations: tuple[ArtifactSpecRelation, ...] = ()
 
+    @classmethod
+    def database_image_input_required(cls, *, is_thumbnail: bool) -> bool:
+        """Whether a selected database-export image with this plan role is required."""
+        del is_thumbnail
+        raise TypeError(
+            "ExportToDatabase selected image artifacts must use an input or "
+            f"output plan, got {cls.__name__}."
+        )
+
     def __post_init__(self) -> None:
         object.__setattr__(
             self,
@@ -579,6 +588,10 @@ class ArtifactOutputPlan(ArtifactPlan, ArtifactOutputPublishing, OutputTarget):
     def _fallback_group_path(self) -> str | None:
         return self.path
 
+    @classmethod
+    def database_image_input_required(cls, *, is_thumbnail: bool) -> bool:
+        return is_thumbnail
+
     group_scope_sources_by_group: Mapping[
         str | None,
         tuple[ArtifactSpecRef, ...],
@@ -767,6 +780,11 @@ class ArtifactInputPlan(SourceStepReferenceMixin, ArtifactPlan):
 
     plan_role: ClassVar[str] = "input"
     setting_binding_verb: ClassVar[str] = "selected"
+
+    @classmethod
+    def database_image_input_required(cls, *, is_thumbnail: bool) -> bool:
+        del is_thumbnail
+        return False
 
     def for_group(self, group_key: str | None) -> ArtifactInputPlan | None:
         """Return a group-specific input plan, or None if not available."""

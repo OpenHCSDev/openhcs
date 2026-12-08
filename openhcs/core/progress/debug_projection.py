@@ -76,19 +76,10 @@ class SessionTerminalSummaryMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class RuntimeProjectionSessionMixin:
-    """Shared runtime_projection, session, terminal_summary declarations."""
-
-    runtime_projection: ExecutionRuntimeProjection
-
-
-@dataclass(frozen=True, kw_only=True)
-class DebugRuntimeProjection(
-    RuntimeProjectionSessionMixin,
-    SessionTerminalSummaryMixin,
-):
+class DebugRuntimeProjection(SessionTerminalSummaryMixin):
     """Generic debugger state projected from progress and debug contexts."""
 
+    runtime_projection: ExecutionRuntimeProjection
     current_frame: DebugRuntimeFrame | None = None
     last_frame: DebugRuntimeFrame | None = None
     records: tuple[DebugProgressRecord, ...] = ()
@@ -134,11 +125,10 @@ class EventsByExecutionSessionMixin(SessionTerminalSummaryMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class DebugProjectionSource(
-    RuntimeProjectionSessionMixin,
-    EventsByExecutionSessionMixin,
-):
+class DebugProjectionSource(EventsByExecutionSessionMixin):
     """Core inputs required to build a debug runtime projection."""
+
+    runtime_projection: ExecutionRuntimeProjection
 
     def snapshot_for_id(self, snapshot_id: str) -> DebugSnapshot | None:
         for snapshot in self.snapshots:

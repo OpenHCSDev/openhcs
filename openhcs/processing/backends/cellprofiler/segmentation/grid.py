@@ -5,7 +5,6 @@ from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 import re
-from abc import abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
@@ -92,35 +91,6 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
-class DefineGridCycleScopeFromSettingDispatchCase(
-    KeyedAutoRegistry,
-    registry_key="case",
-):
-    __registry__: ClassVar[dict[object, type[DefineGridCycleScopeFromSettingDispatchCase]]] = {}
-
-    @abstractmethod
-    def apply(_dispatch_strategy, cls, value, default):
-        raise NotImplementedError
-
-
-class EachDefineGridCycleScopeFromSettingDispatchCase(DefineGridCycleScopeFromSettingDispatchCase):
-    case = 'each'
-
-    def apply(_dispatch_strategy, cls, value, default):
-        return cls.EACH_CYCLE
-
-
-class EachCycleDefineGridCycleScopeFromSettingDispatchCase(EachDefineGridCycleScopeFromSettingDispatchCase):
-    case = 'each_cycle'
-
-
-class OnceDefineGridCycleScopeFromSettingDispatchCase(DefineGridCycleScopeFromSettingDispatchCase):
-    case = 'once'
-
-    def apply(_dispatch_strategy, cls, value, default):
-        return cls.ONCE
-
-
 class DefineGridCycleScope(str, Enum):
     """Closed DefineGrid execution scopes from CellProfiler."""
 
@@ -138,10 +108,9 @@ class DefineGridCycleScope(str, Enum):
         if isinstance(value, Enum):
             value = value.value
         normalized = re.sub("[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
-        _dispatch_case_type = DefineGridCycleScopeFromSettingDispatchCase.__registry__.get(normalized)
-        if _dispatch_case_type is None:
-            return cls(normalized)
-        return _dispatch_case_type().apply(cls, value, default)
+        if normalized == "each":
+            return cls.EACH_CYCLE
+        return cls(normalized)
 
 
 class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):

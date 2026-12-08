@@ -32,6 +32,7 @@ from openhcs.core.artifacts.relations import (
     ObjectMeasurementSubjectRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
@@ -120,8 +121,9 @@ class DirectCallableCellProfilerModule(CellProfilerModule):
     """Module executed through a generic OpenHCS callable instead of the CP runtime adapter."""
 
     @classmethod
-    def uses_cellprofiler_runtime_adapter(cls) -> bool:
-        return False
+    def runtime_adapter_for_scope(cls, scope, adapter_spec):
+        del scope, adapter_spec
+        return None
 
 
 class ArtifactExportModule(DirectCallableCellProfilerModule):
@@ -595,7 +597,18 @@ class PriorMeasurementArtifactInputModule(CellProfilerModule):
             *step_context.available_artifacts.specs,
             *step_context.main_flow_artifacts.specs,
         ):
-            spec.artifact_type.handle_prior_measurement_lineage_refs(spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan)
+            lineage_spec = spec.artifact_type.prior_measurement_lineage_spec(spec)
+            if lineage_spec is None:
+                continue
+            normalized_name = normalize_runtime_identifier(lineage_spec.name)
+            ref = lineage_spec.for_plan_type(ArtifactInputPlan).ref()
+            if lineage_spec.name in feature_object_names:
+                object_refs.add(ref)
+            if (
+                normalized_name in source_aliases
+                or normalized_name.replace("_", "") in source_aliases
+            ):
+                source_refs.add(ref)
         return frozenset(object_refs), frozenset(source_refs)
 
     @classmethod

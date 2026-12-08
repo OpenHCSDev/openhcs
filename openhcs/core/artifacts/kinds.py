@@ -12,7 +12,6 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from openhcs.constants.constants import Backend
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -612,9 +611,20 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def handle_artifact_contract_inputs(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
-        """Dispatch behavior for artifact_contract_inputs."""
-        pass
+    def prior_measurement_lineage_spec(cls, spec):
+        """Return ``spec`` when this kind participates in prior-measurement lineage, else None."""
+        return spec
+
+    @classmethod
+    def database_export_input(
+        cls,
+        spec,
+        selected_image_names: frozenset[str],
+        thumbnail_image_names: frozenset[str],
+    ):
+        """Return the ExportToDatabase input spec for this artifact kind, or None."""
+        del spec, selected_image_names, thumbnail_image_names
+        return None
 
     @classmethod
     def handle_artifact_contract_outputs(cls, sidecar, declared) -> None:
@@ -647,16 +657,6 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return False
 
     @classmethod
-    def handle_prior_measurement_lineage_refs(cls, spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan) -> None:
-        """Dispatch behavior for prior_measurement_lineage_refs."""
-        normalized_name = normalize_runtime_identifier(spec.name)
-        ref = spec.for_plan_type(ArtifactInputPlan).ref()
-        if spec.name in feature_object_names:
-            object_refs.add(ref)
-        if normalized_name in source_aliases or normalized_name.replace('_', '') in source_aliases:
-            source_refs.add(ref)
-
-    @classmethod
     def handle_record_measurement_tables(cls, artifact_batch, spec, CELLPROFILER_MEASUREMENT_DIALECT):
         """Dispatch behavior for _record_measurement_tables."""
         yield from ()
@@ -683,11 +683,6 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
         """Dispatch behavior for validate_artifact_input_parameter_bindings."""
         return True
-
-    @classmethod
-    def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
-        """Dispatch behavior for handle_runtime_value."""
-        return value
 
     @classmethod
     def project_crop_topology_inputs(
@@ -1174,19 +1169,17 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         )
 
     @classmethod
-    def handle_artifact_contract_inputs(
+    def database_export_input(
         cls,
-        inputs,
         spec,
-        selected_image_name_set,
-        thumbnail_image_name_set,
-        ArtifactInputPlan,
-        ArtifactOutputPlan,
-    ) -> None:
-        if spec.name in selected_image_name_set:
-            if spec.plan_type not in (ArtifactInputPlan, ArtifactOutputPlan):
-                raise TypeError(f'ExportToDatabase selected image artifacts must use an input or output plan, got {spec.plan_type.__name__}.')
-            inputs.append(replace(spec.for_plan_type(ArtifactInputPlan), required=spec.plan_type is ArtifactOutputPlan and spec.name in thumbnail_image_name_set))
+        selected_image_names: frozenset[str],
+        thumbnail_image_names: frozenset[str],
+    ):
+        if spec.name not in selected_image_names:
+            return None
+        return spec.as_database_image_input(
+            is_thumbnail=spec.name in thumbnail_image_names,
+        )
 
     @classmethod
     def handle_artifact_contract_outputs(cls, sidecar, declared) -> None:
@@ -1208,10 +1201,6 @@ class ImageArtifactType(ImagePayloadArtifactKind):
     def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
         del for_parameter
         value = owner.normalized_image_runtime_input_value(spec, owner.artifact_value(edge))
-        return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
-
-    @classmethod
-    def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
         if not spec.stack_broadcast_sources():
             return value
         broadcast_source_ref, = spec.stack_broadcast_sources()
@@ -1436,8 +1425,14 @@ class DatabaseExportableInputArtifactKind:
     """Artifact kinds unconditionally exported as ExportToDatabase inputs."""
 
     @classmethod
-    def handle_artifact_contract_inputs(cls, inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan) -> None:
-        inputs.append(spec.for_plan_type(ArtifactInputPlan))
+    def database_export_input(
+        cls,
+        spec,
+        selected_image_names: frozenset[str],
+        thumbnail_image_names: frozenset[str],
+    ):
+        del selected_image_names, thumbnail_image_names
+        return spec.as_input()
 
 
 class MeasurementBearingArtifactType(DatabaseExportableInputArtifactKind, ArtifactType):
@@ -1720,12 +1715,13 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
         )
 
     @classmethod
-    def handle_declared_measurement_input_records(cls, records, match_group: bool, owner, storage_plan) -> None:
-        records.extend(owner.artifact_input_records(storage_plan.name, MeasurementsArtifactType) if match_group else owner._artifact_input(storage_plan.name, MeasurementsArtifactType).all_records(owner.request.context.runtime_value_store))
+    def prior_measurement_lineage_spec(cls, spec):
+        del spec
+        return None
 
     @classmethod
-    def handle_prior_measurement_lineage_refs(cls, spec, feature_object_names, object_refs, source_aliases, source_refs, ArtifactInputPlan) -> None:
-        pass
+    def handle_declared_measurement_input_records(cls, records, match_group: bool, owner, storage_plan) -> None:
+        records.extend(owner.artifact_input_records(storage_plan.name, MeasurementsArtifactType) if match_group else owner._artifact_input(storage_plan.name, MeasurementsArtifactType).all_records(owner.request.context.runtime_value_store))
 
 
 class ObjectLineageArtifactType(

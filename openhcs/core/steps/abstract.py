@@ -10,18 +10,13 @@ from __future__ import annotations
 
 import abc
 import inspect
-from pathlib import Path
-from collections.abc import Mapping
-from dataclasses import dataclass, field, is_dataclass
-from types import MappingProxyType
-from typing import Iterable, get_type_hints
+from dataclasses import is_dataclass
+from typing import get_type_hints
 
 from objectstate import get_base_type_for_lazy, semantic_values_equal
 
 
 from openhcs.core.axes.axis_declarations import Ungrouped
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
-from openhcs.core.callable.invocation_artifacts import InvocationContractPlan
 from openhcs.core.config.pipeline_config import (
     LazyDtypeConfig,
     LazyFijiStreamingConfig,
@@ -276,19 +271,9 @@ class AbstractStep(abc.ABC):
     def require_callable_func(self) -> None:
         """Ensure this step carries an uncompiled callable before submission."""
 
-    def handle_provider_for_pipeline(
-        self,
-        step_index,
-        plans: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan],
-        forward_context,
-        next_module_num: int,
-        CellProfilerModule,
-        CellProfilerRuntimeAdapter,
-        CellProfilerInvocationContractProvider,
-        extract_artifact_declarations,
-    ):
-        """Dispatch behavior for provider_for_pipeline."""
-        return forward_context, next_module_num
+    def authored_function_step(self):
+        """Return this step if it owns an authored function pattern, else None."""
+        return None
 
     def extract_artifact_graph(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         """Dispatch behavior for _admit_artifact_graphs."""

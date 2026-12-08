@@ -144,7 +144,7 @@ class RuntimeObservationMode(ABC):
     @classmethod
     def handle_execute_single_axis_static(cls, lane_context, context):
         """Dispatch behavior for _execute_single_axis_static."""
-        return lane_context.debug_execution_policy.handle_handle_execute_single_axis_static(context)
+        return lane_context.debug_execution_policy.allows_early_memory_release(context)
 
 
 class MergeAllRuntimeRecords(RuntimeObservationMode):
@@ -240,20 +240,13 @@ class ExecutionResult(ABC):
         """Mark worker resources for retirement when this outcome stopped."""
         object.__setattr__(resources, "_retire_workers", True)
 
-    def handle_combination_stop(
+    def stopped_for_combination(
         self,
-        *,
-        axis_id: str,
         context_key: str,
-        total_steps: int,
-        lane_context: object,
         runtime_observations: Sequence[object],
-        logger: object,
-        progress_step_name: str,
     ) -> ExecutionStopped | None:
-        """Emit failure progress and return a stopped combination outcome, or ``None``."""
-        del axis_id, context_key, total_steps, lane_context, runtime_observations
-        del logger, progress_step_name
+        """Return this outcome projected onto ``context_key`` if stopped, else ``None``."""
+        del context_key, runtime_observations
         return None
 
     def without_runtime_observation(self) -> ExecutionResult:
@@ -295,30 +288,11 @@ class ExecutionStopped(ExecutionResult):
     def describe(self) -> str:
         return f"{type(self).__name__}: {self.error_message}"
 
-    def handle_combination_stop(
+    def stopped_for_combination(
         self,
-        *,
-        axis_id: str,
         context_key: str,
-        total_steps: int,
-        lane_context: object,
         runtime_observations: Sequence[object],
-        logger: object,
-        progress_step_name: str,
     ) -> ExecutionStopped:
-        logger.error(
-            f"🔄 WORKER: Combination {context_key} failed for axis {axis_id}"
-        )
-        lane_context.emit(
-            axis_id=axis_id,
-            step_name=progress_step_name,
-            phase=self.progress_phase,
-            status=self.progress_status,
-            completed=0,
-            total=total_steps,
-            percent=0.0,
-            message=self.error_message,
-        )
         return self.at_combination(
             context_key,
             RuntimeExecutionObservation(contexts=tuple(runtime_observations)),
