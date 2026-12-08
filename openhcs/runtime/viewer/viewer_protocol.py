@@ -1724,6 +1724,19 @@ class ManagedViewerLifecycleMixin(
     viewer_process_label: ClassVar[str] = "viewer"
     detached_server_entrypoint: ClassVar[DetachedViewerServerEntrypointSpec]
 
+    @classmethod
+    def for_viewer_family(
+        cls,
+        viewer_family: type[ViewerFamily],
+    ) -> type[ManagedViewerLifecycleMixin]:
+        """Return the registered managed visualizer class for ``viewer_family``."""
+        wire_value = viewer_family.wire_value
+        if wire_value not in cls.__registry__:
+            raise ValueError(
+                f"No managed viewer visualizer registered for {viewer_family.__name__}."
+            )
+        return cls.__registry__[wire_value]
+
     def __init__(
         self,
         *,

@@ -18,6 +18,7 @@ from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.interfaces import AnalysisResultDirectory
+from openhcs.core.dataset_sources.source import DatasetSource
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.plate.plate_file_inventory import PlateFileKind
 from openhcs.core.io.result_file_formats import (
@@ -25,7 +26,10 @@ from openhcs.core.io.result_file_formats import (
     ResultFilePreviewReader,
 )
 from openhcs.core.pipeline.path_planner import PathPlannerPathAuthority
-from openhcs.core.source.source_workspace_projection import WorkspaceSourceProjections
+from openhcs.core.source.source_workspace_projection import (
+    VirtualWorkspaceSourceProjection,
+    WorkspaceSourceProjections,
+)
 from python_introspect import JsonValue, to_jsonable
 
 import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
@@ -146,12 +150,18 @@ class PlateImageInventory:
         )
         if source_projection is not None:
             handler.register_workspace_backends(plate_path, filemanager)
-        return cls.from_handler(
+            return cls.from_handler_with_projection(
+                plate_path=plate_path,
+                handler=handler,
+                filemanager=filemanager,
+                backend=handler.get_primary_backend(plate_path, filemanager),
+                source_projection=source_projection,
+            )
+        return cls.from_handler_unprojected(
             plate_path=plate_path,
             handler=handler,
             filemanager=filemanager,
             backend=handler.get_primary_backend(plate_path, filemanager),
-            source_projection=source_projection,
             all_subdirs=True,
         )
 
@@ -174,56 +184,82 @@ class PlateImageInventory:
             handler.metadata_handler,
             orchestrator.filemanager,
         )
-        return cls.from_handler(
+        backend = handler.get_primary_backend(
+            orchestrator.dataset_root,
+            orchestrator.filemanager,
+        )
+        if source_projection is not None:
+            return cls.from_handler_with_projection(
+                plate_path=plate_path,
+                handler=handler,
+                filemanager=orchestrator.filemanager,
+                backend=backend,
+                source_projection=source_projection,
+            )
+        return cls.from_handler_unprojected(
             plate_path=plate_path,
             handler=handler,
             filemanager=orchestrator.filemanager,
-            backend=handler.get_primary_backend(
-                orchestrator.dataset_root,
-                orchestrator.filemanager,
-            ),
-            source_projection=source_projection,
+            backend=backend,
             all_subdirs=all_subdirs,
         )
 
     @classmethod
-    def from_handler(
+    def from_handler_with_projection(
         cls,
         *,
         plate_path: Path,
         handler: DatasetSource,
         filemanager: FileManager,
         backend: str,
-        source_projection: VirtualWorkspaceSourceProjection | None,
+        source_projection: VirtualWorkspaceSourceProjection,
+    ) -> PlateImageInventory:
+        image_files = tuple(sorted(source_projection.relative_virtual_paths()))
+        records = tuple(
+            cls._record_with_projection(
+                plate_path=plate_path,
+                image_file=image_file,
+                handler=handler,
+                projection=source_projection,
+                filemanager=filemanager,
+                backend=backend,
+            )
+            for image_file in image_files
+        )
+        return cls(plate_path=plate_path, records=records)
+
+    @classmethod
+    def from_handler_unprojected(
+        cls,
+        *,
+        plate_path: Path,
+        handler: DatasetSource,
+        filemanager: FileManager,
+        backend: str,
         all_subdirs: bool = True,
     ) -> PlateImageInventory:
         source_dataset = handler.metadata_handler.source_dataset(plate_path)
-        if source_projection is None and source_dataset is not None:
+        if source_dataset is not None:
             return cls.from_source_dataset(
                 plate_path=plate_path,
                 handler=handler,
                 filemanager=filemanager,
                 source_dataset=source_dataset,
             )
-        image_files = (
-            tuple(sorted(source_projection.relative_virtual_paths()))
-            if source_projection is not None
-            else tuple(
-                str(image_file)
-                for image_file in sorted(
-                    handler.metadata_handler.get_image_files(
-                        plate_path,
-                        all_subdirs=all_subdirs,
-                    )
+        image_files = tuple(
+            str(image_file)
+            for image_file in sorted(
+                handler.metadata_handler.get_image_files(
+                    plate_path,
+                    all_subdirs=all_subdirs,
                 )
             )
         )
         records = tuple(
-            cls._record(
+            cls._record_unprojected(
                 plate_path=plate_path,
                 image_file=image_file,
                 handler=handler,
-                projection=source_projection,
                 filemanager=filemanager,
                 backend=backend,
             )
@@ -274,17 +310,18 @@ class PlateImageInventory:
                 f"Source candidate {candidate.relative_path!r} lacks an exact plane "
                 "address for image inventory projection."
             )
-        return PlateImageInventory._record(
+        image_file = handler.construct_filename(
+            parser.bind_declared_values(address.parsed_component_values())
+        )
+        return PlateImageInventory._build_record(
             plate_path=plate_path,
-            image_file=handler.construct_filename(
-                parser.bind_declared_values(address.parsed_component_values())
-            ),
-            handler=handler,
-            projection=None,
+            image_file=image_file,
+            full_virtual_path=str(plate_path / image_file),
             filemanager=filemanager,
             backend=candidate.source_ref.backend,
             source_ref=candidate.source_ref,
-            source_metadata=candidate.metadata,
+            resolved_metadata=dict(candidate.metadata),
+            source_projection=None,
         )
 
     @staticmethod
@@ -299,44 +336,91 @@ class PlateImageInventory:
             filemanager=filemanager,
         ).projection_if_available()
 
-    @staticmethod
-    def _record(
+    @classmethod
+    def _record_with_projection(
+        cls,
         *,
         plate_path: Path,
         image_file: str,
         handler: DatasetSource,
-        projection: VirtualWorkspaceSourceProjection | None,
+        projection: VirtualWorkspaceSourceProjection,
         filemanager: FileManager,
         backend: str,
-        source_ref: SourcePixelRef | None = None,
-        source_metadata: Mapping[str, JsonValue] | None = None,
     ) -> PlateImageRecord:
-        if projection is not None:
-            plate_path = projection.resolve_plate_path(plate_path)
-        full_virtual_path = str(plate_path / image_file)
+        resolved_plate_path = projection.resolve_plate_path(plate_path)
+        full_virtual_path = str(resolved_plate_path / image_file)
         lookup = VirtualWorkspacePathLookup.from_paths(
             image_file,
             full_virtual_path,
         )
-        resolved_source_ref = source_ref or (
-            None if projection is None else projection.source_ref_for(lookup)
+        source_metadata = projection.source_metadata_for(lookup)
+        resolved_metadata = (
+            dict(source_metadata)
+            if source_metadata is not None
+            else cls._parsed_image_metadata(handler, image_file)
         )
-        if resolved_source_ref is None:
-            resolved_source_ref = SourcePixelRef(
-                backend=backend,
-                backend_address=image_file,
-            )
+        source_ref = projection.source_ref_for(lookup) or SourcePixelRef(
+            backend=backend,
+            backend_address=image_file,
+        )
+        return cls._build_record(
+            plate_path=resolved_plate_path,
+            image_file=image_file,
+            full_virtual_path=full_virtual_path,
+            filemanager=filemanager,
+            backend=backend,
+            source_ref=source_ref,
+            resolved_metadata=resolved_metadata,
+            source_projection=projection.source_projection_for(lookup),
+        )
+
+    @classmethod
+    def _record_unprojected(
+        cls,
+        *,
+        plate_path: Path,
+        image_file: str,
+        handler: DatasetSource,
+        filemanager: FileManager,
+        backend: str,
+    ) -> PlateImageRecord:
+        return cls._build_record(
+            plate_path=plate_path,
+            image_file=image_file,
+            full_virtual_path=str(plate_path / image_file),
+            filemanager=filemanager,
+            backend=backend,
+            source_ref=SourcePixelRef(backend=backend, backend_address=image_file),
+            resolved_metadata=cls._parsed_image_metadata(handler, image_file),
+            source_projection=None,
+        )
+
+    @staticmethod
+    def _parsed_image_metadata(
+        handler: DatasetSource,
+        image_file: str,
+    ) -> dict[str, JsonValue]:
+        parsed = handler.parse_image_path(image_file)
+        return {} if parsed is None else dict(parsed.wire_mapping())
+
+    @staticmethod
+    def _build_record(
+        *,
+        plate_path: Path,
+        image_file: str,
+        full_virtual_path: str,
+        filemanager: FileManager,
+        backend: str,
+        source_ref: SourcePixelRef,
+        resolved_metadata: Mapping[str, JsonValue],
+        source_projection: SourceProjection | None,
+    ) -> PlateImageRecord:
         source_path = str(
             filemanager.source_path(
-                resolved_source_ref.backend_address,
-                resolved_source_ref.backend,
+                source_ref.backend_address,
+                source_ref.backend,
                 base_path=plate_path,
             )
-        )
-        resolved_source_metadata = (
-            source_metadata
-            if source_metadata is not None
-            else None if projection is None else projection.source_metadata_for(lookup)
         )
         metadata: dict[str, JsonValue] = {
             FILE_NAME_FIELD: image_file,
@@ -345,12 +429,7 @@ class PlateImageInventory:
             "source_path": source_path,
             "type": "Image",
         }
-        if resolved_source_metadata is not None:
-            metadata.update(dict(resolved_source_metadata))
-        if resolved_source_metadata is None:
-            parsed = handler.parse_image_path(image_file)
-            if parsed is not None:
-                metadata.update(parsed.wire_mapping())
+        metadata.update(resolved_metadata)
         source_file = Path(source_path)
         metadata["size"] = file_size_label(source_file)
         metadata["modified"] = file_modified_label(source_file)
@@ -360,10 +439,8 @@ class PlateImageInventory:
             backend=backend,
             source_path=source_path,
             metadata=metadata,
-            source_ref=resolved_source_ref,
-            source_projection=(
-                None if projection is None else projection.source_projection_for(lookup)
-            ),
+            source_ref=source_ref,
+            source_projection=source_projection,
         )
 
     def require_record(self, image_path: str) -> PlateImageRecord:
@@ -1109,13 +1186,22 @@ class PlateFileInventory:
             handler.metadata_handler,
             filemanager,
         )
-        image_inventory = PlateImageInventory.from_handler(
-            plate_path=plate_path,
-            handler=handler,
-            filemanager=filemanager,
-            backend=backend,
-            source_projection=source_projection,
-            all_subdirs=all_subdirs,
+        image_inventory = (
+            PlateImageInventory.from_handler_with_projection(
+                plate_path=plate_path,
+                handler=handler,
+                filemanager=filemanager,
+                backend=backend,
+                source_projection=source_projection,
+            )
+            if source_projection is not None
+            else PlateImageInventory.from_handler_unprojected(
+                plate_path=plate_path,
+                handler=handler,
+                filemanager=filemanager,
+                backend=backend,
+                all_subdirs=all_subdirs,
+            )
         )
         if path_config is None:
             result_inventory = PlateResultFileInventory.from_handler(

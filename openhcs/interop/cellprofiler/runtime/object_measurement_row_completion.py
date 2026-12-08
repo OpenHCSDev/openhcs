@@ -36,6 +36,10 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 
+class CellProfilerModuleAuthority:
+    """Nominal semantic capability inherited by CellProfiler module declarations."""
+
+
 class ObjectMeasurementRowPolicyContract(ABC):
     """The contract completion.py needs from the row policy — 5 methods + 1 ClassVar."""
 

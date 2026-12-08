@@ -203,15 +203,4 @@ class StreamingConfigBehaviorMixin:
         )
         return self.viewer_surface(source, context.transport_config)
 
-    def create_visualizer(
-        self,
-        filemanager: FileManager,
-        visualizer_config=None,
-        transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG,
-    ):
-        return self.viewer_family.create_visualizer(
-            filemanager=filemanager,
-            runtime_config=self.viewer_runtime_config(transport_config),
-        )
-
 

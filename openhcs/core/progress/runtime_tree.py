@@ -900,11 +900,15 @@ class RuntimeTreeProjectionBuilder:
         )
         for worker_slot, axis_ids in sorted(assignments.items()):
             partition_nodes = [
-                self._build_partition_node(
-                    axis_id=axis_id,
-                    pipeline_event=pipeline_by_axis.get(axis_id),
-                    step_event=step_by_axis.get(axis_id),
-                    step_names=step_names.get((execution_id, subject_id, axis_id), {}),
+                (
+                    self._build_queued_partition_node(axis_id=axis_id)
+                    if (pipeline_event := pipeline_by_axis.get(axis_id)) is None
+                    else self._build_active_partition_node(
+                        axis_id=axis_id,
+                        pipeline_event=pipeline_event,
+                        step_event=step_by_axis.get(axis_id),
+                        step_names=step_names.get((execution_id, subject_id, axis_id), {}),
+                    )
                 )
                 for axis_id in axis_ids
             ]
@@ -992,21 +996,31 @@ class RuntimeTreeProjectionBuilder:
             partitioned[event.stream].append(event)
         return partitioned
 
-    def _build_partition_node(
+    def _build_queued_partition_node(
         self,
         *,
         axis_id: str,
-        pipeline_event: Optional[ProgressEvent],
+    ) -> RuntimeTreeNode:
+        return self.node_factory.make_partition_progress_node(
+            axis_id=axis_id,
+            status="⏳ Queued",
+            runtime_state=QueuedSubjectRuntimeState,
+            percent=0.0,
+            children=[],
+        )
+
+    def _build_active_partition_node(
+        self,
+        *,
+        axis_id: str,
+        pipeline_event: ProgressEvent,
         step_event: Optional[ProgressEvent],
         step_names: Mapping[int, str],
     ) -> RuntimeTreeNode:
-        active_status = (
-            "⚙️" if pipeline_event is None else f"⚙️ {pipeline_event.step_name}"
-        )
         status_context = RuntimeTreeEventStatusContext(
             event=pipeline_event,
             missing_status="⏳ Queued",
-            active_status=active_status,
+            active_status=f"⚙️ {pipeline_event.step_name}",
             success_status="✅ Complete",
             missing_state=QueuedSubjectRuntimeState,
             active_state=ExecutingSubjectRuntimeState,
@@ -1017,7 +1031,7 @@ class RuntimeTreeProjectionBuilder:
         ).status_percent_state(status_context)
 
         children: List[RuntimeTreeNode] = []
-        if pipeline_event is not None and pipeline_event.total > 0:
+        if pipeline_event.total > 0:
             current_step_idx = pipeline_event.completed
             total_steps = pipeline_event.total
 

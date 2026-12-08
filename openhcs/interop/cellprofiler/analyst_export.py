@@ -652,8 +652,7 @@ class CellProfilerAnalystProjectionBuilder:
             (
                 tuple(
                     projection.measurement_projections(
-                        scoped.table,
-                        scope=scoped.execution_scope,
+                        scoped,
                         projected_rows=prepared,
                     )
                 )
@@ -820,11 +819,9 @@ class CellProfilerAnalystProjectionBuilder:
             (None for _ in tables) if projections is None else projections,
             strict=True,
         ):
-            table = scoped_table.table
             image_columns, experiment_columns = cls._collect_measurement_table(
-                table=table,
+                scoped_table=scoped_table,
                 projections=projected,
-                scope=scoped_table.execution_scope,
                 row_projection=row_projection,
                 image_rows_by_number=image_rows_by_number,
                 image_columns=image_columns,
@@ -839,8 +836,7 @@ class CellProfilerAnalystProjectionBuilder:
     def _collect_measurement_table(
         cls,
         *,
-        table: MeasurementTable,
-        scope: RuntimeExecutionAxisScope | None,
+        scoped_table: RuntimeScopedMeasurementTable,
         row_projection: CPATableRowProjection,
         image_rows_by_number: dict[int, dict[str, Any]],
         image_columns: tuple[FieldSpec, ...],
@@ -859,10 +855,11 @@ class CellProfilerAnalystProjectionBuilder:
             | None
         ) = None,
     ) -> tuple[tuple[FieldSpec, ...], tuple[FieldSpec, ...]]:
+        table = scoped_table.table
         if not table.subject.scope.exports_to_cpa_tables:
             return image_columns, experiment_columns
         for subject, rows, columns in (
-            row_projection.measurement_projections(table, scope=scope)
+            row_projection.measurement_projections(scoped_table)
             if projections is None
             else projections
         ):

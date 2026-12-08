@@ -32,7 +32,11 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
 )
+from openhcs.core.object_labels.runtime_object_label_building import (
+    SourceImageObjectLabelBuildRequest,
+)
 from openhcs.core.object_labels.runtime_object_labels import (
+    ObjectLabelSet,
     ObjectLabelValue,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -349,12 +353,54 @@ class RuntimeInputBindingRequest:
 
         return self.artifact_value(self.input_edge_for_spec(spec))
 
-    def label_payload_for(self, spec: ArtifactSpec) -> ObjectLabelValue:
-        from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
+    @staticmethod
+    def build_object_label_set_from_image(
+        spec: ArtifactSpec,
+        value: RuntimeCallableArgument,
+    ) -> ObjectLabelSet:
+        metadata = value.metadata
+        return SourceImageObjectLabelBuildRequest(
+            image=value,
+            labels=value.data,
+            plane_projection=RuntimePlaneAxisValueProjection.from_source_declaration(
+                metadata.plane_axis,
+                metadata.source_provenance,
+            ),
+        ).label_set(
+            name=spec.name,
+            source_image_name=spec.name,
+        )
 
-        return CellProfilerOutputRecorder.for_artifact_type(
-            ObjectLabelsArtifactType
-        ).object_labels(
+    def object_label_set_for_value(
+        self,
+        spec: ArtifactSpec,
+        value: RuntimeCallableArgument,
+    ) -> ObjectLabelSet:
+        return value.record_as_object_label_set(self, spec)
+
+    @staticmethod
+    def normalized_image_runtime_input_value(
+        spec: ArtifactSpec,
+        value: RuntimeCallableArgument,
+    ) -> RuntimeCallableArgument:
+        return normalize_cellprofiler_image_payload(
+            attach_source_image_provenance(spec.name, value)
+        )
+
+    @staticmethod
+    def measurement_rows_runtime_input_value(
+        spec: ArtifactSpec,
+        value: RuntimeCallableArgument,
+    ) -> RuntimeCallableArgument:
+        if not isinstance(value, MeasurementTable):
+            raise TypeError(
+                f"Measurement artifact {spec.name!r} requires a "
+                f"MeasurementTable, got {type(value).__name__}."
+            )
+        return value.rows
+
+    def label_payload_for(self, spec: ArtifactSpec) -> ObjectLabelValue:
+        return self.object_label_set_for_value(
             spec, self.artifact_value_for_spec(spec)
         )
 
@@ -463,10 +509,8 @@ class RuntimeInputBindingRequest:
     ) -> RuntimeCallableArgument:
         """Load one declared runtime artifact for callable binding."""
 
-        from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
-
         spec = edge.spec
-        return spec.artifact_type.handle_runtime_value(spec, edge, self, CellProfilerOutputRecorder, parameter_name, RuntimeCallableArgument)
+        return spec.artifact_type.handle_runtime_value(spec, edge, self, parameter_name, RuntimeCallableArgument)
 
     def runtime_value_for_spec(
         self,

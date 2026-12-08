@@ -640,10 +640,10 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return (value, None)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
         """Dispatch behavior for runtime_value."""
-        value = CellProfilerOutputRecorder.for_artifact_type(cls).runtime_input_value(spec, owner.artifact_value(edge))
-        return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
+        del spec, parameter_name, RuntimeCallableArgument
+        return owner.artifact_value(edge)
 
     @classmethod
     def handle_validate_artifact_input_parameter_bindings(cls) -> bool:
@@ -1166,6 +1166,12 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         return False
 
     @classmethod
+    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
+        del parameter_name
+        value = owner.normalized_image_runtime_input_value(spec, owner.artifact_value(edge))
+        return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
+
+    @classmethod
     def handle_handle_runtime_value(cls, value, spec, owner, RuntimeCallableArgument):
         if not spec.stack_broadcast_sources():
             return value
@@ -1367,8 +1373,8 @@ class ObjectLabelsArtifactType(
         return (None, value)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
-        payload = CellProfilerOutputRecorder.for_artifact_type(ObjectLabelsArtifactType).object_labels(spec, owner.artifact_value(edge))
+    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
+        payload = owner.object_label_set_for_value(spec, owner.artifact_value(edge))
         for _ in OptionalPresence.from_optional(parameter_name):
             return owner.project_label_argument(payload)
         return payload
@@ -1407,6 +1413,11 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
     value = "measurements"
     payload_shape = TablePayloadShape
     caches_measurement_table_query = True
+
+    @classmethod
+    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
+        del parameter_name, RuntimeCallableArgument
+        return owner.measurement_rows_runtime_input_value(spec, owner.artifact_value(edge))
 
     @classmethod
     def expected_table_schema_fields(cls, record: object) -> tuple[str, ...]:

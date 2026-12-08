@@ -31,15 +31,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
 )
 from openhcs.utils.import_utils import optional_import_or_none
 
-# Optional napari import - this module should only be imported if napari is available
-napari = optional_import_or_none("napari")
-if napari is None:
-    raise ImportError(
-        "napari is required for NapariStreamVisualizer. "
-        "Install it with: pip install 'openhcs[viz]' or pip install napari"
-    )
-
-
 logger = logging.getLogger(__name__)
 
 NAPARI_VIEWER_ENTRYPOINT = DetachedViewerServerEntrypointSpec(
@@ -75,6 +66,11 @@ class NapariStreamVisualizer(ManagedViewerLifecycleMixin):
         runtime_config: StreamingViewerRuntimeConfig,
         replace_layers: bool = False,
     ):
+        if optional_import_or_none("napari") is None:
+            raise ImportError(
+                "napari is required for NapariStreamVisualizer. "
+                "Install it with: pip install 'openhcs[viz]' or pip install napari"
+            )
         super().__init__(runtime_config=runtime_config)
         self.filemanager = filemanager
         self.replace_layers = replace_layers

@@ -35,6 +35,7 @@ from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_row_source_names_required,
 )
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
+    CellProfilerModuleAuthority,
     MeasurementObjectRowIdentityProjectionStrategy,
     MissingObjectMeasurementValuePolicy,
     MissingObjectMeasurementValueRequest,
@@ -45,9 +46,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
     ObjectMeasurementRowIdentityProjectionResult,
     ObjectMeasurementRowOrdinalProjectionState,
     ObjectMeasurementRowPolicyContract,
-)
-from openhcs.interop.cellprofiler.module_measurement_features import (
-    CellProfilerModuleAuthority,
 )
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,

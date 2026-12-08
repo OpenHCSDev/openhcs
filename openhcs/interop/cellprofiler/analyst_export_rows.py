@@ -159,15 +159,15 @@ class CPATableRowProjection:
 
     def measurement_projections(
         self,
-        table: MeasurementTable,
+        scoped_table: RuntimeScopedMeasurementTable,
         *,
-        scope: RuntimeExecutionAxisScope | None,
         projected_rows: ColumnarRows | None = None,
     ) -> Iterator[tuple[MeasurementSubject, ColumnarRows, tuple[FieldSpec, ...]]]:
         """Admit correlated rows and field declarations in one table epoch."""
+        table = scoped_table.table
         admitted_fields: dict[tuple[MeasurementSubject, str], FieldSpec | None] = {}
         subject_rows = self._measurement_subject_rows(
-            table, scope=scope, projected_rows=projected_rows
+            scoped_table, projected_rows=projected_rows
         )
         first_subject_rows = next(subject_rows, None)
         if first_subject_rows is None:
@@ -199,22 +199,13 @@ class CPATableRowProjection:
 
     def _measurement_subject_rows(
         self,
-        table: MeasurementTable,
+        scoped_table: RuntimeScopedMeasurementTable,
         *,
-        scope: RuntimeExecutionAxisScope | None,
         projected_rows: ColumnarRows | None = None,
     ) -> Iterator[tuple[MeasurementSubject, ColumnarRows]]:
+        table = scoped_table.table
         if projected_rows is None:
-            projected_rows = table.rows
-            if not table.subject.scope.is_run:
-                if scope is None:
-                    raise ValueError(
-                        f"Measurement table {table.name!r} requires an execution scope."
-                    )
-                projected_rows = self.image_set_numbering.project_measurement_rows(
-                    scope=scope,
-                    table=table,
-                )
+            projected_rows = scoped_table.projected_rows_for(self.image_set_numbering)
         default_subject = table.subject.name or CELLPROFILER_MEASUREMENT_DIALECT.scope_name(table.subject.scope)
         if (
             table.subject.scope.is_run

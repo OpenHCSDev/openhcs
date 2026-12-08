@@ -93,7 +93,7 @@ class SourceFilterMatchType(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     @abstractmethod
-    def matches(cls, file_path: str, text: str, value: str | None) -> bool:
+    def matches(cls, file_path: str, text: str, clause: SourceFilterClause) -> bool:
         """Whether ``file_path``, whose subject text is ``text``, matches."""
 
     @classmethod
@@ -134,11 +134,22 @@ class SourceFilterClause:
                 )
         self.match_type.normalize_clause_value(self)
 
+    def require_value(self, match_type_name: str) -> str:
+        """Return the comparison operand required by a text-matching clause."""
+        if self.value is None:
+            raise ValueError(f"{match_type_name} source filters require a value.")
+        return self.value
+
+    def require_no_value(self, match_type_name: str) -> None:
+        """Validate that a path-predicate clause carries no comparison operand."""
+        if self.value is not None:
+            raise ValueError(f"{match_type_name} source filters do not accept a value.")
+
     def matches(self, file_path: str) -> bool:
         """Whether one source path satisfies this clause."""
 
         return self.match_type.matches(
-            file_path, self.subject.text_of(file_path), self.value
+            file_path, self.subject.text_of(file_path), self
         )
 
     def evaluate_into(

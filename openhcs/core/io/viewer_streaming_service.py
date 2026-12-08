@@ -46,6 +46,8 @@ from openhcs.core.steps.stream_component_semantics import (
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
 )
+import openhcs.runtime.fiji.fiji_stream_visualizer
+import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
 from openhcs.runtime.viewer.viewer_protocol import (
     ManagedViewerLifecycleMixin,
     ViewerConnectedExternal,
@@ -265,17 +267,14 @@ class StreamingViewerLifecycle:
         transport_config: ZMQConfig,
         launch_context: ViewerLaunchContext,
     ) -> ManagedViewerLifecycleMixin:
-
-        viewer = config.create_visualizer(
-            filemanager,
-            visualizer_config,
-            transport_config,
+        del visualizer_config
+        visualizer_cls = ManagedViewerLifecycleMixin.for_viewer_family(
+            config.viewer_family
         )
-        if not isinstance(viewer, ManagedViewerLifecycleMixin):
-            raise TypeError(
-                "Streaming viewer config produced an unsupported viewer "
-                f"lifecycle type: {type(viewer).__name__}"
-            )
+        viewer = visualizer_cls(
+            filemanager=filemanager,
+            runtime_config=config.viewer_runtime_config(transport_config),
+        )
         viewer.configure_launch_context(launch_context)
         return viewer
 

@@ -199,16 +199,11 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
     def values_for_row(
         cls,
         row: Mapping[str, object],
-        *,
-        normalized_fields: Mapping[str, str] | None = None,
     ) -> Mapping[type[MeasurementRowDeclaredValue], object | None]:
         """Return every declared row value keyed by its declaration type."""
         return MappingProxyType(
             {
-                declaration_type: declaration_type.value_from_row(
-                    row,
-                    normalized_fields=normalized_fields,
-                )
+                declaration_type: declaration_type.value_from_row(row)
                 for declaration_type in cls.declared_value_types()
             }
         )
@@ -219,7 +214,6 @@ class MeasurementRowDeclaredValue(ABC, metaclass=AutoRegisterMeta):
         cls,
         row: Mapping[str, object],
         *,
-        normalized_fields: Mapping[str, str] | None = None,
         object_id_field: str | None = None,
     ) -> object | None:
         """Return this declared value from one measurement row."""
@@ -271,16 +265,11 @@ class MeasurementRowTextValue(MeasurementRowDeclaredValue):
         cls,
         row: Mapping[str, object],
         *,
-        normalized_fields: Mapping[str, str] | None = None,
         object_id_field: str | None = None,
     ) -> str | None:
         del object_id_field
         for field_name in cls.field_names:
-            value = measurement_row_declared_field_value(
-                row,
-                field_name,
-                normalized_fields,
-            )
+            value = measurement_row_declared_field_value(row, field_name)
             normalized = cls.normalize_value(value)
             if normalized is not None:
                 return normalized
@@ -311,19 +300,14 @@ class MeasurementRowObjectLabel(MeasurementRowDeclaredValue):
         cls,
         row: Mapping[str, object],
         *,
-        normalized_fields: Mapping[str, str] | None = None,
         object_id_field: str | None = None,
     ) -> int | None:
         if object_id_field is not None:
-            value = measurement_row_declared_field_value(
-                row,
-                object_id_field,
-                normalized_fields,
-            )
+            value = measurement_row_declared_field_value(row, object_id_field)
             if value is not None:
                 return measurement_object_label_value(value)
         for key in MeasurementRowAxisField.object_id_field_names():
-            value = measurement_row_declared_field_value(row, key, normalized_fields)
+            value = measurement_row_declared_field_value(row, key)
             if value is not None:
                 return measurement_object_label_value(value)
         return None
@@ -338,14 +322,11 @@ class MeasurementRowObjectIdentityRole(MeasurementRowDeclaredValue):
     def explicit_value_from_row(
         cls,
         row: Mapping[str, object],
-        *,
-        normalized_fields: Mapping[str, str] | None = None,
     ) -> MeasurementObjectRowIdentity | None:
         """Return only the identity role explicitly encoded on the row."""
         value = measurement_row_declared_field_value(
             row,
             MeasurementRowAxisField.OBJECT_ROW_IDENTITY.value,
-            normalized_fields,
         )
         if value in MeasurementObjectRowIdentity._value2member_map_:
             return MeasurementObjectRowIdentity(value)
@@ -356,22 +337,14 @@ class MeasurementRowObjectIdentityRole(MeasurementRowDeclaredValue):
         cls,
         row: Mapping[str, object],
         *,
-        normalized_fields: Mapping[str, str] | None = None,
         object_id_field: str | None = None,
     ) -> MeasurementObjectRowIdentity | None:
         del object_id_field
-        explicit_identity = cls.explicit_value_from_row(
-            row,
-            normalized_fields=normalized_fields,
-        )
+        explicit_identity = cls.explicit_value_from_row(row)
         if explicit_identity is not None:
             return explicit_identity
         if MeasurementRowAxisField.has_object_label_in_row(
-            lambda field_name: measurement_row_declared_field_value(
-                row,
-                field_name,
-                normalized_fields,
-            )
+            lambda field_name: measurement_row_declared_field_value(row, field_name)
         ):
             return MeasurementObjectRowIdentity.LABEL_ID
         return None
@@ -1814,13 +1787,11 @@ def measurement_row_has_long_form_measurement_fields(
 def measurement_row_declared_field_value(
     row: Mapping[str, object],
     field_name: str,
-    normalized_fields: Mapping[str, str] | None,
 ) -> object | None:
-    """Return a declared row value using cached normalized fields when available."""
+    """Return a declared row value, falling back to normalized field lookup on miss."""
     resolved_field = field_name if field_name in row else None
     if resolved_field is None:
-        if normalized_fields is None:
-            normalized_fields = normalized_measurement_row_fields_for_row(row)
+        normalized_fields = normalized_measurement_row_fields_for_row(row)
         resolved_field = normalized_fields.get(normalize_runtime_identifier(field_name))
     if resolved_field is None:
         return None

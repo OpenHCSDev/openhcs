@@ -167,35 +167,37 @@ class CPPipeParser:
     def parse(
         self,
         cppipe_path: Path | None = None,
-        *,
-        filemanager: FileManagerLike | None = None,
-        backend: Backend = Backend.DISK,
     ) -> list[ModuleBlock]:
-        """
-        Parse a .cppipe file and return list of ModuleBlock.
-
-        Args:
-            cppipe_path: Path to .cppipe file (uses self.cppipe_path if None)
-
-        Returns:
-            List of ModuleBlock dataclasses
-        """
+        """Parse a `.cppipe` file directly from disk."""
         path = Path(cppipe_path) if cppipe_path else self.cppipe_path
         if not path:
             raise ValueError("No .cppipe path provided")
+        if not path.exists():
+            raise FileNotFoundError(f".cppipe file not found: {path}")
+        logger.debug(f"Parsing .cppipe file: {path}")
+        return self._parse_content(path.read_text(encoding="utf-8"), path)
 
+    def parse_from_filemanager(
+        self,
+        cppipe_path: Path,
+        *,
+        filemanager: FileManagerLike,
+        backend: Backend = Backend.DISK,
+    ) -> list[ModuleBlock]:
+        """Parse a `.cppipe` file loaded through a FileManager backend."""
+        path = Path(cppipe_path)
         if not isinstance(backend, Backend):
             raise TypeError(
                 "CPPipeParser.parse backend must be an openhcs.constants.Backend, "
                 f"got {type(backend).__name__}."
             )
-
-        if filemanager is None and not path.exists():
-            raise FileNotFoundError(f".cppipe file not found: {path}")
-
         logger.debug(f"Parsing .cppipe file: {path}")
+        content = self._read_cppipe_text_from_filemanager(
+            path, filemanager=filemanager, backend=backend
+        )
+        return self._parse_content(content, path)
 
-        content = self._read_cppipe_text(path, filemanager=filemanager, backend=backend)
+    def _parse_content(self, content: str, path: Path) -> list[ModuleBlock]:
         lines = content.split("\n")
         image_plane_details = self._parse_image_plane_details(lines)
 
@@ -274,17 +276,15 @@ class CPPipeParser:
         return self.modules
 
     @staticmethod
-    def _read_cppipe_text(
+    def _read_cppipe_text_from_filemanager(
         path: Path,
         *,
-        filemanager: FileManagerLike | None,
+        filemanager: FileManagerLike,
         backend: Backend,
     ) -> str:
         # CPPipe documents are UTF-8 by CellProfiler's writer contract; decoding
         # through the process locale makes parsing depend on each reader's
         # environment (ZMQ servers and benchmark runners run with C locales).
-        if filemanager is None:
-            return path.read_text(encoding="utf-8")
         content = filemanager.load(str(path), backend.value)
         if isinstance(content, bytes):
             return content.decode("utf-8")

@@ -933,9 +933,9 @@ class PipelineOrchestrator:
         return self._pipeline_config
 
     @pipeline_config.setter
-    def pipeline_config(self, value: Optional["PipelineConfig"]) -> None:
+    def pipeline_config(self, value: PipelineConfig) -> None:
         """Replace the declaration through source invalidation once bound to a dataset."""
-        if value is None or self.dataset_root is None:
+        if self.dataset_root is None:
             self._pipeline_config = value
         else:
             self.apply_pipeline_config(value)
@@ -1037,7 +1037,7 @@ class PipelineOrchestrator:
 
     def clear_pipeline_config(self) -> None:
         """Clear per-orchestrator configuration."""
-        self.pipeline_config = None
+        self._pipeline_config = None
         # Clear metadata cache for this orchestrator
         self.metadata_cache.clear_cache()
         logger.info(f"Cleared per-orchestrator config for dataset: {self.dataset_root}")

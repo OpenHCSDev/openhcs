@@ -1352,15 +1352,6 @@ class StreamingConfig(
     def streaming_viewer_surface(self, context):
         """Return viewer transport/display/source surface for a processing context."""
 
-    @abstractmethod
-    def create_visualizer(
-        self,
-        filemanager,
-        visualizer_config=None,
-        transport_config=None,
-    ):
-        """Create and return the appropriate visualizer for this streaming config."""
-
     @classmethod
     def supported_config_keys(cls) -> tuple[str, ...]:
         """Registered ObjectState field keys for streaming configs."""
