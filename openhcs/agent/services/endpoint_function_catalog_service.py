@@ -38,14 +38,14 @@ from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.function_catalog_service import FunctionCatalogServiceABC
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
+from openhcs.runtime.zmq.function_catalog_execution_client import (
+    FunctionCatalogEndpointUnavailableError,
+    FunctionCatalogExecutionClient,
+)
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 from openhcs.core.callable.function_reference import FunctionReference
-from openhcs.runtime.zmq.zmq_execution_client import (
-    FunctionCatalogEndpointUnavailableError,
-    FunctionCatalogExecutionClient,
-    ZMQExecutionClient,
-)
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 logger = logging.getLogger(__name__)
 
 

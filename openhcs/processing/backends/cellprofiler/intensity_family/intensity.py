@@ -10,13 +10,13 @@ from openhcs.core.measurements.measurement_row_materialization import ObjectMeas
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
-    SourceQualifiedWideMeasurementRowsModule,
-    PerObjectMeasurementExecutionModule,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_measurement_features import (
     IntensityFeature,
     ObjectLocationFeature,
 )
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredObjectMeasurementRowPolicy,
     DenseColumnarObjectMeasurementRowsMixin,

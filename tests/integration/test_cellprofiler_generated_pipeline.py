@@ -87,10 +87,7 @@ from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.processing.backends.cellprofiler import align
-from openhcs.runtime.zmq.zmq_execution_client import (
-    OpenHCSExecutionSubmission,
-    ZMQExecutionClient,
-)
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQ_RUNTIME_OBSERVATION_EXPORT_SCHEMA_VERSION,
     ZMQRuntimeExecutionObservationExport,
@@ -101,6 +98,7 @@ from openhcs.demo.synthetic_data import (
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.microscopes.imagexpress import ImageXpressHandler
+from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 
 def _materialize_imported_sources(

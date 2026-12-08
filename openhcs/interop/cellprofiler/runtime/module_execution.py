@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.measurement_table_joins import joined_measurement_source_provenance
+from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
@@ -34,10 +36,6 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementRowOwnership,
-)
 from openhcs.core.callable.object_label_execution_modes import (
     NoSingletonRuntimeSlice,
     SelectedSingletonRuntimeSlice,

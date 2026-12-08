@@ -3,6 +3,7 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -28,7 +29,6 @@ from openhcs.core.artifacts.kinds import (
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
-from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows
 from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
 )
@@ -58,6 +58,7 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.measurement_lookup import (
     count_feature_object_name,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
 )
@@ -85,7 +86,6 @@ from openhcs.interop.cellprofiler.module_settings import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    PriorMeasurementArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     normalized_symbol_name,

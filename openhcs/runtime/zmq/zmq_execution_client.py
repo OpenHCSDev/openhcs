@@ -2,61 +2,45 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import subprocess
 import sys
 import time
-from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from concurrent.futures import CancelledError
-from copy import deepcopy
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import Any
 
 from arraybridge.libraries import ArrayLibrary
 from typing_extensions import override
 from zmqruntime import (
     EndpointApplicationCompatibility,
-    OperationCancellation,
     OperationDeadline,
 )
-from zmqruntime.client import (
-    EndpointCompatibilityClientABC,
-    EndpointConnectionPolicy,
-    EndpointProcess,
-)
+from zmqruntime.client import EndpointProcess
 from zmqruntime.config import TransportMode
 from zmqruntime.execution import (
-    ExecutionClient,
     ExecutionSubmissionResponse,
     ExecutionWaitResult,
 )
 from zmqruntime.messages import (
     CancelRequest,
-    ControlMessageType,
-    ControlRequestHeader,
-    EndpointApplicationCompatibilityError,
     EndpointLaunch,
     ExecuteRequest,
     ExecutionRecord,
     PongResponse,
-    ServerRole,
     StatusRequest,
 )
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 from zmqruntime.startup import (
     EndpointStartupObserver,
-    EndpointStartupPhase,
     EndpointStartupStatusCallback,
     EndpointStartupStatusMonitor,
 )
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.core.debug.debug_control_messages import (
     DebugArtifactExportRequest,
     DebugSnapshotReadResponse,
@@ -74,66 +58,32 @@ from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
 )
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
-from openhcs.core.io.pipeline_document import (
-    PipelineDocument,
-    PipelineDocumentCodec,
-)
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_dir
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.runtime_util.import_authority import (
     ImportRootEndpoint,
     OpenHCSRuntimeImportAuthority,
 )
+from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import (
     OPENHCS_ZMQ_CONFIG,
     OpenHCSZMQConfig,
     require_bindable_address,
 )
-from openhcs.runtime.zmq.zmq_execution_signature import (
-    SubjectIdSelectedPipelinePathMixin,
-    ZMQAuxiliaryExecutionParams,
-    ZMQExecutionCompileControl,
-    ZMQExecutionConfigTransport,
-    ZMQExecutionIdentity,
-    ZMQExecutionRequestCoreFields,
-    ZMQExecutionRequestPayload,
-)
 
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.agent.dto.functions import (
-    CustomFunctionRegistrationControlResponse,
-    CustomFunctionRegistrationDestination,
-    CustomFunctionRegistrationDestinationControlResponse,
-    CustomFunctionRegistrationDestinationRequest,
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
-    CustomFunctionRegistrationObservationControlResponse,
-    CustomFunctionRegistrationObservationRequest,
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
-    FunctionCatalogControlPayload,
-    FunctionCatalogControlRequest,
-    FunctionCatalogControlRequestABC,
-    FunctionCatalogControlResponse,
-    FunctionCatalogPage,
-    FunctionCatalogPreparationControlResponse,
-    FunctionCatalogPreparationState,
-    FunctionCatalogPreparationStateControlResponse,
-    FunctionDetail,
-    FunctionDetailControlRequest,
-    FunctionDetailControlResponse,
-    FunctionReferenceControlRequest,
-    FunctionReferenceControlResponse,
-    FunctionSearchRequest,
+from openhcs.runtime.zmq.zmq_execution_submission import (
+    OpenHCSExecutionSubmission,
+    ZMQClientResponseView,
+    ZMQConfigParamsBoundary,
+    ZMQExecutionRequestBuilder,
+    _pycodify_config_source,
 )
-from openhcs.core.callable.function_reference import FunctionReference
+
 logger = logging.getLogger(__name__)
 
 
@@ -255,156 +205,6 @@ class ExecutionRuntimeLaunchPlan:
 _COMPILED_PIPELINE_POLL_INTERVAL_SECONDS = 0.05
 
 
-ZMQScalar: TypeAlias = str | int | float | bool | None
-ZMQValue: TypeAlias = ZMQScalar | Mapping[str, "ZMQValue"] | Sequence["ZMQValue"]
-ZMQParams: TypeAlias = Mapping[str, ZMQValue]
-SubjectIdentifier: TypeAlias = str | Path
-
-
-def _optional_subject_identifier(value: SubjectIdentifier | None) -> str | None:
-    if value is None:
-        return None
-    return str(value)
-
-
-@dataclass(init=False)
-class OpenHCSExecutionSubmission(SubjectIdSelectedPipelinePathMixin):
-    """Nominal client-side submission payload for OpenHCS ZMQ execution."""
-
-    identity: ZMQExecutionIdentity
-    pipeline_document: PipelineDocument
-    global_pipeline_config: GlobalPipelineConfig
-    config_boundary: ZMQConfigParamsBoundary
-    compile_control: ZMQExecutionCompileControl = ZMQExecutionCompileControl()
-
-    def __init__(
-        self,
-        *,
-        subject_id: SubjectIdentifier,
-        pipeline_document: PipelineDocument,
-        global_config: GlobalPipelineConfig,
-        execution_subject_id: SubjectIdentifier | None = None,
-        selected_pipeline_path: SubjectIdentifier | None = None,
-        config_params: ZMQParams | None = None,
-        compile_artifact_id: str | None = None,
-        compile_only: bool = False,
-    ) -> None:
-        normalized_document = PipelineDocumentCodec.from_values(
-            pipeline_config=pipeline_document.pipeline_config,
-            pipeline_steps=pipeline_document.pipeline_steps,
-        )
-        normalized_document = normalized_document.read_from(
-            pipeline_document.source_text
-        )
-        self._set_parts(
-            identity=ZMQExecutionIdentity(
-                subject_id=str(subject_id),
-                execution_subject_id=_optional_subject_identifier(execution_subject_id),
-                selected_pipeline_path=_optional_subject_identifier(
-                    selected_pipeline_path
-                ),
-            ),
-            pipeline_document=normalized_document,
-            global_pipeline_config=global_config,
-            config_boundary=ZMQConfigParamsBoundary(config_params),
-            compile_control=ZMQExecutionCompileControl(
-                compile_artifact_id=compile_artifact_id,
-                compile_only=compile_only,
-            ),
-        )
-
-    @classmethod
-    def _from_parts(
-        cls,
-        *,
-        identity: ZMQExecutionIdentity,
-        pipeline_document: PipelineDocument,
-        global_pipeline_config: GlobalPipelineConfig,
-        config_boundary: ZMQConfigParamsBoundary,
-        compile_control: ZMQExecutionCompileControl,
-    ) -> OpenHCSExecutionSubmission:
-        submission = cls.__new__(cls)
-        submission._set_parts(
-            identity=identity,
-            pipeline_document=pipeline_document,
-            global_pipeline_config=global_pipeline_config,
-            config_boundary=config_boundary,
-            compile_control=compile_control,
-        )
-        return submission
-
-    def _set_parts(
-        self,
-        *,
-        identity: ZMQExecutionIdentity,
-        pipeline_document: PipelineDocument,
-        global_pipeline_config: GlobalPipelineConfig,
-        config_boundary: ZMQConfigParamsBoundary,
-        compile_control: ZMQExecutionCompileControl,
-    ) -> None:
-        self.identity = identity
-        self.pipeline_document = pipeline_document
-        self.global_pipeline_config = global_pipeline_config
-        self.config_boundary = config_boundary
-        self.compile_control = compile_control
-
-    @property
-    def config_params(self) -> ZMQParams | None:
-        return self.config_boundary.params
-
-    def with_config_params(
-        self, config_params: ZMQParams
-    ) -> OpenHCSExecutionSubmission:
-        return self._from_parts(
-            identity=self.identity,
-            pipeline_document=self.pipeline_document,
-            global_pipeline_config=self.global_pipeline_config,
-            config_boundary=ZMQConfigParamsBoundary(config_params),
-            compile_control=self.compile_control,
-        )
-
-    def with_auxiliary_params(
-        self, auxiliary_params: ZMQAuxiliaryExecutionParams
-    ) -> OpenHCSExecutionSubmission:
-        """Add ordinary runtime options without replacing existing transport params."""
-
-        return self._from_parts(
-            identity=self.identity,
-            pipeline_document=self.pipeline_document,
-            global_pipeline_config=self.global_pipeline_config,
-            config_boundary=self.config_boundary.with_updates(
-                auxiliary_params.to_transport()
-            ),
-            compile_control=self.compile_control,
-        )
-
-    def compile_request(self) -> OpenHCSExecutionSubmission:
-        return self._from_parts(
-            identity=self.identity,
-            pipeline_document=self.pipeline_document,
-            global_pipeline_config=self.global_pipeline_config,
-            config_boundary=self.config_boundary,
-            compile_control=self.compile_control.as_compile_request(),
-        )
-
-    def with_compile_artifact_id(
-        self, compile_artifact_id: str
-    ) -> OpenHCSExecutionSubmission:
-        """Execute the same declared pipeline using its completed compile artifact."""
-        return self._from_parts(
-            identity=self.identity,
-            pipeline_document=self.pipeline_document,
-            global_pipeline_config=self.global_pipeline_config,
-            config_boundary=self.config_boundary,
-            compile_control=self.compile_control.as_execution_request(
-                compile_artifact_id
-            ),
-        )
-
-    def pipeline_code(self) -> str:
-        return PipelineDocumentCodec.execution_source(self.pipeline_document)
-
-
 class ZMQPipelineRunPhase(Enum):
     """Source-owned boundaries for one compiled pipeline execution."""
 
@@ -505,439 +305,6 @@ def run_compiled_pipeline(
         execution_record=execution_record,
         completion_observed_at=completion_observed_at,
     )
-
-
-def _pycodify_config_source(
-    config: GlobalPipelineConfig | OpenHCSZMQConfig,
-) -> str:
-    return ConfigDocumentCodec.render(
-        config,
-        expected_config_type=type(config),
-    )
-
-
-@dataclass(frozen=True, kw_only=True)
-class ZMQExecutionRequestBuilder(ZMQExecutionRequestCoreFields):
-    config_projection: ZMQConfigProjection
-
-    @classmethod
-    def from_task(
-        cls,
-        task: OpenHCSExecutionSubmission,
-    ) -> ZMQExecutionRequestBuilder:
-        return cls(
-            identity=task.identity,
-            compile_control=task.compile_control,
-            pipeline_code=task.pipeline_code(),
-            config_projection=ZMQConfigProjection.from_task(task),
-        )
-
-    def compile_request(self) -> ZMQExecutionRequestBuilder:
-        return replace(self, compile_control=self.compile_control.as_compile_request())
-
-    def with_compile_artifact_id(self, artifact_id: str) -> ZMQExecutionRequestBuilder:
-        return replace(
-            self,
-            compile_control=self.compile_control.as_execution_request(artifact_id),
-        )
-
-    @property
-    def global_config_code(self) -> str:
-        fields = self.config_projection.source_fields
-        if fields is None:
-            raise RuntimeError('Prepared execution request has no global config source')
-        return fields.for_fields_global_config_code()
-
-    @property
-    def config_params(self) -> ZMQParams | None:
-        boundary = self.config_projection.params_boundary
-        return None if boundary is None else boundary.params
-
-    @property
-    def request_payload(self) -> ZMQExecutionRequestPayload:
-        return ZMQExecutionRequestPayload(
-            identity=self.identity,
-            pipeline_code=self.pipeline_code,
-            config_transport=self.config_projection.signature_transport(),
-            compile_control=self.compile_control,
-        )
-
-    def request(self) -> ExecuteRequest:
-        source_fields = self.config_projection.source_fields
-        return ExecuteRequest(
-            subject_id=self.identity.subject_id,
-            execution_subject_id=self.identity.execution_subject_id,
-            selected_pipeline_path=self.identity.selected_pipeline_path,
-            pipeline_code=self.pipeline_code,
-            config_params=self.config_params,
-            config_code=None if source_fields is None else source_fields.config_code,
-            compile_only=self.compile_control.compile_only,
-            compile_artifact_id=self.compile_control.compile_artifact_id,
-        )
-
-
-@dataclass(frozen=True)
-class ZMQConfigParamsBoundary:
-    """Boundary for zmqruntime's auxiliary params field, not config authority."""
-
-    params: ZMQParams | None
-
-    @classmethod
-    def from_optional(
-        cls,
-        params: ZMQParams | None,
-    ) -> ZMQConfigParamsBoundary:
-        return cls(params={} if params is None else params)
-
-    def with_updates(
-        self,
-        updates: ZMQParams,
-    ) -> ZMQConfigParamsBoundary:
-        if self.params is None:
-            merged_params: dict[str, ZMQValue] = {}
-        else:
-            merged_params = dict(self.params)
-        merged_params.update(updates)
-        return ZMQConfigParamsBoundary(params=merged_params)
-
-    def for_config_boundary_from_task(self):
-        """Handle task.config_boundary presence for ZMQConfigProjection.from_task."""
-        return ZMQConfigParamsBoundary(deepcopy(self.params)) if self.params is not None else None
-
-
-@dataclass(frozen=True)
-class ZMQConfigSourceFields:
-    config_code: str | None = None
-
-    def for_fields_global_config_code(self) -> str:
-        """Handle fields presence for ZMQExecutionRequestBuilder.global_config_code."""
-        if self.config_code is None:
-            raise RuntimeError('Prepared execution request has no global config source')
-        return self.config_code
-
-
-@dataclass(frozen=True)
-class ZMQConfigProjection:
-    params_boundary: ZMQConfigParamsBoundary | None
-    source_fields: ZMQConfigSourceFields | None
-    config_sha: str
-
-    @classmethod
-    def from_task(
-        cls,
-        task: OpenHCSExecutionSubmission,
-    ) -> ZMQConfigProjection:
-        config_source = _pycodify_config_source(task.global_pipeline_config)
-        return cls(
-            params_boundary=(
-                task.config_boundary.for_config_boundary_from_task()
-            ),
-            source_fields=ZMQConfigSourceFields(config_source),
-            config_sha=hashlib.sha256(config_source.encode("utf-8")).hexdigest()[:12],
-        )
-
-    def signature_transport(self) -> ZMQExecutionConfigTransport:
-        source_fields = self.source_fields
-        return ZMQExecutionConfigTransport(
-            config_params=(
-                None
-                if self.params_boundary is None
-                else (
-                    None
-                    if self.params_boundary.params is None
-                    else dict(self.params_boundary.params)
-                )
-            ),
-            config_code=None if source_fields is None else source_fields.config_code,
-        )
-
-
-@dataclass(frozen=True)
-class ZMQClientResponseView:
-    response: Mapping[str, ZMQValue]
-
-    def accepted(self) -> bool:
-        if "status" not in self.response:
-            return False
-        return self.response["status"] == "accepted"
-
-    def execution_id(self) -> str:
-        if "execution_id" not in self.response:
-            raise RuntimeError("Accepted execution response missing execution_id")
-        value = self.response["execution_id"]
-        if value is None:
-            raise RuntimeError("Accepted execution response has null execution_id")
-        return str(value)
-
-
-class FunctionCatalogEndpointUnavailableError(AgentFacingErrorMixin, RuntimeError):
-    """The selected catalog connection cannot prove its execution owner."""
-
-    agent_error_code = "function_catalog_endpoint_unavailable"
-    agent_error_hint = (
-        "The catalog owner is unavailable or changed. Explicitly select an existing "
-        "execution runtime with openhcs_start_function_catalog_preparation; "
-        "the rejected exchange delivered no catalog request and started no replacement runtime."
-    )
-
-
-class FunctionCatalogExecutionClient(
-    ExecutionClient[OpenHCSExecutionSubmission, None],
-    EndpointCompatibilityClientABC,
-):
-    """Catalog-control capability on the original execution/compatibility owners.
-
-    Concrete execution clients supply their original application proof and
-    transport/serialization hooks. No catalog service, connection or registry
-    is duplicated by this ancestor.
-    """
-
-    config: OpenHCSZMQConfig
-
-    def require_compatible_endpoint(self) -> EndpointApplicationCompatibility:
-        """Admit only the OpenHCS application version declared by this client."""
-
-        compatibility = self.endpoint_compatibility()
-        compatibility.require_match()
-        return compatibility
-
-    def get_function_catalog(
-        self,
-        request: FunctionCatalogControlRequest,
-        *,
-        cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
-    ) -> FunctionCatalogPage:
-        """Read the authoritative callable catalog from this execution endpoint."""
-
-
-        response = self._send_function_catalog_control_request(
-            request,
-            cancellation=cancellation,
-            endpoint_owner=endpoint_owner,
-        )
-        return FunctionCatalogControlResponse.from_control_response(response).catalog
-
-    def search_function_catalog(
-        self,
-        request: FunctionSearchRequest,
-    ) -> FunctionCatalogPage:
-        """Search this endpoint through the authoritative catalog ranking policy."""
-
-
-        response = self._send_function_catalog_control_request(request)
-        return FunctionCatalogControlResponse.from_control_response(response).catalog
-
-    def get_function_detail(
-        self,
-        request: FunctionDetailControlRequest,
-    ) -> FunctionDetail:
-        """Read one callable detail from an exact endpoint catalog revision."""
-
-
-        response = self._send_function_catalog_control_request(request)
-        return FunctionDetailControlResponse.from_control_response(response).value
-
-    def get_function_reference(
-        self,
-        request: FunctionReferenceControlRequest,
-    ) -> FunctionReference:
-        """Read one exact compiler reference from this execution endpoint."""
-
-
-        response = self._send_function_catalog_control_request(request)
-        return FunctionReferenceControlResponse.from_control_response(
-            response
-        ).value
-
-    def register_custom_function(
-        self,
-        request: CustomFunctionRegistrationRequest,
-        *,
-        operation_deadline: OperationDeadline | None = None,
-    ) -> CustomFunctionRegistrationResult:
-        """Send one mutation; readiness belongs to preceding read-only discovery.
-
-        Never poll/resend a source-bearing request, including when the server
-        reports preparation pending. A missing mutation receipt is uncertain.
-        """
-
-
-        response = self._send_function_catalog_exchange(
-            request,
-            operation_deadline=operation_deadline,
-        )
-        return CustomFunctionRegistrationControlResponse.from_control_response(
-            response
-        ).value
-
-    def custom_function_registration_destination(
-        self,
-        request: CustomFunctionRegistrationDestinationRequest,
-        *,
-        operation_deadline: OperationDeadline | None = None,
-    ) -> CustomFunctionRegistrationDestination:
-        """Require the selected endpoint's native admission contract before mutation."""
-        response = self._send_function_catalog_exchange(
-            request,
-            operation_deadline=operation_deadline,
-        )
-        return (
-            CustomFunctionRegistrationDestinationControlResponse.from_control_response(
-                response
-            ).value
-        )
-
-    def observe_custom_function_registration(
-        self, handle: CustomFunctionRegistrationHandle,
-    ) -> CustomFunctionRegistrationObservation:
-        """One read-only exchange; never register/load the requested source."""
-        response = self._send_function_catalog_exchange(
-            CustomFunctionRegistrationObservationRequest(handle),
-        )
-        return CustomFunctionRegistrationObservationControlResponse.from_control_response(response).value
-
-    def function_catalog_preparation(
-        self,
-        request: FunctionCatalogControlRequestABC,
-        *,
-        operation_deadline: OperationDeadline | None = None,
-    ) -> FunctionCatalogPreparationState:
-        """One responsive start/status/cancel exchange on an existing endpoint."""
-
-        response = self._send_function_catalog_exchange(
-            request,
-            operation_deadline=operation_deadline,
-        )
-        return FunctionCatalogPreparationStateControlResponse.from_control_response(
-            response
-        ).value
-
-    def _send_function_catalog_control_request(
-        self,
-        request: FunctionCatalogControlRequestABC,
-        *,
-        cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
-    ) -> dict:
-        """Poll read-only discovery while endpoint catalog preparation is active."""
-
-
-        cancellation = cancellation or OperationCancellation()
-        last_preparation_sequence: int | None = None
-        while True:
-            if cancellation.requested():
-                raise CancelledError("Function catalog preparation was cancelled")
-            response = self._send_function_catalog_exchange(
-                request, cancellation=cancellation, endpoint_owner=endpoint_owner
-            )
-            pending = FunctionCatalogPreparationControlResponse.from_control_response(
-                response
-            )
-            if pending is None:
-                if last_preparation_sequence is not None:
-                    self._emit_connection_status(
-                        EndpointStartupPhase.CONNECTED,
-                        "Function catalog is ready",
-                    )
-                return response
-            if pending.status.sequence != last_preparation_sequence:
-                last_preparation_sequence = pending.status.sequence
-                self._emit_connection_status(
-                    pending.status.phase,
-                    pending.status.message,
-                )
-            if cancellation.wait(pending.retry_after_seconds):
-                raise CancelledError("Function catalog preparation was cancelled")
-
-    def _send_function_catalog_exchange(
-        self,
-        request: FunctionCatalogControlRequestABC,
-        *,
-        operation_deadline: OperationDeadline | None = None,
-        cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
-    ) -> dict:
-        """Admit one nominal catalog control without creating or adopting an owner.
-
-        The original connection handshake is the only incarnation authority.
-        Read-only preparation polling calls this per exchange; mutations call it
-        once and never enter that polling path.
-        """
-
-        payload = FunctionCatalogControlPayload.from_request(request)
-        deadline = operation_deadline or OperationDeadline.after_milliseconds(
-            self.config.control_timeout_ms, operation="function catalog control"
-        )
-        deadline.remaining_seconds()
-        if cancellation is not None and cancellation.requested():
-            raise CancelledError("Function catalog preparation was cancelled")
-        owner = self if endpoint_owner is None else endpoint_owner
-        if not owner.is_connected() and not owner.new_connection_attempt(
-            cancellation=cancellation
-        ).connect(EndpointConnectionPolicy.ATTACH_EXISTING, deadline.cap_seconds(1.0)):
-            raise FunctionCatalogEndpointUnavailableError(
-                "Function catalog requires an existing execution endpoint."
-            )
-        expected = owner.connected_endpoint
-        if expected is None:
-            raise FunctionCatalogEndpointUnavailableError(
-                "Catalog attachment returned no connection-owned handshake."
-            )
-        identity = expected.process_identity
-        if identity is None:
-            raise FunctionCatalogEndpointUnavailableError(
-                "Catalog connection has no native process-incarnation proof."
-            )
-        if owner.known_server_process_is_alive() is False:
-            raise FunctionCatalogEndpointUnavailableError(
-                f"Selected catalog owner {identity!r} has exited."
-            )
-        if expected.server_role is not ServerRole.EXECUTION:
-            raise FunctionCatalogEndpointUnavailableError(
-                "Catalog connection is not a compatible OpenHCS execution runtime."
-            )
-        try:
-            owner.require_compatible_endpoint()
-        except EndpointApplicationCompatibilityError as error:
-            raise FunctionCatalogEndpointUnavailableError(str(error)) from error
-        # PING is the existing generic endpoint observation, not a catalog request.
-        # Clamp its original one-second observation to the caller's remaining budget.
-        try:
-            observed = PongResponse.from_dict(
-                self._send_control_request(
-                    ControlRequestHeader(ControlMessageType.PING).to_dict(),
-                    timeout_ms=min(1000, deadline.remaining_milliseconds()),
-                )
-            )
-        except (TimeoutError, KeyError, TypeError, ValueError) as error:
-            raise FunctionCatalogEndpointUnavailableError(
-                f"Could not verify selected catalog owner: {error}"
-            ) from error
-        # Compare the binding projected from the original typed handshake; volatile
-        # readiness/resource/progress fields are not incarnation authorities.
-        if (
-            observed.process_identity,
-            observed.port,
-            observed.control_port,
-            observed.server_role,
-            observed.application,
-        ) != (
-            identity,
-            expected.port,
-            expected.control_port,
-            expected.server_role,
-            expected.application,
-        ):
-            raise FunctionCatalogEndpointUnavailableError(
-                f"Catalog endpoint no longer belongs to {identity!r}; "
-                f"observed {observed.process_identity!r} ({observed.server_role.value})."
-            )
-        if cancellation is not None and cancellation.requested():
-            raise CancelledError("Function catalog preparation was cancelled")
-        return self._send_control_request(
-            payload.to_dict(), timeout_ms=deadline.remaining_milliseconds()
-        )
 
 
 class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):

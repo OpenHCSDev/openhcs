@@ -13,7 +13,7 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.measurements.runtime_measurements import ObjectLabelMeasurementValues
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument

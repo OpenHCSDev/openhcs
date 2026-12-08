@@ -4,18 +4,16 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import (
-    Callable,
     Iterable,
     Iterator,
     Mapping,
-    MutableMapping,
     Sequence,
 )
 from dataclasses import dataclass, field, fields as dataclass_fields, is_dataclass
 from dataclasses import replace as dataclass_replace
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Any, ClassVar, TypeAlias, cast
+from typing import Any, ClassVar, cast
 
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.axes.alias_property import AliasProperty
@@ -28,10 +26,8 @@ from openhcs.core.measurements.measurement_row_values import (
 )
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.measurements.runtime_measurements import (
-    DelegatedObjectMeasurementDomainMixin,
     MeasurementRowAxisField,
     MeasurementRowValueField,
-    MeasurementScope,
     MeasurementTable,
     measurement_axis_integer_domain,
     measurement_axis_integer_value,
@@ -65,13 +61,6 @@ def projected_columnar_fields(
     )
 
 
-def column_mapping_row_count(columns: Mapping[str, Sequence[object]]) -> int:
-    """Return row count for a concrete column mapping."""
-    if not columns:
-        return 0
-    return len(next(iter(columns.values())))
-
-
 def iter_measurement_rows(
     measurement_tables: Iterable[MeasurementTable],
 ) -> Iterator[object]:
@@ -102,12 +91,6 @@ def measurement_table_axis_values(
             axis,
         )
     )
-
-
-MeasurementFeatureNameProjection: TypeAlias = Callable[
-    [str, tuple[tuple[str, object], ...]],
-    str,
-]
 
 
 class RuntimeSliceProjectedMeasurementColumnarRows(ColumnarRows):
@@ -653,114 +636,6 @@ class ColumnarMeasurementRowsAxisProjection(
         )
 
 
-@dataclass(frozen=True, slots=True)
-class MeasurementRowQualifier:
-    """One typed ownership qualifier attached to a measurement row."""
-
-    field_name: str
-    value: str
-
-    @classmethod
-    def non_empty(
-        cls,
-        *,
-        field_name: str,
-        value: str,
-    ) -> MeasurementRowQualifier:
-        normalized = value.strip()
-        if not normalized:
-            raise ValueError(f"{field_name} cannot be empty.")
-        return cls(field_name=field_name, value=normalized)
-
-    def apply(self, row: MutableMapping[str, object]) -> None:
-        row[self.field_name] = self.value
-
-    def field_spec(self) -> FieldSpec:
-        """Return the output field declared by this string qualifier."""
-        return FieldSpec(self.field_name, str)
-
-
-@dataclass(frozen=True, slots=True)
-class MeasurementRowOwnership:
-    """Shared object/source ownership qualifiers for measurement rows."""
-
-    object_name: str | None = None
-    source_image_name: str | None = None
-
-    def scope(self, default: MeasurementScope) -> MeasurementScope:
-        """Return the semantic row scope declared by this ownership."""
-
-        if self.object_name is not None:
-            return MeasurementScope.OBJECT
-        if not default.is_artifact:
-            return default
-        if self.source_image_name is not None:
-            return MeasurementScope.SAMPLE
-        return default
-
-    @staticmethod
-    def rows_declare_source_image(field_names: Iterable[str]) -> bool:
-        """Return whether row fields own source-image qualification."""
-
-        return MeasurementRowAxisField.SOURCE_IMAGE_NAME.value in field_names
-
-    @property
-    def qualifiers(self) -> tuple[MeasurementRowQualifier, ...]:
-        qualifiers: list[MeasurementRowQualifier] = []
-        if self.object_name is not None:
-            qualifiers.append(
-                MeasurementRowQualifier.non_empty(
-                    field_name=MeasurementRowAxisField.OBJECT_NAME.value,
-                    value=self.object_name,
-                )
-            )
-        if self.source_image_name is not None:
-            qualifiers.append(
-                MeasurementRowQualifier.non_empty(
-                    field_name=MeasurementRowAxisField.SOURCE_IMAGE_NAME.value,
-                    value=self.source_image_name,
-                )
-            )
-        return tuple(qualifiers)
-
-    def annotate_rows(
-        self, rows: Sequence[object] | ColumnarRows
-    ) -> Sequence[object] | ColumnarRows:
-        """Attach ownership qualifiers, copying only non-mutable row values."""
-        qualifiers = self.qualifiers
-        if not qualifiers:
-            return rows
-        if isinstance(rows, ColumnarRows):
-            return QualifiedMeasurementColumnarRows(rows, qualifiers)
-        if (
-            rows
-            and is_dataclass(type(rows[0]))
-            and all(type(row) is type(rows[0]) for row in rows)
-        ):
-            return QualifiedMeasurementColumnarRows(
-                DataclassMeasurementColumnarRows(rows),
-                qualifiers,
-            )
-        return [self.annotate_row(row, qualifiers=qualifiers) for row in rows]
-
-    def annotate_row(
-        self,
-        row: object,
-        *,
-        qualifiers: Sequence[MeasurementRowQualifier] | None = None,
-    ) -> Mapping[str, object]:
-        if qualifiers is None:
-            qualifiers = self.qualifiers
-        annotated_row: MutableMapping[str, object] = (
-            row
-            if isinstance(row, MutableMapping)
-            else dict(measurement_row_mapping(row))
-        )
-        for qualifier in qualifiers:
-            qualifier.apply(annotated_row)
-        return annotated_row
-
-
 @dataclass(slots=True)
 class MeasurementColumnarRowsView(ColumnarRows):
     """Base for columnar measurement views that derive columns from another table."""
@@ -794,249 +669,6 @@ class MeasurementColumnarRowsView(ColumnarRows):
                 for column, value in zip(columns, values, strict=True)
                 if not is_structural_missing_measurement_cell(value)
             }
-
-
-def columnar_row_count(rows: ColumnarRows) -> int:
-    """Return row count for a nominal columnar payload."""
-    return rows.row_count()
-
-
-@dataclass(frozen=True, slots=True)
-class ConcatenatedColumnarRowColumns(_ColumnNamesMappingMixin):
-    """Lazy mapping over columns concatenated from multiple columnar batches."""
-
-    row_batches: tuple[ColumnarRows, ...]
-    column_names: tuple[str, ...]
-    _batch_columns: tuple[Mapping[str, object], ...] = field(
-        init=False,
-        repr=False,
-        compare=False,
-    )
-    _batch_row_counts: tuple[int, ...] = field(
-        init=False,
-        repr=False,
-        compare=False,
-    )
-    _column_cache: dict[str, Sequence[object]] = field(
-        default_factory=dict,
-        init=False,
-        repr=False,
-        compare=False,
-    )
-
-    def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "_batch_columns",
-            tuple(
-                MappingProxyType({str(column): column for column in row_batch.columns})
-                for row_batch in self.row_batches
-            ),
-        )
-        object.__setattr__(
-            self,
-            "_batch_row_counts",
-            tuple(columnar_row_count(row_batch) for row_batch in self.row_batches),
-        )
-
-    @classmethod
-    def from_row_batches(
-        cls,
-        row_batches: tuple[ColumnarRows, ...],
-        fields: tuple[FieldSpec, ...],
-    ) -> ConcatenatedColumnarRowColumns:
-        return cls(
-            row_batches=row_batches,
-            column_names=tuple(field_spec.name for field_spec in fields),
-        )
-
-    def __getitem__(self, column_name: str) -> Sequence[object]:
-        if column_name not in self.column_names:
-            raise KeyError(column_name)
-        cached = self._column_cache.get(column_name)
-        if cached is not None:
-            return cached
-        column_batches = tuple(
-            (row_batch, batch_columns.get(column_name), row_count)
-            for row_batch, batch_columns, row_count in zip(
-                self.row_batches,
-                self._batch_columns,
-                self._batch_row_counts,
-                strict=True,
-            )
-        )
-        dense_columns = None
-        if all(
-            column_key is not None or not row_count
-            for _row_batch, column_key, row_count in column_batches
-        ):
-            dense_columns = tuple(
-                ColumnarRows.column_array(columnar_row_values(row_batch, column_key))
-                for row_batch, column_key, _row_count in column_batches
-                if column_key is not None
-            )
-            # Preserve the sparse join's object representation at a physical
-            # dtype boundary, including declarations carried by empty batches.
-            if not dense_columns or any(
-                column.dtype != dense_columns[0].dtype for column in dense_columns[1:]
-            ):
-                dense_columns = None
-        if dense_columns is not None:
-            values = np.concatenate(dense_columns)
-        else:
-            values = np.empty(sum(self._batch_row_counts), dtype=object)
-            values.fill(MEASUREMENT_SPARSE_CELL)
-            row_offset = 0
-            for row_batch, row_count, batch_columns in zip(
-                self.row_batches,
-                self._batch_row_counts,
-                self._batch_columns,
-                strict=True,
-            ):
-                column_key = batch_columns.get(column_name)
-                if column_key is not None:
-                    values[row_offset : row_offset + row_count] = columnar_row_values(
-                        row_batch,
-                        column_key,
-                    )
-                row_offset += row_count
-        self._column_cache[column_name] = values
-        return values
-
-
-@dataclass(slots=True)
-class ConcatenatedColumnarRows(MeasurementColumnarRowsView):
-    """Columnar table view over multiple columnar row batches."""
-
-    row_batches: tuple[ColumnarRows, ...]
-
-    def __post_init__(self) -> None:
-        self.object_row_identity = ColumnarRows.common_object_row_identity(
-            self.row_batches
-        )
-        self._fields = FieldSpec.merge_exact(
-            (row_batch.fields for row_batch in self.row_batches),
-            context="concatenated columnar row fields",
-        )
-        self._columns = ConcatenatedColumnarRowColumns.from_row_batches(
-            self.row_batches,
-            self._fields,
-        )
-        self.validate_fields()
-
-    def __len__(self) -> int:
-        return sum(columnar_row_count(row_batch) for row_batch in self.row_batches)
-
-    def row_count(self) -> int:
-        return len(self)
-
-    def flat_row_batches(self) -> tuple[ColumnarRows, ...]:
-        return self.row_batches
-
-    def map_row_batches(
-        self,
-        transform: Callable[[ColumnarRows], ColumnarRows],
-    ) -> ColumnarRows:
-        return ConcatenatedColumnarRows(
-            tuple(row_batch.map_row_batches(transform) for row_batch in self.row_batches)
-        )
-
-    def column_value_segments(
-        self, column: str
-    ) -> Iterable[tuple[int, Sequence[object]]]:
-        if column not in self.columns:
-            raise KeyError(column)
-        cached = self.columns._column_cache.get(column)
-        if cached is not None:
-            yield 0, cached
-            return
-        offset = 0
-        for row_batch in self.row_batches:
-            if column in row_batch.columns:
-                for local_offset, values in row_batch.column_value_segments(column):
-                    yield offset + local_offset, values
-            offset += row_batch.row_count()
-
-    def bounded_column_values(self, column: str, row_stop: int) -> Sequence[object]:
-        cached = self.columns._column_cache.get(column)
-        if cached is not None:
-            return cached[:row_stop]
-        values = np.empty(min(max(0, row_stop), self.row_count()), dtype=object)
-        values.fill(MEASUREMENT_SPARSE_CELL)
-        for offset, segment in self.column_value_segments(column):
-            if offset >= len(values):
-                break
-            count = min(len(segment), len(values) - offset)
-            values[offset : offset + count] = segment[:count]
-        return values
-
-    def columnar_row_batches(
-        self,
-    ) -> Iterable[tuple[int, Mapping[str, Sequence[object]]]]:
-        offset = 0
-        for row_batch in self.row_batches:
-            for count, columns in row_batch.columnar_row_batches():
-                yield count, {
-                    name: (
-                        self.columns._column_cache[name][offset : offset + count]
-                        if name in self.columns._column_cache
-                        else columns[name]
-                    )
-                    for name in self.columns
-                    if name in self.columns._column_cache or name in columns
-                }
-                offset += count
-
-    @property
-    def covers_declared_object_measurement_domain(self) -> bool:
-        """Return whether every concatenated batch covers its declared domain."""
-        return bool(self.row_batches) and all(
-            row_batch.covers_declared_object_measurement_domain
-            for row_batch in self.row_batches
-        )
-
-    def iter_row_mappings(self):
-        for row_batch in self.row_batches:
-            yield from row_batch.iter_row_mappings()
-
-
-@dataclass(frozen=True, slots=True)
-class ConcatenatedMeasurementRowsAxisProjection(ColumnarMeasurementRowsAxisProjection):
-    """Project a concatenated table without erasing its batch schemas."""
-
-    value_type = ConcatenatedColumnarRows
-    rows: ConcatenatedColumnarRows
-
-    def project_runtime_slice_index(
-        self,
-        slice_index: int,
-    ) -> ConcatenatedColumnarRows:
-        return ConcatenatedColumnarRows(
-            tuple(
-                MeasurementRowsAxisProjection.from_rows(
-                    row_batch
-                ).project_runtime_slice_index(slice_index)
-                for row_batch in self.rows.row_batches
-            )
-        )
-
-    def remap_runtime_slice_indices(
-        self,
-        values: Mapping[int, int],
-        *,
-        axisless_value: int | None = None,
-    ) -> ConcatenatedColumnarRows:
-        return ConcatenatedColumnarRows(
-            tuple(
-                MeasurementRowsAxisProjection.from_rows(
-                    row_batch
-                ).remap_runtime_slice_indices(
-                    values,
-                    axisless_value=axisless_value,
-                )
-                for row_batch in self.rows.row_batches
-            )
-        )
 
 
 @dataclass(slots=True)
@@ -1092,38 +724,6 @@ class DataclassMeasurementColumnarRows(
 
     def __len__(self) -> int:
         return len(self.rows)
-
-    def __iter__(self):
-        yield from self.iter_row_mappings()
-
-
-@dataclass(slots=True)
-class QualifiedMeasurementColumnarRows(
-    DelegatedObjectMeasurementDomainMixin,
-    RuntimeSliceProjectedMeasurementColumnarRows,
-    DirectColumnMappingRowsMixin,
-    MeasurementColumnarRowsView,
-):
-    """Columnar measurement rows with table-ownership qualifiers attached."""
-
-    rows: ColumnarRows
-    qualifiers: tuple[MeasurementRowQualifier, ...]
-
-    def __post_init__(self) -> None:
-        self.object_row_identity = self.rows.object_row_identity
-        columns = dict(self.rows.columns)
-        row_count = column_mapping_row_count(columns)
-        qualifier_fields = tuple(
-            qualifier.field_spec() for qualifier in self.qualifiers
-        )
-        self._fields = FieldSpec.merge_exact(
-            (self.rows.fields, qualifier_fields),
-            context="qualified columnar row fields",
-        )
-        for qualifier in self.qualifiers:
-            columns[qualifier.field_name] = (qualifier.value,) * row_count
-        self._columns = columns
-        self.validate_fields()
 
     def __iter__(self):
         yield from self.iter_row_mappings()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 from collections.abc import Iterator
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
@@ -16,6 +17,7 @@ import time
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
 from openhcs.processing.backends.cellprofiler.image_processing.image_quality_backend import (
     image_quality_focus_score,
     image_quality_haralick_correlation,
@@ -41,7 +43,6 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
 )
@@ -66,10 +67,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ImageMeasurementInputModule,
-    SourceQualifiedMeasurementFeatureModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import ImageMeasurementInputModule
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,

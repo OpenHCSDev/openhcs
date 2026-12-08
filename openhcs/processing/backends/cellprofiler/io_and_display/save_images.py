@@ -48,10 +48,10 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     MeasurementArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,

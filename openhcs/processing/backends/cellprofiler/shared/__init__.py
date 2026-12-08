@@ -1,0 +1,1 @@
+from openhcs.processing.backends.cellprofiler.shared import source_metadata_modules as source_metadata_modules

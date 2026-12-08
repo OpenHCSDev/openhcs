@@ -9,10 +9,8 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.measurement_feature_queries import measurement_values_for_feature
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementTable,
-    ObjectLabelMeasurementValues,
-)
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,

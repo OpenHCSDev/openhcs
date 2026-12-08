@@ -58,10 +58,8 @@ from openhcs.core.measurements.measurement_table_joins import (
     join_measurement_tables_artifact,
     shared_measurement_row_axis_domain,
 )
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementRowOwnership,
-    measurement_rows_with_source_provenance,
-)
+from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
+from openhcs.core.measurements.measurement_row_materialization import measurement_rows_with_source_provenance
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_type
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress

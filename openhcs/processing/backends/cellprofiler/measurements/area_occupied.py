@@ -47,8 +47,8 @@ from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-    SourceQualifiedMeasurementFeatureModule,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )

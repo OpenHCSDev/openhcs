@@ -19,10 +19,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.measurements.measurement_feature_queries import IndexedObjectMeasurementLabelPlaneBinding, MeasurementAxisValueProjection, MeasurementFeatureValueIndex, MeasurementObjectFeatureVectorBatchQuery, MeasurementTableFeatureQuery, ColumnarMeasurementTableSchema
 from metaclass_registry.caches import BoundedCache
 from openhcs.core.measurements.measurement_row_values import measurement_row_object_name
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,
-    ObjectLabelMeasurementValues,
 )
 from openhcs.core.object_labels.runtime_object_label_domains import (
     dense_object_label_id_domain,

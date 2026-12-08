@@ -29,10 +29,8 @@ from openhcs.core.callable.function_pattern_syntax import (
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    DataclassMeasurementColumnarRows,
-)
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -52,10 +50,10 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    LabelDimensionObjectArtifactOutputModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest

@@ -13,7 +13,7 @@ from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
-from openhcs.core.source.source_projection import SourcePlaneDataset
+from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.io.virtual_workspace_metadata import (
     AtomicMetadataWriter,
     FIELDS,

@@ -45,7 +45,7 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_projection import SourceCandidate, SourcePlaneDataset
+from openhcs.core.source.source_plane_dataset import SourceCandidate, SourcePlaneDataset
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.source.source_selectors import (
     ComponentSelector,

@@ -24,6 +24,7 @@ from openhcs.core.materialization.contracts import (
     WriterSpec,
     materialization_emits_variable_component_planes,
 )
+from openhcs.core.materialization.csv_outputs import csv_render
 from openhcs.core.materialization.outputs import (
     BackendCallKwargs,
     MaterializationValue,
@@ -37,7 +38,6 @@ from openhcs.core.materialization.outputs import (
     TabularRowsAuthority,
     TextOutput,
     Utf8TextOutput,
-    csv_render,
     tabular_rows_from_payload,
 )
 from openhcs.core.materialization.roi_targets import (
@@ -348,7 +348,10 @@ def columnar_rows_tabular_rows(
     options: TabularExtractionOptions,
 ) -> TabularRows:
     del options
-    return TabularRows(TabularRow(dict(row)) for row in data.row_mappings())
+    return TabularRows(
+        (TabularRow(dict(row)) for row in data.row_mappings()),
+        declared_fieldnames=tuple(field.name for field in data.fields),
+    )
 
 
 @singledispatch

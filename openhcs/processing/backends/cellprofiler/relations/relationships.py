@@ -40,9 +40,11 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
+)
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     ObjectArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
     ParentChildLineageArtifactOutputModule,
+    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -704,7 +706,7 @@ from openhcs.core.measurements.measurement_feature_queries import (
 )
 from openhcs.core.measurements.measurement_row_values import measurement_object_label
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.source.source_plane_alignment import (

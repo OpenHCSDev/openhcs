@@ -15,6 +15,7 @@ from openhcs.core.measurements.measurement_feature_queries import (
     RuntimeObjectLabelMeasurementQuery,
     RuntimeObjectSliceMeasurementQuery,
 )
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
@@ -26,10 +27,7 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    ObjectLabelMeasurementValues,
-)
+from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,

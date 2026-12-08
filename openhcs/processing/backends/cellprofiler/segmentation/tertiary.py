@@ -41,9 +41,11 @@ from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    LabelDimensionObjectArtifactOutputModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
+)
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
+    LabelDimensionObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock

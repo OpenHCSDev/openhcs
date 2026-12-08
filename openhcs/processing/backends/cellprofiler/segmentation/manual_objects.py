@@ -32,8 +32,8 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     InteractiveCellProfilerModule,
     MeasurementArtifactOutputModule,
-    LabelDimensionObjectArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.core.callable.processing_contracts import (

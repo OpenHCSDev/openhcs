@@ -33,10 +33,8 @@ from openhcs.interop.cellprofiler.measurement_dialect import (
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    MeasurementArtifactOutputModule,
-    PriorMeasurementArtifactInputModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser import ModuleSetting
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     NoObjectNameMeasurementRecordMixin,

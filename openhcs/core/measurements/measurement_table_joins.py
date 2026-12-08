@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementRowOwnership,
-    MeasurementRowsAxisProjection,
-)
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
+from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,

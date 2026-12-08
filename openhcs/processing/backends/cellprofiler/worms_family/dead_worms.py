@@ -7,10 +7,8 @@ import numpy as np
 
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.callable.processing_contracts import Pure2DContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    DataclassMeasurementColumnarRows,
-)
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -22,11 +20,9 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    MeasurementArtifactOutputModule,
-    ObjectArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,

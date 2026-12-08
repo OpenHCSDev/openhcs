@@ -3,11 +3,13 @@
 from __future__ import annotations
 from typing import Annotated, TypeAlias
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.measurements.object_label_measurement_values import ObjectFeatureValueTable
 from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.processing.backends.cellprofiler.measurements import shape_numba_backend as shape_numba_backend
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,
@@ -20,10 +22,7 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_backend import 
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    ObjectMeasurementInputModule,
-    PerObjectMeasurementExecutionModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeasurementInputModule
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
 from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
@@ -75,10 +74,7 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     dense_object_label_measurement_row_domain,
 )
-from openhcs.core.measurements.runtime_measurements import (
-    MeasurementRowAxisField,
-    ObjectFeatureValueTable,
-)
+from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,

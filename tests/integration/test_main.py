@@ -29,7 +29,6 @@ from openhcs.core.config.pipeline_config import (
     ZarrConfig,
 )
 from openhcs.runtime.viewer.viewer_display import PadToMaxSize
-from openhcs.runtime.zmq.zmq_execution_client import OpenHCSExecutionSubmission
 from openhcs.core.config.pipeline_config import (
     LazyStepMaterializationConfig,
     LazyNapariStreamingConfig,
@@ -63,6 +62,7 @@ from openhcs.processing.backends.analysis.cell_counting_cpu import (
 from arraybridge.decorators import DtypeConversion
 
 # Test utilities and fixtures
+from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 from tests.integration.helpers.fixture_utils import (
     backend_config,
     data_type_config,

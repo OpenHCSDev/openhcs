@@ -7,16 +7,14 @@ from dataclasses import dataclass
 from typing import ClassVar
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementProjectedColumnarRows,
-    MeasurementRowOwnership,
-)
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
     measurement_row_object_name,
     measurement_row_source_image_name,
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (

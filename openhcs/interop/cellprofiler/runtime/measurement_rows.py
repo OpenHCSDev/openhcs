@@ -13,10 +13,8 @@ from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 import numpy as np
 
 
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MeasurementProjectedColumnarRows,
-)
+from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.object_labels.object_label_storage import (
     object_label_axis_centers,
     object_label_project_plane,

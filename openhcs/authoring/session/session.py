@@ -149,10 +149,7 @@ from openhcs.core.debug.debug_runtime import RunDebugCommand
 
 from formbridge.contracts import AgentError
 from zmqruntime.messages import PongResponse
-from openhcs.runtime.zmq.zmq_execution_client import (
-ZMQExecutionClient,
-ZMQExecutionRequestBuilder,
-)
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 logger = logging.getLogger(__name__)
 ResultT = TypeVar("ResultT")
 

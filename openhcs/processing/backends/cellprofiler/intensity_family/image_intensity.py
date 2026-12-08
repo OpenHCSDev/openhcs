@@ -25,9 +25,9 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     BlankObjectGateIgnoredSettingsModule,
     ImageMeasurementInputModule,
     ObjectArtifactInputModule,
-    PerObjectMeasurementExecutionModule,
-    SourceQualifiedMeasurementFeatureModule,
 )
+from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     FieldDerivedMeasurementFeatureModule,

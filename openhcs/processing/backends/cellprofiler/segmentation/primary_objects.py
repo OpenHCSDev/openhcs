@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
@@ -38,10 +39,7 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
-from openhcs.interop.cellprofiler.module_artifact_declarations import (
-    MeasurementArtifactOutputModule,
-    ObjectArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
     NoObjectNameMeasurementRecordMixin,
