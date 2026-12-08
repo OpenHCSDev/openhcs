@@ -20,15 +20,19 @@ from threading import Lock
 from types import ModuleType
 from typing import Any, ClassVar
 
-from metaclass_registry import AutoRegisterMeta
-
 from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.core.callable.callable_contract import DeclaredCallable, CallableProjection
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
+from openhcs.core.util.stated_types import is_auto_register_family
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.utils.numba_runtime import NUMBA_RUNTIME
 
 AUTO_REGISTER_REGISTRY_ATTRIBUTE = "__registry__"
+
+
+def is_loaded_module(value: object) -> bool:
+    """Return whether ``value`` is an imported Python module object."""
+    return isinstance(value, ModuleType)
 
 
 class AutoRegisterRegistryPreparation:
@@ -79,7 +83,7 @@ class AutoRegisterRegistryPreparation:
         registry_ids: set[int] = set()
         families: list[type] = []
         for module in modules:
-            if not isinstance(module, ModuleType):
+            if not is_loaded_module(module):
                 continue
             for candidate in cls.module_registry_families(module):
                 if not issubclass(candidate, required_base):
@@ -114,7 +118,7 @@ class AutoRegisterRegistryPreparation:
         for candidate in vars(module).values():
             if not isinstance(candidate, type):
                 continue
-            if not isinstance(candidate, AutoRegisterMeta):
+            if not is_auto_register_family(candidate):
                 continue
             if AUTO_REGISTER_REGISTRY_ATTRIBUTE not in vars(candidate):
                 continue

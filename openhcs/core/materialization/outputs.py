@@ -321,7 +321,8 @@ class Output:
         return self.source_identity
 
     def stream_source_metadata_items(
-        self, fallback_source_identity: SourceImageIdentity | None,
+        self,
+        fallback_source_identity: SourceImageIdentity,
     ) -> StreamSourceComponentMetadataItems:
         """Observe sources from the actual rendered output's declared planes."""
         if self.metadata is not None:
@@ -329,8 +330,7 @@ class Output:
                 self.metadata, fallback_source_identity=fallback_source_identity,
             )
         return StreamSourceComponentMetadataItems.from_values(
-            (fallback_source_identity.component_metadata
-             if fallback_source_identity is not None else None,)
+            (fallback_source_identity.component_metadata,)
         )
 
     def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
@@ -434,7 +434,8 @@ class ROIOutput(Output):
         )
 
     def stream_source_metadata_items(
-        self, fallback_source_identity: SourceImageIdentity | None,
+        self,
+        fallback_source_identity: SourceImageIdentity,
     ) -> StreamSourceComponentMetadataItems:
         domain = self.source_component_domain
         if domain is None:

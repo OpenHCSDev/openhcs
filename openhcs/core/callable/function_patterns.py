@@ -20,7 +20,7 @@ from typing import Any, TypeAlias
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
-from arraybridge.libraries import AcceleratorDevices
+from openhcs.core.memory.accelerator import uses_accelerator
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import Enableable
 
@@ -890,7 +890,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
     def execution_device_scope(self) -> AbstractContextManager[None]:
         """Enter the fixed device while retaining a fresh per-call scope lifetime."""
         memory_type = self._execution_memory_type
-        if memory_type is None or not isinstance(memory_type.library, AcceleratorDevices):
+        if memory_type is None or not uses_accelerator(memory_type):
             return nullcontext()
         if self.execution_device is None:
             raise ValueError(

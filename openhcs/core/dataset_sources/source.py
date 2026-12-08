@@ -19,7 +19,7 @@ from metaclass_registry import AutoRegisterMeta
 from objectstate.lazy_factory import replace_raw
 from polystore.filemanager import FileManager
 from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
-from polystore.virtual_workspace import SourcePixelRef
+from polystore.virtual_workspace import SourcePixelRef, VirtualWorkspaceBackend
 from python_introspect import AnnotationChoices
 
 from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS, Backend
@@ -27,6 +27,7 @@ from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
 from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG, FIELDS, AtomicMetadataWriter, get_metadata_path
+from openhcs.core.source.source_bindings import SourceBindingDeclarationsMixin
 
 logger = logging.getLogger(__name__)
 
@@ -152,8 +153,6 @@ class DatasetSourceChoice(ABC):
         """
 
         yield AutoDetectedSource
-        from openhcs.core.dataset_sources.source import DatasetSource
-
         yield from DatasetSource.__registry__.values()
 
     @staticmethod
@@ -188,7 +187,9 @@ class DatasetSourceChoice(ABC):
         cls,
         root: Path,
         filemanager: FileManager,
-        source_bindings: SourceBindingsConfig | None,
+        source_bindings: SourceBindingDeclarationsMixin | None,
+        *,
+        has_declared_bindings: bool = False,
     ) -> type[DatasetSource]:
         """Return the source class that opens ``root``."""
 
@@ -199,11 +200,9 @@ class DatasetSourceChoice(ABC):
         *,
         filemanager: FileManager,
         pattern_format: str | None = None,
-        source_bindings_config: SourceBindingsConfig | None = None,
+        source_bindings_config: SourceBindingDeclarationsMixin | None = None,
     ) -> DatasetSource:
         """Construct the selected source bound to ``root``."""
-
-        from openhcs.core.dataset_sources.source import DeclaredFileSource
 
         root = Path(root)
         source_bindings = (
@@ -211,10 +210,17 @@ class DatasetSourceChoice(ABC):
             if source_bindings_config is None
             else source_bindings_config.resolve_defaults()
         )
-        source_type = cls.source_type_for(root, filemanager, source_bindings)
+        has_declared_bindings = (
+            source_bindings is not None and not source_bindings.is_empty
+        )
+        source_type = cls.source_type_for(
+            root,
+            filemanager,
+            source_bindings,
+            has_declared_bindings=has_declared_bindings,
+        )
         if (
-            source_bindings is not None
-            and not source_bindings.is_empty
+            has_declared_bindings
             and source_type.source_selection_role().bindings_may_select_source(
                 projects_bindings=source_type.projects_declared_source_bindings()
             )
@@ -281,9 +287,11 @@ class DatasetSource(
         cls,
         root: Path,
         filemanager: FileManager,
-        source_bindings: SourceBindingsConfig | None,
+        source_bindings: SourceBindingDeclarationsMixin | None,
+        *,
+        has_declared_bindings: bool = False,
     ) -> type[DatasetSource]:
-        del root, filemanager, source_bindings
+        del root, filemanager, source_bindings, has_declared_bindings
         return cls
 
     @classmethod
@@ -343,7 +351,7 @@ class DatasetSource(
         cls,
         root: Path,
         filemanager: FileManager,
-        source_bindings: SourceBindingsConfig | None,
+        source_bindings: SourceBindingDeclarationsMixin | None,
     ) -> type[DatasetSource] | None:
         """The first source in detection order that claims ``root``."""
 
@@ -433,8 +441,6 @@ class DatasetSource(
         dataset_root: Union[str, Path], filemanager: FileManager
     ) -> None:
         """Register (or reuse) the virtual workspace backend for this dataset."""
-        from polystore.virtual_workspace import VirtualWorkspaceBackend
-
 
         root = absolute_source_path(dataset_root)
         registered = filemanager.registry.get(Backend.VIRTUAL_WORKSPACE.value)
@@ -644,14 +650,14 @@ class AutoDetectedSource(DatasetSourceChoice):
         cls,
         root: Path,
         filemanager: FileManager,
-        source_bindings: SourceBindingsConfig | None,
+        source_bindings: SourceBindingDeclarationsMixin | None,
+        *,
+        has_declared_bindings: bool = False,
     ) -> type[DatasetSource]:
-        from openhcs.core.dataset_sources.source import DatasetSource, DeclaredFileSource
-
         detected = DatasetSource.detect_source_type(root, filemanager, source_bindings)
         if detected is not None:
             return detected
-        if source_bindings is None or source_bindings.is_empty:
+        if not has_declared_bindings:
             raise ValueError(f"Could not detect a dataset source in {root}.")
         return DeclaredFileSource.require_registered_source()
 

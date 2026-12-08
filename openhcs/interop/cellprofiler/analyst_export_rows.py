@@ -145,6 +145,10 @@ def _thumbnail_png_base64(pixels: np.ndarray, *, auto_scale: bool) -> str:
     return b64encode(output.getvalue()).decode()
 
 
+def _identity_field_spec(field_spec: FieldSpec) -> FieldSpec:
+    return field_spec
+
+
 @dataclass(slots=True)
 class CPATableRowProjection:
     """Authoritative row projection for CPA-compatible table records."""
@@ -173,7 +177,9 @@ class CPATableRowProjection:
             )
         owner = table.measurement_feature_owner
         project_database_field = (
-            owner.handle_measurement_projections() if owner is not None else None
+            owner.handle_measurement_projections()
+            if owner is not None
+            else _identity_field_spec
         )
         for subject, source_rows in chain((first_subject_rows,), subject_rows):
             rows = self._project_runtime_rows(
@@ -248,7 +254,7 @@ class CPATableRowProjection:
         *,
         subject: MeasurementSubject,
         field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec] | None,
+        project_database_field: Callable[[FieldSpec], FieldSpec],
     ) -> tuple[FieldSpec, ...]:
         """Project declared table fields while retaining row-owned feature names."""
 
@@ -319,7 +325,7 @@ class CPATableRowProjection:
         *,
         subject: MeasurementSubject,
         field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec] | None,
+        project_database_field: Callable[[FieldSpec], FieldSpec],
     ) -> FieldSpec | None:
         key = (subject, field_name)
         if key not in field_projection_cache:
@@ -378,8 +384,7 @@ class CPATableRowProjection:
             dtype=source_field.dtype,
             required=source_field.required,
         )
-        if project_database_field is not None:
-            projected_field = project_database_field(projected_field)
+        projected_field = project_database_field(projected_field)
         return self.dialect.measurement_field(
             subject,
             projected_field,
@@ -392,7 +397,7 @@ class CPATableRowProjection:
         *,
         subject: MeasurementSubject,
         field_projection_cache: dict[tuple[MeasurementSubject, str], FieldSpec | None],
-        project_database_field: Callable[[FieldSpec], FieldSpec] | None,
+        project_database_field: Callable[[FieldSpec], FieldSpec],
     ) -> ColumnarRows:
         columns: dict[str, Sequence[object]] = {}
         fields: list[FieldSpec] = []

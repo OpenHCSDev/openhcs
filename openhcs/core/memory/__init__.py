@@ -9,7 +9,7 @@ from typing import Any
 
 from arraybridge import ArrayGeometry
 from arraybridge.devices import HOST, AcceleratorDevice, Device
-from arraybridge.libraries import AcceleratorDevices
+from openhcs.core.memory.accelerator import uses_accelerator
 
 # Re-export from arraybridge
 from arraybridge import (
@@ -43,7 +43,7 @@ def unplanned_device(memory_type: str) -> Device:
     """Where a memory type's arrays go when no compiled plan placed them: main memory,
     or the first accelerator of a library that has them."""
 
-    if isinstance(MemoryType(memory_type).library, AcceleratorDevices):
+    if uses_accelerator(MemoryType(memory_type)):
         return AcceleratorDevice(0)
     return HOST
 

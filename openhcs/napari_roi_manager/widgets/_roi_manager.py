@@ -467,6 +467,9 @@ class QRoiManager(QtW.QWidget):
         layer = _native_object(layer)
         if not isinstance(layer, Shapes):
             raise TypeError("ROI Manager can only bind a native napari Shapes layer")
+        self._connect_shapes_layer(layer)
+
+    def _connect_shapes_layer(self, layer: Shapes) -> None:
         if layer is self._layer:
             return
         self._disconnect_layer()
@@ -485,6 +488,13 @@ class QRoiManager(QtW.QWidget):
             self._hide_unselected_presentation()
         self._refresh_from_layer()
 
+    def _sync_active_layer(self, layer: object) -> None:
+        active = _native_object(layer)
+        if isinstance(active, Shapes):
+            self._connect_shapes_layer(active)
+        else:
+            self._disconnect_layer()
+
     def _disconnect_layer(self) -> None:
         self._restore_presentation()
         for emitter, _callback in self._layer_connections:
@@ -497,11 +507,7 @@ class QRoiManager(QtW.QWidget):
         self._update_controls()
 
     def _on_active_layer_changed(self, event) -> None:
-        active = _native_object(event.value)
-        if isinstance(active, Shapes):
-            self.connect_layer(active)
-        else:
-            self._disconnect_layer()
+        self._sync_active_layer(event.value)
 
     def _connect_viewer_events(self) -> None:
         if self._viewer_selection_connected:
@@ -531,11 +537,7 @@ class QRoiManager(QtW.QWidget):
         return super().event(event)
 
     def _bind_active_layer(self) -> None:
-        active = _native_object(self._viewer.layers.selection.active)
-        if isinstance(active, Shapes):
-            self.connect_layer(active)
-        else:
-            self._disconnect_layer()
+        self._sync_active_layer(self._viewer.layers.selection.active)
 
     def _on_layer_data(self, event) -> None:
         action = event.action

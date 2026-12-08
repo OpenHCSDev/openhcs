@@ -1,6 +1,7 @@
 """Relationship measurement row authorities for CellProfiler runtime outputs."""
 
 from __future__ import annotations
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 import time
 
@@ -182,8 +183,14 @@ class RelationshipMeasurementRows:
                         parent_spec=parent_spec,
                         child_spec=child_spec,
                         related_parent_ids=related_parent_ids,
-                        parent_slice_index=parent_slice_index,
-                        slice_count=slice_count,
+                        parent_numbers=self.object_numbers_by_label_id(
+                            parent_spec,
+                            slice_index=parent_slice_index,
+                            slice_count=slice_count,
+                        ),
+                        slice_axis_fields={
+                            MeasurementRowAxisField.SLICE_INDEX.value: parent_slice_index
+                        },
                     )
                 )
             result = ConcatenatedColumnarRows(tuple(row_batches))
@@ -194,7 +201,11 @@ class RelationshipMeasurementRows:
                 related_parent_ids=tuple(
                     (int(parent_id) for parent_id in payload.payload.source_ids)
                 ),
-                parent_slice_index=None,
+                parent_numbers=self.object_numbers_by_label_id(
+                    parent_spec,
+                    slice_index=None,
+                ),
+                slice_axis_fields={},
             )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "relationship_child_count_rows",
@@ -212,15 +223,10 @@ class RelationshipMeasurementRows:
         parent_spec: ArtifactSpec,
         child_spec: ArtifactSpec,
         related_parent_ids: tuple[int, ...],
-        parent_slice_index: int | None,
-        slice_count: int | None = None,
+        parent_numbers: Mapping[int, int],
+        slice_axis_fields: Mapping[str, int],
     ) -> MeasurementSparseColumnarRows:
-        related_parent_ids = tuple((int(parent_id) for parent_id in related_parent_ids))
-        parent_numbers = self.object_numbers_by_label_id(
-            parent_spec,
-            slice_index=parent_slice_index,
-            slice_count=slice_count,
-        )
+        related_parent_ids = tuple(int(parent_id) for parent_id in related_parent_ids)
         counts = {parent_number: 0 for parent_number in parent_numbers.values()}
         for parent_id in related_parent_ids:
             if parent_id not in parent_numbers:
@@ -235,11 +241,7 @@ class RelationshipMeasurementRows:
             {
                 MeasurementRowAxisField.OBJECT_NAME.value: parent_spec.name,
                 MeasurementRowAxisField.OBJECT_LABEL.value: parent_id,
-                **(
-                    {}
-                    if parent_slice_index is None
-                    else {MeasurementRowAxisField.SLICE_INDEX.value: parent_slice_index}
-                ),
+                **slice_axis_fields,
                 feature_name: count,
             }
             for parent_id, count in counts.items()
@@ -249,11 +251,7 @@ class RelationshipMeasurementRows:
             fields=(
                 FieldSpec(MeasurementRowAxisField.OBJECT_NAME.value, str),
                 FieldSpec(MeasurementRowAxisField.OBJECT_LABEL.value, int),
-                *(
-                    ()
-                    if parent_slice_index is None
-                    else (FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),)
-                ),
+                *(FieldSpec(name, int) for name in slice_axis_fields),
                 FieldSpec(feature_name, int),
             ),
         )
@@ -296,28 +294,52 @@ class RelationshipMeasurementRows:
                         parent_spec=parent_spec,
                         child_spec=child_spec,
                         pairs=pairs,
-                        parent_slice_index=parent_slice_index,
-                        child_slice_index=child_slice_index,
-                        slice_count=slice_count,
+                        parent_numbers=(
+                            {}
+                            if parent_slice_index is None
+                            else self.object_numbers_by_label_id(
+                                parent_spec,
+                                slice_index=parent_slice_index,
+                                slice_count=slice_count,
+                            )
+                        ),
+                        child_numbers=self.object_numbers_by_label_id(
+                            child_spec,
+                            slice_index=child_slice_index,
+                            slice_count=slice_count,
+                        ),
+                        slice_axis_fields={
+                            MeasurementRowAxisField.SLICE_INDEX.value: child_slice_index
+                        },
                     )
                 )
             result = ConcatenatedColumnarRows(tuple(row_batches))
         else:
+            unsliced_pairs = tuple(
+                (int(parent_id), int(child_id))
+                for parent_id, child_id in zip(
+                    payload.payload.source_ids,
+                    payload.payload.target_ids,
+                    strict=True,
+                )
+            )
             result = self.parent_rows_for_pairs(
                 parent_spec=parent_spec,
                 child_spec=child_spec,
-                pairs=tuple(
-                    (
-                        (int(parent_id), int(child_id))
-                        for parent_id, child_id in zip(
-                            payload.payload.source_ids,
-                            payload.payload.target_ids,
-                            strict=True,
-                        )
+                pairs=unsliced_pairs,
+                parent_numbers=(
+                    {}
+                    if not unsliced_pairs
+                    else self.object_numbers_by_label_id(
+                        parent_spec,
+                        slice_index=None,
                     )
                 ),
-                parent_slice_index=None,
-                child_slice_index=None,
+                child_numbers=self.object_numbers_by_label_id(
+                    child_spec,
+                    slice_index=None,
+                ),
+                slice_axis_fields={},
             )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "relationship_parent_rows",
@@ -335,24 +357,10 @@ class RelationshipMeasurementRows:
         parent_spec: ArtifactSpec,
         child_spec: ArtifactSpec,
         pairs: tuple[tuple[int, int], ...],
-        parent_slice_index: int | None,
-        child_slice_index: int | None,
-        slice_count: int | None = None,
+        parent_numbers: Mapping[int, int],
+        child_numbers: Mapping[int, int],
+        slice_axis_fields: Mapping[str, int],
     ) -> MeasurementSparseColumnarRows:
-        parent_numbers = (
-            {}
-            if parent_slice_index is None and not pairs
-            else self.object_numbers_by_label_id(
-                parent_spec,
-                slice_index=parent_slice_index,
-                slice_count=slice_count,
-            )
-        )
-        child_numbers = self.object_numbers_by_label_id(
-            child_spec,
-            slice_index=child_slice_index,
-            slice_count=slice_count,
-        )
         parent_by_child = {}
         for parent_id, child_id in pairs:
             parent_id = int(parent_id)
@@ -384,11 +392,7 @@ class RelationshipMeasurementRows:
             {
                 MeasurementRowAxisField.OBJECT_NAME.value: child_spec.name,
                 MeasurementRowAxisField.OBJECT_LABEL.value: child_id,
-                **(
-                    {}
-                    if child_slice_index is None
-                    else {MeasurementRowAxisField.SLICE_INDEX.value: child_slice_index}
-                ),
+                **slice_axis_fields,
                 feature_name: (
                     parent_by_child[child_id] if child_id in parent_by_child else 0
                 ),
@@ -400,11 +404,7 @@ class RelationshipMeasurementRows:
             fields=(
                 FieldSpec(MeasurementRowAxisField.OBJECT_NAME.value, str),
                 FieldSpec(MeasurementRowAxisField.OBJECT_LABEL.value, int),
-                *(
-                    ()
-                    if child_slice_index is None
-                    else (FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),)
-                ),
+                *(FieldSpec(name, int) for name in slice_axis_fields),
                 FieldSpec(feature_name, int),
             ),
         )

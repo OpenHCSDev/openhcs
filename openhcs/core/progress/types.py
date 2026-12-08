@@ -14,9 +14,15 @@ from collections.abc import Mapping
 from typing import Any, ClassVar, Self
 
 from openhcs._registry import KeyedAutoRegistry
+from formbridge.services.zmq_server_info import ExecutionServerInfo
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import dataclass_from_mapping, project_dataclass, to_jsonable
 from zmqruntime.messages import TaskProgress
+
+
+def as_execution_server_info(value: object) -> ExecutionServerInfo | None:
+    """Narrow a decoded ZMQ server info record to ``ExecutionServerInfo``."""
+    return value if isinstance(value, ExecutionServerInfo) else None
 
 
 # =============================================================================

@@ -23,6 +23,7 @@ from typing import (
 )
 
 from metaclass_registry import AutoRegisterMeta
+from openhcs.core.util.stated_types import is_auto_register_family
 from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from objectstate import get_base_type_for_lazy
 from formbridge.services.parameter_help_service import (
@@ -614,7 +615,7 @@ def _registered_family(field_type) -> AutoRegisterMeta | None:
     if get_origin(field_type) is not type:
         return None
     (bound,) = get_args(field_type)
-    return bound if isinstance(bound, AutoRegisterMeta) else None
+    return bound if is_auto_register_family(bound) else None
 
 
 def _dataclass_type(field_type) -> type | None:

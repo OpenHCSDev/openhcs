@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
@@ -37,6 +37,7 @@ from openhcs.core.source.source_matching import (
     source_component_metadata_items,
 )
 from openhcs.core.source.source_metadata import SourceMetadataFields
+from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.steps.function_output_identity import (
@@ -380,14 +381,16 @@ class RuntimeArtifactMaterialization:
         fallback_source_identity: SourceImageIdentity | None,
     ) -> StreamSourceComponentMetadataItems:
         """Project this occurrence's sources at the streaming request boundary."""
-        fallback_source_identity = (
-            fallback_source_identity or self.payload_source_identity(self.data)
+        resolved_fallback = (
+            fallback_source_identity
+            or self.payload_source_identity(self.data)
+            or SourceImageIdentity()
         )
         return StreamSourceComponentMetadataItems.from_values(
             metadata
             for output in outputs
             for metadata in output.stream_source_metadata_items(
-                fallback_source_identity,
+                resolved_fallback,
             ).values
         )
 
@@ -837,8 +840,6 @@ class RuntimeArtifactMaterialization:
         self,
         plan: CompiledStepPlan,
         context: ExecutingContext,
-        *,
-        output_path_filter: Callable[[Path], bool] | None = None,
     ) -> tuple[Output, ...]:
         """Derive the exact writer outputs for this runtime artifact."""
         return materialization_outputs(
@@ -852,7 +853,6 @@ class RuntimeArtifactMaterialization:
             variable_components=self.output_plan.variable_components,
             pipeline_position=plan.pipeline_position,
             output_plan=self.output_plan,
-            output_path_filter=output_path_filter,
         )
 
     def reused_observation(

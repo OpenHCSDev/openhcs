@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import StreamProducerIdentity, StreamProducerOrigin
 
 from openhcs.core.config.pipeline_config import PipelineConfig
@@ -68,11 +69,11 @@ class PipelineDemoContribution:
         identity: StreamProducerIdentity,
         step_names: tuple[str, ...],
     ) -> None:
-        if not isinstance(identity, StreamProducerIdentity):
-            raise TypeError(
-                "Pipeline demo presentation identities must be "
-                "StreamProducerIdentity declarations."
-            )
+        require_stream_producer_identity(
+            identity,
+            "Pipeline demo presentation identities must be "
+            "StreamProducerIdentity declarations.",
+        )
         has_runtime_scope = any(
             value is not None
             for value in (

@@ -141,6 +141,13 @@ class SourcePlaneStoreIdentity:
         return (self.container_paths, self.plane_id)
 
 
+def require_source_pixel_ref(value: object, message: str) -> SourcePixelRef:
+    """Validate a source pixel reference at the Polystore virtual-workspace boundary."""
+    if not isinstance(value, SourcePixelRef):
+        raise TypeError(message)
+    return value
+
+
 @dataclass(frozen=True)
 class SourceCandidate:
     """One store-emitted source plane and its exact execution identity."""
@@ -156,8 +163,10 @@ class SourceCandidate:
     store_identity: SourcePlaneStoreIdentity | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.source_ref, SourcePixelRef):
-            raise TypeError("SourceCandidate.source_ref must be SourcePixelRef.")
+        require_source_pixel_ref(
+            self.source_ref,
+            "SourceCandidate.source_ref must be SourcePixelRef.",
+        )
         relative_path = source_path_posix(str(self.relative_path))
         if not relative_path:
             raise ValueError("SourceCandidate.relative_path cannot be empty.")
@@ -605,8 +614,10 @@ class SourceProjection(KeyedAutoRegistry, registry_key="projection_role"):
             raise TypeError('Source projection address must be OpenHCSPlaneAddress.')
         if self.address is None and (self.projection_role is not SourceArtifactRole or self.execution_scope is None):
             raise TypeError('Only a source artifact with an execution scope may omit its scalar plane address.')
-        if not isinstance(self.ref, SourcePixelRef):
-            raise TypeError('Source projection ref must be SourcePixelRef.')
+        require_source_pixel_ref(
+            self.ref,
+            "Source projection ref must be SourcePixelRef.",
+        )
         object.__setattr__(self, 'source_metadata', ResolvedSourceMetadataRecord.normalized_mapping(self.source_metadata))
         object.__setattr__(self, 'component_labels', MappingProxyType({str(key): None if value is None else str(value) for key, value in self.component_labels.items()}))
 

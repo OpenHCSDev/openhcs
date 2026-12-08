@@ -19,7 +19,7 @@ from typing import Any, TypeVar
 
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
-from arraybridge.libraries import AcceleratorDevices
+from openhcs.core.memory.accelerator import uses_accelerator
 from arraybridge.devices import Device
 from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.viewer_protocol import (
@@ -267,9 +267,7 @@ class ImagePayloadIntensityFields(ABC):
             self.require_leading_intensity_axis()
             source_dtype = np.dtype(memory_type.library.dtype_name(array.dtype))
             scale_proofs = tuple(
-                self.normalization_scale(
-                    source_dtype, self.intensity_scale_for_source_plane(index),
-                )
+                self.normalization_scale(source_dtype, index)
                 for index in range(len(array))
             )
             metadata = self.replace_fields(
@@ -284,18 +282,17 @@ class ImagePayloadIntensityFields(ABC):
                 payload.mask,
             )
         normalized, proof_scale = self.normalized_intensity_array(
-            array, target_dtype=target_dtype,
-            scale=self.intensity_scale_for_source_plane(channel_index),
+            array, target_dtype=target_dtype, channel_index=channel_index,
         )
         return self.with_unit_interval_intensity_scale(proof_scale).payload_with(
             normalized, payload.mask,
         )
 
-    @staticmethod
     def normalization_scale(
-        source_dtype: np.dtype, scale: float | None,
+        self, source_dtype: np.dtype, channel_index: int,
     ) -> tuple[float | None, int | None]:
         """Return the current-domain divisor and its integer acquisition proof."""
+        scale = self.intensity_scale_for_source_plane(channel_index)
         if scale is None:
             # A promoted float uses its declared source scale, never a range guess.
             scale = image_intensity_scale_for_dtype(source_dtype)
@@ -310,16 +307,13 @@ class ImagePayloadIntensityFields(ABC):
         )
         return scale, proof_scale
 
-    @staticmethod
     def normalized_intensity_array(
-        array: Any, *, target_dtype: np.dtype, scale: float | None,
+        self, array: Any, *, target_dtype: np.dtype, channel_index: int,
     ) -> tuple[Any, int | None]:
         """Apply one numerical recipe without projecting image source identity."""
         memory_type = MemoryType(detect_memory_type(array))
         source_dtype = np.dtype(memory_type.library.dtype_name(array.dtype))
-        scale, proof_scale = ImagePayloadIntensityFields.normalization_scale(
-            source_dtype, scale,
-        )
+        scale, proof_scale = self.normalization_scale(source_dtype, channel_index)
         normalized = memory_type.library.astype(array, target_dtype)
         if scale is not None:
             normalized = normalized / float(scale)
@@ -1321,9 +1315,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     ) -> ImagePayload:
         """Place this image payload onto the compiled invocation's input memory domain."""
         source = MemoryType(source_memory_type)
-        if source is target_memory_type and not isinstance(
-            source.library, AcceleratorDevices
-        ):
+        if source is target_memory_type and not uses_accelerator(source):
             mask = self.mask
             if (
                 project_image_mask_to_data_domain(mask, self, metadata=self.metadata)

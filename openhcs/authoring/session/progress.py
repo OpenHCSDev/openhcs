@@ -28,7 +28,7 @@ from openhcs.authoring.session.progress_notifications import (
     LiveMeasurementAvailableNotification,
     RuntimeArtifactAvailableNotification,
 )
-from openhcs.core.progress.types import ProgressEvent
+from openhcs.core.progress.types import ProgressEvent, as_execution_server_info
 from openhcs.core.progress.debug_projection import (
     RuntimeProjectionBuilder,
     RuntimeProjectionBundle,
@@ -217,9 +217,10 @@ class ExecutionProgress:
     def _fetch_server_info_snapshot(self) -> ExecutionServerInfo:
         pong = self.client.require_client().get_server_info_snapshot()
         parsed = BaseServerInfo.from_response(pong)
-        if not isinstance(parsed, ExecutionServerInfo):
+        execution_info = as_execution_server_info(parsed)
+        if execution_info is None:
             raise ValueError(
                 f"Expected ExecutionServerInfo, got {type(parsed).__name__}"
             )
-        return parsed
+        return execution_info
 

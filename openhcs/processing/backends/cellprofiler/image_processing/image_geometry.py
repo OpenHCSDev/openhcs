@@ -884,16 +884,9 @@ class ResizeGeometry:
             preserve_range=True,
         ).astype(np.asarray(pixels).dtype, copy=False)
 
-    def resize_mask(
-        self, mask: Any | None, *, input_shape: tuple[int, ...] | None = None
-    ) -> np.ndarray | None:
+    def resize_mask(self, mask: np.ndarray) -> np.ndarray:
         """Resize CP image validity masks using the same geometry as pixels."""
-        if mask is None:
-            if input_shape is None:
-                return None
-            mask_array = np.ones(input_shape, dtype=bool)
-        else:
-            mask_array = np.asarray(mask, dtype=bool)
+        mask_array = np.asarray(mask, dtype=bool)
         output_shape = self.output_shape[-mask_array.ndim :]
         resized = mask_array
         valid_axes: list[np.ndarray] = []
@@ -929,9 +922,14 @@ class ResizeGeometry:
         metadata = metadata.with_spatial_resize(output_spatial_shape)
         if self.interpolation_order != 0:
             metadata = metadata.without_unit_interval_intensity_scale()
+        mask_array = (
+            np.ones(tuple(np.asarray(pixels).shape), dtype=bool)
+            if mask is None
+            else np.asarray(mask, dtype=bool)
+        )
         return metadata.payload_with(
             output_pixels,
-            self.resize_mask(mask, input_shape=tuple(np.asarray(pixels).shape)),
+            self.resize_mask(mask_array),
         )
 
 

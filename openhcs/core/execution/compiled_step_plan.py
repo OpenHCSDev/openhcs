@@ -13,7 +13,7 @@ from typing import Any, ClassVar, Mapping, Sequence
 from polystore.streaming.identity import StreamProducerIdentity
 
 from arraybridge.devices import HOST, AcceleratorDevice, Device
-from arraybridge.libraries import AcceleratorDevices
+from openhcs.core.memory.accelerator import uses_accelerator
 
 from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, MemoryType
@@ -47,7 +47,7 @@ class FrameworkDeviceBinding:
     device_id: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.memory_type.library, AcceleratorDevices):
+        if not uses_accelerator(self.memory_type):
             raise ValueError(
                 "FrameworkDeviceBinding requires a GPU memory declaration, got "
                 f"{self.memory_type.value!r}."
@@ -133,7 +133,7 @@ class FrameworkDeviceAssignment:
     def device_for(self, memory_type: MemoryType) -> Device:
         """Return the declared local device; main memory for a library with no accelerators."""
 
-        if not isinstance(memory_type.library, AcceleratorDevices):
+        if not uses_accelerator(memory_type):
             return HOST
         for binding in self.bindings:
             if binding.memory_type is memory_type:
@@ -588,7 +588,7 @@ class CompiledStepPlan:
         return frozenset(
             memory_type
             for memory_type in memory_types
-            if isinstance(memory_type.library, AcceleratorDevices)
+            if uses_accelerator(memory_type)
         )
 
     @property
