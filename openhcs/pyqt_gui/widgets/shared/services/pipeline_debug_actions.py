@@ -25,11 +25,10 @@ from openhcs.core.debug.debug_runtime import (
 )
 
 from openhcs.core.debug.debug_session_projection import DebugSessionProjectionContext
-from openhcs.mcp.dev_client_core import CodeMessageMixin
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class DebugActionDisabledReason(CodeMessageMixin):
+class DebugActionDisabledReason(AgentError):
     """Agent/UI facing disabled reason for one debug action."""
 
     def as_agent_error(self) -> AgentError:

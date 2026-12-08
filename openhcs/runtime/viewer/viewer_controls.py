@@ -745,10 +745,19 @@ class ViewerIntensityStatistics:
         return result
 
 
-@dataclass(frozen=True)
-class ViewerPolylineMeasurement:
+@dataclass(frozen=True, kw_only=True)
+class ViewerGeometryMeasurement:
+    """Shared geometry vertices, intensity summary, and units for viewer measurements."""
+
     vertices_yx: VerticesYX
     world_vertices: tuple[tuple[float, ...], ...]
+    statistics: ViewerIntensityStatistics
+    intensity_unit: str = "raw source value"
+    statistics_precision: str = "float64, population standard deviation (ddof=0)"
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerPolylineMeasurement(ViewerGeometryMeasurement):
     data_length: float
     data_chord_length: float
     world_length: float
@@ -756,7 +765,6 @@ class ViewerPolylineMeasurement:
     profile_distance_data: tuple[float, ...]
     profile_distance_world: tuple[float, ...]
     profile_values: tuple[float, ...]
-    statistics: ViewerIntensityStatistics
     line_width: int
     interpolation_order: int
     reduction: str = "mean across centred perpendicular band"
@@ -765,8 +773,6 @@ class ViewerPolylineMeasurement:
         "nearest(0)/bilinear(1), constant exterior=0 with full band accepted inside source"
     )
     data_length_unit: str = "pixel"
-    intensity_unit: str = "raw source value"
-    statistics_precision: str = "float64, population standard deviation (ddof=0)"
 
 
 @dataclass(frozen=True)
@@ -788,16 +794,13 @@ class ViewerRasterRegionGeometry:
     eccentricity: float
 
 
-@dataclass(frozen=True)
-class ViewerRegionMeasurement:
-    vertices_yx: VerticesYX
-    world_vertices: tuple[tuple[float, ...], ...]
+@dataclass(frozen=True, kw_only=True)
+class ViewerRegionMeasurement(ViewerGeometryMeasurement):
     polygon: ViewerPolygonGeometry
     world_area: float
     world_perimeter: float
     world_roundness: float
     raster: ViewerRasterRegionGeometry
-    statistics: ViewerIntensityStatistics
     background_vertices_yx: VerticesYX | None
     background_statistics: ViewerIntensityStatistics | None
     support_threshold: float | None
@@ -815,8 +818,6 @@ class ViewerRegionMeasurement:
         "polygon area/perimeter are continuous; raster area/extent/perimeter use skimage.regionprops, 4-neighbour perimeter; roundness=4*pi*area/perimeter^2 (not clamped)"
     )
     data_area_unit: str = "pixel^2"
-    intensity_unit: str = "raw source value"
-    statistics_precision: str = "float64, population standard deviation (ddof=0)"
 
 
 @dataclass(frozen=True, kw_only=True)

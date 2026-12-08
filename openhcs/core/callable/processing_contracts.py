@@ -23,11 +23,11 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect import RuntimeParameterDeclarationABC
 
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     ImagePayloadSliceStack,
     ProducedImageStack,
-    RegistryKeySkipIfNoKeyMixin7,
 )
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
@@ -921,7 +921,7 @@ class ContractProbe:
     spatial_rank: int
 
 
-class ProcessingContract(RegistryKeySkipIfNoKeyMixin7, ABC, metaclass=AutoRegisterMeta):
+class ProcessingContract(KeyedAutoRegistry, registry_key="key"):
     """How one callable executes over its main-flow image stack."""
 
     collapses_input_plane_axis: ClassVar[bool] = False

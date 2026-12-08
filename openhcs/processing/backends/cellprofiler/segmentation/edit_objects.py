@@ -15,6 +15,9 @@ import numpy as np
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
+    ObjectRemovalStats,
+)
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
@@ -58,12 +61,9 @@ class RenumberChoice(Enum):
     RETAIN = "Retain"
 
 
-@dataclass(frozen=True, slots=True)
-class EditedObjectStats:
-    slice_index: int
-    original_object_count: int
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EditedObjectStats(ObjectRemovalStats):
     edited_object_count: int
-    objects_removed: int
 
 
 @numpy(contract=Pure2DContract)

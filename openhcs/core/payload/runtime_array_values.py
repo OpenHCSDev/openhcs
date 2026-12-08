@@ -10,13 +10,12 @@ import numpy as np
 from arraybridge import ArrayGeometry, ArrayPayload, detect_memory_type
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
+from openhcs._registry import KeyedAutoRegistry
 
 
 class RuntimeArrayUfuncResultDispatchCase(
-    RegistryKeySkipIfNoKeyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="case",
 ):
     __registry__: ClassVar[dict[object, type[RuntimeArrayUfuncResultDispatchCase]]] = {}
 

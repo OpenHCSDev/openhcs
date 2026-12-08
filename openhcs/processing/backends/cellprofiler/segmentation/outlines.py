@@ -148,9 +148,7 @@ class OverlayObjectsModule(
 
         del image, variable_components
         labels = kwargs[cls.input_objects_binding.require_runtime_parameter_name()]
-        return ImagePayload.of(labels).overlay_objects_execution_mode(
-            default, FullStackExecution
-        )
+        return ImagePayload.of(labels).resolve_label_execution_mode(default)
 
 
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (

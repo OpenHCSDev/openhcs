@@ -39,19 +39,13 @@ class KnowledgeBaseManifestField(str, Enum):
     SECTION_COUNT = "section_count"
 
 
-class RegistryKeySkipIfNoKeyMixin:
-    """Shared __registry_key__, __skip_if_no_key__, case declarations."""
-
-    __registry_key__ = "case"
-    __skip_if_no_key__ = True
-    case: ClassVar[object] = None
-
-
 class ComparisonManifestPathResolverRootPathDispatchCase(
-    RegistryKeySkipIfNoKeyMixin,
     ABC,
     metaclass=AutoRegisterMeta,
 ):
+    __registry_key__ = "case"
+    __skip_if_no_key__ = True
+    case: ClassVar[object] = None
     __registry__: ClassVar[dict[object, type[ComparisonManifestPathResolverRootPathDispatchCase]]] = {}
 
     @classmethod

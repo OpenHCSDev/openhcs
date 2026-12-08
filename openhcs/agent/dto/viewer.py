@@ -51,7 +51,7 @@ from openhcs.agent.dto.viewer_window_control_request import (
 )
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.core.config.streaming_config_declarations import ViewerType
-from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_controls import (
     FeatureSelectionFields,
     SampleControlFields,
@@ -1094,9 +1094,8 @@ class ViewerWindowLayerState(
 
 
 class ViewerWindowErrorResultFactory(
-    RegistryKeySkipIfNoKeyMixin3,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="registry_key",
 ):
     """Nominal constructor contract for viewer results with standard errors."""
 

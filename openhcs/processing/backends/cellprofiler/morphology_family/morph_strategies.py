@@ -234,10 +234,11 @@ class PlaneStats:
     slice_index: int
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class ObjectRemovalStats(PlaneStats):
     """Shared object-removal count summary."""
 
+    original_object_count: int
     objects_removed: int
 
 
@@ -1035,11 +1036,10 @@ def _skeletonize_labels(labels: np.ndarray) -> np.ndarray:
     return result
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class MaskObjectsStats(ObjectRemovalStats):
     """MaskObjects count summary for one runtime plane."""
 
-    original_object_count: int
     remaining_object_count: int
 
 

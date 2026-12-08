@@ -479,21 +479,13 @@ class McpDevTransportCause:
         )
 
 
-@dataclass(frozen=True, kw_only=True)
-class CodeMessageMixin:
-    """Shared code, message, hint declarations."""
-
-    __slots__ = ()
+@dataclass(frozen=True, slots=True, kw_only=True)
+class McpDevTransportFailure:
+    """Structured dev-client transport failure reported as JSON."""
 
     code: str
     message: str
     hint: str
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class McpDevTransportFailure(CodeMessageMixin):
-    """Structured dev-client transport failure reported as JSON."""
-
     phase: McpDevClientPhase
     exception_type: str
     causes: tuple[McpDevTransportCause, ...]

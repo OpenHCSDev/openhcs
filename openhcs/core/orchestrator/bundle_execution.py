@@ -45,6 +45,7 @@ from openhcs.core.steps.function_outputs import (
     OpenHCSMetadataTarget,
 )
 from openhcs.core.progress.types import (
+    BackgroundProgressHeartbeat,
     FailedProgressStatus,
     InitProgressPhase,
     RunningProgressPhase,
@@ -648,8 +649,8 @@ def execute_dataset_scoped_steps(
     )
 
 
-@dataclass(slots=True)
-class _DatasetStepProgressHeartbeat:
+@dataclass(kw_only=True)
+class _DatasetStepProgressHeartbeat(BackgroundProgressHeartbeat):
     """Keep one compiler-owned dataset-scoped step visible while it is executing."""
 
     progress_queue: ProgressQueue
@@ -658,26 +659,12 @@ class _DatasetStepProgressHeartbeat:
     step_name: str
     total_steps: int
     interval_seconds: float = DATASET_STEP_PROGRESS_HEARTBEAT_SECONDS
-    _stop_event: threading.Event = field(init=False, repr=False)
-    _thread: threading.Thread | None = field(init=False, default=None, repr=False)
 
-    def __post_init__(self) -> None:
-        self._stop_event = threading.Event()
-
-    def __enter__(self) -> _DatasetStepProgressHeartbeat:
+    def _on_enter(self) -> None:
         self._emit(StepStartedProgressPhase, StartedProgressStatus)
-        self._thread = threading.Thread(target=self._run, daemon=True)
-        self._thread.start()
-        return self
 
-    def __exit__(self, exc_type, exc_value, traceback) -> None:
-        self._stop_event.set()
-        if self._thread is not None:
-            self._thread.join(timeout=self.interval_seconds + 1.0)
-
-    def _run(self) -> None:
-        while not self._stop_event.wait(self.interval_seconds):
-            self._emit(RunningProgressPhase, RunningProgressStatus)
+    def _on_tick(self) -> None:
+        self._emit(RunningProgressPhase, RunningProgressStatus)
 
     def _emit(self, phase: type[ProgressPhase], status: type[ProgressStatus]) -> None:
         _emit_execution_progress(

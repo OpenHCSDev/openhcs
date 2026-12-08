@@ -179,17 +179,6 @@ class SourceProjectionRole(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for handle_requires_current_pixels."""
         return False
 
-    @classmethod
-    def select_projection_branch(
-        cls,
-        *,
-        on_primary_plane: Callable[[], Any],
-        on_artifact: Callable[[], Any],
-    ) -> Any:
-        """Dispatch primary-plane vs source-artifact projection behavior."""
-        del on_primary_plane
-        return on_artifact()
-
 
 class PrimaryPlaneRole(SourceProjectionRole):
     """The source becomes a primary image plane of the step's stack."""
@@ -208,16 +197,6 @@ class PrimaryPlaneRole(SourceProjectionRole):
     def handle_handle_requires_current_pixels(cls) -> bool:
         return True
 
-    @classmethod
-    def select_projection_branch(
-        cls,
-        *,
-        on_primary_plane: Callable[[], Any],
-        on_artifact: Callable[[], Any],
-    ) -> Any:
-        del on_artifact
-        return on_primary_plane()
-
 
 class SourceArtifactRole(SourceProjectionRole):
     """The source is handed to functions as a named artifact."""
@@ -235,11 +214,6 @@ class FromFileName(MetadataSource):
 
 class FromFolderName(MetadataSource):
     name = "folder_name"
-
-    @classmethod
-    def select_by_source(cls, *, folder: Any, file: Any) -> Any:
-        del file
-        return folder
 
     @staticmethod
     def texts(file_path: str) -> tuple[str, ...]:

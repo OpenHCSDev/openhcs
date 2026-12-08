@@ -94,32 +94,16 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
             return ""
         return cls.count_label.format(count=count)
 
+    server_lifecycle_rank: ClassVar[int] = 0
+    min_accepted_server_rank: ClassVar[int | None] = None
+
     @classmethod
     def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
         """Return whether a live server snapshot may advance this state."""
 
-        del state
-        return False
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state(cls) -> bool:
-        """Dispatch behavior for accepts_server_lifecycle_state."""
-        return False
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_2(cls) -> bool:
-        """Dispatch behavior for accepts_server_lifecycle_state."""
-        return False
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_3(cls) -> bool:
-        """Dispatch behavior for accepts_server_lifecycle_state."""
-        return False
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_4(cls) -> bool:
-        """Dispatch behavior for accepts_server_lifecycle_state."""
-        return False
+        if cls.min_accepted_server_rank is None:
+            return False
+        return state.server_lifecycle_rank >= cls.min_accepted_server_rank
 
 
 class TerminalSubjectRuntimeState:
@@ -128,65 +112,35 @@ class TerminalSubjectRuntimeState:
     is_terminal: ClassVar[bool] = True
 
 
-class PendingSubjectRuntimeState:
-    """Trait for states fully governed by a live server lifecycle snapshot."""
-
-    @classmethod
-    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state.handle_accepts_server_lifecycle_state()
-
-
-class IdleSubjectRuntimeState(PendingSubjectRuntimeState, SubjectRuntimeState):
+class IdleSubjectRuntimeState(SubjectRuntimeState):
     state_name = "idle"
+    min_accepted_server_rank = 1
 
 
-class QueuedSubjectRuntimeState(
-    PendingSubjectRuntimeState,
-    SubjectRuntimeState,
-):
+class QueuedSubjectRuntimeState(SubjectRuntimeState):
     state_name = "queued"
     status_label = "⏳ Queued"
     count_label = "⏳ {count} queued"
     count_sort_order = 5
     is_active = True
+    server_lifecycle_rank = 1
+    min_accepted_server_rank = 1
 
     @classmethod
     def formatted_status_for_subject(cls, subject: SubjectRuntimeProjection) -> str:
         status = super().formatted_status_for_subject(subject)
         return subject.for_subject_formatted_status_for_subject(status)
 
-    @classmethod
-    def handle_accepts_server_lifecycle_state(cls) -> bool:
-        return True
 
-
-class IsActiveHandleAcceptsServerLifecycleStateMixin:
-    """Shared is_active, handle_accepts_server_lifecycle_state, handle_accepts_server_lifecycle_state_2 declarations."""
-
-    is_active = True
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state(cls) -> bool:
-        return True
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_2(cls) -> bool:
-        return True
-
-
-class CompilingSubjectRuntimeState(
-    IsActiveHandleAcceptsServerLifecycleStateMixin,
-    SubjectRuntimeState,
-):
+class CompilingSubjectRuntimeState(SubjectRuntimeState):
     state_name = "compiling"
     default_stream = CompileProgressStream
     status_label = "⏳ Compiling"
     count_label = "⏳ {count} compiling"
     count_sort_order = 10
-
-    @classmethod
-    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state.handle_accepts_server_lifecycle_state_2()
+    is_active = True
+    server_lifecycle_rank = 2
+    min_accepted_server_rank = 2
 
 
 class CompiledSubjectRuntimeState(SubjectRuntimeState):
@@ -195,33 +149,18 @@ class CompiledSubjectRuntimeState(SubjectRuntimeState):
     status_label = "✅ Compiled"
     count_label = "✓ {count} compiled"
     count_sort_order = 30
-
-    @classmethod
-    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state.handle_accepts_server_lifecycle_state_3()
+    min_accepted_server_rank = 3
 
 
-class ExecutingSubjectRuntimeState(
-    IsActiveHandleAcceptsServerLifecycleStateMixin,
-    SubjectRuntimeState,
-):
+class ExecutingSubjectRuntimeState(SubjectRuntimeState):
     state_name = "executing"
     default_stream = PipelineProgressStream
     status_label = "⚙️ Executing"
     count_label = "⚙️ {count} executing"
     count_sort_order = 20
-
-    @classmethod
-    def accepts_server_lifecycle_state(cls, state: type[SubjectRuntimeState]) -> bool:
-        return state.handle_accepts_server_lifecycle_state_4()
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_3(cls) -> bool:
-        return True
-
-    @classmethod
-    def handle_accepts_server_lifecycle_state_4(cls) -> bool:
-        return True
+    is_active = True
+    server_lifecycle_rank = 3
+    min_accepted_server_rank = 3
 
 
 class CompleteSubjectRuntimeState(

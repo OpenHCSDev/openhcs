@@ -164,17 +164,6 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return spec
 
     @classmethod
-    def select_source_alias_settings(
-        cls,
-        *,
-        object_settings: _ArtifactOptionT,
-        image_settings: _ArtifactOptionT,
-    ) -> _ArtifactOptionT:
-        """Select object-alias vs image-alias settings for source-binding extraction."""
-        del object_settings
-        return image_settings
-
-    @classmethod
     def declared_measurement_tables(
         cls,
         spec: object,
@@ -1307,16 +1296,6 @@ class ObjectLabelsArtifactType(
         if not image_contexts:
             return spec
         return replace(spec, relations=(*spec.relations, *image_contexts))
-
-    @classmethod
-    def select_source_alias_settings(
-        cls,
-        *,
-        object_settings: _ArtifactOptionT,
-        image_settings: _ArtifactOptionT,
-    ) -> _ArtifactOptionT:
-        del image_settings
-        return object_settings
 
     @classmethod
     def contextualize_value(

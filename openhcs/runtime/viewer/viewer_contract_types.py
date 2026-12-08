@@ -14,16 +14,17 @@ from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import WireView
 from zmqruntime.viewer_protocol import ViewerControlResponseField, ViewerProtocolStatus
 
-from openhcs.mcp.client_registration import RegistryKeySkipIfNoKeyMixin12
+from openhcs._registry import KeyedAutoRegistry
 
 
-class ViewerSettlePhase(RegistryKeySkipIfNoKeyMixin12, ABC, metaclass=AutoRegisterMeta):
+class ViewerSettlePhase(KeyedAutoRegistry, registry_key="name"):
     """Where one viewer's incremental settlement stands.
 
     Each phase is a subclass; ``name`` is its wire spelling.
     """
 
     __registry__: ClassVar[dict[str, type[ViewerSettlePhase]]] = {}
+    failed: ClassVar[bool] = False
 
     idle_completion_percent: ClassVar[float] = 0.0
     """Completion reported when there were no updates to settle."""

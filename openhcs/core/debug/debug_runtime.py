@@ -47,18 +47,9 @@ from openhcs.core.progress.types import (
     StartedProgressStatus,
     SuccessProgressStatus,
 )
-from openhcs.core.debug.debug_view_models import DebugViewModel
+from openhcs.core.debug.debug_view_models import DebugCursorFields, DebugViewModel
 from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.progress.types import ProgressExecutionContext
-
-
-class RegistryKeySkipIfNoKeyMixin2:
-    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str | None] = None
-    title: ClassVar[str]
 
 
 class DebugCommandType(ABC, metaclass=AutoRegisterMeta):
@@ -429,15 +420,9 @@ class DebugCommand:
     debug_session_id: str | None = None
 
 
-@dataclass(frozen=True)
-class DebugCursor:
+@dataclass(frozen=True, kw_only=True)
+class DebugCursor(DebugCursorFields):
     """Invocation-aware debug cursor."""
-
-    step_index: int
-    step_scope_id: str | None
-    group_key: str | None
-    invocation_key: str | None
-    pattern_group_identity: str | None = None
 
     @classmethod
     def from_invocation(
@@ -1806,22 +1791,27 @@ class SkipIfNoKeyShouldSkipInvocationMixin:
         return False
 
 
-class DebugInvocationExecutionStrategy(
-    SkipIfNoKeyShouldSkipInvocationMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
-    """Command-specific invocation execution window for bounded debug runs."""
+class DebugCommandStrategy(ABC, metaclass=AutoRegisterMeta):
+    """Shared command-keyed strategy registry and config binding for debug runs."""
 
     __registry_key__ = "command_type"
-    __registry__: ClassVar[
-        dict[type[DebugCommandType], type[DebugInvocationExecutionStrategy]]
-    ] = {}
+    __skip_if_no_key__ = True
 
     command_type: ClassVar[type[DebugCommandType] | None] = None
 
     def __init__(self, config: DebugExecutionConfig | None = None) -> None:
         self.config = config
+
+
+class DebugInvocationExecutionStrategy(
+    SkipIfNoKeyShouldSkipInvocationMixin,
+    DebugCommandStrategy,
+):
+    """Command-specific invocation execution window for bounded debug runs."""
+
+    __registry__: ClassVar[
+        dict[type[DebugCommandType], type[DebugInvocationExecutionStrategy]]
+    ] = {}
 
     @classmethod
     def for_config(
@@ -1862,19 +1852,12 @@ class StepDebugInvocationExecutionStrategy(DebugInvocationExecutionStrategy):
         return event.event_type.handle_should_stop_after_invocation(self)
 
 
-class DebugStepStopStrategy(ABC, metaclass=AutoRegisterMeta):
+class DebugStepStopStrategy(DebugCommandStrategy):
     """Command-specific policy for stopping bounded debug execution after a step."""
 
-    __registry_key__ = "command_type"
-    __skip_if_no_key__ = True
     __registry__: ClassVar[
         dict[type[DebugCommandType], type[DebugStepStopStrategy]]
     ] = {}
-
-    command_type: ClassVar[type[DebugCommandType] | None] = None
-
-    def __init__(self, config: DebugExecutionConfig | None = None) -> None:
-        self.config = config
 
     @classmethod
     def for_config(

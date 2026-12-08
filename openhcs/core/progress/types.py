@@ -5,13 +5,15 @@ from __future__ import annotations
 import multiprocessing.queues
 import queue
 import os
+import threading
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from dataclasses import replace as dataclass_replace
 from collections.abc import Mapping
 from typing import Any, ClassVar, Self
 
+from openhcs._registry import KeyedAutoRegistry
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import dataclass_from_mapping, project_dataclass, to_jsonable
 from zmqruntime.messages import TaskProgress
@@ -100,18 +102,16 @@ class SuccessTerminalProgressEvent(TerminalProgressEvent):
     is_success_terminal: ClassVar[bool] = True
 
 
-class RegistryKeySkipIfNoKeyMixin9:
-    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
+class ProgressLifecycleOutcome(KeyedAutoRegistry):
+    """Shared terminal/failure flags for progress statuses and phases."""
 
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str | None] = None
+    __slots__ = ()
     is_terminal: ClassVar[bool] = False
     is_failure: ClassVar[bool] = False
     is_success_terminal: ClassVar[bool] = False
 
 
-class ProgressStatus(RegistryKeySkipIfNoKeyMixin9, ABC, metaclass=AutoRegisterMeta):
+class ProgressStatus(ProgressLifecycleOutcome, registry_key="name"):
     """How the work an event reports on stands; each status is a subclass."""
 
     __registry__: ClassVar[dict[str, type[ProgressStatus]]] = {}
@@ -149,7 +149,7 @@ class QueuedProgressStatus(ProgressStatus):
     name = "queued"
 
 
-class ProgressPhase(RegistryKeySkipIfNoKeyMixin9, ABC, metaclass=AutoRegisterMeta):
+class ProgressPhase(ProgressLifecycleOutcome, registry_key="name"):
     """Which lifecycle point an event reports; each phase is a subclass.
 
     A phase owns the stream it is carried on and whether it ends the
@@ -482,3 +482,37 @@ class ProgressExecutionContext:
 
     def emit(self, **event_fields: Any) -> None:
         emit_event(self.event(**event_fields))
+
+
+@dataclass(kw_only=True)
+class BackgroundProgressHeartbeat(ABC):
+    """Background daemon heartbeat context manager for long synchronous phases."""
+
+    interval_seconds: float
+    _stop_event: threading.Event = field(init=False, repr=False)
+    _thread: threading.Thread | None = field(init=False, default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        self._stop_event = threading.Event()
+
+    def _on_enter(self) -> None:
+        """Optional hook invoked before the heartbeat thread starts."""
+
+    @abstractmethod
+    def _on_tick(self) -> None:
+        """Emit one periodic heartbeat tick."""
+
+    def __enter__(self) -> Self:
+        self._on_enter()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=self.interval_seconds + 1.0)
+
+    def _run(self) -> None:
+        while not self._stop_event.wait(self.interval_seconds):
+            self._on_tick()

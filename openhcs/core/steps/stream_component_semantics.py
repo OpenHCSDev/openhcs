@@ -37,8 +37,8 @@ from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueP
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
 
 from openhcs.core.source.source_image_provenance import SourceComponentMetadata
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.source.source_matching import (
-    RegistryKeySkipIfNoKeyMixin3,
     source_component_metadata_raw_value,
     source_metadata_value,
 )
@@ -642,9 +642,8 @@ class StreamMetadataRootAuthority:
 
 @dataclass(frozen=True)
 class StreamComponentDomainProvider(
-    RegistryKeySkipIfNoKeyMixin3,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="registry_key",
 ):
     """Nominal provider for declared stream component values and display names."""
 

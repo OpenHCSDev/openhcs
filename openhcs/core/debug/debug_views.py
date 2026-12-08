@@ -11,11 +11,20 @@ from openhcs.core.debug.debug_runtime import (
 )
 
 
-from openhcs.core.debug.debug_view_models import AvailableEmptySection, AvailableEmptyTable, DebugViewModel, DebugViewSectionDeclarationBase, DebugViewTableProjectionDeclarationBase, ReportedEmptySection
+from openhcs.core.debug.debug_view_models import (
+    AvailableEmptySection,
+    AvailableEmptyTable,
+    DebugViewModel,
+    DebugViewSectionDeclarationBase,
+    DebugViewTableProjectionDeclarationBase,
+    ReportedEmptySection,
+    TableDebugViewSectionDeclaration,
+    TextDebugViewSectionDeclaration,
+)
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, StoredRuntimeValue
 
 
-class SummaryDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationBase):
+class SummaryDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
     name = "summary"
     title_words = ("Summary",)
     empty_subject = "summary values"
@@ -37,15 +46,11 @@ class SummaryDebugViewSection(AvailableEmptySection, DebugViewSectionDeclaration
         return "\n".join(f"{name}: {value}" for name, value in values)
 
     @classmethod
-    def show_empty_snapshot_section(cls) -> bool:
-        return True
-
-    @classmethod
     def answer_show_empty_snapshot_section(cls, section):
         return section
 
 
-class SourcesDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationBase):
+class SourcesDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
     name = "sources"
     title_words = ("Sources",)
     empty_subject = "source paths"
@@ -59,7 +64,7 @@ class SourcesDebugViewSection(AvailableEmptySection, DebugViewSectionDeclaration
 
 class InputArtifactsDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "input_artifacts"
     title_words = ("Input", "Artifacts")
@@ -72,7 +77,7 @@ class InputArtifactsDebugViewSection(
 
 class OutputArtifactsDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "output_artifacts"
     title_words = ("Output", "Artifacts")
@@ -85,7 +90,7 @@ class OutputArtifactsDebugViewSection(
 
 class PreviewArtifactsDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "preview_artifacts"
     title_words = ("Preview", "Artifacts")
@@ -98,7 +103,7 @@ class PreviewArtifactsDebugViewSection(
 
 class InvocationParametersDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "invocation_parameters"
     title_words = ("Invocation", "Parameters")
@@ -115,7 +120,7 @@ class InvocationParametersDebugViewSection(
 
 class RuntimeValuesDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "runtime_values"
     title_words = ("Runtime", "Values")
@@ -132,7 +137,7 @@ class RuntimeValuesDebugViewSection(
             title=title,
             sections=(
                 cls.section(
-                    table=RuntimeValueRecordsDebugViewTable.table_for(store.values())
+                    RuntimeValueRecordsDebugViewTable.table_for(store.values())
                 ),
             ),
         )
@@ -148,7 +153,7 @@ def runtime_inspection_view(controller: object) -> DebugViewModel:
 
 class MeasurementsDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "measurements"
     title_words = ("Measurements",)
@@ -161,7 +166,7 @@ class MeasurementsDebugViewSection(
 
 class RelationshipsDebugViewSection(
     AvailableEmptySection,
-    DebugViewSectionDeclarationBase,
+    TableDebugViewSectionDeclaration,
 ):
     name = "relationships"
     title_words = ("Relationships",)
@@ -172,7 +177,7 @@ class RelationshipsDebugViewSection(
         return artifact_refs_snapshot_table(snapshot.relationship_refs)
 
 
-class TimingDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationBase):
+class TimingDebugViewSection(AvailableEmptySection, TextDebugViewSectionDeclaration):
     name = "timing"
     title_words = ("Timing",)
     empty_subject = "timing value"
@@ -183,7 +188,7 @@ class TimingDebugViewSection(AvailableEmptySection, DebugViewSectionDeclarationB
         return snapshot.for_snapshot_text_for_snapshot_2()
 
 
-class ErrorDebugViewSection(ReportedEmptySection, DebugViewSectionDeclarationBase):
+class ErrorDebugViewSection(ReportedEmptySection, TextDebugViewSectionDeclaration):
     name = "error"
     title_words = ("Error",)
     empty_subject = "error"

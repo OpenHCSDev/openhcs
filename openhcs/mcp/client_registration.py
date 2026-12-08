@@ -44,25 +44,36 @@ OPENHCS_MCP_SERVER_NAME = "openhcs"
 _CONFIG_MODE = 0o600
 
 
-class RegistryKeySkipIfNoKeyMixin12:
-    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str | None] = None
-    failed: ClassVar[bool] = False
+from openhcs._registry import KeyedAutoRegistry
 
 
-class ClientRegistrationStatus(
-    RegistryKeySkipIfNoKeyMixin12,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class ClientRegistrationStatus(KeyedAutoRegistry, registry_key="name"):
     """Installer-facing outcome of registering one client.
 
     Each outcome is a subclass; ``name`` is its spelling in the installer
     report.
     """
+
+    @classmethod
+    def failure_results(
+        cls, result: ClientRegistrationResult
+    ) -> tuple[ClientRegistrationResult, ...]:
+        del result
+        return ()
+
+    @classmethod
+    def synchronize_skills_for(
+        cls,
+        result: ClientRegistrationResult,
+        host: ClientRegistrationEnvironment,
+    ) -> ClientSkillSyncResult | None:
+        target = McpClientRegistrationTarget.target_for_id(result.target_id)
+        assert target is not None  # Successful results came from registered owners.
+        return target.synchronise_skills(host, required=result.required)
+
+    @classmethod
+    def report_stream(cls) -> Any:
+        return sys.stdout
 
 
 class ClientRegistered(ClientRegistrationStatus):
@@ -77,15 +88,27 @@ class ClientUnchanged(ClientRegistrationStatus):
     name = "unchanged"
 
 
-class NameFailedMixin:
-    """Shared name, failed declarations."""
-
+class ClientRegistrationFailed(ClientRegistrationStatus):
     name = "failed"
-    failed = True
 
+    @classmethod
+    def failure_results(
+        cls, result: ClientRegistrationResult
+    ) -> tuple[ClientRegistrationResult, ...]:
+        return (result,)
 
-class ClientRegistrationFailed(NameFailedMixin, ClientRegistrationStatus):
-    pass
+    @classmethod
+    def synchronize_skills_for(
+        cls,
+        result: ClientRegistrationResult,
+        host: ClientRegistrationEnvironment,
+    ) -> ClientSkillSyncResult | None:
+        del result, host
+        return None
+
+    @classmethod
+    def report_stream(cls) -> Any:
+        return sys.stderr
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,9 +396,9 @@ class ClientRegistrationReport:
         frozen_results = tuple(results)
         frozen_skill_sync = tuple(skill_sync)
         failed = tuple(
-            result
+            item
             for result in frozen_results
-            if result.status.failed
+            for item in result.status.failure_results(result)
         )
         return cls(
             schema_version=CLIENT_REGISTRATION_SCHEMA_VERSION,
@@ -1056,11 +1079,7 @@ def register_mcp_clients(
     skill_results: list[ClientSkillSyncResult] = []
     if sync_client_skills:
         for result in results:
-            if result.status.failed:
-                continue
-            target = McpClientRegistrationTarget.target_for_id(result.target_id)
-            assert target is not None  # Successful results came from registered owners.
-            skill_result = target.synchronise_skills(host, required=result.required)
+            skill_result = result.status.synchronize_skills_for(result, host)
             if skill_result is not None:
                 skill_results.append(skill_result)
     return ClientRegistrationReport.from_results(results, skill_results)
@@ -1173,11 +1192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for result in report.results:
             print(
                 f"{result.display_name}: {result.status.name} - {result.message}",
-                file=(
-                    sys.stderr
-                    if result.status.failed
-                    else sys.stdout
-                ),
+                file=result.status.report_stream(),
             )
         for result in report.skill_sync:
             result.for_result_main_2()

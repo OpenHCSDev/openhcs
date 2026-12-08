@@ -519,8 +519,24 @@ class MeasurementSparseCell:
 MEASUREMENT_SPARSE_CELL = MeasurementSparseCell()
 
 
+class _ColumnNamesMappingMixin(Mapping[str, Sequence[Any]]):
+    """Shared Mapping interface over a declared ``column_names`` tuple."""
+
+    __slots__ = ()
+    column_names: tuple[str, ...]
+
+    def __contains__(self, column_name: object) -> bool:
+        return column_name in self.column_names
+
+    def __iter__(self):
+        return iter(self.column_names)
+
+    def __len__(self) -> int:
+        return len(self.column_names)
+
+
 @dataclass(frozen=True, slots=True)
-class ColumnarRowColumnOverlay(Mapping[str, Sequence[Any]]):
+class ColumnarRowColumnOverlay(_ColumnNamesMappingMixin):
     """Lazy column mapping that overlays projected columns on an existing table."""
 
     base_columns: Mapping[str, Sequence[Any]]
@@ -545,15 +561,6 @@ class ColumnarRowColumnOverlay(Mapping[str, Sequence[Any]]):
         if column_name in self.overlay_columns:
             return self.overlay_columns[column_name]
         return self.base_columns[column_name]
-
-    def __contains__(self, column_name: object) -> bool:
-        return column_name in self.column_names
-
-    def __iter__(self):
-        return iter(self.column_names)
-
-    def __len__(self) -> int:
-        return len(self.column_names)
 
 
 class FirstSegmentPresence(ABC):
@@ -2018,7 +2025,7 @@ def columnar_row_count(rows: ColumnarRows) -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class ConcatenatedColumnarRowColumns(Mapping[str, Sequence[object]]):
+class ConcatenatedColumnarRowColumns(_ColumnNamesMappingMixin):
     """Lazy mapping over columns concatenated from multiple columnar batches."""
 
     row_batches: tuple[ColumnarRows, ...]
@@ -2118,15 +2125,6 @@ class ConcatenatedColumnarRowColumns(Mapping[str, Sequence[object]]):
                 row_offset += row_count
         self._column_cache[column_name] = values
         return values
-
-    def __contains__(self, column_name: object) -> bool:
-        return column_name in self.column_names
-
-    def __iter__(self):
-        return iter(self.column_names)
-
-    def __len__(self) -> int:
-        return len(self.column_names)
 
 
 @dataclass(slots=True)

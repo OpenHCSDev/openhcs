@@ -1,8 +1,7 @@
 """Grid-label backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
-from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import re
@@ -18,7 +17,6 @@ from openhcs.core.payload.aligned_image_payload import (
     ImagePayloadExecutionMode,
 )
 from metaclass_registry import AutoRegisterMeta
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology import RegistryKeySkipIfNoKeyMixin14
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from openhcs.utils.numba_runtime import njit
@@ -102,9 +100,8 @@ from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepCo
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 class DefineGridCycleScopeFromSettingDispatchCase(
-    RegistryKeySkipIfNoKeyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="case",
 ):
     __registry__: ClassVar[dict[object, type[DefineGridCycleScopeFromSettingDispatchCase]]] = {}
 
@@ -154,7 +151,7 @@ class DefineGridCycleScope(str, Enum):
         return _dispatch_case_type().apply(cls, value, default)
 
 
-class DefineGridVariant(RegistryKeySkipIfNoKeyMixin14, ABC, metaclass=AutoRegisterMeta):
+class DefineGridVariant(KeyedAutoRegistry, registry_key="function_name"):
     """Absorbed DefineGrid function variant.
 
     Each variant is a subclass keyed by the function it runs.
@@ -847,9 +844,8 @@ class GridSpotReference:
 @dataclass(slots=True)
 class SpatialGridDefinitionBase(
     SpatialGridShapeFields,
-    RegistryKeySkipIfNoKeyMixin3,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="registry_key",
 ):
     """Shared CellProfiler DefineGrid coordinate policy."""
 
@@ -1262,7 +1258,7 @@ class GridObjectStats(MeasurementFeatureRecord):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class GridShapeContext(RegistryKeySkipIfNoKeyMixin3, ABC, metaclass=AutoRegisterMeta):
+class GridShapeContext(KeyedAutoRegistry, registry_key="registry_key"):
     """Shared grid-shape execution state carried through nominal requests."""
 
     grid: GridDefinition

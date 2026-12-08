@@ -1320,10 +1320,8 @@ class ObjectLabelValue(
     def object_label_runtime_slice_plane_count(self) -> int | None:
         return self.runtime_slice_plane_count()
 
-    def overlay_objects_execution_mode(self, default: Any, full_stack: Any) -> Any:
-        return self.object_label_domain().scope.overlay_objects_execution_mode(
-            default, full_stack
-        )
+    def resolve_label_execution_mode(self, default: Any) -> Any:
+        return self.object_label_domain().scope.resolve_image_execution_mode(default)
 
 
 def object_label_source_context_provenance(

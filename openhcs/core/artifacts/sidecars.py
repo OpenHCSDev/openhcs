@@ -8,19 +8,10 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 
-class RegistryKeySkipIfNoKeyMixin6:
-    """Shared __registry_key__, __skip_if_no_key__, name declarations."""
-
-    __registry_key__ = "name"
-    __skip_if_no_key__ = True
-    name: ClassVar[str]
+from openhcs._registry import KeyedAutoRegistry
 
 
-class ArtifactSidecarRole(
-    RegistryKeySkipIfNoKeyMixin6,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class ArtifactSidecarRole(KeyedAutoRegistry, registry_key="name"):
     """A named sidecar artifact derived from a primary artifact.
 
     Each role is a subclass; a domain declares its own roles beside the

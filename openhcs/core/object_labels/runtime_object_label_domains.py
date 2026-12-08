@@ -518,9 +518,8 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
         )
 
     @classmethod
-    def overlay_objects_execution_mode(cls, default, full_stack_execution):
-        """Select image execution mode for OverlayObjects."""
-        del full_stack_execution
+    def resolve_image_execution_mode(cls, default):
+        """Resolve the image execution mode required by this label domain scope."""
         return default
 
     @classmethod
@@ -652,9 +651,8 @@ class PayloadLabelScope(ObjectLabelDomainScope):
         )
 
     @classmethod
-    def overlay_objects_execution_mode(cls, default, full_stack_execution):
-        del default
-        return full_stack_execution
+    def resolve_image_execution_mode(cls, default):
+        return default.for_payload_scoped_labels(None)
 
     @classmethod
     def rebuild_domain_from_plane(cls, owner: ObjectLabelDomain) -> ObjectLabelDomain:

@@ -133,6 +133,103 @@ def _cellprofiler_filter_match(
     return match_type.negation()
 
 
+_NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS = SettingNameFamily(
+    "Name to assign these images"
+)
+_NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS = SettingNameFamily(
+    "Name to assign these objects"
+)
+_NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS = SettingNameFamily(
+    "Name to assign this image"
+)
+
+
+class _NamesAndTypesChannelAllocator:
+    """Allocate sequential colour-axis identities for NamesAndTypes primary planes."""
+
+    def __init__(
+        self,
+        *,
+        colour_axis: type[Axis],
+        metadata_declares_channel: bool,
+    ) -> None:
+        self._colour_axis = colour_axis
+        self._metadata_declares_channel = metadata_declares_channel
+        self._used_channel_values: set[str] = set()
+        self._next_channel_index = 1
+
+    def _allocate_next_channel(self) -> ComponentSelector:
+        while str(self._next_channel_index) in self._used_channel_values:
+            self._next_channel_index += 1
+        identity = ComponentSelector(
+            component=self._colour_axis,
+            value=str(self._next_channel_index),
+        )
+        self._used_channel_values.add(identity.value)
+        self._next_channel_index += 1
+        return identity
+
+    def attach_matched(
+        self,
+        binding: NamedSourceBinding,
+        selector: SourceSelector,
+    ) -> NamedSourceBinding:
+        channel_identity = _selector_component_identity(selector, self._colour_axis)
+        if channel_identity is None and not self._metadata_declares_channel:
+            channel_identity = self._allocate_next_channel()
+        elif channel_identity is not None:
+            self._used_channel_values.add(channel_identity.value)
+            self._next_channel_index += 1
+        if channel_identity is None:
+            return binding
+        return replace(binding, component_identity=(channel_identity,))
+
+    def attach_single(self, binding: NamedSourceBinding) -> NamedSourceBinding:
+        return replace(binding, component_identity=(self._allocate_next_channel(),))
+
+
+class _NamesAndTypesChannelPolicy:
+    """Whether a CellProfiler source image type claims a colour-axis channel slot."""
+
+    @classmethod
+    def attach_matched(
+        cls,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+        selector: SourceSelector,
+    ) -> NamedSourceBinding:
+        del allocator, selector
+        return binding
+
+    @classmethod
+    def attach_single(
+        cls,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+    ) -> NamedSourceBinding:
+        del allocator
+        return binding
+
+
+class _PrimaryPlaneChannelPolicy(_NamesAndTypesChannelPolicy):
+    @classmethod
+    def attach_matched(
+        cls,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+        selector: SourceSelector,
+    ) -> NamedSourceBinding:
+        return allocator.attach_matched(binding, selector)
+
+    @classmethod
+    def attach_single(
+        cls,
+        binding: NamedSourceBinding,
+        allocator: _NamesAndTypesChannelAllocator,
+    ) -> NamedSourceBinding:
+        return allocator.attach_single(binding)
+
+
 class CellProfilerSourceImageType(Enum):
     """CellProfiler source image type lowered to generic binding behavior."""
 
@@ -145,6 +242,9 @@ class CellProfilerSourceImageType(Enum):
         load_as_mask: bool,
         source_channel_axis: int | None,
         source_channel_counts: frozenset[int] | None,
+        assignment_alias_settings: SettingNameFamily,
+        single_image_alias_settings: SettingNameFamily,
+        channel_policy: type[_NamesAndTypesChannelPolicy],
     ):
         member = object.__new__(cls)
         member._value_ = literal
@@ -154,6 +254,9 @@ class CellProfilerSourceImageType(Enum):
         member.load_as_mask = load_as_mask
         member.source_channel_axis = source_channel_axis
         member.source_channel_counts = source_channel_counts
+        member.assignment_alias_settings = assignment_alias_settings
+        member.single_image_alias_settings = single_image_alias_settings
+        member.channel_policy = channel_policy
         return member
 
     GRAYSCALE = (
@@ -164,6 +267,9 @@ class CellProfilerSourceImageType(Enum):
         False,
         None,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _PrimaryPlaneChannelPolicy,
     )
     COLOR = (
         "color image",
@@ -173,6 +279,9 @@ class CellProfilerSourceImageType(Enum):
         False,
         -1,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _PrimaryPlaneChannelPolicy,
     )
     BINARY_IMAGE = (
         "binary image",
@@ -182,6 +291,9 @@ class CellProfilerSourceImageType(Enum):
         True,
         None,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _PrimaryPlaneChannelPolicy,
     )
     BINARY_MASK = (
         "binary mask",
@@ -191,6 +303,9 @@ class CellProfilerSourceImageType(Enum):
         True,
         None,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _PrimaryPlaneChannelPolicy,
     )
     MASK = (
         "mask",
@@ -200,6 +315,9 @@ class CellProfilerSourceImageType(Enum):
         True,
         None,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _PrimaryPlaneChannelPolicy,
     )
     ILLUMINATION_FUNCTION = (
         "illumination function",
@@ -209,6 +327,9 @@ class CellProfilerSourceImageType(Enum):
         False,
         None,
         None,
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS,
+        _NamesAndTypesChannelPolicy,
     )
     OBJECTS = (
         "objects",
@@ -218,6 +339,9 @@ class CellProfilerSourceImageType(Enum):
         False,
         None,
         None,
+        _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS,
+        _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS,
+        _NamesAndTypesChannelPolicy,
     )
 
     @classmethod
@@ -565,37 +689,66 @@ def _load_images_filters(
     return tuple(filters)
 
 
-def _load_images_metadata_sources(value: str) -> tuple[type[MetadataSource], ...]:
+class CellProfilerPathMetadataSource(Enum):
+    """CellProfiler path-metadata extraction source and its declared setting keys."""
+
+    def __new__(
+        cls,
+        literal: str,
+        source: type[MetadataSource],
+        load_images_pattern_prefix: str,
+        metadata_setting_name: str,
+        legacy_regex_index: int,
+    ):
+        member = object.__new__(cls)
+        member._value_ = literal
+        member.source = source
+        member.load_images_pattern_prefix = load_images_pattern_prefix
+        member.metadata_setting_name = metadata_setting_name
+        member.legacy_regex_index = legacy_regex_index
+        return member
+
+    FILE_NAME = (
+        "File name",
+        FromFileName,
+        _LOAD_IMAGES_FILE_PATTERN,
+        "Regular expression to extract from file name",
+        0,
+    )
+    FOLDER_NAME = (
+        "Folder name",
+        FromFolderName,
+        _LOAD_IMAGES_FOLDER_PATTERN,
+        "Regular expression to extract from folder name",
+        1,
+    )
+
+    def load_images_pattern(self, block: Sequence[ModuleSetting]) -> str:
+        pattern = decode_cellprofiler_setting_literal(
+            block_setting_value_by_prefix(block, self.load_images_pattern_prefix)
+        )
+        if not pattern or pattern.strip().casefold() == "none":
+            raise ValueError(
+                "LoadImages metadata extraction requires a non-empty "
+                f"{self.source.name} regular expression."
+            )
+        return pattern
+
+
+def _load_images_metadata_sources(
+    value: str,
+) -> tuple[CellProfilerPathMetadataSource, ...]:
     normalized = value.strip().casefold()
     if not normalized or normalized == "none":
         return ()
-    sources: list[type[MetadataSource]] = []
+    sources: list[CellProfilerPathMetadataSource] = []
     if "file" in normalized or "both" in normalized:
-        sources.append(FromFileName)
+        sources.append(CellProfilerPathMetadataSource.FILE_NAME)
     if any(token in normalized for token in ("folder", "subfolder", "path", "both")):
-        sources.append(FromFolderName)
+        sources.append(CellProfilerPathMetadataSource.FOLDER_NAME)
     if not sources:
         raise ValueError(f"Unsupported LoadImages metadata extraction mode: {value!r}.")
     return tuple(dict.fromkeys(sources))
-
-
-def _load_images_metadata_pattern(
-    block: Sequence[ModuleSetting],
-    source: type[MetadataSource],
-) -> str:
-    family = source.select_by_source(
-        folder=_LOAD_IMAGES_FOLDER_PATTERN,
-        file=_LOAD_IMAGES_FILE_PATTERN,
-    )
-    pattern = decode_cellprofiler_setting_literal(
-        block_setting_value_by_prefix(block, family)
-    )
-    if not pattern or pattern.strip().casefold() == "none":
-        raise ValueError(
-            "LoadImages metadata extraction requires a non-empty "
-            f"{source.name} regular expression."
-        )
-    return pattern
 
 
 class LoadImagesModule(SourceSetupCellProfilerModule):
@@ -637,13 +790,13 @@ class LoadImagesModule(SourceSetupCellProfilerModule):
                     source_set_role=MatchedSource,
                 )
             )
-            for source in _load_images_metadata_sources(
+            for path_source in _load_images_metadata_sources(
                 block_setting_value(block, _LOAD_IMAGES_METADATA_MODE)
             ):
                 metadata_rules.append(
                     MetadataExtractionRule(
-                        source=source,
-                        pattern=_load_images_metadata_pattern(block, source),
+                        source=path_source.source,
+                        pattern=path_source.load_images_pattern(block),
                         filters=filters,
                     )
                 )
@@ -676,16 +829,14 @@ class CellProfilerMetadataPatternBlock:
     """Typed access to one CellProfiler path-metadata regex block."""
 
     block: Sequence[ModuleSetting]
-    source: type[MetadataSource]
+    source: CellProfilerPathMetadataSource
 
     @property
     def pattern(self) -> str:
-        setting_name, legacy_index = self.source.select_by_source(
-            folder=("Regular expression to extract from folder name", 1),
-            file=("Regular expression to extract from file name", 0),
-        )
-        value = block_setting_value(self.block, setting_name) or _legacy_regex_value(
-            self.block, index=legacy_index
+        value = block_setting_value(
+            self.block, self.source.metadata_setting_name
+        ) or _legacy_regex_value(
+            self.block, index=self.source.legacy_regex_index
         )
         return decode_cellprofiler_setting_literal(value)
 
@@ -694,7 +845,7 @@ class CellProfilerMetadataPatternBlock:
         if not self.pattern:
             raise ValueError(
                 "CellProfiler path metadata extraction requires a non-empty "
-                f"{self.source.name} regular expression."
+                f"{self.source.source.name} regular expression."
             )
         return self.pattern
 
@@ -801,15 +952,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
                 )
             return True
 
-    class ExtractionSource(Enum):
-        def __new__(cls, literal: str, source: type[MetadataSource]):
-            member = object.__new__(cls)
-            member._value_ = literal
-            member.source = source
-            return member
-
-        FILE_NAME = ("File name", FromFileName)
-        FOLDER_NAME = ("Folder name", FromFolderName)
+    ExtractionSource = CellProfilerPathMetadataSource
 
     class ExtractionScope(str, Enum):
         ALL_IMAGES = "All images"
@@ -937,10 +1080,10 @@ class MetadataModule(SourceSetupCellProfilerModule):
             if method is cls.ExtractionMethod.IMPORTED:
                 tables.append(_metadata_import_table(block))
                 continue
-            source = cls.ExtractionSource(
+            path_source = cls.ExtractionSource(
                 block_setting_value(block, "Metadata source").strip()
-            ).source
-            pattern_block = CellProfilerMetadataPatternBlock(block, source)
+            )
+            pattern_block = CellProfilerMetadataPatternBlock(block, path_source)
             extraction_scope = cls.ExtractionScope(
                 decode_cellprofiler_setting_literal(
                     block_setting_value(block, "Extract metadata from")
@@ -948,7 +1091,7 @@ class MetadataModule(SourceSetupCellProfilerModule):
             )
             rules.append(
                 MetadataExtractionRule(
-                    source=source,
+                    source=path_source.source,
                     pattern=pattern_block.required_pattern,
                     filters=(
                         _source_filter_clauses(
@@ -1146,14 +1289,14 @@ def _names_and_types_match_plan(module: ModuleBlock) -> SourceSetPairing:
 class NamesAndTypesModule(SourceSetupCellProfilerModule):
     module_name = "NamesAndTypes"
     validated = True
-    image_alias_settings: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Name to assign these images"
+    image_alias_settings: ClassVar[SettingNameFamily] = (
+        _NAMES_AND_TYPES_IMAGE_ALIAS_SETTINGS
     )
-    object_alias_settings: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Name to assign these objects"
+    object_alias_settings: ClassVar[SettingNameFamily] = (
+        _NAMES_AND_TYPES_OBJECT_ALIAS_SETTINGS
     )
-    single_image_alias_settings: ClassVar[SettingNameFamily] = SettingNameFamily(
-        "Name to assign this image"
+    single_image_alias_settings: ClassVar[SettingNameFamily] = (
+        _NAMES_AND_TYPES_SINGLE_IMAGE_ALIAS_SETTINGS
     )
     single_image_location_settings: ClassVar[SettingNameFamily] = SettingNameFamily(
         "Single image location"
@@ -1250,8 +1393,10 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
             config,
             colour_axis,
         )
-        used_channel_values: set[str] = set()
-        next_channel_index = 1
+        channel_allocator = _NamesAndTypesChannelAllocator(
+            colour_axis=colour_axis,
+            metadata_declares_channel=metadata_declares_channel,
+        )
         for block in assignment_blocks:
             source_type = CellProfilerSourceImageType.from_literal(
                 _required_block_setting(
@@ -1260,11 +1405,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                     cls.image_type_settings,
                 )
             )
-            alias_setting = source_type.artifact_kind.select_source_alias_settings(
-                object_settings=cls.object_alias_settings,
-                image_settings=cls.image_alias_settings,
+            alias = _required_block_setting(
+                module, block, source_type.assignment_alias_settings
             )
-            alias = _required_block_setting(module, block, alias_setting)
             selector = _selector_from_rule_criteria(
                 _required_block_setting(
                     module,
@@ -1278,34 +1421,11 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 FromPipelineStart,
                 source_set_role=MatchedSource,
             )
-
-            def _attach_matched_channel_identity() -> NamedSourceBinding:
-                nonlocal next_channel_index
-                channel_identity = _selector_component_identity(
-                    selector,
-                    colour_axis,
+            bindings.append(
+                source_type.channel_policy.attach_matched(
+                    binding, channel_allocator, selector
                 )
-                if channel_identity is None and not metadata_declares_channel:
-                    while str(next_channel_index) in used_channel_values:
-                        next_channel_index += 1
-                    channel_identity = ComponentSelector(
-                        component=colour_axis,
-                        value=str(next_channel_index),
-                    )
-                if channel_identity is not None:
-                    used_channel_values.add(channel_identity.value)
-                    next_channel_index += 1
-                    return replace(
-                        binding,
-                        component_identity=(channel_identity,),
-                    )
-                return binding
-
-            binding = source_type.projection_role.select_projection_branch(
-                on_primary_plane=_attach_matched_channel_identity,
-                on_artifact=lambda: binding,
             )
-            bindings.append(binding)
 
         for block in single_blocks:
             source_type = CellProfilerSourceImageType.from_literal(
@@ -1315,11 +1435,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                     cls.image_type_settings,
                 )
             )
-            alias_setting = source_type.artifact_kind.select_source_alias_settings(
-                object_settings=cls.object_alias_settings,
-                image_settings=cls.single_image_alias_settings,
+            alias = _required_block_setting(
+                module, block, source_type.single_image_alias_settings
             )
-            alias = _required_block_setting(module, block, alias_setting)
             explicit_source = _image_plane_source(
                 _required_block_setting(
                     module,
@@ -1334,27 +1452,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 source_set_role=BroadcastSource,
                 explicit_source=explicit_source,
             )
-
-            def _attach_single_channel_identity() -> NamedSourceBinding:
-                nonlocal next_channel_index
-                while str(next_channel_index) in used_channel_values:
-                    next_channel_index += 1
-                channel_identity = ComponentSelector(
-                    component=colour_axis,
-                    value=str(next_channel_index),
-                )
-                used_channel_values.add(channel_identity.value)
-                next_channel_index += 1
-                return replace(
-                    binding,
-                    component_identity=(channel_identity,),
-                )
-
-            binding = source_type.projection_role.select_projection_branch(
-                on_primary_plane=_attach_single_channel_identity,
-                on_artifact=lambda: binding,
+            bindings.append(
+                source_type.channel_policy.attach_single(binding, channel_allocator)
             )
-            bindings.append(binding)
             explicit_sources.append(explicit_source)
 
         source_stack_components = config.source_stack_components

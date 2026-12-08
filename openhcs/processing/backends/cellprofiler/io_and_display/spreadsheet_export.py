@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.knowledge_manifest_schema import RegistryKeySkipIfNoKeyMixin
+from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
@@ -158,9 +158,8 @@ SpreadsheetDelimiter.TAB.cellprofiler_literals = ("tab", "\\t")
 
 
 class SpreadsheetNanRepresentationFromCellprofilerDispatchCase(
-    RegistryKeySkipIfNoKeyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    KeyedAutoRegistry,
+    registry_key="case",
 ):
     __registry__: ClassVar[dict[object, type[SpreadsheetNanRepresentationFromCellprofilerDispatchCase]]] = {}
 

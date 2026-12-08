@@ -249,12 +249,7 @@ class ImageFileRevision:
         return md5(content, usedforsecurity=False).hexdigest()
 
 
-class RegistryKeySkipIfNoKeyMixin11:
-    """Shared __registry_key__, __skip_if_no_key__, format_key declarations."""
-
-    __registry_key__ = "format_key"
-    __skip_if_no_key__ = True
-    format_key: ClassVar[str | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
 class ConfiguredPresence(ABC):
@@ -285,9 +280,9 @@ class HeldConfiguredPresence(ConfiguredPresence):
 
 
 class ImageFileFormat(
-    RegistryKeySkipIfNoKeyMixin11,
+    KeyedAutoRegistry,
     PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily,
-    metaclass=AutoRegisterMeta,
+    registry_key="format_key",
 ):
     """Nominal owner of image-file source and serialization semantics."""
 

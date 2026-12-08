@@ -88,20 +88,13 @@ class SessionOperationButtons:
             button.setToolTip(operation.tooltip)
 
 
-class RegistryKeySkipIfNoKeyMixin15:
-    """Shared __registry_key__, __skip_if_no_key__, operation declarations."""
-
-    __registry_key__ = "operation"
-    __skip_if_no_key__ = True
-    operation: ClassVar[type[SessionOperation] | None] = None
+from openhcs._registry import KeyedAutoRegistry
 
 
-class OperationPresenter(
-    RegistryKeySkipIfNoKeyMixin15,
-    ABC,
-    metaclass=AutoRegisterMeta,
-):
+class OperationPresenter(KeyedAutoRegistry, registry_key="operation"):
     """How the desktop GUI presents one renderer operation."""
+
+    operation: ClassVar[type[SessionOperation] | None] = None
 
     @abstractmethod
     def present(self, renderer: GuiRenderer, request: object) -> None: ...
@@ -115,8 +108,10 @@ class OperationPresenter(
         return None
 
 
-class RequestPrompter(RegistryKeySkipIfNoKeyMixin15, ABC, metaclass=AutoRegisterMeta):
+class RequestPrompter(KeyedAutoRegistry, registry_key="operation"):
     """How the desktop GUI asks its user for one prompted operation's request."""
+
+    operation: ClassVar[type[SessionOperation] | None] = None
 
     @abstractmethod
     def prompt(self, renderer: GuiRenderer) -> object | None:
