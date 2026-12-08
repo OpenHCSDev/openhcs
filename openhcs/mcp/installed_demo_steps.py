@@ -25,7 +25,7 @@ from openhcs.mcp.dev_client_commands.plate import (
     GenerateSyntheticPlateCommandSpec,
     QueryPlateFilesCommandSpec,
 )
-from openhcs.mcp.dev_client_commands.viewer import ValidateViewerCommandSpec
+from openhcs.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,

@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from typing import ClassVar, cast
 
+from openhcs.core.artifact_store.runtime_artifact_records import (
+    RuntimeArtifactAddress,
+    StoredRuntimeValue,
+)
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
     DebugSnapshot,
@@ -20,7 +24,6 @@ from openhcs.core.debug.debug_view_models import (
     TableDebugViewSectionDeclaration,
     TextDebugViewSectionDeclaration,
 )
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress, StoredRuntimeValue
 
 
 class SummaryDebugViewSection(TextDebugViewSectionDeclaration):

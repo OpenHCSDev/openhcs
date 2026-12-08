@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.equivalence.measurement_features import RuntimeMeasurementFactCounterMapping
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
@@ -67,7 +68,6 @@ from openhcs.core.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
 )
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
-from openhcs.core.artifact_store.runtime_stores import StoredRuntimeValue
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     MostDerivedContextStrategyMixin,

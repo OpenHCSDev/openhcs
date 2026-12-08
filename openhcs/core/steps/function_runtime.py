@@ -8,6 +8,10 @@ from __future__ import annotations
 
 
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
+from openhcs.core.artifact_store.runtime_artifact_records import (
+    RuntimeArtifactLocation,
+    replace_runtime_artifact_payload,
+)
 from openhcs.core.callable.function_pattern_syntax import (
     InvocationArtifactInputProjectionKey,
     RuntimeComponentValue,
@@ -73,10 +77,6 @@ from openhcs.core.debug.debug_runtime import (
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.payload.runtime_slice_memory import (
     unstack_runtime_slices,
-)
-from openhcs.core.artifact_store.runtime_stores import (
-    RuntimeArtifactLocation,
-    replace_runtime_artifact_payload,
 )
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.payload.runtime_output_matching import (

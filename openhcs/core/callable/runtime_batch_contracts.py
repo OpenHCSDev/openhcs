@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.runtime_adapters import RuntimeImageExecutionContext
 from openhcs.core.callable.runtime_batch_executors import runtime_callable_defaults
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
 from openhcs.core.context.processing_context import ExecutingContext
 
 
