@@ -11,7 +11,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.core.object_labels.runtime_object_label_domains import DenseObjectLabelConsecutiveRelabelingStrategy
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import MORPH_CONVEX_HULL_OPERATION
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import (
     ObjectCountTransitionStats,

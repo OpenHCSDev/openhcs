@@ -11,6 +11,7 @@ from weakref import WeakKeyDictionary
 
 from polystore.streaming.identity import StreamProducerIdentity
 
+from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
 from openhcs.core.source.source_metadata_records import DurableSourceMetadata
 from openhcs.core.source.source_path_identity import (
     source_path_identity,
@@ -18,7 +19,6 @@ from openhcs.core.source.source_path_identity import (
 )
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
-from openhcs.core.source.source_universe_requests import SourceBindingMatchedImageSet
 from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
 
 from openhcs.core.util.step_dependencies import StepOutputInput

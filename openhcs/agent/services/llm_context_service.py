@@ -42,10 +42,8 @@ from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
 from openhcs.agent.services.config_service import ConfigService
-from openhcs.agent.services.function_catalog_service import (
-    FunctionCatalogService,
-    FunctionCatalogServiceABC,
-)
+from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
+from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.application import RestartApplication

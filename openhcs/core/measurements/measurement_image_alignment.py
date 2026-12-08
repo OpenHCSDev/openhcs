@@ -22,11 +22,11 @@ from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimePr
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 
 from openhcs.core.payload.runtime_image_values import ImagePayload, owned_runtime_value
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelMeasurementSource
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 logger = logging.getLogger(__name__)
 

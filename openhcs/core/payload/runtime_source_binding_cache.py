@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import Any, Hashable
 
 
+from openhcs.core.source.source_binding_matched_image_set import SourceIdentityResolutionContext
 from openhcs.core.source.source_matching import source_component_metadata_items
 from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.source.source_metadata_records import ResolvedSourceMetadataRecord
@@ -20,10 +21,7 @@ from openhcs.core.source.source_pattern_resolution import (
     SourcePatternResolutionContext,
 )
 from openhcs.core.source.source_selectors import SourceBindingRuntimeMetadataNormalizer
-from openhcs.core.source.source_universe_requests import (
-    SourceIdentityResolutionContext,
-    SourceUniverseRuntimeState,
-)
+from openhcs.core.source.source_universe_requests import SourceUniverseRuntimeState
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 
 

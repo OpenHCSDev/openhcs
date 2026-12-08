@@ -23,7 +23,7 @@ from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelat
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.processing.backends.cellprofiler.relations.relationship_numba_kernels import (
     _calculate_centroid_distances_numba,
     _calculate_minimum_distances_numba,

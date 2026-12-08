@@ -59,9 +59,7 @@ from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexe
 from openhcs.core.source.source_spatial_domain import (
     FillValue,
     SourceSpatialDomain,
-    SourceSpatialDomainAdapter,
     SourceSpatialDomainFields,
-    SpatiallyPlacedValue,
 )
 
 
@@ -72,6 +70,10 @@ from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from typing import ClassVar
 
+from openhcs.core.source.source_spatial_domain_adapters import (
+    SourceSpatialDomainAdapter,
+    SpatiallyPlacedValue,
+)
 from openhcs.core.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingFields,

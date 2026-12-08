@@ -37,9 +37,7 @@ from openhcs.core.callable.preparation_cache_batch import PreparationCacheBatch
 from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     CustomFunctionRuntimeRegistry,
 )
-from openhcs.processing.backends.lib_registry.openhcs_registry import (
-    module_matches_catalog_declaration,
-)
+from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import module_matches_catalog_declaration
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 

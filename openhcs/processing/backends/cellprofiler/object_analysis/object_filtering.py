@@ -29,6 +29,7 @@ from openhcs.core.object_labels.runtime_relationships import (
 from collections.abc import Sequence
 from dataclasses import dataclass
 import numpy as np
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
@@ -90,7 +91,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     DenseObjectLabelExtentDomainDeclaration,
     ObjectLabelIdDomainStrategy,
 )
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )

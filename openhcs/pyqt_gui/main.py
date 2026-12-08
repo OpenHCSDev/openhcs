@@ -77,6 +77,7 @@ from openhcs.authoring.session.operations.application import (
     ExitApplication,
     RestartApplication,
 )
+from openhcs.processing.backends.analysis.consolidate_analysis_tables import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import get_default_template
@@ -91,10 +92,7 @@ from openhcs.pyqt_gui.session_rendering import (
     OperationPresenter,
     QtSessionEventRelay,
 )
-from openhcs.processing.backends.analysis.consolidate_analysis_results import (
-    consolidate_analysis_results,
-    consolidate_multi_plate_summaries,
-)
+from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_analysis_results
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, ShortcutConfig, UIConfig
 from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 from openhcs.desktop.restart import DesktopSessionRestart

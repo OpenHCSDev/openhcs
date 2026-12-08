@@ -19,7 +19,7 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelMeasurementSource
 from openhcs.core.object_labels.runtime_relationship_values import DirectedObjectRelationshipPayload
-from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
+from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 
 class ObjectRelationshipPayloadKernel(ABC):
