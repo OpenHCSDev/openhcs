@@ -1481,11 +1481,10 @@ def runtime_config_parameter(
     if config_field is None:
         return None
     config_type = config_field.type
-    if (
-        not isinstance(config_type, type)
-        or not issubclass(config_type, LazyDataclass)
-        or not isinstance(parameter.annotation, type)
-        or not issubclass(config_type, parameter.annotation)
+    if not isinstance(config_type, type) or not issubclass(config_type, LazyDataclass):
+        return None
+    if not isinstance(parameter.annotation, type) or not issubclass(
+        config_type, parameter.annotation
     ):
         return None
     return (

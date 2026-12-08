@@ -37,11 +37,14 @@ class CellProfilerInvocationContractProvider(InvocationContractProvider):
     def __post_init__(self) -> None:
         normalized: dict[tuple[int, FunctionInvocationKey], InvocationContractPlan] = {}
         for key, plan in self.plans.items():
-            if (
-                not isinstance(key, tuple)
-                or len(key) != 2
-                or not isinstance(key[0], int)
-                or not isinstance(key[1], FunctionInvocationKey)
+            if not isinstance(key, tuple) or len(key) != 2:
+                raise TypeError(
+                    "CellProfilerInvocationContractProvider keys must be "
+                    "(int, FunctionInvocationKey) tuples."
+                )
+            step_index, invocation_key = key
+            if not isinstance(step_index, int) or not isinstance(
+                invocation_key, FunctionInvocationKey
             ):
                 raise TypeError(
                     "CellProfilerInvocationContractProvider keys must be "

@@ -73,12 +73,18 @@ class PipelineDemoContribution:
                 "Pipeline demo presentation identities must be "
                 "StreamProducerIdentity declarations."
             )
+        has_runtime_scope = any(
+            value is not None
+            for value in (
+                identity.pipeline_position,
+                identity.step_scope_id,
+                identity.invocation_key,
+            )
+        )
         if (
             identity.origin != StreamProducerOrigin.PIPELINE.value
             or not identity.step_name
-            or identity.pipeline_position is not None
-            or identity.step_scope_id is not None
-            or identity.invocation_key is not None
+            or has_runtime_scope
         ):
             raise ValueError(
                 "Pipeline demo presentation identities must be declaration-time "

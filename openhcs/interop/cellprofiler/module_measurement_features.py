@@ -810,10 +810,6 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
         request: CellProfilerOutputRecordRequest,
     ) -> RelationshipMeasurementRows:
         """Return the relationship-row projector owned by this module declaration."""
-        from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
-            RelationshipMeasurementRows,
-        )
-
         return RelationshipMeasurementRows(request)
 
     @classmethod

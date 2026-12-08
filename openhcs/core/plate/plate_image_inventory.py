@@ -503,6 +503,22 @@ class PlateFileRecord(PlateFileRecordIdentityMixin, MetadataSourceRefMixin):
         if self.source_projection is not None:
             projections[image_path] = self.source_projection
 
+    def as_result_file_record(self) -> PlateResultFileRecord | None:
+        """Project this record into a previewable result file when complete."""
+        if (
+            self.relative_path is None
+            or self.full_path is None
+            or self.file_format is None
+        ):
+            return None
+        return self.kind.result_file_record(
+            relative_path=self.relative_path,
+            full_path=self.full_path,
+            file_format=self.file_format,
+            metadata=self.metadata,
+            record_cls=PlateResultFileRecord,
+        )
+
     def as_streamable_record_tuple(self) -> tuple[PlateFileRecord, ...]:
         """Return ``(self,)`` when this record carries a streamable image path."""
         return () if self.streamable_image_path is None else (self,)

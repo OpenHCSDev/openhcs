@@ -571,13 +571,11 @@ class PipelineObjectStateBinding:
     ) -> FunctionEntry:
         """Return one function-pattern entry with updated callable and kwargs."""
 
-        if (
-            isinstance(func_item, tuple)
-            and len(func_item) == 2
-            and callable(func_item[0])
-            and isinstance(func_item[1], Mapping)
-        ):
-            return (func_obj, kwargs)
+        match func_item:
+            case (entry_func, entry_kwargs) if (
+                callable(entry_func) and isinstance(entry_kwargs, Mapping)
+            ):
+                return (func_obj, kwargs)
         if callable(func_item):
             return (func_obj, kwargs) if kwargs else func_obj
         return func_item

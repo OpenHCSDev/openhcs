@@ -188,7 +188,9 @@ class SelectedRowRoot(SelectedPlateFileQueryTarget):
 
     @classmethod
     def for_is_selected_row_root_render_payload(cls, row, query, lines) -> None:
-        if query.total_count == 0 and row is not None and row.output_root and (query.plate_path == row.root):
+        if query.total_count != 0 or row is None:
+            return
+        if row.output_root and query.plate_path == row.root:
             lines.append(f'Related output: {row.output_root}')
             lines.append('Next: selected-plate-files --target output --kind result')
 

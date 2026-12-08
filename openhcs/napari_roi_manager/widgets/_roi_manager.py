@@ -570,41 +570,25 @@ class QRoiManager(QtW.QWidget):
         if self._layer is not None:
             self._layer_name.setText(self._layer.name)
 
-    def _on_layer_edge_color(self, _event) -> None:
-        if (
-            self._layer is None
-            or self._visible_style is None
-            or self._applying_hidden_style
-            or self._data_mutating
-        ):
+    def _sync_hidden_layer_color(self, *, edge: bool) -> None:
+        if self._layer is None or self._visible_style is None:
+            return
+        if self._applying_hidden_style or self._data_mutating:
             return
         saved_edge, saved_face = self._visible_style
-        edge_color = np.array(self._layer.edge_color, copy=True)
-        if len(edge_color) == len(saved_edge):
-            edge_color[..., -1] = saved_edge[..., -1]
-        self._visible_style = (
-            edge_color,
-            saved_face,
-        )
+        raw = self._layer.edge_color if edge else self._layer.face_color
+        saved = saved_edge if edge else saved_face
+        color = np.array(raw, copy=True)
+        if len(color) == len(saved):
+            color[..., -1] = saved[..., -1]
+        self._visible_style = (color, saved_face) if edge else (saved_edge, color)
         self._apply_hidden_style()
 
+    def _on_layer_edge_color(self, _event) -> None:
+        self._sync_hidden_layer_color(edge=True)
+
     def _on_layer_face_color(self, _event) -> None:
-        if (
-            self._layer is None
-            or self._visible_style is None
-            or self._applying_hidden_style
-            or self._data_mutating
-        ):
-            return
-        saved_edge, saved_face = self._visible_style
-        face_color = np.array(self._layer.face_color, copy=True)
-        if len(face_color) == len(saved_face):
-            face_color[..., -1] = saved_face[..., -1]
-        self._visible_style = (
-            saved_edge,
-            face_color,
-        )
-        self._apply_hidden_style()
+        self._sync_hidden_layer_color(edge=False)
 
     def _refresh_from_layer(self) -> None:
         layer = self._layer

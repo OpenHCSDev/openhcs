@@ -1633,7 +1633,6 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
     ) -> tuple[StoredRuntimeValue, ...]:
 
         RuntimeValue = ArtifactType._runtime_value_type
-        from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactLocation, StoredRuntimeValue
 
         if len(records) <= 1:
             return records
@@ -1646,14 +1645,10 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
             execution_scope=records[0].key.scope,
         )
         return (
-            StoredRuntimeValue(
-                key=value.key,
-                data=value.data,
-                materialization_source_metadata=value.materialization_source_metadata,
-                location=RuntimeArtifactLocation(
-                    path=group_plan.path,
-                    backend=Backend.MEMORY.value,
-                ),
+            records[0].with_grouped_value(
+                value,
+                path=group_plan.path,
+                backend=Backend.MEMORY.value,
             ),
         )
 

@@ -30,6 +30,16 @@ class RuntimeSliceProjectableValue(ABC):
         """Return the declared runtime-slice count, or None without that axis."""
         return self.declared_plane_axis.runtime_slice_count_for(self)
 
+    def preserved_runtime_slice_context(self) -> RuntimePlaneAxisValueProjection | None:
+        """Return the preserved runtime-slice projection declared by this value."""
+        slice_count = self.runtime_slice_count()
+        if slice_count is None:
+            return None
+        return RuntimePlaneAxisValueProjection.preserve(
+            axis=RuntimeSlicePlaneAxis,
+            axis_size=slice_count,
+        )
+
     def _non_slice_axis_runtime_slice_count(self) -> int | None:
         """Return the runtime-slice count when this value's axis is not runtime_slice."""
         return None

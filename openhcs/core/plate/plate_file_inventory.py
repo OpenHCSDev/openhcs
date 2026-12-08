@@ -55,6 +55,25 @@ class PlateFileKind(str, Enum):
             return roi_stream_path(full_path, key)
         return None
 
+    def result_file_record(
+        self,
+        *,
+        relative_path: str,
+        full_path: str,
+        file_format: object,
+        metadata: object,
+        record_cls: type[InventoryResultT],
+    ) -> InventoryResultT | None:
+        """Build a previewable result-file record when this kind is ``RESULT``."""
+        if self is not PlateFileKind.RESULT:
+            return None
+        return record_cls(
+            relative_path=relative_path,
+            full_path=full_path,
+            file_format=file_format,
+            metadata=metadata,
+        )
+
     @staticmethod
     def dispatch_inventory(
         kind: PlateFileKind | None,

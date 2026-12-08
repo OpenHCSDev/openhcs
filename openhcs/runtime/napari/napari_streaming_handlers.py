@@ -43,6 +43,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerLayerAxisProjection,
 )
 from openhcs.runtime.viewer.viewer_protocol import (
+    OpenHCSViewerServerABC,
     ViewerComponentValueOrdering,
     SettlementFailed,
     SettlementRunning,
@@ -60,8 +61,6 @@ from openhcs.core.axes.axis_declarations import ColourAxis
 if TYPE_CHECKING:
     from qtpy.QtWidgets import QWidget
     from polystore.streaming.receivers.napari import NapariBatchProcessor
-
-    from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
 
 
 logger = logging.getLogger(__name__)
@@ -2086,7 +2085,7 @@ class NapariLayerBatchDebouncePolicy:
     def create_processor(
         self,
         *,
-        napari_server: NapariViewerServer,
+        napari_server: OpenHCSViewerServerABC,
     ) -> NapariBatchProcessor:
         from polystore.streaming.receivers.napari import NapariBatchProcessor
 
@@ -2113,7 +2112,7 @@ class NapariBatchProcessorStore:
         self,
         *,
         layer_key: str,
-        napari_server: NapariViewerServer,
+        napari_server: OpenHCSViewerServerABC,
     ) -> NapariBatchProcessor:
         with self.lock:
             if layer_key not in self.processors:

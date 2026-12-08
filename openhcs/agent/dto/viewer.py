@@ -1061,6 +1061,44 @@ class ViewerWindowLayerState(
                 "Native image intensity acknowledgement has no mounted image snapshot."
             )
 
+    def require_complete_image_evidence(self, summary: ViewerPayloadSummary) -> None:
+        """Require mounted, untruncated, single-producer image evidence."""
+        summary_count = len(self.payload_summaries)
+        counts_complete = (
+            self.payload_summary_count == summary_count
+            and self.item_count == summary_count
+            and len(self.producer_identities) == 1
+        )
+        layer_ready = (
+            self.mounted
+            and not self.pending_update
+            and not self.payload_summaries_truncated
+        )
+        if (
+            not layer_ready
+            or not counts_complete
+            or summary.data_type != StreamingDataType.IMAGE.value
+        ):
+            raise ValueError(
+                "Image receipt has incomplete or non-image payload evidence."
+            )
+
+    def require_identity_pixel_placement(self, viewer_ndim: int) -> None:
+        """Require explicit zero-translation transform matching ``viewer_ndim``."""
+        transform = self.native_transform
+        dims_match = (
+            len(transform.scale) == viewer_ndim
+            and len(transform.translate) == viewer_ndim
+        )
+        if (
+            not dims_match
+            or not transform.scale
+            or any(value != 0.0 for value in transform.translate)
+        ):
+            raise ValueError(
+                "Image receipt requires explicit identity pixel placement."
+            )
+
 
 class ViewerWindowErrorResultFactory(
     KeyedAutoRegistry,
@@ -1227,28 +1265,9 @@ class ViewerWindowStateResult(
         if len(matches) != 1:
             raise ValueError("Image receipt requires exactly one matching source path.")
         layer, summary = matches[0]
-        if (
-            not layer.mounted
-            or layer.pending_update
-            or layer.payload_summaries_truncated
-            or layer.payload_summary_count != len(layer.payload_summaries)
-            or layer.item_count != len(layer.payload_summaries)
-            or len(layer.producer_identities) != 1
-            or summary.data_type != StreamingDataType.IMAGE.value
-        ):
-            raise ValueError(
-                "Image receipt has incomplete or non-image payload evidence."
-            )
+        layer.require_complete_image_evidence(summary)
+        layer.require_identity_pixel_placement(self.viewer_ndim)
         transform = layer.native_transform
-        if (
-            len(transform.scale) != self.viewer_ndim
-            or len(transform.translate) != self.viewer_ndim
-            or not transform.scale
-            or any(value != 0.0 for value in transform.translate)
-        ):
-            raise ValueError(
-                "Image receipt requires explicit identity pixel placement."
-            )
         spacing = summary.voxel_spacing
         if spacing.has_values:
             if len(layer.axis_labels) != self.viewer_ndim:
