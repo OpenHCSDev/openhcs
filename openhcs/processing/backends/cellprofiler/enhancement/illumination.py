@@ -742,6 +742,12 @@ class IlluminationCalculationRequest:
             metadata=self.image_metadata,
         )
 
+    def resolved_mask(self, pixel_data: np.ndarray) -> np.ndarray:
+        """Return a concrete 2-D boolean mask matching ``pixel_data``."""
+        if self.mask is None:
+            return np.ones(pixel_data.shape, dtype=bool)
+        return np.asarray(self.mask, dtype=bool)
+
     @property
     def spatial_image_shape(self) -> tuple[int, ...]:
         return self.calculation_scope.spatial_shape(self.image_data.shape)
@@ -1219,7 +1225,7 @@ class ConvexHullSmoothingPlaneStrategy(SmoothingPlaneStrategy):
             backend_provider=request.convex_hull_backend_provider
         ).smooth_background_plane(
             pixel_data,
-            mask=request.mask,
+            mask=request.resolved_mask(pixel_data),
             filter_size=filter_size,
             morphology=request.morphology,
         )

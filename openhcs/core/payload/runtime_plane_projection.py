@@ -720,12 +720,6 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         return False
 
     @classmethod
-    def project_object_labels_for_runtime_slice(
-        cls, labels: Any, **kwargs: Any
-    ) -> Any:
-        return labels._project_leading_runtime_slice(**kwargs)
-
-    @classmethod
     def project_current_plane_labels(
         cls, binding_request: Any, payload: Any
     ) -> Any:
@@ -1604,13 +1598,6 @@ class NoPlaneAxis(RuntimePlaneAxis):
             not labels.metadata.persists_whole_image()
             and np.ndim(labels.dense_label_array()) >= 3
         )
-
-    @classmethod
-    def project_object_labels_for_runtime_slice(
-        cls, labels: Any, **kwargs: Any
-    ) -> Any:
-        del kwargs
-        return labels
 
     @classmethod
     def project_current_plane_labels(

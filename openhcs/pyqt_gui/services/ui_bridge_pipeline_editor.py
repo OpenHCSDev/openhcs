@@ -476,38 +476,11 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
             state.terminal_status,
             cursor_parts,
             state.terminal_summary_revision_parts(),
-            self._frame_revision_parts(state.current_frame),
-            self._frame_revision_parts(state.last_frame),
+            state.current_frame_revision_parts(),
+            state.last_frame_revision_parts(),
             action_parts,
         )
         return hashlib.sha256(repr(parts).encode("utf-8")).hexdigest()
-
-    @staticmethod
-    def _frame_revision_parts(
-        frame: UiDebugRuntimeFrameState | None,
-    ) -> tuple | None:
-        if frame is not None:
-            present_frame = frame
-            return (
-                present_frame.debug_session_id,
-                present_frame.progress_identity.execution_id,
-                present_frame.progress_identity.subject_id,
-                present_frame.progress_identity.axis_id,
-                present_frame.progress_identity.step_name,
-                present_frame.cursor.step_index,
-                present_frame.cursor.step_scope_id,
-                present_frame.cursor.group_key,
-                present_frame.cursor.invocation_key,
-                present_frame.cursor.pattern_group_identity,
-                present_frame.event_type,
-                present_frame.step_name,
-                present_frame.callable_name,
-                present_frame.snapshot_id,
-                present_frame.snapshot_store_ref,
-                present_frame.snapshot_store_backend,
-                present_frame.timestamp,
-            )
-        return None
 
     def _state_error(
         self,

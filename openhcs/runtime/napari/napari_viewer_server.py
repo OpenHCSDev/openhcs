@@ -1039,7 +1039,7 @@ class NapariDimensionLabelRouteResolver:
                     source=ActiveNonOpenHCSLayerRoute,
                 )
 
-        if self._route_matches_viewer_context(
+        if updated_route_key is not None and self._route_matches_viewer_context(
             updated_route_key,
             viewer_ndim,
             current_step,
@@ -1061,7 +1061,9 @@ class NapariDimensionLabelRouteResolver:
                 )
 
         route_key = self.server.layer_route_state.active_dimension_label_route
-        if self._route_matches_viewer_context(route_key, viewer_ndim, current_step):
+        if route_key is not None and self._route_matches_viewer_context(
+            route_key, viewer_ndim, current_step
+        ):
             return NapariDimensionLabelRouteResolution(
                 route_key=route_key,
                 source=ActiveStreamRoute,
@@ -1087,27 +1089,24 @@ class NapariDimensionLabelRouteResolver:
 
     def _route_matches_viewer_context(
         self,
-        route_key: str | None,
+        route_key: str,
         viewer_ndim: int,
         current_step: tuple[int, ...],
     ) -> bool:
-        if route_key is not None:
-            resolved_route_key = route_key
-            route_state = self.server.layer_route_state
-            if (
-                resolved_route_key not in route_state.layers
-                or not route_state.layer(resolved_route_key).visible
-            ):
-                return False
-            state = route_state.dimension_state_for(resolved_route_key)
-            axis_labels = state.axis_labels
-            viewer_axis_origins = route_state.axis_origins_for(axis_labels)
-            return (
-                bool(axis_labels)
-                and len(axis_labels) == viewer_ndim
-                and state.describes_current_step(current_step, viewer_axis_origins)
-            )
-        return False
+        route_state = self.server.layer_route_state
+        if (
+            route_key not in route_state.layers
+            or not route_state.layer(route_key).visible
+        ):
+            return False
+        state = route_state.dimension_state_for(route_key)
+        axis_labels = state.axis_labels
+        viewer_axis_origins = route_state.axis_origins_for(axis_labels)
+        return (
+            bool(axis_labels)
+            and len(axis_labels) == viewer_ndim
+            and state.describes_current_step(current_step, viewer_axis_origins)
+        )
 
     def _latest_compatible_route(
         self,
@@ -3210,7 +3209,6 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         dimension_state = self.server.layer_route_state.dimension_state_for(route_key)
         items = self.server.component_groups.existing_items_for(route_key)
         layer = self.mounted_layer(route_key)
-        native_transform = self.layer_native_transform(layer)
         intensity_control = NapariNativeImageIntensityPresentation.for_layer(layer)
         native_intensity = (
             intensity_control.snapshot() if intensity_control is not None else None
@@ -3221,9 +3219,13 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             item_tuple = tuple(items)
         layer_visible = False
         layer_selected = False
+        data_shape: tuple[int, ...] = ()
+        native_transform = ViewerNativeLayerTransform()
         if layer is not None:
             layer_visible = bool(layer.visible)
             layer_selected = layer is self.viewer.layers.selection.active
+            data_shape = self.layer_data_shape(layer)
+            native_transform = self.layer_native_transform(layer)
         result_selection = NapariResultElementSelections.state(layer)
         component_values = self.component_values_for(dimension_state, item_tuple)
         payload_summaries = self.payload_summaries_for(dimension_state, item_tuple)
@@ -3270,7 +3272,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             ViewerLayerField.ROUTED_COMPONENT_COORDINATES.value: (
                 self.routed_component_coordinates(dimension_state)
             ),
-            ViewerLayerField.DATA_SHAPE.value: self.layer_data_shape(layer),
+            ViewerLayerField.DATA_SHAPE.value: data_shape,
             ViewerLayerField.NATIVE_TRANSFORM.value: native_transform.to_wire_mapping(),
             ViewerLayerField.NATIVE_INTENSITY.value: (
                 native_intensity.to_wire_mapping()
@@ -3365,9 +3367,7 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
         return layer
 
     @classmethod
-    def layer_data_shape(cls, layer: NapariLayerHandle | None) -> tuple[int, ...]:
-        if layer is None:
-            return ()
+    def layer_data_shape(cls, layer: NapariLayerHandle) -> tuple[int, ...]:
         data = layer.data
         if isinstance(data, np.ndarray):
             return tuple(int(axis) for axis in data.shape)
@@ -3381,10 +3381,8 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
     @classmethod
     def layer_native_transform(
         cls,
-        layer: NapariLayerHandle | None,
+        layer: NapariLayerHandle,
     ) -> ViewerNativeLayerTransform:
-        if layer is None:
-            return ViewerNativeLayerTransform()
         return NapariNativeLayerTransformInspection(layer).snapshot()
 
     @staticmethod
@@ -3736,8 +3734,9 @@ class NapariViewerPayloadProjection(
                         route_key,
                         aggregate_indices,
                         axis_indices,
-                        aggregate_axis_bindings,
-                        payload_budget,
+                        components=dict(components),
+                        data=self.aggregate_data_slice(item.data, aggregate_indices),
+                        payload_budget=payload_budget,
                     )
                 )
             return tuple(records)
@@ -3749,8 +3748,9 @@ class NapariViewerPayloadProjection(
                     route_key,
                     (),
                     (),
-                    None,
-                    payload_budget,
+                    components=dict(item.address.components),
+                    data=item.data,
+                    payload_budget=payload_budget,
                 )
             )
         return tuple(records)
@@ -3797,16 +3797,11 @@ class NapariViewerPayloadProjection(
         route_key: str,
         aggregate_indices: tuple[int, ...],
         axis_indices: tuple[int, ...],
-        aggregate_axis_bindings: NapariAggregateAxisBindingSet | None,
+        *,
+        components: dict[str, ComponentValue],
+        data: NapariWireValue,
         payload_budget: _NapariShapePayloadBudget,
     ) -> dict[str, NapariWireValue]:
-        components = dict(item.address.components)
-        data = item.data
-        if aggregate_axis_bindings is not None:
-            bindings = aggregate_axis_bindings
-            components = dict(bindings.item_component_values(item, aggregate_indices))
-            data = self.aggregate_data_slice(item.data, aggregate_indices)
-
         array_values, array_value_summary = self.array_value_projection(
             data,
             image_metadata=item.image_metadata,

@@ -184,13 +184,16 @@ class ImagePayloadIntensityFields(ABC):
             return None
         return self.unit_interval_intensity.scale_for_source_plane(plane_index)
 
-    def project_intensity_proof(self, plane_index: int | None) -> ImageUnitIntervalIntensityMetadata | None:
-        """Select a plane's proof, or retain only the proof for the whole image."""
+    def project_intensity_proof(self, plane_index: int) -> ImageUnitIntervalIntensityMetadata | None:
+        """Select a plane's unit-interval intensity proof."""
         if self.unit_interval_intensity is None:
             return None
-        if plane_index is not None:
-            index = plane_index
-            return self.unit_interval_intensity.for_source_plane(index)
+        return self.unit_interval_intensity.for_source_plane(plane_index)
+
+    def without_source_plane_intensity_proof(self) -> ImageUnitIntervalIntensityMetadata | None:
+        """Retain only the whole-image unit-interval intensity proof."""
+        if self.unit_interval_intensity is None:
+            return None
         return self.unit_interval_intensity.without_source_planes()
 
     def common_unit_interval_intensity_scale(self) -> int | None:
@@ -851,7 +854,7 @@ class ImagePayloadMetadata(
         projected.axes = axes
         projected.source_plane_intensity_scales = ()
         projected.source_plane_dtypes = ()
-        projected.unit_interval_intensity = self.project_intensity_proof(None)
+        projected.unit_interval_intensity = self.without_source_plane_intensity_proof()
         projected.normalize_metadata_fields()
         return projected
 
@@ -1014,29 +1017,6 @@ class ImagePayloadMetadata(
         ):
             return self
         return self.with_source_provenance(source_provenance)
-
-    def for_grouped_source_plane_projection(
-        self,
-        *,
-        source_plane_indices: tuple[int, ...] | None,
-        runtime_plane_index: int,
-        runtime_plane_count: int | None = None,
-    ) -> ImagePayloadMetadata:
-        """Return metadata for a runtime plane that may group source planes."""
-        metadata = self.with_indexed_source_plane_provenance(runtime_plane_count)
-        if source_plane_indices is not None:
-            indices = source_plane_indices
-            if len(indices) == 1:
-                return metadata.for_source_plane(indices[0])
-            if not indices:
-                if metadata.has_plane_specific_values:
-                    raise ValueError(
-                        "Cannot assign one image metadata record to a runtime plane "
-                        f"that represents multiple source planes: {indices!r}."
-                    )
-                return metadata
-            return metadata.for_source_planes(indices)
-        return metadata.for_source_plane(runtime_plane_index)
 
 
     def without_spatial_domain(self) -> ImagePayloadMetadata:
@@ -1973,6 +1953,23 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def record_as_object_label_set(self, recorder: Any, spec: Any) -> Any:
         """Build a native object-label set from this image payload via ``recorder``."""
         return recorder.build_object_label_set_from_image(spec, self)
+
+    def completed_mask_for_slice(self, payload_data: RuntimeArrayData) -> RuntimeArrayData:
+        """Project this payload's mask onto ``payload_data``, or synthesize a full mask."""
+        mask_domain = self.metadata.mask_domain(payload_data)
+        if self.mask is not None:
+            if not mask_domain.accepts(tuple(np.shape(self.mask))):
+                raise ValueError(
+                    "Image payload mask must match the selected output slice domain; "
+                    f"got mask {tuple(np.shape(self.mask))!r} for slice "
+                    f"{tuple(np.shape(payload_data))!r}."
+                )
+            return project_image_mask_to_data_domain(
+                self.mask, payload_data, metadata=self.metadata
+            )
+        return MemoryType(detect_memory_type(payload_data)).library.ones_like(
+            payload_data, shape=mask_domain.default_mask_shape(), dtype=bool
+        )
 
 
 @dataclass(frozen=True)
@@ -2955,11 +2952,10 @@ def _stack_image_payload_mask(
         stack[slice_index] for slice_index in range(len(payloads))
     )
     resolved_masks = tuple(
-        _complete_image_payload_mask(payload, slice_domain, mask)
-        for payload, slice_domain, mask in zip(
+        payload.completed_mask_for_slice(slice_domain)
+        for payload, slice_domain in zip(
             payloads,
             output_slice_domains,
-            masks,
             strict=True,
         )
     )
@@ -2979,28 +2975,6 @@ def _stack_image_payload_mask(
         resolved_masks,
         detect_memory_type(stack),
         MemoryType(detect_memory_type(stack)).library.device_of(stack),
-    )
-
-
-def _complete_image_payload_mask(
-    payload: Any,
-    payload_data: RuntimeArrayData,
-    mask: RuntimeArrayData | None,
-) -> RuntimeArrayData:
-    mask_domain = payload.metadata.mask_domain(payload_data)
-    if mask is not None:
-        present_mask = mask
-        if not mask_domain.accepts(tuple(np.shape(present_mask))):
-            raise ValueError(
-                "Image payload mask must match the selected output slice domain; "
-                f"got mask {tuple(np.shape(present_mask))!r} for slice "
-                f"{tuple(np.shape(payload_data))!r}."
-            )
-        return project_image_mask_to_data_domain(
-            present_mask, payload_data, metadata=payload.metadata
-        )
-    return MemoryType(detect_memory_type(payload_data)).library.ones_like(
-        payload_data, shape=mask_domain.default_mask_shape(), dtype=bool
     )
 
 

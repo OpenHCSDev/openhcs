@@ -238,6 +238,28 @@ class UiDebugRuntimeFrameState(UiDebugRuntimeSnapshotFields):
     step_name: str
     timestamp: float
 
+    def revision_parts(self) -> tuple[object, ...]:
+        """Return the revision-token fields for this debug runtime frame."""
+        return (
+            self.debug_session_id,
+            self.progress_identity.execution_id,
+            self.progress_identity.subject_id,
+            self.progress_identity.axis_id,
+            self.progress_identity.step_name,
+            self.cursor.step_index,
+            self.cursor.step_scope_id,
+            self.cursor.group_key,
+            self.cursor.invocation_key,
+            self.cursor.pattern_group_identity,
+            self.event_type,
+            self.step_name,
+            self.callable_name,
+            self.snapshot_id,
+            self.snapshot_store_ref,
+            self.snapshot_store_backend,
+            self.timestamp,
+        )
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UiPipelineDebugSessionState(
@@ -292,6 +314,14 @@ class UiPipelineDebugSessionState(
             self.terminal_summary.callable_name,
             self.terminal_summary.completed_at_unix,
         )
+
+    def current_frame_revision_parts(self) -> tuple[object, ...] | None:
+        """Return the current-frame revision-token tuple when present."""
+        return None if self.current_frame is None else self.current_frame.revision_parts()
+
+    def last_frame_revision_parts(self) -> tuple[object, ...] | None:
+        """Return the last-frame revision-token tuple when present."""
+        return None if self.last_frame is None else self.last_frame.revision_parts()
 
 
 @dataclass(frozen=True, slots=True)

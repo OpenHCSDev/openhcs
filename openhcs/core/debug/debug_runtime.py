@@ -187,9 +187,8 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
         return input_artifacts
 
     @classmethod
-    def validate_exception(cls, exception: BaseException | None) -> None:
-        if exception is not None:
-            raise ValueError(f"{cls.name!r} debug events cannot carry an exception.")
+    def require_invocation_boundary(cls) -> None:
+        """Allow non-exception invocation boundaries; ExceptionDebugBoundary overrides."""
 
     @classmethod
     def handle_should_stop_after_invocation(cls, owner: StepDebugInvocationExecutionStrategy) -> bool:
@@ -257,9 +256,7 @@ class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary)
     progress_status = ErrorProgressStatus
 
     @classmethod
-    def validate_exception(cls, exception: BaseException | None) -> None:
-        if exception is not None:
-            return
+    def require_invocation_boundary(cls) -> None:
         raise ValueError(f"{cls.name!r} debug events require an exception.")
 
 
@@ -929,20 +926,14 @@ class DebugEvent(DebugBoundaryState):
         axis_id: str | None,
         input_artifacts: DebugArtifactRefProjection,
         output_artifacts: DebugArtifactRefProjection = DebugArtifactRefProjection(),
-        exception: BaseException | None = None,
         timing_seconds: float | None = None,
         invocation_parameters: tuple[DebugInvocationParameter, ...] = (),
     ) -> DebugEvent:
-        event_type.validate_exception(exception)
+        event_type.require_invocation_boundary()
         reported_output_artifacts = event_type.reported_output_refs(output_artifacts)
         event_ref_projection = event_type.event_artifact_projection(
             output_artifacts, input_artifacts,
         )
-        exception_text = None
-        traceback_text = None
-        if exception is not None:
-            exception_text = f"{type(exception).__name__}: {exception}"
-            traceback_text = traceback.format_exc()
         return cls(
             event_type=event_type,
             cursor=cursor,
@@ -954,8 +945,43 @@ class DebugEvent(DebugBoundaryState):
             measurement_refs=event_ref_projection.measurement_refs,
             relationship_refs=event_ref_projection.relationship_refs,
             timing_seconds=timing_seconds,
-            exception=exception_text,
-            traceback_text=traceback_text,
+            exception=None,
+            traceback_text=None,
+            invocation_parameters=invocation_parameters,
+        )
+
+    @classmethod
+    def for_exception(
+        cls,
+        *,
+        cursor: DebugCursor,
+        step_name: str,
+        callable_name: str | None,
+        axis_id: str | None,
+        input_artifacts: DebugArtifactRefProjection,
+        output_artifacts: DebugArtifactRefProjection = DebugArtifactRefProjection(),
+        exception: BaseException,
+        timing_seconds: float | None = None,
+        invocation_parameters: tuple[DebugInvocationParameter, ...] = (),
+    ) -> DebugEvent:
+        event_type = ExceptionDebugBoundary
+        reported_output_artifacts = event_type.reported_output_refs(output_artifacts)
+        event_ref_projection = event_type.event_artifact_projection(
+            output_artifacts, input_artifacts,
+        )
+        return cls(
+            event_type=event_type,
+            cursor=cursor,
+            step_name=step_name,
+            callable_name=callable_name,
+            axis_id=axis_id,
+            input_artifact_refs=input_artifacts.refs,
+            output_artifact_refs=reported_output_artifacts,
+            measurement_refs=event_ref_projection.measurement_refs,
+            relationship_refs=event_ref_projection.relationship_refs,
+            timing_seconds=timing_seconds,
+            exception=f"{type(exception).__name__}: {exception}",
+            traceback_text=traceback.format_exc(),
             invocation_parameters=invocation_parameters,
         )
 
@@ -1294,27 +1320,21 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
     def with_snapshot(
         self,
         *,
-        snapshot: DebugSnapshot | None,
+        snapshot: DebugSnapshot,
         snapshot_id: str | None,
         snapshot_store_ref: str | None,
         snapshot_store_backend: str | None,
     ) -> DebugTerminalSummary:
-        summary = replace(
+        return replace(
             self,
             snapshot_id=snapshot_id,
             snapshot_store_ref=snapshot_store_ref,
             snapshot_store_backend=snapshot_store_backend,
+            cursor=snapshot.cursor,
+            axis_id=snapshot.axis_id,
+            step_name=snapshot.step_name,
+            callable_name=snapshot.callable_name,
         )
-        if snapshot is not None:
-            present_snapshot = snapshot
-            return replace(
-                summary,
-                cursor=present_snapshot.cursor,
-                axis_id=present_snapshot.axis_id,
-                step_name=present_snapshot.step_name,
-                callable_name=present_snapshot.callable_name,
-            )
-        return summary
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1833,12 +1853,7 @@ class DebugEventSink(SkipIfNoKeyShouldSkipInvocationMixin, metaclass=AutoRegiste
 
     def record_exception(self, executor: object, exception: Exception) -> None:
         """Record an invocation exception when this sink captures events."""
-        self.record(
-            executor.debug_event(
-                ExceptionDebugBoundary,
-                exception=exception,
-            )
-        )
+        self.record(executor.debug_exception_event(exception))
 
     def record_after_invocation(
         self,

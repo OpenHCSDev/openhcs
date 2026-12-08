@@ -1284,9 +1284,8 @@ class MaskObjectsOutputLabels:
         return object_label_value_with_dense_labels(
             self.source,
             self.labels,
-            domain_declaration=PresentObjectLabelIdsDomainDeclaration(
-                scope=source_domain.scope,
-                plane_projection=self.source.declared_plane_projection(),
+            domain_declaration=source_domain.scope.present_ids_domain_declaration(
+                self.source
             ),
         )
 
@@ -1358,9 +1357,8 @@ def mask_objects(
         masked_payload = object_label_value_with_dense_labels(
             labels,
             masked_stack,
-            domain_declaration=PresentObjectLabelIdsDomainDeclaration(
-                scope=source_domain.scope,
-                plane_projection=labels.declared_plane_projection(),
+            domain_declaration=source_domain.scope.present_ids_domain_declaration(
+                labels
             ),
         )
         relationships = DirectedObjectRelationshipPayload(

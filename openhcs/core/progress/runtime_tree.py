@@ -610,21 +610,26 @@ class InitOnlyExecutionSnapshot(CompileModeSnapshot):
 class RuntimeTreeStatusProjector:
     """Own percent aggregation and parent status projection."""
 
-    def finalize_subject_node(
+    def finalize_subject_node(self, node: RuntimeTreeNode) -> None:
+        self.aggregate_percent_recursive(node)
+        if self.all_leaves_queued(node):
+            node.status = "⏳ Queued"
+        self.apply_node_info_text(node)
+
+    def finalize_projected_subject_node(
         self,
         node: RuntimeTreeNode,
         *,
-        subject_projection: SubjectRuntimeProjection | None,
+        subject_projection: SubjectRuntimeProjection,
     ) -> None:
         self.aggregate_percent_recursive(node)
-        if subject_projection is not None and subject_projection.status_label:
+        if subject_projection.status_label:
             node.status = subject_projection.status_label
             node.percent = subject_projection.percent
         elif self.all_leaves_queued(node):
             node.status = "⏳ Queued"
         self.apply_node_info_text(node)
-        if subject_projection is not None:
-            node.info = subject_projection.queued_percent_info(node.percent, node.info)
+        node.info = subject_projection.queued_percent_info(node.percent, node.info)
 
     def aggregate_percent_recursive(self, node: RuntimeTreeNode) -> float:
         if not node.children:
@@ -829,10 +834,13 @@ class RuntimeTreeProjectionBuilder:
                 percent=subject_percent,
                 children=children,
             )
-            self.status_projector.finalize_subject_node(
-                subject_node,
-                subject_projection=subject_projection,
-            )
+            if subject_projection is None:
+                self.status_projector.finalize_subject_node(subject_node)
+            else:
+                self.status_projector.finalize_projected_subject_node(
+                    subject_node,
+                    subject_projection=subject_projection,
+                )
             nodes_by_identity[SubjectRuntimeIdentity(exec_id, subject_id)] = subject_node
 
         visible_nodes: list[RuntimeTreeNode] = []
@@ -854,7 +862,7 @@ class RuntimeTreeProjectionBuilder:
                     runtime_state=subject_projection.state,
                     percent=subject_projection.percent,
                 )
-                self.status_projector.finalize_subject_node(
+                self.status_projector.finalize_projected_subject_node(
                     node,
                     subject_projection=subject_projection,
                 )

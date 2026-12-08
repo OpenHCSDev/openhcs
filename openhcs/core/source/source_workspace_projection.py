@@ -315,8 +315,23 @@ class VirtualWorkspaceSourceProjection:
             in source_path_identities
         )
 
-    def pipeline_start_files(self, *, axis_id: str | None = None) -> tuple[str, ...]:
-        """Return loadable virtual source paths for one runtime source universe."""
+    def all_pipeline_start_files(self) -> tuple[str, ...]:
+        """Return all loadable virtual source paths across every runtime axis."""
+        cached = self._pipeline_start_files_by_axis.get(None)
+        if cached is not None:
+            return cached
+
+        result = tuple(
+            dict.fromkeys(
+                self._loadable_virtual_path(virtual_path)
+                for virtual_path in self.relative_virtual_paths()
+            )
+        )
+        self._pipeline_start_files_by_axis[None] = result
+        return result
+
+    def pipeline_start_files(self, *, axis_id: str) -> tuple[str, ...]:
+        """Return loadable virtual source paths for one runtime source axis."""
         cached = self._pipeline_start_files_by_axis.get(axis_id)
         if cached is not None:
             return cached
@@ -339,7 +354,7 @@ class VirtualWorkspaceSourceProjection:
         self,
         projection_role: type[SourceProjectionRole],
         *,
-        axis_id: str | None = None,
+        axis_id: str,
     ) -> tuple[str, ...]:
         """Return source files belonging to one exact declared projection role."""
 
@@ -417,7 +432,7 @@ class VirtualWorkspaceSourceProjection:
     def validate_runtime_metadata_projection(
         self,
         *,
-        axis_id: str | None = None,
+        axis_id: str,
     ) -> None:
         """Fail if explicit source metadata cannot survive runtime path spelling."""
 
@@ -497,10 +512,10 @@ class VirtualWorkspaceSourceProjection:
     def filtered_by_axis(
         self,
         *,
-        axis_id: str | None,
+        axis_id: str,
     ) -> VirtualWorkspaceSourceProjection:
         """Return a projection view restricted to one multiprocessing axis."""
-        return self if axis_id is None else self.partition_by_axes((axis_id,))[axis_id]
+        return self.partition_by_axes((axis_id,))[axis_id]
 
     def partition_by_axes(
         self,
@@ -560,27 +575,24 @@ class VirtualWorkspaceSourceProjection:
     def _path_belongs_to_axis(
         self,
         virtual_path: str,
-        axis_id: str | None,
+        axis_id: str,
     ) -> bool:
-        if axis_id is not None:
-            target_axis = axis_id
-            metadata = self.source_metadata_for(
-                VirtualWorkspacePathLookup.from_paths(
-                    virtual_path, self._loadable_virtual_path(virtual_path)
-                )
+        metadata = self.source_metadata_for(
+            VirtualWorkspacePathLookup.from_paths(
+                virtual_path, self._loadable_virtual_path(virtual_path)
             )
-            if metadata is None:
-                return True
-            values = source_component_metadata_values(
-                metadata, AxisFamily.active().partition_axis()
-            )
-            if not values:
-                return True
-            return any(
-                source_metadata_values_equal(value, target_axis)
-                for value in values
-            )
-        return True
+        )
+        if metadata is None:
+            return True
+        values = source_component_metadata_values(
+            metadata, AxisFamily.active().partition_axis()
+        )
+        if not values:
+            return True
+        return any(
+            source_metadata_values_equal(value, axis_id)
+            for value in values
+        )
 
     def _loadable_virtual_path(self, virtual_path: str) -> str:
         if source_path_identity(virtual_path).is_absolute():
@@ -719,25 +731,22 @@ class VirtualWorkspaceSourceProjectionCacheEntry:
     ] = field(default_factory=dict, compare=False, repr=False)
 
     def accepted_for(
-        self, source_bindings: SourceBindingsConfig | None,
+        self, source_bindings: SourceBindingsConfig,
     ) -> VirtualWorkspaceSourceProjectionCacheEntry:
         """Bind prepared-source admission to its document and declarations."""
         if self.projection is None:
             return self
-        if source_bindings is not None:
-            bindings = source_bindings
-            declarations = bindings.source_filter_declarations
-            if not declarations:
-                return self
-            admitted = self.source_accepted_entries.get(declarations)
-            if admitted is None:
-                admitted = VirtualWorkspaceSourceProjectionCacheEntry(
-                    self.metadata,
-                    _accept_source_binding_projection(bindings, self.projection),
-                )
-                self.source_accepted_entries[declarations] = admitted
-            return admitted
-        return self
+        declarations = source_bindings.source_filter_declarations
+        if not declarations:
+            return self
+        admitted = self.source_accepted_entries.get(declarations)
+        if admitted is None:
+            admitted = VirtualWorkspaceSourceProjectionCacheEntry(
+                self.metadata,
+                _accept_source_binding_projection(source_bindings, self.projection),
+            )
+            self.source_accepted_entries[declarations] = admitted
+        return admitted
 
     def entry_for_projection(
         self, projection: VirtualWorkspaceSourceProjection,
@@ -795,13 +804,17 @@ class VirtualWorkspaceSourceProjectionCache:
             )
             cached = VirtualWorkspaceSourceProjectionCacheEntry(metadata, projection)
             self.projections_by_dataset_root[dataset_key] = cached
-        return cached.accepted_for(source_bindings).projection
+        return (
+            cached.projection
+            if source_bindings is None
+            else cached.accepted_for(source_bindings).projection
+        )
 
     def filtered_by_axis(
         self,
         projection: VirtualWorkspaceSourceProjection,
         *,
-        axis_id: str | None,
+        axis_id: str,
     ) -> VirtualWorkspaceSourceProjection:
         """Reuse axis views only while their admitted document owns the input.
 
@@ -809,10 +822,7 @@ class VirtualWorkspaceSourceProjectionCache:
         authority. Derive them directly instead of retaining old output epochs
         or identifying a released projection by its recyclable object ID.
         """
-        if axis_id is not None:
-            target_axis = axis_id
-            return self.partition_by_axes(projection, axis_ids=(target_axis,))[target_axis]
-        return projection
+        return self.partition_by_axes(projection, axis_ids=(axis_id,))[axis_id]
 
     def partition_by_axes(
         self,
@@ -927,7 +937,7 @@ class WorkspaceSourceProjections:
         self,
         projection: VirtualWorkspaceSourceProjection,
         *,
-        axis_id: str | None,
+        axis_id: str,
     ) -> VirtualWorkspaceSourceProjection:
         """Derive an explicitly requested axis from this source owner."""
         if self.cache is None:
@@ -954,7 +964,11 @@ class WorkspaceSourceProjections:
                 )
             if projection is None:
                 continue
-            return self._projection_for_axis(projection, axis_id=axis_id)
+            return (
+                projection
+                if axis_id is None
+                else self._projection_for_axis(projection, axis_id=axis_id)
+            )
         return None
 
     def projection_or_empty(
@@ -995,8 +1009,11 @@ class RuntimeWorkspaceSourceProjections(
             and not entries.is_empty
         )
         if not produced_entries:
+            if projection is None:
+                return None
             return (
-                None if projection is None
+                projection
+                if axis_id is None
                 else self._projection_for_axis(projection, axis_id=axis_id)
             )
         builder = VirtualWorkspaceSourceProjectionBuilder(self.dataset_root)
@@ -1020,7 +1037,12 @@ class RuntimeWorkspaceSourceProjections(
                 VirtualWorkspaceMapping.from_subdirectory(fields)
             )
             builder.ingest_accepted_subdirectory(fields, entries)
-        return self._projection_for_axis(builder.projection(), axis_id=axis_id)
+        built = builder.projection()
+        return (
+            built
+            if axis_id is None
+            else self._projection_for_axis(built, axis_id=axis_id)
+        )
 
 
 @dataclass(slots=True)

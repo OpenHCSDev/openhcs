@@ -1011,21 +1011,21 @@ def _source_metadata_measurement_rows(
     )
     for slice_index in image_numbers_by_slice:
         provenance = table.source_provenance.for_source_plane(slice_index)
-        metadata = dialect.source_metadata_values(
-            provenance.source_component_metadata,
-            None,
+        component_metadata = provenance.source_component_metadata
+        metadata = (
+            {}
+            if component_metadata is None
+            else dialect.source_metadata_items(component_metadata)
         )
-        acquisition = {}
+        acquisition: dict[str, object] = {}
         if add_image_metadata:
-            acquisition.update(
-                dialect.source_acquisition_values(provenance.source_component_metadata)
-            )
-            acquisition.update(
-                dialect.source_metadata_values(
-                    None,
-                    provenance.for_provenance_source_metadata_measurement_rows(),
+            if component_metadata is not None:
+                acquisition.update(
+                    dialect.source_acquisition_values(component_metadata)
                 )
-            )
+            source_path = provenance.for_provenance_source_metadata_measurement_rows()
+            if source_path is not None:
+                acquisition.update(dialect.source_file_location_values(source_path))
         file_values: dict[str, str] = {}
         for name in (
             provenance.represented_source_image_names if add_image_file_names else ()

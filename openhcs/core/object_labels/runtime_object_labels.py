@@ -1018,69 +1018,6 @@ class ObjectLabelValue(
             plane_axis=NoPlaneAxis,
         )
 
-    def with_runtime_slice_projection(
-        self,
-        *,
-        slice_index: int,
-        slice_count: int,
-        label_plane_indices: tuple[int, ...] | None,
-        source_plane_indices: tuple[int, ...] | None,
-    ) -> ObjectLabelValue:
-        """Return this carrier projected onto one runtime slice."""
-        return self.plane_axis.project_object_labels_for_runtime_slice(
-            self,
-            slice_index=slice_index,
-            slice_count=slice_count,
-            label_plane_indices=label_plane_indices,
-            source_plane_indices=source_plane_indices,
-        )
-
-    def _project_leading_runtime_slice(
-        self,
-        *,
-        slice_index: int,
-        slice_count: int,
-        label_plane_indices: tuple[int, ...] | None,
-        source_plane_indices: tuple[int, ...] | None,
-    ) -> ObjectLabelValue:
-        source_variants = self.variant_data
-        variants = source_variants.project_runtime_slice(
-            slice_index=slice_index, slice_count=slice_count,
-        )
-        if label_plane_indices is not None:
-            indices = label_plane_indices
-            plane_count = len(self.domain.declared_object_id_domains)
-            variants = (
-                source_variants.project_plane(
-                    plane_axis=self.plane_axis,
-                    plane_index=indices[0],
-                    plane_count=plane_count,
-                )
-                if len(indices) == 1
-                else source_variants.project_planes(indices, plane_count=plane_count)
-            )
-        projected_domain = self.runtime_slice_domain(
-            slice_index=slice_index,
-            slice_count=slice_count,
-            plane_indices=label_plane_indices,
-        )
-        projected_plane_count = (
-            projected_domain.scope.for_ids_per_plane_with_runtime_slice_projection(projected_domain)
-        )
-        projected_axis = self.plane_axis.projected_axis(projected_plane_count)
-        slice_metadata = self.metadata.for_grouped_source_plane_projection(
-            source_plane_indices=source_plane_indices,
-            runtime_plane_index=slice_index,
-            runtime_plane_count=slice_count,
-        )
-        return self.with_variants(
-            variants,
-            domain=projected_domain,
-            source_provenance=slice_metadata.source_provenance,
-            source_spatial_domain=slice_metadata.object_label_source_spatial_domain(),
-            plane_axis=projected_axis,
-        )
-
     def with_plane_projection(
         self,
         plane_indices: Sequence[int],

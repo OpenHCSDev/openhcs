@@ -555,7 +555,7 @@ def _source_workspace_summary(
     *,
     axes: tuple[str, ...],
 ) -> SourceWorkspaceSummary:
-    full_virtual_paths = projection.pipeline_start_files()
+    full_virtual_paths = projection.all_pipeline_start_files()
     records = tuple(
         _source_workspace_record(projection, full_virtual_path)
         for full_virtual_path in full_virtual_paths[

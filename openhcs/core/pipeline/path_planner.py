@@ -88,7 +88,7 @@ class PathPlannerComponentScopes:
 
     def scope_for_group_by(
         self,
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
     ) -> ComponentGroupScope | None:
         group_by_component = self.component_from_group_by(group_by)
         if group_by_component is None:
@@ -99,7 +99,7 @@ class PathPlannerComponentScopes:
         self,
         step: AbstractStep,
         execution_scope: ComponentGroupScope,
-        compiled_pattern: CompiledFunctionPattern | None,
+        compiled_pattern: CompiledFunctionPattern,
     ) -> PathPlannerComponentScopes:
         return step.advance_component_scopes(self, execution_scope, compiled_pattern)
 
@@ -107,40 +107,32 @@ class PathPlannerComponentScopes:
         self,
         step: AbstractStep,
         execution_scope: ComponentGroupScope,
-        compiled_pattern: CompiledFunctionPattern | None,
+        compiled_pattern: CompiledFunctionPattern,
     ) -> PathPlannerComponentScopes:
-        if compiled_pattern is not None:
-            pattern = compiled_pattern
-            if pattern.preserves_input_main_flow():
-                return self
-            scopes = dict(self.scopes)
-            variable_components = tuple(step.processing_config.variable_components or ())
-            for component in variable_components:
-                scopes.pop(component, None)
-                if pattern.collapses_input_plane_axis():
-                    scopes[component] = UngroupedScope()
-            group_by = PathPlannerExecutionGroups.normalized_group_by(step)
-            group_by_component = self.component_from_group_by(group_by)
-            if (
-                group_by_component is not None
-                and group_by_component not in variable_components
-                and execution_scope.as_grouped()
-            ):
-                scopes[group_by_component] = execution_scope
-            return PathPlannerComponentScopes(scopes)
-        raise TypeError(
-            "FunctionStep component-scope planning requires its compiled function pattern."
-        )
+        if compiled_pattern.preserves_input_main_flow():
+            return self
+        scopes = dict(self.scopes)
+        variable_components = tuple(step.processing_config.variable_components or ())
+        for component in variable_components:
+            scopes.pop(component, None)
+            if compiled_pattern.collapses_input_plane_axis():
+                scopes[component] = UngroupedScope()
+        group_by = PathPlannerExecutionGroups.normalized_group_by(step)
+        group_by_component = self.component_from_group_by(group_by)
+        if (
+            group_by_component is not None
+            and group_by_component not in variable_components
+            and execution_scope.as_grouped()
+        ):
+            scopes[group_by_component] = execution_scope
+        return PathPlannerComponentScopes(scopes)
 
     @staticmethod
     def component_from_group_by(
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
     ) -> type[Axis] | None:
-        if group_by is not None:
-            declaration = group_by
-            grouping_axes = declaration.grouping_axes()
-            return grouping_axes[0] if grouping_axes else None
-        return None
+        grouping_axes = group_by.grouping_axes()
+        return grouping_axes[0] if grouping_axes else None
 
 
 @dataclass(frozen=True)
@@ -404,7 +396,7 @@ class PathPlannerExecutionGroups:
     def dynamic_execution_scope_for_group_by(
         self,
         step: AbstractStep,
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
     ) -> ComponentGroupScope:
         """Return a typed runtime-discovered scope for a concrete group axis."""
         group_by_component = PathPlannerComponentScopes.component_from_group_by(group_by)
@@ -428,7 +420,7 @@ class PathPlannerExecutionGroups:
     def source_binding_scope_for_group_by(
         self,
         step: AbstractStep,
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
         *,
         source_bindings: SourceBindingDeclarationsMixin | None = None,
     ) -> ComponentGroupScope:
@@ -453,11 +445,11 @@ class PathPlannerExecutionGroups:
 
     @staticmethod
     def execution_component_for_dict_pattern(
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
         step_name: str | None,
     ) -> type[Axis]:
         """Return the declared component for dict-pattern runtime dispatch."""
-        grouping_axes = () if group_by is None else group_by.grouping_axes()
+        grouping_axes = group_by.grouping_axes()
         if not grouping_axes:
             raise ValueError(
                 f"Step '{step_name}' uses a dict function pattern without a "
@@ -759,7 +751,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         *,
         group_scope: ComponentGroupScope,
         source_bindings: SourceBindingDeclarationsMixin,
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
     ) -> dict[ArtifactSpecRef, ComponentGroupScope]:
         """Return exact group scopes for every declared relation source."""
 
@@ -1640,12 +1632,10 @@ class PathPlannerMaterializationStage:
     def apply_input_conversion_plan(
         self,
         step_index: int,
-        input_conversion_plan: InputConversionPlan | None,
+        input_conversion_plan: InputConversionPlan,
     ) -> None:
-        """Attach optional input conversion path fields to a step plan."""
-        if input_conversion_plan is not None:
-            plan = input_conversion_plan
-            self.planner.plans[step_index].input_conversion = plan
+        """Attach an input conversion plan to a step plan."""
+        self.planner.plans[step_index].input_conversion = input_conversion_plan
 
 
 @dataclass(frozen=True)
@@ -1917,15 +1907,21 @@ class PathPlannerStepAssemblyStage:
             step_index,
             self.planner.materialization.materialized_output_dir_for_step(step, step_index),
         )
-        self.planner.materialization.apply_input_conversion_plan(
-            step_index,
+        input_conversion_plan = (
             self.planner.materialization.input_conversion_plan_for_step(
                 step_index,
                 input_dir,
-            ),
+            )
         )
+        if input_conversion_plan is not None:
+            self.planner.materialization.apply_input_conversion_plan(
+                step_index,
+                input_conversion_plan,
+            )
         self.planner.main_flow_component_scopes[step_index] = (
-            input_component_scopes.output_after(
+            input_component_scopes
+            if compiled_pattern is None
+            else input_component_scopes.output_after(
                 step,
                 artifact_maps.group_scope,
                 compiled_pattern,
