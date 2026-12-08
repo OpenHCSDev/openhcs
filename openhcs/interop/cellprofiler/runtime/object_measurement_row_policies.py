@@ -336,11 +336,11 @@ class CellProfilerObjectMeasurementRowPolicy(
         contains_image_measurement_rows: bool,
     ) -> str | None:
         """Return row-level object ownership for one object measurement table."""
+        if contains_image_measurement_rows or self.requires_explicit_row_ownership():
+            return object_name
         if (
-            contains_image_measurement_rows
-            or len(ArtifactSpecCollection(object_inputs).ref_set()) != 1
+            len(ArtifactSpecCollection(object_inputs).ref_set()) != 1
             or measurement_row_source_names_required(measurement_images)
-            or self.requires_explicit_row_ownership()
         ):
             return object_name
         return None

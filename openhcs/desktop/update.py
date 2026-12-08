@@ -826,11 +826,10 @@ def parse_latest_release(
         for asset in assets:
             name = asset.get("name")
             download_url = asset.get("browser_download_url")
-            if (
-                isinstance(name, str)
-                and name.casefold().endswith(suffix)
-                and isinstance(download_url, str)
-                and _is_official_release_url(download_url, asset=True)
+            if not isinstance(name, str) or not name.casefold().endswith(suffix):
+                continue
+            if isinstance(download_url, str) and _is_official_release_url(
+                download_url, asset=True
             ):
                 matching_urls.append(download_url)
         if len(matching_urls) == 1:

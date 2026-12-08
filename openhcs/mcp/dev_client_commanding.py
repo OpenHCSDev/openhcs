@@ -469,7 +469,9 @@ class AgentCliRequestProjection:
 
     @property
     def uses_runtime_connection_options(self) -> bool:
-        return issubclass(self.request_type, RuntimeServerConnectionToolRequest)
+        return RuntimeServerConnectionToolRequest.accepts_request_type(
+            self.request_type
+        )
 
     @staticmethod
     def runtime_connection_parameter_names() -> frozenset[str]:

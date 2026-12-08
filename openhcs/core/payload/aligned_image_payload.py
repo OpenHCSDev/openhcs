@@ -1923,11 +1923,8 @@ class ProducedImageStack(ImagePayloadSliceStack, PlaneSliceStackFields):
         return len(self.slices)
 
     def with_metadata(self, metadata: ImagePayloadMetadata) -> Any:
-        if (
-            self._composed_payload is not None
-            or metadata.plane_axis is not self.plane_axis
-            or metadata.axes != self._metadata.axes
-            or metadata.source_spatial_domain != self._metadata.source_spatial_domain
+        if self._composed_payload is not None or not metadata.matches_stack_layout(
+            self._metadata, self.plane_axis
         ):
             return super(ProducedImageStack, self).with_metadata(metadata)
         slices = tuple(

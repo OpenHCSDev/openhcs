@@ -35,7 +35,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementRowsAxisProjection,
 )
 from openhcs.core.memory import stack_runtime_slices, unplanned_device, unstack_runtime_slices
-from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
+from openhcs.core.payload.runtime_array_values import (
+    RuntimeArrayPayload,
+    is_array_payload,
+)
 
 
 from openhcs.core.payload.runtime_image_values import (
@@ -764,7 +767,7 @@ class FlatSequencePure2DAuxiliaryOutputAggregator(Pure2DAuxiliaryOutputAggregato
 
     def supports(self, values: list[Any]) -> bool:
         return super().supports(values) and not any(
-            isinstance(item, (np.ndarray, ColumnarRows))
+            is_array_payload(item) or ColumnarRows.matches_value(item)
             for value in values
             for item in value
         )

@@ -561,9 +561,12 @@ class RuntimeArtifactMaterialization:
         record: StoredRuntimeValue | None,
     ) -> ImagePayloadMetadata | None:
         for present_record in OptionalPresence.from_optional(record):
-            if isinstance(present_record.data, SourceImageProvenanceFields):
+            provenance_fields = SourceImageProvenanceFields.coerce_optional(
+                present_record.data
+            )
+            if provenance_fields is not None:
                 return ImagePayloadMetadata(
-                    source_provenance=present_record.data.source_provenance
+                    source_provenance=provenance_fields.source_provenance
                 )
             return as_runtime_value(present_record.data).image_metadata
         return None

@@ -180,6 +180,11 @@ class ArtifactSpecRelation(ABC, metaclass=AutoRegisterMeta):
 
         return None
 
+    def replacement_primary_source(self) -> ArtifactSpecRef | None:
+        """Return the primary object source replaced by this output, if any."""
+
+        return None
+
     def input_producer_selection_scope(
         self, producer_scope: ComponentGroupScope
     ) -> ComponentGroupScope | None:

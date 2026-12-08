@@ -315,18 +315,28 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
         if not domains_tuple:
             return cls(fill_value=fill_value, value_name=value_name)
         owner = type(domains_tuple[0])
-        if (
-            cls is SourceSpatialDomain
-            and owner is not cls
+        target_cls = (
+            owner
+            if issubclass(owner, cls)
             and all(type(domain) is owner for domain in domains_tuple)
-        ):
-            return owner.common_from_domains(
-                domains_tuple,
-                expand_varying_domains=expand_varying_domains,
-                fill_value=fill_value,
-                value_name=value_name,
-            )
+            else cls
+        )
+        return target_cls._common_from_domains(
+            domains_tuple,
+            expand_varying_domains=expand_varying_domains,
+            fill_value=fill_value,
+            value_name=value_name,
+        )
 
+    @classmethod
+    def _common_from_domains(
+        cls,
+        domains_tuple: tuple[SourceSpatialDomain, ...],
+        *,
+        expand_varying_domains: bool = False,
+        fill_value: FillValue = 0,
+        value_name: str = "Dense array",
+    ) -> SourceSpatialDomain:
         source_shape = CommonRuntimeValue.from_values(
             domain.source_shape_yx for domain in domains_tuple
         ).single
@@ -564,22 +574,21 @@ class VolumeSourceSpatialDomain(SourceSpatialDomain):
         super(VolumeSourceSpatialDomain, self).require_image_window(shape[-planar_rank:])
 
     @classmethod
-    def common_from_domains(
+    def _common_from_domains(
         cls,
-        domains: Iterable[SourceSpatialDomain],
+        domains_tuple: tuple[SourceSpatialDomain, ...],
         **kwargs: Any,
     ) -> VolumeSourceSpatialDomain:
-        values = tuple(domains)
-        domain = super(VolumeSourceSpatialDomain, cls).common_from_domains(
-            values, **kwargs
+        domain = super(VolumeSourceSpatialDomain, cls)._common_from_domains(
+            domains_tuple, **kwargs
         )
         return replace(
             domain,
             source_depth=CommonRuntimeValue.from_values(
-                value.source_depth for value in values
+                value.source_depth for value in domains_tuple
             ).single,
             origin_z=CommonRuntimeValue.from_values(
-                value.origin_z for value in values
+                value.origin_z for value in domains_tuple
             ).single,
         )
 
@@ -703,6 +712,21 @@ class SourceSpatialDomainAdapter(ABC):
     """Adapter for dense XY payloads that carry source-domain coordinates."""
 
     _bare_array_member: ClassVar[type[SourceSpatialDomainAdapter] | None] = None
+
+    @staticmethod
+    def require_plane_stacks(
+        stacks: Sequence[np.ndarray],
+        slice_count: int,
+        *,
+        context: str,
+    ) -> None:
+        """Validate that aligned dense stacks each have 3D shape matching ``slice_count``."""
+        if any(stack.ndim != 3 or stack.shape[0] != slice_count for stack in stacks):
+            shapes = " and ".join(repr(stack.shape) for stack in stacks)
+            raise ValueError(
+                f"{context} require dense stacks "
+                f"with exactly {slice_count} declared planes; got {shapes}."
+            )
 
     def __init_subclass__(
         cls,
@@ -940,10 +964,8 @@ def dense_array_in_source_spatial_domain(
     y_axis, x_axis = (int(axis) for axis in spatial_axes_yx)
     if (
         y_axis == x_axis
-        or y_axis < 0
-        or x_axis < 0
-        or y_axis >= label_array.ndim
-        or x_axis >= label_array.ndim
+        or not (0 <= y_axis < label_array.ndim)
+        or not (0 <= x_axis < label_array.ndim)
     ):
         raise ValueError(
             f"{value_name} spatial axes {spatial_axes_yx!r} are invalid for "

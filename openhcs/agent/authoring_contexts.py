@@ -35,15 +35,16 @@ class AuthoringContextDeclaration(ABC, metaclass=AutoRegisterMeta):
     def context_facets(cls) -> tuple[type[AuthoringContextDeclaration], ...]:
         return AuthoringContextDeclaration.facets_for(cls)
 
-    @staticmethod
+    @classmethod
     def facets_for(
+        cls,
         target_cls: type,
     ) -> tuple[type[AuthoringContextDeclaration], ...]:
         facets: list[type[AuthoringContextDeclaration]] = []
         for base in target_cls.__mro__:
-            if base is target_cls or base is AuthoringContextDeclaration:
+            if base is target_cls or base is cls:
                 continue
-            if not issubclass(base, AuthoringContextDeclaration):
+            if not issubclass(base, cls):
                 continue
             facets.append(base)
         return tuple(facets)

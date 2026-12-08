@@ -202,27 +202,31 @@ class MeasurementTableAxisProjection(MeasurementAxisValueProjection):
 
     table: MeasurementTable | None = None
 
-    def apply(self, table: MeasurementTable | None = None) -> MeasurementTable:
-        """Return the table narrowed to this row-axis value."""
-        target_table = self._target_table(table)
-        rows = target_table.rows
+    def apply(self) -> MeasurementTable:
+        """Return the bound table narrowed to this row-axis value."""
+        if self.table is None:
+            raise ValueError(
+                "MeasurementTableAxisProjection.apply requires a table when the "
+                "projection was not constructed with one."
+            )
+        return self.table_projection(self.table)
+
+    def table_projection(self, table: MeasurementTable) -> MeasurementTable:
+        """Return one table narrowed to this row-axis value."""
+        rows = table.rows
         if self.field_name not in {field.name for field in rows.fields}:
-            return target_table
+            return table
         axis_mask = self.mask(columnar_row_values(rows, self.field_name))
         if bool(np.all(axis_mask)):
-            return target_table
-        return target_table.replace_fields(
+            return table
+        return table.replace_fields(
             rows=AxisFilteredMeasurementColumnarRows(
                 rows,
                 self,
                 axis_mask=axis_mask,
             ),
-            source_provenance=self.table_source_provenance(target_table),
+            source_provenance=self.table_source_provenance(table),
         )
-
-    def table_projection(self, table: MeasurementTable) -> MeasurementTable:
-        """Return one table narrowed to this row-axis value."""
-        return self.apply(table)
 
     def tables(
         self,
@@ -230,15 +234,6 @@ class MeasurementTableAxisProjection(MeasurementAxisValueProjection):
     ) -> tuple[MeasurementTable, ...]:
         """Return measurement tables narrowed to this row-axis value."""
         return tuple(self.table_projection(table) for table in measurement_tables)
-
-    def _target_table(self, table: MeasurementTable | None) -> MeasurementTable:
-        target_table = self.table if table is None else table
-        if target_table is None:
-            raise ValueError(
-                "MeasurementTableAxisProjection.apply requires a table when the "
-                "projection was not constructed with one."
-            )
-        return target_table
 
 
 @dataclass(frozen=True)

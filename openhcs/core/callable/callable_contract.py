@@ -1704,7 +1704,7 @@ def callable_request(
     *,
     request_parameter: str = "request",
     public_fields: tuple[str, ...] | None = None,
-    public_defaults: Mapping[str, Any] | object | None = None,
+    public_defaults: Mapping[str, Any] | object = MappingProxyType({}),
 ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Expose request-record fields as the public callable signature."""
     if not is_dataclass(request_type):
@@ -1751,17 +1751,15 @@ def callable_request(
 
 
 def _public_defaults_mapping(
-    public_defaults: Mapping[str, Any] | object | None,
+    public_defaults: Mapping[str, Any] | object,
 ) -> Mapping[str, Any]:
     """Return request public defaults as a mapping."""
-    if public_defaults is None:
-        return {}
     if isinstance(public_defaults, Mapping):
         return public_defaults
     if is_dataclass(public_defaults) and not isinstance(public_defaults, type):
         return asdict(public_defaults)
     raise TypeError(
-        "public_defaults must be a mapping, dataclass instance, or None; "
+        "public_defaults must be a mapping or dataclass instance; "
         f"got {type(public_defaults).__name__}."
     )
 

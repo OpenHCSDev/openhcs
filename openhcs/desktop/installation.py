@@ -66,13 +66,13 @@ class DesktopUvRelease:
             raise ValueError("Desktop install uv version must be stable SemVer.")
         parsed_base_url = urlparse(self.base_url)
         if (
-            parsed_base_url.scheme != "https"
-            or parsed_base_url.hostname != "astral.sh"
-            or parsed_base_url.path != "/uv"
-            or parsed_base_url.params
-            or parsed_base_url.query
-            or parsed_base_url.fragment
-        ):
+            parsed_base_url.scheme,
+            parsed_base_url.hostname,
+            parsed_base_url.path,
+            parsed_base_url.params,
+            parsed_base_url.query,
+            parsed_base_url.fragment,
+        ) != ("https", "astral.sh", "/uv", "", "", ""):
             raise ValueError(
                 "Desktop install uv base URL must be the official "
                 "https://astral.sh/uv endpoint."
@@ -150,11 +150,11 @@ class DesktopInstallProfile:
 
         requirement = Requirement(package_name)
         if (
-            requirement.url is not None
-            or requirement.marker is not None
-            or requirement.specifier
-            or requirement.extras
-        ):
+            requirement.url,
+            requirement.marker,
+            bool(requirement.specifier),
+            bool(requirement.extras),
+        ) != (None, None, False, False):
             raise ValueError("Desktop install package name must be unversioned.")
         return DesktopPackageInstallSelection(
             profile=self,

@@ -270,11 +270,20 @@ class ConfigService:
     def create(
         self,
         config_type: str,
-        patch: ConfigPatch | None = None,
+        patch: ConfigPatch,
     ) -> ConfigRef:
         cls = self._config_class(config_type)
-        values = _patch_values(cls, patch)
-        instance = cls(**values)
+        return self._store_instance(cls, cls(**_patch_values(cls, patch)))
+
+    def create_default(self, config_type: str) -> ConfigRef:
+        cls = self._config_class(config_type)
+        return self._store_instance(cls, cls())
+
+    def _store_instance(
+        self,
+        cls: type[AgentConfig],
+        instance: AgentConfig,
+    ) -> ConfigRef:
         config_id = f"config-{next(self._counter)}"
         self._configs[config_id] = instance
         return ConfigRef(
@@ -340,10 +349,8 @@ class ConfigService:
 
 def _patch_values(
     cls: type[AgentConfig],
-    patch: ConfigPatch | None,
+    patch: ConfigPatch,
 ) -> dict[str, object]:
-    if patch is None:
-        return {}
     if not is_dataclass(cls):
         return dict(patch.values)
     authoring_path = f"{ConfigPatch.__name__}.{ConfigPatch.values.__name__}"
@@ -490,29 +497,26 @@ def coerce_dataclass_patch_values(
     field_by_name = {field.name: field for field in fields(cls)}
     resolved_types = get_type_hints(cls)
     annotated_types = get_type_hints(cls, include_extras=True)
-    return {
-        name: (
-            _coerce_choice_label(annotated_types[name], value)
-            if name in field_by_name
-            and isinstance(value, str)
-            and isinstance(
-                declared_annotation_choices(annotated_types[name]),
-                DatasetSourceChoices,
+    coerced: dict[str, object] = {}
+    for name, value in values.items():
+        if name not in field_by_name:
+            coerced[name] = value
+            continue
+        source_choices = (
+            DatasetSourceChoices.coerce_optional(
+                declared_annotation_choices(annotated_types[name])
             )
-            else _coerce_patch_value(
+            if isinstance(value, str)
+            else None
+        )
+        if source_choices is not None:
+            coerced[name] = source_choices.choice_for_label(value)
+        else:
+            coerced[name] = _coerce_patch_value(
                 resolved_types.get(name, field_by_name[name].type),
                 value,
             )
-            if name in field_by_name
-            else value
-        )
-        for name, value in values.items()
-    }
-
-
-def _coerce_choice_label(field_type, label: str) -> object:
-    """Decode a choice field's boundary label through its declared choices."""
-    return declared_annotation_choices(field_type).choice_for_label(label)
+    return coerced
 
 
 def _coerce_patch_value(field_type, value: JsonValue) -> object:

@@ -60,6 +60,10 @@ class KnowledgeDocumentSelection:
     section_id: str | None = None
 
     @classmethod
+    def coerce_optional(cls, value: object) -> KnowledgeDocumentSelection | None:
+        return value if isinstance(value, cls) else None
+
+    @classmethod
     def from_summary(
         cls,
         summary: KnowledgeBaseDocumentSummary,
@@ -254,11 +258,10 @@ class HelpWindow(QDialog):
         matching_row = None
         for row in range(self.knowledge_index.count()):
             item = self.knowledge_index.item(row)
-            selection = item.data(KNOWLEDGE_ITEM_ROLE)
-            if (
-                isinstance(selection, KnowledgeDocumentSelection)
-                and selection.document_id == target.document_id
-            ):
+            selection = KnowledgeDocumentSelection.coerce_optional(
+                item.data(KNOWLEDGE_ITEM_ROLE)
+            )
+            if selection is not None and selection.document_id == target.document_id:
                 matching_row = row
                 break
         if matching_row is None:

@@ -1333,17 +1333,11 @@ def mask_objects(
         (label_stack, mask_stack), stack_adapters = (
             SourceSpatialDomainAdapter.aligned_values((labels, mask))
         )
-        if (
-            label_stack.ndim != 3
-            or mask_stack.ndim != 3
-            or label_stack.shape[0] != stack_slice_count
-            or mask_stack.shape[0] != stack_slice_count
-        ):
-            raise ValueError(
-                "Plane-scoped object-label mask alignment requires dense stacks "
-                f"with exactly {stack_slice_count} declared planes; got "
-                f"{label_stack.shape!r} and {mask_stack.shape!r}."
-            )
+        SourceSpatialDomainAdapter.require_plane_stacks(
+            (label_stack, mask_stack),
+            stack_slice_count,
+            context="Plane-scoped object-label mask alignment",
+        )
         plane_results = tuple(
             operation.apply(
                 label_stack[slice_index],

@@ -338,7 +338,7 @@ class PipelineAuthoringService:
                     f"got {type(pipeline_config).__name__}."
                 )
             return resolved_id
-        return self._config_service.create("pipeline").config_id
+        return self._config_service.create_default("pipeline").config_id
 
     def _to_function_step(self, step_spec: FunctionStepSpec) -> FunctionStep:
         if not step_spec.functions:

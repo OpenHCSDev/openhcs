@@ -673,11 +673,12 @@ def build_server(
         if main_thread_dispatcher is not None
         else McpMainThreadDispatcher()
     )
-    if isinstance(ctx, OpenHCSAgentContext):
+    agent_ctx = OpenHCSAgentContext.coerce_optional(ctx)
+    if agent_ctx is not None:
         # The session runs ObjectState work on the transport's main thread;
         # test doubles that carry only some services have no session.
 
-        ctx.bind_main_thread(DispatcherThread(dispatcher))
+        agent_ctx.bind_main_thread(DispatcherThread(dispatcher))
     capability_surface_selection = AgentCapabilitySurfaceSelection(
         transport=capability_transport,
         local_profile=(

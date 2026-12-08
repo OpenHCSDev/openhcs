@@ -23,6 +23,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from polystore.formats import get_format_from_extension
@@ -1370,38 +1371,49 @@ class NamedSourceBinding(SourceAssignmentBase):
     def apply_loaded_payload(
         self,
         payload: RuntimeArrayData,
-        source_context: ImagePayloadSourceMetadataContext | None,
+        source_context,
     ) -> RuntimeArrayData:
         """Apply this declaration to one freshly loaded source payload."""
+        payload = ImagePayload.of(payload)
+        # The physical context needs the declared channel axis before it
+        # admits source geometry. It resolves this binding's axis once.
+        metadata = source_context.metadata(payload, source_binding=self)
+        return self._finalize_loaded_payload(payload, metadata)
+
+    def _apply_projected_step_payload(
+        self,
+        payload: RuntimeArrayData,
+    ) -> RuntimeArrayData:
+        """Apply this declaration to a payload projected from an upstream step."""
         import numpy as np
 
-
         payload = ImagePayload.of(payload)
-        if source_context is None:
-            existing = payload.metadata
-            metadata = (
-                existing
-                if existing.has_values
-                else ImagePayloadMetadata.for_array_payload(payload.data)
-            )
-        else:
-            # The physical context needs the declared channel axis before it
-            # admits source geometry. It resolves this binding's axis once.
-            metadata = source_context.metadata(payload, source_binding=self)
+        existing = payload.metadata
+        metadata = (
+            existing
+            if existing.has_values
+            else ImagePayloadMetadata.for_array_payload(payload.data)
+        )
+        metadata = metadata.replace_fields(
+            axes=PayloadAxes.colour_samples(
+                self.source_channel_axis_for_shape(
+                    np.shape(payload.data),
+                    observed_axis=metadata.axis_position(ColourAxis),
+                )
+            ),
+        )
+        return self._finalize_loaded_payload(payload, metadata)
+
+    def _finalize_loaded_payload(
+        self,
+        payload: ImagePayload,
+        metadata: ImagePayloadMetadata,
+    ) -> RuntimeArrayData:
         metadata = metadata.replace_fields(
             source_provenance=metadata.source_provenance.with_source_image_names(
                 (self.alias,)
             )
         )
-        if source_context is None:
-            metadata = metadata.replace_fields(
-                axes=PayloadAxes.colour_samples(
-                    self.source_channel_axis_for_shape(
-                        np.shape(payload.data),
-                        observed_axis=metadata.axis_position(ColourAxis),
-                    )
-                ),
-            )
         metadata.axis_index(ColourAxis, payload)
 
         data, colour_axis_position = self.artifact_kind.normalize_source_payload(
@@ -1455,7 +1467,7 @@ class NamedSourceBinding(SourceAssignmentBase):
             if not selection:
                 raise ValueError(f"Step-input binding {self.alias!r} selects no current planes.")
             selected = metadata.project_source_planes(payload, selection)
-        return self.apply_loaded_payload(selected, source_context=None)
+        return self._apply_projected_step_payload(selected)
 
     @property
     def requires_current_pixels(self) -> bool:

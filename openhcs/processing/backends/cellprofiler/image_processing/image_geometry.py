@@ -314,14 +314,9 @@ class ResizeModule(ValidatedHighConfidenceModule, CellProfilerModule):
             module, cls.dimension_specification_setting
         )
         resizing_method = optional_setting_value(module, cls.method_setting)
-        if (
-            dimension_method is not None
-            and resizing_method is not None
-            and cls.resize_method(resizing_method) is ResizeMethod.TO_SIZE
-            and "manual" not in dimension_method.casefold()
-        ):
-            raise NotImplementedError(
-                "Resize-to-size currently requires manually declared dimensions."
+        if dimension_method is not None and resizing_method is not None:
+            cls.resize_method(resizing_method).require_supported_dimension_method(
+                dimension_method
             )
         bound = cls._bind_declared_settings(module, binder=binder)
         bound = bound.with_kwargs(cls._resize_kwargs(module, binder))
@@ -653,6 +648,12 @@ class TileStyle(Enum):
 class ResizeMethod(Enum):
     BY_FACTOR = "by_factor"
     TO_SIZE = "to_size"
+
+    def require_supported_dimension_method(self, dimension_method: str) -> None:
+        if self is ResizeMethod.TO_SIZE and "manual" not in dimension_method.casefold():
+            raise NotImplementedError(
+                "Resize-to-size currently requires manually declared dimensions."
+            )
 
     def resolve_shape(
         self,

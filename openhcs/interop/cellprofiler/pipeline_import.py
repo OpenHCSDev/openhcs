@@ -45,6 +45,9 @@ from openhcs.core.pipeline.artifact_planning import extract_artifact_declaration
 from openhcs.core.source.source_bindings import source_binding_group_keys_for_group_by
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.payload.vfs_protocol import FileManagerLike
+from openhcs.interop.cellprofiler.compile_time_contracts import (
+    CellProfilerInvocationContractProvider,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -1126,10 +1129,6 @@ def _lower_module_batch(
                 invocation_key=invocation.key,
             )
         group_contexts.append(group_context)
-
-    from openhcs.interop.cellprofiler.compile_time_contracts import (
-        CellProfilerInvocationContractProvider,
-    )
 
     public_graph = extract_artifact_declarations(
         normalized_public_pattern,

@@ -16,6 +16,16 @@ _FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 class GuiLoggingHandler:
     """Nominal marker for root handlers owned by the GUI declaration."""
 
+    @classmethod
+    def close_stale(
+        cls,
+        previous_handlers: list[logging.Handler],
+        active_handlers: list[logging.Handler],
+    ) -> None:
+        for handler in previous_handlers:
+            if handler not in active_handlers and isinstance(handler, cls):
+                handler.close()
+
 
 class GuiConsoleHandler(logging.StreamHandler, GuiLoggingHandler):
     """Console destination owned by ``LoggingConfig``."""
@@ -84,8 +94,6 @@ def configure_gui_logging(
         logging.disable(logging.CRITICAL)
         root_logger.setLevel(level.logging_level)
 
-    for handler in previous_handlers:
-        if handler not in handlers and isinstance(handler, GuiLoggingHandler):
-            handler.close()
+    GuiLoggingHandler.close_stale(previous_handlers, handlers)
 
     return log_file

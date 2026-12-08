@@ -294,7 +294,7 @@ class PlateStreamingService:
             "enabled": True,
             **request.connection.specified_runtime_arguments(),
         }
-        return config_type(**values).with_display_config(request.display_config)
+        return request.apply_display_config(config_type(**values))
 
     @classmethod
     def _resolve_records(

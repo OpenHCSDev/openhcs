@@ -812,7 +812,7 @@ class OpenHCSRegistry(
         for module_name, module in modules:
             module_function_count = 0
 
-            if isinstance(module, OpenHCSFunctionCatalogModule):
+            if module_name in catalog_functions:
                 for func in catalog_functions[module_name]:
                     metadata = self._catalog_metadata_for_function(
                         func.__name__,

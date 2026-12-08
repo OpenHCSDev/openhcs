@@ -236,10 +236,21 @@ class MultiprocessingStartMethod(Enum):
         return self is MultiprocessingStartMethod.FORK
 
 
+class PipelineConfigDelegateMixin:
+    """Boundary delegate checks inherited by generated pipeline config classes."""
+
+    @classmethod
+    def matches_exact_delegate(cls, value: object) -> bool:
+        return type(value) is cls
+
+
 @abbreviation("gpc")
 @auto_create_decorator
 @dataclass(frozen=True)
-class GlobalPipelineConfig(AnnotatedDataclassValidationMixin):
+class GlobalPipelineConfig(
+    PipelineConfigDelegateMixin,
+    AnnotatedDataclassValidationMixin,
+):
     """
     Root configuration object for an OpenHCS pipeline session.
     This object is intended to be instantiated at application startup and treated as immutable.
@@ -482,6 +493,18 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
     Include mode rejects unknown explicit values. Exclude mode ignores unknown
     explicit values and preserves every unmatched available value.
     """
+
+    @classmethod
+    def active_fields_on(
+        cls,
+        step: object,
+    ) -> tuple[tuple[str, PartitionFilterConfig], ...]:
+        """Return named partition-filter configs on ``step`` that declare a filter."""
+        return tuple(
+            (field_name, config)
+            for field_name, config in vars(step).items()
+            if isinstance(config, cls) and config.has_partition_filter
+        )
 
     @classmethod
     def partition_filter_inheritance_branch(cls) -> type[PartitionFilterConfig]:

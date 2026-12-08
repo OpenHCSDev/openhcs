@@ -182,7 +182,7 @@ class OpenHCSWindowCreationAuthority:
             return None
 
         pipeline_config = state.saved_object
-        if type(pipeline_config) is not PipelineConfig:
+        if not PipelineConfig.matches_exact_delegate(pipeline_config):
             logger.warning(
                 "Scope %s delegate is not PipelineConfig; got %s",
                 scope_id,

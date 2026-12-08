@@ -135,8 +135,7 @@ class StepEditorScope:
         """Extract the registered FunctionStep from an ObjectState, if it holds one."""
         if object_state is None:
             return None
-        instance = object_state.object_instance
-        return instance if isinstance(instance, FunctionStep) else None
+        return FunctionStep.coerce_optional(object_state.object_instance)
 
     @classmethod
     def function_step_at_scope(cls, scope_id: str, registry) -> Optional[FunctionStep]:

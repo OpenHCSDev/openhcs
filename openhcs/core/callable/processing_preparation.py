@@ -45,7 +45,10 @@ class AutoRegisterRegistryPreparation:
         registry's members imports its whole discovery package. A family whose
         hook needs every member asks its own registry.
         """
-        families = cls.module_registry_owners(modules, compiler_prepared_only=True)
+        families = cls.module_registry_owners(
+            modules,
+            required_base=CompilerPreparedAutoRegisterFamily,
+        )
         for family in families:
             family.prepare_registered_family()
         return families
@@ -60,7 +63,7 @@ class AutoRegisterRegistryPreparation:
         Serving readiness calls this once for the whole catalog so that no
         registry is first discovered during compilation or execution.
         """
-        families = cls.module_registry_owners(modules, compiler_prepared_only=False)
+        families = cls.module_registry_owners(modules)
         for family in families:
             tuple(family.__registry__.values())
         return families
@@ -70,7 +73,7 @@ class AutoRegisterRegistryPreparation:
         cls,
         modules: Iterable[ModuleType | None],
         *,
-        compiler_prepared_only: bool,
+        required_base: type = object,
     ) -> tuple[type, ...]:
         """Derive registry owners once for both discovery and preparation."""
         registry_ids: set[int] = set()
@@ -79,9 +82,7 @@ class AutoRegisterRegistryPreparation:
             if not isinstance(module, ModuleType):
                 continue
             for candidate in cls.module_registry_families(module):
-                if compiler_prepared_only and not issubclass(
-                    candidate, CompilerPreparedAutoRegisterFamily
-                ):
+                if not issubclass(candidate, required_base):
                     continue
                 registry = candidate.__registry__
                 registry_id = id(registry)
@@ -206,6 +207,14 @@ class PreparationOperation(ABC):
             self._completed.add(identity)
 
     @classmethod
+    def from_bound_hook(
+        cls,
+        hook: Callable[..., object],
+    ) -> PreparationOperation | None:
+        operation: object = getattr(hook, "__self__", None)
+        return operation if isinstance(operation, cls) else None
+
+    @classmethod
     def reset(cls) -> None:
         """Clear core readiness, preserving independently owned kernel caches."""
         with cls._lock:
@@ -274,7 +283,7 @@ class ModuleRegistryPreparation(PreparationOperation):
             operation
             for family in AutoRegisterRegistryPreparation.module_registry_owners(
                 (importlib.import_module(self.module_name),),
-                compiler_prepared_only=True,
+                required_base=CompilerPreparedAutoRegisterFamily,
             )
             for operation in family.cache_preparation_operations()
         )
@@ -291,8 +300,8 @@ class DeclaredHookPreparation(PreparationOperation):
 
     def cache_operations(self) -> tuple[PreparationOperation, ...]:
         """A hook bound to a declared operation is that operation's cache work."""
-        operation = getattr(self.hook, "__self__", None)
-        if isinstance(operation, PreparationOperation):
+        operation = PreparationOperation.from_bound_hook(self.hook)
+        if operation is not None:
             return operation.cache_operations()
         return (self,)
 

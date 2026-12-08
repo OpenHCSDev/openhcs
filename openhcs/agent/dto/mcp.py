@@ -7,8 +7,16 @@ from dataclasses import dataclass
 from formbridge.contracts import AgentError, AgentTimedStatusEnvelope
 
 
+class McpFailurePayload:
+    """Shared marker for rejected or error MCP tool payloads."""
+
+    @classmethod
+    def reject_failure(cls, payload: object) -> object | None:
+        return None if isinstance(payload, cls) else payload
+
+
 @dataclass(frozen=True, slots=True)
-class McpToolErrorResult:
+class McpToolErrorResult(McpFailurePayload):
     """The failed tool boundary, shared by its producer and wire consumer."""
 
     schema_version: str

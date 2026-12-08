@@ -1657,9 +1657,7 @@ def _resolve_step_axis_filters(
 
     for step_index, step in enumerate(pipeline.steps):
         step_filters: dict[type[PartitionFilterConfig], StepAxisFilterResolution] = {}
-        for field_name, config in vars(step).items():
-            if not isinstance(config, PartitionFilterConfig) or not config.has_partition_filter:
-                continue
+        for field_name, config in PartitionFilterConfig.active_fields_on(step):
             provenance = pipeline.step_provenance[step_index].get(
                 f"{field_name}.partition_filter"
             )

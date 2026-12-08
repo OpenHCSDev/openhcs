@@ -55,6 +55,10 @@ class RuntimeServerConnectionToolRequest(AgentCliRequest):
     timeout_ms: int
 
     @classmethod
+    def accepts_request_type(cls, request_type: type[AgentCliRequest]) -> bool:
+        return issubclass(request_type, cls)
+
+    @classmethod
     def agent_cli_factory(cls):
         """Adapt the shared text CLI boundary to each typed request factory."""
 
