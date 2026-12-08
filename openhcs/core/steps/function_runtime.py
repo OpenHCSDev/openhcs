@@ -16,7 +16,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     InvocationArtifactInputProjectionKey,
     RuntimeComponentValue,
 )
-from openhcs.core.debug.debug_execution_policies import (
+from openhcs.core.debug.debug_event_sinks import (
     NoOpDebugEventSink,
     debug_event_sink_from_context,
 )

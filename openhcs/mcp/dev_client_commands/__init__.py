@@ -2,6 +2,7 @@
 
 from openhcs.mcp.dev_client_commands import (
     knowledge_pipeline as knowledge_pipeline,
+    plate_file_commands as plate_file_commands,
     selected_plate as selected_plate,
     ui_object_state as ui_object_state,
     ui_workflow as ui_workflow,

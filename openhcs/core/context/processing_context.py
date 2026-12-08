@@ -22,7 +22,7 @@ from polystore.filemanager import FileManager
 from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.pipeline_config import TiffConfig
-from openhcs.core.debug.debug_execution_policies import NO_OP_DEBUG_EVENT_SINK
+from openhcs.core.debug.debug_event_sinks import NO_OP_DEBUG_EVENT_SINK
 from openhcs.core.debug.debug_runtime import (
     DebugEventSink,
     DebugExecutionContext,

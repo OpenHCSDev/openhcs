@@ -30,18 +30,20 @@ from openhcs.core.dataset_sources.plane_stores import (
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.microscopes.bioformats_java_adapter import _absolute_path
 from openhcs.microscopes.bioformats_metadata import (
+    BioFormatsStoreMetadata,
+    _physical_path_identities,
+    _relative_path,
+)
+from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.microscopes.bioformats_metadata_records import (
     BIOFORMATS_MANIFEST_FILENAME,
     BioFormatsImage,
     BioFormatsPixels,
     BioFormatsPlane,
     BioFormatsPlate,
-    BioFormatsStoreMetadata,
     BioFormatsWell,
     BioFormatsWellSample,
-    _physical_path_identities,
-    _relative_path,
 )
-from openhcs.domains.microscopy.axes import Microscopy
 
 
 

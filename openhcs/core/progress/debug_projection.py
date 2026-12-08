@@ -8,7 +8,7 @@ from typing import Mapping, Sequence
 from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
 
 
-from openhcs.core.debug.debug_execution_policies import DebugProgressContext
+from openhcs.core.debug.debug_event_sinks import DebugProgressContext
 
 from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,

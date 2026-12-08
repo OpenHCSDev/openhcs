@@ -54,7 +54,7 @@ from openhcs.core.source.source_selectors import (
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadataHandler
-from openhcs.microscopes.bioformats_metadata import BIOFORMATS_MANIFEST_FILENAME
+from openhcs.microscopes.bioformats_metadata_records import BIOFORMATS_MANIFEST_FILENAME
 from openhcs.processing.backends.analysis.neurite_outgrowth import (
     NEURONAL_CELL_BODIES_OUTPUT,
     count_neuronal_cell_bodies_metaxpress,

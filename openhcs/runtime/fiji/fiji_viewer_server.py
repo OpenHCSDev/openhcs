@@ -28,13 +28,15 @@ from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageStackBuilder,
     FijiPlaneGeometry,
 )
+from openhcs.runtime.fiji.fiji_window_state import (
+    FijiWindowItemProjection,
+    FijiWindowProcessingRequest,
+    FijiWindowRegistry,
+)
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDisplayRanges,
     FijiHyperstackCoordinateComponents,
     FijiHyperstackCoordinates,
-    FijiWindowItemProjection,
-    FijiWindowProcessingRequest,
-    FijiWindowRegistry,
 )
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiBatchProcessingContext,
