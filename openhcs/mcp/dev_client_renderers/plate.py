@@ -178,12 +178,9 @@ class ResultPreviewPresentation:
     @classmethod
     def _csv_lines(cls, preview: PlateInspectionResultFilePreview) -> list[str]:
         columns, rows = preview.csv_columns, preview.csv_rows
-        if (
-            not columns
-            or not all(columns)
-            or len(set(columns)) != len(columns)
-            or not rows
-        ):
+        if not columns or not rows:
+            return []
+        if not all(columns) or len(set(columns)) != len(columns):
             return []
         lines = [f"  csv columns: {cls._csv_columns_text(columns)}"]
         visible_rows = rows[: cls.MAX_CSV_PREVIEW_ROWS]

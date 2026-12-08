@@ -1483,15 +1483,17 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                     )
                 continue
             if (
-                len(bound_specs) > 1
-                and not (
+                len(bound_specs) <= 1
+                or (
                     self.runtime_adapter is not None
                     and self.runtime_adapter.manages_artifact_inputs
                 )
-                and not special_input_parameter_accepts_sequence(parameter)
-                and any(
-                    spec.artifact_type.handle_validate_artifact_input_parameter_bindings() for spec in bound_specs
-                )
+                or special_input_parameter_accepts_sequence(parameter)
+            ):
+                continue
+            if any(
+                spec.artifact_type.handle_validate_artifact_input_parameter_bindings()
+                for spec in bound_specs
             ):
                 raise ValueError(
                     f"Callable {self.function_name!r} scalar artifact-fed parameter "

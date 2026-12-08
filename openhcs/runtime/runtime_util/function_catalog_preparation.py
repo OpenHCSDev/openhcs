@@ -73,8 +73,9 @@ class FunctionCatalogPreparation:
                     not self._future.done()
                     or self._future.cancelled()
                     or self._future.exception() is not None
-                    or self._function_catalog.projections_current()
                 ):
+                    return self._future
+                if self._function_catalog.projections_current():
                     return self._future
                 prepare = self._function_catalog.prepare_projections
             future = self._new_preparation_future()

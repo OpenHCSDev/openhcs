@@ -290,13 +290,9 @@ class Pure2DRegisteredStrategyFamily(ABC):
         family_types: list[type[Pure2DRegisteredStrategyFamily]] = []
         for strategy_type in root_type.__registry__.values():
             for candidate_type in strategy_type.mro():
-                if (
-                    candidate_type is root_type
-                    or not isinstance(candidate_type, type)
-                    or not issubclass(candidate_type, root_type)
-                    or not candidate_type.include_in_family
-                    or candidate_type in family_types
-                ):
+                if candidate_type is root_type or not issubclass(candidate_type, root_type):
+                    continue
+                if not candidate_type.include_in_family or candidate_type in family_types:
                     continue
                 family_types.append(candidate_type)
         return tuple(family_types)

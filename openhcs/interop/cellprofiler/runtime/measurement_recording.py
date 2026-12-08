@@ -50,10 +50,17 @@ from openhcs.core.payload.runtime_image_values import as_runtime_value
 
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-CellProfilerResultMeasurementRows,
+    CellProfilerResultMeasurementRows,
+    measurement_table_rows,
+)
+from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
+    measurement_source_name_for_specs,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
-CellProfilerOutputRecordRequest,
+    CellProfilerOutputRecordRequest,
+)
+from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
+    RelationshipMeasurementRows,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 def measurement_table_for_module(
@@ -207,10 +214,6 @@ class CellProfilerMeasurementTableModule(ABC):
     def measurement_row_projection_types(
         cls,
     ) -> tuple[type[CellProfilerResultMeasurementRows], ...]:
-        from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-            CellProfilerResultMeasurementRows,
-        )
-
         return tuple(
             dict.fromkeys(
                 projection_type
@@ -236,9 +239,6 @@ class CellProfilerMeasurementTableModule(ABC):
         cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
     ) -> str | None:
         from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-        from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
-            measurement_source_name_for_specs,
-        )
 
         del rows
         module_type = CellProfilerModule.require_callable_contract_owner(
@@ -597,10 +597,6 @@ class TableMeasurementRecordRowsMixin(CellProfilerMeasurementTableModule):
     def measurement_record_rows(
         cls, request: CellProfilerOutputRecordRequest
     ) -> ColumnarRows:
-        from openhcs.interop.cellprofiler.runtime.measurement_rows import (
-            measurement_table_rows,
-        )
-
         rows = (
             MeasurementSparseColumnarRows.from_rows((), fields=())
             if cls.measurement_row_projection_types()
@@ -619,10 +615,6 @@ class RelationshipMeasurementRecordRowsMixin(CellProfilerMeasurementTableModule)
     def measurement_record_rows(
         cls, request: CellProfilerOutputRecordRequest
     ) -> ColumnarRows:
-        from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
-            RelationshipMeasurementRows,
-        )
-
         return ConcatenatedColumnarRows(
             (
                 RelationshipMeasurementRows.for_request(request).rows(),

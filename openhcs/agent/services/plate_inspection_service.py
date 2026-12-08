@@ -303,21 +303,13 @@ class PlateInspectionFileQueryProjection:
         max_preview_lines: int,
         max_preview_bytes: int,
     ) -> PlateInspectionResultFilePreview | None:
-        if (
-            not include_preview
-            or not record.kind.is_result
-            or record.relative_path is None
-            or record.full_path is None
-            or record.file_format is None
-        ):
+        if not include_preview:
+            return None
+        result_record = record.as_result_file_record()
+        if result_record is None:
             return None
         preview = PlateResultFilePreviewReader.preview(
-            PlateResultFileRecord(
-                relative_path=record.relative_path,
-                full_path=record.full_path,
-                file_format=record.file_format,
-                metadata=record.metadata,
-            ),
+            result_record,
             max_lines=max_preview_lines,
             max_bytes=max_preview_bytes,
         )

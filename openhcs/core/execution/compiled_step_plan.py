@@ -394,6 +394,15 @@ class CompiledStepPlan:
                 self.materialized_output.output_dir,
             )
 
+    @property
+    def has_external_output(self) -> bool:
+        """Return whether this step persists, streams, or visualizes its output."""
+        return (
+            self.write_backend != Backend.MEMORY.value
+            or self.materialized_output is not None
+            or bool(self.streaming_configs or self.visualize)
+        )
+
     def requires_main_flow_checkpoint(
         self, plans: Mapping[int, CompiledStepPlan],
     ) -> bool:
@@ -415,12 +424,7 @@ class CompiledStepPlan:
             plan = plans.get(step_index)
             if plan is None:
                 continue
-            if (
-                plan.write_backend != Backend.MEMORY.value
-                or plan.materialized_output is not None
-                or plan.streaming_configs
-                or plan.visualize
-            ):
+            if plan.has_external_output:
                 return True
             for consumer in consumers.get(step_index, ()):
                 pattern = consumer.compiled_function_pattern

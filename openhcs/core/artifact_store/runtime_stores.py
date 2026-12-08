@@ -231,6 +231,24 @@ class StoredRuntimeValue(RuntimeValue):
 
     location: RuntimeArtifactLocation
 
+    def with_grouped_value(
+        self,
+        value: RuntimeValue,
+        *,
+        path: str,
+        backend: str,
+    ) -> StoredRuntimeValue:
+        """Return a stored record for ``value`` persisted at ``(path, backend)``."""
+        return type(self)(
+            key=value.key,
+            data=value.data,
+            materialization_source_metadata=value.materialization_source_metadata,
+            location=RuntimeArtifactLocation(
+                path=path,
+                backend=backend,
+            ),
+        )
+
 
 @dataclass(frozen=True)
 class RuntimeArtifactInput:

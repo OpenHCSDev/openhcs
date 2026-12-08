@@ -148,10 +148,6 @@ class CellProfilerModuleCallableABI:
     ) -> CellProfilerObjectLabelOutputSourceContext:
         """Return the default object-label output source context."""
 
-        from openhcs.interop.cellprofiler.runtime.output_contexts import (
-            CellProfilerObjectLabelOutputSourceContext,
-        )
-
         del cls
         source_payload = replace(
             request,

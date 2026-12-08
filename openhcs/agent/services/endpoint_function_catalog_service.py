@@ -257,13 +257,9 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         with self._state_lock:
             projection = self.projection
             session = self._client_session
-            if (
-                self._closed
-                or projection is None
-                or projection.endpoint != endpoint
-                or session is None
-                or session.endpoint != endpoint
-            ):
+            if self._closed or projection is None or session is None:
+                return False
+            if projection.endpoint != endpoint or session.endpoint != endpoint:
                 return False
             connected = session.client.connected_endpoint
         if connected is None or connected.process_identity is None:

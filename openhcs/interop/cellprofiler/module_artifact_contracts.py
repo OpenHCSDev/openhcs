@@ -35,6 +35,7 @@ from openhcs.interop.cellprofiler_setting_normalization import (
 from openhcs.interop.cellprofiler.setting_names import (
     setting_names,
     setting_values,
+    split_symbol_names,
 )
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
@@ -125,8 +126,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         binding: SettingToKeywordBinding,
     ) -> tuple[str, ...]:
         """Return artifact identities selected by one exact binding."""
-
-        from openhcs.interop.cellprofiler.setting_names import split_symbol_names
 
         return tuple(
             name
@@ -321,8 +320,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         step_context: ArtifactDeclarationStepContext,
     ) -> tuple[tuple[ModuleSetting, ...], ...]:
         """Derive one artifact kind's missing setting rows from current flow."""
-
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
 
         existing_names = cls._normalized_record_setting_names(module.iter_settings())
         missing_bindings: list[SettingToKeywordBinding] = []
@@ -556,8 +553,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     ) -> tuple[ModuleSetting, ...]:
         """Derive defaults for one MRO owner's declared output settings."""
 
-        from openhcs.interop.cellprofiler.parser import ModuleSetting
-
         existing_names = cls._normalized_record_setting_names(existing_records)
         return tuple(
             ModuleSetting(
@@ -593,8 +588,6 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
         records: tuple[ModuleSetting, ...],
     ) -> ModuleBlock:
         """Build the transient module value shared by declaration algorithms."""
-
-        from openhcs.interop.cellprofiler.parser import ModuleBlock
 
         return ModuleBlock(
             name=cls.require_module_name(),

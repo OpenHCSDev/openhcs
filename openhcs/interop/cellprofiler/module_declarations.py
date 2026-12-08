@@ -205,8 +205,6 @@ class CellProfilerModule(
         to derive those occurrences from nominal repeated-setting ownership.
         """
 
-        from openhcs.interop.cellprofiler.parser import ModuleBlock
-
         if type(first_module_num) is not int or first_module_num < 1:
             raise TypeError(
                 "CellProfiler module numbering requires a positive integer "
@@ -676,8 +674,6 @@ class CellProfilerModule(
         invocation with the authored identities. Import lowering uses that exact
         result to retain an identity; final compilation rejects it.
         """
-
-        from openhcs.interop.cellprofiler.parser import ModuleBlock
 
         reconstruction_context = cls._artifact_context_for_group(
             step_context,

@@ -1529,9 +1529,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         output memory domain; it is used when no runtime-slice axis is declared.
         A context of None lets the runtime derive it from the step's outputs.
         """
-        from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-
-        projection = RuntimeSliceProjection.preserved_context_for_value(self)
+        projection = self.preserved_runtime_slice_context()
         if projection is not None:
             return tuple(
                 (self.value_for_slice(projection.selected_plane(index)), None)
