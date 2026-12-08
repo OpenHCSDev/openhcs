@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.payload import runtime_image_values
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -1073,6 +1074,19 @@ class ObjectLabelDomainMetadata(ABC):
     @abstractmethod
     def object_label_domain(self) -> ObjectLabelDomain:
         """Return the declared object-label identity domain."""
+
+    def build_dense_label_value(
+        self,
+        labels: object,
+        *,
+        declared_domain: ObjectLabelDomain,
+        representation: ObjectLabelRepresentation | None,
+        source_spatial_domain: object,
+        default_builder,
+    ) -> object:
+        """Build transformed object labels preserving this source's domain category."""
+        del labels, declared_domain, representation, source_spatial_domain
+        return default_builder()
 
 
 class ObjectLabelDomainMetadataStrategy(

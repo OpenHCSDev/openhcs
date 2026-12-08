@@ -18,8 +18,6 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPage,
     FunctionDetail,
     FunctionParameterSpec,
-    SuppliedAtRuntime,
-    SuppliedByAgent,
 )
 from openhcs.agent.dto.knowledge import (
     KnowledgeBaseCatalog,
@@ -371,16 +369,13 @@ class FunctionDetailRenderer(McpDevOutputRenderer):
         cls, payload: FunctionDetail, options: McpDevOutputRenderOptions
     ) -> str:
         entry = payload.entry
-        agent_parameters = tuple(
-            parameter
-            for parameter in payload.parameters
-            if issubclass(parameter.supplied_by, SuppliedByAgent)
-        )
-        runtime_parameters = tuple(
-            parameter
-            for parameter in payload.parameters
-            if issubclass(parameter.supplied_by, SuppliedAtRuntime)
-        )
+        sections: dict[tuple[int, str], list[str]] = {}
+        for parameter in payload.parameters:
+            source = parameter.supplied_by
+            sections.setdefault(
+                (source.detail_section_order, source.detail_section_title),
+                [],
+            ).append(source.render_detail_line(cls, parameter))
         artifact_outputs = (
             payload.contract_artifact_outputs()
         )
@@ -390,14 +385,9 @@ class FunctionDetailRenderer(McpDevOutputRenderer):
         ]
         if entry.summary:
             lines.append(f"Summary: {entry.summary}")
-        if agent_parameters:
-            lines.append("Agent parameters:")
-            lines.extend(cls._parameter_line(parameter) for parameter in agent_parameters)
-        if runtime_parameters:
-            lines.append("Runtime inputs:")
-            lines.extend(
-                cls._runtime_parameter_line(parameter) for parameter in runtime_parameters
-            )
+        for (_, title), rendered_lines in sorted(sections.items()):
+            lines.append(title)
+            lines.extend(rendered_lines)
         if artifact_outputs:
             lines.append("Artifact outputs:")
             lines.extend(cls._artifact_line(artifact) for artifact in artifact_outputs)

@@ -10,7 +10,7 @@ import gc
 import hashlib
 import inspect
 import threading
-from abc import ABC
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import Future
 from contextlib import contextmanager
@@ -303,6 +303,19 @@ class CustomFunctionLifetime(ABC):
     def handle_remove(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
         """Dispatch behavior for remove."""
 
+    @classmethod
+    @abstractmethod
+    def apply_persisted_reload(
+        cls,
+        name: str,
+        declaration: CustomFunctionRuntimeDeclaration,
+        incoming_names: Mapping[str, FunctionMetadata],
+        *,
+        retained_declarations: dict[str, CustomFunctionRuntimeDeclaration],
+        removed_persisted_names: set[str],
+    ) -> None:
+        """Retain or retire one existing declaration during a persisted reload."""
+
 
 class PersistedLifetime(CustomFunctionLifetime):
     """Declared by a source file in the custom-function store."""
@@ -320,9 +333,37 @@ class PersistedLifetime(CustomFunctionLifetime):
     def handle_remove(cls, owner: type[CustomFunctionRuntimeRegistry]) -> None:
         owner._source_revision = None
 
+    @classmethod
+    def apply_persisted_reload(
+        cls,
+        name: str,
+        declaration: CustomFunctionRuntimeDeclaration,
+        incoming_names: Mapping[str, FunctionMetadata],
+        *,
+        retained_declarations: dict[str, CustomFunctionRuntimeDeclaration],
+        removed_persisted_names: set[str],
+    ) -> None:
+        del declaration, retained_declarations
+        if name not in incoming_names:
+            removed_persisted_names.add(name)
+
 
 class EphemeralLifetime(CustomFunctionLifetime):
     """Declared only in this process."""
+
+    @classmethod
+    def apply_persisted_reload(
+        cls,
+        name: str,
+        declaration: CustomFunctionRuntimeDeclaration,
+        incoming_names: Mapping[str, FunctionMetadata],
+        *,
+        retained_declarations: dict[str, CustomFunctionRuntimeDeclaration],
+        removed_persisted_names: set[str],
+    ) -> None:
+        del removed_persisted_names
+        if name not in incoming_names:
+            retained_declarations[name] = declaration
 
 
 @dataclass(frozen=True, slots=True)
@@ -673,20 +714,19 @@ class CustomFunctionRuntimeRegistry:
             }
             for metadata in metadata_by_name.values():
                 cls.ensure_can_publish_persisted(metadata)
-            ephemeral_declarations = {
-                name: declaration
-                for name, declaration in cls._declarations_by_name.items()
-                if declaration.lifetime is EphemeralLifetime
-                and name not in metadata_by_name
-            }
+            ephemeral_declarations: dict[str, CustomFunctionRuntimeDeclaration] = {}
+            removed_persisted_names: set[str] = set()
+            for name, declaration in cls._declarations_by_name.items():
+                declaration.lifetime.apply_persisted_reload(
+                    name,
+                    declaration,
+                    metadata_by_name,
+                    retained_declarations=ephemeral_declarations,
+                    removed_persisted_names=removed_persisted_names,
+                )
 
             previous_names = tuple(cls._declarations_by_name)
-            persisted_names = {
-                name
-                for name, declaration in cls._declarations_by_name.items()
-                if declaration.lifetime is PersistedLifetime
-            }
-            for function_name in persisted_names - metadata_by_name.keys():
+            for function_name in removed_persisted_names:
                 cls._remove_preparation_outcomes_locked(function_name)
             cls._remove_module_exports_locked(previous_names)
             cls._declarations_by_name = {

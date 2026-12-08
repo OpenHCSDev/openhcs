@@ -50,6 +50,7 @@ from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
+    DatabaseExportableInputArtifactKind,
     MeasurementBearingArtifactType,
     RelationshipsArtifactType,
     SpecialArtifactType,
@@ -2200,8 +2201,7 @@ class ExportToSpreadsheetModule(ValidatedHighConfidenceModule, ArtifactExportMod
         return ArtifactSpecCollection(
             spec.for_plan_type(ArtifactInputPlan)
             for spec in step_context.available_artifacts.specs
-            if issubclass(spec.artifact_type, MeasurementBearingArtifactType)
-            or spec.artifact_type is RelationshipsArtifactType
+            if issubclass(spec.artifact_type, DatabaseExportableInputArtifactKind)
         ).unique(conflict_context="ExportToSpreadsheet input")
 
     @classmethod

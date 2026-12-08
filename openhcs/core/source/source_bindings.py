@@ -182,6 +182,18 @@ class SourceProjectionRole(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for handle_requires_current_pixels."""
         return False
 
+    @classmethod
+    @abstractmethod
+    def record_workspace_mapping(
+        cls,
+        path: str,
+        mapping: object,
+        *,
+        plane_mappings: dict[str, object],
+        artifact_mappings: dict[str, object],
+    ) -> None:
+        """Store one materialized projection mapping in its role's table."""
+
 
 class PrimaryPlaneRole(SourceProjectionRole):
     """The source becomes a primary image plane of the step's stack."""
@@ -200,11 +212,35 @@ class PrimaryPlaneRole(SourceProjectionRole):
     def handle_handle_requires_current_pixels(cls) -> bool:
         return True
 
+    @classmethod
+    def record_workspace_mapping(
+        cls,
+        path: str,
+        mapping: object,
+        *,
+        plane_mappings: dict[str, object],
+        artifact_mappings: dict[str, object],
+    ) -> None:
+        del artifact_mappings
+        plane_mappings[path] = mapping
+
 
 class SourceArtifactRole(SourceProjectionRole):
     """The source is handed to functions as a named artifact."""
 
     name = "source_artifact"
+
+    @classmethod
+    def record_workspace_mapping(
+        cls,
+        path: str,
+        mapping: object,
+        *,
+        plane_mappings: dict[str, object],
+        artifact_mappings: dict[str, object],
+    ) -> None:
+        del plane_mappings
+        artifact_mappings[path] = mapping
 
 
 class FromFileName(MetadataSource):

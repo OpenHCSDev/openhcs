@@ -57,7 +57,8 @@ from openhcs.core.payload.aligned_image_payload import (
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     ArtifactSpecRelation,
-    SourceStackLineageSourceRelation,
+    ImageOutputObjectRelation,
+    ImageOutputSourceRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -280,23 +281,26 @@ class IntensityDistributionSettingSchema(Enum):
 @dataclass(frozen=True)
 class IntensityDistributionHeatmapSourceRelation(
     IntensityDistributionBinGroup,
-    SourceStackLineageSourceRelation,
+    ImageOutputSourceRelation,
 ):
     """Declare the exact source and rendering semantics for one heatmap."""
 
     relation_key: ClassVar[str] = "intensity_distribution_heatmap_source"
-    target_artifact_type = ImageArtifactType
 
     measurement: IntensityDistributionHeatmapMeasurement
     colormap: str
 
 
-class IntensityDistributionHeatmapObjectRelation(ArtifactSpecRelation):
+class IntensityDistributionHeatmapObjectRelation(ImageOutputObjectRelation):
     """Declare the exact object-label domain rendered by one heatmap."""
 
     relation_key: ClassVar[str] = "intensity_distribution_heatmap_object"
-    source_artifact_type = ObjectLabelsArtifactType
-    target_artifact_type = ImageArtifactType
+
+
+@dataclass(slots=True)
+class _HeatmapRelationCollector:
+    sources: list[IntensityDistributionHeatmapSourceRelation] = field(default_factory=list)
+    objects: list[IntensityDistributionHeatmapObjectRelation] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -908,16 +912,11 @@ class MeasureObjectIntensityDistributionModule(
         )
         outputs: list[IntensityDistributionHeatmapRuntimeOutput] = []
         for output in image_outputs:
-            source_relations = tuple(
-                relation
-                for relation in output.relations
-                if isinstance(relation, IntensityDistributionHeatmapSourceRelation)
-            )
-            object_relations = tuple(
-                relation
-                for relation in output.relations
-                if isinstance(relation, IntensityDistributionHeatmapObjectRelation)
-            )
+            collector = _HeatmapRelationCollector()
+            for relation in output.relations:
+                relation.collect_into(collector)
+            source_relations = tuple(collector.sources)
+            object_relations = tuple(collector.objects)
             if len(source_relations) != 1 or len(object_relations) != 1:
                 raise ValueError(
                     "MeasureObjectIntensityDistribution heatmap output requires "

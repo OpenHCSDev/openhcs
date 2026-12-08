@@ -479,6 +479,39 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
         return None if self.producer_step_index is None else str(self.producer_step_index)
 
     @classmethod
+    def require_setting_binding_plan_type(
+        cls,
+        plan_type: object,
+    ) -> type[ArtifactPlan]:
+        """Require one concrete artifact-plan subclass for a setting binding."""
+        if plan_type not in cls.__subclasses__():
+            raise TypeError(
+                "SettingToKeywordBinding.artifact_plan_type must be "
+                "ArtifactInputPlan or ArtifactOutputPlan."
+            )
+        return cast(type[ArtifactPlan], plan_type)
+
+    @classmethod
+    def validate_setting_runtime_parameter_name(
+        cls,
+        runtime_parameter_name: str,
+    ) -> None:
+        """Validate a non-empty runtime parameter name for setting bindings."""
+        del runtime_parameter_name
+        raise ValueError(
+            "SettingToKeywordBinding.runtime_parameter_name is only valid "
+            "for artifact inputs."
+        )
+
+    @classmethod
+    def validate_setting_sidecar_role(cls) -> None:
+        """Validate sidecar-role attachment for setting bindings."""
+        raise ValueError(
+            "SettingToKeywordBinding.sidecar_role is only valid for "
+            "artifact inputs."
+        )
+
+    @classmethod
     def handle_declared_artifact_value(cls, owner, spec):
         """Dispatch behavior for declared_artifact_value."""
         declared_output = owner.callable_contract.artifact_outputs.by_ref(spec.ref())
@@ -798,6 +831,20 @@ class ArtifactInputPlan(SourceStepReferenceMixin, ArtifactPlan):
     def for_storage_plan_invocation_input_edge(self, source_bindings, available_artifacts, owner, input_spec):
         """Handle storage_plan presence for PathPlannerArtifactStage.invocation_input_edge."""
         return () if self.source_step_id is not None else owner.source_binding_component_domains((input_spec,), source_bindings, available_artifacts)
+
+    @classmethod
+    def validate_setting_runtime_parameter_name(
+        cls,
+        runtime_parameter_name: str,
+    ) -> None:
+        if not runtime_parameter_name:
+            raise ValueError(
+                "SettingToKeywordBinding.runtime_parameter_name cannot be empty."
+            )
+
+    @classmethod
+    def validate_setting_sidecar_role(cls) -> None:
+        return None
 
     @classmethod
     def handle_declared_artifact_value(cls, owner, spec):

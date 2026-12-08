@@ -105,6 +105,10 @@ class FinalLabels(ObjectLabelVariant):
     def handle_variant_labels(cls, owner):
         return owner.labels
 
+    @classmethod
+    def require_auxiliary_variant(cls) -> None:
+        raise ValueError("Final labels are carried as labels, not as a variant.")
+
 
 ObjectLabelVariants = Mapping[type[ObjectLabelVariant], "ObjectLabelData"]
 
@@ -118,8 +122,7 @@ def ordered_label_variants(
             raise TypeError(
                 f"Object-label variants are keyed by ObjectLabelVariant classes, got {variant!r}."
             )
-        if variant is FinalLabels:
-            raise ValueError("Final labels are carried as labels, not as a variant.")
+        variant.require_auxiliary_variant()
     return MappingProxyType(
         {variant: variants[variant] for variant in sorted(variants, key=lambda v: v.name)}
     )
@@ -568,6 +571,23 @@ class ObjectLabelValue(
 
     def object_label_domain(self) -> ObjectLabelDomain:
         return self.domain
+
+    def build_dense_label_value(
+        self,
+        labels: ObjectLabelData,
+        *,
+        declared_domain: ObjectLabelDomain,
+        representation: ObjectLabelRepresentation | None,
+        source_spatial_domain: SourceSpatialDomain | None,
+        default_builder,
+    ) -> ObjectLabelValue:
+        del default_builder
+        return self.with_replacement_labels(
+            labels,
+            representation=representation,
+            domain=declared_domain,
+            source_spatial_domain=source_spatial_domain,
+        )
 
     def materialization_plane_projection(
         self,
@@ -2266,30 +2286,33 @@ def object_label_value_with_dense_labels(
     if domain_declaration is None:
         domain_declaration = PreserveSourceObjectLabelDomainDeclaration()
     declared_domain = domain_declaration.declared_domain(source, labels)
-    if isinstance(source, ObjectLabelValue):
-        return source.with_replacement_labels(
-            labels,
-            representation=representation,
+
+    def _build_default_payload() -> ObjectLabelPayload:
+        return ObjectLabelPayload(
+            variant_data=ObjectLabelVariantData(labels=labels),
             domain=declared_domain,
-            source_spatial_domain=source_spatial_domain,
+            representation=(
+                ObjectLabelRepresentation.DENSE_LABELS
+                if representation is None
+                else representation
+            ),
         )
-    if not isinstance(
-        source, ObjectLabelDomainMetadata
-    ) and not ObjectLabelValue.payload_shape.accepts(source):
+
+    if isinstance(source, ObjectLabelDomainMetadata):
+        return source.build_dense_label_value(
+            labels,
+            declared_domain=declared_domain,
+            representation=representation,
+            source_spatial_domain=source_spatial_domain,
+            default_builder=_build_default_payload,
+        )
+    if not ArrayPayloadShape.accepts(source):
         raise TypeError(
             "Object-label replacement requires nominal object-label domain "
             "metadata or declared label data, got "
             f"{type(source).__name__}."
         )
-    return ObjectLabelPayload(
-        variant_data=ObjectLabelVariantData(labels=labels),
-        domain=declared_domain,
-        representation=(
-            ObjectLabelRepresentation.DENSE_LABELS
-            if representation is None
-            else representation
-        ),
-    )
+    return _build_default_payload()
 
 
 class ObjectLabelSetReplacementStrategy(

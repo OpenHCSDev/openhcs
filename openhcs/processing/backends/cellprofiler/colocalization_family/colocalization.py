@@ -31,7 +31,8 @@ from openhcs.core.payload.aligned_image_payload import (
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     ArtifactSpecRelation,
-    SourceStackLineageSourceRelation,
+    ImageOutputObjectRelation,
+    ImageOutputSourceRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
@@ -234,21 +235,24 @@ ColocalizationThresholdMaskGroupsInput = Annotated[
 
 
 @dataclass(frozen=True)
-class ColocalizationThresholdMaskSourceRelation(SourceStackLineageSourceRelation):
+class ColocalizationThresholdMaskSourceRelation(ImageOutputSourceRelation):
     """Declare the exact source image and threshold for a saved mask."""
 
     relation_key: ClassVar[str] = "colocalization_threshold_mask_source"
-    target_artifact_type = ImageArtifactType
 
     threshold_percent: float
 
 
-class ColocalizationThresholdMaskObjectRelation(ArtifactSpecRelation):
+class ColocalizationThresholdMaskObjectRelation(ImageOutputObjectRelation):
     """Declare the optional object-label domain used to threshold one mask."""
 
     relation_key: ClassVar[str] = "colocalization_threshold_mask_object"
-    source_artifact_type = ObjectLabelsArtifactType
-    target_artifact_type = ImageArtifactType
+
+
+@dataclass(slots=True)
+class _ThresholdMaskRelationCollector:
+    sources: list[ColocalizationThresholdMaskSourceRelation] = field(default_factory=list)
+    objects: list[ColocalizationThresholdMaskObjectRelation] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -1074,16 +1078,11 @@ class MeasureColocalizationModule(
         }
         outputs: list[ColocalizationThresholdMaskRuntimeOutput] = []
         for output in image_outputs:
-            source_relations = tuple(
-                relation
-                for relation in output.relations
-                if isinstance(relation, ColocalizationThresholdMaskSourceRelation)
-            )
-            object_relations = tuple(
-                relation
-                for relation in output.relations
-                if isinstance(relation, ColocalizationThresholdMaskObjectRelation)
-            )
+            collector = _ThresholdMaskRelationCollector()
+            for relation in output.relations:
+                relation.collect_into(collector)
+            source_relations = tuple(collector.sources)
+            object_relations = tuple(collector.objects)
             if len(source_relations) != 1 or len(object_relations) > 1:
                 raise ValueError(
                     "MeasureColocalization threshold-mask output requires one "
