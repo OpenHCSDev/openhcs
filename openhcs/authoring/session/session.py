@@ -1274,17 +1274,9 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     ) -> None:
         """Add the computed output root as a dataset when the run asks for it."""
 
-        output_dataset = completion.output_dataset
-        if output_dataset.auto_add_output_dataset is None:
-            raise RuntimeError(
-                "Missing auto-add flag in completion result; expected from compile context."
-            )
-        if not output_dataset.auto_add_output_dataset:
+        output_root = completion.output_dataset.auto_add_output_root()
+        if output_root is None:
             return
-        output_root = output_dataset.output_dataset_root
-        if not output_root:
-            return
-        output_root = str(output_root)
         if output_root in dataset_scope_ids():
             return
         DatasetRootRule.for_dataset(output_root).handle_add_output_dataset(output_root)

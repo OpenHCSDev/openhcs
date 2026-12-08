@@ -48,7 +48,7 @@ from openhcs.core.pipeline.function_contracts import (
 from openhcs.core.callable.runtime_adapters import (
     RuntimeAdapterRequest,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
+from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -542,47 +542,10 @@ class CellProfilerModuleExecutor:
     ) -> RuntimeCallableArgument:
         """Replace exact carried sources or append independent named outputs."""
 
-        if (
-            not isinstance(current_image, AlignedImageStack)
-            or not current_image.slice_contexts
-            or not isinstance(replacement, ImageOutputBundle)
-        ):
-            return replacement
-        if len(replacement.slices) != len(outputs):
-            raise ValueError(
-                "Recorded image main-flow output count must match its active "
-                f"compiled plans: {len(replacement.slices)} != {len(outputs)}."
-            )
-
-        slices = list(current_image.slices)
-        contexts = list(current_image.slice_contexts)
-        for (output_plan, _spec), output_slice, output_context in zip(
+        return ImagePayload.of(current_image).merge_named_image_outputs(
+            replacement,
             outputs,
-            replacement.slices,
-            replacement.slice_contexts,
-            strict=True,
-        ):
-            source_ref = output_plan.source_context_source()
-            if source_ref is None:
-                return replacement
-            source_indices = tuple(
-                index
-                for index, context in enumerate(contexts)
-                if context.matches_artifact_ref(source_ref)
-            )
-            if len(source_indices) > 1:
-                raise ValueError(
-                    "Named main-flow carrier has duplicate exact source context "
-                    f"for {source_ref!r}."
-                )
-            if source_indices:
-                index = source_indices[0]
-                slices[index] = output_slice
-                contexts[index] = output_context
-            else:
-                slices.append(output_slice)
-                contexts.append(output_context)
-        return ImageOutputBundle(tuple(slices), tuple(contexts))
+        )
 
     def _primary_image_inputs(
         self,
@@ -830,12 +793,17 @@ class CellProfilerModuleExecutor:
                     if projected_binding is not None
                     else None
                 )
-                if edge is not None and edge.main_flow_projection is not None:
-                    source_name = image_strategy.source_image_name(
-                        spec,
-                        projected_binding.main_flow_value(
+                if edge is not None:
+                    source_name = edge.resolve_main_flow_source_name(
+                        on_projected=lambda projection: image_strategy.source_image_name(
                             spec,
-                            projection=edge.main_flow_projection,
+                            projected_binding.main_flow_value(
+                                spec,
+                                projection=projection,
+                            ),
+                        ),
+                        on_direct=lambda: image_strategy.source_image_name_from_value(
+                            measurement_image.payload
                         ),
                     )
                 else:
@@ -1370,14 +1338,9 @@ class CellProfilerModuleExecutor:
             primary_input_edges=tuple(primary_input_edges),
             # Dense composition discards per-input masks and calibration. Retain
             # only those contexts; natural/named payloads already own their inputs.
-            primary_input_payloads=(
-                ()
-                if (
-                    isinstance(composition.payload, ImageOutputBundle)
-                    or (len(payloads) == 1 and composition.payload is payloads[0])
-                )
-                else tuple(payloads)
-            ),
+            primary_input_payloads=ImagePayload.of(
+                composition.payload
+            ).retained_primary_input_payloads(tuple(payloads)),
             payload=composition.payload,
             source_image_name=self._primary_image_source_name_from_sources(
                 image_inputs, tuple(source_names)

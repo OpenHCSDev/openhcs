@@ -241,8 +241,7 @@ class PathPlannerExecutionGroups:
         )
         if output_plan is not None:
             return output_plan.relation_scope(ComponentPresence.from_optional(source_component))
-        if producer.producer_step_index is not None:
-            scope = self.planner.plans[producer.producer_step_index].execution_group_scope
+        if (scope := producer.compiled_step_scope(self.planner.plans)) is not None:
             return scope
         if producer.spec.ref() != PIPELINE_INPUT_ARTIFACT.ref():
             return ComponentGroupScope.of(

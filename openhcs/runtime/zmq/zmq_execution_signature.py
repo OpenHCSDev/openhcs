@@ -370,6 +370,19 @@ class ZMQExecutionRequestPayload(SubjectIdSelectedPipelinePathMixin):
     def compile_only(self) -> bool:
         return self.compile_control.compile_only
 
+    def resolve_compiled_artifact(self, artifacts: Mapping[str, Any]) -> Any | None:
+        """Resolve the declared compile artifact when this request targets one."""
+        artifact_id = self.compile_artifact_id
+        if artifact_id is None:
+            return None
+        artifact = artifacts.get(artifact_id)
+        if artifact is None:
+            raise ValueError(
+                f"Missing compile artifact '{artifact_id}'. "
+                "Re-run compilation before execution."
+            )
+        return artifact
+
     @property
     def request_signature(self) -> str:
         return self.signature_for_config_params(self.config_transport.config_params)

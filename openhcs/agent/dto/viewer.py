@@ -32,7 +32,7 @@ from zmqruntime.viewer_protocol import (
     ViewerNativeViewportPresentation,
 )
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
 from formbridge.contracts import (
     AgentCliArgumentSpec,
     AgentCliRequest,
@@ -53,6 +53,8 @@ from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs.core.source.source_matching import RegistryKeySkipIfNoKeyMixin3
 from openhcs.runtime.viewer.viewer_controls import (
+    FeatureSelectionFields,
+    SampleControlFields,
     ViewerImageSpatialSampleControls,
     ViewerMeasurementCoordinates,
     ViewerPolylineMeasurement,
@@ -63,6 +65,7 @@ from openhcs.runtime.viewer.viewer_controls import (
     ViewerLayerIsolationControlOptions,
     ViewerLayerRetirementControlOptions,
     ViewerNavigationControlOptions,
+    ViewerNavigationSelectionFields,
     ViewerNativeDimensions,
     ViewerPayloadControlOptions,
     ViewerPayloadProjectionOptions,
@@ -741,15 +744,12 @@ class ViewerWindowRegionMeasurementRequest(ViewerWindowControlRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowImageSampleRequest(ViewerWindowControlRequest):
-    route_key: str | None = None
+class ViewerWindowImageSampleRequest(
+    SampleControlFields,
+    ImageSampleWindowFields,
+    ViewerWindowControlRequest,
+):
     axis_indices: tuple[int, ...] | dict[str, int] | None = None
-    y: int = 0
-    x: int = 0
-    height: int = 32
-    width: int = 32
-    include_array_values: bool = False
-    max_array_elements: int = 4096
     max_records: int = 3
     """Maximum matched image records returned in the MCP result."""
 
@@ -1009,14 +1009,40 @@ class ViewerWindowValidationRequest(
         return self.expected_layer_count is None or state.layer_count == self.expected_layer_count
 
 
-@dataclass(frozen=True, slots=True)
-class ViewerWindowProbeResult(AgentResultEnvelope, ExecutionConnectionFields):
-    reachable: bool
+@dataclass(frozen=True, kw_only=True)
+class ViewerWindowObservedLayersMixin:
+    """Shared observed-viewer and layer-count summary fields."""
+
     observed: bool = False
     viewer: ViewerWindowDescriptor | None = None
     layer_count: int = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerWindowComponentCountsMixin:
+    """Shared component-group and item count summary fields."""
+
     component_group_count: int = 0
     component_item_count: int = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class ViewerWindowActiveDimensionsMixin:
+    """Shared active dimension-route, current step, and axis-label state."""
+
+    active_dimension_label_route: str | None = None
+    current_step: tuple[int, ...] = ()
+    axis_labels: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ViewerWindowProbeResult(
+    ViewerWindowComponentCountsMixin,
+    ViewerWindowObservedLayersMixin,
+    AgentResultEnvelope,
+    ExecutionConnectionFields,
+):
+    reachable: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -1034,7 +1060,10 @@ class ViewerWindowLayerDescriptor:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowLayerState(ViewerWindowLayerDescriptor):
+class ViewerWindowLayerState(
+    FeatureSelectionFields,
+    ViewerWindowLayerDescriptor,
+):
     data_types: tuple[str, ...] = ()
     component_values: tuple[JsonObject, ...] = ()
     component_value_count: int = 0
@@ -1055,8 +1084,13 @@ class ViewerWindowLayerState(ViewerWindowLayerDescriptor):
     native_intensity: ViewerNativeImageIntensityPresentation | None = None
     visible: bool = False
     selected: bool = False
-    feature_row_count: int = 0
-    selected_data_indices: tuple[int, ...] = ()
+
+    def require_mounted_native_intensity(self) -> None:
+        """Require a mounted image snapshot with native intensity metadata."""
+        if not self.mounted or self.native_intensity is None:
+            raise ValueError(
+                "Native image intensity acknowledgement has no mounted image snapshot."
+            )
 
 
 class ViewerWindowErrorResultFactory(
@@ -1184,6 +1218,9 @@ class ViewerWindowSnapshotResult(
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowStateResult(
+    ViewerWindowComponentCountsMixin,
+    ViewerWindowActiveDimensionsMixin,
+    ViewerWindowObservedLayersMixin,
     ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
@@ -1191,15 +1228,8 @@ class ViewerWindowStateResult(
     registry_key: ClassVar[str] = "state"
 
     observed: bool
-    viewer: ViewerWindowDescriptor | None = None
-    layer_count: int = 0
     layers: tuple[ViewerWindowLayerState, ...] = ()
-    active_dimension_label_route: str | None = None
     viewer_ndim: int = 0
-    current_step: tuple[int, ...] = ()
-    axis_labels: tuple[str, ...] = ()
-    component_group_count: int = 0
-    component_item_count: int = 0
     native_viewport: ViewerNativeViewportPresentation | None = None
     native_dimensions: ViewerNativeDimensions | None = None
     response: JsonObject = field(default_factory=dict)
@@ -1304,6 +1334,7 @@ class ViewerWindowLayerPayloads(ViewerWindowLayerDescriptor):
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowPayloadResult(
+    ViewerWindowObservedLayersMixin,
     ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
@@ -1311,8 +1342,6 @@ class ViewerWindowPayloadResult(
     registry_key: ClassVar[str] = "payload"
 
     observed: bool
-    viewer: ViewerWindowDescriptor | None = None
-    layer_count: int = 0
     layers: tuple[ViewerWindowLayerPayloads, ...] = ()
     response: JsonObject = field(default_factory=dict)
 
@@ -1415,6 +1444,9 @@ class ViewerWindowImageIntensityResult(
 
 @dataclass(frozen=True, slots=True)
 class ViewerWindowNavigationResult(
+    FeatureSelectionFields,
+    ViewerWindowActiveDimensionsMixin,
+    ViewerNavigationSelectionFields,
     ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
@@ -1424,14 +1456,6 @@ class ViewerWindowNavigationResult(
     observed: bool
     viewer: ViewerWindowDescriptor | None = None
     route_key: str | None = None
-    visible: bool | None = None
-    selected: bool | None = None
-    data_index: int | None = None
-    feature_row_count: int = 0
-    selected_data_indices: tuple[int, ...] = ()
-    active_dimension_label_route: str | None = None
-    current_step: tuple[int, ...] = ()
-    axis_labels: tuple[str, ...] = ()
     native_dimensions: ViewerNativeDimensions | None = None
     available_layers: tuple[ViewerWindowLayerVisibilityRecord, ...] = ()
 
@@ -1477,6 +1501,7 @@ class ViewerWindowLayerRetirementResult(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowLayerIsolationResult(
+    ViewerWindowActiveDimensionsMixin,
     ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
@@ -1492,9 +1517,6 @@ class ViewerWindowLayerIsolationResult(
     available_layers: tuple[ViewerWindowLayerVisibilityRecord, ...] = ()
     changed_route_count: int = 0
     layer_count: int = 0
-    active_dimension_label_route: str | None = None
-    current_step: tuple[int, ...] = ()
-    axis_labels: tuple[str, ...] = ()
     visible_layers: tuple[ViewerWindowLayerVisibilityRecord, ...] = ()
 
 
@@ -1675,14 +1697,12 @@ class ViewerWindowLayerValidationSummary(
 @dataclass(frozen=True, slots=True)
 class ViewerWindowValidationSummaryResult(
     ExpectedLayerCountRequiredAxisLabelsMixin,
+    ViewerWindowObservedLayersMixin,
     ViewerWindowValidationErrorResultMixin,
     ViewerWindowValidationCounters,
     AgentResultEnvelope,
     ExecutionConnectionFields,
 ):
-    observed: bool = False
-    viewer: ViewerWindowDescriptor | None = None
-    layer_count: int = 0
     mounted_layer_count: int = 0
     pending_update_count: int = 0
     active_dimension_label_route: str | None = None

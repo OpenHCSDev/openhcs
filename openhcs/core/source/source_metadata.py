@@ -521,6 +521,8 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
             for component, values in domains.items()
         }
 
+    is_owned_metadata: ClassVar[bool] = False
+
     @classmethod
     def readonly_snapshot(cls, metadata: SourceMetadataMapping) -> SourceMetadataMapping:
         """Preserve the old mapping snapshot while retaining an owned record's lifetime."""
@@ -550,6 +552,19 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
         self, fields: dict[str, SourceMetadataValue] | None
     ) -> SourceMetadataMapping:
         return dict(self) if fields is None else fields
+
+    @classmethod
+    def derived_common_snapshot(
+        cls,
+        metadata_items: Sequence[SourceMetadataMapping],
+        values: dict[str, SourceMetadataValue],
+    ) -> SourceMetadataMapping:
+        """Derive a read-only common snapshot preserving owned lifetime when every input is owned."""
+        if metadata_items and all(
+            cls._owned(item).is_owned_metadata for item in metadata_items
+        ):
+            return cls.readonly_snapshot(cls.derived_mapping(metadata_items[0], values))
+        return MappingProxyType(dict(values))
 
     @classmethod
     def with_fields(
@@ -673,6 +688,8 @@ class SourceMetadataRecord(SourceMetadataFields):
 @dataclass(frozen=True, eq=False)
 class OwnedSourceMetadataFields(SourceMetadataFields):
     """Deep field ownership, indexed lookup, bounded views and local transport lifetime."""
+
+    is_owned_metadata: ClassVar[bool] = True
 
     _field_index: Mapping[str, SourceMetadataValue] = field(
         init=False, repr=False, compare=False

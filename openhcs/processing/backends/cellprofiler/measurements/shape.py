@@ -17,6 +17,7 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureSemanticMarker,
 )
+from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
@@ -977,9 +978,7 @@ def measure_object_size_shape(
         zernike_backend_provider=zernike_backend_provider,
         regionprops_backend_provider=regionprops_backend_provider,
         feature_source_voxel_spacing=(
-            labels.parent_image_source_voxel_spacing
-            if isinstance(labels, ObjectLabelValue)
-            else SourceVoxelSpacing()
+            ImagePayload.of(labels).object_label_parent_voxel_spacing()
         ),
     ).measurement_rows()
     runtime_profiler.log(

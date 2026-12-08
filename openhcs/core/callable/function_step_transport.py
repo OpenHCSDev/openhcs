@@ -187,12 +187,11 @@ class FunctionStepTransportAuthority:
 
     @classmethod
     def normalize_callable(cls, func: Any) -> Any:
-        if isinstance(func, FunctionReference):
-            return cls.normalize_function_reference(func)
-        if callable(func):
-
-            return RegistryService.registered_callable(func)
-        return func
+        return FunctionReference.normalize_callable_or_reference(
+            func,
+            normalize_reference=cls.normalize_function_reference,
+            normalize_plain=RegistryService.registered_callable,
+        )
 
     @classmethod
     def normalize_function_reference(

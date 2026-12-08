@@ -580,12 +580,12 @@ class ViewerWindowService:
                 ),
                 None,
             )
-            if not state.errors and (
-                target is None or not target.mounted or target.native_intensity is None
-            ):
-                raise ValueError(
-                    "Native image intensity acknowledgement has no mounted image snapshot."
-                )
+            if not state.errors:
+                if target is None:
+                    raise ValueError(
+                        "Native image intensity acknowledgement has no mounted image snapshot."
+                    )
+                target.require_mounted_native_intensity()
             return ViewerWindowImageIntensityResult(
                 schema_version=SCHEMA_VERSION,
                 connection=request.connection,

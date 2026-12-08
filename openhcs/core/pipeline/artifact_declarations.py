@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
 from openhcs.core.callable.function_patterns import DEFAULT_GROUP_KEY
 from openhcs.core.artifacts.specs import ArtifactSpec
@@ -58,3 +59,9 @@ class ArtifactProducer:
         """Return whether this producer owns the consumer's compile-time group."""
 
         return invocation_key in self.invocation_keys
+
+    def compiled_step_scope(self, plans: Sequence[Any]) -> Any | None:
+        """Return the producer step's execution group scope when produced by a compiled step."""
+        if self.producer_step_index is None:
+            return None
+        return plans[self.producer_step_index].execution_group_scope

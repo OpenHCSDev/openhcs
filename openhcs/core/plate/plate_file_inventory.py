@@ -75,15 +75,21 @@ ALL_PLATE_FILE_KINDS: Final[Literal["all"]] = "all"
 PlateFileKindSelection: TypeAlias = PlateFileKind | Literal["all"]
 
 
+@dataclass(frozen=True, kw_only=True)
+class PlateFileQueryPaginationFields:
+    """Shared substring filter and pagination bounds for plate file queries."""
+
+    path_contains: str | None = None
+    offset: int = 0
+    limit: int = 50
+
+
 @dataclass(frozen=True, slots=True)
-class PlateFileInventoryQuery:
+class PlateFileInventoryQuery(PlateFileQueryPaginationFields):
     """Bounded filter over unified plate file records."""
 
     kinds: tuple[PlateFileKind, ...] = ()
-    path_contains: str | None = None
     component_filters: ComponentFilters = ComponentFilters()
-    offset: int = 0
-    limit: int = 50
 
     @staticmethod
     def kinds_for(

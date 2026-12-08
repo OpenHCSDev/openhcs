@@ -229,26 +229,10 @@ class RuntimeInputBindingRequest:
         current_image = self.current_image
         if projection.passes_complete_payload:
             return current_image
-        if (
-            isinstance(current_image, AlignedImageStack)
-            and current_image.slice_contexts
-        ):
-            payload = current_image.output_payload(spec.ref())
-            if payload is None:
-                raise ValueError(
-                    "Aligned main-flow payload does not carry callable input "
-                    f"{spec.ref()!r}; carried contexts are "
-                    f"{current_image.slice_contexts!r}."
-                )
-            return payload
-        metadata = current_image.metadata
-        if (
-            len(self.primary_image_inputs) == 1
-            and self.primary_image_inputs[0] == spec
-            and metadata.source_provenance.source_plane_count == 0
-        ):
-            return current_image
-        return metadata.project_declared_source_image(current_image, spec.name)
+        return current_image.project_main_flow_input(
+            spec,
+            primary_image_inputs=self.primary_image_inputs,
+        )
 
     def stack_broadcast_source_value(
         self,
@@ -270,21 +254,9 @@ class RuntimeInputBindingRequest:
                 ImageArtifactType
             ).runtime_input_value(source_edge.spec, self.artifact_value(source_edge))
 
-        current_image = self.current_image
-        if (
-            isinstance(current_image, AlignedImageStack)
-            and current_image.slice_contexts
-        ):
-            payload = current_image.output_payload(source_ref)
-            if payload is None:
-                raise ValueError(
-                    f"{self.module_name} current main flow does not carry declared "
-                    f"stack-broadcast source {source_ref!r}."
-                )
-            return payload
-        return current_image.metadata.project_declared_source_image(
-            current_image,
-            source_ref.name,
+        return self.current_image.project_stack_broadcast_source(
+            source_ref,
+            module_name=self.module_name,
         )
 
     def admitted_input_spec(

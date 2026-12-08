@@ -165,6 +165,55 @@ class RuntimeSliceProjectableValue(ABC):
             return ({None: tuple(zip(payload.source_ids, payload.target_ids, strict=True))}, None)
         return (dict(sliced_pairs), payload.slice_count)
 
+    def align_for_measurement_image(
+        self,
+        image_payload: Any,
+        *,
+        raw_labels: Any,
+        label_payload: Any = None,
+    ) -> Any:
+        """Align these labels into ``image_payload``'s declared source domain."""
+        return image_payload.align_measurement_labels(
+            raw_labels,
+            label_payload=label_payload,
+        )
+
+    def validate_for_measurement_image(
+        self,
+        image_payload: Any,
+        *,
+        raw_labels: Any,
+        label_payload: Any,
+        validate_dense_pair: Any,
+    ) -> None:
+        """Validate shape alignment against ``image_payload``."""
+        image_payload.validate_measurement_alignment(
+            raw_labels,
+            label_payload=label_payload,
+            validate_dense_pair=validate_dense_pair,
+        )
+
+    def aligned_stack_label_slices(
+        self,
+        slice_count: int,
+        *,
+        label_payload: Any,
+        project_plane: Any,
+    ) -> tuple[Any, ...]:
+        """Project scalar/plane-scoped labels onto an aligned stack's slices."""
+        if label_payload is None or label_payload.runtime_slice_plane_count() != slice_count:
+            raise ValueError(
+                "AlignedImageStack measurement images require labels with a declared "
+                "plane-scoped runtime-slice axis."
+            )
+        return tuple(
+            label_payload.with_projected_plane(
+                project_plane(label_payload.labels, index, plane_count=slice_count),
+                index,
+            )
+            for index in range(slice_count)
+        )
+
 
 class RuntimeSliceCountRuntimeSliceProjectableValue(RuntimeSliceProjectableValue):
     """Shared runtime_slice_count override beneath RuntimeSliceProjectableValue."""
@@ -251,6 +300,18 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     ) -> None:
         """Raise ``error(message)`` unless the data has no leading plane dimension."""
         raise error(message)
+
+    @classmethod
+    def prepare_batch_object_intensity_labels(
+        cls,
+        *,
+        labels: Any,
+        image_data: Any,
+        slice_index: int | None,
+        factory: Any,
+    ) -> Any:
+        """Prepare batch object-intensity labels unless this axis binds one plane per source."""
+        return factory(image=image_data, labels=labels, slice_index=slice_index)
 
     @classmethod
     def require_matching_if_leading(
@@ -584,6 +645,18 @@ class SourceBindingPlaneAxis(RuntimePlaneAxis):
         source_aliases: tuple[str, ...],
     ) -> int | None:
         return projector.source_binding_axis_size(source_aliases)
+
+    @classmethod
+    def prepare_batch_object_intensity_labels(
+        cls,
+        *,
+        labels: Any,
+        image_data: Any,
+        slice_index: int | None,
+        factory: Any,
+    ) -> Any:
+        del labels, image_data, slice_index, factory
+        return None
 
     @classmethod
     def projected_axis(cls, projected_plane_count: int) -> type[RuntimePlaneAxis]:
@@ -1041,6 +1114,16 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     @abstractmethod
     def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
         """Whether ``other`` keeps or selects the same planes the same way."""
+
+    def matches_aligned_projection(
+        self, other: RuntimePlaneAxisValueProjection
+    ) -> bool:
+        """Whether ``other`` preserves this exact plane axis, selection, and cardinality."""
+        return (
+            other.axis is self.axis
+            and other.selects_same_planes(self)
+            and other.axis_size == self.axis_size
+        )
 
     @abstractmethod
     def choose(self, *, whole: Any, selected: Any) -> Any:

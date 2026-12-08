@@ -14,6 +14,7 @@ from dataclasses import (
     replace,
 )
 from functools import singledispatch
+from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
@@ -288,6 +289,19 @@ class Output:
         if self.metadata is None:
             return on_plain()
         return on_metadata(self.metadata)
+
+    @staticmethod
+    def sample_numbers_by_path(
+        outputs: Sequence[Output],
+    ) -> MappingProxyType[Path, Mapping[str, tuple[int, ...]]]:
+        """Collect per-output sample-number mappings for outputs that declare them."""
+        return MappingProxyType(
+            {
+                Path(output.path): output.sample_numbers_by_axis
+                for output in outputs
+                if output.sample_numbers_by_axis is not None
+            }
+        )
 
     def require_unnumbered_samples(self, message: str) -> None:
         """Raise ``ValueError(message)`` when this output already carries sample numbering."""

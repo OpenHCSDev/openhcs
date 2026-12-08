@@ -14,3 +14,14 @@ class RenderedSource:
     title: str
     source: str
     mime_type: str = "text/x-python"
+
+
+@dataclass(frozen=True, kw_only=True)
+class ImageSampleWindowFields:
+    """Shared spatial sample window bounds and element cap across plate/viewer DTOs."""
+
+    y: int = 0
+    x: int = 0
+    height: int = 32
+    width: int = 32
+    max_array_elements: int = 4096

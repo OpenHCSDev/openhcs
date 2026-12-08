@@ -33,7 +33,7 @@ from openhcs.core.artifacts.plans import (
     ArtifactSpecRef,
     MAIN_FLOW,
 )
-from openhcs.core.artifacts.payloads import NoMainFlowOutput
+from openhcs.core.artifacts.payloads import NO_MAIN_FLOW_OUTPUT, NoMainFlowOutput
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.component_group_scope import (
     ComponentPresence2,
@@ -533,7 +533,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 step_name=plan.step_name,
                 pattern=self.pattern_repr,
             )
-            if isinstance(processed_stack, NoMainFlowOutput):
+            if processed_stack is NO_MAIN_FLOW_OUTPUT:
                 self._record_main_flow_passthrough(loaded.matching_files)
                 RuntimeProfileLogger.log(
                     logger,
@@ -1456,7 +1456,7 @@ class PatternGroupData(PatternGroupExecutionScope):
                 group=invocation.key.group_key,
                 position=invocation.key.position,
             )
-            if isinstance(current_stack, NoMainFlowOutput):
+            if current_stack is NO_MAIN_FLOW_OUTPUT:
                 return current_stack
             current_memory_type = executor.invocation.contract.output_memory_type
         if self.compiled_group.preserves_input_main_flow() and all(
@@ -1802,11 +1802,9 @@ class FunctionCoreExecutor:
             callable_name=self.invocation.key.function_name,
             axis_id=self.group_data.execution_plan.axis_id,
             input_artifacts=self.debug_artifacts(
-                {
-                    edge.storage_plan.ref(): edge.storage_plan
-                    for edge in self.artifact_inputs.values()
-                    if edge.storage_plan is not None
-                },
+                InvocationArtifactInputEdgePlan.storage_plans_by_ref(
+                    self.artifact_inputs.values()
+                ),
                 input_artifact_values,
             ),
             output_artifacts=self.debug_artifacts(self.artifact_outputs),
@@ -2042,7 +2040,7 @@ class FunctionCoreExecutor:
                     ),
                 )
             main_output = split_runtime_output(raw_output)[0]
-        if isinstance(main_output, NoMainFlowOutput):
+        if main_output is NO_MAIN_FLOW_OUTPUT:
             return main_output
         output_source_payload = self.invocation.main_flow_output_source_payload(
             self.execution_group_source_payload(source_payload)
@@ -2059,7 +2057,7 @@ class FunctionCoreExecutor:
         raw_output: RuntimeFunctionOutput,
     ) -> RuntimePayload | NoMainFlowOutput:
         """Return the main-flow value from a module that records outputs internally."""
-        if isinstance(raw_output, NoMainFlowOutput):
+        if raw_output is NO_MAIN_FLOW_OUTPUT:
             return raw_output
         if isinstance(raw_output, tuple):
             raise TypeError(

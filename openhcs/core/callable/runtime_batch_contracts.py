@@ -306,17 +306,11 @@ class RuntimeBatchCallableFamily:
 
     def executors(self) -> Mapping[RuntimeBatchExecutionDomain, Callable]:
         """Return batch executors declared by the wrapper family."""
-        declared_callable = (
-            self.func.resolve()
-            if isinstance(self.func, FunctionReference)
-            else self.func
-        )
+        declared_callable = FunctionReference.resolve_callable(self.func)
         batch_executors = dict(runtime_batch_executors_from_callable(declared_callable))
         if self.raw_processing_function is not None:
-            raw_callable = (
-                self.raw_processing_function.resolve()
-                if isinstance(self.raw_processing_function, FunctionReference)
-                else self.raw_processing_function
+            raw_callable = FunctionReference.resolve_callable(
+                self.raw_processing_function
             )
             inherited = runtime_batch_executors_from_callable(
                 raw_callable

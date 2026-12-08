@@ -874,32 +874,14 @@ class OpenHCSRegistry(
         if not inspect.isfunction(declared):
             return None
         callable_contract = CallableContract.from_callable(func)
-        plate_scoped = (
-            callable_contract.execution_scope.is_plate
-        )
-
-        if not plate_scoped and (
-            callable_contract.input_memory_type is None
-            or callable_contract.output_memory_type is None
-        ):
-            return None
-
         memory_type_names = {memory_type.value for memory_type in MemoryType}
-        if not plate_scoped and (
-            callable_contract.input_memory_type not in memory_type_names
-            or callable_contract.output_memory_type not in memory_type_names
-        ):
-            logger.debug(
+        return callable_contract.validated_for_registry(
+            memory_type_names,
+            on_invalid_names=lambda: logger.debug(
                 "Skipping %s - invalid input/output memory declarations",
                 declared.__name__,
-            )
-            return None
-
-        try:
-            callable_contract.declared_memory_types
-        except ValueError:
-            return None
-        return callable_contract
+            ),
+        )
 
     def _metadata_for_function(
         self,

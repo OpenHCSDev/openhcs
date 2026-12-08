@@ -20,6 +20,7 @@ from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
+    Output,
     RawBackendKwargs,
     SavedMaterializationOutputs,
 )
@@ -611,9 +612,9 @@ class RuntimeArtifactMaterialization:
             source_identity = (
                 provenance.scalar_source_identity.with_parsed_path_components(parser)
             )
-            if source_identity.component_metadata is not None:
-                component_metadata = SourceMetadataFields.with_fields(
-                    source_identity.component_metadata,
+            component_metadata = source_identity.canonicalized_component_metadata(
+                lambda raw_metadata: SourceMetadataFields.with_fields(
+                    raw_metadata,
                     {},
                     components=(
                         (
@@ -623,10 +624,12 @@ class RuntimeArtifactMaterialization:
                             ),
                         )
                         for component, value in source_component_metadata_items(
-                            source_identity.component_metadata
+                            raw_metadata
                         )
                     ),
                 )
+            )
+            if component_metadata is not None:
                 metadata = metadata.with_source_provenance(
                     provenance.with_source_component_metadata(component_metadata)
                 )
@@ -1100,11 +1103,5 @@ class MaterializedRuntimeArtifact(SavedMaterializationOutputs):
             MappingProxyType({address: locations}),
             paths,
             PostExecuteHook.observe_saved(context, plan, self),
-            MappingProxyType(
-                {
-                    Path(output.path): output.sample_numbers_by_axis
-                    for output in outputs
-                    if output.sample_numbers_by_axis is not None
-                }
-            ),
+            Output.sample_numbers_by_path(outputs),
         )

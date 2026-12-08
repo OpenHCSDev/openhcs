@@ -29,7 +29,7 @@ from formbridge.contracts import (
 )
 from python_introspect import JsonObject, JsonValue, to_jsonable
 from openhcs.agent.dto import _dto_wire_value
-from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
 from openhcs.core.axes.component_filters import ComponentFilters
@@ -46,9 +46,16 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileKind,
     PlateFileKindSelection,
+    PlateFileQueryPaginationFields,
 )
 from openhcs.core.config.streaming_config_declarations import NapariViewer, ViewerType
-from openhcs.core.plate.plate_image_inventory import PlateFileInventory
+from openhcs.core.plate.plate_image_inventory import (
+    OptionalPlateVirtualPathFieldsMixin,
+    PlateFileInventory,
+    PlateFileRecordIdentityMixin,
+    PlateResultFilePreview,
+    PlateVirtualPathFieldsMixin,
+)
 from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
@@ -308,9 +315,9 @@ class SelectedPlateTargetOptions(DatasetTarget):
         }
 
 
-@dataclass(frozen=True)
-class SelectedPlateFileFilterOptions(SelectedPlateTargetOptions):
-    """Shared file filtering controls for selected-plate operations."""
+@dataclass(frozen=True, kw_only=True)
+class PlateFileFilterOptionsMixin:
+    """Shared kind, substring, and component filters for plate file requests."""
 
     kind: PlateFileKind | None = PlateFileKind.IMAGE
     path_contains: str | None = None
@@ -318,6 +325,60 @@ class SelectedPlateFileFilterOptions(SelectedPlateTargetOptions):
         default=ComponentFilters(),
         metadata={AGENT_PARAMETER_DESCRIPTION_METADATA_KEY: COMPONENT_FILTERS_DESCRIPTION},
     )
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateFileQueryOptionsMixin(PlateFileQueryPaginationFields):
+    """Shared pagination and preview bounds for plate file query requests."""
+
+    include_previews: bool = True
+    max_preview_lines: int = 8
+    max_preview_bytes: int = 64 * 1024
+
+    def _query_option_tool_arguments(self) -> dict[str, JsonValue]:
+        return {
+            field_info.name: getattr(self, field_info.name)
+            for field_info in dataclasses.fields(PlateFileQueryOptionsMixin)
+        }
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateFileTargetFieldsMixin:
+    """Shared local plate target, optional result directory, and pattern format."""
+
+    plate_path: str
+    result_directory: str | None = None
+    pattern_format: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateFileStreamOptionsMixin:
+    """Shared viewer streaming options for explicit and selected-plate stream requests."""
+
+    file_paths: tuple[str, ...] = ()
+    viewer_config_key: str = NapariViewer.config_key
+    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
+    fresh_viewer: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateImageSampleOptionsMixin(ImageSampleWindowFields):
+    """Shared spatial sample window and resolution options for plate image sampling."""
+
+    resolution_index: int | None = None
+    max_auto_resolution_size: int = (
+        PlateInspectionDefaults.DEFAULT_MAX_AUTO_RESOLUTION_SIZE
+    )
+    include_array_values: bool = True
+
+
+@dataclass(frozen=True)
+class SelectedPlateFileFilterOptions(
+    PlateFileFilterOptionsMixin,
+    SelectedPlateTargetOptions,
+):
+    """Shared file filtering controls for selected-plate operations."""
+
     limit: int = 1
 
     def _filter_tool_arguments(self) -> dict[str, JsonValue]:
@@ -431,22 +492,12 @@ class PlatePathInspectionRequest(DatasetTarget):
 
 
 @dataclass(frozen=True)
-class PlateImageSampleRequest(DatasetTarget):
+class PlateImageSampleRequest(PlateImageSampleOptionsMixin, DatasetTarget):
     """Request a bounded pixel sample from an image exposed by a plate."""
 
     plate_path: str
     image_path: str
     pattern_format: str | None = None
-    y: int = 0
-    x: int = 0
-    height: int = 32
-    width: int = 32
-    resolution_index: int | None = None
-    max_auto_resolution_size: int = (
-        PlateInspectionDefaults.DEFAULT_MAX_AUTO_RESOLUTION_SIZE
-    )
-    include_array_values: bool = True
-    max_array_elements: int = 4096
 
     @classmethod
     def from_fields(
@@ -487,23 +538,13 @@ class PlateImageSampleRequest(DatasetTarget):
 
 
 @dataclass(frozen=True)
-class PlateFileQueryRequest(DatasetTarget):
+class PlateFileQueryRequest(
+    PlateFileQueryOptionsMixin,
+    PlateFileFilterOptionsMixin,
+    PlateFileTargetFieldsMixin,
+    DatasetTarget,
+):
     """Query image/result files exposed by a local plate inventory."""
-
-    plate_path: str
-    result_directory: str | None = None
-    pattern_format: str | None = None
-    kind: PlateFileKind | None = PlateFileKind.IMAGE
-    path_contains: str | None = None
-    component_filters: ComponentFilters = field(
-        default=ComponentFilters(),
-        metadata={AGENT_PARAMETER_DESCRIPTION_METADATA_KEY: COMPONENT_FILTERS_DESCRIPTION},
-    )
-    offset: int = 0
-    limit: int = 50
-    include_previews: bool = True
-    max_preview_lines: int = 8
-    max_preview_bytes: int = 64 * 1024
 
     def resolve_explicit_result_directory(
         self, resolver: Callable[[str], _T]
@@ -567,25 +608,17 @@ class PlateFileQueryRequest(DatasetTarget):
 
 
 @dataclass(frozen=True)
-class PlateFileStreamRequest(DatasetTarget):
+class PlateFileStreamRequest(
+    PlateFileStreamOptionsMixin,
+    PlateFileFilterOptionsMixin,
+    PlateFileTargetFieldsMixin,
+    DatasetTarget,
+):
     """Stream image or ROI files exposed by a local plate inventory to a viewer."""
 
-    plate_path: str
-    result_directory: str | None = None
     context_plate_path: str | None = None
-    file_paths: tuple[str, ...] = ()
-    pattern_format: str | None = None
-    kind: PlateFileKind | None = PlateFileKind.IMAGE
-    path_contains: str | None = None
-    component_filters: ComponentFilters = field(
-        default=ComponentFilters(),
-        metadata={AGENT_PARAMETER_DESCRIPTION_METADATA_KEY: COMPONENT_FILTERS_DESCRIPTION},
-    )
     limit: int = 1
-    viewer_config_key: str = NapariViewer.config_key
     display_config: NapariDisplayConfig | None = None
-    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
-    fresh_viewer: bool = False
     source_receipt: AgentResourceRef | None = None
 
     @classmethod
@@ -782,14 +815,11 @@ class SelectedPlateImageInspectionRequest(
 
 
 @dataclass(frozen=True)
-class SelectedPlateFileQueryRequest(SelectedPlateFileFilterOptions):
+class SelectedPlateFileQueryRequest(
+    PlateFileQueryOptionsMixin,
+    SelectedPlateFileFilterOptions,
+):
     """Query files for the plate currently selected in the UI."""
-
-    offset: int = 0
-    limit: int = 50
-    include_previews: bool = True
-    max_preview_lines: int = 8
-    max_preview_bytes: int = 64 * 1024
 
     @classmethod
     def from_fields(
@@ -824,10 +854,7 @@ class SelectedPlateFileQueryRequest(SelectedPlateFileFilterOptions):
     def as_tool_arguments(self) -> dict[str, JsonValue]:
         return {
             **self._filter_tool_arguments(),
-            "offset": self.offset,
-            "include_previews": self.include_previews,
-            "max_preview_lines": self.max_preview_lines,
-            "max_preview_bytes": self.max_preview_bytes,
+            **self._query_option_tool_arguments(),
         }
 
     def to_plate_file_query_request(
@@ -852,20 +879,13 @@ class SelectedPlateFileQueryRequest(SelectedPlateFileFilterOptions):
 
 
 @dataclass(frozen=True)
-class SelectedPlateImageSampleRequest(SelectedPlateTargetOptions):
+class SelectedPlateImageSampleRequest(
+    PlateImageSampleOptionsMixin,
+    SelectedPlateTargetOptions,
+):
     """Sample one image from the plate currently selected in the UI."""
 
     image_path: str | None = None
-    y: int = 0
-    x: int = 0
-    height: int = 32
-    width: int = 32
-    resolution_index: int | None = None
-    max_auto_resolution_size: int = (
-        PlateInspectionDefaults.DEFAULT_MAX_AUTO_RESOLUTION_SIZE
-    )
-    include_array_values: bool = True
-    max_array_elements: int = 4096
 
     @classmethod
     def from_fields(
@@ -931,13 +951,11 @@ class SelectedPlateImageSampleRequest(SelectedPlateTargetOptions):
 
 
 @dataclass(frozen=True)
-class SelectedPlateFileStreamRequest(SelectedPlateFileFilterOptions):
+class SelectedPlateFileStreamRequest(
+    PlateFileStreamOptionsMixin,
+    SelectedPlateFileFilterOptions,
+):
     """Stream files from the plate currently selected in the UI."""
-
-    file_paths: tuple[str, ...] = ()
-    viewer_config_key: str = NapariViewer.config_key
-    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
-    fresh_viewer: bool = False
 
     @classmethod
     def from_fields(
@@ -1139,12 +1157,9 @@ class PlateInspectionComponentSummary:
 
 
 @dataclass(frozen=True)
-class PlateInspectionImageRecordSummary:
+class PlateInspectionImageRecordSummary(PlateVirtualPathFieldsMixin):
     """One bounded image record exposed by plate inventory inspection."""
 
-    virtual_path: str
-    full_virtual_path: str
-    source_path: str
     metadata: JsonObject = field(default_factory=dict)
 
 
@@ -1176,21 +1191,8 @@ class PlateInspectionResultFileRecordSummary:
 
 
 @dataclass(frozen=True)
-class PlateInspectionResultFilePreview:
+class PlateInspectionResultFilePreview(PlateResultFilePreview):
     """Bounded preview for one analysis artifact."""
-
-    text_lines: tuple[str, ...] = ()
-    csv_columns: tuple[str, ...] = ()
-    csv_rows: tuple[JsonObject, ...] = ()
-    roi_count: int | None = None
-    roi_member_count: int | None = None
-    roi_duplicate_member_count: int | None = None
-    roi_area_min: float | None = None
-    roi_area_max: float | None = None
-    roi_area_mean: float | None = None
-    roi_examples: tuple[JsonObject, ...] = ()
-    truncated: bool = False
-    omitted_reason: str | None = None
 
     def for_preview_lines_2(self, owner) -> list[str]:
         """Handle preview presence for ResultPreviewPresentation.lines."""
@@ -1215,17 +1217,10 @@ class PlateInspectionResultFilePreview:
 
 
 @dataclass(frozen=True)
-class PlateFileQueryRecordSummary:
+class PlateFileQueryRecordSummary(PlateFileRecordIdentityMixin):
     """One unified file record returned by a plate file query."""
 
-    kind: PlateFileKind
-    key: str
     metadata: JsonObject = field(default_factory=dict)
-    virtual_path: str | None = None
-    full_virtual_path: str | None = None
-    source_path: str | None = None
-    relative_path: str | None = None
-    full_path: str | None = None
     file_format: str | None = None
     preview: PlateInspectionResultFilePreview | None = None
 
@@ -1431,14 +1426,14 @@ class PlatePathInspectionResult(
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateImageSampleResult(AgentResultEnvelope):
+class PlateImageSampleResult(
+    OptionalPlateVirtualPathFieldsMixin,
+    AgentResultEnvelope,
+):
     """Bounded image sample resolved through plate virtual-workspace metadata."""
 
     plate_path: str
     requested_image_path: str
-    virtual_path: str | None = None
-    full_virtual_path: str | None = None
-    source_path: str | None = None
     source_metadata: JsonObject = field(default_factory=dict)
     shape: tuple[int, ...] = ()
     resolution_shape: tuple[int, ...] = ()

@@ -170,13 +170,10 @@ class RuntimeExportObservation:
             path for path in output_files if _is_image_output_path(path)
         )
         saved_tables = {
-            Path(location.path): (
-                cast(tuple[str, ...], location.table_header),
-                cast(int, location.table_row_count),
-            )
+            Path(location.path): shape
             for locations in outputs.materialized_locations_by_address.values()
             for location in locations
-            if location.table_header is not None
+            if (shape := location.saved_table_shape()) is not None
         }
         table_shapes = {
             path: saved_tables[path] if path in saved_tables else _table_shape(path)

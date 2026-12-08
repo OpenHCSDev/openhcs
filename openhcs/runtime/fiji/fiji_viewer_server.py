@@ -266,6 +266,11 @@ class FijiPayloadHandlerRequest(FijiDisplayItemContext):
     coordinates: FijiHyperstackCoordinates
     work_unit_completed: Callable[[], None] | None
 
+    def notify_work_unit_completed(self) -> None:
+        """Invoke the optional completion callback for one streamed work unit."""
+        if self.work_unit_completed is not None:
+            self.work_unit_completed()
+
 
 class FijiPayloadHandler(
     ViewerStreamingDataTypeHandler[FijiPayloadHandlerRequest],
@@ -1865,8 +1870,7 @@ class FijiRoiPayloadHandler(FijiPayloadHandler):
                     java_roi.setGroup(group_id)
                     total_rois_added += 1
                 self.roi_manager_provider.add_rois(roi_manager, java_rois)
-                if request.work_unit_completed is not None:
-                    request.work_unit_completed()
+                request.notify_work_unit_completed()
 
             request.server.send_ack(roi_item.transfer, status=_ACK_SUCCESS)
 

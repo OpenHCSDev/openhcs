@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from abc import ABC
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
@@ -489,6 +489,19 @@ class FunctionCatalogEntry(FunctionIdentity, ImportPathRef):
             self.module,
             self.library,
             self.backend_tags,
+        )
+
+    def with_compact_presentation(
+        self,
+        *,
+        signature: str,
+        bound_summary: Callable[[str], str],
+    ) -> FunctionCatalogEntry:
+        """Return a search-projection copy with bounded signature and summary."""
+        return replace(
+            self,
+            signature=signature,
+            summary=None if self.summary is None else bound_summary(self.summary),
         )
 
 

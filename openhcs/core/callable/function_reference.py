@@ -79,6 +79,26 @@ class FunctionReference(PythonSourceLiteral):
     def resolve(self) -> Callable:
         """Resolve this reference through its nominal transport authority."""
 
+    @classmethod
+    def resolve_callable(cls, func: Callable | FunctionReference) -> Callable:
+        """Resolve a FunctionReference or return a plain callable unchanged."""
+        return func.resolve() if isinstance(func, cls) else func
+
+    @classmethod
+    def normalize_callable_or_reference(
+        cls,
+        func: object,
+        *,
+        normalize_reference: Callable[[FunctionReference], FunctionReference],
+        normalize_plain: Callable[[Callable], Callable],
+    ) -> object:
+        """Normalize a callable transport value at the FunctionReference boundary."""
+        if isinstance(func, cls):
+            return normalize_reference(func)
+        if callable(func):
+            return normalize_plain(func)
+        return func
+
     def require_current_declaration(self, resolved: Callable) -> Callable:
         """Return ``resolved`` only when its source proof matches compilation."""
 

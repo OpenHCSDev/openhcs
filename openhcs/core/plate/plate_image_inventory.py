@@ -49,13 +49,38 @@ class MetadataSourceRefMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateImageRecord(MetadataSourceRefMixin):
-    """One image exposed by a plate, including virtual and physical identity."""
+class PlateVirtualPathFieldsMixin:
+    """Shared required virtual and physical source paths for plate image records."""
 
     virtual_path: str
     full_virtual_path: str
-    backend: str
     source_path: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class OptionalPlateVirtualPathFieldsMixin:
+    """Shared optional virtual and physical source paths for plate file records."""
+
+    virtual_path: str | None = None
+    full_virtual_path: str | None = None
+    source_path: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateFileRecordIdentityMixin(OptionalPlateVirtualPathFieldsMixin):
+    """Shared identity and path declarations for unified plate file records."""
+
+    kind: PlateFileKind
+    key: str
+    relative_path: str | None = None
+    full_path: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateImageRecord(PlateVirtualPathFieldsMixin, MetadataSourceRefMixin):
+    """One image exposed by a plate, including virtual and physical identity."""
+
+    backend: str
 
     @property
     def source_path_obj(self) -> Path:
@@ -385,16 +410,9 @@ class PlateResultFileRecord(MetadataSourceRefMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileRecord(MetadataSourceRefMixin):
+class PlateFileRecord(PlateFileRecordIdentityMixin, MetadataSourceRefMixin):
     """Unified file record shape shared by browser and agent projections."""
 
-    kind: PlateFileKind
-    key: str
-    virtual_path: str | None = None
-    full_virtual_path: str | None = None
-    source_path: str | None = None
-    relative_path: str | None = None
-    full_path: str | None = None
     file_format: type[ResultFileFormat] | None = None
 
     def require_image_source_ref(self) -> SourcePixelRef:

@@ -297,6 +297,10 @@ class KnowledgeBaseSearchHit:
         """Handle hit presence for KnowledgeDocumentSelection.from_search_hit."""
         return None if self.section is None else self.section.section_id
 
+    def section_sort_rank(self) -> int:
+        """Order document-level hits ahead of section-scoped hits."""
+        return 1 if self.section is not None else 0
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class KnowledgeBaseSearchResult(AgentResultEnvelope):

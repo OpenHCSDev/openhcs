@@ -341,6 +341,15 @@ class NapariLayerSettlementState:
         with self._lock:
             return self.updates is None
 
+    def can_schedule_next_update(self) -> bool:
+        """Return whether this settlement cycle is idle and ready to launch its next route."""
+        with self._lock:
+            return not (
+                self.failed
+                or self.active_route is not None
+                or self.updates is None
+            )
+
     def bind_updates(
         self, updates: tuple[tuple[str, NapariPendingLayerUpdate], ...]
     ) -> None:
@@ -1201,6 +1210,17 @@ class NapariDimensionLayerState:
         """Append the mounted presentation's participating layout when present."""
         if self.presentation is not None:
             layouts.append(self.presentation.layout)
+
+    def with_presentation_or(
+        self,
+        *,
+        on_present: Callable[[NapariAxisPresentation], object],
+        on_absent: Callable[[], object],
+    ) -> object:
+        """Dispatch on whether this dimension state carries a mounted axis presentation."""
+        if self.presentation is None:
+            return on_absent()
+        return on_present(self.presentation)
 
     @property
     def stack_axes(self) -> tuple[str, ...]:

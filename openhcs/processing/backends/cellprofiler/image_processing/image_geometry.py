@@ -1045,19 +1045,7 @@ def restore_image_mask_planes(
     """Restore masked planes through the image payload's declared owner."""
     if not masked_planes:
         raise ValueError("Cannot restore an empty CellProfiler image plane set.")
-    if isinstance(original_image, ImagePayloadSliceStack):
-        if len(masked_planes) != len(original_image.slices):
-            raise ValueError(
-                "Aligned image result cardinality must exactly match its owner: "
-                f"{len(masked_planes)} != {len(original_image.slices)}."
-            )
-        return original_image.with_slices(masked_planes)
-    if len(masked_planes) == 1:
-        return masked_planes[0]
-    raise ValueError(
-        "Multiple masked image planes require an AlignedImageStack owner; "
-        f"got {len(masked_planes)} unowned planes."
-    )
+    return ImagePayload.of(original_image).restore_masked_planes(masked_planes)
 
 
 def binary_mask_plane(
@@ -1068,11 +1056,7 @@ def binary_mask_plane(
 ) -> np.ndarray:
     """Convert one CellProfiler mask/label plane to a 2D boolean mask."""
     mask = ImagePayload.of(mask)
-    mask_array = np.asarray(
-        object_label_dense_array(mask)
-        if isinstance(mask, ObjectLabelValue)
-        else mask.data
-    )
+    mask_array = np.asarray(mask.dense_label_array())
     if labels:
         if mask_array.ndim != 2:
             raise ValueError(

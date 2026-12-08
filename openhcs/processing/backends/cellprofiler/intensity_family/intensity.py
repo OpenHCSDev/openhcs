@@ -849,9 +849,9 @@ class ObjectIntensityPreparedLabels:
     @property
     def measurement_row_identity(self) -> MeasurementObjectRowIdentity | None:
         """Return the row identity declared by the prepared label plane domain."""
-        if not isinstance(self.source, ObjectLabelValue):
-            return None
-        return MeasurementObjectRowIdentity.LABEL_ID
+        return ImagePayload.of(self.source).prepared_measurement_row_identity(
+            MeasurementObjectRowIdentity.LABEL_ID
+        )
 
 
 @dataclass(frozen=True)

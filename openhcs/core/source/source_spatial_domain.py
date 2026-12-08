@@ -135,6 +135,23 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
     spatial_rank: ClassVar[int] = 2
     axis_names: ClassVar[tuple[str, ...]] = ("y", "x")
 
+    @classmethod
+    def require_uniform_declared_shapes(
+        cls, domains: Sequence[SourceSpatialDomain]
+    ) -> tuple[tuple[int, int], ...]:
+        """Validate all domains uniformly declare or omit source shapes and return declared ones."""
+        declared = tuple(
+            domain.source_shape_yx
+            for domain in domains
+            if domain.source_shape_yx is not None
+        )
+        if declared and len(declared) != len(domains):
+            raise ValueError(
+                "Source-spatial alignment requires every value to declare a source "
+                "domain or no value to declare one."
+            )
+        return declared
+
     def with_undeclared_shape_from(
         self, local_shape_yx: Callable[[], tuple[int, int] | None]
     ) -> SourceSpatialDomain:
@@ -870,15 +887,10 @@ class SourceSpatialDomainAdapter(ABC):
                 )
             adapters.append(adapter)
         resolved_adapters = tuple(adapters)
-        declared_source_domains = tuple(
-            adapter.domain.source_shape_yx is not None for adapter in resolved_adapters
+        declared_source_shapes = SourceSpatialDomain.require_uniform_declared_shapes(
+            tuple(adapter.domain for adapter in resolved_adapters)
         )
-        if any(declared_source_domains) and not all(declared_source_domains):
-            raise ValueError(
-                "Source-spatial alignment requires every value to declare a source "
-                "domain or no value to declare one."
-            )
-        if declared_source_domains and declared_source_domains[0]:
+        if declared_source_shapes:
             source_shape = cls.common_source_shape_yx(resolved_adapters)
             if source_shape is None:
                 raise ValueError(
