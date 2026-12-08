@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
@@ -149,54 +149,6 @@ class ObjectRelationship(
         return (self,)
 
 
-def _directed_relationship_payload_fields(
-    source_ids: Iterable[int],
-    target_ids: Iterable[int],
-    slice_indices: Iterable[int],
-    slice_count: int | None,
-    *,
-    payload_name: str,
-) -> tuple[tuple[int, ...], tuple[int, ...], tuple[int, ...], int | None]:
-    """Normalize the shared axis contract for one directed relationship payload."""
-
-    normalized_source_ids = tuple(int(source_id) for source_id in source_ids)
-    normalized_target_ids = tuple(int(target_id) for target_id in target_ids)
-    if len(normalized_source_ids) != len(normalized_target_ids):
-        raise ValueError(
-            f"{payload_name} source and target IDs must have equal length, got "
-            f"{len(normalized_source_ids)} and {len(normalized_target_ids)}."
-        )
-    normalized_slice_indices = tuple(int(index) for index in slice_indices)
-    if normalized_slice_indices and len(normalized_slice_indices) != len(
-        normalized_source_ids
-    ):
-        raise ValueError(
-            f"{payload_name} slice_indices must be empty or match the relationship "
-            f"count, got {len(normalized_slice_indices)} for "
-            f"{len(normalized_source_ids)} relationships."
-        )
-    if any(index < 0 for index in normalized_slice_indices):
-        raise ValueError(f"{payload_name} slice_indices cannot be negative.")
-    normalized_slice_count = None if slice_count is None else int(slice_count)
-    if normalized_slice_count is not None and normalized_slice_count < 0:
-        raise ValueError(f"{payload_name} slice_count cannot be negative.")
-    if (
-        normalized_slice_count is not None
-        and normalized_slice_indices
-        and max(normalized_slice_indices) >= normalized_slice_count
-    ):
-        raise ValueError(
-            f"{payload_name} slice_indices must be smaller than slice_count "
-            f"{normalized_slice_count}."
-        )
-    return (
-        normalized_source_ids,
-        normalized_target_ids,
-        normalized_slice_indices,
-        normalized_slice_count,
-    )
-
-
 @dataclass(frozen=True)
 class DirectedObjectRelationshipPayload(
     RuntimeSliceCountRuntimeSliceProjectableValue,
@@ -211,16 +163,47 @@ class DirectedObjectRelationshipPayload(
     slice_count: int | None = None
 
     def __post_init__(self) -> None:
-        values = _directed_relationship_payload_fields(
-            self.source_ids,
-            self.target_ids,
-            self.slice_indices,
-            self.slice_count,
-            payload_name=type(self).__name__,
+        payload_name = type(self).__name__
+        normalized_source_ids = tuple(int(source_id) for source_id in self.source_ids)
+        normalized_target_ids = tuple(int(target_id) for target_id in self.target_ids)
+        if len(normalized_source_ids) != len(normalized_target_ids):
+            raise ValueError(
+                f"{payload_name} source and target IDs must have equal length, got "
+                f"{len(normalized_source_ids)} and {len(normalized_target_ids)}."
+            )
+        normalized_slice_indices = tuple(int(index) for index in self.slice_indices)
+        if normalized_slice_indices and len(normalized_slice_indices) != len(
+            normalized_source_ids
+        ):
+            raise ValueError(
+                f"{payload_name} slice_indices must be empty or match the relationship "
+                f"count, got {len(normalized_slice_indices)} for "
+                f"{len(normalized_source_ids)} relationships."
+            )
+        if any(index < 0 for index in normalized_slice_indices):
+            raise ValueError(f"{payload_name} slice_indices cannot be negative.")
+        normalized_slice_count = (
+            None if self.slice_count is None else int(self.slice_count)
         )
+        if normalized_slice_count is not None and normalized_slice_count < 0:
+            raise ValueError(f"{payload_name} slice_count cannot be negative.")
+        if (
+            normalized_slice_count is not None
+            and normalized_slice_indices
+            and max(normalized_slice_indices) >= normalized_slice_count
+        ):
+            raise ValueError(
+                f"{payload_name} slice_indices must be smaller than slice_count "
+                f"{normalized_slice_count}."
+            )
         for field_name, value in zip(
             ("source_ids", "target_ids", "slice_indices", "slice_count"),
-            values,
+            (
+                normalized_source_ids,
+                normalized_target_ids,
+                normalized_slice_indices,
+                normalized_slice_count,
+            ),
             strict=True,
         ):
             object.__setattr__(self, field_name, value)

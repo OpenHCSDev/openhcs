@@ -296,9 +296,9 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
 
     @staticmethod
     def array_slices_from_fields(
-        value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]] | None,
-    ) -> tuple[tuple[int, int], ...] | None:
-        return None if value is None else tuple((start, stop) for start, stop in value)
+        value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]],
+    ) -> tuple[tuple[int, int], ...]:
+        return tuple((start, stop) for start, stop in value)
 
     @classmethod
     def from_fields(
@@ -327,7 +327,11 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
                     axis_indices=cls.axis_indices_from_fields(axis_indices),
                     include_array_values=include_array_values,
                     max_array_elements=max_array_elements,
-                    array_slices=cls.array_slices_from_fields(array_slices),
+                    array_slices=(
+                        None
+                        if array_slices is None
+                        else cls.array_slices_from_fields(array_slices)
+                    ),
                     include_shape_payloads=include_shape_payloads,
                     max_shape_payloads=max_shape_payloads,
                 )

@@ -112,18 +112,16 @@ class ROIArchiveSourceMetadata:
 
     @classmethod
     def stream_item_fields(
-        cls, rois: Sequence[ROI], metadata: ImagePayloadMetadata | None,
+        cls, rois: Sequence[ROI], metadata: ImagePayloadMetadata,
         image_fields: Mapping[str, ViewerWireValue],
     ) -> dict[str, ViewerWireValue]:
         from zmqruntime.viewer_protocol import ViewerWireField
 
         fields = dict(image_fields)
-        if metadata is not None:
-            present_metadata = metadata
-            if ROIPlaneMetadata.source_component_domain(rois, present_metadata) is not None:
-                values = ROIPlaneMetadata.component_values(present_metadata)
-                if values:
-                    fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
+        if ROIPlaneMetadata.source_component_domain(rois, metadata) is not None:
+            values = ROIPlaneMetadata.component_values(metadata)
+            if values:
+                fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = values
         return fields
 
     @classmethod

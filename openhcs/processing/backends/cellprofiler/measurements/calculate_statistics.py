@@ -658,12 +658,12 @@ class CalculateStatisticsModule(
         *,
         name: str,
         rows: ColumnarRows,
-        object_name: str | None,
+        subject: MeasurementSubject,
         source_image_name: str | None,
         source_metadata,
     ) -> MeasurementTable:
         """Own the callable's rows as one experiment-scoped measurement table."""
-        del object_name, source_image_name, source_metadata
+        del subject, source_image_name, source_metadata
         return MeasurementTable(
             name=name,
             rows=rows,

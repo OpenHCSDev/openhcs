@@ -1703,16 +1703,11 @@ def _execute_split_or_merge_objects(
     use_guide_image: bool,
     minimum_intensity_fraction: float,
     intensity_method: SplitOrMergeIntensityMethod,
-    parent_labels: ObjectLabelValue | None,
     morphology_backend_provider: BackendProviderInput,
+    parent_array: np.ndarray | None = None,
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Execute one exact SplitOrMergeObjects public ABI."""
     labels_array = object_label_dense_array(labels, dtype=np.int32)
-    parent_array = (
-        None
-        if parent_labels is None
-        else object_label_dense_array(parent_labels, dtype=np.int32)
-    )
     request = SplitOrMergeRequest(
         image=image,
         labels=labels_array,

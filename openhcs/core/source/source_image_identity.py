@@ -46,17 +46,6 @@ SourceImageProvenanceIdentity = tuple[
 ]
 
 
-def normalize_source_path(source_path: str | None) -> str | None:
-    """Normalize path-like source identities to their stored scalar value."""
-    return None if source_path is None else str(source_path)
-
-
-def _component_metadata_identity(
-    metadata: SourceComponentMetadata | None,
-) -> tuple[tuple[str, str], ...] | None:
-    return None if metadata is None else SourceMetadataFields.provenance_identity_items(metadata)
-
-
 @dataclass(slots=True)
 class SourceImageIdentity:
     """Scalar source-image address from path and parsed component metadata."""
@@ -81,15 +70,18 @@ class SourceImageIdentity:
 
 
     def __post_init__(self) -> None:
-        self.path = normalize_source_path(self.path)
+        if self.path is not None:
+            self.path = str(self.path)
         if self.component_metadata is not None:
             self.component_metadata = SourceMetadataFields.readonly_snapshot(
                 self.component_metadata
             )
-        self._identity = (
-            self.path,
-            _component_metadata_identity(self.component_metadata),
-        )
+            metadata_identity = SourceMetadataFields.provenance_identity_items(
+                self.component_metadata
+            )
+        else:
+            metadata_identity = None
+        self._identity = (self.path, metadata_identity)
 
     @classmethod
     def from_mapping(cls, values: Mapping[str, object]) -> SourceImageIdentity:

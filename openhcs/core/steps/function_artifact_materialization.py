@@ -558,19 +558,14 @@ class RuntimeArtifactMaterialization:
 
     @staticmethod
     def record_payload_metadata(
-        record: StoredRuntimeValue | None,
+        record: StoredRuntimeValue,
     ) -> ImagePayloadMetadata | None:
-        if record is not None:
-            present_record = record
-            provenance_fields = SourceImageProvenanceFields.coerce_optional(
-                present_record.data
+        provenance_fields = SourceImageProvenanceFields.coerce_optional(record.data)
+        if provenance_fields is not None:
+            return ImagePayloadMetadata(
+                source_provenance=provenance_fields.source_provenance
             )
-            if provenance_fields is not None:
-                return ImagePayloadMetadata(
-                    source_provenance=provenance_fields.source_provenance
-                )
-            return as_runtime_value(present_record.data).image_metadata
-        return None
+        return as_runtime_value(record.data).image_metadata
 
     @classmethod
     def record_metadata_with_runtime_scope(

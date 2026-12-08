@@ -82,7 +82,8 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     ModuleOwnedResultMeasurementRows,
-    measurement_source_image_name_for_slice,
+    measurement_source_image_name_for_projected_slice,
+    measurement_source_image_name_for_unstacked_slice,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
@@ -381,12 +382,20 @@ class MeasureImageQualityModule(
             projected_fields[source_field_name] = FieldSpec(source_field_name, str)
             rows_by_slice: dict[int, dict[str, object]] = {}
 
+            plane_projection = self.plane_projection
             for source_row in source_rows.iter_row_mappings():
                 slice_index = int(source_row[slice_field_name])
-                source_image_name = measurement_source_image_name_for_slice(
-                    self.source_metadata,
-                    self.plane_projection,
-                    slice_index,
+                source_image_name = (
+                    measurement_source_image_name_for_unstacked_slice(
+                        self.source_metadata,
+                        slice_index,
+                    )
+                    if plane_projection is None
+                    else measurement_source_image_name_for_projected_slice(
+                        self.source_metadata,
+                        plane_projection,
+                        slice_index,
+                    )
                 )
                 projected_row = rows_by_slice.setdefault(
                     slice_index,

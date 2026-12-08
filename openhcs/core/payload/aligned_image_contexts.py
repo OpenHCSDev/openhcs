@@ -57,8 +57,7 @@ class ImagePayloadStackComposition(ABC):
         *,
         producer_records: Sequence[ProducedOutputSemantics] | None,
         execution_plan: CompiledStepPlan,
-        source_projection: Any | None,
-        workspace_source_lookups: Sequence[VirtualWorkspacePathLookup],
+        source_composition_mode: type[RuntimePlaneAxis] | None = None,
     ) -> RuntimeArrayData:
         """Compose a selected admissible input cohort in its declared image domain."""
         if len(payloads) == 1 and payloads[0].keeps_whole_as_single_member(
@@ -81,12 +80,8 @@ class ImagePayloadStackComposition(ABC):
                 metadata_mode = declared_axis.stacked_axis_for_loaded_images(
                     len({record.output_context for record in producer_records})
                 )
-            if source_projection is not None:
-                active_projection = source_projection
-                if workspace_source_lookups:
-                    metadata_mode = active_projection.payload_composition_mode(
-                        workspace_source_lookups
-                    )
+            if source_composition_mode is not None:
+                metadata_mode = source_composition_mode
             if metadata_mode.one_plane_per_runtime_slice:
                 main_data_stack = stack_image_payloads(
                     payloads, metadata_mode=metadata_mode,

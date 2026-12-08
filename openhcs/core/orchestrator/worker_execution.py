@@ -471,14 +471,17 @@ class WorkerExecutorFactory:
         multiprocessing_context: Any,
         actual_max_workers: int,
     ) -> concurrent.futures.ProcessPoolExecutor:
+        if self._log_file_base is None:
+            initializer: Callable[..., None] = _configure_worker_process
+            initargs: tuple[Any, ...] = (self._progress_queue,)
+        else:
+            initializer = _configure_worker_process_with_log_file
+            initargs = (self._log_file_base, self._progress_queue)
         return concurrent.futures.ProcessPoolExecutor(
             max_workers=actual_max_workers,
             mp_context=multiprocessing_context,
-            initializer=_configure_worker_process,
-            initargs=(
-                self._log_file_base,
-                self._progress_queue,
-            ),
+            initializer=initializer,
+            initargs=initargs,
         )
 
 
@@ -509,11 +512,10 @@ def _configure_worker_logging(log_file_base: str) -> None:
     logging.getLogger("openhcs").setLevel(logging.INFO)
 
 
-def _configure_worker_process(
-    log_file_base: str | None,
+def _configure_worker_process_runtime(
     progress_queue: ProgressQueue | None = None,
-) -> None:
-    """Prepare process-local registries, logging, and progress transport."""
+) -> int:
+    """Prepare process-local signals, thread caps, and progress transport."""
 
     import logging
     import os
@@ -532,20 +534,38 @@ def _configure_worker_process(
         os.environ.pop("OPENHCS_SUBPROCESS_NO_GPU", None)
         os.environ.pop("POLYSTORE_SUBPROCESS_NO_GPU", None)
 
-    configured_log_file = False
-    if log_file_base is not None:
-        resolved_log_file_base = log_file_base
-        _configure_worker_logging(resolved_log_file_base)
-        configured_log_file = True
-    if not configured_log_file:
-        logging.basicConfig(level=worker_log_level)
-    logging.getLogger().setLevel(worker_log_level)
-    logging.getLogger("openhcs").setLevel(worker_log_level)
-
     configure_native_thread_count(1)
 
     if progress_queue is not None:
         set_progress_queue(progress_queue)
+    return worker_log_level
+
+
+def _configure_worker_process(
+    progress_queue: ProgressQueue | None = None,
+) -> None:
+    """Prepare process-local registries, standard logging, and progress transport."""
+
+    import logging
+
+    worker_log_level = _configure_worker_process_runtime(progress_queue)
+    logging.basicConfig(level=worker_log_level)
+    logging.getLogger().setLevel(worker_log_level)
+    logging.getLogger("openhcs").setLevel(worker_log_level)
+
+
+def _configure_worker_process_with_log_file(
+    log_file_base: str,
+    progress_queue: ProgressQueue | None = None,
+) -> None:
+    """Prepare process-local registries, file logging, and progress transport."""
+
+    import logging
+
+    worker_log_level = _configure_worker_process_runtime(progress_queue)
+    _configure_worker_logging(log_file_base)
+    logging.getLogger().setLevel(worker_log_level)
+    logging.getLogger("openhcs").setLevel(worker_log_level)
 
 
 # =============================================================================

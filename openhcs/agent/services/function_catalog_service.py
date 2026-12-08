@@ -292,7 +292,10 @@ class CatalogFilterText:
             (SummaryContains, entry.summary or ""),
             (
                 DocContains,
-                PARAMETER_DOCUMENTATION_POLICY.detail_doc(metadata.func, metadata.doc) or "",
+                PARAMETER_DOCUMENTATION_POLICY.detail_doc(
+                    metadata.func, metadata.doc or ""
+                )
+                or "",
             ),
         ):
             score = self._text_score(value)
@@ -412,7 +415,7 @@ class ParameterDocumentationPolicy:
     def detail_doc(
         self,
         func: Callable,
-        metadata_doc: str | None,
+        metadata_doc: str,
         contract: CallableContract | None = None,
     ) -> str | None:
         """Project authored prose from the original semantic callable owner.
@@ -426,16 +429,14 @@ class ParameterDocumentationPolicy:
         doc = inspect.getdoc(callable_contract.resolve_raw_runtime_callable())
         if doc is not None:
             return doc
-        if metadata_doc is not None:
-            text = metadata_doc
-            if text.strip():
-                return text
+        if metadata_doc.strip():
+            return metadata_doc
         return None
 
     def summary(
         self,
         func: Callable,
-        metadata_doc: str | None,
+        metadata_doc: str,
         view: type[SummaryView],
         contract: CallableContract | None = None,
     ) -> str | None:
@@ -1103,7 +1104,9 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         # Owner resolution completes any declaration-projected callable help
         # before this immutable detail snapshot is assembled.
         runtime_contract = _runtime_contract_summary(func, contract)
-        doc = PARAMETER_DOCUMENTATION_POLICY.detail_doc(func, metadata.doc, contract)
+        doc = PARAMETER_DOCUMENTATION_POLICY.detail_doc(
+            func, metadata.doc or "", contract
+        )
         if doc is None:
             bounded_doc, doc_truncated, effective_max_doc_chars = (
                 None,
@@ -1241,7 +1244,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             )
         signature = signature_view.render(visible_signature, name)
         summary = PARAMETER_DOCUMENTATION_POLICY.summary(
-            metadata.func, metadata.doc, summary_view, callable_contract
+            metadata.func, metadata.doc or "", summary_view, callable_contract
         )
         tags = metadata.tags
         backend_tags: tuple[str, ...]

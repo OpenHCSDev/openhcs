@@ -328,13 +328,6 @@ def runtime_output_roots(
     explicit_output_root: Path | None = None,
 ) -> tuple[Path, ...]:
     """Return authoritative runtime output roots for compiled contexts."""
-    return _runtime_output_roots(execution_contexts, explicit_output_root)
-
-
-def _runtime_output_roots(
-    execution_contexts: Mapping[str, ProcessingContext],
-    explicit_output_root: Path | None,
-) -> tuple[Path, ...]:
     roots: list[Path] = []
     for context in execution_contexts.values():
         if not context.step_plans:

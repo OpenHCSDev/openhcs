@@ -732,12 +732,17 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                     plan.main_input_dependency.handle_load_input_stack(plan)
                 ),
             ).load_images(context.filemanager, zarr_config=plan.zarr_config)
-            if source_projection is not None or not producer_matching_files:
-                raw_slices = self._apply_source_image_loading_semantics(
+            if source_projection is not None:
+                raw_slices = self._apply_projected_source_image_loading_semantics(
                     raw_slices,
                     workspace_path_lookups,
                     workspace_source_lookups,
                     source_projection,
+                )
+            elif not producer_matching_files:
+                raw_slices = self._apply_unprojected_source_image_loading_semantics(
+                    raw_slices,
+                    workspace_path_lookups,
                 )
 
             if not raw_slices:
@@ -749,12 +754,16 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                     f"Check file integrity and format compatibility."
                 )
 
+            source_composition_mode = (
+                source_projection.payload_composition_mode(workspace_source_lookups)
+                if source_projection is not None and workspace_source_lookups
+                else None
+            )
             main_data_stack = ImagePayloadStackComposition.from_loaded_images(
                 raw_slices,
                 producer_records=producer_records,
                 execution_plan=plan,
-                source_projection=source_projection,
-                workspace_source_lookups=workspace_source_lookups,
+                source_composition_mode=source_composition_mode,
             )
             if not producer_records:
                 metadata = main_data_stack.metadata
@@ -823,26 +832,30 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             metadata_rules=self.source_binding_plan.metadata_rules,
         )
 
-    def _apply_source_image_loading_semantics(
+    def _apply_projected_source_image_loading_semantics(
         self,
         raw_slices: Sequence[RuntimeArrayData],
         workspace_path_lookups: Sequence[VirtualWorkspacePathLookup],
         workspace_source_lookups: Sequence[VirtualWorkspacePathLookup],
-        source_projection: VirtualWorkspaceSourceProjection | None,
+        source_projection: VirtualWorkspaceSourceProjection,
     ) -> list[RuntimeArrayData]:
-        if source_projection is not None:
-            projection = source_projection
-            source_lookups = frozenset(workspace_source_lookups)
-            return [
-                self._apply_workspace_source_binding_payload(
-                    payload, source_projection=projection, lookup=lookup
-                )
-                if lookup in source_lookups
-                else self._apply_workspace_source_payload(
-                    payload, source_projection=projection, lookup=lookup
-                )
-                for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)
-            ]
+        source_lookups = frozenset(workspace_source_lookups)
+        return [
+            self._apply_workspace_source_binding_payload(
+                payload, source_projection=source_projection, lookup=lookup
+            )
+            if lookup in source_lookups
+            else self._apply_workspace_source_payload(
+                payload, source_projection=source_projection, lookup=lookup
+            )
+            for payload, lookup in zip(raw_slices, workspace_path_lookups, strict=True)
+        ]
+
+    def _apply_unprojected_source_image_loading_semantics(
+        self,
+        raw_slices: Sequence[RuntimeArrayData],
+        workspace_path_lookups: Sequence[VirtualWorkspacePathLookup],
+    ) -> list[RuntimeArrayData]:
         universe_state = SourceUniverseRequest.from_context(
             context=self.context,
             plan=self.execution_plan,

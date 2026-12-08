@@ -438,9 +438,12 @@ class ROIOutput(Output):
         return StreamSourceComponentMetadataItems.from_values(domain)
 
     def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
-
+        image_fields = super().viewer_item_fields()
+        metadata = self.metadata
+        if metadata is None:
+            return dict(image_fields)
         return ROIArchiveSourceMetadata.stream_item_fields(
-            self.content, self.metadata, super().viewer_item_fields(),
+            self.content, metadata, image_fields,
         )
 
 

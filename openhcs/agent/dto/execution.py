@@ -453,53 +453,70 @@ class RuntimeBootstrapState(AgentResultEnvelope):
     process_alive: bool | None
 
     @classmethod
-    def from_observation(
+    def from_heartbeat(
+        cls,
+        handle: RuntimeBootstrapHandle,
+        *,
+        statuses: tuple[EndpointStartupStatus, ...],
+        pong: PongResponse,
+    ) -> RuntimeBootstrapState:
+        """Derive the public state from an exact-owner execution heartbeat."""
+        if (
+            pong.process_identity != handle.process_identity
+            or pong.server_role is not ServerRole.EXECUTION
+        ):
+            raise RuntimeError(
+                "Bootstrap endpoint has a different native owner; no takeover"
+            )
+        progress = (
+            EndpointStartupStatus(
+                EndpointStartupPhase.CONNECTED,
+                "Exact execution child accepts controls",
+            )
+            if pong.ready
+            else (
+                statuses[-1]
+                if statuses
+                else EndpointStartupStatus(
+                    EndpointStartupPhase.STARTING_PROCESS,
+                    "No child readiness receipt observed",
+                )
+            )
+        )
+        return cls(
+            schema_version=SCHEMA_VERSION,
+            handle=handle,
+            progress=progress,
+            ready=pong.ready,
+            process_alive=True,
+        )
+
+    @classmethod
+    def from_journal(
         cls,
         handle: RuntimeBootstrapHandle,
         *,
         process_alive: bool | None,
         statuses: tuple[EndpointStartupStatus, ...],
-        pong: PongResponse | None,
     ) -> RuntimeBootstrapState:
-        """Derive the public state from already-typed native observations.
-
-        The journal describes startup activity, not endpoint ownership or
-        readiness. Only a heartbeat from this exact execution incarnation can
-        establish readiness; neither this projection nor its caller retries.
-        """
-        progress = (
-            statuses[-1]
-            if statuses
-            else EndpointStartupStatus(
-                EndpointStartupPhase.STARTING_PROCESS,
-                "No child readiness receipt observed",
-            )
-        )
-        ready = False
-        if pong is not None:
-            if (
-                pong.process_identity != handle.process_identity
-                or pong.server_role is not ServerRole.EXECUTION
-            ):
-                raise RuntimeError(
-                    "Bootstrap endpoint has a different native owner; no takeover"
-                )
-            ready = pong.ready
-            if ready:
-                progress = EndpointStartupStatus(
-                    EndpointStartupPhase.CONNECTED,
-                    "Exact execution child accepts controls",
-                )
-        elif process_alive is False:
+        """Derive the public state when no heartbeat has been observed."""
+        if process_alive is False:
             progress = EndpointStartupStatus(
                 EndpointStartupPhase.FAILED,
                 "Exact spawned child is terminal; do not replay startup",
+            )
+        elif statuses:
+            progress = statuses[-1]
+        else:
+            progress = EndpointStartupStatus(
+                EndpointStartupPhase.STARTING_PROCESS,
+                "No child readiness receipt observed",
             )
         return cls(
             schema_version=SCHEMA_VERSION,
             handle=handle,
             progress=progress,
-            ready=ready,
+            ready=False,
             process_alive=process_alive,
         )
 

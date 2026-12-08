@@ -244,10 +244,6 @@ class SourceArtifactRole(SourceProjectionRole):
         artifact_mappings[path] = mapping
 
 
-def _normalized_optional_source_text(value: str | None) -> str | None:
-    return None if value is None else str(value).strip() or None
-
-
 @dataclass(frozen=True)
 class ImagePlaneSource:
     """One explicit image-plane source URI declared by a source config."""
@@ -270,10 +266,11 @@ class ImagePlaneSource:
             raise ValueError("ImagePlaneSource.uri cannot be empty.")
         object.__setattr__(self, "uri", normalized_uri)
         for field_name in ("series", "index", "colour_sample"):
+            raw_value = getattr(self, field_name)
             object.__setattr__(
                 self,
                 field_name,
-                _normalized_optional_source_text(getattr(self, field_name)),
+                None if raw_value is None else str(raw_value).strip() or None,
             )
 
     def resolved(self, source_root: Path) -> ImagePlaneSource:

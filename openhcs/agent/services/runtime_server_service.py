@@ -355,16 +355,20 @@ class RuntimeServerService:
             .statuses
         )
         endpoint = handle.connection.transport_endpoint(self._config)
-        pong = (
-            endpoint.ping(self._config, timeout_ms=self._config.server_info_timeout_ms)
-            if alive
-            else None
-        )
-        return RuntimeBootstrapState.from_observation(
+        if alive:
+            pong = endpoint.ping(
+                self._config, timeout_ms=self._config.server_info_timeout_ms
+            )
+            if pong is not None:
+                return RuntimeBootstrapState.from_heartbeat(
+                    handle,
+                    statuses=statuses,
+                    pong=pong,
+                )
+        return RuntimeBootstrapState.from_journal(
             handle,
             process_alive=alive,
             statuses=statuses,
-            pong=pong,
         )
 
     def close_bootstrap(

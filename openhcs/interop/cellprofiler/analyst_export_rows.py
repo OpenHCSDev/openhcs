@@ -510,8 +510,9 @@ class CPATableRowProjection:
                 {image_id.name: image_number},
             )
             values: dict[str, Any] = {}
-            source_path = self._resolved_source_path(plane_provenance.source_path)
-            if source_path is not None:
+            raw_source_path = plane_provenance.source_path
+            if raw_source_path is not None:
+                source_path = self._resolved_source_path(raw_source_path)
                 values.update(
                     self.dialect.source_image_file_values(
                         source_path, source_image_name
@@ -781,13 +782,10 @@ class CPATableRowProjection:
             for plane_index in plane_indices
         )
 
-    def _resolved_source_path(self, source_path: str | None) -> Path | None:
-        if source_path is not None:
-            raw_path = source_path
-            if (context := self.context) is not None:
-                return context.resolve_virtual_source_path(raw_path)
-            return Path(raw_path).resolve(strict=False)
-        return None
+    def _resolved_source_path(self, source_path: str) -> Path:
+        if (context := self.context) is not None:
+            return context.resolve_virtual_source_path(source_path)
+        return Path(source_path).resolve(strict=False)
 
     def required_int(
         self,

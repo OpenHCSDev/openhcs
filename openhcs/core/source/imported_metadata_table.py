@@ -5,7 +5,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 
-from openhcs.core.source.source_bindings import _normalized_optional_source_text
 from openhcs.core.source.source_location_schemes import (
     _declared_local_source_path,
     resolve_source_file,
@@ -57,7 +56,7 @@ class ImportedMetadataTable:
         object.__setattr__(
             self,
             "location",
-            _normalized_optional_source_text(self.location),
+            None if self.location is None else str(self.location).strip() or None,
         )
         object.__setattr__(
             self,

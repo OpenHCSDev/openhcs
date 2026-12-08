@@ -5,7 +5,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections import OrderedDict
 from collections.abc import Callable
-from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, ClassVar, Mapping, Sequence
@@ -140,21 +139,6 @@ class FrameworkDeviceAssignment:
         raise ValueError(
             f"No compiled device assignment exists for {memory_type.value!r}."
         )
-
-    def scope_for(
-        self,
-        declaration: str | None,
-    ) -> AbstractContextManager[None]:
-        """Return the declaration-owned execution scope for one framework."""
-
-        if declaration is not None:
-            present_declaration = declaration
-            memory_type = MemoryType(present_declaration)
-            device = self.device_for(memory_type)
-            if device == HOST:
-                return nullcontext()
-            return memory_type.library.device_scope(device)
-        return nullcontext()
 
     def cleanup_loaded(self) -> None:
         """Release loaded allocators in this exact compiled footprint."""

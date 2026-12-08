@@ -406,11 +406,10 @@ class FijiPayloadLocalPlaneExpander:
                     "without an image payload."
                 )
             return (
-                self._project_item(
+                self._project_metadata_item(
                     item,
                     component=entry.component,
                     value=entry.values[0],
-                    data=None,
                 ),
             )
 
@@ -426,7 +425,7 @@ class FijiPayloadLocalPlaneExpander:
                 f"leading image axis: {len(entry.values)} != {data.shape[0]}."
             )
         return tuple(
-            self._project_item(
+            self._project_plane_item(
                 item,
                 component=entry.component,
                 value=value,
@@ -482,22 +481,43 @@ class FijiPayloadLocalPlaneExpander:
             )
 
     @staticmethod
-    def _project_item(
+    def _projected_payload(
         item: FijiWireItem,
         *,
         component: str,
         value: ComponentValue,
-        data: np.ndarray | None,
-    ) -> FijiWireItem:
+    ) -> dict[str, FijiWireValue]:
         payload = item.payload.copy()
         metadata = dict(item.metadata)
         metadata[component] = value
         payload[ViewerWireField.METADATA.value] = metadata
         payload.pop(ViewerWireField.PLANE_AXIS.value, None)
         payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
-        if data is not None:
-            plane_data = data
-            payload[ViewerWireField.DATA.value] = plane_data
+        return payload
+
+    @classmethod
+    def _project_metadata_item(
+        cls,
+        item: FijiWireItem,
+        *,
+        component: str,
+        value: ComponentValue,
+    ) -> FijiWireItem:
+        return FijiWireItem(
+            cls._projected_payload(item, component=component, value=value)
+        )
+
+    @classmethod
+    def _project_plane_item(
+        cls,
+        item: FijiWireItem,
+        *,
+        component: str,
+        value: ComponentValue,
+        data: np.ndarray,
+    ) -> FijiWireItem:
+        payload = cls._projected_payload(item, component=component, value=value)
+        payload[ViewerWireField.DATA.value] = data
         return FijiWireItem(payload)
 
 

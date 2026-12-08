@@ -205,28 +205,28 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
                     operand2_value=vectors[1].runtime_value,
                 ),
             }
-        operand1_started_at = time.perf_counter()
-        operand1_value = cls.operand_value(
-            request,
-            feature_kwarg="operand1_feature",
-            object_spec=operand_object_specs[0],
-        )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
-            "calculate_math_operand_bind",
-            time.perf_counter() - operand1_started_at,
-            operand="1",
-        )
-        operand2_started_at = time.perf_counter()
-        operand2_value = cls.operand_value(
-            request,
-            feature_kwarg="operand2_feature",
-            object_spec=operand_object_specs[1],
-        )
-        CellProfilerRuntimeProfileLogger.log_module_profile(
-            "calculate_math_operand_bind",
-            time.perf_counter() - operand2_started_at,
-            operand="2",
-        )
+        bound_operands: list[RuntimeCallableArgument] = []
+        for operand_label, feature_kwarg, object_spec in (
+            ("1", "operand1_feature", operand_object_specs[0]),
+            ("2", "operand2_feature", operand_object_specs[1]),
+        ):
+            operand_started_at = time.perf_counter()
+            feature_name = request.require_string_kwarg(feature_kwarg)
+            count_object_name = count_feature_object_name(feature_name)
+            if count_object_name is not None:
+                operand_value = cls._count_operand_value(request, count_object_name)
+            elif object_spec is not None:
+                operand_value = CellProfilerObjectMeasurementVectorBinding.for_object(
+                    request, object_ref=object_spec, feature_name=feature_name
+                ).vector().runtime_value
+            else:
+                operand_value = cls.image_operand_value(request, feature_name)
+            bound_operands.append(operand_value)
+            CellProfilerRuntimeProfileLogger.log_module_profile(
+                "calculate_math_operand_bind",
+                time.perf_counter() - operand_started_at,
+                operand=operand_label,
+            )
         CellProfilerRuntimeProfileLogger.log_module_profile(
             "calculate_math_bind_total", time.perf_counter() - started_at
         )
@@ -234,8 +234,8 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
             **bound,
             **cls.bound_operand_kwargs(
                 operand_object_specs,
-                operand1_value=operand1_value,
-                operand2_value=operand2_value,
+                operand1_value=bound_operands[0],
+                operand2_value=bound_operands[1],
             ),
         }
 
@@ -328,33 +328,21 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
             )
         return tuple(bindings)
 
-    @classmethod
-    def operand_value(
-        cls,
+    @staticmethod
+    def _count_operand_value(
         request: RuntimeInputBindingRequest,
-        *,
-        feature_kwarg: str,
-        object_spec: ArtifactSpec | None,
+        count_object_name: str,
     ) -> RuntimeCallableArgument:
-        feature_name = request.require_string_kwarg(feature_kwarg)
-        count_object_name = count_feature_object_name(feature_name)
-        if count_object_name is not None:
-            labels = request.adapter.get_objects(count_object_name)
-            domain = labels.object_label_domain()
-            object_id_domains = domain.scope.plane_domains(
-                labels,
-                domain=domain,
-            )
-            counts = tuple(float(len(object_ids)) for object_ids in object_id_domains)
-            if labels.declared_plane_projection() is None:
-                return counts[0]
-            return RuntimeSliceAlignedValues(counts)
-        if object_spec is not None:
-            spec = object_spec
-            return CellProfilerObjectMeasurementVectorBinding.for_object(
-                request, object_ref=spec, feature_name=feature_name
-            ).vector().runtime_value
-        return cls.image_operand_value(request, feature_name)
+        labels = request.adapter.get_objects(count_object_name)
+        domain = labels.object_label_domain()
+        object_id_domains = domain.scope.plane_domains(
+            labels,
+            domain=domain,
+        )
+        counts = tuple(float(len(object_ids)) for object_ids in object_id_domains)
+        if labels.declared_plane_projection() is None:
+            return counts[0]
+        return RuntimeSliceAlignedValues(counts)
 
     @classmethod
     def image_operand_value(
