@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import importlib
 import inspect
-from abc import ABC
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import (
@@ -19,7 +18,6 @@ from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConf
 
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
-    FunctionStepExecutionScope,
 )
 from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
@@ -55,7 +53,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_recording import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     setting_name_matches,
-    setting_names,
 )
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
@@ -455,10 +452,10 @@ class CellProfilerModule(
         del cls, module
 
     @classmethod
-    def uses_cellprofiler_runtime_adapter(cls) -> bool:
-        """Return whether axis execution requires the CellProfiler workspace adapter."""
+    def runtime_adapter_for_scope(cls, scope, adapter_spec):
+        """Return the CellProfiler workspace adapter for axis-scoped execution, else None."""
 
-        return True
+        return None if scope.is_plate else adapter_spec
 
     @classmethod
     def for_callable_import_identity(

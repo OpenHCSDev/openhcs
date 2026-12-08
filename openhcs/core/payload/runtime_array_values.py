@@ -4,66 +4,45 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import Any, ClassVar, Self
+from typing import Any, Self
 
 import numpy as np
 from arraybridge import ArrayGeometry, ArrayPayload, detect_memory_type
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs._registry import KeyedAutoRegistry
 
 
-class RuntimeArrayUfuncResultDispatchCase(
-    KeyedAutoRegistry,
-    registry_key="case",
-):
-    __registry__: ClassVar[dict[object, type[RuntimeArrayUfuncResultDispatchCase]]] = {}
 
-    @abstractmethod
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        raise NotImplementedError
+def _ufunc_call(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc(*inputs, **kwargs)
 
 
-class CallRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = '__call__'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc(*inputs, **kwargs)
+def _ufunc_reduce(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc.reduce(*inputs, **kwargs)
 
 
-class ReduceRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = 'reduce'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc.reduce(*inputs, **kwargs)
+def _ufunc_accumulate(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc.accumulate(*inputs, **kwargs)
 
 
-class AccumulateRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = 'accumulate'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc.accumulate(*inputs, **kwargs)
+def _ufunc_reduceat(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc.reduceat(*inputs, **kwargs)
 
 
-class ReduceatRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = 'reduceat'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc.reduceat(*inputs, **kwargs)
+def _ufunc_outer(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc.outer(*inputs, **kwargs)
 
 
-class OuterRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = 'outer'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc.outer(*inputs, **kwargs)
+def _ufunc_at(ufunc: Any, inputs: tuple[Any, ...], kwargs: Mapping[str, Any]) -> Any:
+    return ufunc.at(*inputs, **kwargs)
 
 
-class AtRuntimeArrayUfuncResultDispatchCase(RuntimeArrayUfuncResultDispatchCase):
-    case = 'at'
-
-    def apply(_dispatch_strategy, ufunc, method, inputs, kwargs):
-        return ufunc.at(*inputs, **kwargs)
+_UFUNC_METHOD_INVOKERS = {
+    "__call__": _ufunc_call,
+    "reduce": _ufunc_reduce,
+    "accumulate": _ufunc_accumulate,
+    "reduceat": _ufunc_reduceat,
+    "outer": _ufunc_outer,
+    "at": _ufunc_at,
+}
 
 
 def runtime_array_ufunc_result(
@@ -73,10 +52,10 @@ def runtime_array_ufunc_result(
     kwargs: Mapping[str, Any],
 ) -> Any:
     """Invoke a NumPy ``__array_ufunc__`` protocol method without dynamic lookup."""
-    _dispatch_case_type = RuntimeArrayUfuncResultDispatchCase.__registry__.get(method)
-    if _dispatch_case_type is None:
+    invoker = _UFUNC_METHOD_INVOKERS.get(method)
+    if invoker is None:
         return NotImplemented
-    return _dispatch_case_type().apply(ufunc, method, inputs, kwargs)
+    return invoker(ufunc, inputs, kwargs)
 
 
 class RuntimeArrayPayload(ArrayPayload, ABC):

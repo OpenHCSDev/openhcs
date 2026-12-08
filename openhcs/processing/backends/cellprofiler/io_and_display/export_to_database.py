@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 
-from metaclass_registry import AutoRegisterMeta
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
     runtime_batch_executor,
@@ -28,9 +25,8 @@ from openhcs.interop.cellprofiler.analyst_projection import (
 import inspect
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -101,78 +97,23 @@ def _parse_classification_type(value: str) -> Literal["object", "image"]:
     raise ValueError(f"Unsupported ExportToDatabase classification type {value!r}.")
 
 
-class ParseOverwriteModeDispatchCase(KeyedAutoRegistry, registry_key="case"):
-    __registry__: ClassVar[dict[object, type[ParseOverwriteModeDispatchCase]]] = {}
+_DatabaseOverwriteMode = Literal["never", "data_only", "data_and_schema"]
 
-    @abstractmethod
-    def apply(_dispatch_strategy, value):
-        raise NotImplementedError
-
-
-class NeverParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
-    case = 'never'
-
-    def apply(_dispatch_strategy, value):
-        return 'never'
-
-
-class DataOnlyParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
-    case = 'data only'
-
-    def apply(_dispatch_strategy, value):
-        return 'data_only'
-
-
-class DataAndSchemaParseOverwriteModeDispatchCase(ParseOverwriteModeDispatchCase):
-    case = 'data and schema'
-
-    def apply(_dispatch_strategy, value):
-        return 'data_and_schema'
+_OVERWRITE_MODE_BY_SETTING: dict[str, _DatabaseOverwriteMode] = {
+    "never": "never",
+    "data only": "data_only",
+    "data and schema": "data_and_schema",
+}
 
 
 def _parse_overwrite_mode(
     value: str,
-) -> Literal["never", "data_only", "data_and_schema"]:
+) -> _DatabaseOverwriteMode:
     normalized = value.strip().casefold()
-    _dispatch_case_type = ParseOverwriteModeDispatchCase.__registry__.get(normalized)
-    if _dispatch_case_type is None:
-        raise ValueError(f'Unsupported ExportToDatabase overwrite mode {value!r}.')
-    return _dispatch_case_type().apply(value)
-
-
-class ExportToDatabaseModuleSelectedObjectsDispatchCase(
-    KeyedAutoRegistry,
-    registry_key="case",
-):
-    __registry__: ClassVar[dict[object, type[ExportToDatabaseModuleSelectedObjectsDispatchCase]]] = {}
-
-    @abstractmethod
-    def apply(_dispatch_strategy, cls, module):
-        raise NotImplementedError
-
-
-class AllExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
-    case = 'all'
-
-    def apply(_dispatch_strategy, cls, module):
-        return None
-
-
-class NoneExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
-    case = 'none'
-
-    def apply(_dispatch_strategy, cls, module):
-        return ()
-
-
-class SelectExportToDatabaseModuleSelectedObjectsDispatchCase(ExportToDatabaseModuleSelectedObjectsDispatchCase):
-    case = 'select...'
-
-    def apply(_dispatch_strategy, cls, module):
-        value = optional_setting_value(module, cls.objects_list_setting)
-        if value is None:
-            raise ValueError('ExportToDatabase selected-object export requires object names.')
-        return split_symbol_names(value)
+    parsed = _OVERWRITE_MODE_BY_SETTING.get(normalized)
+    if parsed is None:
+        raise ValueError(f"Unsupported ExportToDatabase overwrite mode {value!r}.")
+    return parsed
 
 
 @dataclass(frozen=True)
@@ -661,7 +602,13 @@ class ExportToDatabaseModule(ArtifactExportModule):
         selected_image_name_set = frozenset(selected_image_names)
         inputs: list[ArtifactSpec] = []
         for spec in available.specs:
-            spec.artifact_type.handle_artifact_contract_inputs(inputs, spec, selected_image_name_set, thumbnail_image_name_set, ArtifactInputPlan, ArtifactOutputPlan)
+            exported = spec.artifact_type.database_export_input(
+                spec,
+                selected_image_name_set,
+                thumbnail_image_name_set,
+            )
+            if exported is not None:
+                inputs.append(exported)
         return tuple(inputs)
 
     @classmethod
@@ -715,14 +662,25 @@ class ExportToDatabaseModule(ArtifactExportModule):
             return ""
         return required_setting_value(module, cls.table_prefix_setting)
 
+    _STATIC_OBJECT_SELECTIONS: ClassVar[dict[str, tuple[str, ...] | None]] = {
+        "all": None,
+        "none": (),
+    }
+
     @classmethod
     def _selected_objects(cls, module: ModuleBlock) -> tuple[str, ...] | None:
         raw_choice = required_setting_value(module, cls.objects_choice_setting)
         normalized = raw_choice.strip().casefold()
-        _dispatch_case_type = ExportToDatabaseModuleSelectedObjectsDispatchCase.__registry__.get(normalized)
-        if _dispatch_case_type is None:
-            raise ValueError(f'Unsupported ExportToDatabase object choice {raw_choice!r}.')
-        return _dispatch_case_type().apply(cls, module)
+        if normalized in cls._STATIC_OBJECT_SELECTIONS:
+            return cls._STATIC_OBJECT_SELECTIONS[normalized]
+        if normalized == "select...":
+            value = optional_setting_value(module, cls.objects_list_setting)
+            if value is None:
+                raise ValueError(
+                    "ExportToDatabase selected-object export requires object names."
+                )
+            return split_symbol_names(value)
+        raise ValueError(f"Unsupported ExportToDatabase object choice {raw_choice!r}.")
 
     @classmethod
     def _include_all_images(cls, module: ModuleBlock) -> bool:

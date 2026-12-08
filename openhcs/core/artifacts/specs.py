@@ -6,7 +6,6 @@ binds its plan role (input or output); the compiler turns it into a plan.
 from __future__ import annotations
 
 
-from abc import ABC, abstractmethod
 from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -26,13 +25,10 @@ from openhcs.core.artifacts.plans import (
     require_registered_plan_type,
 )
 from openhcs.core.artifacts.relations import AssembledStackGroupLineageSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation
-from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureOwner
-from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
-from openhcs.core.artifacts.streaming import ViewerStreaming
 
 
 MergedT = TypeVar("MergedT")
@@ -203,6 +199,19 @@ class ArtifactSpec(DeclaredRelations, ArtifactOutputPublishing):
                 for relation in self.relations
                 for projected in (relation.for_plan_type(target_plan_type),)
                 if projected is not None
+            ),
+        )
+
+    def as_input(self) -> ArtifactSpec:
+        """Project this declaration into an input-plan artifact spec."""
+        return self.for_plan_type(ArtifactInputPlan)
+
+    def as_database_image_input(self, *, is_thumbnail: bool) -> ArtifactSpec:
+        """Project a selected image artifact into an ExportToDatabase input spec."""
+        return replace(
+            self.for_plan_type(ArtifactInputPlan),
+            required=self.require_plan_type().database_image_input_required(
+                is_thumbnail=is_thumbnail,
             ),
         )
 

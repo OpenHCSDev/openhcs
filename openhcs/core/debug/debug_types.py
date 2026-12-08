@@ -27,11 +27,7 @@ class DebugWorkerState(ABC, metaclass=AutoRegisterMeta):
     __registry__: ClassVar[dict[str, type[DebugWorkerState]]] = {}
 
     name: ClassVar[str | None] = None
-
-    @classmethod
-    def handle_handle_wait_at_boundary(cls) -> bool:
-        """Dispatch behavior for handle_wait_at_boundary."""
-        return False
+    waits_at_boundary: ClassVar[bool] = False
 
 
 class RunningDebugWorker(DebugWorkerState):
@@ -40,10 +36,7 @@ class RunningDebugWorker(DebugWorkerState):
 
 class PausedDebugWorker(DebugWorkerState):
     name = "paused"
-
-    @classmethod
-    def handle_handle_wait_at_boundary(cls) -> bool:
-        return True
+    waits_at_boundary = True
 
 
 class StoppedDebugWorker(DebugWorkerState):

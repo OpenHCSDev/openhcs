@@ -24,11 +24,9 @@ from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanni
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.dataset_sources.source import (
     AutoDetectedSource,
-    BroadStoreSource,
     DatasetSource,
     DatasetSourceChoice,
     DeclaredFileSource,
-    FormatSpecificSource,
     PreparedWorkspaceSource,
 )
 
@@ -115,7 +113,24 @@ class PlateInspectionHandlerCandidateProjection:
         max_files_to_parse: int,
     ) -> tuple[PlateInspectionHandlerCandidate, ...]:
 
-        return DatasetSourceChoice.named(requested_source_format).handle_candidates(BroadStoreSource, selected_handler, plate_path, max_files_to_parse, FormatSpecificSource, DatasetSource, cls, filemanager)
+        source_paths, handler_types = DatasetSourceChoice.named(
+            requested_source_format
+        ).format_specific_inspection_targets(
+            selected_handler,
+            plate_path,
+            max_files_to_parse=max_files_to_parse,
+        )
+        candidates = []
+        for handler_type in handler_types:
+            candidate = cls._candidate(
+                handler_type=handler_type,
+                source_paths=source_paths,
+                plate_path=plate_path,
+                filemanager=filemanager,
+            )
+            if candidate is not None:
+                candidates.append(candidate)
+        return tuple(candidates)
 
     @staticmethod
     def supports_explicit_incomplete_export(

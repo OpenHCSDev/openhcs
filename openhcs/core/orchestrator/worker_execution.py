@@ -14,12 +14,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Sequence
 
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.execution.compiled_step_plan import (
     FrameworkDeviceAssignment,
 )
-from openhcs.core.config.pipeline_config import MultiprocessingStartMethod
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.native_threading import configure_native_thread_count
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
@@ -1348,16 +1346,24 @@ def _execute_axis_with_sequential_combinations(
         if observation.records or not observation.outputs.is_empty:
             runtime_observations.append(observation)
 
-        stopped = result.handle_combination_stop(
-            axis_id=axis_id,
-            context_key=context_key,
-            total_steps=total_steps,
-            lane_context=lane_context,
-            runtime_observations=runtime_observations,
-            logger=logger,
-            progress_step_name=PIPELINE_PROGRESS_STEP_NAME,
+        stopped = result.stopped_for_combination(
+            context_key,
+            runtime_observations,
         )
         if stopped is not None:
+            logger.error(
+                f"🔄 WORKER: Combination {context_key} failed for axis {axis_id}"
+            )
+            lane_context.emit(
+                axis_id=axis_id,
+                step_name=PIPELINE_PROGRESS_STEP_NAME,
+                phase=stopped.progress_phase,
+                status=stopped.progress_status,
+                completed=0,
+                total=total_steps,
+                percent=0.0,
+                message=stopped.error_message,
+            )
             return stopped
 
     lane_context.emit(
