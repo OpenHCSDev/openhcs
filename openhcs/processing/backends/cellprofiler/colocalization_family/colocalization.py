@@ -31,10 +31,10 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
 )
+from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

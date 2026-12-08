@@ -28,7 +28,7 @@ from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileSourceMetadata,
 )
-from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
+from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,

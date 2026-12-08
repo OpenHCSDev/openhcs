@@ -21,7 +21,8 @@ from openhcs.authoring.session.operations.datasets import (
     InitializeDatasets,
     RunDatasets,
 )
-from openhcs.authoring.session.session import DispatcherThread, Session
+from openhcs.authoring.session.session import Session
+from openhcs.authoring.session.session_policies import DispatcherThread
 from openhcs.authoring.session.views import DatasetListView
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.config import get_default_ui_config

@@ -45,7 +45,7 @@ from openhcs.agent.dto.mcp import (
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
-from openhcs.authoring.session.session import DispatcherThread
+from openhcs.authoring.session.session_policies import DispatcherThread
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,

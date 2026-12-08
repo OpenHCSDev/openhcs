@@ -4,7 +4,7 @@ import dataclasses
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from python_introspect import JsonObject, validate_annotated_dataclass
+from python_introspect import JsonObject, to_jsonable, validate_annotated_dataclass
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
 from zmqruntime.config import PositiveInteger, TransportMode
 from zmqruntime.messages import (
@@ -18,7 +18,6 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentCliArgumentSpec, AgentError, AgentResultEnvelope
-from openhcs.agent.dto import _dto_wire_value
 from openhcs.agent.dto.common import SCHEMA_VERSION, FromCliFieldsAgentCliRequest
 from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
@@ -166,7 +165,7 @@ class RuntimeServerScanRequest(FromCliFieldsAgentCliRequest):
         return tuple(ports)
 
     def as_tool_arguments(self) -> JsonObject:
-        return {f.name: _dto_wire_value(getattr(self, f.name)) for f in dataclasses.fields(self)}
+        return {f.name: to_jsonable(getattr(self, f.name)) for f in dataclasses.fields(self)}
 
 
 @dataclass(frozen=True, slots=True)

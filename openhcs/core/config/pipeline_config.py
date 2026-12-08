@@ -44,6 +44,7 @@ from zmqruntime.transport import get_default_transport_mode
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
+from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     _SourceBindingPlanBase,
@@ -83,7 +84,6 @@ from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_bindings import (
     ImagePlaneSource,
     NamedSourceBinding,
-    SourceBindingDeclarationsMixin,
 )
 from openhcs.core.source.source_metadata import (
     SourceMetadataFields,

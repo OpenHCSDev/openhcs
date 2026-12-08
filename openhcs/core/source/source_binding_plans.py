@@ -10,10 +10,8 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.source.source_bindings import (
-    NamedSourceBinding,
-    SourceBindingDeclarationsMixin,
-)
+from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_metadata_filters import (
     MetadataExtractionRule,
     normalize_source_binding_values,

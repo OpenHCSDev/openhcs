@@ -21,7 +21,7 @@ from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
     InitializeDatasets,
 )
-from openhcs.authoring.session.session import CallerThread
+from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep

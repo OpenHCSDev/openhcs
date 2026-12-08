@@ -12,6 +12,11 @@ from contextlib import contextmanager
 from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
+from openhcs.authoring.session.session_policies import CallerThread
+from openhcs.core.callable.compiled_function_pattern import (
+    CompiledFunctionGroup,
+    CompiledFunctionPattern,
+)
 from openhcs.core.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
@@ -29,11 +34,7 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
-from openhcs.core.callable.function_patterns import (
-    CompiledFunctionGroup,
-    CompiledFunctionInvocation,
-    CompiledFunctionPattern,
-)
+from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.progress.runtime_artifacts import RuntimeArtifactProgressPayload
@@ -51,7 +52,7 @@ from openhcs.authoring.session.events import RuntimeArtifactAvailable
 from openhcs.authoring.session.progress_notifications import (
     RuntimeArtifactAvailableNotification,
 )
-from openhcs.authoring.session.session import CallerThread, Session
+from openhcs.authoring.session.session import Session
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_compilation import (
     ZMQCompilationResult,

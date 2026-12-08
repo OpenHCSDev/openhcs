@@ -16,11 +16,11 @@ from polystore.config import TiffConfig, TiffPhotometric, TiffPlanarConfig
 
 from openhcs.core.callable.callable_preparation import PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily
 from openhcs.core.io.result_file_formats import NumpyResultFile, TiffResultFile
+from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.payload.image_uint8_conversion import (
     ImagePayloadUint8Strategy,
     image_payload_as_uint8,
 )
-from openhcs.core.payload.runtime_image_values import image_intensity_scale_for_dtype
 from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_array_values import array_geometry

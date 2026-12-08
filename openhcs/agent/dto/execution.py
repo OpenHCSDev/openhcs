@@ -8,13 +8,17 @@ from dataclasses import dataclass, field, fields
 from functools import wraps
 from typing import Self
 
-from python_introspect import JsonObject, JsonValue, validate_annotated_dataclass
+from python_introspect import (
+    JsonObject,
+    JsonValue,
+    to_jsonable,
+    validate_annotated_dataclass,
+)
 from zmqruntime.config import (
     PositiveInteger,
     TransportMode,
 )
 
-from openhcs.agent.dto import _dto_wire_value
 from formbridge.contracts import (
     AgentCliArgumentSpec,
     AgentCliRequest,
@@ -72,7 +76,7 @@ class RuntimeServerConnectionToolRequest(AgentCliRequest):
             base_names = {"connection", "timeout_ms"}
             for f in dataclasses.fields(self):
                 if f.name not in base_names:
-                    payload[f.name] = _dto_wire_value(getattr(self, f.name))
+                    payload[f.name] = to_jsonable(getattr(self, f.name))
         return payload
 
 
