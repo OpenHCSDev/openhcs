@@ -48,12 +48,14 @@ from openhcs.constants import Backend
 from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.config.pipeline_config import NapariDisplayConfig
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
+from openhcs.core.io.viewer_streaming_sources import (
+    RoiStreamingRequest,
+    StreamingViewerLifecycle,
+)
 from openhcs.core.io.viewer_streaming_service import (
     FullWindowImageStreamingRequest,
     ImageStreamingRequest,
-    RoiStreamingRequest,
     StreamingService,
-    StreamingViewerLifecycle,
 )
 from openhcs.core.plate.plate_file_inventory import (
     PlateFileInventoryQuery,

@@ -2,22 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-import faulthandler
 import logging
 import os
 import sys
 import time
-from collections.abc import Awaitable, Callable, Mapping
-from contextlib import contextmanager
-from dataclasses import (
-    dataclass,
-    is_dataclass,
-    replace,
-)
-from dataclasses import (
-    fields as dataclass_fields,
-)
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from enum import Enum
 from functools import cached_property, wraps
 from inspect import (
@@ -30,11 +20,7 @@ from inspect import (
     signature as inspect_signature,
 )
 from pathlib import Path
-from typing import Annotated, Any, Self, get_type_hints
 
-from pydantic import Field as PydanticField
-from pydantic import WithJsonSchema
-from pydantic.json_schema import GenerateJsonSchema
 from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
@@ -46,130 +32,49 @@ from openhcs.agent.capability_declarations import (
     LocalCapabilitySurfaceProfile,
     agent_capability_declarations,
 )
-from openhcs.core.util.stated_types import is_auto_register_family
-from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
-from zmqruntime.config import TransportMode
-from zmqruntime.startup import EndpointStartupStatus
+from python_introspect import JsonValue, to_jsonable
 
 import formbridge as formbridge_package
 import openhcs as openhcs_package
 from openhcs.agent.capabilities import get_capability_registry
-from formbridge.contracts import (
-    AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
-    AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,
-    AgentError,
-)
-from openhcs.agent.capability_transport import require_agent_type_contract
+from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.execution import (
-    ExecutionConnectionSpec,
-)
 from openhcs.agent.dto.mcp import (
     McpServerHealthResult,
     McpServerStaleErrorResult,
-    McpToolErrorResult,
 )
-from formbridge.bridge.dto import UiBridgeConnectionRequest, UiBridgeConnectionSpec
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
 from openhcs.authoring.session.session import DispatcherThread
-from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,
 )
-from openhcs.mcp.control_timeout import (
-    McpControlTimeoutPolicy,
-    McpUiBridgeTimeoutPolicy,
-    McpViewerTimeoutPolicy,
-)
+from openhcs.mcp.control_timeout import McpViewerTimeoutPolicy
 from openhcs.mcp.execution import McpMainThreadDispatcher
 from openhcs.mcp.lifecycle import (
     McpProcessLifecycle,
     McpProcessRecoveryStatus,
 )
+from openhcs.mcp.server_connection_args import (
+    McpUiBridgeConnectionRequest,
+    McpViewerConnectionToolArgs,
+    McpViewerConnectionToolFields,
+    UiBridgeConnectionToolArgs,
+)
+from openhcs.mcp.server_tool_helpers import (
+    RegisteredFamilyJsonSchema,
+    _await_with_declared_progress,
+    _mcp_tool_annotations,
+    _mcp_tool_error_result,
+    _mcp_tool_meta,
+    _mcp_tool_result_contract,
+    _request_parameter_annotation,
+    _verbose_blocking_operation_diagnostics,
+)
 
 MCP_SERVER_INSTRUCTIONS = CapabilityTransport.LOCAL_STDIO.server_instructions()
-
-
-class RegisteredFamilyJsonSchema(GenerateJsonSchema):
-    """Tool schemas spell a family-valued default by its registry key."""
-
-    def encode_default(self, dft: object) -> object:
-        if is_auto_register_family(dft):
-            return to_jsonable(dft)
-        return super().encode_default(dft)
-
-
-def _request_parameter_annotation(
-    request_type: type,
-    parameter_name: str,
-    annotation,
-):
-    """Project declaration-owned request field help into FastMCP JSON Schema."""
-
-    if not is_dataclass(request_type):
-        return annotation
-    request_field = next(
-        (
-            item
-            for item in dataclass_fields(request_type)
-            if item.name == parameter_name
-        ),
-        None,
-    )
-    if request_field is None:
-        return annotation
-    description = request_field.metadata.get(AGENT_PARAMETER_DESCRIPTION_METADATA_KEY)
-    if not isinstance(description, str) or not description:
-        return annotation
-    producer_output_contract = request_field.metadata.get(
-        AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY
-    )
-    if producer_output_contract is not None:
-        producer_names = tuple(_item for declaration in agent_capability_declarations() if declaration.output_contract is producer_output_contract for _item in declaration.for_declaration_request_parameter_annotation())
-        if len(producer_names) != 1:
-            raise TypeError(
-                f"{request_type.__name__}.{parameter_name} requires exactly one "
-                "capability producer for its declared output contract; found "
-                f"{producer_names!r}."
-            )
-        description = (
-            f"{description} Required producer capability: {producer_names[0]}."
-        )
-    return Annotated[annotation, PydanticField(description=description)]
-
-
-def _timeout_parameter_annotation(
-    timeout_policy: type[McpControlTimeoutPolicy],
-):
-    """Project one timeout policy's authoritative bounds into JSON Schema."""
-
-    return Annotated[
-        int | None,
-        PydanticField(
-            description=(
-                f"Bounded {timeout_policy.label.lower()} timeout in milliseconds "
-                f"({timeout_policy.min_ms}..{timeout_policy.max_ms})."
-            )
-        ),
-        WithJsonSchema(
-            {
-                "anyOf": [
-                    {
-                        "type": "integer",
-                        "minimum": timeout_policy.min_ms,
-                        "maximum": timeout_policy.max_ms,
-                    },
-                    {"type": "null"},
-                ]
-            }
-        ),
-    ]
-
-
-_McpUiBridgeTimeoutParameter = _timeout_parameter_annotation(McpUiBridgeTimeoutPolicy)
 
 
 MCP_HOSTED_SERVER_INSTRUCTIONS = (
@@ -324,31 +229,6 @@ def _mcp_server_missing_packaged_resource_paths() -> tuple[Path, ...]:
     )
 
 
-def _mcp_tool_annotations(capability: type[AgentCapabilityDeclaration]):
-    """Project standard MCP hints from the authoritative capability metadata."""
-    from mcp.types import ToolAnnotations
-
-    open_world = bool(
-        capability.side_effects
-        or capability.requires_network
-        or capability.data_exposure
-        or capability.security_requirements
-    )
-    return ToolAnnotations(
-        title=capability.title,
-        readOnlyHint=capability.read_only,
-        destructiveHint=not capability.read_only,
-        idempotentHint=capability.read_only,
-        openWorldHint=open_world,
-    )
-
-
-def _mcp_tool_meta(capability: type[AgentCapabilityDeclaration]) -> dict[str, str]:
-    """Advertise the nominal result owner alongside the JSON object schema."""
-    output_contract = require_agent_type_contract(capability.output_contract)
-    return {"openhcs/outputContract": output_contract.__name__}
-
-
 def _mcp_transport_projected_result(
     capability: type[AgentCapabilityDeclaration],
     result,
@@ -356,110 +236,6 @@ def _mcp_transport_projected_result(
 ):
     """Project transport-sensitive nominal results without capability-name checks."""
     return capability.project_mcp_transport_result(result, selection)
-
-
-async def _await_with_declared_progress(
-    capability: type[AgentCapabilityDeclaration],
-    mcp_context,
-    operation: Awaitable[object],
-) -> object:
-    """Relay original endpoint statuses while awaiting one declared operation."""
-
-    heartbeat_seconds = capability.progress_heartbeat_seconds
-    if heartbeat_seconds is None:
-        return await operation
-    await _report_progress_if_available(
-        mcp_context,
-        0.0,
-        message=f"{capability.title}: started",
-    )
-    loop = asyncio.get_running_loop()
-    started = loop.time()
-    statuses: asyncio.Queue[EndpointStartupStatus] = asyncio.Queue()
-    active = True
-
-    def publish(status: EndpointStartupStatus) -> None:
-        # A cancelled to_thread await cannot stop its worker. Late callbacks
-        # must not report into a terminal MCP request or a closed event loop.
-        if active:
-            loop.call_soon_threadsafe(statuses.put_nowait, status)
-
-    message = capability.title
-
-    async def report_status(status: EndpointStartupStatus) -> None:
-        nonlocal message
-        message = f"{capability.title}: {status.phase.value}: {status.message}"
-        await _report_progress_if_available(
-            mcp_context, loop.time() - started, message=message
-        )
-
-    with EndpointStartupStatus.callback_scope(publish):
-        task = asyncio.ensure_future(operation)
-        next_status = asyncio.create_task(statuses.get())
-        try:
-            while True:
-                completed, _ = await asyncio.wait(
-                    {task, next_status},
-                    timeout=heartbeat_seconds,
-                    return_when=asyncio.FIRST_COMPLETED,
-                )
-                if next_status in completed:
-                    await report_status(next_status.result())
-                    next_status = asyncio.create_task(statuses.get())
-                if task in completed:
-                    # Flush already emitted terminal statuses before returning
-                    # the original result/error. No endpoint observation here.
-                    while not statuses.empty():
-                        await report_status(statuses.get_nowait())
-                    return task.result()
-                if not completed:
-                    await _report_progress_if_available(
-                        mcp_context,
-                        loop.time() - started,
-                        message=f"{message}: still running",
-                    )
-        finally:
-            active = False
-            next_status.cancel()
-            task.cancel()
-            await asyncio.gather(next_status, task, return_exceptions=True)
-
-
-async def _report_progress_if_available(
-    mcp_context,
-    progress: float,
-    *,
-    message: str,
-) -> None:
-    """Report standard MCP progress when execution has a request context."""
-
-    try:
-        mcp_context.request_context
-    except ValueError:
-        # FastMCP's direct ``call_tool`` test/application seam has no request
-        # context. The same tool still needs to execute correctly there.
-        return
-    await mcp_context.report_progress(progress, message=message)
-
-
-@contextmanager
-def _verbose_blocking_operation_diagnostics(capability: type[AgentCapabilityDeclaration]):
-    """Dump a blocked invocation without affecting normal MCP output."""
-
-    heartbeat_seconds = capability.progress_heartbeat_seconds
-    if heartbeat_seconds is None or os.getenv(MCP_VERBOSE_ENVIRONMENT_VARIABLE) is None:
-        yield
-        return
-    dump_after_seconds = max(30.0, heartbeat_seconds * 3.0)
-    faulthandler.dump_traceback_later(
-        dump_after_seconds,
-        repeat=False,
-        file=sys.stderr,
-    )
-    try:
-        yield
-    finally:
-        faulthandler.cancel_dump_traceback_later()
 
 
 def _mcp_server_health() -> McpServerHealthResult:
@@ -878,23 +654,6 @@ def build_server(
     return server
 
 
-def _mcp_tool_result_contract(capability: type[AgentCapabilityDeclaration]):
-    """Return the JSON-object wire contract for one nominal capability result."""
-    require_agent_type_contract(capability.output_contract)
-    return dict[str, Any]
-
-
-def _mcp_tool_error_result(tool_name: str, error: AgentError) -> JsonValue:
-    return to_jsonable(
-        McpToolErrorResult(
-            schema_version=SCHEMA_VERSION,
-            ok=False,
-            tool=tool_name,
-            errors=(error,),
-        )
-    )
-
-
 def _mcp_server_stale_error(tool_name: str) -> JsonValue:
     stale_source_paths = _mcp_server_stale_source_paths()
     recovery = _mcp_server_recovery_status(stale_source_paths)
@@ -938,136 +697,3 @@ def _mcp_server_stale_error(tool_name: str) -> JsonValue:
             restart_hint=recovery.hint or "",
         )
     )
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class McpViewerConnectionToolFields:
-    """Raw MCP viewer connection arguments before policy resolution."""
-
-    port: int
-    host: str = "localhost"
-    transport_mode: TransportMode | None = None
-    timeout_ms: int | None = None
-
-    @classmethod
-    def from_tool_arguments(
-        cls,
-        arguments: Mapping[str, JsonValue],
-    ) -> Self:
-        """Reconstruct this record from its own declared tool fields."""
-        declared_names = tuple(
-            declared_field.name
-            for declared_field in dataclass_fields(cls)
-            if declared_field.init
-        )
-        return dataclass_from_mapping(
-            cls,
-            {
-                field_name: arguments[field_name]
-                for field_name in declared_names
-                if field_name in arguments
-            },
-        )
-
-    @classmethod
-    def signature_parameters(
-        cls,
-        timeout_policy: type[McpControlTimeoutPolicy],
-    ) -> tuple[Parameter, ...]:
-        """Project the public tool signature from the declared field types."""
-        annotations = get_type_hints(cls)
-        return tuple(
-            parameter.replace(
-                annotation=(
-                    _timeout_parameter_annotation(timeout_policy)
-                    if parameter.name == "timeout_ms"
-                    else annotations[parameter.name]
-                )
-            )
-            for parameter in inspect_signature(cls).parameters.values()
-        )
-
-    def to_control_args(
-        self,
-        timeout_policy: type[McpControlTimeoutPolicy] = McpViewerTimeoutPolicy,
-    ) -> McpViewerConnectionToolArgs:
-        resolved_timeout_ms = (
-            timeout_policy.default_ms
-            if self.timeout_ms is None
-            else timeout_policy.validate(self.timeout_ms)
-        )
-        return McpViewerConnectionToolArgs.from_fields(
-            port=self.port,
-            host=self.host,
-            transport_mode=self.transport_mode,
-            timeout_ms=resolved_timeout_ms,
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class McpViewerConnectionToolArgs(ViewerWindowControlRequest):
-    """MCP viewer connection fields projected into agent viewer request DTOs."""
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        port: int,
-        host: str,
-        transport_mode: TransportMode | None,
-        timeout_ms: int,
-    ) -> Self:
-        return cls(
-            connection=ExecutionConnectionSpec(
-                host=host,
-                port=port,
-                transport_mode=transport_mode,
-            ),
-            timeout_ms=timeout_ms,
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class McpUiBridgeConnectionRequest(UiBridgeConnectionRequest):
-    """UI bridge request with the MCP timeout schema annotation."""
-
-    timeout_ms: _McpUiBridgeTimeoutParameter = None
-
-
-class UiBridgeConnectionToolArgs:
-    """MCP tool argument adapter for a UI bridge connection request."""
-
-    def __init__(self, request: UiBridgeConnectionRequest) -> None:
-        self._request = request
-
-    @classmethod
-    def default(cls) -> Self:
-        return cls(UiBridgeConnectionRequest())
-
-    @classmethod
-    def from_request(
-        cls,
-        value: McpUiBridgeConnectionRequest | UiBridgeConnectionRequest,
-    ) -> Self:
-        if isinstance(value, UiBridgeConnectionRequest):
-            return cls(value)
-        raise TypeError(
-            "UI bridge connection must use the declared MCP connection request."
-        )
-
-    def resolve(
-        self,
-        context: OpenHCSAgentContext,
-        *,
-        timeout_policy: type[McpControlTimeoutPolicy] = McpUiBridgeTimeoutPolicy,
-    ) -> UiBridgeConnectionSpec:
-        return context.ui_bridge_service.connection_from_fields(
-            replace(
-                self._request,
-                timeout_ms=(
-                    timeout_policy.default_ms
-                    if self._request.timeout_ms is None
-                    else timeout_policy.validate(self._request.timeout_ms)
-                ),
-            )
-        )

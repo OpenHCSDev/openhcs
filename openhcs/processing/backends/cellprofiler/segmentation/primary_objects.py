@@ -75,6 +75,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_application import (
+    CellProfilerThresholdRequest,
+    cellprofiler_threshold_diagnostics,
+)
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ThresholdSettingsModule,
@@ -91,11 +95,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
     CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
-    CellProfilerThresholdRequest,
-    cellprofiler_threshold_diagnostics,
-    unit_interval_scale_for_threshold_selection,
-)
+from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.artifacts.specs import ArtifactSpecCollection

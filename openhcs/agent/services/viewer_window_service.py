@@ -81,8 +81,8 @@ from openhcs.agent.services.viewer_window_gateway import (
     ZMQViewerWindowGateway,
 )
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
+from openhcs.runtime.viewer.viewer_control_protocol import ViewerControlField
 from openhcs.runtime.viewer.viewer_controls import ViewerNativeDimensions
-from openhcs.runtime.viewer.viewer_lifecycle import ViewerControlField
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerControlResponseField,
     ViewerDescriptorField,

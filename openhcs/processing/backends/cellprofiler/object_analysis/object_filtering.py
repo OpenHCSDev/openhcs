@@ -40,7 +40,6 @@ from openhcs.interop.cellprofiler.module_measurement_artifact_declarations impor
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
@@ -460,7 +459,6 @@ class FilterObjectsInputPolicy(
 
 
 class FilterObjectsModule(
-    PlaneRuntimeArtifactModule,
     FilterObjectsInputPolicy,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,

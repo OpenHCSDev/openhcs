@@ -12,27 +12,31 @@ from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject, registered_class_from_key, to_jsonable
 from openhcs.agent.dto.execution import (
     ExecutionConnectionSpec,
-    RuntimeBootstrapCloseRequest,
-    RuntimeBootstrapCloseResult,
-    RuntimeBootstrapHandle,
-    RuntimeBootstrapObserveRequest,
     RuntimeBootstrapStartRequest,
-    RuntimeBootstrapState,
     RuntimeDebugArtifactExportRequest,
     RuntimeDebugArtifactExportResult,
     RuntimeDebugCommandRequest,
     RuntimeDebugCommandResult,
     RuntimeDebugInspectionRequest,
     RuntimeDebugInspectionResult,
-    RuntimeExecutionStatus,
     RuntimeServerExecutionStatusRequest,
-    RuntimeServerInfo,
     RuntimeServerInfoRequest,
+)
+from openhcs.agent.dto.runtime_bootstrap_dto import (
+    RuntimeBootstrapCloseRequest,
+    RuntimeBootstrapCloseResult,
+    RuntimeBootstrapHandle,
+    RuntimeBootstrapObserveRequest,
+    RuntimeBootstrapState,
+    RuntimeServerInfo,
     RuntimeServerScanRequest,
     RuntimeServerScanResult,
+    unreachable_runtime_server_info,
+)
+from openhcs.agent.dto.runtime_execution_status_dto import (
+    RuntimeExecutionStatus,
     runtime_execution_status_error,
     runtime_execution_status_from_response,
-    unreachable_runtime_server_info,
 )
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.debug.debug_runtime import DebugCommandType, DebugPausedWorkerStatus

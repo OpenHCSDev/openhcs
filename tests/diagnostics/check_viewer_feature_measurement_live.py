@@ -196,7 +196,7 @@ def main() -> None:
             "Exact source dependency checkout not established; no MCP startup."
         )
     from openhcs.mcp.dev_client import McpDevClient
-    from openhcs.runtime.viewer.viewer_lifecycle import ViewerRuntimeEndpoint
+    from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
     from openhcs.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
     from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
     from openhcs.core.config.streaming_config_declarations import NapariViewer

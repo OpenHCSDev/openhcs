@@ -27,6 +27,7 @@ from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
+from openhcs.core.io.viewer_streaming_sources import StreamingViewerLifecycle
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
@@ -44,7 +45,6 @@ from openhcs.core.orchestrator.bundle_execution import (
 )
 from openhcs.core.progress.types import ProgressExecutionContext
 from python_introspect import project_dataclass
-from openhcs.core.io.viewer_streaming_service import StreamingViewerLifecycle
 from openhcs.runtime.viewer.viewer_contract_types import ViewerPersistenceMode
 from polystore.filemanager import FileManager
 

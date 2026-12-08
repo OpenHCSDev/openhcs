@@ -44,7 +44,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -115,7 +114,6 @@ class RelateObjectsChildMeanMeasurementFeature:
 
 class RelateObjectsModule(
     ObjectLabelDrivenPrimaryImageInputPolicy,
-    PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,

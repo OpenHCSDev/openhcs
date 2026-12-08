@@ -22,7 +22,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateRequest,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.runtime.viewer.viewer_lifecycle import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     OpenHCSViewerControlMessageType,
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,

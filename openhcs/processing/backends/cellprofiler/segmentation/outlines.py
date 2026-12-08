@@ -14,7 +14,6 @@ from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
     setting_values,
@@ -106,7 +105,7 @@ class OutlineSourceKind(str, Enum):
         return row.require_objects_name()
 
 
-class OverlayObjectsModule(PlaneRuntimeArtifactModule, ObjectArtifactInputModule):
+class OverlayObjectsModule(ObjectArtifactInputModule):
     module_name = "OverlayObjects"
     function_name = "overlay_objects"
     input_image_setting = SettingNameFamily(

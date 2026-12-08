@@ -11,13 +11,13 @@ from types import MappingProxyType
 
 import numpy as np
 
-from openhcs.core.equivalence.measurement_features import (
-    MeasurementFeatureStabilityPolicy,
-    RuntimeMeasurementIndexedDescriptorEquivalence,
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
+from openhcs.core.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
+from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
+from openhcs.core.equivalence.sparse_numeric_tolerances import (
     ShapeDescriptorSparseNumericTolerance,
     SparseNumericCounterToleranceProfile,
 )
-from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

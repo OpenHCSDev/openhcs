@@ -67,31 +67,35 @@ from openhcs.agent.dto.config import (
     ConfigValidationResult,
 )
 from openhcs.agent.dto.execution import (
-    ArtifactPlanInspection,
-    PipelineSourceArtifactPlanInspectionRequest,
     RuntimeDebugArtifactExportRequest,
     RuntimeDebugArtifactExportResult,
     RuntimeDebugCommandRequest,
     RuntimeDebugCommandResult,
     RuntimeDebugInspectionRequest,
     RuntimeDebugInspectionResult,
-    RuntimeExecutionStatus,
     RuntimeServerExecutionStatusRequest,
-    RuntimeServerInfo,
     RuntimeServerInfoRequest,
-    RuntimeServerScanRequest,
-    RuntimeServerScanResult,
     RuntimeBootstrapStartRequest,
-    RuntimeBootstrapObserveRequest,
-    RuntimeBootstrapState,
-    RuntimeBootstrapCloseRequest,
-    RuntimeBootstrapCloseResult,
+)
+from openhcs.agent.dto.execution_artifact_plan_dto import (
+    ArtifactPlanInspection,
+    PipelineSourceArtifactPlanInspectionRequest,
     SourceWorkspaceSummary,
 )
 from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
+from openhcs.agent.dto.runtime_bootstrap_dto import (
+    RuntimeBootstrapCloseRequest,
+    RuntimeBootstrapCloseResult,
+    RuntimeBootstrapObserveRequest,
+    RuntimeBootstrapState,
+    RuntimeServerInfo,
+    RuntimeServerScanRequest,
+    RuntimeServerScanResult,
+)
+from openhcs.agent.dto.runtime_execution_status_dto import RuntimeExecutionStatus
 from openhcs.agent.dto.session import (
     DatasetListState,
     DatasetRequest,

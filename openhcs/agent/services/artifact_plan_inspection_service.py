@@ -13,7 +13,7 @@ from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonObject, to_jsonable
-from openhcs.agent.dto.execution import (
+from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactInputPlanSummary,
     ArtifactMaterializationPathSummary,
     ArtifactMaterializationPlanSummary,

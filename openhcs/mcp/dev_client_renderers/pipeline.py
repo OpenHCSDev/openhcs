@@ -5,18 +5,18 @@ from __future__ import annotations
 from inspect import getdoc
 
 from openhcs.agent.capability_declarations import agent_capabilities
-from openhcs.agent.services.pipeline_authoring_service import (
-    MissingFunctionKwargsError,
-)
-from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import RenderedSource
-from openhcs.agent.dto.execution import (
+from openhcs.agent.dto.execution_artifact_plan_dto import (
     ArtifactInputPlanSummary,
     ArtifactMaterializationPlanSummary,
     ArtifactPlanInspection,
     CompiledStepPlanSummary,
     SourceWorkspaceSummary,
 )
+from openhcs.agent.services.pipeline_authoring_service import (
+    MissingFunctionKwargsError,
+)
+from formbridge.contracts import AgentError
+from openhcs.agent.dto.common import RenderedSource
 from openhcs.agent.dto.session import (
     DatasetListState,
     SessionEventBatch,

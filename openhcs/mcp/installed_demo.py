@@ -57,7 +57,7 @@ from openhcs.mcp.dev_client_commands.plate import (
 )
 from openhcs.mcp.dev_client_commands.viewer import ValidateViewerCommandSpec
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
-from openhcs.runtime.viewer.viewer_lifecycle import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )

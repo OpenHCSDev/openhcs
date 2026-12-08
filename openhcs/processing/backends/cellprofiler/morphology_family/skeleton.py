@@ -35,7 +35,6 @@ from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.parser import ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
@@ -436,7 +435,6 @@ class MeasureImageSkeletonModule(
 
 
 class MeasureObjectSkeletonModule(
-    PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,

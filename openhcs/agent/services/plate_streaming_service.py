@@ -49,9 +49,7 @@ from openhcs.core.source.source_workspace_projection import (
 from openhcs.core.io.viewer_streaming_service import (
     FullWindowImageStreamingRequest,
     ImageStreamingRequest,
-    RoiStreamingRequest,
     StreamingService,
-    StreamingViewerLifecycle,
 )
 from openhcs.core.io.virtual_workspace_metadata import (
     VirtualWorkspaceSourceProjectionEntries,

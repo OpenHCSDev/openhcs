@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from openhcs.core.equivalence.measurement_features import (
+from openhcs.core.equivalence.measurement_feature_semantics import (
     RuntimeMeasurementDescriptorSemantics,
     RuntimeMeasurementFeatureSemanticContext,
     RuntimeMeasurementIndexedDescriptorEquivalence,

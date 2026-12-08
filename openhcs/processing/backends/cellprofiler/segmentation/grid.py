@@ -19,7 +19,6 @@ from openhcs.core.payload.aligned_image_payload import (
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
@@ -563,7 +562,6 @@ class DefineGridManualModule(
 
 
 class IdentifyObjectsInGridModule(
-    PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
