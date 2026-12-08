@@ -33,8 +33,10 @@ from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactQuery
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
     NamedSourceBinding,
-    SourceFileName,
     SourceSelector,
+)
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
     TextContains,
 )
 from openhcs.core.source.source_metadata import SourceFilterClause

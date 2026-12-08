@@ -11,6 +11,7 @@ from openhcs.core.callable.object_label_execution_modes import (
     FullStackLabels,
     MatchImageStackLabels,
 )
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable
@@ -29,9 +30,6 @@ from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_dense_array,
-)
-from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementSparseColumnarRows,
 )
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (

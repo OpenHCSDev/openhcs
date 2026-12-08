@@ -37,19 +37,23 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.core.debug.debug_runtime import (
+from openhcs.core.debug.debug_control_messages import (
     DebugArtifactExportPlan,
     DebugArtifactExportRequest,
-    DebugArtifactExportResponse,
-    DebugPausedWorkerRegistry,
-    DebugRuntimeInspectionRequest,
-    DebugRuntimeInspectionResponse,
-    DebugSnapshotReadRequest,
     DebugSnapshotReadResponse,
     DebugWorkerCommandRequest,
     DebugWorkerCommandResponse,
+)
+from openhcs.core.debug.debug_runtime import (
+    DebugPausedWorkerRegistry,
     FileManagerDebugSnapshotStore,
     LocalDebugSnapshotStore,
+)
+from openhcs.core.debug.debug_types import (
+    DebugArtifactExportResponse,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
 )
 from openhcs.core.debug.debug_views import runtime_inspection_view
 from openhcs.core.util.artifact_inspection import (

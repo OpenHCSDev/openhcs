@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs._presence import OptionalPresence
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -84,10 +85,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementSparseColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from metaclass_registry.strategies import EnumKeyedStrategyMixin

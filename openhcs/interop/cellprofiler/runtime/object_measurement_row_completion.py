@@ -14,16 +14,18 @@ import numpy as np
 
 from openhcs.core.measurements.measurement_row_materialization import (
     ColumnarRowColumnOverlay,
-    MEASUREMENT_SPARSE_CELL,
     MeasurementProjectedColumnarRows,
-    MeasurementSparseColumnarRows,
-    is_structural_missing_measurement_cell,
-    measurement_object_label,
 )
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     StrategyLabelRegistryMixin,
 )
+from openhcs.core.measurements.measurement_row_values import (
+    MEASUREMENT_SPARSE_CELL,
+    is_structural_missing_measurement_cell,
+    measurement_object_label,
+)
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (

@@ -38,10 +38,10 @@ from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
-    FromFileName,
     NamedSourceBinding,
     SourceSelector,
 )
+from openhcs.core.source.source_matchers import FromFileName
 from openhcs.core.source.source_metadata import MetadataExtractionRule
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.processing_contracts import (

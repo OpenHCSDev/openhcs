@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -47,8 +49,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
-    MeasurementSparseColumnarRows,
-    is_structural_missing_measurement_cell,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable

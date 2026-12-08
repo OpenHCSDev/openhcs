@@ -6,11 +6,11 @@ from typing import ClassVar, cast
 
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
-    DebugInvocationParameter,
     DebugSnapshot,
 )
 
 
+from openhcs.core.debug.debug_types import DebugInvocationParameter
 from openhcs.core.debug.debug_view_models import (
     AvailableEmptySection,
     AvailableEmptyTable,

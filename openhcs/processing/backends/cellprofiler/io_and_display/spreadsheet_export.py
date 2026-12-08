@@ -18,6 +18,13 @@ from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
 )
+from openhcs.core.measurements.measurement_row_values import (
+    MEASUREMENT_SPARSE_CELL,
+    MeasurementSparseCell,
+    is_structural_missing_measurement_cell,
+)
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -57,14 +64,7 @@ from openhcs.core.artifacts.kinds import (
     SpecialArtifactType,
 )
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.measurements.measurement_row_materialization import (
-    MEASUREMENT_SPARSE_CELL,
-    MeasurementRowsAxisProjection,
-    MeasurementSparseCell,
-    MeasurementSparseColumnarRows,
-    WideMeasurementRowAccumulator,
-    is_structural_missing_measurement_cell,
-)
+from openhcs.core.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
 from openhcs.core.pipeline.function_contracts import (
     execution_scope,
     runtime_bound_parameters,

@@ -13,12 +13,12 @@ from openhcs.core.artifacts.kinds import MeasurementsArtifactType, MeasurementBe
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementColumnarRowsView,
     columnar_row_values,
-    measurement_row_object_name,
     measurement_rows,
     measurement_table_axis_values,
 )
 from openhcs.core.measurements.measurement_feature_queries import IndexedObjectMeasurementLabelPlaneBinding, MeasurementAxisValueProjection, MeasurementFeatureValueIndex, MeasurementObjectFeatureVectorBatchQuery, MeasurementTableFeatureQuery, ColumnarMeasurementTableSchema
 from metaclass_registry.caches import BoundedCache
+from openhcs.core.measurements.measurement_row_values import measurement_row_object_name
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,

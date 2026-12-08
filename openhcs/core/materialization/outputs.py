@@ -34,12 +34,12 @@ from openhcs.core.io.roi_source_metadata import (
 )
 from openhcs.core.materialization.options import CsvOptions, TabularExtractionOptions
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.measurements.measurement_row_materialization import (
+from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows
+from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
-    ConcatenatedColumnarRows,
-    MeasurementSparseColumnarRows,
     is_structural_missing_measurement_cell,
 )
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.field_spec import FieldSpec

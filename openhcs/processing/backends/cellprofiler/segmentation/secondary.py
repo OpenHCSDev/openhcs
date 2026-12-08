@@ -32,10 +32,10 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.memory import numpy
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
-    MeasurementSparseColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import (
     special_inputs,

@@ -14,6 +14,7 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from openhcs.core.measurements.measurement_table_joins import shared_measurement_row_axis_domain
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
 )
@@ -25,9 +26,6 @@ from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.measurements.measurement_row_materialization import (
-    shared_measurement_row_axis_domain,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,

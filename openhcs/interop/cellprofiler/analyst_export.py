@@ -8,6 +8,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs.core.measurements.measurement_row_values import (
+    MEASUREMENT_SPARSE_CELL,
+    is_structural_missing_measurement_cell,
+)
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
@@ -41,12 +46,7 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.measurements.measurement_row_materialization import (
-    ConcatenatedColumnarRows,
-    MEASUREMENT_SPARSE_CELL,
-    MeasurementSparseColumnarRows,
-    is_structural_missing_measurement_cell,
-)
+from openhcs.core.measurements.measurement_row_materialization import ConcatenatedColumnarRows
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeScopedMeasurementTable,

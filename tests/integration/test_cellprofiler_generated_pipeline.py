@@ -56,6 +56,10 @@ from openhcs.core.config.pipeline_config import (
     LazySourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
+    TextContains,
+)
 from openhcs.core.source.source_metadata import SourceFilterClause
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
@@ -77,9 +81,7 @@ from openhcs.core.source.source_bindings import (
     ComponentSelector,
     FromPipelineStart,
     NamedSourceBinding,
-    SourceFileName,
     SourceSelector,
-    TextContains,
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline

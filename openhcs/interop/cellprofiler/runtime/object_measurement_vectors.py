@@ -11,9 +11,6 @@ from typing import cast, TYPE_CHECKING
 import numpy as np
 
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.measurements.measurement_row_materialization import (
-    measurement_row_has_object_identity,
-)
 from openhcs.core.artifact_store.runtime_artifact_queries import (
     MeasurementLabelSliceFeatureQuery,
     MeasurementLabelSliceFeatureBatchQuery,
@@ -23,6 +20,7 @@ from openhcs.core.measurements.measurement_feature_queries import (
     RuntimeObjectLabelMeasurementQueryCache,
 )
 from openhcs.core.measurements.measurement_row_materialization import measurement_rows
+from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )

@@ -40,11 +40,13 @@ from openhcs.core.config.pipeline_config import (
 from openhcs.core.source.source_bindings import (
     ComponentSelector,
     NamedSourceBinding,
-    SourceFileName,
-    TextEquals,
     SourceSelector,
 )
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
+    TextEquals,
+)
 from openhcs.core.source.source_metadata import SourceFilterClause
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels

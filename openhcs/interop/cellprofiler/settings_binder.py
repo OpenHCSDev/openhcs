@@ -22,7 +22,7 @@ from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.source.source_bindings import resolve_source_file
+from openhcs.core.source.source_location_schemes import resolve_source_file
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,

@@ -19,12 +19,11 @@ from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.measurements.measurement_row_materialization import (
-    MeasurementSparseColumnarRows,
     MeasurementTableRowLayout,
-    WideMeasurementRowAccumulator,
-    is_structural_missing_measurement_cell,
     measurement_table_row_layout_from_fields,
 )
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
@@ -33,6 +32,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
     RuntimeScopedMeasurementTable,
 )
+from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.image_file_serialization import (

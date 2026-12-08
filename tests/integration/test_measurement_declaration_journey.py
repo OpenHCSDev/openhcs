@@ -57,8 +57,10 @@ from openhcs.core.source.source_bindings import (
     ComponentSelector,
     NamedSourceBinding,
     PairByOrder,
-    SourceFileName,
     SourceSelector,
+)
+from openhcs.core.source.source_matchers import (
+    SourceFileName,
     TextContains,
 )
 from openhcs.core.source.source_metadata import SourceFilterClause

@@ -11,6 +11,7 @@ import numpy as np
 import scipy.optimize
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
@@ -24,7 +25,6 @@ from openhcs.core.measurements.measurement_feature_queries import (
 )
 from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
-    MeasurementSparseColumnarRows,
     measurement_table_axis_values,
 )
 from openhcs.core.pipeline.function_contracts import (

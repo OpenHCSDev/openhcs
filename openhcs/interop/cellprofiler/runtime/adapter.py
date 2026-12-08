@@ -1,6 +1,7 @@
 """Thin CellProfiler-style view over OpenHCS runtime artifacts."""
 
 from __future__ import annotations
+from openhcs.core.measurements.measurement_table_joins import join_measurement_tables
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
@@ -32,9 +33,6 @@ from openhcs.core.artifact_store.runtime_artifact_values import (
 )
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.measurements.measurement_row_materialization import (
-    join_measurement_tables,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )

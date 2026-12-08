@@ -10,6 +10,7 @@ import numpy as np
 from openhcs._presence import OptionalPresence
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     pack_aligned_image_outputs,
@@ -18,10 +19,7 @@ from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifact
 from openhcs.core.artifacts.specs import ArtifactSpecCollection, ArtifactSpec
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.measurements.measurement_row_materialization import (
-    DataclassMeasurementColumnarRows,
-    MeasurementSparseColumnarRows,
-)
+from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue

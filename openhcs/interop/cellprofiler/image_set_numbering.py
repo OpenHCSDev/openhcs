@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
+from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CellProfilerMeasurementDialect,
 )
@@ -21,7 +22,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementRowsAxisProjection,
     ColumnarRowColumnOverlay,
     MeasurementProjectedColumnarRows,
-    is_structural_missing_measurement_cell,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,

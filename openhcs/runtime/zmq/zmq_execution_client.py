@@ -58,6 +58,18 @@ from zmqruntime.startup import (
 from zmqruntime.transport import TransportEndpoint
 
 from openhcs.agent.exceptions import AgentFacingErrorMixin
+from openhcs.core.debug.debug_control_messages import (
+    DebugArtifactExportRequest,
+    DebugSnapshotReadResponse,
+    DebugWorkerCommandRequest,
+    DebugWorkerCommandResponse,
+)
+from openhcs.core.debug.debug_types import (
+    DebugArtifactExportResponse,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
+)
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactInspectionRequest,
@@ -65,17 +77,7 @@ from openhcs.core.util.artifact_inspection import (
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.config.config_document import ConfigDocumentCodec
-from openhcs.core.debug.debug_runtime import (
-    DebugArtifactExportRequest,
-    DebugArtifactExportResponse,
-    DebugExecutionConfig,
-    DebugRuntimeInspectionRequest,
-    DebugRuntimeInspectionResponse,
-    DebugSnapshotReadRequest,
-    DebugSnapshotReadResponse,
-    DebugWorkerCommandRequest,
-    DebugWorkerCommandResponse,
-)
+from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
 from openhcs.core.io.pipeline_document import (
     PipelineDocument,

@@ -7,6 +7,7 @@ It takes a binary image and labels the worms, untangling them and
 associating all of a worm's pieces together.
 """
 from __future__ import annotations
+from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -57,7 +58,6 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
     MeasurementRowQualifier,
-    MeasurementSparseColumnarRows,
     QualifiedMeasurementColumnarRows,
 )
 from openhcs.interop.cellprofiler.worm_measurements import (

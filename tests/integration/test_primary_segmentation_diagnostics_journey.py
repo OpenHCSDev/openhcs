@@ -126,12 +126,14 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from openhcs.core.io.pipeline_document import PipelineDocumentCodec
     from openhcs.core.object_labels.runtime_object_labels import object_label_dense_array
     from openhcs.core.source.source_metadata import SourceFilterClause
+    from openhcs.core.source.source_matchers import (
+        SourceFileName,
+        TextContains,
+    )
     from openhcs.core.source.source_bindings import (
         ComponentSelector,
         NamedSourceBinding,
-        SourceFileName,
         SourceSelector,
-        TextContains,
     )
     from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
     from openhcs.core.source.source_image_provenance import SourceImageProvenance
