@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, TypeVar
 from objectstate import set_global_config
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from polystore.base import _create_storage_registry
+from openhcs._presence import OptionalPresence
 import openhcs.demo.basic_pipeline as example
 from formbridge.services.async_operation_executor import AsyncOperationExecutor
 from formbridge.services.scope_token_service import ScopeTokenService
@@ -299,40 +300,6 @@ class FinishedExecution(SubmittedExecution):
     """One ordinary execution: what was submitted and the server's record of it."""
 
     record: ExecutionRecord
-
-
-class WorkspacePresence(ABC):
-    """Presence family for workspace in Session.import_workspace_pipeline."""
-
-    def for_workspace_import_workspace_pipeline(self, owner: Session, scope_id: str) -> None:
-        """Apply workspace presence in Session.import_workspace_pipeline."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: InputWorkspacePreparationResult | None) -> WorkspacePresence:
-        return AbsentWorkspacePresence() if value is None else HeldWorkspacePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentWorkspacePresence(WorkspacePresence):
-    """Absent `WorkspacePresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldWorkspacePresence(WorkspacePresence):
-    """Held `WorkspacePresence` carrying its present value."""
-
-    value: InputWorkspacePreparationResult
-
-    def for_workspace_import_workspace_pipeline(self, owner: Session, scope_id: str) -> None:
-        self.value.for_workspace_import_workspace_pipeline_2(owner, scope_id)
-        steps = self.value.pipeline_steps
-        if steps is not None:
-            if not steps:
-                raise RuntimeError(f'Pipeline import produced no steps for {scope_id}.')
-            PipelineObjectStateBinding.update_plate_steps(scope_id, list(steps))
-            owner.publish(StatusReported(f'Imported {len(steps)} step(s) for {owner.dataset_name(scope_id)}'))
-        owner.publish(PipelineImported(scope_id))
 
 
 class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, ExecutionProgress):
@@ -856,18 +823,30 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     def import_workspace_pipeline(
         self,
         scope_id: str,
-        workspace: WorkspacePresence,
+        workspace: InputWorkspacePreparationResult | None,
     ) -> None:
         """Adopt the pipeline and config a prepared input workspace carries."""
 
-        workspace.for_workspace_import_workspace_pipeline(self, scope_id)
+        for present_workspace in OptionalPresence.from_optional(workspace):
+            present_workspace.for_workspace_import_workspace_pipeline_2(self, scope_id)
+            steps = present_workspace.pipeline_steps
+            if steps is not None:
+                if not steps:
+                    raise RuntimeError(f"Pipeline import produced no steps for {scope_id}.")
+                PipelineObjectStateBinding.update_plate_steps(scope_id, list(steps))
+                self.publish(
+                    StatusReported(
+                        f"Imported {len(steps)} step(s) for {self.dataset_name(scope_id)}"
+                    )
+                )
+            self.publish(PipelineImported(scope_id))
 
     def import_initialized_pipelines(self) -> None:
         for scope_id in dataset_scope_ids():
             orchestrator = PipelineOrchestrator.registered_at(scope_id)
             if orchestrator is not None:
                 self.import_workspace_pipeline(
-                    scope_id, WorkspacePresence.from_optional(orchestrator.input_workspace_preparation_result)
+                    scope_id, orchestrator.input_workspace_preparation_result
                 )
 
     # -- admission ------------------------------------------------------------
@@ -1022,7 +1001,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                 self.init_pending.discard(scope_id)
                 self.main_thread.call(
                     lambda: self.import_workspace_pipeline(
-                        scope_id, WorkspacePresence.from_optional(orchestrator.input_workspace_preparation_result)
+                        scope_id, orchestrator.input_workspace_preparation_result
                     )
                 )
             else:
@@ -1056,7 +1035,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
                 else:
                     self.init_pending.discard(scope_id)
                     self.main_thread.call(
-                        lambda: self.import_workspace_pipeline(scope_id, WorkspacePresence.from_optional(workspace))
+                        lambda: self.import_workspace_pipeline(scope_id, workspace)
                     )
                     self.set_dataset_state(scope_id, OrchestratorReady)
                     if scope_id == self.current_scope_id or not self.current_scope_id:

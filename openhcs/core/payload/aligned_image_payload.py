@@ -1813,8 +1813,17 @@ class AlignedImageStack(ImagePayloadSliceStack):
             )
 
 
+@dataclass(kw_only=True)
+class PlaneSliceStackFields:
+    """Shared plane-split slice bundle fields (slices, plane_axis, memory_type)."""
+
+    slices: tuple[Any, ...]
+    plane_axis: type[RuntimePlaneAxis]
+    memory_type: str
+
+
 @dataclass(kw_only=True, slots=True)
-class ProducedImageStack(ImagePayloadSliceStack):
+class ProducedImageStack(ImagePayloadSliceStack, PlaneSliceStackFields):
     """Borrowed produced image slices, composed once into one dense buffer.
 
     Produced pixels retain their literal values and heterogeneous numeric dtype
@@ -1823,8 +1832,6 @@ class ProducedImageStack(ImagePayloadSliceStack):
     publication. After composition the slices are views of that buffer.
     """
 
-    memory_type: str
-    plane_axis: type[RuntimePlaneAxis]
     source_metadata: InitVar[ImagePayloadMetadata | None] = None
     _metadata: ImagePayloadMetadata = field(init=False, repr=False)
     _composed_payload: RuntimeArrayData | None = field(default=None, init=False, repr=False)

@@ -66,37 +66,6 @@ from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequen
 
 
 
-class ParameterNamePresence(ABC):
-    """Presence family for parameter_name in ObjectLabelsArtifactType.handle_runtime_value."""
-
-    @abstractmethod
-    def for_parameter_name_handle_runtime_value(self, payload, owner):
-        """Apply parameter_name presence in ObjectLabelsArtifactType.handle_runtime_value."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ParameterNamePresence:
-        return AbsentParameterNamePresence() if value is None else HeldParameterNamePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentParameterNamePresence(ParameterNamePresence):
-    """Absent `ParameterNamePresence` carrying no value."""
-
-    def for_parameter_name_handle_runtime_value(self, payload, owner):
-        return payload
-
-
-@dataclass(frozen=True)
-class HeldParameterNamePresence(ParameterNamePresence):
-    """Held `ParameterNamePresence` carrying its present value."""
-
-    value: str
-
-    def for_parameter_name_handle_runtime_value(self, payload, owner):
-        return owner.project_label_argument(payload)
-
-
 class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     """Registered runtime artifact payload category."""
 
@@ -673,7 +642,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return (value, None)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: ParameterNamePresence, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
         """Dispatch behavior for runtime_value."""
         value = CellProfilerOutputRecorder.for_artifact_type(cls).runtime_input_value(spec, owner.artifact_value(edge))
         return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
@@ -1374,9 +1343,11 @@ class ObjectLabelsArtifactType(
         return (None, value)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: ParameterNamePresence, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, CellProfilerOutputRecorder, parameter_name: str | None, RuntimeCallableArgument):
         payload = CellProfilerOutputRecorder.for_artifact_type(ObjectLabelsArtifactType).object_labels(spec, owner.artifact_value(edge))
-        return parameter_name.for_parameter_name_handle_runtime_value(payload, owner)
+        for _ in OptionalPresence.from_optional(parameter_name):
+            return owner.project_label_argument(payload)
+        return payload
 
 
 class DatabaseExportableInputArtifactKind:

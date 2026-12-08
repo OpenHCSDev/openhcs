@@ -51,7 +51,6 @@ from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
     ObjectMeasurementInvocation,
-    ObjectNamePresence3,
 )
 ObjectMeasurementBatchExecutor = Callable[
     [
@@ -437,7 +436,7 @@ class ObjectMeasurementOutputRecorder:
         ownership = self.row_policy.row_ownership(
             measurement_image=measurement_image,
             measurement_images=self.measurement_images,
-            object_name=ObjectNamePresence3.from_optional(row_object_name),
+            object_name=row_object_name,
             object_inputs=self.object_inputs,
             contains_image_measurement_rows=bool(self.image_measurement_rows),
         )

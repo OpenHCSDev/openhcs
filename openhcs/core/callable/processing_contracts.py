@@ -27,6 +27,7 @@ from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     ImagePayloadSliceStack,
+    PlaneSliceStackFields,
     ProducedImageStack,
 )
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -803,13 +804,10 @@ class TuplePure2DAuxiliaryOutputAggregator(FlatSequencePure2DAuxiliaryOutputAggr
 # ---------------------------------------------------------------------------
 
 
-@dataclass(slots=True)
-class PlaneSplit:
+@dataclass(kw_only=True, slots=True)
+class PlaneSplit(PlaneSliceStackFields):
     """A main-flow value split into the planes of its declared plane axis."""
 
-    slices: tuple[Any, ...]
-    plane_axis: type[RuntimePlaneAxis]
-    memory_type: str
     kwargs: dict[str, Any]
     source_aliases: tuple[str, ...] = ()
 

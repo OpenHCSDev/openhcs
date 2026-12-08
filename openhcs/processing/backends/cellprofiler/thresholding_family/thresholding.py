@@ -1,6 +1,7 @@
 """Threshold diagnostic backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -535,88 +536,34 @@ def unit_interval_scale_for_threshold_selection(
         integer_scale = int(scale)
         if float(scale) != float(integer_scale):
             continue
-        if _threshold_selection_scale_is_supported(ScalePresence3.from_optional(integer_scale)):
+        if _threshold_selection_scale_is_supported(integer_scale):
             candidates.add(integer_scale)
     if len(candidates) != 1:
         return None
     return candidates.pop()
 
 
-class ScalePresence3(ABC):
-    """Presence family for scale in _threshold_selection_scale_is_supported."""
-
-    @abstractmethod
-    def for_scale_threshold_selection_scale_is_supported(self) -> bool:
-        """Apply scale presence in _threshold_selection_scale_is_supported."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: object) -> ScalePresence3:
-        return AbsentScalePresence3() if value is None else HeldScalePresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentScalePresence3(ScalePresence3):
-    """Absent `ScalePresence3` carrying no value."""
-
-    def for_scale_threshold_selection_scale_is_supported(self) -> bool:
-        return False
-
-
-@dataclass(frozen=True)
-class HeldScalePresence3(ScalePresence3):
-    """Held `ScalePresence3` carrying its present value."""
-
-    value: int
-
-    def for_scale_threshold_selection_scale_is_supported(self) -> bool:
-        return self.value > 1 and self.value <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
-
-
-def _threshold_selection_scale_is_supported(scale: ScalePresence3) -> bool:
+def _threshold_selection_scale_is_supported(scale: int | None) -> bool:
     """Return whether dense unit-interval threshold selection supports ``scale``."""
-    return (
-        scale.for_scale_threshold_selection_scale_is_supported()
-    )
-
-
-class MaskPresence20(ABC):
-    """Presence family for mask in threshold_mask_for_image_domain."""
-
-    def for_mask_threshold_mask_for_image_domain(self, image_shape: tuple[int, ...], context: str) -> np.ndarray | None:
-        """Apply mask presence in threshold_mask_for_image_domain."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: np.ndarray | None) -> MaskPresence20:
-        return AbsentMaskPresence20() if value is None else HeldMaskPresence20(value)
-
-
-@dataclass(frozen=True)
-class AbsentMaskPresence20(MaskPresence20):
-    """Absent `MaskPresence20` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldMaskPresence20(MaskPresence20):
-    """Held `MaskPresence20` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_mask_threshold_mask_for_image_domain(self, image_shape: tuple[int, ...], context: str) -> np.ndarray | None:
-        mask_array = np.asarray(self.value, dtype=np.bool_)
-        if mask_array.shape != image_shape:
-            raise ValueError(f'{context} mask must match the image shape; got mask {mask_array.shape!r} for image {image_shape!r}.')
-        if bool(np.all(mask_array)):
-            return None
-        return mask_array
+    for value in OptionalPresence.from_optional(scale):
+        return value > 1 and value <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
+    return False
 
 
 def threshold_mask_for_image_domain(
-    mask: MaskPresence20, image_shape: tuple[int, ...], *, context: str
+    mask: np.ndarray | None, image_shape: tuple[int, ...], *, context: str
 ) -> np.ndarray | None:
     """Return the semantic threshold mask, dropping explicit all-true masks."""
-    return mask.for_mask_threshold_mask_for_image_domain(image_shape, context)
+    for present_mask in OptionalPresence.from_optional(mask):
+        mask_array = np.asarray(present_mask, dtype=np.bool_)
+        if mask_array.shape != image_shape:
+            raise ValueError(
+                f"{context} mask must match the image shape; got mask {mask_array.shape!r} for image {image_shape!r}."
+            )
+        if bool(np.all(mask_array)):
+            return None
+        return mask_array
+    return None
 
 
 @dataclass(frozen=True)
@@ -683,7 +630,7 @@ class ThresholdApplicationSmoothing:
             return (np.asarray(image), 0.0)
         image_array = np.asarray(image)
         mask_array = threshold_mask_for_image_domain(
-            MaskPresence20.from_optional(mask), image_array.shape, context="Threshold application"
+            mask, image_array.shape, context="Threshold application"
         )
         full_mask = mask_array is None
         if capture_enabled():
@@ -728,7 +675,7 @@ class ThresholdApplicationRequest:
     @property
     def normalized_mask(self) -> np.ndarray | None:
         return threshold_mask_for_image_domain(
-            MaskPresence20.from_optional(self.mask), np.asarray(self.image).shape, context="Threshold application"
+            self.mask, np.asarray(self.image).shape, context="Threshold application"
         )
 
     def apply(self) -> tuple[np.ndarray, float]:
@@ -876,7 +823,7 @@ class ThresholdDiagnosticRequest:
                 f"got binary {binary_array.shape!r} for image {image_array.shape!r}."
             )
         mask_array = threshold_mask_for_image_domain(
-            MaskPresence20.from_optional(mask),
+            mask,
             image_array.shape,
             context="Threshold diagnostics",
         )
@@ -1639,7 +1586,7 @@ class CellProfilerThresholdRequest:
         phase_started_at = time.perf_counter()
         threshold_image = np.asarray(self.image)
         threshold_mask = threshold_mask_for_image_domain(
-            MaskPresence20.from_optional(self.image_mask), threshold_image.shape, context="CellProfiler threshold"
+            self.image_mask, threshold_image.shape, context="CellProfiler threshold"
         )
         profiler.record("threshold_coerce_settings", phase_started_at)
         if settings.threshold_method.is_measurement:
@@ -1988,7 +1935,7 @@ def cellprofiler_get_global_threshold(
     else:
         conversion = None
     threshold_mask = threshold_mask_for_image_domain(
-        MaskPresence20.from_optional(mask), threshold_image.shape, context="Global threshold"
+        mask, threshold_image.shape, context="Global threshold"
     )
     values = (
         threshold_image[threshold_mask]

@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
+from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -101,69 +102,6 @@ class SourcePairObjectMeasurementInvocation(ObjectMeasurementInvocation):
                 second_channel_kwarg=self.second_channel_kwarg,
             ),
         }
-
-
-class ObjectNamePresence4(ABC):
-    """Presence family for object_name in CellProfilerObjectMeasurementRowPolicy.annotate_record_row."""
-
-    @abstractmethod
-    def for_object_name_annotate_record_row(self, owner: CellProfilerObjectMeasurementRowPolicy, row: RuntimeCallableArgument) -> RuntimeCallableArgument:
-        """Apply object_name presence in CellProfilerObjectMeasurementRowPolicy.annotate_record_row."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ObjectNamePresence4:
-        return AbsentObjectNamePresence4() if value is None else HeldObjectNamePresence4(value)
-
-
-@dataclass(frozen=True)
-class AbsentObjectNamePresence4(ObjectNamePresence4):
-    """Absent `ObjectNamePresence4` carrying no value."""
-
-    def for_object_name_annotate_record_row(self, owner: CellProfilerObjectMeasurementRowPolicy, row: RuntimeCallableArgument) -> RuntimeCallableArgument:
-        raise ValueError(f'{type(owner).__name__} requires an object name for object rows.')
-
-
-@dataclass(frozen=True)
-class HeldObjectNamePresence4(ObjectNamePresence4):
-    """Held `ObjectNamePresence4` carrying its present value."""
-
-    value: str
-
-    def for_object_name_annotate_record_row(self, owner: CellProfilerObjectMeasurementRowPolicy, row: RuntimeCallableArgument) -> RuntimeCallableArgument:
-        return MeasurementRowOwnership(object_name=self.value).annotate_row(row)
-
-
-class ObjectNamePresence3(ABC):
-    """Presence family for object_name in CellProfilerObjectMeasurementRowPolicy.row_ownership."""
-
-    @abstractmethod
-    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
-        """Apply object_name presence in CellProfilerObjectMeasurementRowPolicy.row_ownership."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ObjectNamePresence3:
-        return AbsentObjectNamePresence3() if value is None else HeldObjectNamePresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentObjectNamePresence3(ObjectNamePresence3):
-    """Absent `ObjectNamePresence3` carrying no value."""
-
-    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
-        return row_object_name
-
-
-@dataclass(frozen=True)
-class HeldObjectNamePresence3(ObjectNamePresence3):
-    """Held `ObjectNamePresence3` carrying its present value."""
-
-    value: str
-
-    def for_object_name_row_ownership(self, row_object_name, owner: CellProfilerObjectMeasurementRowPolicy, object_inputs: tuple[ArtifactSpec, ...], measurement_images: tuple[CellProfilerMeasurementImage, ...], contains_image_measurement_rows: bool):
-        row_object_name = owner.row_object_owner(self.value, object_inputs=object_inputs, measurement_images=measurement_images, contains_image_measurement_rows=contains_image_measurement_rows)
-        return row_object_name
 
 
 class CellProfilerObjectMeasurementRowPolicy(
@@ -365,13 +303,23 @@ class CellProfilerObjectMeasurementRowPolicy(
         *,
         measurement_image: CellProfilerMeasurementImage,
         measurement_images: tuple[CellProfilerMeasurementImage, ...],
-        object_name: ObjectNamePresence3,
+        object_name: str | None,
         object_inputs: tuple[ArtifactSpec, ...],
         contains_image_measurement_rows: bool,
     ) -> MeasurementRowOwnership:
         """Return row-level object/source ownership for one measurement table."""
-        row_object_name = None
-        row_object_name = object_name.for_object_name_row_ownership(row_object_name, self, object_inputs, measurement_images, contains_image_measurement_rows)
+        row_object_name = next(
+            (
+                self.row_object_owner(
+                    present_name,
+                    object_inputs=object_inputs,
+                    measurement_images=measurement_images,
+                    contains_image_measurement_rows=contains_image_measurement_rows,
+                )
+                for present_name in OptionalPresence.from_optional(object_name)
+            ),
+            None,
+        )
         return MeasurementRowOwnership(
             object_name=row_object_name,
             source_image_name=self.row_source_owner(
@@ -454,7 +402,7 @@ class CellProfilerObjectMeasurementRowPolicy(
         annotated_rows = tuple(
             self.annotate_record_row(
                 row_mapping,
-                object_name=ObjectNamePresence4.from_optional(object_name),
+                object_name=object_name,
                 source_image_name=source_image_name,
             )
             for row_mapping in rows.iter_row_mappings()
@@ -484,12 +432,14 @@ class CellProfilerObjectMeasurementRowPolicy(
         self,
         row: RuntimeCallableArgument,
         *,
-        object_name: ObjectNamePresence4,
+        object_name: str | None,
         source_image_name: str | None,
     ) -> RuntimeCallableArgument:
         """Return one row with the semantic owner required by this policy."""
         if self.row_is_object_scoped(row):
-            return object_name.for_object_name_annotate_record_row(self, row)
+            for present_name in OptionalPresence.from_optional(object_name):
+                return MeasurementRowOwnership(object_name=present_name).annotate_row(row)
+            raise ValueError(f"{type(self).__name__} requires an object name for object rows.")
         resolved_source_image_name = self.image_row_source_image_name(source_image_name)
         if resolved_source_image_name is None:
             raise ValueError(

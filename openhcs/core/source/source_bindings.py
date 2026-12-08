@@ -2038,6 +2038,17 @@ class SourceBindingDeclarationsMixin:
 class _SourceBindingPlanBase(ABC):
     """Shared typed source-binding plan fields across editable and compiled views."""
 
+    bindings: tuple[NamedSourceBinding, ...] = ()
+    """Named semantic source bindings available to pipelines and inherited by steps."""
+
+    source_stack_components: tuple[type[Axis], ...] = ()
+    """Ordered plate components that form one logical source image stack."""
+
+    source_spatial_domain: SourceSpatialDomain = field(
+        default_factory=SourceSpatialDomain
+    )
+    """Declared intrinsic image dimensions, independent of stack transport."""
+
     metadata_rules: tuple[MetadataExtractionRule, ...] = ()
     """Regex/metadata extraction rules that add semantic fields for matching sources."""
 
@@ -2123,12 +2134,6 @@ def source_binding_group_keys_for_group_by(
 @dataclass(frozen=True)
 class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPlanBase):
     """Immutable compile-time source binding plan for one step."""
-
-    bindings: tuple[NamedSourceBinding, ...] = ()
-    source_stack_components: tuple[type[Axis], ...] = ()
-    source_spatial_domain: SourceSpatialDomain = field(
-        default_factory=SourceSpatialDomain
-    )
 
     def __post_init__(self) -> None:
         bindings = normalize_source_binding_values(

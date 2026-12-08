@@ -8,11 +8,11 @@ from dataclasses import dataclass, replace
 import zmq
 
 from formbridge.contracts import AgentError
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject, registered_class_from_key, to_jsonable
 from openhcs.agent.dto.execution import (
     ExecutionConnectionSpec,
-    PongPresence,
     RuntimeBootstrapCloseRequest,
     RuntimeBootstrapCloseResult,
     RuntimeBootstrapHandle,
@@ -289,37 +289,6 @@ class ZMQRuntimeServerGateway(RuntimeServerGatewayABC):
         return ZMQExecutionClient.for_connection(connection, config)
 
 
-class PortsPresence(ABC):
-    """Presence family for ports in RuntimeServerService.scan."""
-
-    @abstractmethod
-    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
-        """Apply ports presence in RuntimeServerService.scan."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: tuple[int, ...] | None) -> PortsPresence:
-        return AbsentPortsPresence() if value is None else HeldPortsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPortsPresence(PortsPresence):
-    """Absent `PortsPresence` carrying no value."""
-
-    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
-        return (owner._config.default_port,)
-
-
-@dataclass(frozen=True)
-class HeldPortsPresence(PortsPresence):
-    """Held `PortsPresence` carrying its present value."""
-
-    value: tuple[int, ...]
-
-    def for_ports_scan(self, owner: RuntimeServerService) -> tuple[int, ...]:
-        return tuple(dict.fromkeys((int(port) for port in self.value)))
-
-
 class RuntimeServerService:
     """Own explicit bootstrap admission and read-only runtime observation."""
 
@@ -396,7 +365,7 @@ class RuntimeServerService:
             handle,
             process_alive=alive,
             statuses=statuses,
-            pong=PongPresence.from_optional(pong),
+            pong=pong,
         )
 
     def close_bootstrap(
@@ -495,7 +464,7 @@ class RuntimeServerService:
     def scan(
         self,
         *,
-        ports: PortsPresence = AbsentPortsPresence(),
+        ports: tuple[int, ...] | None = None,
         host: str = "localhost",
         transport_mode: TransportMode | None = None,
         timeout_ms: int | None = None,
@@ -537,7 +506,7 @@ class RuntimeServerService:
         request: RuntimeServerScanRequest,
     ) -> RuntimeServerScanResult:
         return self.scan(
-            ports=PortsPresence.from_optional(request.ports),
+            ports=request.ports,
             host=request.host,
             transport_mode=request.transport_mode,
             timeout_ms=request.timeout_ms,
@@ -797,5 +766,7 @@ class RuntimeServerService:
             timeout_ms=request.timeout_ms,
         )
 
-    def _scan_ports(self, ports: PortsPresence) -> tuple[int, ...]:
-        return ports.for_ports_scan(self)
+    def _scan_ports(self, ports: tuple[int, ...] | None) -> tuple[int, ...]:
+        for present_ports in OptionalPresence.from_optional(ports):
+            return tuple(dict.fromkeys(int(port) for port in present_ports))
+        return (self._config.default_port,)

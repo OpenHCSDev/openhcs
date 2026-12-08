@@ -40,7 +40,6 @@ from openhcs.core.orchestrator.worker_execution import PreparedForkWorkerLaneRun
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.progress.types import ProgressEvent, ProgressExecutionContext
 from openhcs.core.artifact_store.runtime_execution_validation import (
-    ExplicitOutputRootPresence,
     runtime_output_roots,
 )
 from openhcs.core.steps.function_step import FunctionStep
@@ -782,7 +781,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         execution_bundle = compilation.execution_bundle
         output_roots = runtime_output_roots(
             execution_bundle.runtime_contexts,
-            ExplicitOutputRootPresence.from_optional(compilation.output_dataset.output_dataset_root),
+            compilation.output_dataset.output_dataset_root,
         )
         export = request_context.auxiliary_params.runtime_observation_export_scope.export(
             execution_bundle=execution_bundle,

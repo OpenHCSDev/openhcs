@@ -1,6 +1,7 @@
 """Illumination backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -1211,7 +1212,7 @@ class ConvexHullSmoothingPlaneStrategy(SmoothingPlaneStrategy):
             backend_provider=request.convex_hull_backend_provider
         ).smooth_background_plane(
             pixel_data,
-            mask=MaskPresence5.from_optional(request.mask),
+            mask=request.mask,
             filter_size=filter_size,
             morphology=request.morphology,
         )
@@ -1367,67 +1368,27 @@ def _evaluate_polynomial_surface_numba(
             )
     return output
 
-class MaskPresence5(ABC):
-    """Presence family for mask in ExactLevelSetNumpyConvexHullSmoothingBackendStrategy.smooth_background_plane."""
-
-    def for_mask_smooth_background_plane_3(self):
-        """Apply mask presence in ExactLevelSetNumpyConvexHullSmoothingBackendStrategy.smooth_background_plane."""
-        pass
-
-    @abstractmethod
-    def for_mask_smooth_background_plane_3_for_legacy_fast_numpy_convex_hull_smoothing_backend_strategy(self, result):
-        ...
-
-    def for_mask_smooth_background_plane_3_for_native_exact_level_set_numpy_convex_hull_smoothing_backend_strategy(self):
-        pass
-
-    @classmethod
-    def from_optional(cls, value: np.ndarray | None) -> MaskPresence5:
-        return AbsentMaskPresence5() if value is None else HeldMaskPresence5(value)
-
-
-@dataclass(frozen=True)
-class AbsentMaskPresence5(MaskPresence5):
-    """Absent `MaskPresence5` carrying no value."""
-
-    def for_mask_smooth_background_plane_3_for_legacy_fast_numpy_convex_hull_smoothing_backend_strategy(self, result):
-        return result
-
-
-@dataclass(frozen=True)
-class HeldMaskPresence5(MaskPresence5):
-    """Held `MaskPresence5` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_mask_smooth_background_plane_3(self):
-        return np.asarray(self.value, dtype=bool)
-
-    def for_mask_smooth_background_plane_3_for_legacy_fast_numpy_convex_hull_smoothing_backend_strategy(self, result):
-        result = np.asarray(result, dtype=np.float32)
-        result[~np.asarray(self.value, dtype=bool)] = 0
-        return result
-
-    def for_mask_smooth_background_plane_3_for_native_exact_level_set_numpy_convex_hull_smoothing_backend_strategy(self):
-        return np.asarray(self.value, dtype=bool)
-
-
 class ConvexHullSmoothingBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
 ):
     """Convex-hull illumination smoothing keyed by OpenHCS memory/provider."""
 
-    @abstractmethod
     def smooth_background_plane(
         self,
         pixel_data: np.ndarray,
         *,
-        mask: MaskPresence5,
+        mask: np.ndarray | None,
         filter_size: float,
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
         """Return a smoothed illumination background plane."""
+        del filter_size
+        return _native_exact_level_set_convex_hull_smoothing(
+            np.asarray(pixel_data, dtype=np.float32),
+            mask,
+            morphology,
+        )
 
 class RankMedianSmoothingBackendStrategy(
     CellProfilerBackendStrategyMixin,
@@ -1743,7 +1704,7 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
         self,
         pixel_data: np.ndarray,
         *,
-        mask: MaskPresence5,
+        mask: np.ndarray | None,
         filter_size: float,
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
@@ -1759,7 +1720,9 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
             maximum_filter(grey_erosion(image, size=3), size=max(1, int(filter_size))),
             size=3,
         )
-        result = mask.for_mask_smooth_background_plane_3_for_legacy_fast_numpy_convex_hull_smoothing_backend_strategy(result)
+        for present_mask in OptionalPresence.from_optional(mask):
+            result = np.asarray(result, dtype=np.float32)
+            result[~np.asarray(present_mask, dtype=bool)] = 0
         return result.astype(np.float32, copy=False)
 
 class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
@@ -1774,7 +1737,7 @@ class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
         mask = np.ones(image.shape, dtype=np.bool_)
         morphology = MorphologyBackendStrategy.for_memory_type()
         self.smooth_background_plane(
-            image, mask=MaskPresence5.from_optional(mask), filter_size=3, morphology=morphology
+            image, mask=mask, filter_size=3, morphology=morphology
         )
         _cellprofiler_convex_hull_transform(np.asfortranarray(image), mask)
         endpoints = np.array([0, 3], dtype=int)
@@ -1782,21 +1745,6 @@ class ExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
         CellProfilerLabelHull.from_labels(
             (image > 0.5).astype(np.int32), np.array([1], dtype=np.int32)
         ).vertices()
-
-    def smooth_background_plane(
-        self,
-        pixel_data: np.ndarray,
-        *,
-        mask: MaskPresence5,
-        filter_size: float,
-        morphology: MorphologyBackendStrategy,
-    ) -> np.ndarray:
-        del filter_size
-        return _native_exact_level_set_convex_hull_smoothing(
-            np.asarray(pixel_data, dtype=np.float32),
-            MaskPresence7.from_optional(mask.for_mask_smooth_background_plane_3()),
-            morphology,
-        )
 
 class NativeExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
     ConvexHullSmoothingBackendStrategy
@@ -1807,62 +1755,19 @@ class NativeExactLevelSetNumpyConvexHullSmoothingBackendStrategy(
     backend_provider = NativeBackendProvider
     is_default_backend = True
 
-    def smooth_background_plane(
-        self,
-        pixel_data: np.ndarray,
-        *,
-        mask: MaskPresence5,
-        filter_size: float,
-        morphology: MorphologyBackendStrategy,
-    ) -> np.ndarray:
-        del filter_size
-        return _native_exact_level_set_convex_hull_smoothing(
-            np.asarray(pixel_data, dtype=np.float32),
-            MaskPresence7.from_optional(mask.for_mask_smooth_background_plane_3_for_native_exact_level_set_numpy_convex_hull_smoothing_backend_strategy()),
-            morphology,
-        )
-
-class MaskPresence7(ABC):
-    """Presence family for mask in _native_exact_level_set_convex_hull_smoothing."""
-
-    @abstractmethod
-    def for_mask_native_exact_level_set_convex_hull_smoothing(self, image: np.ndarray):
-        """Apply mask presence in _native_exact_level_set_convex_hull_smoothing."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: object) -> MaskPresence7:
-        return AbsentMaskPresence7() if value is None else HeldMaskPresence7(value)
-
-
-@dataclass(frozen=True)
-class AbsentMaskPresence7(MaskPresence7):
-    """Absent `MaskPresence7` carrying no value."""
-
-    def for_mask_native_exact_level_set_convex_hull_smoothing(self, image: np.ndarray):
-        return np.ones(image.shape, dtype=bool)
-
-
-@dataclass(frozen=True)
-class HeldMaskPresence7(MaskPresence7):
-    """Held `MaskPresence7` carrying its present value."""
-
-    value: np.ndarray
-
-    def for_mask_native_exact_level_set_convex_hull_smoothing(self, image: np.ndarray):
-        return np.asarray(self.value, dtype=bool)
-
 
 def _native_exact_level_set_convex_hull_smoothing(
-    image: np.ndarray, mask: MaskPresence7, morphology: MorphologyBackendStrategy
+    image: np.ndarray, mask: np.ndarray | None, morphology: MorphologyBackendStrategy
 ) -> np.ndarray:
     if image.ndim != 2:
         raise NotImplementedError(
             f"Native exact convex-hull smoothing currently supports 2-D NumPy planes, got shape {image.shape!r}."
         )
-    valid_mask = (
-        mask.for_mask_native_exact_level_set_convex_hull_smoothing(image)
-    )
+    for present_mask in OptionalPresence.from_optional(mask):
+        valid_mask = np.asarray(present_mask, dtype=bool)
+        break
+    else:
+        valid_mask = np.ones(image.shape, dtype=bool)
     if valid_mask.shape != image.shape:
         raise ValueError(
             f"Convex-hull smoothing requires a mask matching the 2-D image plane, got mask {valid_mask.shape!r} for image {image.shape!r}."

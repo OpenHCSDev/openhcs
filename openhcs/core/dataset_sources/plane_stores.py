@@ -17,6 +17,7 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_matching import merge_source_metadata
@@ -153,40 +154,6 @@ class SourcePlaneStoreAdapter(ABC, metaclass=AutoRegisterMeta):
             raise PlaneStoreUnavailableError(str(exc)) from exc
 
 
-class PhysicalPathPresence(ABC):
-    """Presence family for physical_path in SourceMetadataEnricher.enrich_source_candidate."""
-
-    @abstractmethod
-    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
-        """Apply physical_path presence in SourceMetadataEnricher.enrich_source_candidate."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: Path | None) -> PhysicalPathPresence:
-        return AbsentPhysicalPathPresence() if value is None else HeldPhysicalPathPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentPhysicalPathPresence(PhysicalPathPresence):
-    """Absent `PhysicalPathPresence` carrying no value."""
-
-    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
-        return candidate
-
-
-@dataclass(frozen=True)
-class HeldPhysicalPathPresence(PhysicalPathPresence):
-    """Held `PhysicalPathPresence` carrying its present value."""
-
-    value: Path
-
-    def for_physical_path_enrich_source_candidate(self, candidate, owner: type[SourceMetadataEnricher]):
-        metadata = dict(candidate.metadata)
-        for enricher_type in owner.__registry__.values():
-            merge_source_metadata(metadata, enricher_type().metadata_for_path(self.value), path=candidate.relative_path)
-        return replace(candidate, metadata=metadata)
-
-
 class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
     """Reads metadata embedded in one physical source file."""
 
@@ -204,10 +171,19 @@ class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
     def enrich_source_candidate(
         cls,
         candidate: SourceCandidate,
-        physical_path: PhysicalPathPresence,
+        physical_path: Path | None,
     ) -> SourceCandidate:
         """Merge every registered enricher's metadata into ``candidate``."""
-        return physical_path.for_physical_path_enrich_source_candidate(candidate, cls)
+        for present_path in OptionalPresence.from_optional(physical_path):
+            metadata = dict(candidate.metadata)
+            for enricher_type in cls.__registry__.values():
+                merge_source_metadata(
+                    metadata,
+                    enricher_type().metadata_for_path(present_path),
+                    path=candidate.relative_path,
+                )
+            return replace(candidate, metadata=metadata)
+        return candidate
 
 
 __all__ = [

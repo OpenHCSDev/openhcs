@@ -57,7 +57,6 @@ from openhcs.core.io.virtual_workspace_metadata import (
 from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, PartitionAxis
 from openhcs.core.dataset_sources.plane_stores import (
-    PhysicalPathPresence,
     SourceMetadataEnricher,
 )
 from openhcs.core.dataset_sources.source import DeclaredFileSource
@@ -603,7 +602,7 @@ class SourceBindingWorkspaceProjector:
             SourceMetadataEnricher.enrich_source_candidate(
                 candidate,
                 physical_path=(
-                    PhysicalPathPresence.from_optional(Path(physical_path)
+                    Path(physical_path)
                     if (
                         physical_path := filemanager.physical_source_path(
                             candidate.source_ref.backend_address,
@@ -612,7 +611,7 @@ class SourceBindingWorkspaceProjector:
                         )
                     )
                     is not None
-                    else None)
+                    else None
                 ),
             )
             for candidate in candidates

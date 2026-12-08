@@ -22,7 +22,6 @@ from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
-    ComponentPresence,
     grouped_artifact_path,
 )
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
@@ -178,7 +177,7 @@ class PathPlannerExecutionGroups:
             producer.spec.ref().for_plan_type(ArtifactOutputPlan)
         )
         if output_plan is not None:
-            return output_plan.relation_scope(ComponentPresence.from_optional(source_component))
+            return output_plan.relation_scope(source_component)
         if (scope := producer.compiled_step_scope(self.planner.plans)) is not None:
             return scope
         if producer.spec.ref() != PIPELINE_INPUT_ARTIFACT.ref():
@@ -317,7 +316,7 @@ class PathPlannerExecutionGroups:
             producer = self.planner.declared.get(producer_ref)
             if producer is not None:
                 scopes.append(
-                    producer.relation_scope(ComponentPresence.from_optional(normalized_group_component))
+                    producer.relation_scope(normalized_group_component)
                 )
                 continue
 
@@ -804,7 +803,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
                     )
                 continue
             source_scopes_by_ref[spec.ref()] = (
-                input_plan.relation_scope(ComponentPresence.from_optional(component))
+                input_plan.relation_scope(component)
             )
         for binding in source_bindings.binding_declarations:
             identity_values = (
@@ -835,7 +834,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
             source_scopes_by_ref.setdefault(
                 consumer.spec.ref(),
                 (
-                    producer_plan.relation_scope(ComponentPresence.from_optional(component))
+                    producer_plan.relation_scope(component)
                     if producer_plan is not None
                     else group_scope
                 ),
@@ -859,7 +858,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
             if producer_plan is None:
                 continue
             source_scopes_by_ref[source_ref] = (
-                producer_plan.relation_scope(ComponentPresence.from_optional(component))
+                producer_plan.relation_scope(component)
             )
         for spec in dict.fromkeys(
             consumer.spec
