@@ -35,15 +35,11 @@ from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
 )
-from openhcs.core.payload.aligned_image_payload import (
-    AlignedImageSliceContext,
-    ImagePayloadStackComposition,
-)
+from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.callable.processing_preparation import CallablePreparation
 from openhcs.core.callable.function_reference import FunctionReference
-from openhcs.core.payload.runtime_image_values import project_image_mask_to_data_domain
-from openhcs.core.payload.runtime_image_values import ImagePayload, owned_runtime_value
+from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
@@ -871,26 +867,13 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
 
         Main-flow values of other kinds have no pixels to place.
         """
-        payload = owned_runtime_value(payload)
         if self._input_memory_type is None:
             self.contract.require_memory_types()
-        if not isinstance(payload, ImagePayload):
-            return payload
-        if isinstance(payload, ImagePayloadStackComposition):
-            return payload.compose(
-                memory_type=self._input_memory_type.value,
-                device=self.input_device,
-            )
-        source = MemoryType(source_memory_type)
-        if source is self._input_memory_type and not isinstance(source.library, AcceleratorDevices):
-            mask = payload.mask
-            if project_image_mask_to_data_domain(
-                mask, payload, metadata=payload.metadata
-            ) is mask:
-                return payload
-        return payload.with_pixels(source.library.convert_to(
-                payload.data, self._input_memory_type.library, self.input_device
-            ),)
+        return as_runtime_value(payload).convert_for_invocation(
+            source_memory_type=source_memory_type,
+            target_memory_type=self._input_memory_type,
+            target_device=self.input_device,
+        )
 
     def main_flow_call_argument(self, source_payload: object) -> object:
         """Apply the captured processing declaration to current request pixels."""

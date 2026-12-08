@@ -203,7 +203,7 @@ class FieldsStoredColumnsRows(StoredColumnsMixin, FieldsColumnarRows):
     """Columnar rows backed by private ``_columns`` and ``_fields`` attributes."""
 
 
-def is_table_payload(data: Any) -> bool:
+def is_table_payload(data: object) -> bool:
     """Return whether data is a nominal schema-bearing table payload."""
     return isinstance(data, ColumnarRows)
 

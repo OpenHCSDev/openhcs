@@ -713,7 +713,7 @@ class DebugInvocationParameter:
         cls,
         *,
         name: str,
-        value: Any,
+        value: object,
         plane_projector: RuntimePlaneAxisProjector | None = None,
     ) -> DebugInvocationParameter:
         """Project one bound call value without materializing or repr-ing payloads."""

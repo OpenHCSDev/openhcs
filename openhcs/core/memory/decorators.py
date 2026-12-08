@@ -133,14 +133,14 @@ def image_payload_boundary(wrapped: Any) -> Any:
         return wrapped
     positions = dict(image_parameters)
 
-    def as_payload(name: str, value: Any) -> Any:
+    def as_payload(name: str, value: object) -> Any:
         if name == primary:
             return ImagePayload.of(value)
         if is_array_payload(value) and not isinstance(value, ImagePayload):
             return PlainImagePayload(value)
         return value
 
-    def as_bare(value: Any) -> Any:
+    def as_bare(value: object) -> Any:
         if type(value) is PlainImagePayload:
             return value.data
         if type(value) is tuple:
@@ -149,7 +149,7 @@ def image_payload_boundary(wrapped: Any) -> Any:
 
     @functools.wraps(wrapped)
     def image_payload_callable(*args: Any, **kwargs: Any) -> Any:
-        primary_value = args[0] if args else kwargs.get(primary)
+        primary_value: object = args[0] if args else kwargs.get(primary)
         args = tuple(
             as_payload(positions[index], value) if index in positions else value
             for index, value in enumerate(args)

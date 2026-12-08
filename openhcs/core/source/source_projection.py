@@ -20,7 +20,6 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_bindings import (
     SOURCE_BINDING_ALIAS_METADATA_FIELD,
-    BroadcastSource,
     PrimaryPlaneRole,
     SourceArtifactRole,
 )
@@ -267,8 +266,11 @@ class SourceCandidate:
         """Handle candidate presence for SourceBindingWorkspaceProjector._expanded_binding_candidates."""
         if self.declared_address is not None:
             return (self,)
-        if binding.source_set_role is BroadcastSource:
-            return (self,)
+        return binding.source_set_role.expand_unaddressed_candidate(
+            self, binding, owner, filemanager, source_root
+        )
+
+    def _expand_source_stack_axes(self, binding, owner, filemanager, source_root: Path) -> tuple[SourceCandidate, ...]:
         components = owner.source_bindings.source_stack_components
         if not components:
             return (self,)

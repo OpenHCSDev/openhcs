@@ -315,9 +315,9 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
     ) -> _MetadataViewT:
         return derive()
 
-    @staticmethod
-    def _owned(metadata: SourceMetadataMapping) -> SourceMetadataFields:
-        if isinstance(metadata, SourceMetadataFields):
+    @classmethod
+    def _owned(cls, metadata: SourceMetadataMapping) -> SourceMetadataFields:
+        if isinstance(metadata, cls):
             return metadata
         return _RawSourceMetadataFields(metadata)
 

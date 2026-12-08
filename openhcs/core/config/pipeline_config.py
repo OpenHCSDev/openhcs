@@ -959,6 +959,16 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
             for item in fields(SourceBindingsConfig)
         )
 
+    def compiled_plan_for_map(
+        self,
+        *,
+        realized_source_metadata: Iterable[SourceMetadataMapping] | None = None,
+    ) -> CompiledSourceBindingPlan:
+        """Freeze declarations into a compiled plan, or return an empty plan when undeclared."""
+        if not self.binding_declarations:
+            return CompiledSourceBindingPlan()
+        return self.compiled_plan(realized_source_metadata=realized_source_metadata)
+
     def compiled_plan(
         self,
         *,

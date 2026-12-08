@@ -723,7 +723,7 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def for_value(
         cls,
-        value: Any,
+        value: object,
         *,
         source_shape_override_yx: tuple[int, int] | None = None,
     ) -> SourceSpatialDomainAdapter | None:

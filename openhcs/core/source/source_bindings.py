@@ -139,6 +139,11 @@ class SourceSetRole(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     """Spelling in forms and on the wire."""
 
+    @classmethod
+    def expand_unaddressed_candidate(cls, candidate, binding, owner, filemanager, source_root):
+        """Expand an unaddressed source candidate along declared source stack axes."""
+        return candidate._expand_source_stack_axes(binding, owner, filemanager, source_root)
+
 
 class MatchedSource(SourceSetRole):
     """The alias determines which source sets exist and how many."""
@@ -150,6 +155,11 @@ class BroadcastSource(SourceSetRole):
     """The alias is appended to every assembled source set."""
 
     name = "broadcast"
+
+    @classmethod
+    def expand_unaddressed_candidate(cls, candidate, binding, owner, filemanager, source_root):
+        del binding, owner, filemanager, source_root
+        return (candidate,)
 
 
 class SourceProjectionRole(ABC, metaclass=AutoRegisterMeta):
@@ -2227,6 +2237,15 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
                 self.source_spatial_domain,
             ),
         )
+
+    def compiled_plan_for_map(
+        self,
+        *,
+        realized_source_metadata=None,
+    ) -> CompiledSourceBindingPlan:
+        """An already-compiled source binding plan passes through unchanged."""
+        del realized_source_metadata
+        return self
 
     @classmethod
     def _from_pickled_state(

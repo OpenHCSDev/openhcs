@@ -126,6 +126,18 @@ class RawBackendKwargs(BackendCallKwargs, Mapping[str, MaterializationValue]):
     def __len__(self) -> int:
         return len(self.values)
 
+    @classmethod
+    def with_merged_values(
+        cls,
+        kwargs: object,
+        values: Mapping[str, MaterializationValue],
+    ) -> RawBackendKwargs:
+        """Build merged raw backend kwargs while preserving any existing tiff_config."""
+        return cls(
+            values,
+            tiff_config=kwargs.tiff_config if isinstance(kwargs, cls) else None,
+        )
+
     def to_filemanager_kwargs(
         self,
         output: Output,

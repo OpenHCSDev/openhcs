@@ -252,7 +252,7 @@ class Pure2DSliceResultBatch:
         return cls(main_outputs=main_outputs, auxiliary_groups=tuple(auxiliary_groups))
 
 
-def contextualize_main_image_output(source_image: Any, result: Any) -> Any:
+def contextualize_main_image_output(source_image: object, result: object) -> Any:
     """Preserve source image context when plain array callables return plain arrays."""
     if isinstance(result, RuntimeOutputBundle):
         return result

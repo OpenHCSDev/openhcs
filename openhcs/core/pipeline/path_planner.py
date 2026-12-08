@@ -559,16 +559,8 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         """Compile artifact declarations into runtime I/O maps."""
         step_name = step.name
         group_by = PathPlannerExecutionGroups.normalized_group_by(step)
-        source_binding_plan = (
-            source_bindings
-            if isinstance(source_bindings, CompiledSourceBindingPlan)
-            else (
-                source_bindings.compiled_plan(
-                    realized_source_metadata=self.planner.session.realized_source_metadata,
-                )
-                if source_bindings.binding_declarations
-                else CompiledSourceBindingPlan()
-            )
+        source_binding_plan = source_bindings.compiled_plan_for_map(
+            realized_source_metadata=self.planner.session.realized_source_metadata,
         )
         source_universe_plan = CompiledSourceUniversePlan.from_source_binding_plan(
             source_binding_plan

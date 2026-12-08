@@ -19,6 +19,7 @@ from typing import Any, TypeVar
 
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
+from arraybridge.libraries import AcceleratorDevices
 from arraybridge.devices import Device
 from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.viewer_protocol import (
@@ -1294,6 +1295,35 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         """Return one declared dimension per pixel axis."""
         return self.metadata.payload_axes(self)
 
+    def aligned_slice_for_composition(self, slice_index: int) -> ImagePayload:
+        """Return this payload's image at ``slice_index`` for aligned composition."""
+        del slice_index
+        return self
+
+    def convert_for_invocation(
+        self,
+        *,
+        source_memory_type: str,
+        target_memory_type: MemoryType,
+        target_device,
+    ) -> ImagePayload:
+        """Place this image payload onto the compiled invocation's input memory domain."""
+        source = MemoryType(source_memory_type)
+        if source is target_memory_type and not isinstance(
+            source.library, AcceleratorDevices
+        ):
+            mask = self.mask
+            if (
+                project_image_mask_to_data_domain(mask, self, metadata=self.metadata)
+                is mask
+            ):
+                return self
+        return self.with_pixels(
+            source.library.convert_to(
+                self.data, target_memory_type.library, target_device
+            )
+        )
+
     def strip_source_axes_if_not_inherited(self, source_context: ImagePayloadMetadata) -> None:
         """Clear source axes when this payload does not inherit them."""
         source_context.axes = PayloadAxes()
@@ -2162,7 +2192,7 @@ class BareArraySourceSpatialDomainAdapter(
         )
 
 
-def owned_runtime_value(value: Any) -> Any:
+def owned_runtime_value(value: object) -> Any:
     """Return a function's returned value with a bare array wrapped once.
 
     Owned values (every ``RuntimeSliceProjectableValue``) and foreign
@@ -2184,8 +2214,18 @@ class UnownedRuntimeValue(RuntimeSliceInvariantValue):
     def array_data(self) -> Any:
         return self.value
 
+    def convert_for_invocation(
+        self,
+        *,
+        source_memory_type: str,
+        target_memory_type,
+        target_device,
+    ) -> object:
+        del source_memory_type, target_memory_type, target_device
+        return self.value
 
-def as_runtime_value(value: Any) -> RuntimeSliceProjectableValue:
+
+def as_runtime_value(value: object) -> RuntimeSliceProjectableValue:
     """Return any value as a member of the runtime-value family.
 
     Layers that hold values of every artifact kind call this once and then ask

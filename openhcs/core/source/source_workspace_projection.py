@@ -898,19 +898,14 @@ class WorkspaceSourceProjections:
 
     def metadata_handlers(self) -> tuple[MetadataHandler, ...]:
         """Observe workspace eligibility live while retaining admitted providers."""
-        from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
-
-        if isinstance(self.metadata_handler, OpenHCSMetadataHandler):
-            return (self.metadata_handler,)
-        metadata_path = self.dataset_root / OpenHCSMetadataHandler.METADATA_FILENAME
-        if not self.filemanager.exists(str(metadata_path), Backend.DISK.value):
-            return (self.metadata_handler,)
-        workspace_handler = self._workspace_metadata_handler
-        if workspace_handler is None:
-            workspace_handler = OpenHCSMetadataHandler(self.filemanager)
+        handlers, workspace_handler = self.metadata_handler.workspace_metadata_handlers(
+            self.dataset_root,
+            self.filemanager,
+            self._workspace_metadata_handler,
+        )
+        if workspace_handler is not self._workspace_metadata_handler:
             object.__setattr__(self, "_workspace_metadata_handler", workspace_handler)
-        workspace_handler.invalidate_metadata_cache()
-        return (self.metadata_handler, workspace_handler)
+        return handlers
 
     def metadata_documents(self) -> tuple[OpenHCSMetadataPayload, ...]:
         documents: list[OpenHCSMetadataPayload] = []
