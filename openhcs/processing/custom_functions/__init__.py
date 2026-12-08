@@ -31,10 +31,11 @@ import sys
 import threading
 from contextvars import ContextVar
 
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.processing.custom_functions.runtime_registry import (
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     CustomFunctionRuntimeRegistry,
+    ValidationError,
 )
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import (
     AVAILABLE_MEMORY_TYPES,
     AVAILABLE_TEMPLATE_CATEGORIES,
@@ -43,7 +44,6 @@ from openhcs.processing.custom_functions.templates import (
     get_multi_output_template,
     get_template_for_memory_type,
 )
-from openhcs.processing.custom_functions.validation import ValidationError
 
 _CUSTOM_FUNCTION_LOADING_NAMES: ContextVar[frozenset[str]] = ContextVar(
     "_CUSTOM_FUNCTION_LOADING_NAMES",

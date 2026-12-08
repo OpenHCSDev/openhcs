@@ -1,6 +1,10 @@
 """Median-filter backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.runtime_batch_executors import (
+    RuntimePure2DSliceBatchRequest,
+    pure_2d_batch_executor,
+)
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from abc import ABC, abstractmethod
@@ -16,10 +20,6 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
-from openhcs.core.callable.runtime_batch_contracts import (
-    RuntimePure2DSliceBatchRequest,
-    pure_2d_batch_executor,
-)
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import (

@@ -7,6 +7,11 @@ from abc import ABC, abstractmethod
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.callable.runtime_batch_executors import (
+    RuntimeBatchExecutionDomain,
+    runtime_batch_executor,
+    runtime_callable_defaults,
+)
 from openhcs.interop.cellprofiler.analyst_export_settings import (
     PLATE_METADATA_TAG,
     WELL_METADATA_TAG,
@@ -34,12 +39,7 @@ from openhcs.core.pipeline.function_contracts import (
     runtime_bound_parameters,
 )
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
-from openhcs.core.callable.runtime_batch_contracts import (
-    RuntimeArtifactPartitionBatchRequest,
-    RuntimeBatchExecutionDomain,
-    runtime_batch_executor,
-    runtime_callable_defaults,
-)
+from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.interop.cellprofiler.analyst_export import (
     CPAPropertiesRenderer,
     CPASQLiteRenderer,

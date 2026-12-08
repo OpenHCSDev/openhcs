@@ -42,7 +42,12 @@ from metaclass_registry.strategies import (
 from openhcs.core.object_labels.runtime_object_label_domains import DenseIntegerObjectLabelIdDomain, ObjectLabelDomain, ObjectLabelDomainMetadata, ObjectLabelDomainMetadataStrategy, ObjectLabelIdDomainStrategy
 
 
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisProjector, RuntimePlaneAxisValueProjection, RuntimeSliceIdentityProjectableValue
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
+    RuntimeSliceIdentityProjectableValue,
+)
 from openhcs.core.object_labels.runtime_sparse_labels import (
     SparseIJVLabelRows,
 )
@@ -783,26 +788,21 @@ class ObjectLabelValue(
     def requires_output_plane_contextualization(
         self,
         output: runtime_image_values.ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         """A volume label source binds an output's undeclared plane axis, even at depth one."""
         del output
-        return (
-            plane_projection is not None
-            and plane_projection.requires_label_output_plane_contextualization(self)
-        )
+        return plane_projection.requires_label_output_plane_contextualization(self)
 
     def contextualize_image_output(
         self,
         output: runtime_image_values.ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> runtime_image_values.ImagePayload:
         """Project an image rendered from these labels onto the invocation plane axis."""
         source_metadata = self.metadata
         if source_metadata.persists_whole_image():
-            return source_metadata.derive_payload(self, output, plane_projection=None)
-        if plane_projection is None:
-            return source_metadata.derive_payload(self, output, plane_projection=None)
+            return source_metadata.derive_payload(self, output)
         return plane_projection.contextualize_label_image_output(self, output)
 
     def object_label_output(

@@ -12,10 +12,11 @@ import ast
 import importlib
 import importlib.abc
 import importlib.metadata
+import importlib.util
 import inspect
 import logging
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
@@ -44,7 +45,7 @@ from openhcs.core.callable.processing_contracts import (
     ProcessingContract,
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment
-from openhcs.processing.custom_functions.runtime_registry import (
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     CustomFunctionCanonicalLookup,
     CustomFunctionRuntimeRegistry,
 )
@@ -320,6 +321,23 @@ def _module_source(module_name: str) -> tuple[str, str] | None:
     return source, spec.origin or module_name
 
 
+def module_matches_catalog_declaration(
+    module_name: str,
+    keys: frozenset[str],
+    attributes: tuple[str, ...],
+    normalize: Callable[[str], str],
+) -> bool:
+    """Return whether ``module_name``'s source declares one of ``keys``."""
+
+    module_source = _module_source(module_name)
+    if module_source is None:
+        return True
+    source, origin = module_source
+    selection = _CatalogDeclarationSourceSelection(keys, attributes, normalize)
+    selection.visit(_parsed_source(source, origin))
+    return selection.selected
+
+
 def _module_declares_allowed_memory_type(
     module_name: str,
     allowed_memory_types: frozenset[str],
@@ -557,6 +575,7 @@ class DeclaredOpenHCSCanonicalLookup:
         cls,
         function_id: str,
         *,
+        catalog_provider: Callable[[bool], Mapping[str, FunctionMetadata]],
         prepare_catalog: bool = True,
     ) -> Iterator[FunctionMetadata]:
         registry_name, separator, name = function_id.partition(":")
@@ -593,6 +612,7 @@ class DeclaredOpenHCSCanonicalLookup:
             yield metadata
         yield from super()._canonical_metadata_claims(
             function_id,
+            catalog_provider=catalog_provider,
             prepare_catalog=prepare_catalog and not local_matches,
         )
 

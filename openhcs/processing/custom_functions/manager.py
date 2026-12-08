@@ -28,28 +28,29 @@ from arraybridge import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.memory import decorators
 from openhcs.core.util.xdg_paths import get_data_file_path
-from openhcs.processing.custom_functions.events import custom_function_changed
-from openhcs.processing.custom_functions.runtime_registry import (
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
     CustomFunctionLifetime,
-    PersistedLifetime,
     CustomFunctionRuntimeRegistry,
-    project_custom_function,
-)
-from openhcs.processing.custom_functions.source_namespace import (
     CustomFunctionSource,
     CustomFunctionSourceNamespace,
     CustomFunctionSourceRevision,
     CustomFunctionSourceSnapshot,
+    PersistedLifetime,
+    ValidationError,
+)
+from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
+from openhcs.processing.backends.lib_registry.registry_service import RegistryService
+from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.processing.custom_functions.events import custom_function_changed
+from openhcs.processing.custom_functions.runtime_registry import (
+    project_custom_function,
 )
 from openhcs.processing.custom_functions.validation import (
-    ValidationError,
     declaration_line,
     failing_source_line,
     validate_code,
     validate_function,
 )
-
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -595,9 +596,6 @@ class CustomFunctionManager:
         code: str,
     ) -> FunctionMetadata:
         """Validate and project one source without mutating runtime or disk state."""
-
-        from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
-
         validation_result = validate_code(code)
         if not validation_result.is_valid:
             raise ValidationError.at_line(
@@ -676,11 +674,6 @@ class CustomFunctionManager:
         function_name: str,
     ) -> None:
         """Reject a claim already proven by the loaded canonical catalog."""
-
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
-
         composite_key = f"openhcs:{function_name}"
         metadata = RegistryService.cached_metadata_snapshot().get(composite_key)
         if metadata is not None and "custom" not in metadata.tags:
@@ -798,10 +791,6 @@ class CustomFunctionManager:
 
         Required after registration to ensure UI sees new functions.
         """
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
-
         # Clear RegistryService metadata cache
         RegistryService.clear_metadata_cache()
         logger.debug("Cleared RegistryService metadata cache")

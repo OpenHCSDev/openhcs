@@ -24,8 +24,10 @@ from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.callable.function_reference import FunctionReference
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    CustomFunctionSource,
+)
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.processing.custom_functions.source_namespace import CustomFunctionSource
 
 DEFAULT_FUNCTION_DETAIL_DOC_CHARS = 6_000
 

@@ -65,7 +65,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.utils.numba_runtime import njit
 from openhcs.core.callable.callable_contract import processing_prepare
 from openhcs.core.memory.decorators import numpy as numpy_decorator
-from openhcs.core.callable.runtime_batch_contracts import (
+from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,
 )

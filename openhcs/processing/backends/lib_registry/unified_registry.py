@@ -31,7 +31,7 @@ import os
 import time
 import numpy as np
 from abc import ABC, abstractmethod
-from collections.abc import Callable as CallableABC, Iterator
+from collections.abc import Callable as CallableABC, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import wraps
@@ -367,16 +367,14 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     def _canonical_metadata_claims(
-        cls, function_id: str, *, prepare_catalog: bool = True,
+        cls,
+        function_id: str,
+        *,
+        catalog_provider: Callable[[bool], Mapping[str, FunctionMetadata]],
+        prepare_catalog: bool = True,
     ) -> Iterator[FunctionMetadata]:
         """Supply catalog-owned claims; independent capabilities compose via super."""
-
-        from openhcs.processing.backends.lib_registry.registry_service import RegistryService
-
-        catalog = (
-            RegistryService.get_all_functions_with_metadata()
-            if prepare_catalog else RegistryService.cached_metadata_snapshot()
-        )
+        catalog = catalog_provider(prepare_catalog)
         metadata = catalog.get(function_id)
         if metadata is not None:
             yield metadata

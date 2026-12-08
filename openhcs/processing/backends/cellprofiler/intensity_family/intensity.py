@@ -260,12 +260,12 @@ from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import runtime_image_execution_mode
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
-from openhcs.core.callable.runtime_batch_contracts import (
+from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
-    SliceIndexRuntimeParameter,
     measurement_image_batch_executor,
     pure_2d_batch_executor,
 )
+from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ConsecutiveObjectLabelIdProjection,

@@ -9,6 +9,7 @@ import time
 from typing import TYPE_CHECKING
 
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
+from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
@@ -22,10 +23,7 @@ from openhcs.core.payload.runtime_tabular_values import (
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from openhcs.core.callable.runtime_batch_contracts import (
-    RuntimeBatchExecutionDomain,
-    RuntimeBatchInvocationRequest,
-)
+from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _execute_runtime_batch_invocation,

@@ -71,7 +71,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     @classmethod
     def artifact_bindings_for(
         cls,
-        module: ModuleBlock | None,
+        module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey | None = None,
         plan_type: type[ArtifactInputPlan] | type[ArtifactOutputPlan] | None = None,
@@ -110,7 +110,7 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
     @classmethod
     def active_artifact_bindings(
         cls,
-        module: ModuleBlock | None,
+        module: ModuleBlock,
         *,
         invocation_key: FunctionInvocationKey | None = None,
     ) -> tuple[SettingToKeywordBinding, ...]:

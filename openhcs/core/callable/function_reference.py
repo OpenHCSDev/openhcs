@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import dataclasses
-import importlib
 import inspect
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -13,13 +12,17 @@ from typing import ClassVar, TypeVar
 
 from pycodify import FormatContext, PythonSourceLiteral, SourceFragment, imported_name
 
-from openhcs.core.callable.callable_contract import CallableDeclaration
+from openhcs.core.callable.callable_contract import CallableContract, CallableDeclaration
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
+    CallableReferenceBase,
     FunctionStepExecutionScope,
+    RegistryFunctionReferenceContract,
+    importable_function as declared_importable_function,
+    importable_submodule as declared_importable_submodule,
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
 DeclarationT = TypeVar("DeclarationT", bound=CallableDeclaration)
@@ -39,7 +42,7 @@ class ModuleExportFunctionSource:
 
 
 @dataclass(frozen=True, kw_only=True)
-class FunctionReference(PythonSourceLiteral):
+class FunctionReference(PythonSourceLiteral, CallableReferenceBase):
     """Picklable callable identity plus its callable declaration."""
 
     import_identity: CallableImportIdentity
@@ -137,7 +140,7 @@ class ImportableFunctionReference(ModuleExportFunctionSource, FunctionReference)
 
 
 @dataclass(frozen=True, kw_only=True)
-class RegistryFunctionReference(FunctionReference):
+class RegistryFunctionReference(FunctionReference, RegistryFunctionReferenceContract):
     """Reference whose callable identity is owned by a function registry."""
 
     # Rendered source spells a registry reference as a call of this export.
@@ -168,10 +171,6 @@ class RegistryFunctionReference(FunctionReference):
         return f"{imported_name}({self.composite_key!r})"
 
     def resolve(self) -> Callable:
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
-
         return RegistryService.resolve_function_reference(self)
 
 
@@ -182,24 +181,12 @@ class ModuleExportRegistryFunctionReference(
     """Direct source import with registry-owned transport and wrapper identity."""
 
 
-@dataclass(frozen=True)
-class ResolvedRegistryFunction:
-    """One local runtime projection paired with the reference that owns it."""
-
-    reference: RegistryFunctionReference
-    func: Callable
-
-
 class FunctionReferenceTransportAuthority:
     """Converts pipeline callables into picklable registry references."""
 
     @classmethod
     def function_reference(cls, func: Callable) -> FunctionReference:
         """Convert a callable to a picklable FunctionReference."""
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
-
         resolved_reference = RegistryService.resolved_reference_for_callable(func)
         if resolved_reference is not None:
             # Resolution retains nominal identity, including for raw references.
@@ -269,10 +256,6 @@ class FunctionReferenceTransportAuthority:
         displaced from that module namespace is owned by its registered callable.
         Raw-callable references carry no recursive compiler metadata.
         """
-        from openhcs.processing.backends.lib_registry.registry_service import (
-            RegistryService,
-        )
-
         original_func = inspect.unwrap(func)
         imported = cls.importable_function(
             original_func.__module__,
@@ -358,27 +341,9 @@ class FunctionReferenceTransportAuthority:
     @staticmethod
     def importable_function(module_name: str, function_name: str) -> Callable | None:
         """Return a top-level importable function by explicit module namespace."""
-        module = importlib.import_module(module_name)
-        resolved = getattr(module, function_name, None)
-        if callable(resolved):
-            return resolved
-        submodule = FunctionReferenceTransportAuthority.importable_submodule(
-            module_name,
-            function_name,
-        )
-        if submodule is None:
-            return None
-        resolved = vars(submodule).get(function_name)
-        if callable(resolved):
-            return resolved
-        return None
+        return declared_importable_function(module_name, function_name)
 
     @staticmethod
     def importable_submodule(module_name: str, function_name: str) -> ModuleType | None:
         """Return a same-named function submodule when the package exposes one."""
-        try:
-            return importlib.import_module(f"{module_name}.{function_name}")
-        except ModuleNotFoundError as exc:
-            if exc.name == f"{module_name}.{function_name}":
-                return None
-            raise
+        return declared_importable_submodule(module_name, function_name)

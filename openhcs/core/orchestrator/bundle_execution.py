@@ -23,6 +23,7 @@ from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, OrchestratorCompleted, OrchestratorExecFailed, OrchestratorExecuting, OrchestratorReady
 from openhcs.core.artifacts.kinds import SpecialArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
 from openhcs.core.orchestrator.execution_result import ExecutionResult, RuntimeContextObservation, RuntimeExecutionObservation, MergeAllRuntimeRecords, OmitRuntimeRecords
@@ -32,10 +33,7 @@ from openhcs.core.pipeline.funcstep_contract_validator import (
     FuncStepContractValidator,
 )
 from openhcs.core.progress.types import ProgressExecutionContext, set_progress_queue
-from openhcs.core.callable.runtime_batch_contracts import (
-    RuntimeArtifactPartitionBatchRequest,
-    RuntimeBatchExecutionDomain,
-)
+from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch, RuntimeArtifactLocation, RuntimeArtifactQuery, replace_runtime_artifact_payload
 from openhcs.core.context.step_execution_observation import StepExecutionObservation

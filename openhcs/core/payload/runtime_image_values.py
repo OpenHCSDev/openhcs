@@ -37,8 +37,10 @@ from openhcs.core.payload.runtime_array_values import DataBackedRuntimeArrayPayl
 from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxis,
+    NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
     RuntimePlaneProjection,
     RuntimeSliceInvariantValue,
     RuntimeSliceProjectableValue,
@@ -661,7 +663,7 @@ class ImagePayloadMetadata(
         source_payload: ImagePayload,
         data: ImagePayload,
         *,
-        plane_projection: RuntimePlaneAxisValueProjection | None = None,
+        plane_projection: RuntimePlaneOutputProjection = NO_PLANE_OUTPUT_PROJECTION,
     ) -> ImagePayload:
         """Project this source metadata and mask onto derived image data."""
         source_shape_yx = self.spatial_shape_yx(source_payload)
@@ -688,7 +690,7 @@ class ImagePayloadMetadata(
     def _derived_metadata(
         self,
         data: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> ImagePayloadMetadata:
         output_metadata = data.metadata.with_indexed_source_plane_provenance(None)
         source_metadata = self.with_indexed_source_plane_provenance(None)
@@ -698,21 +700,14 @@ class ImagePayloadMetadata(
             if output_metadata_is_authoritative
             else source_metadata.plane_axis
         )
-        if plane_projection is None:
-            for axis in (declared_output_axis, source_metadata.plane_axis):
-                axis.require_unstacked(
-                    "Derived image payload carries a declared plane axis but the "
-                    f"invocation supplied no plane projection: {axis.name!r}."
-                )
-        if plane_projection is not None:
-            source_metadata, output_metadata = (
-                plane_projection.validate_derived_image_metadata(
-                    source_metadata=source_metadata,
-                    output_metadata=output_metadata,
-                    declared_output_axis=declared_output_axis,
-                    data=data,
-                )
+        source_metadata, output_metadata = (
+            plane_projection.validate_derived_image_metadata(
+                source_metadata=source_metadata,
+                output_metadata=output_metadata,
+                declared_output_axis=declared_output_axis,
+                data=data,
             )
+        )
         # Read current source fields before deriving the output. This private
         # snapshot owns its stripped axes; no intermediate image is published.
         source_context = source_metadata.replace_fields(plane_axis=NoPlaneAxis)
@@ -781,17 +776,14 @@ class ImagePayloadMetadata(
     def has_complete_source_identity(
         self,
         payload: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None = None,
+        plane_projection: RuntimePlaneOutputProjection = NO_PLANE_OUTPUT_PROJECTION,
     ) -> bool:
         """Validate source identity against declared runtime-plane semantics."""
         planes = self.source_image_provenance_planes
-        if (
-            plane_projection is not None
-            and plane_projection.requires_multi_plane_source_identity(self.plane_axis)
-        ):
+        if plane_projection.requires_multi_plane_source_identity(self.plane_axis):
             return False
-        if plane_projection is not None and not self.plane_axis.validate_source_identity_projection(
-            payload, planes, plane_projection
+        if not plane_projection.validates_source_identity_on(
+            self.plane_axis, payload, planes
         ):
             return False
         if planes.has_values:
@@ -1572,12 +1564,12 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         kind: Any,
         source: object,
         target: Any,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         return kind.contextualize_image(source, self, target, plane_projection)
 
     def owns_complete_source_context(
-        self, plane_projection: RuntimePlaneAxisValueProjection | None,
+        self, plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         """Whether this returned output keeps, or fully declares, its source context."""
         return self.metadata.has_complete_source_identity(
@@ -1591,7 +1583,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def contextualize_from_source(
         self,
         source: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> ImagePayload:
         """Attach ``source``'s image context to this derived output."""
         return source.metadata.derive_payload(
@@ -1609,7 +1601,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def requires_output_plane_contextualization(
         self,
         output: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         """Whether an output derived from this source must bind an undeclared axis."""
         del output, plane_projection
@@ -1628,7 +1620,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def contextualize_image_output(
         self,
         output: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> ImagePayload:
         """Attach this source's image context to an output derived from it."""
         return output.contextualize_from_source(self, plane_projection)

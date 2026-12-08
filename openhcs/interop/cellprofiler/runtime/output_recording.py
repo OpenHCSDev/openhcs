@@ -36,7 +36,9 @@ from openhcs.core.payload.aligned_image_payload import (
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+)
 from openhcs.interop.cellprofiler.image_normalization import (
     attach_source_image_provenance,
     normalize_cellprofiler_image_payload,
@@ -556,6 +558,6 @@ class SpatialGridOutputRecorder(CellProfilerOutputRecorder):
                 module_type.source_payload(request),
                 grid,
                 request.output_plan,
-                request.source.plane_projection,
+                request.source.output_plane_projection,
             ),
         )

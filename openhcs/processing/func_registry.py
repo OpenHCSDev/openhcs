@@ -24,7 +24,9 @@ from openhcs.ast_field_decoders import import_modules
 from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.processing.custom_functions.runtime_registry import CustomFunctionRuntimeRegistry
+from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+    CustomFunctionRuntimeRegistry,
+)
 
 logger = logging.getLogger(__name__)
 

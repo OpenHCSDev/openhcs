@@ -45,7 +45,10 @@ from openhcs.core.payload.runtime_image_values import (
 
 
 from openhcs.core.payload.runtime_array_values import array_geometry
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
+)
 from openhcs.core.payload.runtime_slice_projection import preserved_image_plane_projection
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_spatial_domain import (
@@ -1361,7 +1364,7 @@ class AlignedImageStack(ImagePayloadSliceStack):
     def contextualize_from_source(
         self,
         source: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> ImagePayload:
         """Aligned stacks keep their own per-slice source context."""
         del source, plane_projection
@@ -1370,7 +1373,7 @@ class AlignedImageStack(ImagePayloadSliceStack):
     def contextualize_image_output(
         self,
         output: ImagePayload,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> ImagePayload:
         """Aligned multi-source inputs are their outputs' source context already."""
         del plane_projection

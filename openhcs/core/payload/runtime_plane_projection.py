@@ -1927,8 +1927,111 @@ class DebugValueFactProvider(ABC):
         """Return summary facts and optional plane projection for debug inspection."""
 
 
+class RuntimePlaneOutputProjection(ABC):
+    """Nominal output plane projection: either a declared axis projection or unprojected."""
+
+    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
+        """Attach a declared axis to an undeclared output when preserving the axis."""
+        return output_value
+
+    @abstractmethod
+    def validate_derived_image_metadata(
+        self,
+        *,
+        source_metadata: Any,
+        output_metadata: Any,
+        declared_output_axis: type[RuntimePlaneAxis],
+        data: Any,
+    ) -> tuple[Any, Any]:
+        """Validate and contextualize derived image metadata for this projection."""
+
+    def requires_multi_plane_source_identity(
+        self, plane_axis: type[RuntimePlaneAxis]
+    ) -> bool:
+        """Return whether an unstacked payload lacks required multi-plane source identity."""
+        del plane_axis
+        return False
+
+    @abstractmethod
+    def validates_source_identity_on(
+        self,
+        plane_axis: type[RuntimePlaneAxis],
+        payload: Any,
+        planes: Any,
+    ) -> bool:
+        """Return whether ``plane_axis`` admits ``payload``'s source identity under this projection."""
+
+    @abstractmethod
+    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
+        """Contextualize an image rendered from object labels under this projection."""
+
+    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
+        """Return whether label-rendered image output needs undeclared plane contextualization."""
+        del labels
+        return False
+
+    @abstractmethod
+    def contextualize_aligned_image_output(
+        self, aligned_values: Any, output: Any
+    ) -> Any:
+        """Contextualize an image output derived from aligned runtime-slice values."""
+
+    @abstractmethod
+    def as_optional_axis_projection(
+        self,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Return the concrete axis projection when declared, else ``None``."""
+
+
+class NoPlaneOutputProjection(RuntimePlaneOutputProjection):
+    """Unprojected output: no leading runtime plane axis is declared."""
+
+    __slots__ = ()
+
+    def validate_derived_image_metadata(
+        self,
+        *,
+        source_metadata: Any,
+        output_metadata: Any,
+        declared_output_axis: type[RuntimePlaneAxis],
+        data: Any,
+    ) -> tuple[Any, Any]:
+        del data
+        for axis in (declared_output_axis, source_metadata.plane_axis):
+            axis.require_unstacked(
+                "Derived image payload carries a declared plane axis but the "
+                f"invocation supplied no plane projection: {axis.name!r}."
+            )
+        return source_metadata, output_metadata
+
+    def validates_source_identity_on(
+        self,
+        plane_axis: type[RuntimePlaneAxis],
+        payload: Any,
+        planes: Any,
+    ) -> bool:
+        del plane_axis, payload, planes
+        return True
+
+    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
+        return labels.metadata.derive_payload(labels, output)
+
+    def contextualize_aligned_image_output(
+        self, aligned_values: Any, output: Any
+    ) -> Any:
+        return aligned_values.contextualize_unprojected_image_output(output)
+
+    def as_optional_axis_projection(self) -> None:
+        return None
+
+
+NO_PLANE_OUTPUT_PROJECTION = NoPlaneOutputProjection()
+
+
 @dataclass(frozen=True, slots=True)
-class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider):
+class RuntimePlaneAxisValueProjection(
+    RuntimePlaneOutputProjection, RuntimeSliceIndexedValue, DebugValueFactProvider
+):
     """Projection of values that explicitly carry a declared runtime plane axis.
 
     ``WholeAxisProjection`` keeps every plane of the axis;
@@ -2033,10 +2136,6 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         """Build a projected runtime input binding when selecting one plane, else ``None``."""
 
     @abstractmethod
-    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
-        """Attach this projection's axis to an undeclared output when preserving the axis."""
-
-    @abstractmethod
     def require_single_plane_for_payload_measurement(self) -> Self:
         """Require that payload-scoped measurement lookup resolves to one plane."""
 
@@ -2076,30 +2175,21 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     def resolve_measurement_vector_value(self, vector: Any) -> Any:
         """Return the runtime argument representation of a measurement vector."""
 
-    @abstractmethod
-    def validate_derived_image_metadata(
+    def validates_source_identity_on(
         self,
-        *,
-        source_metadata: Any,
-        output_metadata: Any,
-        declared_output_axis: type[RuntimePlaneAxis],
-        data: Any,
-    ) -> tuple[Any, Any]:
-        """Validate and contextualize derived image metadata for this projection."""
-
-    @abstractmethod
-    def requires_multi_plane_source_identity(
-        self, plane_axis: type[RuntimePlaneAxis]
+        plane_axis: type[RuntimePlaneAxis],
+        payload: Any,
+        planes: Any,
     ) -> bool:
-        """Return whether an unstacked payload lacks required multi-plane source identity."""
+        return plane_axis.validate_source_identity_projection(payload, planes, self)
 
-    @abstractmethod
-    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
-        """Contextualize an image rendered from object labels under this projection."""
+    def contextualize_aligned_image_output(
+        self, aligned_values: Any, output: Any
+    ) -> Any:
+        return aligned_values.contextualize_projected_image_output(output, self)
 
-    @abstractmethod
-    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
-        """Return whether label-rendered image output needs undeclared plane contextualization."""
+    def as_optional_axis_projection(self) -> RuntimePlaneAxisValueProjection:
+        return self
 
     @staticmethod
     def for_plane(
@@ -2600,9 +2690,6 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
             current_image=slice_projector.value_for_slice(current_image, self),
         )
 
-    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
-        return output_value
-
     def require_single_plane_for_payload_measurement(self) -> Self:
         return self
 
@@ -2672,18 +2759,8 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
             )
         return source_metadata, output_metadata
 
-    def requires_multi_plane_source_identity(
-        self, plane_axis: type[RuntimePlaneAxis]
-    ) -> bool:
-        del plane_axis
-        return False
-
     def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
         return labels.metadata.derive_payload(labels, output, plane_projection=self)
-
-    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
-        del labels
-        return False
 
     def require_plane_index(self) -> int:
         return self.plane_index

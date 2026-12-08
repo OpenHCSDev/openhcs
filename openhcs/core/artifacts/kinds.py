@@ -45,7 +45,9 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.object_labels.runtime_relationship_values import ObjectRelationship
 from arraybridge import detect_memory_type
 from openhcs.core.payload.runtime_plane_projection import (
+    NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
 )
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
@@ -277,7 +279,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         """Give one returned value the source context ``target`` declares."""
 
@@ -296,7 +298,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         """Contextualize one value that carries no image or slice alignment."""
         del source_payload, target, plane_projection
@@ -308,7 +310,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: ImagePayload,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         """Contextualize one returned image payload."""
         return cls.contextualize_value(
@@ -321,7 +323,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: SourceProjectedImageOutput,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         """Contextualize a result that declares its own source transformation."""
         return cls.contextualize_value(
@@ -334,7 +336,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: RuntimeSliceAlignedValueSet,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         """Contextualize one returned value per runtime slice."""
         return cls.contextualize_value(
@@ -359,7 +361,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         """Return whether a returned value already carries its source context."""
         del source_payload, output_value, target, plane_projection
@@ -389,7 +391,10 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         if plane_projection is None and target.variable_components:
             if plane_projector is None:
                 if cls.output_owns_source_context(
-                    source_payload, output_value, target, None
+                    source_payload,
+                    output_value,
+                    target,
+                    NO_PLANE_OUTPUT_PROJECTION,
                 ):
                     return output_value
                 raise ValueError(
@@ -405,7 +410,9 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
             source_payload,
             output_value,
             target,
-            plane_projection,
+            NO_PLANE_OUTPUT_PROJECTION
+            if plane_projection is None
+            else plane_projection,
         )
 
     # -- runtime payload validation and normalization -------------------------
@@ -808,7 +815,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         source_payload: object,
         output_value: object,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> bool:
         """Return whether an image result already carries complete source identity."""
 
@@ -840,10 +847,12 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         source_payload: object,
         output_value: SourceProjectedImageOutput,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         del target
-        return output_value.resolve_source_context(source_payload, plane_projection)
+        return output_value.resolve_source_context(
+            source_payload, plane_projection.as_optional_axis_projection()
+        )
 
     @classmethod
     def contextualize_aligned(
@@ -851,10 +860,10 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         source_payload: object,
         output_value: RuntimeSliceAlignedValueSet,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         projection = RuntimePlaneAxisValueProjection.require_runtime_slice_axis(
-            plane_projection,
+            plane_projection.as_optional_axis_projection(),
             output_value.slice_count,
             value_name="Runtime-slice-aligned image output",
         )
@@ -865,7 +874,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
                 ),
                 ArtifactType.unwrap_runtime_value(item),
                 target,
-                None,
+                NO_PLANE_OUTPUT_PROJECTION,
             )
         )
 
@@ -875,10 +884,10 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         source_payload: object,
         output_value: ImagePayload,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
 
-        if target.variable_components and plane_projection is not None:
+        if target.variable_components:
             output_value = plane_projection.apply_undeclared_plane_axis(output_value)
         if target.collapses_runtime_slices():
             if output_value.declared_plane_axis.one_plane_per_runtime_slice:
@@ -901,7 +910,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
                         (source_ref.name,)
                     )
                 ).attach_source_context_to(output_value)
-            plane_projection = None
+            plane_projection = NO_PLANE_OUTPUT_PROJECTION
         if cls.output_owns_source_context(
             source_payload,
             output_value,
@@ -1277,11 +1286,11 @@ class ObjectLabelsArtifactType(
         source_payload: object,
         output_value: ImagePayload,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         return output_value.object_label_output(
             source_payload,
-            plane_projection,
+            plane_projection.as_optional_axis_projection(),
             build_request_cls=SourceImageObjectLabelBuildRequest,
         )
 
@@ -1291,11 +1300,11 @@ class ObjectLabelsArtifactType(
         source_payload: object,
         output_value: RuntimeSliceAlignedValueSet,
         target: OutputTarget,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneOutputProjection,
     ) -> object:
         return output_value.object_label_output(
             source_payload,
-            plane_projection,
+            plane_projection.as_optional_axis_projection(),
             build_request_cls=SourceImageObjectLabelBuildRequest,
         )
 

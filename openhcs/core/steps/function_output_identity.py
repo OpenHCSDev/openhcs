@@ -62,7 +62,7 @@ class FunctionOutputMetadataIdentityCacheKey:
 
     parser_id: int
     source_provenance_identity: SourceImageProvenanceIdentity
-    fallback_identity_path: str | None
+    fallback_identity_path: str
     identity_components: tuple[str, ...]
     input_aligned_output: bool
 
@@ -420,7 +420,7 @@ class FunctionOutputIdentity:
         parser: FilenameParser,
         metadata: ImagePayloadMetadata,
         *,
-        fallback_identity_path: str | None = None,
+        fallback_identity_path: str,
         variable_components: Sequence[type[Axis]] = (),
         input_aligned_output: bool = False,
     ) -> FunctionOutputIdentity | None:
@@ -432,27 +432,6 @@ class FunctionOutputIdentity:
             variable_components=variable_components,
             input_aligned_output=input_aligned_output,
             identity_cache=FunctionOutputIdentityCache(),
-        )
-
-    @classmethod
-    def from_metadata_with_cache(
-        cls,
-        parser: FilenameParser,
-        metadata: ImagePayloadMetadata,
-        *,
-        fallback_identity_path: str | None = None,
-        variable_components: Sequence[type[Axis]] = (),
-        input_aligned_output: bool = False,
-        identity_cache: FunctionOutputIdentityCache,
-    ) -> FunctionOutputIdentity | None:
-        """Return parser-backed identity using a caller-owned identity cache."""
-        return cls._identity_from_metadata_with_cache(
-            parser,
-            metadata,
-            fallback_identity_path=fallback_identity_path,
-            variable_components=variable_components,
-            input_aligned_output=input_aligned_output,
-            identity_cache=identity_cache,
         )
 
     @staticmethod
@@ -467,7 +446,7 @@ class FunctionOutputIdentity:
         parser: FilenameParser,
         metadata: ImagePayloadMetadata,
         *,
-        fallback_identity_path: str | None,
+        fallback_identity_path: str,
         variable_components: Sequence[type[Axis]],
         input_aligned_output: bool,
         identity_cache: FunctionOutputIdentityCache,
@@ -502,7 +481,7 @@ class FunctionOutputIdentity:
         parser: FilenameParser,
         metadata: ImagePayloadMetadata,
         *,
-        fallback_identity_path: str | None,
+        fallback_identity_path: str,
         identity_component_values: frozenset[str],
         input_aligned_output: bool,
         identity_cache: FunctionOutputIdentityCache,
@@ -522,13 +501,7 @@ class FunctionOutputIdentity:
                     input_aligned_output=input_aligned_output,
                     identity_cache=identity_cache,
                 )
-            if fallback_identity_path is not None:
-                return None
-            raise ValueError(
-                "FunctionStep output slice carries multi-plane source "
-                "provenance. Refusing to collapse multiple semantic identities "
-                "into one output filename."
-            )
+            return None
 
         identity = cls._identity_from_metadata(
             metadata.source_component_metadata,
@@ -762,7 +735,7 @@ class FunctionOutputIdentity:
         metadata: ImagePayloadMetadata,
         identity_component_values: frozenset[str],
         *,
-        fallback_identity_path: str | None,
+        fallback_identity_path: str,
         input_aligned_output: bool,
         identity_cache: FunctionOutputIdentityCache,
     ) -> FunctionOutputIdentity:
@@ -908,16 +881,14 @@ class FunctionOutputIdentity:
         plane_identities: tuple[FunctionOutputIdentity, ...],
         identity_component_values: frozenset[str],
         *,
-        fallback_identity_path: str | None,
+        fallback_identity_path: str,
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
     ) -> str | None:
         # The input path names the output's file format only when it is an image
         # file. A step whose input is a non-image artifact (labelled objects read
         # from their memory key) takes the format of the source planes instead.
-        if fallback_identity_path is not None and ImageFileFormat.is_image_path(
-            fallback_identity_path
-        ):
+        if ImageFileFormat.is_image_path(fallback_identity_path):
             fallback_extension = cls._extension_from_path(
                 fallback_identity_path, parser=parser, identity_cache=identity_cache
             )
