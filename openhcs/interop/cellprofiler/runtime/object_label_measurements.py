@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 
 import numpy as np
 
+from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_feature_queries import (
@@ -20,7 +21,6 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.artifact_store.runtime_artifact_queries import MeasurementLabelSliceFeatureQuery
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )

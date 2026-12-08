@@ -1,7 +1,7 @@
 """Execution-local main-flow output lineage for FunctionStep execution."""
 
 from __future__ import annotations
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from dataclasses import dataclass, field, replace

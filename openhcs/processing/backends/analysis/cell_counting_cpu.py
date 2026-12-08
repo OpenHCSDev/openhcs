@@ -31,18 +31,20 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, JsonOptions, ROIOptions
+from openhcs.processing.backends.analysis.cell_counting_colocalization import (
+    ColocalizationAnalysis,
+    ColocalizationAnalyzer,
+    analyze_colocalization,
+    colocalization_analyzer_catalog,
+)
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountMeasurementFields,
     CellCountResult,
-    ColocalizationAnalysis,
-    ColocalizationAnalyzer,
     ColocalizationMethod,
     CpuCellDetectionParams,
     DetectionMethod,
     MultiChannelResult,
-    analyze_colocalization,
     ThresholdMethod,
-    colocalization_analyzer_catalog,
 )
 from openhcs.processing.backends.analysis.cell_counting_detectors import _detect_cells_single_method
 

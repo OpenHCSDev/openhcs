@@ -12,7 +12,7 @@ from formbridge.pattern_metadata import PatternScopeToken
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract, CallableProjection
 from openhcs.core.callable.function_reference import FunctionReference
-from openhcs.core.callable.processing_preparation import CallablePreparation
+from openhcs.core.callable.preparation_cache_batch import CallablePreparation
 
 
 class DeclaredPathResolver(ABC):

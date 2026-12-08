@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
+from openhcs.core.callable.preparation_cache_batch import PersistentNumbaKernelPreparation
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 from abc import ABC, abstractmethod
@@ -24,7 +25,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
-from openhcs.core.callable.processing_preparation import PersistentNumbaKernelPreparation
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField

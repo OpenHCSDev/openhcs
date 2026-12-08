@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+import numpy as np
+
+from openhcs.utils.numba_runtime import njit
+
+
+def _footprint_offsets(footprint: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    footprint_array = np.asarray(footprint, dtype=bool)
+    if footprint_array.ndim != 2:
+        raise NotImplementedError(
+            "CellProfiler neighbor topology currently supports 2-D footprints."
+        )
+    center_y = footprint_array.shape[0] // 2
+    center_x = footprint_array.shape[1] // 2
+    coords = np.argwhere(footprint_array)
+    offsets = np.ascontiguousarray(
+        np.column_stack((coords[:, 0] - center_y, coords[:, 1] - center_x)),
+        dtype=np.int64,
+    )
+    return (offsets[:, 0], offsets[:, 1])
+
+
+@njit(cache=True)
+def _measure_neighbor_topology_numba(
+    working_labels: np.ndarray,
+    neighbor_working_labels: np.ndarray,
+    perimeter_outlines: np.ndarray,
+    measured_object_mask: np.ndarray,
+    offset_y: np.ndarray,
+    offset_x: np.ndarray,
+    touching_offset_y: np.ndarray,
+    touching_offset_x: np.ndarray,
+    neighbors_are_same_objects: bool,
+    variant_object_count: int,
+    variant_neighbor_count: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    height, width = working_labels.shape
+    adjacency_words = np.zeros(
+        (variant_object_count, (variant_neighbor_count >> 6) + 1),
+        dtype=np.uint64,
+    )
+    touching_pixel_count = np.zeros(variant_object_count, dtype=np.float64)
+    for y in range(height):
+        for x in range(width):
+            object_number = working_labels[y, x]
+            if (
+                object_number <= 0
+                or object_number > variant_object_count
+                or (not measured_object_mask[object_number])
+            ):
+                continue
+            object_index = object_number - 1
+            if perimeter_outlines[y, x] != object_number:
+                continue
+            for offset_index in range(offset_y.size):
+                neighbor_y = y + offset_y[offset_index]
+                neighbor_x = x + offset_x[offset_index]
+                if (
+                    neighbor_y < 0
+                    or neighbor_y >= height
+                    or neighbor_x < 0
+                    or (neighbor_x >= width)
+                ):
+                    continue
+                neighbor_number = neighbor_working_labels[neighbor_y, neighbor_x]
+                if neighbor_number <= 0 or neighbor_number > variant_neighbor_count:
+                    continue
+                if neighbors_are_same_objects and neighbor_number == object_number:
+                    continue
+                word_index = neighbor_number >> 6
+                bit_index = neighbor_number & 63
+                adjacency_words[object_index, word_index] |= np.uint64(1) << np.uint64(
+                    bit_index
+                )
+            for offset_index in range(touching_offset_y.size):
+                neighbor_y = y + touching_offset_y[offset_index]
+                neighbor_x = x + touching_offset_x[offset_index]
+                if (
+                    neighbor_y < 0
+                    or neighbor_y >= height
+                    or neighbor_x < 0
+                    or (neighbor_x >= width)
+                ):
+                    continue
+                if neighbors_are_same_objects:
+                    touches = (
+                        working_labels[neighbor_y, neighbor_x] != 0
+                        and working_labels[neighbor_y, neighbor_x] != object_number
+                    )
+                else:
+                    touches = neighbor_working_labels[neighbor_y, neighbor_x] != 0
+                if touches:
+                    touching_pixel_count[object_index] += 1.0
+                    break
+    neighbor_count = np.zeros(variant_object_count, dtype=np.float64)
+    relationship_count = 0
+    for object_index in range(variant_object_count):
+        count = 0.0
+        for word_index in range(adjacency_words.shape[1]):
+            remaining = adjacency_words[object_index, word_index]
+            while remaining != 0:
+                count += 1.0
+                remaining &= remaining - np.uint64(1)
+        neighbor_count[object_index] = count
+        relationship_count += int(count)
+    source_variant_numbers = np.empty(relationship_count, dtype=np.int32)
+    target_variant_numbers = np.empty(relationship_count, dtype=np.int32)
+    relationship_index = 0
+    for object_index in range(variant_object_count):
+        for word_index in range(adjacency_words.shape[1]):
+            remaining = adjacency_words[object_index, word_index]
+            bit_index = 0
+            while remaining != 0:
+                if remaining & np.uint64(1):
+                    target_number = (word_index << 6) + bit_index
+                    if 0 < target_number <= variant_neighbor_count:
+                        source_variant_numbers[relationship_index] = object_index + 1
+                        target_variant_numbers[relationship_index] = target_number
+                        relationship_index += 1
+                remaining >>= np.uint64(1)
+                bit_index += 1
+    return (
+        neighbor_count,
+        touching_pixel_count,
+        source_variant_numbers,
+        target_variant_numbers,
+    )
+
+
+@njit(cache=True)
+def _variant_numbers_for_final_labels_numba(
+    final_labels_flat: np.ndarray,
+    variant_labels_flat: np.ndarray,
+    final_count: int,
+    variant_count: int,
+) -> np.ndarray:
+    numbers = np.zeros(final_count, dtype=np.int32)
+    if final_count == 0 or variant_count == 0:
+        return numbers
+    overlaps = np.zeros((final_count + 1, variant_count + 1), dtype=np.int32)
+    for index in range(final_labels_flat.size):
+        final_number = final_labels_flat[index]
+        variant_number = variant_labels_flat[index]
+        if (
+            final_number > 0
+            and final_number <= final_count
+            and (variant_number > 0)
+            and (variant_number <= variant_count)
+        ):
+            overlaps[final_number, variant_number] += 1
+    for final_number in range(1, final_count + 1):
+        best_variant = 0
+        best_count = 0
+        for variant_number in range(1, variant_count + 1):
+            count = overlaps[final_number, variant_number]
+            if count > best_count:
+                best_count = count
+                best_variant = variant_number
+        numbers[final_number - 1] = best_variant
+    return numbers
+
+
+@njit(cache=True)
+def _perimeter_counts_numba(
+    perimeter_outlines_flat: np.ndarray, variant_object_count: int
+) -> np.ndarray:
+    counts = np.zeros(variant_object_count, dtype=np.float64)
+    for index in range(perimeter_outlines_flat.size):
+        object_number = perimeter_outlines_flat[index]
+        if object_number > 0 and object_number <= variant_object_count:
+            counts[object_number - 1] += 1.0
+    return counts
+
+
+@njit(cache=True)
+def _closest_neighbors_numba(
+    object_centers: np.ndarray,
+    neighbor_centers: np.ndarray,
+    object_numbers: np.ndarray,
+    neighbor_numbers: np.ndarray,
+    final_has_pixels: np.ndarray,
+    neighbor_has_pixels: np.ndarray,
+    neighbors_are_same_objects: bool,
+    variant_object_count: int,
+    variant_neighbor_count: int,
+    final_object_count: int,
+) -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray
+]:
+    first_x_vector = np.zeros(variant_object_count, dtype=np.float64)
+    first_y_vector = np.zeros(variant_object_count, dtype=np.float64)
+    second_x_vector = np.zeros(variant_object_count, dtype=np.float64)
+    second_y_vector = np.zeros(variant_object_count, dtype=np.float64)
+    angle = np.zeros(variant_object_count, dtype=np.float64)
+    final_first_object_number = np.zeros(final_object_count, dtype=np.int64)
+    final_second_object_number = np.zeros(final_object_count, dtype=np.int64)
+    identity_final_mapping = (
+        neighbors_are_same_objects
+        and final_object_count == variant_object_count
+        and final_object_count == variant_neighbor_count
+        and object_numbers.size == final_object_count
+        and neighbor_numbers.size == final_object_count
+        and final_has_pixels.size >= final_object_count
+        and neighbor_has_pixels.size >= final_object_count
+    )
+    if identity_final_mapping:
+        for final_object_index in range(final_object_count):
+            if (
+                object_numbers[final_object_index] != final_object_index + 1
+                or neighbor_numbers[final_object_index] != final_object_index + 1
+                or not final_has_pixels[final_object_index]
+                or not neighbor_has_pixels[final_object_index]
+            ):
+                identity_final_mapping = False
+                break
+    for object_index in range(variant_object_count):
+        if object_index >= object_centers.shape[0]:
+            continue
+        object_y = object_centers[object_index, 0]
+        object_x = object_centers[object_index, 1]
+        if not (np.isfinite(object_y) and np.isfinite(object_x)):
+            continue
+        first_distance = np.inf
+        second_distance = np.inf
+        first_neighbor = -1
+        second_neighbor = -1
+        for neighbor_index in range(variant_neighbor_count):
+            if neighbor_index >= neighbor_centers.shape[0]:
+                continue
+            if neighbors_are_same_objects and neighbor_index == object_index:
+                continue
+            neighbor_y = neighbor_centers[neighbor_index, 0]
+            neighbor_x = neighbor_centers[neighbor_index, 1]
+            if not (np.isfinite(neighbor_y) and np.isfinite(neighbor_x)):
+                continue
+            dy = object_y - neighbor_y
+            dx = object_x - neighbor_x
+            distance = dy * dy + dx * dx
+            if distance < first_distance:
+                second_distance = first_distance
+                second_neighbor = first_neighbor
+                first_distance = distance
+                first_neighbor = neighbor_index
+            elif distance < second_distance:
+                second_distance = distance
+                second_neighbor = neighbor_index
+        if first_neighbor >= 0:
+            first_x_vector[object_index] = (
+                neighbor_centers[first_neighbor, 1] - object_x
+            )
+            first_y_vector[object_index] = (
+                neighbor_centers[first_neighbor, 0] - object_y
+            )
+        if second_neighbor >= 0:
+            second_x_vector[object_index] = (
+                neighbor_centers[second_neighbor, 1] - object_x
+            )
+            second_y_vector[object_index] = (
+                neighbor_centers[second_neighbor, 0] - object_y
+            )
+        if identity_final_mapping and object_index < final_object_count:
+            if first_neighbor >= 0:
+                final_first_object_number[object_index] = first_neighbor + 1
+            if second_neighbor >= 0:
+                final_second_object_number[object_index] = second_neighbor + 1
+        norm1 = np.sqrt(
+            first_x_vector[object_index] * first_x_vector[object_index]
+            + first_y_vector[object_index] * first_y_vector[object_index]
+        )
+        norm2 = np.sqrt(
+            second_x_vector[object_index] * second_x_vector[object_index]
+            + second_y_vector[object_index] * second_y_vector[object_index]
+        )
+        if norm1 > 0.0 and norm2 > 0.0:
+            dot = (
+                first_x_vector[object_index] * second_x_vector[object_index]
+                + first_y_vector[object_index] * second_y_vector[object_index]
+            ) / (norm1 * norm2)
+            if dot < -1.0:
+                dot = -1.0
+            elif dot > 1.0:
+                dot = 1.0
+            angle[object_index] = np.arccos(dot) * 180.0 / np.pi
+    for final_object_index in range(final_object_count):
+        if identity_final_mapping:
+            continue
+        if (
+            final_object_index >= final_has_pixels.size
+            or not final_has_pixels[final_object_index]
+        ):
+            continue
+        object_number = object_numbers[final_object_index]
+        object_index = object_number - 1
+        if (
+            object_index < 0
+            or object_index >= variant_object_count
+            or object_index >= object_centers.shape[0]
+        ):
+            continue
+        object_y = object_centers[object_index, 0]
+        object_x = object_centers[object_index, 1]
+        if not (np.isfinite(object_y) and np.isfinite(object_x)):
+            continue
+        first_distance = np.inf
+        second_distance = np.inf
+        first_final_neighbor = 0
+        second_final_neighbor = 0
+        for final_neighbor_index in range(neighbor_numbers.size):
+            if (
+                final_neighbor_index >= neighbor_has_pixels.size
+                or not neighbor_has_pixels[final_neighbor_index]
+            ):
+                continue
+            if (
+                neighbors_are_same_objects
+                and final_neighbor_index == final_object_index
+            ):
+                continue
+            neighbor_number = neighbor_numbers[final_neighbor_index]
+            neighbor_index = neighbor_number - 1
+            if (
+                neighbor_index < 0
+                or neighbor_index >= variant_neighbor_count
+                or neighbor_index >= neighbor_centers.shape[0]
+            ):
+                continue
+            neighbor_y = neighbor_centers[neighbor_index, 0]
+            neighbor_x = neighbor_centers[neighbor_index, 1]
+            if not (np.isfinite(neighbor_y) and np.isfinite(neighbor_x)):
+                continue
+            dy = object_y - neighbor_y
+            dx = object_x - neighbor_x
+            distance = dy * dy + dx * dx
+            if distance < first_distance:
+                second_distance = first_distance
+                second_final_neighbor = first_final_neighbor
+                first_distance = distance
+                first_final_neighbor = final_neighbor_index + 1
+            elif distance < second_distance:
+                second_distance = distance
+                second_final_neighbor = final_neighbor_index + 1
+        final_first_object_number[final_object_index] = first_final_neighbor
+        final_second_object_number[final_object_index] = second_final_neighbor
+    return (
+        first_x_vector,
+        first_y_vector,
+        second_x_vector,
+        second_y_vector,
+        angle,
+        final_first_object_number,
+        final_second_object_number,
+    )

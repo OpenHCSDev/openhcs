@@ -14,7 +14,7 @@ import numpy as np
 from metaclass_registry.caches import ProcessLocalBoundedCache, SynchronizedBoundedCache
 
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.equivalence.cells import runtime_cell_signature_counters_equivalent
+from openhcs.core.equivalence.cell_numeric_equivalence import runtime_cell_signature_counters_equivalent
 from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy

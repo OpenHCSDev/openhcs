@@ -18,10 +18,8 @@ from openhcs.core.debug.debug_execution_policies import (
     debug_event_sink_from_context,
 )
 from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
-from openhcs.core.payload.aligned_image_contexts import (
-    AlignedImageSliceContext,
-    ImagePayloadStackComposition,
-)
+from openhcs.core.payload.aligned_image_contexts import ImagePayloadStackComposition
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_universe_requests import (

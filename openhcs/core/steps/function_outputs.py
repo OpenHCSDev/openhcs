@@ -19,7 +19,10 @@ from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
-from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
+from openhcs.core.payload.runtime_projection_source_identity import (
+    RequiredSourceComponentMetadata,
+    RuntimeProjectionSourceIdentityRequest,
+)
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.steps.function_artifact_materialization import ArtifactMaterializationTargetPlan

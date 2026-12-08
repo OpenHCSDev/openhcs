@@ -25,11 +25,11 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     eight_connectivity,
 )
 from openhcs.processing.backends.cellprofiler.worms_family.worm_graph import (
-    WormControlPointGeometry,
     WormGraph,
     WormSegmentTrace,
     _worm_graph_from_branching_areas,
 )
+from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection import WormControlPointGeometry
 
 
 @dataclass(frozen=True, slots=True)

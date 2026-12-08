@@ -8,7 +8,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )

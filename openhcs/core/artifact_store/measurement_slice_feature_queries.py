@@ -1,0 +1,463 @@
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any
+
+from openhcs.core.measurements.measurement_feature_queries import (
+    IndexedObjectMeasurementLabelPlaneBinding,
+    MeasurementAxisValueProjection,
+    MeasurementFeatureValueIndex,
+    MeasurementObjectFeatureVectorBatchQuery,
+    MeasurementTableFeatureQuery,
+)
+from openhcs.core.measurements.measurement_row_materialization import measurement_table_axis_values
+from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from openhcs.core.measurements.runtime_measurements import (
+    MeasurementRowAxisField,
+    MeasurementTable,
+)
+from openhcs.core.object_labels.runtime_object_label_domains import dense_object_label_id_domain
+from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
+from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+)
+
+
+@dataclass(frozen=True)
+class MeasurementTableAxisProjection(MeasurementAxisValueProjection):
+    """Projection of one measurement table onto a declared row-axis value."""
+
+    table: MeasurementTable | None = None
+
+    def apply(self) -> MeasurementTable:
+        """Return the bound table narrowed to this row-axis value."""
+        if self.table is None:
+            raise ValueError(
+                "MeasurementTableAxisProjection.apply requires a table when the "
+                "projection was not constructed with one."
+            )
+        return self.table_projection(self.table)
+
+    def table_projection(self, table: MeasurementTable) -> MeasurementTable:
+        """Return one table narrowed to this row-axis value."""
+        return table.project_axis_value(self.axis, self.value)
+
+    def tables(
+        self,
+        measurement_tables: tuple[MeasurementTable, ...],
+    ) -> tuple[MeasurementTable, ...]:
+        """Return measurement tables narrowed to this row-axis value."""
+        return tuple(self.table_projection(table) for table in measurement_tables)
+
+
+@dataclass(frozen=True)
+class MeasurementLabelSliceAxisSelection:
+    """Authoritative row-axis binding for label-stack measurement lookup."""
+
+    row_axis: MeasurementRowAxisField
+    row_axis_values: tuple[int, ...]
+    required_row_axis_values: tuple[int, ...]
+    plane_projection: RuntimePlaneAxisValueProjection
+
+    @classmethod
+    def for_labels(
+        cls,
+        *,
+        row_axis: MeasurementRowAxisField,
+        labels: ObjectLabelValue,
+        plane_projector: RuntimePlaneAxisProjector,
+    ) -> MeasurementLabelSliceAxisSelection:
+        """Bind label-domain semantics to the invocation's exact runtime axis."""
+        domain_strategy = labels.object_label_domain().scope
+        projection = domain_strategy.measurement_projection(labels, plane_projector)
+        return cls(
+            row_axis=row_axis,
+            row_axis_values=domain_strategy.measurement_axis_values(
+                labels,
+                projection,
+            ),
+            required_row_axis_values=(
+                domain_strategy.required_measurement_axis_values(
+                    labels,
+                    projection,
+                )
+            ),
+            plane_projection=projection,
+        )
+
+    def validate_observed_axis_values(
+        self,
+        observed: Iterable[int],
+        *,
+        required_axis_values: Iterable[int] | None = None,
+    ) -> None:
+        """Require rows for every non-empty label plane in the declared scope."""
+        observed_values = tuple(sorted(dict.fromkeys(int(value) for value in observed)))
+        required_values = tuple(
+            sorted(
+                dict.fromkeys(
+                    self.required_row_axis_values
+                    if required_axis_values is None
+                    else (int(value) for value in required_axis_values)
+                )
+            )
+        )
+        allowed_values = self.plane_projection.allowed_measurement_row_axis_values(
+            self.row_axis_values
+        )
+        missing_values = tuple(
+            value for value in required_values if value not in observed_values
+        )
+        unexpected_values = tuple(
+            value for value in observed_values if value not in allowed_values
+        )
+        if missing_values or unexpected_values:
+            raise ValueError(
+                "Object-label measurement row axis does not match the declared "
+                f"label domain: required {required_values!r}, allowed "
+                f"{allowed_values!r}, "
+                f"observed {observed_values!r}."
+            )
+
+    def value_index_for_slice(
+        self,
+        values_by_slice: Mapping[int, MeasurementValueIndexResult],
+        slice_index: int,
+    ) -> MeasurementValueIndexResult:
+        """Return the measurement index for the exact declared label-plane axis."""
+        if slice_index < 0 or slice_index >= len(self.row_axis_values):
+            raise IndexError(slice_index)
+        row_axis_value = self.row_axis_values[slice_index]
+        try:
+            return values_by_slice[row_axis_value]
+        except KeyError as exc:
+            raise ValueError(
+                "Object-label measurement rows are missing declared axis value "
+                f"{row_axis_value}."
+            ) from exc
+
+
+@dataclass(frozen=True, kw_only=True)
+class MeasurementLabelSliceFeatureQuery(MeasurementTableFeatureQuery):
+    """Query one measurement feature against a stack of object-label planes."""
+
+    row_axis: MeasurementRowAxisField = MeasurementRowAxisField.SLICE_INDEX
+    plane_projector: RuntimePlaneAxisProjector
+
+    def select_axis(
+        self,
+        labels: ObjectLabelValue,
+    ) -> MeasurementLabelSliceAxisSelection:
+        """Return the exact label-owned OpenHCS runtime row axis."""
+        return MeasurementLabelSliceAxisSelection.for_labels(
+            row_axis=self.row_axis,
+            labels=labels,
+            plane_projector=self.plane_projector,
+        )
+
+    def axis_values(self, axis: MeasurementRowAxisField) -> tuple[int, ...]:
+        """Return sorted row-axis values on tables that can carry the feature."""
+        values = {
+            value
+            for table in self.measurement_tables
+            if self.table_may_carry_feature(table)
+            for value in measurement_table_axis_values(table, axis)
+        }
+        return tuple(sorted(values))
+
+    def values_for_labels(
+        self,
+        labels: ObjectLabelValue,
+    ) -> tuple[Any, ...]:
+        """Return measurement values aligned to each label plane."""
+        import numpy as np
+
+        label_planes = self.label_planes(labels)
+        label_domains = tuple(
+            dense_object_label_id_domain(label_plane) for label_plane in label_planes
+        )
+        if not any(label_domains):
+            return tuple(
+                ObjectLabelMeasurementValues(
+                    label_domain,
+                    np.empty(0, dtype=np.float64),
+                ).values
+                for label_domain in label_domains
+            )
+        axis_selection = self.select_axis(labels)
+        indexed_values_by_plane = self.indexed_values_for_label_planes(
+            label_planes,
+            axis_selection=axis_selection,
+        )
+        return tuple(
+            IndexedObjectMeasurementLabelPlaneBinding(
+                measurement_tables=self.measurement_tables,
+                object_name=self.object_name,
+                feature_name=self.feature_name,
+                labels=label_plane,
+                dialect=self.dialect,
+                indexed_values=indexed_values,
+            ).values()
+            for label_plane, indexed_values in zip(
+                label_planes,
+                indexed_values_by_plane,
+                strict=True,
+            )
+        )
+
+    def label_planes(
+        self,
+        labels: ObjectLabelValue,
+    ) -> tuple[ObjectLabelValue, ...]:
+        """Return planes selected by the nominal label domain and runtime axis."""
+        if not isinstance(labels, ObjectLabelValue):
+            raise TypeError(
+                "Object-label measurement lookup requires ObjectLabelValue, got "
+                f"{type(labels).__name__}."
+            )
+        domain_strategy = labels.object_label_domain().scope
+        return domain_strategy.measurement_planes(
+            labels,
+            domain_strategy.measurement_projection(labels, self.plane_projector),
+        )
+
+    def indexed_values_for_label_planes(
+        self,
+        label_planes: tuple[ObjectLabelValue, ...],
+        *,
+        axis_selection: MeasurementLabelSliceAxisSelection,
+    ) -> tuple[MeasurementValueIndexResult, ...]:
+        """Return feature indexes aligned to label planes through one axis authority."""
+        batch_values_by_axis = self.object_batch_value_indexes_by_axis(
+            axis_selection.row_axis,
+        )
+        if batch_values_by_axis is not None and self.object_name is not None:
+            values_by_axis = {
+                axis_value: values_by_object[self.object_name]
+                for axis_value, values_by_object in batch_values_by_axis.items()
+                if self.object_name in values_by_object
+            }
+            return self.axis_values_for_label_planes(
+                values_by_axis,
+                label_planes,
+                axis_selection=axis_selection,
+            )
+        values_by_axis = self.value_indexes_by_axis(axis_selection.row_axis)
+        if values_by_axis is not None:
+            return self.axis_values_for_label_planes(
+                values_by_axis,
+                label_planes,
+                axis_selection=axis_selection,
+            )
+        axis_selection.validate_observed_axis_values(())
+        if len(label_planes) != 1:
+            raise ValueError(
+                "Axisless object measurements require one payload-scoped label value."
+            )
+        return (self.value_index(self.axisless_feature_tables()),)
+
+    @staticmethod
+    def axis_values_for_label_planes(
+        values_by_axis: Mapping[int, MeasurementValueIndexResult],
+        label_planes: tuple[ObjectLabelValue, ...],
+        *,
+        axis_selection: MeasurementLabelSliceAxisSelection,
+    ) -> tuple[MeasurementValueIndexResult, ...]:
+        """Bind declared measurement rows to the exact object-label plane domain."""
+        if len(label_planes) != len(axis_selection.row_axis_values):
+            raise ValueError(
+                "Object-label plane count does not match its declared measurement axis: "
+                f"{len(label_planes)} planes for {axis_selection.row_axis_values!r}."
+            )
+        axis_selection.validate_observed_axis_values(
+            values_by_axis,
+        )
+        return tuple(
+            (values_by_axis[axis_value] if axis_value in values_by_axis else ({}, []))
+            for axis_value in axis_selection.row_axis_values
+        )
+
+    def object_batch_value_indexes_by_axis(
+        self,
+        row_axis: MeasurementRowAxisField,
+    ) -> dict[int, Mapping[str, MeasurementValueIndexResult]] | None:
+        """Return object-batch feature indexes for this query's object domain."""
+        if self.object_name is None:
+            return None
+        return MeasurementObjectFeatureVectorBatchQuery(
+            self.feature_name,
+            (self.object_name,),
+            dialect=self.dialect,
+        ).value_indexes_by_axis(
+            {self.object_name: self.measurement_tables},
+            row_axis,
+        )
+
+    def axisless_feature_tables(self) -> tuple[MeasurementTable, ...]:
+        """Return feature-bearing tables that declare no runtime row axis."""
+        return tuple(
+            table
+            for table in self.measurement_tables
+            if self.table_may_carry_feature(table)
+            and not measurement_table_axis_values(table, self.row_axis)
+        )
+
+    def value_indexes_by_axis(
+        self,
+        row_axis: MeasurementRowAxisField,
+    ) -> dict[int, MeasurementValueIndexResult] | None:
+        """Return per-axis feature indexes without re-scanning tables per plane."""
+        by_slice: dict[int, MeasurementValueIndexResult] = {}
+        query_object_name = self.query_object_name
+
+        for table in self.measurement_tables:
+            if not self.table_may_carry_feature(table):
+                continue
+            if query_object_name is not None:
+                table_object = table.subject.object_name
+                if table_object not in (None, query_object_name):
+                    continue
+
+            slice_indices = measurement_table_axis_values(table, row_axis)
+            if not slice_indices:
+                continue
+
+            for slice_index in sorted(slice_indices):
+                table_index = MeasurementFeatureValueIndex.from_table(
+                    MeasurementTableAxisProjection(
+                        axis=row_axis,
+                        value=slice_index,
+                        table=table,
+                    ).apply(),
+                    self,
+                )
+                if not table_index.present:
+                    continue
+                target = by_slice.get(slice_index)
+                if target is None:
+                    target = ({}, [])
+                    by_slice[slice_index] = target
+                _merge_measurement_value_index(
+                    target,
+                    table_index.as_query_result(),
+                )
+
+        if by_slice:
+            return by_slice
+        return None
+
+
+@dataclass(frozen=True, kw_only=True)
+class MeasurementLabelSliceFeatureBatchQuery(MeasurementLabelSliceFeatureQuery):
+    """Query one feature for multiple object-label payloads through one table pass."""
+
+    labels_by_object: Mapping[str, ObjectLabelValue]
+
+    @property
+    def object_names(self) -> tuple[str, ...]:
+        """Return requested object names in caller order."""
+        return tuple(dict.fromkeys(str(name) for name in self.labels_by_object))
+
+    def values_by_object(self) -> Mapping[str, tuple[Any, ...]]:
+        """Return label-plane-aligned vectors keyed by object name."""
+        label_planes_by_object = {
+            object_name: self.object_feature_query(object_name).label_planes(labels)
+            for object_name, labels in self.labels_by_object.items()
+        }
+        object_names = self.object_names
+        values_by_object: dict[str, tuple[Any, ...]] = {}
+        axis_selections_by_object = {
+            object_name: self.object_feature_query(object_name).select_axis(
+                self.labels_by_object[object_name]
+            )
+            for object_name in object_names
+        }
+        batch_values_by_axis_by_row_axis = {
+            row_axis: MeasurementObjectFeatureVectorBatchQuery(
+                self.feature_name,
+                tuple(
+                    object_name
+                    for object_name, axis_selection in axis_selections_by_object.items()
+                    if axis_selection.row_axis is row_axis
+                ),
+                dialect=self.dialect,
+            ).value_indexes_by_axis(
+                {
+                    object_name: self.measurement_tables
+                    for object_name, axis_selection in axis_selections_by_object.items()
+                    if axis_selection.row_axis is row_axis
+                },
+                row_axis,
+            )
+            for row_axis in tuple(
+                dict.fromkeys(
+                    axis_selection.row_axis
+                    for axis_selection in axis_selections_by_object.values()
+                )
+            )
+        }
+        for object_name in object_names:
+            label_planes = label_planes_by_object[object_name]
+            object_query = self.object_feature_query(object_name)
+            axis_selection = axis_selections_by_object[object_name]
+            batch_values_by_axis = batch_values_by_axis_by_row_axis[
+                axis_selection.row_axis
+            ]
+            if batch_values_by_axis is None:
+                indexed_values_by_plane = object_query.indexed_values_for_label_planes(
+                    label_planes,
+                    axis_selection=axis_selection,
+                )
+            else:
+                values_by_axis = {
+                    axis_value: values_by_object[object_name]
+                    for axis_value, values_by_object in batch_values_by_axis.items()
+                    if object_name in values_by_object
+                }
+                indexed_values_by_plane = object_query.axis_values_for_label_planes(
+                    values_by_axis,
+                    label_planes,
+                    axis_selection=axis_selection,
+                )
+            values_by_object[object_name] = tuple(
+                IndexedObjectMeasurementLabelPlaneBinding(
+                    measurement_tables=object_query.measurement_tables,
+                    object_name=object_name,
+                    feature_name=object_query.feature_name,
+                    labels=label_plane,
+                    dialect=object_query.dialect,
+                    indexed_values=indexed_values,
+                ).values()
+                for label_plane, indexed_values in zip(
+                    label_planes,
+                    indexed_values_by_plane,
+                    strict=True,
+                )
+            )
+        return MappingProxyType(
+            {object_name: values_by_object[object_name] for object_name in object_names}
+        )
+
+    def object_feature_query(
+        self, object_name: str
+    ) -> MeasurementLabelSliceFeatureQuery:
+        """Return the single-object query that owns one batch member's semantics."""
+        return MeasurementLabelSliceFeatureQuery(
+            measurement_tables=self.measurement_tables,
+            feature_name=self.feature_name,
+            object_name=object_name,
+            dialect=self.dialect,
+            row_axis=self.row_axis,
+            plane_projector=self.plane_projector,
+        )
+
+
+def _merge_measurement_value_index(
+    target: MeasurementValueIndexResult,
+    source: MeasurementValueIndexResult,
+) -> None:
+    target[0].update(source[0])
+    target[1].extend(source[1])

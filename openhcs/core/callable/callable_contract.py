@@ -45,7 +45,7 @@ from openhcs.core.callable.callable_declared_fields import (
 )
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchCallableFamily
 from openhcs.core.config.pipeline_config import runtime_config_parameter
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.artifacts.plans import ArtifactOutputPlan

@@ -30,7 +30,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     NormalizedFunctionItem,
     RuntimeKwargItems,
 )
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
 from openhcs.core.artifacts.plans import (

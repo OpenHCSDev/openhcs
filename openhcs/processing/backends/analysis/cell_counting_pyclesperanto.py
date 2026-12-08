@@ -24,14 +24,16 @@ from openhcs.core.memory import pyclesperanto as pyclesperanto_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import CsvOptions, JsonOptions
+from openhcs.processing.backends.analysis.cell_counting_colocalization import (
+    colocalization_analyzer_catalog,
+    DistanceColocalizationMetrics,
+    IntensityColocalizationMetrics,
+)
 from openhcs.processing.backends.analysis.cell_counting_common import (
     CellCountResult,
     CellDetectionParams,
     ColocalizationMethod,
-    colocalization_analyzer_catalog,
     DetectionMethod,
-    DistanceColocalizationMetrics,
-    IntensityColocalizationMetrics,
     MultiChannelResult,
     ThresholdMethod,
     detect_cells_single_method,

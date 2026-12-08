@@ -46,13 +46,8 @@ from openhcs.mcp.dev_client_cli_options import (
 )
 from openhcs.mcp.dev_client_cli_parsers import add_request_factory_option
 from openhcs.mcp.dev_client_models import (
-    DEFAULT_CALL_TIMEOUT_SECONDS,
-    McpDevClientPhase,
-    McpDevServerSpec,
     McpDevToolBatchResponse,
     McpDevToolListResponse,
-    captured_server_stderr_tail,
-    mcp_tool_timeout_seconds,
 )
 from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
@@ -63,6 +58,13 @@ from openhcs.mcp.dev_client_transport import (
     call_mcp_session,
     list_mcp_session_tools,
     open_mcp_dev_session,
+)
+from openhcs.mcp.dev_client_wire_models import (
+    DEFAULT_CALL_TIMEOUT_SECONDS,
+    McpDevClientPhase,
+    McpDevServerSpec,
+    captured_server_stderr_tail,
+    mcp_tool_timeout_seconds,
 )
 
 

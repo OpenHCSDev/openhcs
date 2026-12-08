@@ -14,11 +14,11 @@ from zmqruntime.viewer_protocol import ViewerWireField, ViewerWireValue
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_slice_projection import (
+from openhcs.core.payload.runtime_projection_source_identity import (
     RequiredSourceComponentMetadata,
-    RuntimeProjectedPayloadItem,
     RuntimeProjectionSourceIdentityRequest,
 )
+from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
 from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,

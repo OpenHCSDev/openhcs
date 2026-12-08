@@ -32,7 +32,7 @@ from openhcs.core.callable.callable_declarations import (
     RegistryFunctionReferenceContract,
     importable_function,
 )
-from openhcs.core.callable.processing_preparation import (
+from openhcs.core.callable.preparation_cache_batch import (
     CallablePreparation,
     PreparationCacheBatch,
 )

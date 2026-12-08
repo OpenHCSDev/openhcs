@@ -6,10 +6,8 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
-from openhcs.core.equivalence.cells import (
-    RuntimeCellSignature,
-    sparse_numeric_counters_equivalent,
-)
+from openhcs.core.equivalence.cell_numeric_equivalence import sparse_numeric_counters_equivalent
+from openhcs.core.equivalence.cells import RuntimeCellSignature
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 
 

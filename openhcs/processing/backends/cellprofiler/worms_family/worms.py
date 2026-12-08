@@ -79,7 +79,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
-from openhcs.processing.backends.cellprofiler.worms_family.worm_graph import (
+from openhcs.processing.backends.cellprofiler.worms_family.worm_path_selection import (
     WormClusterPathSelectionPolicy,
     WormControlPointGeometry,
     WormLabelCandidates,

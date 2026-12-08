@@ -40,7 +40,7 @@ from openhcs.core.callable.runtime_batch_executors import (
 )
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.runtime_callable_policy import RuntimeCallablePolicy
-from openhcs.core.payload.aligned_image_contexts import PlaneSliceStackFields
+from openhcs.core.payload.aligned_image_slice_context import PlaneSliceStackFields
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     aligned_image_stack_kwargs,

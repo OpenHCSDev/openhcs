@@ -49,7 +49,8 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection, preserve_declared_image_payload_axis
+from openhcs.core.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
+from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import owned_runtime_value, as_runtime_value
 from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
