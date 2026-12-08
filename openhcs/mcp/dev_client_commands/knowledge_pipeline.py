@@ -29,14 +29,13 @@ from openhcs.mcp.dev_client_commanding import (
     SingleToolCommandSpec,
     StdinSourceCommandSpec,
 )
+from openhcs._presence import OptionalPresence
 from openhcs.mcp.dev_client_core import (
     DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
-    ArgumentTextPresence,
     McpDevStdioSession,
     McpDevToolBatchResponse,
     McpDevToolCall,
     McpToolArguments,
-    OptionValuePresence,
     add_pipeline_source_options,
     add_request_factory_option,
     call_mcp_tool,
@@ -79,7 +78,7 @@ class FunctionsCommandSpec(SingleToolCommandSpec):
     ) -> dict[str, JsonValue]:
         query = resolve_positional_option_alias(
             args.query,
-            OptionValuePresence.from_optional(args.query_option),
+            OptionalPresence.from_optional(args.query_option),
             default=None,
             value_name="query",
             option_name="--query",
@@ -216,7 +215,7 @@ class AuthoringContextCommandSpec(SingleToolCommandSpec):
     ) -> dict[str, JsonValue]:
         kind = resolve_positional_option_alias(
             args.kind,
-            OptionValuePresence.from_optional(args.kind_option),
+            OptionalPresence.from_optional(args.kind_option),
             default=AuthoringContextRequest().kind,
             value_name="kind",
             option_name="--kind/--topic",
@@ -285,9 +284,9 @@ class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):
                 "pipeline_id": pipeline_id,
                 "function_id": args.function_id,
                 "name": args.name,
-                "kwargs": parse_optional_json_object(ArgumentTextPresence.from_optional(args.kwargs)),
+                "kwargs": parse_optional_json_object(OptionalPresence.from_optional(args.kwargs)),
                 "step_config_overrides": parse_optional_json_object(
-                    ArgumentTextPresence.from_optional(args.step_config_overrides)
+                    OptionalPresence.from_optional(args.step_config_overrides)
                 ),
                 "step_id": args.step_id,
                 "description": args.description,

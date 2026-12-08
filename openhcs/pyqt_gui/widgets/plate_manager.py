@@ -133,7 +133,6 @@ class PlateManagerWidget(
         document_id="openhcs_basic_interface",
         section_id="plate-manager",
     )
-    ENABLE_STATUS_SCROLLING = True
     ITEM_NAME_SINGULAR = "dataset"
     ITEM_NAME_PLURAL = "datasets"
     SELECTION_PAYLOAD_PROJECTION = ItemIdSelectionPayloadProjection()
@@ -160,7 +159,6 @@ class PlateManagerWidget(
 
     # Qt projections of session events, for other GUI components.
     plate_selected = Signal(str)
-    status_message = Signal(str)
     orchestrator_config_changed = Signal(str, object)
     compiled_artifact_inspection_changed = Signal(str, object)
     runtime_progress_projection_changed = Signal(object)
@@ -229,9 +227,6 @@ class PlateManagerWidget(
         return tuple(row.scope.scope_id for row in self.get_selected_items())
 
     # -- session events -------------------------------------------------------
-
-    def _on_session_record(self, record) -> None:
-        self.on_session_event(record.event)
 
     def on_datasets_changed(self, event: DatasetsChanged) -> None:
         del event

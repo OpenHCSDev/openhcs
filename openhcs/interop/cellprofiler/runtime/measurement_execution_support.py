@@ -205,7 +205,7 @@ class PreparedObjectMeasurementInvocation(RuntimeBatchInvocationRequest):
         ).prepare_batch_object_intensity_labels(
             image_data=self.image.data,
             slice_index=context.slice_index,
-            factory=ObjectIntensityPreparedLabels.from_measurement,
+            prepared_labels_cls=ObjectIntensityPreparedLabels,
         )
 
     def handle_object_label_context(self, label_payload):

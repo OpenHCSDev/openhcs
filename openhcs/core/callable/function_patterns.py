@@ -47,7 +47,6 @@ from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectorPresence,
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,
 )
@@ -511,10 +510,12 @@ class InvocationArtifactInputEdgePlan:
             return None
         member_count = RuntimeSliceProjection.slice_count_from_values((payload,))
         payload = SourceUniverseRequest.admit_source_artifact_cohort(payload, source_binding_plan=request.source_binding_plan, member_count=member_count if member_count is not None else 1)
-        projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(request.plane_projection), RuntimeSlicePlaneAxis, ())
+        projection = RuntimePlaneAxisValueProjection.from_projector(
+            request.plane_projection, RuntimeSlicePlaneAxis, ()
+        )
         if projection is not None:
-            payload = projection.project_selected_value(
-                payload, RuntimeSliceProjection.value_for_slice
+            payload = projection.project_value(
+                payload, RuntimeSliceProjection
             )
         return payload
 

@@ -603,7 +603,7 @@ class FuncStepContractValidator:
                 i,
                 pipeline_context,
                 plate_scope_started,
-                FuncStepContractValidator._validate_function_step_in_pipeline,
+                FuncStepContractValidator,
             )
 
     @staticmethod

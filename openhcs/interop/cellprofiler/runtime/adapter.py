@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectorPresence,
     RuntimeSlicePlaneAxis,
 )
 
@@ -295,19 +294,14 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
             )
             projected = cast(
                 RuntimeArrayData,
-                source_projection.project_selected_value(
+                source_projection.project_value(
                     projected,
-                    lambda value, projection: RuntimeSliceProjection.value_for_slice(
-                        value,
-                        replace(
-                            projection,
-                            source_aliases=source_metadata.source_image_names,
-                        ),
-                    ),
+                    RuntimeSliceProjection,
+                    source_aliases=source_metadata.source_image_names,
                 ),
             )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(self),
+            self,
             RuntimeSlicePlaneAxis,
             (),
         )
@@ -318,9 +312,7 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
         return cast(
             RuntimeArrayData,
             runtime_projection.resolve_adapter_image(
-                projected,
-                full_stack_fn=RuntimeSliceProjection.full_stack_value,
-                slice_fn=RuntimeSliceProjection.value_for_slice,
+                projected, RuntimeSliceProjection
             ),
         )
 

@@ -44,19 +44,47 @@ class DesktopUpdateFailureResponse(ABC):
 
     @staticmethod
     @abstractmethod
-    def follow(reopen: Callable[[], None]) -> None:
-        """Carry out this answer; ``reopen`` restarts the saved session."""
+    def recover(
+        error_message: str,
+        arguments: argparse.Namespace,
+        *,
+        launch_spec: ResolvedProcessLaunchSpec,
+        restart_executable: str | None,
+    ) -> None:
+        """Carry out this failure recovery answer."""
 
 
 class ReopenAfterFailedUpdate(DesktopUpdateFailureResponse):
     @staticmethod
-    def follow(reopen: Callable[[], None]) -> None:
-        reopen()
+    def recover(
+        error_message: str,
+        arguments: argparse.Namespace,
+        *,
+        launch_spec: ResolvedProcessLaunchSpec,
+        restart_executable: str | None,
+    ) -> None:
+        restart_error = _restart_saved_session(
+            arguments,
+            launch_spec=launch_spec,
+            restart_executable=restart_executable,
+        )
+        if restart_error is not None:
+            _write_update_error(
+                arguments.error_file,
+                f"{error_message}\n\n{restart_error}",
+            )
 
 
 class ExitAfterFailedUpdate(DesktopUpdateFailureResponse):
     @staticmethod
-    def follow(reopen: Callable[[], None]) -> None:
+    def recover(
+        error_message: str,
+        arguments: argparse.Namespace,
+        *,
+        launch_spec: ResolvedProcessLaunchSpec,
+        restart_executable: str | None,
+    ) -> None:
+        del error_message, arguments, launch_spec, restart_executable
         return None
 
 
@@ -944,20 +972,12 @@ def _recover_from_failure(
     response = progress.failure(error_message)
     if not reopen_available:
         return
-
-    def reopen() -> None:
-        restart_error = _restart_saved_session(
-            arguments,
-            launch_spec=launch_spec,
-            restart_executable=restart_executable,
-        )
-        if restart_error is not None:
-            _write_update_error(
-                arguments.error_file,
-                f"{error_message}\n\n{restart_error}",
-            )
-
-    response.follow(reopen)
+    response.recover(
+        error_message,
+        arguments,
+        launch_spec=launch_spec,
+        restart_executable=restart_executable,
+    )
 
 
 def _perform_update_transaction(

@@ -971,12 +971,8 @@ def straighten_worms(
             measure_intensity=measure_intensity,
             slice_index=slice_index,
         ).execute(placements)
-        output_metadata = (
-            source_metadata.for_leading_source_plane(slice_index)
-            if source_metadata.plane_axis.choose_by_leading(
-                leading=True, unstacked=False
-            )
-            else source_metadata
+        output_metadata = source_metadata.plane_axis.source_plane_metadata_at(
+            source_metadata, slice_index
         )
         output_spatial_shape = output_metadata.spatial_shape_yx(slice_image)
         if output_spatial_shape is None:

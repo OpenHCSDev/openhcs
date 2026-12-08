@@ -308,7 +308,6 @@ class PipelineEditorWidget(
         document_id="openhcs_basic_interface",
         section_id="pipeline-editor",
     )
-    ENABLE_STATUS_SCROLLING = True
     CODE_EDITOR_PAYLOAD = CodeEditorPayload(
         declaration_type=PipelineDocument,
         missing_error_message="Pipeline code must define 'pipeline_steps'.",
@@ -334,7 +333,6 @@ class PipelineEditorWidget(
     )
 
     step_selected = Signal(object)
-    status_message = Signal(str)
 
     def __init__(
         self,
@@ -390,9 +388,6 @@ class PipelineEditorWidget(
             ScopeTokenService.seed_from_objects(scope_id, self.displayed_steps)
 
     # -- session events -------------------------------------------------------
-
-    def _on_session_record(self, record) -> None:
-        self.on_session_event(record.event)
 
     def on_selection_changed(self, event: SelectionChanged) -> None:
         del event

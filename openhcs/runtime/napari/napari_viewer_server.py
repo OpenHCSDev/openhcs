@@ -870,12 +870,9 @@ class NapariImagePayloadLayoutRole(str, Enum):
             return None
         metadata = stream_layer_context.image_metadata
         has_channel_axis = metadata.axis_position(ColourAxis) is not None
-        has_plane_axis = metadata.plane_axis.choose_by_leading(
-            leading=True, unstacked=False
+        return metadata.plane_axis.napari_layout_role(
+            cls, has_channel_axis=has_channel_axis
         )
-        if has_channel_axis:
-            return cls.COLOR_STACK if has_plane_axis else cls.COLOR_PLANE
-        return cls.SCALAR_STACK if has_plane_axis else cls.SCALAR_PLANE
 
     @property
     def route_suffix(self) -> str:

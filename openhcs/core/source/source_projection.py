@@ -609,14 +609,7 @@ class SourceProjection(KeyedAutoRegistry, registry_key="projection_role"):
             raise ValueError('Explicit image projection requires a metadata-bearing source.')
         metadata = self.image_metadata
         shape = tuple(image.data.shape)
-        if (
-            len(shape) != 3
-            or metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
-            or shape[0] != metadata.source_plane_metadata_count
-            or (metadata.source_spatial_domain.origin_yx != (0, 0))
-            or (tuple(shape[-2:]) != metadata.source_spatial_domain.source_shape_yx)
-        ):
-            raise ValueError('Loaded image window conflicts with its explicit source binding.')
+        metadata.plane_axis.require_projected_image_window(metadata, shape)
 
     def for_projection_source_metadata(self, metadata) -> None:
         """Handle projection presence for SourceProjectionMetadataSerializer._source_metadata."""

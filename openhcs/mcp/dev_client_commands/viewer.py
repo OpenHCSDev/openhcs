@@ -130,7 +130,7 @@ class ViewerPayloadsCommandSpec(CapabilityBackedCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                connection_args.for_connection_args_calls_from_args()
+                connection_args.window_control_timeout_ms
             ),
             route_key=args.route_key,
             axis_indices=axis_indices_wire_argument(
@@ -183,7 +183,7 @@ class SnapshotViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                connection_args.for_connection_args_tool_arguments()
+                connection_args.window_control_timeout_ms
             ),
             output_dir_path=args.output_dir_path,
             capture_scope=args.capture_scope,
@@ -253,7 +253,7 @@ class ViewerStateCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection_args.transport_mode,
             ),
             timeout_ms=(
-                connection_args.for_connection_args_tool_arguments_2()
+                connection_args.window_control_timeout_ms
             ),
             route_key=args.route_key,
             include_component_values=args.include_component_values,
@@ -358,7 +358,7 @@ class ValidateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments()
+                connection.window_control_timeout_ms
             ),
             route_key=args.route_key,
             expected_layer_count=args.expected_layer_count,
@@ -434,7 +434,7 @@ class ViewerRoisCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_2()
+                connection.window_control_timeout_ms
             ),
             route_key=route_key,
             axis_indices=axis_indices_tool_argument(
@@ -526,7 +526,7 @@ class SampleViewerImageCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_3()
+                connection.window_control_timeout_ms
             ),
             route_key=viewer_route_key_argument(
                 args,
@@ -641,7 +641,7 @@ class NavigateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_4()
+                connection.window_control_timeout_ms
             ),
             route_key=required_viewer_route_key_argument(
                 args,
@@ -710,7 +710,7 @@ class IsolateViewerCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_5()
+                connection.window_control_timeout_ms
             ),
             visible_route_keys=viewer_visible_route_keys_argument(args),
             selected_route_key=args.selected_route_key,
@@ -768,7 +768,7 @@ class ViewerIntensityWindowCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_6()
+                connection.window_control_timeout_ms
             ),
             route_key=required_viewer_route_key_argument(
                 args,
@@ -828,7 +828,7 @@ class SetViewerViewportCommandSpec(SingleToolCommandSpec):
                 transport_mode=connection.transport_mode,
             ),
             timeout_ms=(
-                connection.for_connection_tool_arguments_7()
+                connection.window_control_timeout_ms
             ),
             presentation=presentation,
         )

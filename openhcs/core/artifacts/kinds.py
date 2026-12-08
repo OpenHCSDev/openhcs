@@ -20,8 +20,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectionPresence2,
-    ProjectorPresence,
     RuntimeSlicePlaneAxis,
 )
 
@@ -66,37 +64,6 @@ from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 
 
-
-
-class SidecarRolePresence(ABC):
-    """Presence family for sidecar_role in ArtifactType.publishes_to_main_flow."""
-
-    @abstractmethod
-    def for_sidecar_role_publishes_to_main_flow(self):
-        """Apply sidecar_role presence in ArtifactType.publishes_to_main_flow."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: type[ArtifactSidecarRole] | None) -> SidecarRolePresence:
-        return AbsentSidecarRolePresence() if value is None else HeldSidecarRolePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentSidecarRolePresence(SidecarRolePresence):
-    """Absent `SidecarRolePresence` carrying no value."""
-
-    def for_sidecar_role_publishes_to_main_flow(self):
-        return True
-
-
-@dataclass(frozen=True)
-class HeldSidecarRolePresence(SidecarRolePresence):
-    """Held `SidecarRolePresence` carrying its present value."""
-
-    value: type[ArtifactSidecarRole]
-
-    def for_sidecar_role_publishes_to_main_flow(self):
-        return False
 
 
 class ParameterNamePresence(ABC):
@@ -578,15 +545,6 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
 
         del data
         return None
-
-    @classmethod
-    def publishes_to_main_flow(
-        cls,
-        sidecar_role: SidecarRolePresence,
-    ) -> bool:
-        """Return whether this artifact role participates in the main image flow."""
-
-        return cls.participates_in_main_flow_output and sidecar_role.for_sidecar_role_publishes_to_main_flow()
 
     @classmethod
     def reduce_materialization_records(
@@ -1223,16 +1181,15 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         slice_count = RuntimeSliceProjection.slice_count_from_values((value,))
         if slice_count is None:
             return value
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(ProjectorPresence.from_optional(owner.adapter), RuntimeSlicePlaneAxis, ())
+        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
+            owner.adapter, RuntimeSlicePlaneAxis, ()
+        )
         if runtime_projection is not None and runtime_projection.axis_size == slice_count:
-            projected = runtime_projection.when_selected(
-                lambda projection: cast(
-                    RuntimeCallableArgument,
-                    RuntimeSliceProjection.value_for_slice(value, projection),
-                )
+            projected = runtime_projection.project_slice_if_selected(
+                value, RuntimeSliceProjection
             )
             if projected is not None:
-                return projected
+                return cast(RuntimeCallableArgument, projected)
         source_slice_count = RuntimeSliceProjection.slice_count_from_values((broadcast_source,))
         if source_slice_count == slice_count:
             return value
@@ -1349,10 +1306,8 @@ class ObjectLabelsArtifactType(
         """Bind scalar object labels to their compiled artifact identity."""
 
 
-        return RuntimeSliceProjection.match_alignment(
-            value,
-            scalar=lambda scalar: cls._bind_compiled_name(name, scalar),
-            aligned=lambda aligned: aligned,
+        return RuntimeSliceProjection.bind_compiled_object_label_name(
+            value, cls, name
         )
 
     @classmethod
@@ -1780,15 +1735,7 @@ class SpatialGridArtifactType(
         cls, value: RuntimeValue, dialect: MeasurementDialect
     ) -> tuple[MeasurementTable, ...]:
 
-        return RuntimeSliceProjection.match_alignment(
-            value.data,
-            scalar=lambda grid: (grid.measurement_table(dialect),),
-            aligned=lambda grids: grids.map_indexed_slices(
-                lambda slice_index, grid: grid.measurement_table(
-                    dialect, (slice_index,)
-                )
-            ).values,
-        )
+        return value.data.spatial_grid_measurement_tables(dialect)
 
     @classmethod
     def contextualize_value(
@@ -1814,7 +1761,7 @@ class SpatialGridArtifactType(
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> object:
         RuntimePlaneAxisValueProjection.require_axis_size(
-            ProjectionPresence2.from_optional(plane_projection),
+            plane_projection,
             output_value.slice_count,
             value_name="Runtime-slice-aligned spatial grids",
         )
@@ -1838,11 +1785,7 @@ class SpatialGridArtifactType(
 
         if isinstance(value, (list, tuple)):
             value = RuntimeSliceAlignedValues(tuple(value))
-        return RuntimeSliceProjection.match_alignment(
-            value,
-            scalar=grid,
-            aligned=lambda grids: grids.map_slices(grid),
-        )
+        return RuntimeSliceProjection.map_slices(value, grid)
 
     @classmethod
     def compose_runtime_values(
@@ -1854,19 +1797,11 @@ class SpatialGridArtifactType(
 
         grids = tuple(value.data for value in values)
 
-        def layout(grid_value: object) -> tuple[object, ...]:
-            return RuntimeSliceProjection.match_alignment(
-                grid_value,
-                scalar=lambda grid: ("scalar", grid.as_mapping()),
-                aligned=lambda aligned: (
-                    "runtime-slice-aligned",
-                    tuple(grid.as_mapping() for grid in aligned.values),
-                ),
-            )
-
-        first_layout = layout(grids[0])
+        first_layout = grids[0].spatial_grid_composition_layout()
         conflicting = tuple(
-            index for index, grid in enumerate(grids) if layout(grid) != first_layout
+            index
+            for index, grid in enumerate(grids)
+            if grid.spatial_grid_composition_layout() != first_layout
         )
         if conflicting:
             raise ValueError(
@@ -1878,19 +1813,7 @@ class SpatialGridArtifactType(
 
     @classmethod
     def materialization_payload(cls, value: RuntimeValue) -> object:
-        from python_introspect import to_jsonable
-
-        def mapping(grid: SpatialGrid) -> dict[str, object]:
-            return {
-                **grid.as_mapping(),
-                "source_provenance": to_jsonable(grid.source_provenance),
-            }
-
-        return RuntimeSliceProjection.match_alignment(
-            value.data,
-            scalar=mapping,
-            aligned=lambda grids: tuple(mapping(grid) for grid in grids.values),
-        )
+        return value.data.spatial_grid_materialization_payload()
 
 
 class SpatialGraphArtifactType(

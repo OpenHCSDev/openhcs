@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
-from openhcs.core.payload.runtime_plane_projection import (
-    ProjectorPresence,
-    SourceBindingPlaneAxis,
-)
+from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 import logging
 from abc import ABC, abstractmethod
@@ -18,7 +15,6 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     ImageOutputBundle,
-    LabelPayloadPresence,
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -134,21 +130,13 @@ class MeasurementImageLabelAlignmentRequest:
     def with_source_projected_image(self) -> MeasurementImageLabelAlignmentRequest:
         """Return this request with only the measurement image source-projected."""
         projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(self.plane_projector),
+            self.plane_projector,
             SourceBindingPlaneAxis,
             self.source.alignment_source_aliases,
         )
         if projection is None:
             return self
-        projected_request = projection.when_selected(
-            lambda selected_projection: replace(
-                self,
-                source=self.source.with_alignment_image(
-                    self.image.source_projected_for_measurement(selected_projection)
-                ),
-            )
-        )
-        return self if projected_request is None else projected_request
+        return projection.source_project_measurement_request(self)
 
     def with_source_projected_labels(self) -> MeasurementImageLabelAlignmentRequest:
         """Project labels only through their declared axis and runtime context."""
@@ -194,7 +182,6 @@ class MeasurementImageLabelAlignmentRequest:
             source=source,
             labels=labels_payload.projected_label_output(
                 payload_projection,
-                dense_array_fn=object_label_dense_array,
             ),
             label_payload=payload_projection,
         )
@@ -242,10 +229,7 @@ class MeasurementImageLabelAlignmentRequest:
         ):
             image = label_payload.object_label_domain().scope.collapse_singleton_alignment_image(
                 image,
-                lambda value: RuntimeSliceProjection.value_for_singleton_slice(
-                    value,
-                    source_description="Payload-scoped object-label measurement image",
-                ),
+                RuntimeSliceProjection,
             )
         aligned_labels = (
             request.source.alignment_reference_domain.for_labels_follow_image_with_aligned_source(image, self, request, label_payload)

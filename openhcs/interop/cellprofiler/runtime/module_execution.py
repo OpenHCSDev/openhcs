@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectorPresence,
     RuntimeSlicePlaneAxis,
 )
 
@@ -672,10 +671,8 @@ class CellProfilerModuleExecutor:
                 ImageArtifactType,
             ).raw_runtime_input_value(spec, value)
         )
-        plane_projection = payload.metadata.plane_axis.when_leading(
-            lambda _axis: preserved_image_plane_projection(
-                payload, adapter, source_aliases
-            )
+        plane_projection = payload.metadata.plane_axis.preserved_leading_image_projection(
+            payload, adapter, source_aliases, RuntimeSliceProjection
         )
         return CellProfilerMeasurementImage(
             source_image_name=spec.name,
@@ -766,20 +763,16 @@ class CellProfilerModuleExecutor:
                 ImageArtifactType
             )
             runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-                ProjectorPresence.from_optional(adapter),
+                adapter,
                 RuntimeSlicePlaneAxis,
                 (),
             )
             projected_binding = (
-                runtime_projection.when_selected(
-                    lambda projection: RuntimeInputBindingRequest(
-                        adapter=adapter,
-                        kwargs={},
-                        current_image=RuntimeSliceProjection.value_for_slice(
-                            current_image,
-                            projection,
-                        ),
-                    )
+                runtime_projection.runtime_input_binding_if_selected(
+                    adapter=adapter,
+                    current_image=current_image,
+                    slice_projector=RuntimeSliceProjection,
+                    binding_request_cls=RuntimeInputBindingRequest,
                 )
                 if runtime_projection is not None
                 else None
@@ -1228,7 +1221,7 @@ class CellProfilerModuleExecutor:
             input_binding.primary_image_inputs,
         )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(adapter),
+            adapter,
             RuntimeSlicePlaneAxis,
             (),
         )
@@ -1237,9 +1230,9 @@ class CellProfilerModuleExecutor:
             if runtime_projection is None
             else cast(
                 RuntimeCallableArgument,
-                runtime_projection.project_selected_value(
+                runtime_projection.project_value(
                     current_image,
-                    RuntimeSliceProjection.value_for_slice,
+                    RuntimeSliceProjection,
                 ),
             )
         )
@@ -1255,9 +1248,9 @@ class CellProfilerModuleExecutor:
             ):
                 current_image_payload = cast(
                     RuntimeCallableArgument,
-                    runtime_projection.project_selected_value(
+                    runtime_projection.project_value(
                         current_image_payload,
-                        RuntimeSliceProjection.value_for_slice,
+                        RuntimeSliceProjection,
                     ),
                 )
             return CellProfilerImageRequest(
@@ -1431,16 +1424,16 @@ class CellProfilerModuleExecutor:
         if profile_enabled:
             phase_started_at = time.perf_counter()
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(adapter),
+            adapter,
             RuntimeSlicePlaneAxis,
             (),
         )
         if runtime_projection is not None:
             runtime_kwargs = cast(
                 dict[str, RuntimeCallableArgument],
-                runtime_projection.project_selected_value(
+                runtime_projection.project_kwargs(
                     runtime_kwargs,
-                    RuntimeSliceProjection.kwargs_for_slice,
+                    RuntimeSliceProjection,
                 ),
             )
         if profile_enabled:

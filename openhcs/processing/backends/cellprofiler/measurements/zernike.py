@@ -25,6 +25,7 @@ from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler.enhancement.illumination import MemoryTypeBackendProviderMixin3
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    ArrayContentIdentity,
     BackendProvider,
     BackendProviderInput,
     CellProfilerBackendStrategyMixin,
@@ -515,17 +516,8 @@ class _ZernikeLabelGeometry(_ZernikeLabelCoordinatesFields):
 
 
 @dataclass(frozen=True)
-class ZernikeIntensityDebugArrayTrace:
+class ZernikeIntensityDebugArrayTrace(ArrayContentIdentity):
     """Content identity for one array role in an intensity-Zernike debug trace."""
-
-    shape: tuple[int, ...]
-    dtype: str
-    digest: bytes
-
-    @classmethod
-    def from_array(cls, array: np.ndarray) -> ZernikeIntensityDebugArrayTrace:
-        dtype, shape, digest = _array_content_key(array)
-        return cls(shape=shape, dtype=dtype, digest=digest)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -857,7 +849,10 @@ class LegacyFastNumpyShapeZernikeBackendStrategy(
         labels_array = np.ascontiguousarray(labels, dtype=np.int32)
         object_ids_array = np.ascontiguousarray(object_ids, dtype=np.int32)
         key_started_at = time.perf_counter()
-        key = (*_array_content_key(labels_array), *_array_content_key(object_ids_array))
+        key = (
+            ArrayContentIdentity.from_array(labels_array),
+            ArrayContentIdentity.from_array(object_ids_array),
+        )
         runtime_profiler.log(
             "zernike_geometry_key",
             time.perf_counter() - key_started_at,
@@ -1541,16 +1536,6 @@ def intensity_zernike_moments(
         measured_labels,
         image_mask=ImageMaskPresence.from_optional(image_mask),
         max_order=max_order,
-    )
-
-
-def _array_content_key(array: np.ndarray) -> tuple[str, tuple[int, ...], bytes]:
-    contiguous = np.ascontiguousarray(array)
-    digest = hashlib.sha1(contiguous.view(np.uint8)).digest()
-    return (
-        str(contiguous.dtype),
-        tuple(int(value) for value in contiguous.shape),
-        digest,
     )
 
 

@@ -32,6 +32,7 @@ from openhcs.core.util.jsonable import Jsonable
 from zmqruntime.config import TransportMode
 
 from openhcs import __version__ as OPENHCS_VERSION
+from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.session import DatasetRowState
 from openhcs.agent.capabilities import (
     AgentCapabilityDeclaration,
@@ -116,58 +117,22 @@ class McpDevCliUsageError(argparse.ArgumentTypeError, ValueError):
     """Local command-line validation failure before an MCP call is made."""
 
 
-class OptionValuePresence(ABC):
-    """Presence family for option_value in resolve_positional_option_alias."""
-
-    def for_option_value_resolve_positional_option_alias(self, positional_value, value_name: str, option_name: str) -> None:
-        """Apply option_value presence in resolve_positional_option_alias."""
-        pass
-
-    @abstractmethod
-    def for_option_value_resolve_positional_option_alias_2(self, positional_value, default):
-        ...
-
-    @classmethod
-    def from_optional(cls, value: AliasValueT | None) -> OptionValuePresence:
-        return AbsentOptionValuePresence() if value is None else HeldOptionValuePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentOptionValuePresence(OptionValuePresence):
-    """Absent `OptionValuePresence` carrying no value."""
-
-    def for_option_value_resolve_positional_option_alias_2(self, positional_value, default):
-        if positional_value is not None:
-            return positional_value
-        return default
-
-
-@dataclass(frozen=True)
-class HeldOptionValuePresence(OptionValuePresence):
-    """Held `OptionValuePresence` carrying its present value."""
-
-    value: AliasValueT
-
-    def for_option_value_resolve_positional_option_alias(self, positional_value, value_name: str, option_name: str) -> None:
-        if positional_value != self.value:
-            raise McpDevCliUsageError(f'Cannot pass both positional {value_name} and {option_name} with different values.')
-
-    def for_option_value_resolve_positional_option_alias_2(self, positional_value, default):
-        return self.value
-
-
 def resolve_positional_option_alias(
     positional_value: AliasValueT | None,
-    option_value: OptionValuePresence,
+    option_value: OptionalPresence[AliasValueT],
     *,
     default: AliasValueT | None,
     value_name: str,
     option_name: str,
 ) -> AliasValueT | None:
     """Resolve one CLI convenience pair without duplicating request semantics."""
-    if positional_value is not None:
-        option_value.for_option_value_resolve_positional_option_alias(positional_value, value_name, option_name)
-    return option_value.for_option_value_resolve_positional_option_alias_2(positional_value, default)
+    for explicit in option_value:
+        if positional_value is not None and positional_value != explicit:
+            raise McpDevCliUsageError(
+                f"Cannot pass both positional {value_name} and {option_name} with different values."
+            )
+        return explicit
+    return positional_value if positional_value is not None else default
 
 
 class McpDevClientPhase(str, Enum):
@@ -368,45 +333,20 @@ class McpToolArguments:
         return cls.from_payload(payload.as_tool_arguments())
 
 
-class TimeoutMsPresence(ABC):
-    """Presence family for timeout_ms in McpTimeoutValidatedArguments.validated_timeout_ms."""
-
-    def for_timeout_ms_validated_timeout_ms(self, owner: type[McpTimeoutValidatedArguments]) -> int | None:
-        """Apply timeout_ms presence in McpTimeoutValidatedArguments.validated_timeout_ms."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: int | None) -> TimeoutMsPresence:
-        return AbsentTimeoutMsPresence() if value is None else HeldTimeoutMsPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentTimeoutMsPresence(TimeoutMsPresence):
-    """Absent `TimeoutMsPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldTimeoutMsPresence(TimeoutMsPresence):
-    """Held `TimeoutMsPresence` carrying its present value."""
-
-    value: int
-
-    def for_timeout_ms_validated_timeout_ms(self, owner: type[McpTimeoutValidatedArguments]) -> int | None:
-        try:
-            return owner.timeout_policy.resolve(self.value)
-        except ValueError as exc:
-            raise McpDevCliUsageError(f'{owner.timeout_option_name}: {exc}') from exc
-
-
 class McpTimeoutValidatedArguments:
     """Shared CLI-side timeout validation for MCP control argument records."""
 
     timeout_policy: ClassVar[type[McpControlTimeoutPolicy]]
     timeout_option_name: ClassVar[str] = "--timeout-ms"
+    timeout_ms: int | None
 
-    @classmethod
-    def validated_timeout_ms(cls, timeout_ms: TimeoutMsPresence) -> int | None:
-        return timeout_ms.for_timeout_ms_validated_timeout_ms(cls)
+    def __post_init__(self) -> None:
+        if self.timeout_ms is not None:
+            try:
+                resolved = self.timeout_policy.resolve(self.timeout_ms)
+            except ValueError as exc:
+                raise McpDevCliUsageError(f"{self.timeout_option_name}: {exc}") from exc
+            object.__setattr__(self, "timeout_ms", resolved)
 
 
 @dataclass(frozen=True, slots=True)
@@ -642,37 +582,6 @@ class McpDevToolResult:
         )
 
 
-class BaselinePresence(ABC):
-    """Presence family for baseline in WorkflowStatePollPolicy.can_evaluate."""
-
-    @abstractmethod
-    def for_baseline_can_evaluate(self, result: McpDevToolResult, owner: WorkflowStatePollPolicy) -> bool:
-        """Apply baseline presence in WorkflowStatePollPolicy.can_evaluate."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: WorkflowPollBaseline | None) -> BaselinePresence:
-        return AbsentBaselinePresence() if value is None else HeldBaselinePresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentBaselinePresence(BaselinePresence):
-    """Absent `BaselinePresence` carrying no value."""
-
-    def for_baseline_can_evaluate(self, result: McpDevToolResult, owner: WorkflowStatePollPolicy) -> bool:
-        return True
-
-
-@dataclass(frozen=True)
-class HeldBaselinePresence(BaselinePresence):
-    """Held `BaselinePresence` carrying its present value."""
-
-    value: WorkflowPollBaseline
-
-    def for_baseline_can_evaluate(self, result: McpDevToolResult, owner: WorkflowStatePollPolicy) -> bool:
-        return self.value.changed_by(result) or owner.operation.terminal_state_is_idempotent
-
-
 @dataclass(frozen=True, slots=True)
 class WorkflowStatePollPolicy:
     """Terminal-state policy for one selected dataset workflow step."""
@@ -689,13 +598,12 @@ class WorkflowStatePollPolicy:
     def can_evaluate(
         self,
         result: McpDevToolResult,
-        baseline: BaselinePresence,
+        baseline: OptionalPresence[WorkflowPollBaseline],
     ) -> bool:
         """Return whether this observation can prove workflow terminality."""
-
-        return (
-            baseline.for_baseline_can_evaluate(result, self)
-        )
+        for held in baseline:
+            return held.changed_by(result) or self.operation.terminal_state_is_idempotent
+        return True
 
 
 @dataclass(frozen=True, slots=True)
@@ -909,7 +817,7 @@ class ViewerConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRec
             ),
             host=args.host,
             transport_mode=TransportMode.optional_from_text(args.transport_mode),
-            timeout_ms=cls.validated_timeout_ms(TimeoutMsPresence.from_optional(args.timeout_ms)),
+            timeout_ms=args.timeout_ms,
         )
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
@@ -925,45 +833,13 @@ class ViewerConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRec
             payload["timeout_ms"] = self.timeout_ms
         return payload
 
-    def for_connection_args_calls_from_args(self):
-        """Handle connection_args presence for ViewerPayloadsCommandSpec.calls_from_args."""
-        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
-
-    def for_connection_args_tool_arguments(self):
-        """Handle connection_args presence for SnapshotViewerCommandSpec.tool_arguments."""
-        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
-
-    def for_connection_args_tool_arguments_2(self):
-        """Handle connection_args presence for ViewerStateCommandSpec.tool_arguments."""
-        return VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT if self.timeout_ms is None else self.timeout_ms
-
-    def for_connection_tool_arguments(self):
-        """Handle connection presence for ValidateViewerCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_2(self):
-        """Handle connection presence for ViewerRoisCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_3(self):
-        """Handle connection presence for SampleViewerImageCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_4(self):
-        """Handle connection presence for NavigateViewerCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_5(self):
-        """Handle connection presence for IsolateViewerCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_6(self):
-        """Handle connection presence for ViewerIntensityWindowCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-
-    def for_connection_tool_arguments_7(self):
-        """Handle connection presence for SetViewerViewportCommandSpec.tool_arguments."""
-        return self.timeout_ms if self.timeout_ms is not None else VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+    @property
+    def window_control_timeout_ms(self) -> int:
+        return (
+            VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+            if self.timeout_ms is None
+            else self.timeout_ms
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -994,7 +870,7 @@ class UiConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRecord)
             auth_token=args.auth_token,
             descriptor_file_path=args.descriptor_file_path,
             bridge_instance_id=args.bridge_instance_id,
-            timeout_ms=cls.validated_timeout_ms(TimeoutMsPresence.from_optional(timeout_ms)),
+            timeout_ms=timeout_ms,
         )
 
     def as_tool_arguments(self) -> dict[str, JsonValue]:
@@ -1106,46 +982,17 @@ def request_field_string_default(request_type: type, field_name: str) -> str:
     return default
 
 
-class RequestedKindPresence(ABC):
-    """Presence family for requested_kind in plate_file_stream_kind_argument."""
-
-    @abstractmethod
-    def for_requested_kind_plate_file_stream_kind_argument(self, file_paths: Sequence[str], request_type: type) -> str:
-        """Apply requested_kind presence in plate_file_stream_kind_argument."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> RequestedKindPresence:
-        return AbsentRequestedKindPresence() if value is None else HeldRequestedKindPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentRequestedKindPresence(RequestedKindPresence):
-    """Absent `RequestedKindPresence` carrying no value."""
-
-    def for_requested_kind_plate_file_stream_kind_argument(self, file_paths: Sequence[str], request_type: type) -> str:
-        if file_paths:
-            return ALL_PLATE_FILE_KINDS
-        return request_field_string_default(request_type, 'kind')
-
-
-@dataclass(frozen=True)
-class HeldRequestedKindPresence(RequestedKindPresence):
-    """Held `RequestedKindPresence` carrying its present value."""
-
-    value: str
-
-    def for_requested_kind_plate_file_stream_kind_argument(self, file_paths: Sequence[str], request_type: type) -> str:
-        return self.value
-
-
 def plate_file_stream_kind_argument(
     request_type: type,
-    requested_kind: RequestedKindPresence,
+    requested_kind: OptionalPresence[str],
     file_paths: Sequence[str],
 ) -> str:
     """Resolve the CLI stream-kind default through the request DTO."""
-    return requested_kind.for_requested_kind_plate_file_stream_kind_argument(file_paths, request_type)
+    for kind in requested_kind:
+        return kind
+    if file_paths:
+        return ALL_PLATE_FILE_KINDS
+    return request_field_string_default(request_type, "kind")
 
 
 def add_request_field_option(
@@ -1214,37 +1061,12 @@ def parse_cli_json_value(argument_text: str) -> JsonValue:
         return argument_text
 
 
-class ArgumentTextPresence(ABC):
-    """Presence family for argument_text in parse_optional_json_object."""
-
-    def for_argument_text_parse_optional_json_object(self) -> dict[str, JsonValue] | None:
-        """Apply argument_text presence in parse_optional_json_object."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ArgumentTextPresence:
-        return AbsentArgumentTextPresence() if value is None else HeldArgumentTextPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentArgumentTextPresence(ArgumentTextPresence):
-    """Absent `ArgumentTextPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldArgumentTextPresence(ArgumentTextPresence):
-    """Held `ArgumentTextPresence` carrying its present value."""
-
-    value: str
-
-    def for_argument_text_parse_optional_json_object(self) -> dict[str, JsonValue] | None:
-        return parse_json_object(self.value)
-
-
 def parse_optional_json_object(
-    argument_text: ArgumentTextPresence,
+    argument_text: OptionalPresence[str],
 ) -> dict[str, JsonValue] | None:
-    return argument_text.for_argument_text_parse_optional_json_object()
+    for text in argument_text:
+        return parse_json_object(text)
+    return None
 
 
 def _payload_from_text(text: str) -> JsonValue:
@@ -2047,52 +1869,37 @@ def viewer_connection_arguments(
     )
 
 
-class ValuePresence13(ABC):
-    """Presence family for value in parse_axis_indices."""
-
-    def for_value_parse_axis_indices(self) -> tuple[int, ...] | dict[str, int] | None:
-        """Apply value presence in parse_axis_indices."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ValuePresence13:
-        return AbsentValuePresence13() if value is None else HeldValuePresence13(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence13(ValuePresence13):
-    """Absent `ValuePresence13` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldValuePresence13(ValuePresence13):
-    """Held `ValuePresence13` carrying its present value."""
-
-    value: str
-
-    def for_value_parse_axis_indices(self) -> tuple[int, ...] | dict[str, int] | None:
-        if not self.value.strip():
+def parse_axis_indices(
+    value: OptionalPresence[str],
+) -> tuple[int, ...] | dict[str, int] | None:
+    for raw in value:
+        if not raw.strip():
             return ()
-        parts = tuple((part.strip() for part in self.value.replace('/', ',').split(',') if part.strip()))
-        if any(('=' in part for part in parts)):
-            if not all(('=' in part for part in parts)):
-                raise McpDevCliUsageError('Viewer axis indices must be all positional integers or all NAME=INDEX assignments.')
+        parts = tuple(
+            part.strip()
+            for part in raw.replace("/", ",").split(",")
+            if part.strip()
+        )
+        if any("=" in part for part in parts):
+            if not all("=" in part for part in parts):
+                raise McpDevCliUsageError(
+                    "Viewer axis indices must be all positional integers or all NAME=INDEX assignments."
+                )
             return parse_navigation_axis_indices(parts)
         try:
-            return tuple((int(part.strip()) for part in self.value.split(',') if part.strip()))
+            return tuple(int(part.strip()) for part in raw.split(",") if part.strip())
         except ValueError as exc:
-            raise McpDevCliUsageError('Viewer axis indices must be comma-separated integers.') from exc
-
-
-def parse_axis_indices(value: ValuePresence13) -> tuple[int, ...] | dict[str, int] | None:
-    return value.for_value_parse_axis_indices()
+            raise McpDevCliUsageError(
+                "Viewer axis indices must be comma-separated integers."
+            ) from exc
+    return None
 
 
 def axis_indices_tool_argument(
     value: str | None,
     axis_index_values: Sequence[str] | None = None,
 ) -> list[int] | dict[str, int] | None:
-    parsed = parse_axis_indices(ValuePresence13.from_optional(value))
+    parsed = parse_axis_indices(OptionalPresence.from_optional(value))
     semantic_indices = parse_navigation_axis_indices(axis_index_values)
     if isinstance(parsed, tuple) and semantic_indices:
         raise McpDevCliUsageError(
@@ -2113,7 +1920,7 @@ def axis_indices_wire_argument(
     value: str | None,
     axis_index_values: Sequence[str] | None = None,
 ) -> tuple[int, ...] | dict[str, int] | None:
-    parsed = parse_axis_indices(ValuePresence13.from_optional(value))
+    parsed = parse_axis_indices(OptionalPresence.from_optional(value))
     semantic_indices = parse_navigation_axis_indices(axis_index_values)
     if isinstance(parsed, tuple) and semantic_indices:
         raise McpDevCliUsageError(
@@ -2215,45 +2022,18 @@ def add_viewer_port_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
-class ValuePresence14(ABC):
-    """Presence family for value in _optional_int_text."""
-
-    def for_value_optional_int_text(self) -> int | None:
-        """Apply value presence in _optional_int_text."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: str | None) -> ValuePresence14:
-        return AbsentValuePresence14() if value is None else HeldValuePresence14(value)
-
-
-@dataclass(frozen=True)
-class AbsentValuePresence14(ValuePresence14):
-    """Absent `ValuePresence14` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldValuePresence14(ValuePresence14):
-    """Held `ValuePresence14` carrying its present value."""
-
-    value: str
-
-    def for_value_optional_int_text(self) -> int | None:
-        try:
-            return int(self.value)
-        except ValueError:
-            return None
-
-
-def _optional_int_text(value: ValuePresence14) -> int | None:
-    return value.for_value_optional_int_text()
+def _optional_int_text(value: str) -> int | None:
+    try:
+        return int(value)
+    except ValueError:
+        return None
 
 
 def viewer_positional_value_after_port_option(args: argparse.Namespace) -> str | None:
     positional_value = args.port
     if args.port_option is None or positional_value is None:
         return None
-    if _optional_int_text(ValuePresence14.from_optional(positional_value)) is not None:
+    if _optional_int_text(positional_value) is not None:
         return None
     return positional_value
 
@@ -2267,7 +2047,9 @@ def viewer_port_argument(
     option_port = args.port_option
     if positional_port is None and option_port is None:
         raise McpDevCliUsageError("Viewer command requires a port argument or --port.")
-    positional_port_value = _optional_int_text(ValuePresence14.from_optional(positional_port))
+    positional_port_value = (
+        None if positional_port is None else _optional_int_text(positional_port)
+    )
     if positional_port is not None and positional_port_value is None:
         if allow_positional_value_after_port_option and option_port is not None:
             return option_port

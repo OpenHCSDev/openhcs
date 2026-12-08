@@ -20,7 +20,7 @@ from pathlib import Path, PureWindowsPath
 from typing import ClassVar
 from uuid import uuid4
 
-from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
+from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.gui_startup import STARTUP_HANDOFF_EVENT_ENVIRONMENT
 from packaging.utils import canonicalize_name
 
@@ -31,7 +31,6 @@ from formbridge.runtime_platform import (
     MacOSRuntimePlatform,
     WindowsRuntimePlatform,
 )
-from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
 from openhcs.mcp.bootstrap import (
     MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE,
     MCP_STABLE_LAUNCH_COMMAND_ENVIRONMENT_VARIABLE,
@@ -303,15 +302,9 @@ def _powershell_literal(value: str) -> str:
 
 
 class DesktopDeployment(
-    NominalTypeKeyedStrategyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Launcher, shortcut and icon files installed for one platform."""
-
-    value_type: ClassVar[type[AgentRuntimePlatform] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @classmethod
     def current(cls) -> DesktopDeployment:

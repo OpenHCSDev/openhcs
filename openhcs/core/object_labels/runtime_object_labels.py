@@ -1,6 +1,7 @@
 """Nominal runtime object-label values and transformations."""
 
 from __future__ import annotations
+from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.label_declarations import (
     ObjectLabelRepresentation,
     ObjectLabelVariant,
@@ -729,8 +730,12 @@ class ObjectLabelValue(
 
     # -- RuntimeSliceProjectableValue -------------------------------------
 
-    def runtime_slice_count(self) -> int | None:
-        return self.plane_axis.for_one_plane_per_runtime_slice_runtime_slice_count(self)
+    @property
+    def declared_plane_axis(self) -> type[RuntimePlaneAxis]:
+        return self.plane_axis
+
+    def _slice_axis_runtime_slice_count(self) -> int | None:
+        return self._declared_runtime_slice_count()
 
     def _declared_runtime_slice_count(self) -> int:
         plane_count = self.declared_plane_count()
@@ -799,11 +804,7 @@ class ObjectLabelValue(
 
     def can_contextualize_output_plane(self) -> bool:
         """Whether this volume label source can bind an output's undeclared plane axis."""
-        return (
-            self.metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
-            and not self.metadata.persists_whole_image()
-            and np.ndim(object_label_dense_array(self)) >= 3
-        )
+        return self.metadata.plane_axis.can_contextualize_label_output_plane(self)
 
     def requires_output_plane_contextualization(
         self,
@@ -1032,28 +1033,37 @@ class ObjectLabelValue(
         source_plane_indices: tuple[int, ...] | None,
     ) -> ObjectLabelValue:
         """Return this carrier projected onto one runtime slice."""
-        unstacked_self = self.plane_axis.when_unstacked(lambda _axis: self)
-        if unstacked_self is not None:
-            return unstacked_self
+        return self.plane_axis.project_object_labels_for_runtime_slice(
+            self,
+            slice_index=slice_index,
+            slice_count=slice_count,
+            label_plane_indices=label_plane_indices,
+            source_plane_indices=source_plane_indices,
+        )
+
+    def _project_leading_runtime_slice(
+        self,
+        *,
+        slice_index: int,
+        slice_count: int,
+        label_plane_indices: tuple[int, ...] | None,
+        source_plane_indices: tuple[int, ...] | None,
+    ) -> ObjectLabelValue:
         source_variants = self.variant_data
-        variants = (
-            (
+        variants = source_variants.project_runtime_slice(
+            slice_index=slice_index, slice_count=slice_count,
+        )
+        for indices in OptionalPresence.from_optional(label_plane_indices):
+            plane_count = len(self.domain.declared_object_id_domains)
+            variants = (
                 source_variants.project_plane(
                     plane_axis=self.plane_axis,
-                    plane_index=label_plane_indices[0],
-                    plane_count=len(self.domain.declared_object_id_domains),
+                    plane_index=indices[0],
+                    plane_count=plane_count,
                 )
-                if len(label_plane_indices) == 1
-                else source_variants.project_planes(
-                    label_plane_indices,
-                    plane_count=len(self.domain.declared_object_id_domains),
-                )
+                if len(indices) == 1
+                else source_variants.project_planes(indices, plane_count=plane_count)
             )
-            if label_plane_indices is not None
-            else source_variants.project_runtime_slice(
-                slice_index=slice_index, slice_count=slice_count,
-            )
-        )
         projected_domain = self.runtime_slice_domain(
             slice_index=slice_index,
             slice_count=slice_count,
@@ -1269,10 +1279,7 @@ class ObjectLabelValue(
     def projected_label_output(
         self,
         projected_payload: Any,
-        *,
-        dense_array_fn: Callable[[Any], Any],
     ) -> Any:
-        del dense_array_fn
         return projected_payload
 
     def variant_data_for_source_context(
@@ -1302,13 +1309,13 @@ class ObjectLabelValue(
         *,
         image_data: Any,
         slice_index: int | None,
-        factory: Callable[..., Any],
+        prepared_labels_cls: Any,
     ) -> Any:
         return self.plane_axis.prepare_batch_object_intensity_labels(
             labels=self,
             image_data=image_data,
             slice_index=slice_index,
-            factory=factory,
+            prepared_labels_cls=prepared_labels_cls,
         )
 
     def prepared_measurement_row_identity(self, identity_value: Any) -> Any:

@@ -359,9 +359,12 @@ class RuntimeInputBindingRequest:
         payload: ObjectLabelValue,
     ) -> ObjectLabelValue:
         """Project loaded object labels to the invocation's current plane."""
-        unstacked_payload = payload.plane_axis.when_unstacked(lambda _axis: payload)
-        if unstacked_payload is not None:
-            return unstacked_payload
+        return payload.plane_axis.project_current_plane_labels(self, payload)
+
+    def _project_leading_plane_labels(
+        self,
+        payload: ObjectLabelValue,
+    ) -> ObjectLabelValue:
         plane_count = payload.declared_plane_count()
         if plane_count is None:
             raise ValueError(

@@ -396,20 +396,7 @@ def _public_step_source_bindings(
 ) -> StepSourceBindingsConfig:
     """Project only direct source inputs loaded beside the resolved main flow."""
 
-    def _project_direct() -> StepSourceBindingsConfig:
-        direct_source_refs = tuple(
-            spec.ref()
-            for spec in artifact_inputs
-            if source_bindings.binding_for_artifact_ref(spec.ref()) is not None
-        )
-        if not direct_source_refs:
-            return source_bindings
-        return replace(
-            source_bindings.for_artifact_refs(direct_source_refs),
-            enabled=True,
-        )
-
-    return input_source.public_step_source_bindings(source_bindings, _project_direct)
+    return input_source.public_step_source_bindings(source_bindings, artifact_inputs)
 
 
 def _parsed_target_units(

@@ -444,6 +444,22 @@ class SpatialGrid(
             "source_spatial_shape_yx": self.source_spatial_shape_yx,
         }
 
+    def spatial_grid_measurement_tables(
+        self, dialect: Any
+    ) -> tuple[MeasurementTable, ...]:
+        return (self.measurement_table(dialect),)
+
+    def spatial_grid_composition_layout(self) -> tuple[object, ...]:
+        return ("scalar", self.as_mapping())
+
+    def spatial_grid_materialization_payload(self) -> dict[str, object]:
+        from python_introspect import to_jsonable
+
+        return {
+            **self.as_mapping(),
+            "source_provenance": to_jsonable(self.source_provenance),
+        }
+
     def for_spatial_grid_from_runtime_request(self, request):
         """Handle spatial_grid presence for GridDefinition.from_runtime_request."""
         return self.source_spatial_shape_yx if self.source_spatial_shape_yx is not None else request.image_shape

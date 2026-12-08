@@ -528,16 +528,14 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
                 )
             )
             metadata = None if projection is None else projection.image_metadata
-            if metadata is not None and metadata.plane_axis.choose_by_leading(
-                leading=True, unstacked=False
-            ):
+            if metadata is not None:
                 values.extend(
-                    StreamSourceComponentMetadataItems.from_image_metadata(
+                    metadata.plane_axis.viewer_stream_metadata_items(
                         metadata,
-                        fallback_source_identity=SourceImageIdentity(
-                            component_metadata=metadata_by_path[path],
-                        ),
-                    ).values
+                        metadata_by_path[path],
+                        items_cls=StreamSourceComponentMetadataItems,
+                        identity_cls=SourceImageIdentity,
+                    )
                 )
             else:
                 values.append(metadata_by_path[path])

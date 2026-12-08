@@ -407,7 +407,7 @@ class ImagePayloadPure2DInputSlicer(Pure2DInputSlicer):
     value_type = None
 
     def is_single_plane_value(self, value: Any) -> bool:
-        return value.metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
+        return value.metadata.plane_axis.leading_plane_dimensions == 0
 
     def slice_value(self, value: Any, memory_type: str) -> tuple[Any, ...]:
         data = value.data

@@ -42,18 +42,9 @@ class HeldPlaneProjectionPresence8(PlaneProjectionPresence8):
         if output_axis is not self.value.axis:
             raise ValueError(f'CellProfiler main-flow output axis conflicts with the invocation projection: {output_axis.name!r} != {self.value.axis.name!r}.')
         self.value.validate_shape(array_geometry(output_image).shape, value_name='CellProfiler main-flow output')
-        input_axis = input_image.metadata.plane_axis
-
-        def _validate_leading_input(axis) -> None:
-            if axis is not self.value.axis:
-                raise ValueError(
-                    f'CellProfiler main-flow input axis conflicts with the output projection: {axis.name!r} != {self.value.axis.name!r}.'
-                )
-            self.value.validate_shape(
-                array_geometry(input_image).shape, value_name='CellProfiler input image'
-            )
-
-        input_axis.when_leading(_validate_leading_input)
+        input_image.metadata.plane_axis.validate_main_flow_input(
+            self.value, array_geometry(input_image).shape
+        )
         if output_image.metadata.has_complete_source_identity(output_image, self.value):
             return output_image
         return input_image.metadata.derive_payload(input_image, output_image, plane_projection=self.value)
@@ -66,8 +57,6 @@ def cellprofiler_main_flow_output(
 ) -> RuntimeCallableArgument:
     """Preserve the declared OpenHCS plane axis on a CP output image."""
     output_image = owned_runtime_value(output_image)
-    output_axis = output_image.metadata.plane_axis
-    unstacked_output = output_axis.when_unstacked(lambda _axis: output_image)
-    if unstacked_output is not None:
-        return unstacked_output
-    return plane_projection.for_plane_projection_cellprofiler_main_flow_output(output_axis, output_image, input_image)
+    return output_image.metadata.plane_axis.project_cellprofiler_main_flow_output(
+        output_image, plane_projection, input_image
+    )
