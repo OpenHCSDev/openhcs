@@ -96,9 +96,9 @@ def nuclear_instances():
     sheet.panel("A", "Paired field scores", 9, 94)
     sheet.panel("B", "Pooled detection scores", 61, 94)
     sheet.text(50, 59.7,
-               f"{counts['improved_vs612']} fields improved; "
+               f"{counts['improved_vs612']} fields higher in Analysis 3; "
                f"{counts['regressed_vs612']} lower; "
-               f"{counts['unchanged_vs612']} unchanged",
+               f"{counts['unchanged_vs612']} tied",
                size=12, ha="center", color=MUTED)
     nuclei = sheet.plot_axes((.09, .32, .35, .17))
     boundaries = sheet.plot_axes((.61, .32, .35, .17))

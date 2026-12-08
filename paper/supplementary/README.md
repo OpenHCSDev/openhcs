@@ -23,7 +23,7 @@ Additional methods, figures, tables and data packages describe pipeline executio
 ![Measured OpenHCS execution scaling at a fixed twelve-sample workload.](../figures/slas/submission_benchmark_schedule.png){width=6.5in}
 
 ::: {custom-style="ImageCaption"}
-**Supplementary Figure 2. Quantification of multi-worker execution scaling in OpenHCS.** Ratio of measured one-worker execution time to measured execution time with one, two, three or four OpenHCS workers across twelve copies of one source sample for each of 30 workflows, shown for processing alone and setup plus processing. Each dot represents one workflow, horizontal black lines mark medians, the dashed line marks equal runtime, and numerical labels give minimum, median and maximum scaling ratios. Timing procedures are described in Methods: Performance measurement.
+**Supplementary Figure 2. Quantification of multi-worker execution scaling in OpenHCS.** Ratio of measured one-worker execution time to measured execution time with one, two, three or four OpenHCS workers across twelve copies of one source sample for each of 30 workflows, shown for processing time alone. Each dot represents one workflow, horizontal black lines mark medians, the dashed line marks equal runtime, and numerical labels give minimum, median and maximum scaling ratios. Timing procedures are described in Methods: Performance measurement.
 :::
 
 ## Supplementary Figure 3. Orthogonal volumetric views and matched residual segmentation error regions {#supplementary-figure-3.-segmentation-errors-in-matched-image-regions}
