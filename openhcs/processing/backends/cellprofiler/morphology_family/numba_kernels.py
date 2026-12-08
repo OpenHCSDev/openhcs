@@ -7,14 +7,16 @@ import numpy as np
 from openhcs.core.payload.image_shapes import apply_over_trailing_spatial_axes
 from openhcs.processing.backends.cellprofiler.morphology_family import morphology_label_filters_numba as morphology_label_filters_numba
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_convex_hull_numba import _convex_hull_image_numba
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
-from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (
     FOOTPRINT_OFFSET_2D_OR_3D_POLICY,
     FOOTPRINT_OFFSET_2D_POLICY,
     BinaryShrinkPatternAlgebra,
-    CellProfilerDeclumpMethod,
     FootprintOffsetTable,
+)
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
+    CellProfilerDeclumpMethod,
     HolePredicate,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend

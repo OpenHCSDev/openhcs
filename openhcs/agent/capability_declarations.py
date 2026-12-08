@@ -19,21 +19,23 @@ from formbridge.bridge.dto import UiBridgeConnectionSpec
 from formbridge.contracts import AGENT_PARAMETER_DESCRIPTION_METADATA_KEY
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
-from openhcs.agent.capability_transport import (
+from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
     AgentCapabilityGroup,
     AgentCapabilitySummary,
+    CapabilityKind,
+    CapabilityRole,
+    CapabilityTargetContext,
+    CapabilityVisibility,
+    CapabilityWorkflowGroup,
+    CapabilityWorkflowStage,
+)
+from openhcs.agent.capability_transport import (
     AgentContract,
     AgentResultFamilyContract,
     AgentUiConnectionMixin,
     CapabilityCliProjection,
-    CapabilityKind,
-    CapabilityRole,
-    CapabilityTargetContext,
     CapabilityTransportSemanticsABC,
-    CapabilityVisibility,
-    CapabilityWorkflowGroup,
-    CapabilityWorkflowStage,
     _capability_attribute_name,
     _contract_schema_name,
     _keyword_parameter,

@@ -11,13 +11,15 @@ from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentServiceInvocation,
 )
-from openhcs.agent.capability_transport import (
+from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
     CapabilityRole,
     CapabilityTargetContext,
     CapabilityVisibility,
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
+)
+from openhcs.agent.capability_transport import (
     _keyword_parameter,
     require_agent_type_contract,
 )

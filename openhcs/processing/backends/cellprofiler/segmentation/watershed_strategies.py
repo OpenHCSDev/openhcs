@@ -18,18 +18,20 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_distance_markers import CellProfiler4DistanceMarkerBackendStrategy
+from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import (
+    WatershedInputs,
+    WatershedInputTopology,
+    watershed_image_array,
+    watershed_xy_downsample_factors,
+)
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedComputationImages,
     WatershedDeclumpMethod,
-    WatershedInputs,
-    WatershedInputTopology,
     WatershedMethod,
     WatershedParameters,
     WatershedSeedMethod,
     WatershedStats,
-    watershed_image_array,
     watershed_regionprops_stats,
-    watershed_xy_downsample_factors,
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,

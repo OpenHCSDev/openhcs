@@ -24,6 +24,7 @@ from openhcs.core.source.source_bindings import (
     SourceProjectionRole,
 )
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
+from openhcs.core.source.source_candidate import SourceCandidate
 from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_matching import (
     metadata_from_rules,
@@ -41,15 +42,14 @@ from openhcs.core.source.source_metadata import (
     SourceFilterPathMetadata,
     SourceMetadataFields,
 )
-from openhcs.core.source.source_plane_dataset import SourceCandidate
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )
-from openhcs.core.source.source_set_assemblers import (
-    SourceSetAssembler,
+from openhcs.core.source.source_set_assemblers import SourceSetAssembler
+from openhcs.core.source.source_set_records import (
     _ImportedMetadataIndex,
     _source_set,
     _SourceSet,

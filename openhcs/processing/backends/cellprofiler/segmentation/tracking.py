@@ -24,14 +24,16 @@ from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features imp
     MeasurementFeatureRecord,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_backend import (
-    ObjectTrackingBackendStrategy,
-    TrackingFrameRequest,
     TrackingMethod,
     TrackObjectsMethodStrategy,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.tracking_display import (
     TrackingDisplayMode,
     TrackingImageDisplayStrategy,
+)
+from openhcs.processing.backends.cellprofiler.segmentation.tracking_numba_backend import (
+    ObjectTrackingBackendStrategy,
+    TrackingFrameRequest,
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

@@ -107,6 +107,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
+from openhcs.runtime.viewer.viewer_array_summary import ViewerArrayValueSummary
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
@@ -134,7 +135,6 @@ from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerResultElementCoordinates,
 )
 from openhcs.runtime.viewer.viewer_payload_summary import (
-    ViewerArrayValueSummary,
     ViewerPayloadField,
     ViewerPayloadRecord,
     ViewerPayloadSummary,

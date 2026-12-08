@@ -5,6 +5,10 @@ import numpy as np
 
 from openhcs.core.payload.image_shapes import apply_over_trailing_spatial_axes
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_connected_components_numba import equal_value_components_numba
+from openhcs.processing.backends.cellprofiler.morphology_family.morphology_footprints import (
+    FOOTPRINT_OFFSET_2D_POLICY,
+    FootprintOffsetTable,
+)
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_hole_filling import _cellprofiler_fill_labeled_holes_2d
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_helpers import (
     _declumping_suppression_radius,
@@ -25,9 +29,7 @@ from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy
     _skimage_grayscale_opening,
 )
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import (
-    FOOTPRINT_OFFSET_2D_POLICY,
     CellProfilerDeclumpMethod,
-    FootprintOffsetTable,
     HolePredicate,
     MorphologyBackendStrategy,
 )

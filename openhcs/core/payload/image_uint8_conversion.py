@@ -7,7 +7,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
 
-from openhcs.core.callable.preparation_cache_batch import PersistentNumbaKernelPreparation
+from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 from openhcs.core.payload.image_quantization_numba import quantize_image_uint8
 from openhcs.core.payload.runtime_image_values import ImagePayload
 

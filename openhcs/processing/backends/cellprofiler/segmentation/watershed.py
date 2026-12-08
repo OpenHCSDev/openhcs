@@ -43,6 +43,7 @@ from openhcs.interop.cellprofiler.setting_names import (
 
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import WatershedInputTopology
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import LegacyWatershedBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_strategies import (
     CellProfiler4WatershedRuntimeStrategy,
@@ -51,7 +52,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.watershed_strategies 
 )
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_types import (
     WatershedDeclumpMethod,
-    WatershedInputTopology,
     WatershedMethod,
     parse_watershed_border_exclusion,
 )

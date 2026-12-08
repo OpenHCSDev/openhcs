@@ -20,7 +20,7 @@ from python_introspect import JsonValue, to_jsonable
 
 from openhcs.agent.capabilities import get_agent_capability
 from openhcs.agent.capability_declarations import AgentCapabilityDeclaration
-from openhcs.agent.capability_transport import CapabilityWorkflowGroup
+from openhcs.agent.capability_exposition import CapabilityWorkflowGroup
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_render_options import (

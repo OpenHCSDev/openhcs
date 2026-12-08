@@ -21,13 +21,13 @@ from polystore.streaming.identity import (
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 
-from openhcs.core.io.viewer_streaming_sources import (
+from openhcs.core.io.viewer_streaming_lifecycle import (
     ManualImageStreamProjectionIdentity,
     RoiStreamingRequest,
     ViewerStreamingContext,
     ViewerStreamingResult,
-    ViewerStreamingSource,
 )
+from openhcs.core.io.viewer_streaming_sources import ViewerStreamingSource
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.io.roi_source_metadata import (
     ROIArchiveSourceMetadata,

@@ -32,19 +32,21 @@ from openhcs.agent.capability_declarations import (
     ProgressAcknowledgedCapability,
     agent_capability_declarations,
 )
-from openhcs.agent.capability_transport import (
-    SYMBOL_ID_INPUT,
-    TOPIC_ID_INPUT,
+from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
     AgentCapabilityGroup,
-    AgentConfigPatchInputMixin,
-    AgentScalarInputContract,
     CapabilityKind,
     CapabilityRole,
     CapabilityTargetContext,
     CapabilityVisibility,
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
+)
+from openhcs.agent.capability_transport import (
+    SYMBOL_ID_INPUT,
+    TOPIC_ID_INPUT,
+    AgentConfigPatchInputMixin,
+    AgentScalarInputContract,
     _keyword_parameter,
     _load_capability_extensions,
 )
