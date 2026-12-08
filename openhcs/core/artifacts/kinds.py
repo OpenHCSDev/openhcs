@@ -656,6 +656,18 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for handle_runtime_value."""
         return value
 
+    @classmethod
+    def project_crop_topology_inputs(
+        cls,
+        input_specs,
+        topology_input,
+        primary_image,
+        broadcast_relation_cls,
+    ):
+        """Project crop topology broadcast relations when the topology is an image."""
+        del topology_input, primary_image, broadcast_relation_cls
+        return input_specs
+
 
 ArtifactTypeValue = type[ArtifactType] | str
 
@@ -762,6 +774,22 @@ class ImageArtifactType(ImagePayloadArtifactKind):
     """Image array artifact type."""
 
     value = "image"
+
+    @classmethod
+    def project_crop_topology_inputs(
+        cls,
+        input_specs,
+        topology_input,
+        primary_image,
+        broadcast_relation_cls,
+    ):
+        projected_topology = topology_input.with_group_scope_relation(
+            broadcast_relation_cls(source=primary_image.ref())
+        )
+        return tuple(
+            projected_topology if spec.ref() == topology_input.ref() else spec
+            for spec in input_specs
+        )
 
     @classmethod
     def measurement_source_names_for_alias(cls, alias: str) -> tuple[str, ...]:

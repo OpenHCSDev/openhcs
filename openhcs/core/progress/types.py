@@ -51,6 +51,11 @@ class ProgressStream(ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for is_execution."""
         return False
 
+    @classmethod
+    def failed_status_label(cls, default_label: str) -> str:
+        """Return the failure status label for a subject on this stream."""
+        return default_label
+
 
 class ExecutionProgressStream(ProgressStream):
     """A stream carrying the execution tree (as opposed to setup and compile)."""
@@ -74,6 +79,11 @@ class CompileProgressStream(ProgressStream):
     @classmethod
     def handle_has_compile_event(cls) -> bool:
         return True
+
+    @classmethod
+    def failed_status_label(cls, default_label: str) -> str:
+        del default_label
+        return "❌ Compile Failed"
 
 
 class PipelineProgressStream(ExecutionProgressStream):
@@ -367,6 +377,13 @@ class ProgressEvent(ProgressScopeFields, TaskProgress):
         actual = sorted(self.owned_partition_values or ())
         if actual != expected:
             raise ValueError(f"Worker claim mismatch for slot '{self.worker_slot}': expected={expected}, got={actual}")
+
+    def require_no_worker_claim(self) -> None:
+        """Verify an execution-level progress event carries no worker lane claim."""
+        if self.worker_slot is not None or self.owned_partition_values is not None:
+            raise ValueError(
+                f"Execution-level progress cannot carry a worker claim: {self}"
+            )
 
     def for_event_state_idle_from_events(self) -> bool:
         """Handle event presence for _OpenHCSProjectionAdapter.state_idle_from_events."""

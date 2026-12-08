@@ -590,6 +590,10 @@ class VirtualWorkspaceSourceProjection:
             return source_path_join(str(self.workspace_root), virtual_path)
         return virtual_path
 
+    def resolve_plate_path(self, default_plate_path: Path) -> Path:
+        """Return this projection's workspace root when set, else ``default_plate_path``."""
+        return default_plate_path if self.workspace_root is None else Path(self.workspace_root)
+
     def for_projection_relative_virtual_path(self, full_virtual_path: str) -> str:
         """Handle projection presence for _relative_virtual_path."""
         if self.workspace_root is None:

@@ -988,7 +988,7 @@ class CellProfilerModule(
         return tuple(
             spec
             for spec in callable_contract.artifact_inputs
-            if spec.parameter_name is None
+            if not spec.has_bound_parameter()
         )
 
     @classmethod

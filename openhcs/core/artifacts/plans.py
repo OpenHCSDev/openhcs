@@ -506,6 +506,21 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
         """Dispatch behavior for settings_digest_for_plan."""
         return None
 
+    def path_entries_by_group(self) -> tuple[dict[str, object], ...]:
+        """Return group-keyed path summaries for inspection."""
+        if self.paths_by_group is None:
+            return ()
+        return tuple(
+            {"group_key": group_key, "path": path}
+            for group_key, path in self.paths_by_group.items()
+        )
+
+    def is_from_step(self, step_index: int, step_scope_id: str) -> bool:
+        """Whether this input plan originates from ``(step_index, step_scope_id)``."""
+        if self.source_step_scope_id is not None:
+            return self.source_step_scope_id == step_scope_id
+        return self.source_step_id in (step_index, step_scope_id)
+
 
 @dataclass(frozen=True, kw_only=True)
 class ArtifactOutputPublishing:
@@ -513,6 +528,10 @@ class ArtifactOutputPublishing:
 
     materialization: ArtifactMaterializationPayload | None = None
     viewer_streaming: type[ViewerStreaming] = AutomaticStreaming
+
+    def has_materialization(self) -> bool:
+        """Whether this output declares a materialization payload."""
+        return self.materialization is not None
 
     def materialization_uses_source_identity_filename(self) -> bool:
         """Return whether this output's materialized files require source identity."""

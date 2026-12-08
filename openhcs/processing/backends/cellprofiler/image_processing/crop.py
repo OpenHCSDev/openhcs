@@ -378,15 +378,11 @@ class CropModule(
                 f"Crop({module.module_num}) requires one exact crop-mask sidecar, "
                 f"got {topology_input!r}."
             )
-        if shape.topology_artifact_type is not ImageArtifactType:
-            return inputs.specs
-
-        projected_topology = topology_input.with_group_scope_relation(
-            InputStackBroadcastSourceRelation(source=primary_image.ref())
-        )
-        return tuple(
-            projected_topology if spec.ref() == topology_input.ref() else spec
-            for spec in inputs.specs
+        return shape.topology_artifact_type.project_crop_topology_inputs(
+            inputs.specs,
+            topology_input,
+            primary_image,
+            InputStackBroadcastSourceRelation,
         )
 
     @classmethod

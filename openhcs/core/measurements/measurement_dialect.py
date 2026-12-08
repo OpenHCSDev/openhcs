@@ -850,6 +850,10 @@ class MeasurementDialect(ABC, metaclass=AutoRegisterMeta):
     def handle_object_measurement_feature_requires_sparse_boundary_object_count_stability(self, RuntimeEquivalencePolicy):
         return RuntimeEquivalencePolicy(measurement_dialect=self)
 
+    def resolve(self) -> MeasurementDialect:
+        """Return this dialect directly (matches :class:`MeasurementDialectReference`)."""
+        return self
+
 
 @lru_cache(maxsize=8)
 def _unqualified_sample_names(
@@ -1093,14 +1097,7 @@ MeasurementDialectLike = MeasurementDialect | MeasurementDialectReference
 
 def resolve_measurement_dialect(dialect: MeasurementDialectLike) -> MeasurementDialect:
     """Resolve a dialect or a dialect reference."""
-    if isinstance(dialect, MeasurementDialect):
-        return dialect
-    if isinstance(dialect, MeasurementDialectReference):
-        return dialect.resolve()
-    raise TypeError(
-        "Expected MeasurementDialect or MeasurementDialectReference, "
-        f"got {type(dialect).__name__}."
-    )
+    return dialect.resolve()
 
 
 @contextmanager

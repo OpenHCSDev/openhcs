@@ -277,6 +277,10 @@ class ArtifactSpec(DeclaredRelations, ArtifactOutputPublishing):
             )
         return (sources[0] if sources else self.ref()).for_plan_type(ArtifactInputPlan)
 
+    def has_bound_parameter(self) -> bool:
+        """Whether this spec is bound to a named callable parameter."""
+        return self.parameter_name is not None
+
     def iter_parameter_name(self):
         """Yield this spec's bound callable parameter name when present."""
         if self.parameter_name is not None:

@@ -100,15 +100,11 @@ class CustomFunctionLoadFailure(PersistedCustomFunction):
 
     @property
     def message(self) -> str:
-        if isinstance(self.error, ValidationError):
-            return self.error.message
         return f"{type(self.error).__name__}: {self.error}"
 
     @property
     def line_number(self) -> int:
         """Source line of the error, 0 when the error has none."""
-        if isinstance(self.error, ValidationError):
-            return self.error.line_number
         return 0
 
     @property
@@ -129,6 +125,21 @@ class CustomFunctionLoadFailure(PersistedCustomFunction):
         if self.line_number:
             location = f"{location}, line {self.line_number}"
         return f"{location}: {self.message}"
+
+
+@dataclass(frozen=True)
+class CustomFunctionValidationFailure(CustomFunctionLoadFailure):
+    """A persisted source rejected by custom-function validation."""
+
+    error: ValidationError
+
+    @property
+    def message(self) -> str:
+        return self.error.message
+
+    @property
+    def line_number(self) -> int:
+        return self.error.line_number
 
 
 @dataclass(frozen=True)
@@ -181,6 +192,12 @@ def load_each_source(
         try:
             metadata = prepare(snapshot)
             CustomFunctionRuntimeRegistry.ensure_can_publish_persisted(metadata)
+        except ValidationError as error:
+            failures.append(
+                CustomFunctionValidationFailure(
+                    name=name, file_path=storage_dir / snapshot.file_name, error=error
+                )
+            )
         except Exception as error:
             failures.append(
                 CustomFunctionLoadFailure(

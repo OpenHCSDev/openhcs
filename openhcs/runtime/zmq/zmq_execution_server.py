@@ -294,10 +294,8 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             # by a worker lane. They carry topology but never a worker claim.
             if event.axis_id:
                 self._require_worker_claim(event, assignments)
-            elif event.worker_slot is not None or event.owned_partition_values is not None:
-                raise ValueError(
-                    f"Execution-level progress cannot carry a worker claim: {event}"
-                )
+            else:
+                event.require_no_worker_claim()
             self._enqueue_progress(
                 event.with_worker_topology(
                     worker_assignments=assignments,

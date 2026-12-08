@@ -44,7 +44,7 @@ class MaterializationFlagPlanner:
             "_materialization_axes",
             (
                 None
-                if path_config.partition_filter is None
+                if not path_config.has_partition_filter
                 else frozenset(
                     PartitionFilterProcessor.resolve_filter_with_mode(
                         path_config.partition_filter,

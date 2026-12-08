@@ -72,14 +72,8 @@ def _source_filters_match_cached(
 ) -> bool:
     any_group_matches: dict[int, bool] = {}
     for clause in filters:
-        matches = clause.matches(file_path)
-        if clause.any_group is None:
-            if not matches:
-                return False
-            continue
-        any_group_matches[clause.any_group] = (
-            any_group_matches.get(clause.any_group, False) or matches
-        )
+        if not clause.evaluate_into(file_path, any_group_matches):
+            return False
     return all(any_group_matches.values())
 
 

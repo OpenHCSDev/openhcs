@@ -324,17 +324,7 @@ class ConnectServer(HeadlessOperation):
 
     @classmethod
     def run(cls, session, request) -> SessionOperationResult:
-        if request.port is not None:
-            config = session.client.config
-            session.set_transport_config(
-                replace(
-                    config,
-                    default_port=request.port,
-                    client_host=request.host,
-                    transport_mode=request.transport_endpoint(config).transport_mode,
-                    persistent=request.persistent,
-                )
-            )
+        request.apply_to_session(session)
         session.start(session.ensure_server)
         return cls.accepted(session)
 

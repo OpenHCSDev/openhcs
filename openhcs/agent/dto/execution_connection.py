@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from formbridge.connection import EndpointConnectionFields, EndpointConnectionSpec
 from python_introspect import project_dataclass
@@ -12,6 +12,20 @@ from python_introspect import project_dataclass
 @dataclass(frozen=True, slots=True)
 class ExecutionConnectionSpec(EndpointConnectionSpec):
     """Connection to an OpenHCS execution server."""
+
+    def apply_to_session(self, session) -> None:
+        """Apply this connection override to ``session`` when a port was specified."""
+        if self.port is not None:
+            config = session.client.config
+            session.set_transport_config(
+                replace(
+                    config,
+                    default_port=self.port,
+                    client_host=self.host,
+                    transport_mode=self.transport_endpoint(config).transport_mode,
+                    persistent=self.persistent,
+                )
+            )
 
     def public_connection(self) -> ExecutionConnectionSpec:
         """Return the credential-free execution connection declaration."""

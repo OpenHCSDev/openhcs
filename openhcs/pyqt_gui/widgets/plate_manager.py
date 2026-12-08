@@ -405,12 +405,11 @@ class PlateManagerWidget(
             if source_obj is not None:
                 return source_obj
         orchestrator = ObjectStateRegistry.get_object(scope_id)
-        if (
-            orchestrator is not None
-            and orchestrator.state is not OrchestratorCreated
-        ):
-            return orchestrator
-        return None
+        return (
+            None
+            if orchestrator is None
+            else orchestrator.state.initialized_orchestrator(orchestrator)
+        )
 
 
 # ---------------------------------------------------------------------------

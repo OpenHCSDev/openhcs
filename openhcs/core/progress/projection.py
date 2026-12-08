@@ -106,6 +106,16 @@ class SubjectRuntimeState(ABC, metaclass=AutoRegisterMeta):
             return False
         return state.server_lifecycle_rank >= cls.min_accepted_server_rank
 
+    @classmethod
+    def all_leaves_queued(cls, children) -> bool:
+        """Whether every leaf in a subtree rooted at this state is queued."""
+        if not children:
+            return False
+        return all(
+            child.runtime_state.all_leaves_queued(child.children)
+            for child in children
+        )
+
 
 class TerminalSubjectRuntimeState:
     """Trait for subject runtime states that close the current execution."""
@@ -131,6 +141,12 @@ class QueuedSubjectRuntimeState(SubjectRuntimeState):
     def formatted_status_for_subject(cls, subject: SubjectRuntimeProjection) -> str:
         status = super().formatted_status_for_subject(subject)
         return subject.for_subject_formatted_status_for_subject(status)
+
+    @classmethod
+    def all_leaves_queued(cls, children) -> bool:
+        if not children:
+            return True
+        return super().all_leaves_queued(children)
 
 
 class CompilingSubjectRuntimeState(SubjectRuntimeState):
@@ -209,9 +225,7 @@ class FailedSubjectRuntimeState(
 
     @classmethod
     def status_label_for_subject(cls, subject: SubjectRuntimeProjection) -> str:
-        if subject.state_stream is CompileProgressStream:
-            return "❌ Compile Failed"
-        return cls.status_label
+        return subject.state_stream.failed_status_label(cls.status_label)
 
 
 @dataclass(frozen=True)

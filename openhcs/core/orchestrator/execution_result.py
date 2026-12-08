@@ -175,7 +175,7 @@ class MergeDatasetInputRecords(RuntimeObservationMode):
                 input_edges = {
                     edge.spec.ref(): edge
                     for edge in invocation.select_inputs(plan.artifact_inputs).values()
-                    if edge.storage_plan is not None
+                    if not edge.lacks_storage_plan()
                 }
                 for spec in invocation.contract.artifact_inputs:
                     edge = input_edges.get(spec.ref())

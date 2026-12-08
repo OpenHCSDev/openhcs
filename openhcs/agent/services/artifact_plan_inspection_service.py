@@ -493,12 +493,7 @@ def _artifact_summary(
 
 
 def _artifact_paths_by_group(plan) -> tuple[JsonObject, ...]:
-    if plan.paths_by_group is None:
-        return ()
-    return tuple(
-        {"group_key": group_key, "path": path}
-        for group_key, path in plan.paths_by_group.items()
-    )
+    return plan.path_entries_by_group()
 
 
 def _artifact_materialization_summary(
@@ -508,7 +503,7 @@ def _artifact_materialization_summary(
     output_plan,
 ) -> ArtifactMaterializationPlanSummary | None:
     persistent_plan = step_plan.runtime_artifact_materialization
-    if output_plan.materialization is None:
+    if not output_plan.has_materialization():
         return None
 
     step_plan.require_function_execution_ready()

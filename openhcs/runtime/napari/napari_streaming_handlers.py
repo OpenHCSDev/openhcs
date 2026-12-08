@@ -342,6 +342,13 @@ class NapariLayerSettlementState:
         with self._lock:
             return self.updates is None
 
+    def require_no_active_route(self) -> None:
+        """Raise if a settlement route is already active."""
+        if self.active_route is not None:
+            raise RuntimeError(
+                f"Napari settlement route {self.active_route!r} is already active."
+            )
+
     def can_schedule_next_update(self) -> bool:
         """Return whether this settlement cycle is idle and ready to launch its next route."""
         with self._lock:
