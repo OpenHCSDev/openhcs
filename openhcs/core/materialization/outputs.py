@@ -79,6 +79,12 @@ class BackendCallKwargs(ABC, metaclass=AutoRegisterMeta):
     def registered_types(cls) -> tuple[type[BackendCallKwargs], ...]:
         return tuple(cls.__registry__.values())
 
+    @classmethod
+    def from_value(cls, value: object) -> BackendCallKwargs:
+        if isinstance(value, cls):
+            return value
+        return RawBackendKwargs(dict(value))
+
     @abstractmethod
     def to_filemanager_kwargs(
         self,

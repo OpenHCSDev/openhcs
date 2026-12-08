@@ -24,13 +24,13 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentMetadataPayload,
 )
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
-from openhcs.runtime.viewer.viewer_component_system import (
+from openhcs.runtime.viewer.viewer_component_domain import (
     ViewerBatchPayloadFields,
     ViewerComponentValueDomainPayload,
     ViewerDisplayBatchContext,
-    ViewerMappingDisplayConfigInput,
 )
+from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
+from openhcs.runtime.viewer.viewer_component_system import ViewerMappingDisplayConfigInput
 from openhcs.runtime.viewer.viewer_contract_types import (
     SettlementComplete,
     ViewerSettleProgress,

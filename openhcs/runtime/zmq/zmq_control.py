@@ -48,11 +48,11 @@ from openhcs.core.debug.debug_control_messages import (
     DebugWorkerCommandRequest,
     DebugWorkerCommandResponse,
 )
-from openhcs.core.debug.debug_execution_policies import (
+from openhcs.core.debug.debug_runtime import DebugPausedWorkerRegistry
+from openhcs.core.debug.debug_snapshot_stores import (
     FileManagerDebugSnapshotStore,
     LocalDebugSnapshotStore,
 )
-from openhcs.core.debug.debug_runtime import DebugPausedWorkerRegistry
 from openhcs.core.debug.debug_types import (
     DebugArtifactExportResponse,
     DebugRuntimeInspectionRequest,

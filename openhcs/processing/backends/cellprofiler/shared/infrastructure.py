@@ -21,17 +21,19 @@ from openhcs.core.source.source_binding_plans import (
     SourceBindingMatchField,
     SourceSetPairing,
 )
-from openhcs.core.source.source_bindings import (
-    ImagePlaneSource,
-    NamedSourceBinding,
+from openhcs.core.source.source_binding_roles import (
     BroadcastSource,
-    FromPipelineStart,
+    ImagePlaneSource,
     MatchedSource,
     PrimaryPlaneRole,
     SourceArtifactRole,
-    SourceBindingOrigin,
     SourceProjectionRole,
     SourceSetRole,
+)
+from openhcs.core.source.source_bindings import (
+    NamedSourceBinding,
+    FromPipelineStart,
+    SourceBindingOrigin,
 )
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_matchers import (

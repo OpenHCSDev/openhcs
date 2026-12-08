@@ -20,6 +20,7 @@ from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
+from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -87,10 +88,7 @@ from openhcs.core.pipeline.function_contracts import (
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
-from openhcs.core.object_labels.runtime_object_label_domains import (
-    DenseObjectLabelExtentDomainDeclaration,
-    ObjectLabelIdDomainStrategy,
-)
+from openhcs.core.object_labels.runtime_object_label_domains import DenseObjectLabelExtentDomainDeclaration
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
 )

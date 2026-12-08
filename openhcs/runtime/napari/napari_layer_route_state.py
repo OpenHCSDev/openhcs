@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
 from openhcs.runtime.napari.napari_streaming_handlers import (
-    NapariDimensionLayerState,
     NapariLayerHandle,
     NapariStreamLayerItem,
     NapariTimerHandle,
@@ -18,9 +18,9 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
-    ViewerComponentAxisSemantics,
     ViewerComponentLayout,
 )
 from openhcs.runtime.viewer.viewer_contract_types import (

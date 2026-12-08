@@ -24,6 +24,7 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.materialization.contracts import MaterializationSpec
+from openhcs.core.materialization.materialization_authorities import BackendKwargsAuthority
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
     Output,
@@ -50,7 +51,6 @@ from openhcs.core.steps.function_output_identity import (
 )
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 from openhcs.core.materialization.core import (
-    BackendKwargsAuthority,
     materialization_outputs,
     prepare_materialization,
 )

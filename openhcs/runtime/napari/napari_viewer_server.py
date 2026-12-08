@@ -62,6 +62,14 @@ from zmqruntime.viewer_protocol import (
 
 from openhcs.agent.dto.viewer import ViewerWindowLayerRetirementRequest
 from openhcs.napari_roi_manager import QRoiManager
+from openhcs.runtime.napari.napari_axis_presentation import (
+    DimensionLabelMap,
+    NapariAggregateAxisBindingBuilder,
+    NapariAggregateAxisBindingSet,
+    NapariAxisPresentation,
+    NapariDimensionLayerState,
+    NapariImagePayloadAxisLabelPolicy,
+)
 from openhcs.runtime.napari.napari_layer_kinds import NapariLayerKind
 from openhcs.runtime.napari.napari_layer_route_state import (
     NapariLayerRouteStateStore,
@@ -114,6 +122,11 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
+from openhcs.runtime.viewer.viewer_component_domain import (
+    ViewerComponentAxisSemantics,
+    ViewerComponentAxisSemanticsFactory,
+    ViewerComponentValueDomainPayload,
+)
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
@@ -151,16 +164,10 @@ from openhcs.runtime.viewer.viewer_control_actions import (
     ViewerServerPort,
 )
 from openhcs.runtime.napari.napari_streaming_handlers import (
-    DimensionLabelMap,
     LayerData,
     LayerKwargValue,
-    NapariAggregateAxisBindingBuilder,
-    NapariAggregateAxisBindingSet,
-    NapariAxisPresentation,
     NapariBatchProcessorStore,
     NapariComponentGroupStore,
-    NapariDimensionLayerState,
-    NapariImagePayloadAxisLabelPolicy,
     NapariNativeWindowPresentation,
     NapariLayerBatchDebouncePolicy,
     NapariLayerHandle,
@@ -172,10 +179,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 )
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
-    ViewerComponentAxisSemantics,
-    ViewerComponentAxisSemanticsFactory,
     ViewerComponentLayout,
-    ViewerComponentValueDomainPayload,
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )

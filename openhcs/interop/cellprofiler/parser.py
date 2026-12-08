@@ -20,7 +20,7 @@ from typing import Self
 
 
 from openhcs.constants import Backend
-from openhcs.core.source.source_bindings import ImagePlaneSource
+from openhcs.core.source.source_binding_roles import ImagePlaneSource
 from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal

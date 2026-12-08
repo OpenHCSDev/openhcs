@@ -30,7 +30,7 @@ from openhcs.runtime.napari.napari_shape_layer_payload import (
     VisualMetadataField,
 )
 from openhcs.runtime.napari.napari_layer_display_handlers import NapariShapesLayerDisplayHandler
-from openhcs.runtime.viewer.viewer_component_system import ViewerComponentValueDomainPayload
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 

@@ -14,15 +14,15 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_bindings import (
-    SOURCE_BINDING_ALIAS_METADATA_FIELD,
+from openhcs.core.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
+    SourceProjectionRole,
 )
+from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
 from python_introspect import to_jsonable
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
-from openhcs.core.source.source_bindings import SourceProjectionRole
 from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_metadata_records import ResolvedSourceMetadataRecord
 

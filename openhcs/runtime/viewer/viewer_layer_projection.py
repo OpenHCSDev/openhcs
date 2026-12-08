@@ -10,12 +10,12 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
+from openhcs.runtime.viewer.viewer_component_domain import (
     ViewerComponentAddressedItem,
     ViewerComponentAxisSemantics,
     ViewerComponentValueDomain,
 )
+from openhcs.runtime.viewer.viewer_component_system import ComponentValues
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 ComponentCoordinate: TypeAlias = tuple[ComponentValue, ...]

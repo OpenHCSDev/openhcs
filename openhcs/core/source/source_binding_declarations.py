@@ -10,12 +10,14 @@ from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.source.source_bindings import (
+from openhcs.core.source.source_binding_roles import (
     BroadcastSource,
-    FromPipelineStart,
     MatchedSource,
-    NamedSourceBinding,
     PrimaryPlaneRole,
+)
+from openhcs.core.source.source_bindings import (
+    FromPipelineStart,
+    NamedSourceBinding,
 )
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.source.source_metadata import SourceMetadataMapping

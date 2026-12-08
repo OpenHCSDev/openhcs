@@ -53,7 +53,7 @@ from openhcs.core.io.viewer_streaming_service import (
     StreamingService,
 )
 from openhcs.runtime.viewer.declared_axes import DeclaredAxes
-from openhcs.runtime.viewer.viewer_component_system import ViewerComponentValueDomainPayload
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,

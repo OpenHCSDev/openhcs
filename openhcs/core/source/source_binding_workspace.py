@@ -18,7 +18,7 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     get_metadata_path,
 )
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_bindings import (
+from openhcs.core.source.source_binding_roles import (
     PrimaryPlaneRole,
     SourceArtifactRole,
     SourceProjectionRole,

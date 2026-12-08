@@ -19,7 +19,7 @@ from openhcs.core.execution.execution_state import (
     parse_terminal_status,
 )
 from openhcs._registry import KeyedAutoRegistry
-from openhcs.core.debug.debug_execution_policies import (
+from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,
     DebugTerminalSummary,
 )

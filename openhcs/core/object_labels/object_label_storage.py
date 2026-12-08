@@ -12,7 +12,7 @@ from metaclass_registry.strategies import (
 )
 
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
-from openhcs.core.object_labels.runtime_object_label_domains import DenseIntegerObjectLabelIdDomain
+from openhcs.core.object_labels.object_label_domain_strategies import DenseIntegerObjectLabelIdDomain
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
 from openhcs.core.payload.runtime_slice_memory import (
     stack_runtime_slices,

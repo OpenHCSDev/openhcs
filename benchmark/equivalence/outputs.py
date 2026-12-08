@@ -26,9 +26,7 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
 )
 from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
-from openhcs.core.source.source_bindings import (
-    SourceArtifactRole,
-)
+from openhcs.core.source.source_binding_roles import SourceArtifactRole
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.source.source_projection_set import SourceProjectionSet
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection

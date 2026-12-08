@@ -7,7 +7,8 @@ from types import MappingProxyType
 from typing import Mapping, Sequence
 
 from openhcs.core.source.source_binding_plans import SourceSetPairing
-from openhcs.core.source.source_bindings import MatchedSource, NamedSourceBinding
+from openhcs.core.source.source_binding_roles import MatchedSource
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_matching import (

@@ -6,6 +6,7 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
+from openhcs.core.callable.library_contract_call import CallableContractContractCall
 from openhcs.core.callable.pure2d_strategies import (
     Pure2DAuxiliaryOutputAggregator,
     Pure2DInputSlicer,
@@ -19,7 +20,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_dialect import executing_measurement_dialect
 from openhcs.core.memory import MemoryType, detect_memory_type, stack_slices
 from openhcs.core.callable.processing_contracts import (
-    CallableContractContractCall,
     PlaneSplit,
     ProcessingContract,
     Pure2DSliceResultBatch,

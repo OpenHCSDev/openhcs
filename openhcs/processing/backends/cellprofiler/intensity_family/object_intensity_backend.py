@@ -10,9 +10,9 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
+from openhcs.core.object_labels.object_label_domain_strategies import ConsecutiveObjectLabelIdProjection
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_label_domains import (
-    ConsecutiveObjectLabelIdProjection,
     ObjectLabelDomain,
     dense_object_label_measurement_row_domain,
 )
