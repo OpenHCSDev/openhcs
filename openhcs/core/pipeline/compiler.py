@@ -783,16 +783,13 @@ class PipelineCompiler:
             return
 
         # Normalize to Backend enum
-        if isinstance(configured_read_backend, Backend):
-            read_backend = configured_read_backend
-        else:
-            try:
-                read_backend = Backend(str(configured_read_backend))
-            except Exception:
-                raise ValueError(
-                    f"Invalid vfs_config.read_backend={configured_read_backend!r}. "
-                    f"Expected one of: {[b.value for b in Backend]}."
-                )
+        try:
+            read_backend = Backend(configured_read_backend)
+        except ValueError:
+            raise ValueError(
+                f"Invalid vfs_config.read_backend={configured_read_backend!r}. "
+                f"Expected one of: {[b.value for b in Backend]}."
+            )
 
         available_backends = microscope_handler.available_backends(
             orchestrator.input_dir or orchestrator.dataset_root
@@ -828,7 +825,7 @@ class PipelineCompiler:
         partition_filter_config = (
             effective_config.partition_filter_config if effective_config else None
         )
-        if partition_filter_config and partition_filter_config.partition_filter is not None:
+        if partition_filter_config and partition_filter_config.has_partition_filter:
             available_values = orchestrator.get_component_keys(
                 AxisFamily.active().partition_axis(), resolved_config=effective_config
             )
@@ -1424,13 +1421,7 @@ class PipelineCompiler:
         logger.info("📁 PATH PLANNING SUMMARY:")
         logger.info("   Main pipeline output: %s", first_context.output_dataset_root)
         for step_id, plan in first_context.step_plans.items():
-            if plan.materialized_output is not None:
-                step_name = plan.step_name or f"step_{step_id}"
-                logger.info(
-                    "   Materialization %s: %s",
-                    step_name,
-                    plan.materialized_output.output_dir,
-                )
+            plan.log_materialization_summary(step_id, logger)
 
     @staticmethod
     def _calculate_worker_assignments(

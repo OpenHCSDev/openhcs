@@ -129,3 +129,11 @@ class PlateFileInventoryQuery(PlateFileQueryPaginationFields):
             offset=max(0, int(self.offset)),
             limit=max(0, int(self.limit)),
         )
+
+    def matches_paths(self, paths) -> bool:
+        """Whether any candidate path matches this query's substring filter."""
+        if not self.path_contains:
+            return True
+        needle = self.path_contains.lower()
+        haystack = " ".join(path.lower() for path in paths if path is not None)
+        return needle in haystack

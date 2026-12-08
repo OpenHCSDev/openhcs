@@ -22,7 +22,6 @@ from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,
 )
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
@@ -59,17 +58,10 @@ class MaterializationSpecFormatter(SourceFormatter):
             imports |= set(frag.imports)
 
         args = [frag.code for frag in output_frags]
-        if value.allowed_backends is not None:
-            allowed_backends_frag = to_source(value.allowed_backends, item_ctx)
-            imports |= set(allowed_backends_frag.imports)
-            args.append(f"allowed_backends={allowed_backends_frag.code}")
-        if value.primary != 0:
-            args.append(f"primary={value.primary}")
-
-        if value.write_mode is not WriteMode.OVERWRITE:
-            write_mode_frag = to_source(value.write_mode, item_ctx)
-            imports |= set(write_mode_frag.imports)
-            args.append(f"write_mode={write_mode_frag.code}")
+        for kw_name, kw_value in value.non_default_keyword_args():
+            kw_frag = to_source(kw_value, item_ctx)
+            imports |= set(kw_frag.imports)
+            args.append(f"{kw_name}={kw_frag.code}")
 
         inner = f",\n{item_ctx.indent_str}".join(args)
         return SourceFragment(

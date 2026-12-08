@@ -130,6 +130,18 @@ class SourceFilterClause:
             file_path, self.subject.text_of(file_path), self.value
         )
 
+    def evaluate_into(
+        self, file_path: str, any_group_matches: dict[int, bool]
+    ) -> bool:
+        """Evaluate this clause into ``any_group_matches``; return False if an ungrouped clause fails."""
+        matches = self.matches(file_path)
+        if self.any_group is None:
+            return matches
+        any_group_matches[self.any_group] = (
+            any_group_matches.get(self.any_group, False) or matches
+        )
+        return True
+
     def for_clause_normalize_clause_value(self, owner) -> None:
         """Handle clause presence for TextMatchType.normalize_clause_value."""
         if self.value is None:

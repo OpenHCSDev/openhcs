@@ -1040,6 +1040,16 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
             )
         return self
 
+    def as_shown_pipeline_and_step_pair(
+        self,
+        pipeline_source_bindings: SourceBindingsConfig,
+        empty_step_bindings: SourceBindingsConfig,
+    ) -> tuple[SourceBindingsConfig, SourceBindingsConfig]:
+        """Return ``(pipeline_bindings, step_bindings)`` when this config is shown in the editor."""
+        del pipeline_source_bindings
+        return self, empty_step_bindings
+
+
 @global_pipeline_config(
     preview_label="STEP_SRC",
     abbreviation="step_src",
@@ -1063,6 +1073,14 @@ class StepSourceBindingsConfig(
                 "ObjectState-resolved enabled state."
             )
         return input_source.active_source_bindings(self)
+
+    def as_shown_pipeline_and_step_pair(
+        self,
+        pipeline_source_bindings: SourceBindingsConfig,
+        empty_step_bindings: SourceBindingsConfig,
+    ) -> tuple[SourceBindingsConfig, SourceBindingsConfig]:
+        del empty_step_bindings
+        return pipeline_source_bindings, self
 
 
 def source_bindings_defaults_to_base(

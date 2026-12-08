@@ -471,7 +471,7 @@ class SettingToKeywordBinding:
         """Handle binding presence for CellProfilerModuleArtifactContracts._available_artifact_input_specs."""
         if self.sidecar_role is None:
             candidates = producer_specs if self.runtime_parameter_name is not None else main_flow_specs
-            return tuple((spec for spec in candidates if spec.sidecar_role is None))
+            return tuple(spec for spec in candidates if not spec.declares_sidecar())
         sidecar_specs = ArtifactSpecCollection((producer.spec for producer in step_context.available_artifact_producers if producer.spec.artifact_type is artifact_type if producer.spec.sidecar_role is self.sidecar_role)).unique(conflict_context='scoped artifact sidecar input')
         return tuple((ArtifactSpec.input(relation.source.name, relation.source.artifact_type) for spec in sidecar_specs for relation in spec.relations if isinstance(relation, ArtifactSidecarSourceRelation)))
 

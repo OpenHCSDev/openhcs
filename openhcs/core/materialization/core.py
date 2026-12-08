@@ -114,6 +114,9 @@ SourceComponentIdentity: TypeAlias = tuple[tuple[str, str], ...]
 class BackendKwargsAbsent:
     """Default backend kwargs variant for callers that do not provide overrides."""
 
+    def items(self) -> tuple[()]:
+        return ()
+
 
 BACKEND_KWARGS_ABSENT = BackendKwargsAbsent()
 BackendKwargsValue: TypeAlias = "BackendCallKwargs | Mapping[str, MaterializationValue]"
@@ -1514,8 +1517,6 @@ class BackendKwargsAuthority:
 
     @staticmethod
     def normalize(backend_kwargs: BackendKwargsInput) -> NormalizedBackendKwargs:
-        if isinstance(backend_kwargs, BackendKwargsAbsent):
-            return {}
         return {
             backend: BackendKwargsAuthority.normalize_value(value)
             for backend, value in backend_kwargs.items()
@@ -3183,6 +3184,17 @@ class MaterializationSpec(ArtifactMaterializationPayload):
             return []
         return [backend for backend in backends if backend not in self.allowed_backends]
 
+    def non_default_keyword_args(self) -> tuple[tuple[str, object], ...]:
+        """Return non-default keyword arguments required to reconstruct this spec."""
+        kwargs: list[tuple[str, object]] = []
+        if self.allowed_backends is not None:
+            kwargs.append(("allowed_backends", self.allowed_backends))
+        if self.primary != 0:
+            kwargs.append(("primary", self.primary))
+        if self.write_mode is not WriteMode.OVERWRITE:
+            kwargs.append(("write_mode", self.write_mode))
+        return tuple(kwargs)
+
     def participates_in_runtime_export_observation(self) -> bool:
         """Explicit materialization specs are externally observed exports."""
         return True
@@ -3311,13 +3323,6 @@ def tabular_field_names_from_options(
         ):
             return tuple(output_options.fields)
     return ()
-
-
-def tabular_field_names_from_materialization(materialization) -> tuple[str, ...]:
-    """Return declared tabular fields from a materialization spec."""
-    if not isinstance(materialization, MaterializationSpec):
-        return ()
-    return materialization.tabular_field_names()
 
 
 class BackendSequenceAuthority:

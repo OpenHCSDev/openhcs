@@ -34,6 +34,10 @@ class AxisDeclarationMeta(JsonableTypeMeta):
         """A grouping declaration's JSON spelling is its boundary ``name``."""
         return cls.name
 
+    def decode_boundary_name(cls, key: object, default_decoder) -> type:
+        """Decode one boundary key for this declaration class."""
+        return default_decoder(cls, key)
+
     def __init__(cls, name, bases, namespace, **kwargs) -> None:
         # Declarations are checked once the class is complete. Raising from
         # ``__init_subclass__`` would leave a half-built ABC subclass whose
@@ -236,6 +240,12 @@ class AxisValueKind(ABC):
         """Dispatch behavior for normalize_value."""
         return value
 
+    @classmethod
+    def browser_column_width(cls, ordinal_width: int) -> int | None:
+        """Return the fixed browser column width for this axis value kind, if any."""
+        del ordinal_width
+        return None
+
 
 class LabelValued(AxisValueKind):
     """Values are labels compared as text (for example ``"A01"``)."""
@@ -271,6 +281,10 @@ class OrdinalValued(AxisValueKind):
             if stripped and stripped.lstrip('+-').isdigit():
                 return int(stripped)
         return super().handle_normalize_value(value)
+
+    @classmethod
+    def browser_column_width(cls, ordinal_width: int) -> int | None:
+        return ordinal_width
 
 
 # ---------------------------------------------------------------------------
@@ -365,6 +379,12 @@ class GroupingDeclaration(ABC, metaclass=AxisDeclarationMeta):
     @abstractmethod
     def grouping_axes(cls) -> tuple[type[Axis], ...]:
         """The axes whose values partition an assembled value (empty: none)."""
+
+    @classmethod
+    def decode_boundary_name(cls, key: object, default_decoder) -> type:
+        """Decode a grouping declaration through the active axis family."""
+        del default_decoder
+        return AxisFamily.active().grouping_named(str(key))
 
     @classmethod
     def handle_validate_source_group_domains(cls, pattern, orchestrator, validator, context, global_config, index, FunctionStepExecutionScope) -> None:

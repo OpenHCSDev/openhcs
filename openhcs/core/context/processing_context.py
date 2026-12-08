@@ -10,7 +10,7 @@ stores, caches and debug sink of that execution only.
 from __future__ import annotations
 
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -262,6 +262,37 @@ class ExecutingContext(CompiledContext):
         if self.execution_runtime is None:
             return 0
         return len(self.execution_runtime.execution_axis_values)
+
+    def require_admitted_source_workspace(self):
+        """Verify microscope handler, input_dir, and filemanager are admitted and return the registry."""
+        if (
+            self.microscope_handler is None
+            or self.input_dir is None
+            or self.filemanager is None
+        ):
+            raise ValueError("Compiled execution lacks its admitted source workspace.")
+        return self.filemanager.registry
+
+    def matches_source_workspace(
+        self,
+        *,
+        dataset_root,
+        source: ExecutingContext,
+        source_registry: Mapping,
+    ) -> bool:
+        """Whether this context shares the same admitted source domain and backend registry."""
+        return not (
+            self.dataset_root != dataset_root
+            or self.input_dir != source.input_dir
+            or self.workspace_path != source.workspace_path
+            or self.microscope_handler is not source.microscope_handler
+            or self.filemanager is None
+            or self.filemanager.registry.keys() != source_registry.keys()
+            or any(
+                backend is not source_registry[name]
+                for name, backend in self.filemanager.registry.items()
+            )
+        )
 
     def record_completed_step_outputs(
         self, observation: StepExecutionObservation

@@ -343,15 +343,28 @@ class CompiledStepPlan:
             source_bindings=self.source_binding_plan,
         )
         if edges and any(
-            edge.storage_plan.source_step_scope_id == self.step_scope_id
-            if edge.storage_plan.source_step_scope_id is not None
-            else edge.storage_plan.source_step_id in (
-                self.step_index, self.step_scope_id,
-            )
+            edge.storage_plan.is_from_step(self.step_index, self.step_scope_id)
             for edge in edges
         ):
             return None
         return edges
+
+    def iter_runtime_output_roots(self):
+        """Yield declared dataset output roots for this compiled step plan."""
+        if self.output_dataset_root is not None:
+            yield Path(self.output_dataset_root)
+        if self.materialized_output is not None:
+            yield Path(self.materialized_output.dataset_root)
+
+    def log_materialization_summary(self, step_id, logger) -> None:
+        """Log this step's materialization output directory when present."""
+        if self.materialized_output is not None:
+            step_name = self.step_name or f"step_{step_id}"
+            logger.info(
+                "   Materialization %s: %s",
+                step_name,
+                self.materialized_output.output_dir,
+            )
 
     def requires_main_flow_checkpoint(
         self, plans: Mapping[int, CompiledStepPlan],

@@ -647,12 +647,7 @@ class RuntimeTreeStatusProjector:
 
     @staticmethod
     def all_leaves_queued(node: RuntimeTreeNode) -> bool:
-        if not node.children:
-            return node.runtime_state is QueuedSubjectRuntimeState
-        return all(
-            RuntimeTreeStatusProjector.all_leaves_queued(child)
-            for child in node.children
-        )
+        return node.runtime_state.all_leaves_queued(node.children)
 
 
 class RuntimeTreeNodeFactory:

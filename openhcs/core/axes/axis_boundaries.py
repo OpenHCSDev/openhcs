@@ -54,9 +54,9 @@ class GroupingChoices(_AxisDeclarationChoices):
 def _declaration_from_boundary_name(family: AxisDeclarationMeta, key: object) -> type:
     """Decode a grouping declaration through the active family."""
 
-    if issubclass(family, GroupingDeclaration):
-        return AxisFamily.active().grouping_named(str(key))
-    return registered_class_from_key.dispatch(AutoRegisterMeta)(family, key)
+    return family.decode_boundary_name(
+        key, registered_class_from_key.dispatch(AutoRegisterMeta)
+    )
 
 
 __all__ = ["AxisChoices", "GroupingChoices", "VariableAxisChoices"]

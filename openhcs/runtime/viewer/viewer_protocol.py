@@ -142,8 +142,7 @@ class SettlementRunning(ViewerSettlePhase):
 
     @classmethod
     def handle_begin_next(cls, owner):
-        if owner.active_route is not None:
-            raise RuntimeError(f'Napari settlement route {owner.active_route!r} is already active.')
+        owner.require_no_active_route()
         route_key, update = owner.updates[owner.completed_update_count]
         owner.active_route = route_key
         owner.active_route_work_unit_count = 0

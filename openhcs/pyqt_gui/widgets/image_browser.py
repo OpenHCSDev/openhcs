@@ -121,7 +121,7 @@ def file_columns(record_fields: set[str]) -> tuple[ColumnDef, ...]:
             ColumnDef(
                 name=axis.label,
                 key=axis.name,
-                width=ORDINAL_COLUMN_WIDTH if issubclass(axis, OrdinalValued) else None,
+                width=axis.browser_column_width(ORDINAL_COLUMN_WIDTH),
                 filterable=True,
             )
             for axis in axes

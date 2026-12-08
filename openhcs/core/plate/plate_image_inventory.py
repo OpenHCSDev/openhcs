@@ -311,8 +311,8 @@ class PlateImageInventory:
         source_ref: SourcePixelRef | None = None,
         source_metadata: Mapping[str, JsonValue] | None = None,
     ) -> PlateImageRecord:
-        if projection is not None and projection.workspace_root is not None:
-            plate_path = Path(projection.workspace_root)
+        if projection is not None:
+            plate_path = projection.resolve_plate_path(plate_path)
         full_virtual_path = str(plate_path / image_file)
         lookup = VirtualWorkspacePathLookup.from_paths(
             image_file,
@@ -480,22 +480,17 @@ class PlateFileRecord(PlateFileRecordIdentityMixin, MetadataSourceRefMixin):
     def matches(self, query: PlateFileInventoryQuery) -> bool:
         if query.kinds and self.kind not in query.kinds:
             return False
-        if query.path_contains is not None and query.path_contains:
-            needle = query.path_contains.lower()
-            haystack = " ".join(
-                path.lower()
-                for path in (
-                    self.key,
-                    self.virtual_path,
-                    self.full_virtual_path,
-                    self.source_path,
-                    self.relative_path,
-                    self.full_path,
-                )
-                if path is not None
+        if not query.matches_paths(
+            (
+                self.key,
+                self.virtual_path,
+                self.full_virtual_path,
+                self.source_path,
+                self.relative_path,
+                self.full_path,
             )
-            if needle not in haystack:
-                return False
+        ):
+            return False
         return query.component_filters.matches(self.metadata)
 
     def for_record_inventory_source_projection(self, image_path, builder, projections) -> None:

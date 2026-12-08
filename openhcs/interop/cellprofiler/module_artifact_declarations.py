@@ -1283,7 +1283,7 @@ class ImageMeasurementInputModule(
         return (
             not cls.executes_per_object_measurements(object_inputs)
             and not any(
-                spec.parameter_name is not None
+                spec.has_bound_parameter()
                 for spec in callable_contract.artifact_inputs
             )
             and callable_contract.image_payload_consumption

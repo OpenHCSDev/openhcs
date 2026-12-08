@@ -149,8 +149,7 @@ class PipelineOrchestrator:
         if not contexts:
             raise ValueError("Compile artifact missing compiled_contexts")
         source = contexts[0]
-        if source.filemanager is None:
-            raise ValueError("Compiled execution lacks its admitted source workspace.")
+        source_filemanager = source.require_filemanager()
         orchestrator = cls.__new__(cls)
         orchestrator._initialize_runtime_identity(
             dataset_root,
@@ -159,7 +158,7 @@ class PipelineOrchestrator:
             selected_pipeline_path=selected_pipeline_path,
             transport_config=transport_config,
         )
-        orchestrator.registry = source.filemanager.registry
+        orchestrator.registry = source_filemanager.registry
         orchestrator._initialize_runtime_services(progress_callback)
         return orchestrator.adopt_compiled_execution(execution_bundle)
 
@@ -510,13 +509,7 @@ class PipelineOrchestrator:
         if not contexts:
             raise ValueError("Compile artifact missing compiled_contexts")
         source = contexts[0]
-        if (
-            source.microscope_handler is None
-            or source.input_dir is None
-            or source.filemanager is None
-        ):
-            raise ValueError("Compiled execution lacks its admitted source workspace.")
-        source_registry = source.filemanager.registry
+        source_registry = source.require_admitted_source_workspace()
         for context in contexts:
             self._validate_context_matches_source(context, source, source_registry)
         if source_registry.get(Backend.MEMORY.value) is not self.registry.get(
@@ -548,17 +541,10 @@ class PipelineOrchestrator:
         source: ExecutingContext,
         source_registry: Mapping,
     ) -> None:
-        if (
-            context.dataset_root != self.dataset_root
-            or context.input_dir != source.input_dir
-            or context.workspace_path != source.workspace_path
-            or context.microscope_handler is not source.microscope_handler
-            or context.filemanager is None
-            or context.filemanager.registry.keys() != source_registry.keys()
-            or any(
-                backend is not source_registry[name]
-                for name, backend in context.filemanager.registry.items()
-            )
+        if not context.matches_source_workspace(
+            dataset_root=self.dataset_root,
+            source=source,
+            source_registry=source_registry,
         ):
             raise ValueError(
                 "Compiled execution source domain does not match this runtime."

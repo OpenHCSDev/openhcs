@@ -415,9 +415,9 @@ def shown_pipeline_and_step_configs(
             "Lazy source-binding resolution returned "
             f"{type(concrete).__name__}, expected SourceBindingsConfig."
         )
-    if isinstance(concrete, StepSourceBindingsConfig):
-        return pipeline_source_bindings, concrete
-    return concrete, EMPTY_SOURCE_BINDINGS
+    return concrete.as_shown_pipeline_and_step_pair(
+        pipeline_source_bindings, EMPTY_SOURCE_BINDINGS
+    )
 
 
 @dataclass(frozen=True, kw_only=True)
