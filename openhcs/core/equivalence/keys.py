@@ -752,9 +752,12 @@ class RuntimeMeasurementFeatureNameProjection:
         ):
             return normalized, normalized_source_name
         core_feature_name, field_source_name = self.semantic_projection.project()
+        resolved_source_name = field_source_name or normalized_source_name
+        if resolved_source_name is None:
+            return core_feature_name, None
         return _directional_pair_feature_name_and_source(
             core_feature_name,
-            field_source_name or normalized_source_name,
+            resolved_source_name,
             self.policy.measurement_dialect,
         )
 
@@ -937,16 +940,13 @@ def _numbered_feature_parts_alias(
 
 def _directional_pair_feature_name_and_source(
     feature_name: str,
-    source_name: str | None,
+    source_name: str,
     dialect: MeasurementDialect,
-) -> tuple[str, str | None]:
+) -> tuple[str, str]:
     alias = dialect.directional_pair_feature_aliases().get(feature_name)
-    if (
-        source_name is not None
-        and feature_name in dialect.undirected_pair_feature_names()
-    ):
+    if feature_name in dialect.undirected_pair_feature_names():
         return feature_name, _canonical_pair_source_name(source_name)
-    if alias is None or source_name is None:
+    if alias is None:
         return feature_name, source_name
 
     source_pair = RuntimeMeasurementSourcePair.from_source_name(source_name)

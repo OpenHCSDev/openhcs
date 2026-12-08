@@ -991,12 +991,16 @@ class McpViewerConnectionToolFields:
         self,
         timeout_policy: type[McpControlTimeoutPolicy] = McpViewerTimeoutPolicy,
     ) -> McpViewerConnectionToolArgs:
+        resolved_timeout_ms = (
+            timeout_policy.default_ms
+            if self.timeout_ms is None
+            else timeout_policy.validate(self.timeout_ms)
+        )
         return McpViewerConnectionToolArgs.from_fields(
             port=self.port,
             host=self.host,
             transport_mode=self.transport_mode,
-            timeout_ms=self.timeout_ms,
-            timeout_policy=timeout_policy,
+            timeout_ms=resolved_timeout_ms,
         )
 
 
@@ -1011,8 +1015,7 @@ class McpViewerConnectionToolArgs(ViewerWindowControlRequest):
         port: int,
         host: str,
         transport_mode: TransportMode | None,
-        timeout_ms: int | None,
-        timeout_policy: type[McpControlTimeoutPolicy] = McpViewerTimeoutPolicy,
+        timeout_ms: int,
     ) -> Self:
         return cls(
             connection=ExecutionConnectionSpec(
@@ -1020,7 +1023,7 @@ class McpViewerConnectionToolArgs(ViewerWindowControlRequest):
                 port=port,
                 transport_mode=transport_mode,
             ),
-            timeout_ms=timeout_policy.resolve(timeout_ms),
+            timeout_ms=timeout_ms,
         )
 
 
@@ -1061,6 +1064,10 @@ class UiBridgeConnectionToolArgs:
         return context.ui_bridge_service.connection_from_fields(
             replace(
                 self._request,
-                timeout_ms=timeout_policy.resolve(self._request.timeout_ms),
+                timeout_ms=(
+                    timeout_policy.default_ms
+                    if self._request.timeout_ms is None
+                    else timeout_policy.validate(self._request.timeout_ms)
+                ),
             )
         )

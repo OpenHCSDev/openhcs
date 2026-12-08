@@ -695,12 +695,15 @@ def _numpy124_aheapsort_indices_numba(
         indices[start + parent - 1] = temporary
 
 
+_EMPTY_RETAINED_MASK = np.empty(0, dtype=np.bool_)
+
+
 @njit(cache=True, inline="always")
 def _numpy124_partition_has_retained(
-    indices: np.ndarray, retained: np.ndarray | None, left: int, right: int
+    indices: np.ndarray, retained: np.ndarray, left: int, right: int
 ) -> bool:
     """A full ordering retains every partition; a selection owns its interest."""
-    if retained is None:
+    if retained.size == 0:
         return True
     for position in range(left, right + 1):
         if retained[indices[position]]:
@@ -710,7 +713,7 @@ def _numpy124_partition_has_retained(
 
 @njit(cache=True)
 def _numpy124_partition_indices_numba(
-    values: np.ndarray, retained: np.ndarray | None = None
+    values: np.ndarray, retained: np.ndarray
 ) -> np.ndarray:
     count = values.size
     indices = np.arange(count, dtype=np.int64)
@@ -812,7 +815,9 @@ def _numpy124_partition_indices_numba(
 
 
 def _numpy124_aquicksort_indices(values: np.ndarray) -> np.ndarray:
-    return _numpy124_partition_indices_numba(np.asarray(values))
+    return _numpy124_partition_indices_numba(
+        np.asarray(values), _EMPTY_RETAINED_MASK
+    )
 
 
 @njit(cache=True)

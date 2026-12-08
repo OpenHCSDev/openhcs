@@ -35,12 +35,10 @@ class StepAxisFilterSet:
     def __len__(self) -> int:
         return len(self.resolutions_by_config_type)
 
-    def allows(self, config: PartitionFilterConfig, axis_id: str | None) -> bool:
+    def allows(self, config: PartitionFilterConfig, axis_id: str) -> bool:
         resolution = self.resolution_for(config)
         if resolution is None:
             return True
-        if axis_id is None:
-            return False
         axis_key = axis_id.casefold()
         return any(
             resolved_axis.casefold() == axis_key
@@ -77,7 +75,7 @@ def step_axis_allows_config(
     *,
     step_index: int,
     config: PartitionFilterConfig,
-    axis_id: str | None,
+    axis_id: str,
 ) -> bool:
     """Return whether one resolved step config applies to the runtime axis."""
     return step_axis_filters.get(step_index, StepAxisFilterSet.empty()).allows(

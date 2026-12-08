@@ -247,12 +247,10 @@ class AnalysisConsolidationHook(PostExecuteHook):
     def run(
         self,
         executed_contexts: Mapping[str, ExecutingContext],
-        observation: RuntimeAnalysisConsolidationInputs | None,
+        observation: RuntimeAnalysisConsolidationInputs,
     ) -> None:
         if not self.analysis_consolidation_config.enabled:
             logger.info("CONSOLIDATION: Disabled")
-            return
-        if observation is None:
             return
         first_context = next(iter(executed_contexts.values()))
         output_dataset_root = first_context.require_output_dataset_root()

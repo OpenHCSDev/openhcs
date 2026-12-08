@@ -17,6 +17,7 @@ from typing import ClassVar, List, Optional, Tuple, Type, Union
 
 from metaclass_registry import AutoRegisterMeta
 from objectstate.lazy_factory import replace_raw
+from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 from polystore.virtual_workspace import SourcePixelRef, VirtualWorkspaceBackend
@@ -28,6 +29,7 @@ from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
 from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG, FIELDS, AtomicMetadataWriter, get_metadata_path
 from openhcs.core.source.source_bindings import SourceBindingDeclarationsMixin
+from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
 
 logger = logging.getLogger(__name__)
 
@@ -315,8 +317,6 @@ class DatasetSource(
 
         Store-backed sources override this to narrow discovery by declarations.
         """
-        from polystore.exceptions import MetadataNotFoundError
-
         del source_bindings_config
         try:
             cls.metadata_handler_class(filemanager).find_metadata_file(dataset_root)
@@ -555,8 +555,6 @@ class DatasetSource(
         if not filemanager.exists(str(folder_path), backend):
             raise ValueError(f"Folder path does not exist: {folder_path}")
 
-        from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
-
         pattern_engine = PatternDiscoveryEngine(self.parser, filemanager, pattern_cache)
         return dict(
             pattern_engine.auto_detect_patterns(
@@ -583,8 +581,6 @@ class DatasetSource(
         directory_path = Path(directory)
         if not filemanager.exists(str(directory_path), backend):
             raise ValueError(f"Directory does not exist: {directory}")
-
-        from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
 
         pattern_engine = PatternDiscoveryEngine(self.parser, filemanager, pattern_cache)
         return pattern_engine.path_list_from_pattern(

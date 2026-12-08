@@ -144,8 +144,14 @@ def percentile_normalize(
         Normalized 3D CuPy array of shape (Z, Y, X) with the input dtype
     """
     del preserve_dtype  # the output always has the input dtype
+    natural_min, natural_max = operations.dtype_target_range(image.dtype)
     return operations.percentile_normalize_planes(
-        OPERATIONS, image, low_percentile, high_percentile, target_min, target_max
+        OPERATIONS,
+        image,
+        low_percentile,
+        high_percentile,
+        natural_min if target_min is None else target_min,
+        natural_max if target_max is None else target_max,
     )
 
 
@@ -176,8 +182,14 @@ def stack_percentile_normalize(
         Normalized 3D CuPy array of shape (Z, Y, X) with the input dtype
     """
     del preserve_dtype  # the output always has the input dtype
+    natural_min, natural_max = operations.dtype_target_range(stack.dtype)
     return operations.percentile_normalize_stack(
-        OPERATIONS, stack, low_percentile, high_percentile, target_min, target_max
+        OPERATIONS,
+        stack,
+        low_percentile,
+        high_percentile,
+        natural_min if target_min is None else target_min,
+        natural_max if target_max is None else target_max,
     )
 
 
@@ -195,7 +207,13 @@ def create_composite(
     Returns:
         Composite 3D CuPy array of shape (1, Y, X)
     """
-    return operations.weighted_composite(OPERATIONS, stack, weights)
+    operations.require_stack(OPERATIONS, stack)
+    normalized_weights = (
+        operations.equal_composite_weights(stack.shape[0])
+        if weights is None
+        else operations.normalize_composite_weights(weights, stack.shape[0])
+    )
+    return operations.weighted_composite(OPERATIONS, stack, normalized_weights)
 
 
 @artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))

@@ -2248,20 +2248,11 @@ def _prepare_object_colocalization_context(
     costes_method: CostesMethod,
     scale_max: int | None,
     costes_backend_provider: BackendProviderInput,
-    image_pair_context: ColocalizationImagePairContext | None,
-    object_label_context: ColocalizationObjectLabelContext | None,
+    image_pair_context: ColocalizationImagePairContext,
+    object_label_context: ColocalizationObjectLabelContext,
 ) -> ObjectColocalizationRequestContext:
     image = ImagePayload.of(image)
-    if image_pair_context is None:
-        image_pair_context = ColocalizationImagePairContext.from_request(
-            image, channel_1=channel_1, channel_2=channel_2
-        )
     image_data = image_pair_context.image_data
-    if object_label_context is None:
-        object_label_context = ColocalizationObjectLabelContext.from_labels(
-            labels,
-            image_pair=image_pair_context,
-        )
     options = ColocalizationMeasurementOptions(
         threshold_percent=threshold_percent,
         do_correlation=do_correlation,
@@ -2871,8 +2862,24 @@ def measure_colocalization_objects(
         costes_threshold_batch, ColocalizationCostesThresholdBatch
     ):
         raise TypeError("Costes threshold batch must be a runtime cache instance.")
+    image_payload = ImagePayload.of(image)
+    resolved_image_pair = (
+        ColocalizationImagePairContext.from_request(
+            image_payload, channel_1=channel_1, channel_2=channel_2
+        )
+        if image_pair_context is None
+        else image_pair_context
+    )
+    resolved_labels = (
+        ColocalizationObjectLabelContext.from_labels(
+            labels,
+            image_pair=resolved_image_pair,
+        )
+        if object_label_context is None
+        else object_label_context
+    )
     context = _prepare_object_colocalization_context(
-        image,
+        image_payload,
         labels,
         channel_1=channel_1,
         channel_2=channel_2,
@@ -2885,8 +2892,8 @@ def measure_colocalization_objects(
         costes_method=costes_method,
         scale_max=scale_max,
         costes_backend_provider=costes_backend_provider,
-        image_pair_context=image_pair_context,
-        object_label_context=object_label_context,
+        image_pair_context=resolved_image_pair,
+        object_label_context=resolved_labels,
     )
     output, object_rows = _measure_colocalization_objects_core(
         context,
@@ -3317,9 +3324,16 @@ def _prepare_measure_colocalization_objects() -> None:
     second_image = np.linspace(1.0, 0.0, 16, dtype=np.float32).reshape(4, 4)
     image = np.stack((first_image, second_image))
     labels = np.repeat(np.arange(1, 5, dtype=np.int32), 4).reshape(4, 4)
+    image_payload = ImagePayload.of(image)
+    image_pair_context = ColocalizationImagePairContext.from_request(
+        image_payload, channel_1=0, channel_2=1
+    )
+    object_label_context = ColocalizationObjectLabelContext.from_labels(
+        labels, image_pair=image_pair_context
+    )
     for threshold_metrics in (False, True):
         context = _prepare_object_colocalization_context(
-            image,
+            image_payload,
             labels,
             channel_1=0,
             channel_2=1,
@@ -3332,8 +3346,8 @@ def _prepare_measure_colocalization_objects() -> None:
             costes_method=CostesMethod.FASTER,
             scale_max=255,
             costes_backend_provider=DEFAULT_CELLPROFILER_BACKEND_SELECTION,
-            image_pair_context=None,
-            object_label_context=None,
+            image_pair_context=image_pair_context,
+            object_label_context=object_label_context,
         )
         _measure_colocalization_objects_core(context)
 

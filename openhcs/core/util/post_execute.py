@@ -146,7 +146,9 @@ class PostExecuteHook(ABC, metaclass=AutoRegisterMeta):
         )
         first_context = next(iter(executed_contexts.values()))
         for hook in first_context.post_execute_hooks:
-            hook.run(executed_contexts, observations.get(hook.hook_name))
+            observation = observations.get(hook.hook_name)
+            if observation is not None:
+                hook.run(executed_contexts, observation)
 
 
 def _observations(

@@ -1143,7 +1143,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             row_batches: list[ColumnarRows] = []
             for slice_index, pairs in sliced_pairs:
                 row_batches.append(
-                    self.distance_rows_for_pairs(
+                    self.distance_rows_for_slice(
                         parent_spec=parent_spec,
                         child_spec=child_spec,
                         pairs=pairs,
@@ -1159,7 +1159,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             if parent_mean_payload is None
             else parent_mean_pairs_by_slice.get(None)
         )
-        return self.distance_rows_for_pairs(
+        return self.distance_rows_unsliced(
             parent_spec=parent_spec,
             child_spec=child_spec,
             pairs=tuple(
@@ -1172,7 +1172,6 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                     )
                 )
             ),
-            slice_index=None,
             parent_mean_spec=parent_mean_spec,
             parent_mean_pairs=unsliced_parent_mean_pairs,
         )
@@ -1204,25 +1203,72 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         )
         return bool(value)
 
-    def distance_rows_for_pairs(
+    def distance_rows_for_slice(
         self,
         *,
         parent_spec: ArtifactSpec,
         child_spec: ArtifactSpec,
         pairs: tuple[tuple[int, int], ...],
-        slice_index: int | None,
-        slice_count: int | None = None,
+        slice_index: int,
+        slice_count: int,
         parent_mean_spec: ArtifactSpec | None = None,
         parent_mean_pairs: tuple[tuple[int, int], ...] | None = None,
     ) -> ColumnarRows:
         if not pairs:
             return MeasurementSparseColumnarRows.from_rows((), fields=())
-        parent_labels = self.object_labels(
-            parent_spec, slice_index=slice_index, slice_count=slice_count
+        return self._distance_rows_from_label_planes(
+            parent_spec=parent_spec,
+            child_spec=child_spec,
+            parent_labels=self.object_labels(
+                parent_spec, slice_index=slice_index, slice_count=slice_count
+            ),
+            child_labels=self.object_labels(
+                child_spec, slice_index=slice_index, slice_count=slice_count
+            ),
+            pairs=pairs,
+            slice_axis_fields=((MeasurementRowAxisField.SLICE_INDEX.value, slice_index),),
+            parent_mean_spec=parent_mean_spec,
+            parent_mean_pairs=parent_mean_pairs,
         )
-        child_labels = self.object_labels(
-            child_spec, slice_index=slice_index, slice_count=slice_count
+
+    def distance_rows_unsliced(
+        self,
+        *,
+        parent_spec: ArtifactSpec,
+        child_spec: ArtifactSpec,
+        pairs: tuple[tuple[int, int], ...],
+        parent_mean_spec: ArtifactSpec | None = None,
+        parent_mean_pairs: tuple[tuple[int, int], ...] | None = None,
+    ) -> ColumnarRows:
+        if not pairs:
+            return MeasurementSparseColumnarRows.from_rows((), fields=())
+        return self._distance_rows_from_label_planes(
+            parent_spec=parent_spec,
+            child_spec=child_spec,
+            parent_labels=self.object_labels(
+                parent_spec, slice_index=None, slice_count=None
+            ),
+            child_labels=self.object_labels(
+                child_spec, slice_index=None, slice_count=None
+            ),
+            pairs=pairs,
+            slice_axis_fields=(),
+            parent_mean_spec=parent_mean_spec,
+            parent_mean_pairs=parent_mean_pairs,
         )
+
+    def _distance_rows_from_label_planes(
+        self,
+        *,
+        parent_spec: ArtifactSpec,
+        child_spec: ArtifactSpec,
+        parent_labels: np.ndarray,
+        child_labels: np.ndarray,
+        pairs: tuple[tuple[int, int], ...],
+        slice_axis_fields: tuple[tuple[str, int], ...],
+        parent_mean_spec: ArtifactSpec | None = None,
+        parent_mean_pairs: tuple[tuple[int, int], ...] | None = None,
+    ) -> ColumnarRows:
         (aligned_parent, aligned_child), _adapters = (
             SourceSpatialDomainAdapter.aligned_values((parent_labels, child_labels))
         )
@@ -1265,16 +1311,16 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             if minimum_distances is not None
             else None
         )
+        slice_row_fields = dict(slice_axis_fields)
+        slice_field_specs = tuple(
+            FieldSpec(field_name, int) for field_name, _value in slice_axis_fields
+        )
         child_distance_rows = MeasurementSparseColumnarRows.from_rows(
             tuple(
                 {
                     MeasurementRowAxisField.OBJECT_NAME.value: child_spec.name,
                     MeasurementRowAxisField.OBJECT_LABEL.value: child_id,
-                    **(
-                        {}
-                        if slice_index is None
-                        else {MeasurementRowAxisField.SLICE_INDEX.value: slice_index}
-                    ),
+                    **slice_row_fields,
                     **(
                         {}
                         if centroid_feature is None or centroid_distances is None
@@ -1292,11 +1338,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             fields=(
                 FieldSpec(MeasurementRowAxisField.OBJECT_NAME.value, str),
                 FieldSpec(MeasurementRowAxisField.OBJECT_LABEL.value, int),
-                *(
-                    ()
-                    if slice_index is None
-                    else (FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int),)
-                ),
+                *slice_field_specs,
                 *(
                     ()
                     if centroid_feature is None
@@ -1332,7 +1374,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                     pairs=(pairs if parent_mean_pairs is None else parent_mean_pairs),
                     centroid_distances=centroid_distances,
                     minimum_distances=minimum_distances,
-                    slice_index=slice_index,
+                    slice_axis_fields=slice_axis_fields,
                 ),
             )
         )
@@ -1347,7 +1389,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         pairs: tuple[tuple[int, int], ...],
         centroid_distances: np.ndarray | None,
         minimum_distances: np.ndarray | None,
-        slice_index: int | None,
+        slice_axis_fields: tuple[tuple[str, int], ...],
     ) -> MeasurementSparseColumnarRows:
         feature_values = tuple(
             (feature_name, values)
@@ -1378,14 +1420,9 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             )
             for feature_name, _values in feature_values
         )
-        slice_index_row: dict[str, int] = {}
-        for present_slice_index in OptionalPresence.from_optional(slice_index):
-            slice_index_row[MeasurementRowAxisField.SLICE_INDEX.value] = (
-                present_slice_index
-            )
+        slice_index_row = dict(slice_axis_fields)
         slice_index_fields = tuple(
-            FieldSpec(MeasurementRowAxisField.SLICE_INDEX.value, int)
-            for _ in OptionalPresence.from_optional(slice_index)
+            FieldSpec(field_name, int) for field_name, _value in slice_axis_fields
         )
         rows = tuple(
             {

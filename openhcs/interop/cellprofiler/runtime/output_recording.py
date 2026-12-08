@@ -38,6 +38,7 @@ from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.interop.cellprofiler.image_normalization import (
+    attach_source_image_provenance,
     normalize_cellprofiler_image_payload,
 )
 from openhcs.interop.cellprofiler.runtime.main_flow import (
@@ -289,14 +290,7 @@ class ImageOutputRecorder(CellProfilerOutputRecorder):
     def raw_runtime_input_value(
         self, spec: ArtifactSpec, value: RuntimeCallableArgument
     ) -> RuntimeCallableArgument:
-        payload = ImagePayload.of(value)
-        metadata = payload.metadata
-        metadata = metadata.with_source_provenance(
-            metadata.source_provenance.with_derived_source_image_names(
-                (spec.name,)
-            )
-        )
-        return metadata.attach_to(payload)
+        return attach_source_image_provenance(spec.name, value)
 
     def runtime_input_value(
         self, spec: ArtifactSpec, value: RuntimeCallableArgument

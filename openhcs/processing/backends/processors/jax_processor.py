@@ -312,7 +312,13 @@ def create_composite(
     Returns:
         Composite 3D JAX array of shape (1, Y, X)
     """
-    return operations.weighted_composite(OPERATIONS, stack, weights)
+    operations.require_stack(OPERATIONS, stack)
+    normalized_weights = (
+        operations.equal_composite_weights(stack.shape[0])
+        if weights is None
+        else operations.normalize_composite_weights(weights, stack.shape[0])
+    )
+    return operations.weighted_composite(OPERATIONS, stack, normalized_weights)
 
 
 @artifact_inputs(ArtifactSpec.input("mask", ImageArtifactType, parameter_name="mask"))

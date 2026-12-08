@@ -401,13 +401,20 @@ class RunDatasets(DatasetTargetsOperation, DatasetWorkflowOperation, HeadlessOpe
 
     @classmethod
     def run(cls, session, request) -> SessionOperationResult:
+        export_path = request.runtime_observation_export_path
+        export_scope = request.runtime_observation_export_scope.scope
+        if export_path is None:
+            export_scope.check_export_path(None)
+            auxiliary_params = None
+        else:
+            auxiliary_params = session.observation_export_params(
+                export_path,
+                export_scope,
+            )
         session.start(
             session.run_datasets,
             tuple(request.scope_ids),
-            auxiliary_params=session.observation_export_params(
-                request.runtime_observation_export_path,
-                request.runtime_observation_export_scope.scope,
-            ),
+            auxiliary_params=auxiliary_params,
             submit_timeout_ms=request.submit_timeout_ms,
             wait_timeout_ms=request.wait_timeout_ms,
         )

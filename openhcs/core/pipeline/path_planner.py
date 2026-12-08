@@ -2129,20 +2129,9 @@ class PipelinePathPlanner:
 
     @staticmethod
     def _build_axis_filename(
-        axis_id: str, key: str, extension: str = "pkl", step_index: Optional[int] = None
+        axis_id: str, key: str, extension: str = "pkl", *, step_index: int
     ) -> str:
-        """Build standardized axis-based filename with optional step index.
-
-        Args:
-            axis_id: Well/axis identifier (e.g., "R02C02")
-            key: Artifact output key (e.g., "match_results")
-            extension: File extension (default: "pkl")
-            step_index: Optional step index to prevent collisions when multiple steps
-                       produce the same artifact output
-
-        Returns:
-            Filename string (e.g., "R02C02_match_results_step3.pkl")
-        """
+        """Build standardized axis-based filename with step index."""
         return _cached_axis_filename(axis_id, key, extension, step_index)
 
 
@@ -2215,12 +2204,10 @@ def _cached_axis_filename(
     axis_id: str,
     key: str,
     extension: str,
-    step_index: int | None,
+    step_index: int,
 ) -> str:
     """Return the standard artifact filename for one axis/output/step."""
-    if step_index is not None:
-        return f"{axis_id}_{key}_step{step_index}.{extension}"
-    return f"{axis_id}_{key}.{extension}"
+    return f"{axis_id}_{key}_step{step_index}.{extension}"
 
 
 @lru_cache(maxsize=65536)

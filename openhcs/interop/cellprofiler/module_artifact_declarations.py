@@ -876,7 +876,7 @@ class SourceQualifiedWideMeasurementRowsModule(
         cls,
         rows: ColumnarRows,
         *,
-        source_image_name: str | None,
+        source_image_name: str,
     ) -> ColumnarRows:
         """Project wide raw fields to exact source-qualified CP features."""
         from types import MappingProxyType
@@ -903,7 +903,7 @@ class SourceQualifiedWideMeasurementRowsModule(
                 and str(value)
             )
         )
-        if not source_names and source_image_name is not None:
+        if not source_names and source_image_name:
             source_names = (source_image_name,)
         if len(source_names) != 1:
             raise ValueError(

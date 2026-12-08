@@ -1018,13 +1018,18 @@ def overlay_objects(
         else image_data
     )
     renderer = ImageModeRenderer.for_enum_member(ImageMode.COLOR)
+    label_count = int(label_data.max()) if max_label is None else int(max_label)
+    if seed is not None:
+        np.random.seed(seed)
+    colors = renderer.blend_palette(colormap, label_count)
+    if seed is not None and label_data.ndim == 3 and len(label_data) > 1:
+        # Each later plane historically reset the seed before its palette hit.
+        np.random.seed(seed)
     overlay = renderer.blend_image(
         grayscale,
         label_data,
         opacity=opacity,
-        max_label=max_label,
-        seed=seed,
-        colormap_value=colormap,
+        colors=colors,
     )
     return image.with_pixels(overlay,
         metadata=image.metadata.with_axis(ColourSampleAxisSpec(), -1),)

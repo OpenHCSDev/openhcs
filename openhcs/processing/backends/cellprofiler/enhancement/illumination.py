@@ -923,6 +923,12 @@ class IlluminationCalculationRequest:
             result -= np.mean(result)
         return result
 
+    def fit_polynomial_surface(self, pixel_data: np.ndarray) -> np.ndarray:
+        """Fit a polynomial illumination surface using this request's mask state."""
+        if self.mask is None:
+            return fit_polynomial_surface_unmasked(pixel_data)
+        return fit_polynomial_surface_masked(pixel_data, self.mask)
+
 @numpy(contract=FlexibleContract)
 def correct_illumination_calculate(
     image: ImagePayload,
@@ -1013,10 +1019,10 @@ def _prepare_correct_illumination_calculate() -> None:
     polynomial_mask = np.ones(image.shape, dtype=np.bool_)
     for image_writeable in (True, False):
         polynomial_image.flags.writeable = image_writeable
-        fit_polynomial_surface(polynomial_image, None)
+        fit_polynomial_surface_unmasked(polynomial_image)
         for mask_writeable in (True, False):
             polynomial_mask.flags.writeable = mask_writeable
-            fit_polynomial_surface(polynomial_image, polynomial_mask)
+            fit_polynomial_surface_masked(polynomial_image, polynomial_mask)
     convex_hull_image = np.linspace(0.0, 1.0, 32 * 32, dtype=np.float32).reshape(
         (32, 32)
     )
@@ -1152,7 +1158,7 @@ class FitPolynomialSmoothingPlaneStrategy(SmoothingPlaneStrategy):
         filter_size: float,
     ) -> np.ndarray:
         del filter_size
-        return fit_polynomial_surface(pixel_data, request.mask)
+        return request.fit_polynomial_surface(pixel_data)
 
 class GaussianFilterSmoothingPlaneStrategy(SmoothingPlaneStrategy):
     method = SmoothingMethod.GAUSSIAN_FILTER
@@ -1250,33 +1256,44 @@ class SplinesSmoothingPlaneStrategy(SmoothingPlaneStrategy):
         result = request.subtract_masked_mean(result)
         return result
 
-def fit_polynomial_surface(
-    pixel_data: np.ndarray, mask: np.ndarray | None
-) -> np.ndarray:
-    """Fit CP's quadratic illumination surface without dense design matrices."""
+def _prepare_polynomial_image(pixel_data: np.ndarray) -> np.ndarray:
     image = np.ascontiguousarray(pixel_data, dtype=np.float64)
     if image.ndim != 2:
         raise NotImplementedError(
             f"Fit-polynomial illumination smoothing currently supports 2-D NumPy planes, got shape {image.shape!r}."
         )
-    mask_array = (
-        np.empty((0, 0), dtype=np.bool_)
-        if mask is None
-        else np.ascontiguousarray(mask, dtype=np.bool_)
-    )
-    if mask is not None and mask_array.shape != image.shape:
-        raise ValueError(
-            f"Fit-polynomial illumination mask must match the image shape; got mask {mask_array.shape!r} for image {image.shape!r}."
-        )
-    if mask is None:
-        gram = fit_polynomial_unmasked_gram(image.shape[0], image.shape[1])
-        rhs = _fit_polynomial_unmasked_rhs_numba(image)
-    else:
-        gram, rhs = _fit_polynomial_normal_equations_numba(image, mask_array, True)
+    return image
+
+
+def _solve_and_evaluate_polynomial_surface(
+    image: np.ndarray, gram: np.ndarray, rhs: np.ndarray
+) -> np.ndarray:
     coeffs = np.linalg.lstsq(gram, rhs, rcond=None)[0]
     return _evaluate_polynomial_surface_numba(
         image.shape[0], image.shape[1], np.ascontiguousarray(coeffs, dtype=np.float64)
     )
+
+
+def fit_polynomial_surface_unmasked(pixel_data: np.ndarray) -> np.ndarray:
+    """Fit CP's quadratic illumination surface across all pixels."""
+    image = _prepare_polynomial_image(pixel_data)
+    gram = fit_polynomial_unmasked_gram(image.shape[0], image.shape[1])
+    rhs = _fit_polynomial_unmasked_rhs_numba(image)
+    return _solve_and_evaluate_polynomial_surface(image, gram, rhs)
+
+
+def fit_polynomial_surface_masked(
+    pixel_data: np.ndarray, mask: np.ndarray
+) -> np.ndarray:
+    """Fit CP's quadratic illumination surface over a boolean mask."""
+    image = _prepare_polynomial_image(pixel_data)
+    mask_array = np.ascontiguousarray(mask, dtype=np.bool_)
+    if mask_array.shape != image.shape:
+        raise ValueError(
+            f"Fit-polynomial illumination mask must match the image shape; got mask {mask_array.shape!r} for image {image.shape!r}."
+        )
+    gram, rhs = _fit_polynomial_normal_equations_numba(image, mask_array, True)
+    return _solve_and_evaluate_polynomial_surface(image, gram, rhs)
 
 @lru_cache(maxsize=16)
 def fit_polynomial_unmasked_gram(height: int, width: int) -> np.ndarray:
@@ -2503,6 +2520,7 @@ __all__ = public_names_from_objects(
     SubtractIlluminationCorrectionStrategy,
     correct_illumination_apply,
     correct_illumination_calculate,
-    fit_polynomial_surface,
+    fit_polynomial_surface_masked,
+    fit_polynomial_surface_unmasked,
     fit_polynomial_unmasked_gram,
 )

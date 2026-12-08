@@ -376,7 +376,11 @@ def create_composite(
     """
     operations.require_stack(OPERATIONS, stack)
     _, height, width = stack.shape
-    normalized_weights = operations.composite_weights(weights, stack.shape[0])
+    normalized_weights = (
+        operations.equal_composite_weights(stack.shape[0])
+        if weights is None
+        else operations.normalize_composite_weights(weights, stack.shape[0])
+    )
 
     # Create result array with shape (1, Y, X)
     result = cle.create((1, height, width), dtype=stack.dtype)
