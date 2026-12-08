@@ -49,6 +49,7 @@ from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     _SourceBindingPlanBase,
 )
+from openhcs.core.source.source_binding_roles import ImagePlaneSource
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.vfs_protocol import PlateOutputDirectory, PlateOutputFile
@@ -81,10 +82,7 @@ from openhcs.runtime.viewer.viewer_display import (
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.source.source_bindings import (
-    ImagePlaneSource,
-    NamedSourceBinding,
-)
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,

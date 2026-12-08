@@ -45,10 +45,8 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
-    ViewerComponentAxisSemantics,
-)
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentAxisSemantics
+from openhcs.runtime.viewer.viewer_component_system import ComponentValues
 from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerPointCoordinates,
     ViewerResultElementCoordinates,

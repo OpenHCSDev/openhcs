@@ -12,6 +12,10 @@ from openhcs.core.callable.object_label_execution_modes import (
     MatchImageStackLabels,
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
+from openhcs.core.object_labels.object_label_domain_strategies import (
+    DenseObjectLabelConsecutiveRelabelingStrategy,
+    ObjectLabelIdDomainStrategy,
+)
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 
 from collections.abc import Callable
@@ -92,10 +96,8 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from openhcs.core.object_labels.runtime_object_label_domains import (
-    DenseObjectLabelConsecutiveRelabelingStrategy,
     ExplicitObjectLabelDomainDeclaration,
     ObjectLabelDomain,
-    ObjectLabelIdDomainStrategy,
     PresentObjectLabelIdsDomainDeclaration,
 )
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload

@@ -22,12 +22,12 @@ from PySide6.QtWidgets import (
 from pyqt_reactive.widgets.shared import ActionTabbedWindowBody, ActionTabSpec
 
 from openhcs.core.config.pipeline_config import StreamingConfig
-from openhcs.core.debug.debug_execution_policies import LocalDebugSnapshotStore
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
     DebugSnapshot,
     DebugSnapshotStore,
 )
+from openhcs.core.debug.debug_snapshot_stores import LocalDebugSnapshotStore
 from openhcs.core.debug.debug_views import snapshot_view_model
 from openhcs.core.debug.debug_view_models import (
     DebugViewModel,

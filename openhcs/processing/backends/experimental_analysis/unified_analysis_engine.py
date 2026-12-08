@@ -6,8 +6,6 @@ from typing import Dict, List, Any, Optional, Tuple
 
 from openhcs.domains.microscopy.config import ExperimentalAnalysisConfig
 from openhcs.processing.backends.experimental_analysis.analysis import (
-    apply_excluded_positions_to_control_positions,
-    apply_excluded_positions_to_experiment_locations,
     create_all_feature_tables,
     feature_tables_to_excel,
     load_plate_groups,
@@ -17,6 +15,10 @@ from openhcs.processing.backends.experimental_analysis.analysis import (
     project_plates_without_excluded_positions,
     read_plate_layout,
     write_values_heat_map,
+)
+from openhcs.processing.backends.experimental_analysis.plate_layout_parser import (
+    apply_excluded_positions_to_control_positions,
+    apply_excluded_positions_to_experiment_locations,
 )
 from openhcs.processing.backends.experimental_analysis.result_formats import (
     ExperimentalResultFormatStrategy,

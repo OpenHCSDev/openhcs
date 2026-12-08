@@ -12,9 +12,11 @@ from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
-from openhcs.runtime.napari.napari_streaming_handlers import (
+from openhcs.runtime.napari.napari_axis_presentation import (
     NapariAggregateAxisBindingSet,
     NapariAxisPresentation,
+)
+from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
     ShapePayloadMap,
     ShapePayloadValue,

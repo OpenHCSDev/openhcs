@@ -14,12 +14,12 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiPayloadLocalPlaneExpander,
     FijiWireItem,
 )
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
-from openhcs.runtime.viewer.viewer_component_system import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_display import FijiSlots
 
 

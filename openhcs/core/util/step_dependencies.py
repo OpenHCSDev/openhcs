@@ -18,7 +18,7 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.source.source_bindings import PrimaryPlaneRole
+from openhcs.core.source.source_binding_roles import PrimaryPlaneRole
 
 
 

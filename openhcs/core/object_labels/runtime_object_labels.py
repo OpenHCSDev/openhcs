@@ -5,6 +5,7 @@ from openhcs.core.object_labels.label_declarations import (
     ObjectLabelRepresentation,
     ObjectLabelVariant,
 )
+from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
 from openhcs.core.object_labels.object_label_storage import (
     ObjectLabelData,
     ObjectLabelSetReplacementStrategy,
@@ -46,7 +47,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     ObjectLabelDomainMetadata,
     ObjectLabelDomainMetadataStrategy,
-    ObjectLabelIdDomainStrategy,
 )
 
 

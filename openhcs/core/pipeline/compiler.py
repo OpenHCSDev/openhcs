@@ -70,6 +70,7 @@ from openhcs.core.pipeline.path_planner import (
     PathPlannerExecutionGroups,
     PipelinePathPlanner,
 )
+from openhcs.core.source.source_binding_roles import PrimaryPlaneRole
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.pipeline.framework_device_assignment import (
     assign_framework_devices,
@@ -78,7 +79,6 @@ from openhcs.core.pipeline.step_attribute_stripper import StepAttributeStripper
 from openhcs.core.payload.image_file_serialization import (
     require_image_file_source_metadata,
 )
-from openhcs.core.source.source_bindings import PrimaryPlaneRole
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from objectstate import ObjectState, ObjectStateRegistry, get_base_type_for_lazy
 from openhcs.core.source.source_workspace_projection_cache import DEFAULT_SOURCE_PROJECTION_CACHE

@@ -23,7 +23,7 @@ from openhcs.core.io.virtual_workspace_source_metadata_entries import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_bindings import SourceProjectionRole
+from openhcs.core.source.source_binding_roles import SourceProjectionRole
 from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import (
     SourcePlaneProjection,

@@ -9,7 +9,10 @@ from typing import Any, ClassVar, Mapping, cast
 
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_bindings import PrimaryPlaneRole, SourceArtifactRole
+from openhcs.core.source.source_binding_roles import (
+    PrimaryPlaneRole,
+    SourceArtifactRole,
+)
 from openhcs.core.source.source_matching import (
     source_component_metadata_values,
     source_metadata_component,
