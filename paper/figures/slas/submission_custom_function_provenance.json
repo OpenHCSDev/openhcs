@@ -4,7 +4,7 @@
     "paper/figures/slas/custom_signal_example.py": "b84af3e2857cd16636d631244aaf82d34d3bd5ebd658bd92a56281b2b3aef26c",
     "paper/figures/slas/custom_extension_fixed_openhcs_register_custom_function.json": "04d98eeb7559fdcbd9710810f72aebdea14eaa6d219d09db0bef3d0f8af87d25",
     "paper/figures/slas/custom_extension_live_function_detail.json": "538d863131beb12f3dc0c3c24310cad350147d1209e40dcbf5c12c4d7c3a48a5",
-    "paper/figures/build_slas_extension.py": "3e9428e59f7ef44302df5da6f9ea9cea85c2e6088939127a6a7cf264e04aa104",
+    "paper/figures/build_slas_extension.py": "ea2bae5df080698356408444c919621382239f7c3d62df6a0b787384a369e57f",
     "paper/figures/slas/custom_extension_evidence.json": "37bf44be333ca564e32f58d33d0789894db86631896aef23a44c780fb0bf2c4e",
     "paper/figures/slas/custom_extension_code_before.json": "0643feb3e37b62fab001619e68e6ff993a35cc9919e96aabe696c4ad47d99f0f",
     "paper/figures/slas/custom_extension_load_authoring.json": "178c109f95ed1793d616c319cceecca7d353a5292223e8e0d501cd14fc24ceec",
@@ -19,16 +19,16 @@
     "paper/figures/slas/custom_extension_selector_selected_tree.json": "ab7c7a4f0011aa3130952fb69e6ddc645d229e397d54e4434b1d2b7158e823c8",
     "paper/figures/slas/custom_extension_accept_custom_function.json": "83f1edffcf055087ec218b77ac21ba78abab4f139fa7d00519f6b34b9661488c",
     "paper/figures/slas/custom_extension_custom_parameters_tree.json": "62fb8fd96c919eb39f9e6228a7f98ae1399b5560d4acc606234761aa1fa6ac58",
-    "openhcs/processing/custom_functions/manager.py": "511a46336a3e997deefc87b22daa8b1bd272dff286cb6fdd405916ea18b29e11",
-    "openhcs/agent/services/function_catalog_service.py": "af9a1f6f7526b1b41d716d9faeef557064d5b8f6b0ed47b4dd8bf170aae9a519",
-    "openhcs/core/steps/function_step.py": "88b41fea5bce1a873a7231de9455497d86139a04a041539a3aa2b40d11978c24",
+    "openhcs/processing/custom_functions/manager.py": "f2866d32fbf756d26fea5ca129e16e4900520dcaf21416ffa19dcbf43190fdff",
+    "openhcs/agent/services/function_catalog_service.py": "9375d9c928289c460c6e48b01fe234c1472117dfc5d59fd0c28573ab86231298",
+    "openhcs/core/steps/function_step.py": "63f61eb1e779505a661bec7090bb31206bae6fc5254bb4f700a32253042f83d1",
     "paper/figures/slas/custom_extension_live_code_document.json": "68c3ff38182720c8c30916edc2fb64f75dbd8942a226e37287ff80b3d57a4dcb",
     "paper/figures/slas/custom_extension_live_evidence.json": "dbde62764c5050a4d33f61d2734659892d45ab6b782d309aad0af2ebebba2bac",
     "paper/figures/slas/custom_extension_live_parameters_capture_provenance.json": "b733220db62aba8ec0838318b784678b844546f817516f394e9083d3f4e43230",
     "paper/figures/slas/custom_extension_live_parameters_capture.png": "b0b01254363ecf87c321a6ed734be099cdda914668a57a7e01038b429787447d",
-    "paper/figures/slas/figure1_matched_code_native_20261102/capture_evidence.json": "11a019ec48fdea86c27bf9098698324d22c54a935931fb876eeea084a3b0abe2",
-    "paper/figures/slas/figure1_matched_code_native_20261102/main_window_capture_provenance.json": "faab02dba1354900609e721080c6ec74d3211c18219dcc0ef1e15ae1afa20ab2",
-    "paper/figures/slas/figure1_matched_code_native_20261102/20261103T005207689451Z_code_editor_formbridge.services.function_pattern_code_document.FunctionPatternVa_Edit_Function_Pattern.png": "7b43e2b65952e92d078ea6fae3254fe7fe88d9e12ee05cec28d6e849b8716a85"
+    "paper/figures/slas/figure1_large_code_native_20261102/capture_evidence.json": "8755863c3aba5d23736f9ed80ada54bcb027f5237cb832b9681493f9f1cc47bd",
+    "paper/figures/slas/figure1_large_code_native_20261102/main_window_capture_provenance.json": "d418ba429017676740dcd26f59e7fb4c66d5bdbe00383a55635fbf03d0d9c71d",
+    "paper/figures/slas/figure1_large_code_native_20261102/20261102T220207134941Z_code_editor_formbridge.services.function_pattern_code_document.FunctionPatternVa_Edit_Function_Pattern.png": "9bc09669d16b86218736ee422a9c218139359889743be358b0f7ab11bd2631d9"
   },
   "input_root": "/",
   "ui_crops": [
@@ -46,24 +46,24 @@
       ]
     },
     {
-      "source": "paper/figures/slas/figure1_matched_code_native_20261102/20261103T005207689451Z_code_editor_formbridge.services.function_pattern_code_document.FunctionPatternVa_Edit_Function_Pattern.png",
+      "source": "paper/figures/slas/figure1_large_code_native_20261102/20261102T220207134941Z_code_editor_formbridge.services.function_pattern_code_document.FunctionPatternVa_Edit_Function_Pattern.png",
       "xyxy_pixels": [
         22,
         84,
-        1522,
+        1378,
         1010
       ],
       "source_size": [
-        1544,
+        1400,
         1120
       ]
     }
   ],
   "display_transforms": [],
   "output_sha256": {
-    "submission_custom_function.png": "54dca7aba2d007dac2b2037fbd9c880f41ce1419fe13d134469133255c6a9f50",
-    "submission_custom_function.pdf": "cd75bdb6b39e927dbfffc15a54621712f926ce1d739af6115a8369546432af51",
-    "submission_custom_function.svg": "af43b691669328c0a399cd10de2e0f3ce4e3582e75ba46419523a191e1f5356d"
+    "submission_custom_function.png": "c63dee59366c26cc5021fcdc5455049acaf9d882d210fe7bb5a57d6ee0950f4d",
+    "submission_custom_function.pdf": "a19ee2499476619f7e502070c821fb316999f1b604bfbbd88d5f81861f733b78",
+    "submission_custom_function.svg": "74a3036843a0553f65a7aed370dea5abb20951e889596fb2962bfe12a4f21d8a"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }

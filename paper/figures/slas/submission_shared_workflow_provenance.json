@@ -4,8 +4,8 @@
     "paper/figures/slas/figure1_readable_native_20261103/capture_evidence.json": "7f34a537b3ecc920f2b09b8b767b0bc59cee175a114a6aa2f1e6a9cbf7e01785",
     "paper/figures/slas/figure1_readable_native_20261103/main_window_capture_provenance.json": "1c116ceed7609c810c316b31248e0efd0db80c92fb040e6327e08c9d2008350a",
     "paper/figures/slas/figure1_readable_native_20261103/20261104T015012398480Z_main_window_OpenHCS.png": "99179bd61eb0cf011a3de6494d684401abcfd3f8fce77c44b4278cf8eeb353aa",
-    "paper/figures/slas/submission_custom_function_provenance.json": "5e6c03803e41bc8502a5555f3fe0b51c313b3d71e2d4b9c88213479fae347465",
-    "paper/figures/slas/submission_custom_function.png": "54dca7aba2d007dac2b2037fbd9c880f41ce1419fe13d134469133255c6a9f50"
+    "paper/figures/slas/submission_custom_function_provenance.json": "f0ef75e1e8448c87ff4d78e93c4a6f37ac6246c140d25a18dcff35f0d952b4cf",
+    "paper/figures/slas/submission_custom_function.png": "c63dee59366c26cc5021fcdc5455049acaf9d882d210fe7bb5a57d6ee0950f4d"
   },
   "input_root": "/",
   "ui_crops": [
@@ -51,9 +51,9 @@
   ],
   "display_transforms": [],
   "output_sha256": {
-    "submission_shared_workflow.png": "a895182a85cc5eeb9f16ab3ecfcfae43c758b199e3b4324a590655c548b66fed",
-    "submission_shared_workflow.pdf": "233c180393c69e5028ca3ea982831f2ab4cd1d0fa9c724f53c5b9b9ac74f7291",
-    "submission_shared_workflow.svg": "6a4c073ae1f275c522eb1de06f6f810299b288a323c8023b74d57812779ce65b"
+    "submission_shared_workflow.png": "1279c35462f2dd8b8ec9bd720fc15a7b609ffdaf2114208cdf4dbdab0ab98d18",
+    "submission_shared_workflow.pdf": "e07fa5620dd212cc6a08ed253e29f51aabc1fbe54a068dc63fd703e55d95782a",
+    "submission_shared_workflow.svg": "70a3fd8754b4526da2e4d64485438e98e643844b42f48c7b6447834335b0526b"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }
