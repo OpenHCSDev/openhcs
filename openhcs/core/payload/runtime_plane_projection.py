@@ -2261,6 +2261,14 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     def require_plane_index(self) -> int:
         """Return the selected plane index required by a projected invocation."""
 
+    def require_declared_axis_size(self) -> int:
+        """Return the declared outer slice count required by an aligned value."""
+        if self.axis_size is None:
+            raise ValueError(
+                "Runtime-slice-aligned value requires a declared outer slice count."
+            )
+        return self.axis_size
+
     @abstractmethod
     def require_complete_axis(
         self,

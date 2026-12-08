@@ -72,9 +72,7 @@ class DebugSessionProjectionContext:
             return None
         return self.session
 
-    def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
-        if snapshot_id is None:
-            return None
+    def snapshot_for_id(self, snapshot_id: str) -> DebugSnapshot | None:
         for snapshot in self.snapshots:
             if snapshot.snapshot_id == snapshot_id:
                 return snapshot

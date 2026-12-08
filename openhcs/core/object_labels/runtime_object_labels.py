@@ -1662,7 +1662,7 @@ class ObjectLabelStorageStrategy(
     def matching_variant(
         self,
         payload: object,
-        variant: object | None,
+        variant: object,
         labels: object,
     ) -> object | None:
         """Return a variant when compatible with replacement labels."""
@@ -1792,12 +1792,10 @@ class DenseArrayObjectLabelStorageStrategy(ObjectLabelStorageStrategy):
     def matching_variant(
         self,
         payload: object,
-        variant: object | None,
+        variant: object,
         labels: object,
     ) -> object | None:
         del payload
-        if variant is None:
-            return None
         replacement_shape = ObjectLabelStorageStrategy.for_value(labels).label_shape(
             labels
         )
@@ -1896,12 +1894,10 @@ class SparseIJVObjectLabelStorageStrategy(ObjectLabelStorageStrategy):
     def matching_variant(
         self,
         payload: object,
-        variant: object | None,
+        variant: object,
         labels: object,
     ) -> object | None:
         del payload
-        if variant is None:
-            return None
         replacement_authority = ObjectLabelStorageStrategy.for_value(labels)
         if replacement_authority.storage_representation(labels).is_sparse_ijv:
             return variant
@@ -2036,12 +2032,10 @@ class ObjectLabelValueStorageStrategy(ObjectLabelStorageStrategy):
     def matching_variant(
         self,
         payload: object,
-        variant: object | None,
+        variant: object,
         labels: object,
     ) -> object | None:
         del payload
-        if variant is None:
-            return None
         return ObjectLabelStorageStrategy.for_value(variant).matching_variant(
             variant,
             variant,
@@ -2326,19 +2320,5 @@ def object_label_domain_for_projected_label_plane(
     """Return the payload-domain object IDs carried by one selected plane."""
     domain = source.object_label_domain()
     return domain.scope.projected_label_plane_domain(domain, plane_index)
-
-
-def object_label_variant_matching_labels(
-    variant: object | None,
-    labels: object,
-) -> object | None:
-    """Return a variant only when it is compatible with replacement labels."""
-    if variant is None:
-        return None
-    return ObjectLabelStorageStrategy.for_value(variant).matching_variant(
-        variant,
-        variant,
-        labels,
-    )
 
 

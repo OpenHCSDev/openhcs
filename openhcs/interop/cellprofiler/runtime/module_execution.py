@@ -59,7 +59,9 @@ from openhcs.core.payload.runtime_profile import RuntimeProfileTimer
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
+from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.core.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.payload.runtime_slice_projection import (
@@ -73,7 +75,10 @@ from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
+from openhcs.interop.cellprofiler.runtime.adapter import (
+    CellProfilerRecordedArtifactOutputPolicy,
+    CellProfilerRuntimeAdapter,
+)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
@@ -126,6 +131,42 @@ from openhcs.core.callable.processing_contracts import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class CellProfilerRuntimeAdapterSpec(RuntimeAdapterSpec):
+    """Derive CP invocation carriers from the module's declared input domain."""
+
+    __slots__ = ()
+
+    def invocation_domain_inputs(
+        self, contract: CallableContract,
+    ) -> ArtifactSpecCollection:
+        module = CellProfilerModule.require_callable_contract_owner(contract)
+        return ArtifactSpecCollection(
+            module.invocation_domain_inputs(
+                contract, contract.artifact_inputs.specs,
+            )
+        )
+
+    def plane_projector_for(
+        self,
+        adapter_value: CellProfilerRuntimeAdapter,
+        default: RuntimePlaneAxisProjector,
+    ) -> RuntimePlaneAxisProjector:
+        del default
+        return adapter_value
+
+
+def cellprofiler_runtime_adapter_spec() -> CellProfilerRuntimeAdapterSpec:
+    """Return the sole compiled CellProfiler runtime-adapter declaration."""
+
+    return CellProfilerRuntimeAdapterSpec(
+        parameter_name=CellProfilerRuntimeAdapter.require_parameter_name(),
+        factory=cellprofiler_runtime_adapter_factory,
+        manages_artifact_inputs=True,
+        artifact_output_policy=CellProfilerRecordedArtifactOutputPolicy,
+        runtime_callable_factory=cellprofiler_runtime_callable_factory,
+    )
 
 
 def cellprofiler_runtime_adapter_factory(

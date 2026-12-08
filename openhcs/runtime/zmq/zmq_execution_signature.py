@@ -70,6 +70,13 @@ class ZMQAuxiliaryExecutionParams:
             and self.runtime_observation_export_scope.retains_runtime_values
         )
 
+    def explicit_partition_values(self) -> list[str] | None:
+        """Return explicitly requested partition axis values, if declared."""
+
+        if self.partition_values is None:
+            return None
+        return list(self.partition_values)
+
     def to_transport(self) -> dict[str, Any]:
         """Project explicitly requested options into zmqruntime config_params."""
 
@@ -102,13 +109,11 @@ class ZMQAuxiliaryExecutionParams:
 
     @classmethod
     def compilation_config_params(
-        cls, config_params: Mapping[str, Any] | None
+        cls, config_params: Mapping[str, Any]
     ) -> dict[str, Any] | None:
         """Exclude only fields owned by the runtime observation projection."""
 
         auxiliary = cls.from_transport(config_params)
-        if config_params is None:
-            return None
         observation_fields = dict(auxiliary.runtime_observation_items())
         return {
             key: value
@@ -249,6 +254,11 @@ class ZMQExecutionConfigTransport:
     config_params: dict | None = None
     config_code: str | None = None
 
+    def compilation_config_params(self) -> dict[str, Any] | None:
+        if self.config_params is None:
+            return None
+        return ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_params)
+
     @classmethod
     def from_execute_request(
         cls,
@@ -352,7 +362,7 @@ class ZMQExecutionRequestPayload(
     @property
     def compilation_signature(self) -> str:
         return self.signature_for_config_params(
-            ZMQAuxiliaryExecutionParams.compilation_config_params(self.config_transport.config_params)
+            self.config_transport.compilation_config_params()
         )
 
     @property
@@ -360,9 +370,7 @@ class ZMQExecutionRequestPayload(
 
         return self.signature_for_config_params(
             DebugExecutionConfig.compatibility_config_params(
-                ZMQAuxiliaryExecutionParams.compilation_config_params(
-                    self.config_transport.config_params
-                )
+                self.config_transport.compilation_config_params()
             )
         )
 

@@ -213,20 +213,7 @@ class MeasurementTableAxisProjection(MeasurementAxisValueProjection):
 
     def table_projection(self, table: MeasurementTable) -> MeasurementTable:
         """Return one table narrowed to this row-axis value."""
-        rows = table.rows
-        if self.field_name not in {field.name for field in rows.fields}:
-            return table
-        axis_mask = self.mask(columnar_row_values(rows, self.field_name))
-        if bool(np.all(axis_mask)):
-            return table
-        return table.replace_fields(
-            rows=AxisFilteredMeasurementColumnarRows(
-                rows,
-                self,
-                axis_mask=axis_mask,
-            ),
-            source_provenance=self.table_source_provenance(table),
-        )
+        return table.project_axis_value(self.axis, self.value)
 
     def tables(
         self,
@@ -644,38 +631,5 @@ def _merge_measurement_value_index(
 ) -> None:
     target[0].update(source[0])
     target[1].extend(source[1])
-
-
-@dataclass(slots=True)
-class AxisFilteredMeasurementColumnarRows(MeasurementColumnarRowsView):
-    """Columnar measurement rows filtered to one runtime/CellProfiler axis value."""
-
-    rows: ColumnarRows
-    projection: MeasurementAxisValueProjection
-    axis_mask: Any | None = None
-
-    def __post_init__(self) -> None:
-        self.object_row_identity = self.rows.object_row_identity
-        self._fields = self.rows.fields
-        columns = {
-            str(column): np.asarray(columnar_row_values(self.rows, str(column)))
-            for column in self.rows.columns
-        }
-        if self.axis_mask is None:
-            axis_values = columns.get(self.projection.field_name)
-            if axis_values is None:
-                self._columns = columns
-            else:
-                axis_mask = self.projection.mask(axis_values)
-        else:
-            axis_mask = self.axis_mask
-        if self.projection.field_name not in columns or bool(np.all(axis_mask)):
-            self._columns = columns
-        else:
-            self._columns = {
-                column_name: column_values[axis_mask]
-                for column_name, column_values in columns.items()
-            }
-        self.validate_fields()
 
 

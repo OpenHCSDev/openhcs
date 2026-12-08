@@ -29,20 +29,19 @@ from openhcs.mcp.dev_client_commanding import (
     SingleToolCommandSpec,
     StdinSourceCommandSpec,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.mcp.dev_client_core import (
     DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
     McpDevStdioSession,
     McpDevToolBatchResponse,
     McpDevToolCall,
     McpToolArguments,
+    PositionalOptionAlias,
     add_pipeline_source_options,
     add_request_factory_option,
     call_mcp_tool,
     parse_optional_json_object,
     parse_required_axis_labels,
     pipeline_source_from_args,
-    resolve_positional_option_alias,
 )
 from openhcs.mcp.dev_client_renderers.pipeline import (
     ExecuteSourceRenderer,
@@ -76,13 +75,13 @@ class FunctionsCommandSpec(SingleToolCommandSpec):
         self,
         args: argparse.Namespace,
     ) -> dict[str, JsonValue]:
-        query = resolve_positional_option_alias(
-            args.query,
-            OptionalPresence.from_optional(args.query_option),
+        query = PositionalOptionAlias(
+            positional=args.query,
+            option=args.query_option,
             default=None,
             value_name="query",
             option_name="--query",
-        )
+        ).resolve()
         return McpToolArguments.from_payload(
             to_jsonable(
                 FunctionSearchRequest(
@@ -213,13 +212,13 @@ class AuthoringContextCommandSpec(SingleToolCommandSpec):
         self,
         args: argparse.Namespace,
     ) -> dict[str, JsonValue]:
-        kind = resolve_positional_option_alias(
-            args.kind,
-            OptionalPresence.from_optional(args.kind_option),
+        kind = PositionalOptionAlias(
+            positional=args.kind,
+            option=args.kind_option,
             default=AuthoringContextRequest().kind,
             value_name="kind",
             option_name="--kind/--topic",
-        )
+        ).resolve()
         return McpToolArguments.from_payload(
             to_jsonable(
                 AuthoringContextRequest(

@@ -151,7 +151,7 @@ class FunctionStep(AbstractStep):
         forward_context: ArtifactDeclarationStepContext,
         next_module_num: int,
         CellProfilerModule,
-        CellProfilerRuntimeAdapter,
+        cellprofiler_runtime_adapter_spec,
         CellProfilerInvocationContractProvider,
         extract_artifact_declarations,
     ) -> tuple[ArtifactDeclarationStepContext, int]:
@@ -194,7 +194,7 @@ class FunctionStep(AbstractStep):
                     compiled_contract, consumed_kwarg_names = module_type.invocation_callable_contract(invocation=invocation, numbered_module_blocks=numbered_module_blocks, consumed_kwarg_names=consumed_kwarg_names, step_context=group_context)
                 except (TypeError, ValueError) as exc:
                     raise type(exc)(f'CellProfiler contract compilation failed for step {step_index} ({self.name!r}), invocation {invocation.key!r}, module {module_type.__name__}: {exc}') from exc
-                compiled_contract = replace(compiled_contract, runtime_adapter=None if scope.is_plate or not module_type.uses_cellprofiler_runtime_adapter() else CellProfilerRuntimeAdapter.runtime_adapter_spec())
+                compiled_contract = replace(compiled_contract, runtime_adapter=None if scope.is_plate or not module_type.uses_cellprofiler_runtime_adapter() else cellprofiler_runtime_adapter_spec())
                 key = (step_index, invocation.key)
                 if key in plans:
                     raise ValueError(f'Duplicate CellProfiler invocation contract for step {step_index} ({self.name!r}), invocation {invocation.key!r}, module {module_type.__name__}: {key!r}.')

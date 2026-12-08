@@ -603,16 +603,20 @@ def _label_border_pixels_4(labels: np.ndarray) -> np.ndarray:
             label_id = int(labels[row, col])
             if label_id <= 0:
                 continue
-            if (
-                row == 0
-                or col == 0
-                or row + 1 == height
-                or col + 1 == width
-                or int(labels[row - 1, col]) != label_id
+            on_row_edge = row == 0 or row + 1 == height
+            on_col_edge = col == 0 or col + 1 == width
+            if on_row_edge or on_col_edge:
+                border_labels[row + 1, col + 1] = label_id
+                continue
+            row_neighbor_differs = (
+                int(labels[row - 1, col]) != label_id
                 or int(labels[row + 1, col]) != label_id
-                or int(labels[row, col - 1]) != label_id
+            )
+            col_neighbor_differs = (
+                int(labels[row, col - 1]) != label_id
                 or int(labels[row, col + 1]) != label_id
-            ):
+            )
+            if row_neighbor_differs or col_neighbor_differs:
                 border_labels[row + 1, col + 1] = label_id
     return border_labels
 

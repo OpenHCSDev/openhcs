@@ -10,6 +10,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from pathlib import Path
 from types import ModuleType
 
 from polystore import cleanup_backend_connections
@@ -502,11 +503,9 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         partition_values: list[str] | None = None
         compilation_resolved = False
         try:
-            self._emit_compile_started(
-                progress_emitter,
-                request_context.pipeline_steps,
-                request_context.request_payload.compile_artifact_id,
-            )
+            compile_artifact_id = request_context.request_payload.compile_artifact_id
+            if compile_artifact_id is None:
+                progress_emitter.compile_started(len(request_context.pipeline_steps))
             self._ensure_request_global_config_context(request_context)
             execution_bundle = (
                 request_context.for_request_context_execute_with_orchestrator(self)
@@ -521,27 +520,37 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                         )
                     ),
                 )
-            orchestrator = self._initialize_orchestrator(
-                request_context.execution_id,
-                dataset_root,
-                request_context.pipeline_config,
-                resolved_config=resolved_config,
-                selected_pipeline_path=request_context.request_payload.selected_pipeline_path,
-                execution_bundle=execution_bundle,
-            )
+                orchestrator = self._initialize_fresh_orchestrator(
+                    request_context.execution_id,
+                    dataset_root,
+                    request_context.pipeline_config,
+                    resolved_config=resolved_config,
+                    selected_pipeline_path=request_context.request_payload.selected_pipeline_path,
+                )
+            else:
+                orchestrator = self._initialize_compiled_orchestrator(
+                    request_context.execution_id,
+                    dataset_root,
+                    request_context.pipeline_config,
+                    execution_bundle=execution_bundle,
+                    selected_pipeline_path=request_context.request_payload.selected_pipeline_path,
+                )
             self._raise_if_cancelled(request_context.execution_id, "initialization")
-            partition_values = self._partition_values_for_execution(
-                auxiliary_params.partition_values,
-                orchestrator,
-                debug_execution_policy,
-                execution_bundle=execution_bundle,
+            explicit_partitions = auxiliary_params.explicit_partition_values()
+            partition_values = (
+                explicit_partitions
+                if explicit_partitions is not None
+                else self._default_partition_values_for_execution(
+                    orchestrator,
+                    debug_execution_policy,
+                    execution_bundle=execution_bundle,
+                )
             )
-            self._emit_planned_init_started(
-                progress_emitter,
-                request_context.pipeline_steps,
-                partition_values,
-                request_context.request_payload.compile_artifact_id,
-            )
+            if compile_artifact_id is None:
+                progress_emitter.planned_init_started(
+                    partition_values=partition_values,
+                    step_names=[step.name for step in request_context.pipeline_steps],
+                )
             compilation = self._resolve_compilation(
                 request_context=request_context,
                 orchestrator=orchestrator,
@@ -582,49 +591,44 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
                 None,
             )
 
-    @staticmethod
-    def _emit_compile_started(
-        progress_emitter: ZMQProgressEmitter,
-        pipeline_steps: Sequence[FunctionStep],
-        compile_artifact_id: str | None,
-    ) -> None:
-        if compile_artifact_id is None:
-            progress_emitter.compile_started(len(pipeline_steps))
-
-    def _initialize_orchestrator(
+    def _initialize_fresh_orchestrator(
         self,
         execution_id: str,
         dataset_root: str,
         pipeline_config,
         *,
-        resolved_config: GlobalPipelineConfig | None,
+        resolved_config: GlobalPipelineConfig,
         selected_pipeline_path: str | None = None,
-        execution_bundle: CompiledExecutionBundle | None = None,
     ):
-        from pathlib import Path
+        orchestrator = PipelineOrchestrator(
+            dataset_root=Path(dataset_root),
+            pipeline_config=pipeline_config,
+            resolved_config=resolved_config,
+            selected_pipeline_path=selected_pipeline_path,
+            progress_callback=None,
+            transport_config=self.config,
+        )
+        orchestrator.execution_id = execution_id
+        orchestrator.initialize(resolved_config=resolved_config)
+        self.active_executions[execution_id].set_extra("orchestrator", orchestrator)
+        return orchestrator
 
-
-        if execution_bundle is None:
-            if resolved_config is None:
-                raise ValueError("Fresh initialization requires resolved configuration.")
-            orchestrator = PipelineOrchestrator(
-                dataset_root=Path(dataset_root),
-                pipeline_config=pipeline_config,
-                resolved_config=resolved_config,
-                selected_pipeline_path=selected_pipeline_path,
-                progress_callback=None,
-                transport_config=self.config,
-            )
-            orchestrator.execution_id = execution_id
-            orchestrator.initialize(resolved_config=resolved_config)
-        else:
-            orchestrator = PipelineOrchestrator.from_compiled_execution(
-                execution_bundle,
-                dataset_root=Path(dataset_root),
-                pipeline_config=pipeline_config,
-                selected_pipeline_path=selected_pipeline_path,
-                transport_config=self.config,
-            )
+    def _initialize_compiled_orchestrator(
+        self,
+        execution_id: str,
+        dataset_root: str,
+        pipeline_config,
+        *,
+        execution_bundle: CompiledExecutionBundle,
+        selected_pipeline_path: str | None = None,
+    ):
+        orchestrator = PipelineOrchestrator.from_compiled_execution(
+            execution_bundle,
+            dataset_root=Path(dataset_root),
+            pipeline_config=pipeline_config,
+            selected_pipeline_path=selected_pipeline_path,
+            transport_config=self.config,
+        )
         orchestrator.execution_id = execution_id
         self.active_executions[execution_id].set_extra("orchestrator", orchestrator)
         return orchestrator
@@ -642,16 +646,12 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             raise ExecutionCancelledError("Execution cancelled by user")
 
     @staticmethod
-    def _partition_values_for_execution(
-        axis_filter: tuple[str, ...] | None,
+    def _default_partition_values_for_execution(
         orchestrator,
         debug_execution_policy,
         *,
         execution_bundle: CompiledExecutionBundle | None = None,
     ) -> list[str]:
-
-        if axis_filter is not None:
-            return list(axis_filter)
         available_axis_ids = (
             execution_bundle.axis_ids
             if execution_bundle is not None
@@ -662,19 +662,6 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
             )
         )
         return debug_execution_policy.axis_filter_for_available(available_axis_ids)
-
-    @staticmethod
-    def _emit_planned_init_started(
-        progress_emitter: ZMQProgressEmitter,
-        pipeline_steps: Sequence[FunctionStep],
-        partition_values: list[str],
-        compile_artifact_id: str | None,
-    ) -> None:
-        if compile_artifact_id is None:
-            progress_emitter.planned_init_started(
-                partition_values=partition_values,
-                step_names=[step.name for step in pipeline_steps],
-            )
 
     def _resolve_compilation(
         self,

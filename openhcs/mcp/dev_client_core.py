@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, fields, is_dataclass, replace
 from enum import Enum
 from functools import singledispatch
 from pathlib import Path
-from typing import ClassVar, Self, TextIO, TypeVar, cast, get_args, get_type_hints
+from typing import ClassVar, Generic, Self, TextIO, TypeVar, cast, get_args, get_type_hints
 
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import (
@@ -120,22 +120,25 @@ class McpDevCliUsageError(argparse.ArgumentTypeError, ValueError):
     """Local command-line validation failure before an MCP call is made."""
 
 
-def resolve_positional_option_alias(
-    positional_value: AliasValueT | None,
-    option_value: OptionalPresence[AliasValueT],
-    *,
-    default: AliasValueT | None,
-    value_name: str,
-    option_name: str,
-) -> AliasValueT | None:
-    """Resolve one CLI convenience pair without duplicating request semantics."""
-    for explicit in option_value:
-        if positional_value is not None and positional_value != explicit:
-            raise McpDevCliUsageError(
-                f"Cannot pass both positional {value_name} and {option_name} with different values."
-            )
-        return explicit
-    return positional_value if positional_value is not None else default
+@dataclass(frozen=True, slots=True)
+class PositionalOptionAlias(Generic[AliasValueT]):
+    """Resolve one CLI positional/option convenience pair without duplicating semantics."""
+
+    positional: AliasValueT | None
+    option: AliasValueT | None
+    default: AliasValueT | None
+    value_name: str
+    option_name: str
+
+    def resolve(self) -> AliasValueT | None:
+        if self.option is not None:
+            if self.positional is not None and self.positional != self.option:
+                raise McpDevCliUsageError(
+                    f"Cannot pass both positional {self.value_name} and "
+                    f"{self.option_name} with different values."
+                )
+            return self.option
+        return self.positional if self.positional is not None else self.default
 
 
 class McpDevClientPhase(str, Enum):

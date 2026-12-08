@@ -1667,11 +1667,11 @@ def _junction_node_clusters(
     neighbors: dict[int, set[int]] = {node: set() for node in junction_nodes}
     for path_index, (source, destination) in enumerate(path_endpoint_nodes):
         if (
-            source != destination
-            and source in junction_nodes
-            and destination in junction_nodes
-            and path_lengths[path_index] <= maximum_internal_length
+            source == destination
+            or path_lengths[path_index] > maximum_internal_length
         ):
+            continue
+        if source in junction_nodes and destination in junction_nodes:
             neighbors[source].add(destination)
             neighbors[destination].add(source)
 

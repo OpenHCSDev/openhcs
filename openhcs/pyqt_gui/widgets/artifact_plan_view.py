@@ -115,15 +115,10 @@ class ArtifactPlanViewModel:
     @classmethod
     def from_inspection(
         cls,
-        inspection: CompiledArtifactInspection | None,
+        inspection: CompiledArtifactInspection,
         *,
-        step_index: int | None,
+        step_index: int,
     ) -> ArtifactPlanViewModel:
-        if inspection is None or step_index is None:
-            return cls(
-                subject_id=None if inspection is None else inspection.subject_id,
-                step_index=step_index,
-            )
         return cls(
             subject_id=inspection.subject_id,
             step_index=step_index,
@@ -242,10 +237,8 @@ class ArtifactPlanViewWidget(QWidget):
     ) -> None:
         super().__init__(parent)
         self._inspection = inspection
-        self._model = ArtifactPlanViewModel.from_inspection(
-            inspection,
-            step_index=step_index,
-        )
+        self._step_index = step_index
+        self._model = self._rebuild_model()
         self._message = QLabel(self)
         self._table = QTableWidget(0, len(self._headers), self)
         self._table.setHorizontalHeaderLabels(self._headers)
@@ -267,19 +260,24 @@ class ArtifactPlanViewWidget(QWidget):
     def model(self) -> ArtifactPlanViewModel:
         return self._model
 
+    def _rebuild_model(self) -> ArtifactPlanViewModel:
+        if self._inspection is None:
+            return ArtifactPlanViewModel(step_index=self._step_index)
+        if self._step_index is None:
+            return ArtifactPlanViewModel(subject_id=self._inspection.subject_id)
+        return ArtifactPlanViewModel.from_inspection(
+            self._inspection,
+            step_index=self._step_index,
+        )
+
     def set_inspection(self, inspection: CompiledArtifactInspection | None) -> None:
         self._inspection = inspection
-        self._model = ArtifactPlanViewModel.from_inspection(
-            inspection,
-            step_index=self._model.step_index,
-        )
+        self._model = self._rebuild_model()
         self._render()
 
     def set_step_index(self, step_index: int | None) -> None:
-        self._model = ArtifactPlanViewModel.from_inspection(
-            self._inspection,
-            step_index=step_index,
-        )
+        self._step_index = step_index
+        self._model = self._rebuild_model()
         self._render()
 
     def apply_runtime_notification(

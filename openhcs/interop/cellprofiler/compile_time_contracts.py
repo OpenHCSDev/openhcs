@@ -22,7 +22,9 @@ from openhcs.core.pipeline.artifact_planning import (
 )
 from openhcs.core.pipeline.compilation_session import ResolvedPipelineDefinition
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
+from openhcs.interop.cellprofiler.runtime.module_execution import (
+    cellprofiler_runtime_adapter_spec,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +136,7 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
                 forward_context,
                 next_module_num,
                 CellProfilerModule,
-                CellProfilerRuntimeAdapter,
+                cellprofiler_runtime_adapter_spec,
                 CellProfilerInvocationContractProvider,
                 extract_artifact_declarations,
             )

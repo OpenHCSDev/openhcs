@@ -560,22 +560,21 @@ class ViewerExpectedLayerCountEvidence:
         cls,
         context: ViewerWindowValidationWarningContext,
     ) -> ViewerExpectedLayerCountEvidence:
-        return cls.classified(
-            expected_layer_count=context.validation_policy.expected_layer_count,
-            observed_layer_count=context.observed_layer_count,
+        expected_layer_count = context.validation_policy.expected_layer_count
+        observed_layer_count = context.observed_layer_count
+        if expected_layer_count is None or expected_layer_count == observed_layer_count:
+            return MatchesViewerExpectedLayerCountEvidence(
+                expected_layer_count=expected_layer_count,
+                observed_layer_count=observed_layer_count,
+            )
+        return cls(
+            expected_layer_count=expected_layer_count,
+            observed_layer_count=observed_layer_count,
         )
 
     @property
     def matches(self) -> bool:
         return False
-
-    @classmethod
-    def classified(cls, expected_layer_count: int | None, observed_layer_count: int) -> ViewerExpectedLayerCountEvidence:
-        return (
-            MatchesViewerExpectedLayerCountEvidence(expected_layer_count=expected_layer_count, observed_layer_count=observed_layer_count)
-            if expected_layer_count is None or expected_layer_count == observed_layer_count
-            else cls(expected_layer_count=expected_layer_count, observed_layer_count=observed_layer_count)
-        )
 
     def when_matches(self, owner: ViewerLayerCountMismatchWarningRule) -> AgentWarning | None:
         """Handle matches branch on ViewerExpectedLayerCountEvidence."""

@@ -111,11 +111,14 @@ def compute_correlation_quality_gpu_aligned(region1: cp.ndarray, region2: cp.nda
         y2_end = min(h2, h1 + shift_y)
 
     # Extract aligned overlap regions
-    if (
-        x1_end <= x1_start
-        or y1_end <= y1_start
-        or x2_end <= x2_start
-        or y2_end <= y2_start
+    if any(
+        end <= start
+        for start, end in (
+            (x1_start, x1_end),
+            (y1_start, y1_end),
+            (x2_start, x2_end),
+            (y2_start, y2_end),
+        )
     ):
         return 0.0
 

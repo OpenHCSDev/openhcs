@@ -7,7 +7,10 @@ from dataclasses import dataclass, field
 
 from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
+from openhcs.core.payload.runtime_tabular_values import (
+    ColumnarRows,
+    FilteredColumnarRows,
+)
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenanceFields,
@@ -111,11 +114,17 @@ class MeasurementTable(
 
     def runtime_slice_row_domain(self) -> tuple[int, ...] | None:
         """Return the runtime-slice indices these rows carry, if they carry the axis."""
-        from openhcs.core.measurements.measurement_row_materialization import shared_measurement_row_axis_domain
-
-        return shared_measurement_row_axis_domain(
-            self.name, (self,), MeasurementRowAxisField.SLICE_INDEX
-        )
+        slice_axis = MeasurementRowAxisField.SLICE_INDEX
+        slice_field = slice_axis.value
+        if slice_field not in {field.name for field in self.rows.fields}:
+            return None
+        values = self.rows.column_values(slice_field)
+        column = np.asarray(values)
+        if column.ndim == 1 and column.dtype.kind in "biu":
+            domain = tuple(sorted(int(value) for value in np.unique(column)))
+        else:
+            domain = tuple(sorted(measurement_axis_integer_domain(values, slice_axis)))
+        return domain or None
 
     def runtime_slice_count(self) -> int | None:
         if self.runtime_slice_row_domain() is None:
@@ -130,6 +139,44 @@ class MeasurementTable(
             "provenance; row fields and row ordering cannot declare its axis."
         )
 
+    def project_axis_value(
+        self,
+        axis: MeasurementRowAxisField,
+        value: int,
+    ) -> MeasurementTable:
+        """Return this table narrowed to rows matching one declared row-axis value."""
+        rows = self.rows
+        field_name = axis.value
+        if field_name not in {field.name for field in rows.fields}:
+            return self
+        axis_values = rows.column_values(field_name)
+        target_value = int(value)
+        axis_mask = np.asarray(
+            [
+                (resolved := measurement_axis_integer_value(cell, axis)) is None
+                or resolved == target_value
+                for cell in axis_values
+            ],
+            dtype=bool,
+        )
+        if bool(np.all(axis_mask)):
+            return self
+        filtered_columns = {
+            str(column): np.asarray(rows.column_values(str(column)))[axis_mask]
+            for column in rows.columns
+        }
+        return self.replace_fields(
+            rows=FilteredColumnarRows(
+                _fields=rows.fields,
+                _columns=filtered_columns,
+                object_row_identity=rows.object_row_identity,
+            ),
+            source_provenance=axis.project_source_provenance(
+                self.source_provenance,
+                value,
+            ),
+        )
+
     def value_for_slice(self, context: Any) -> MeasurementTable:
         """Select the rows of one runtime slice."""
 
@@ -139,13 +186,10 @@ class MeasurementTable(
         )
         if not selects_slice_rows:
             return self
-        from openhcs.core.artifact_store.runtime_artifact_queries import MeasurementTableAxisProjection
-
-        return MeasurementTableAxisProjection(
-            axis=MeasurementRowAxisField.SLICE_INDEX,
-            value=context.require_plane_index(),
-            table=self,
-        ).apply()
+        return self.project_axis_value(
+            MeasurementRowAxisField.SLICE_INDEX,
+            context.require_plane_index(),
+        )
 
     def validate_runtime_slice_axis(self) -> None:
         """Require non-negative values on the canonical runtime slice axis."""
@@ -1187,6 +1231,13 @@ class MeasurementSubject:
     def object_id_field(self) -> str | None:
         """Return the object identifier field represented by this subject."""
         return self.id_field if self.scope.is_object else None
+
+    def object_id_field_in(self, columns: Sequence[str]) -> str | None:
+        """Return the declared object-ID field when it is present in ``columns``."""
+        declared = self.object_id_field
+        if declared is not None and declared in columns:
+            return declared
+        return None
 
     @property
     def identity_token(self) -> str:
