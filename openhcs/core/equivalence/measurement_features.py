@@ -988,11 +988,10 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
         candidate_key: RuntimeMeasurementFeatureKey,
         marker_type: type[RuntimeMeasurementFeatureSemanticMarker],
     ) -> bool:
-        if candidate_key.subject != self.feature.subject:
-            return False
-        if candidate_key.source_name is not None:
-            return False
-        if not MeasurementStatistic.is_value_label(candidate_key.statistic):
+        if not candidate_key.matches_unqualified_subject_value(
+            self.feature.subject,
+            is_value_label=MeasurementStatistic.is_value_label,
+        ):
             return False
         return object_measurement_feature_matches_marker(
             candidate_key,

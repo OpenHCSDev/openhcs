@@ -282,37 +282,39 @@ class PipelineCompiler:
             return
 
         vfs_config = session.global_config.vfs_config
-        if vfs_config.materialization_backend is not MaterializeToZarr:
-            return
 
-        available_backends = context.microscope_handler.available_backends(
-            dataset_root
-        )
-        if Backend.ZARR in available_backends:
-            return
+        def _configure_zarr_input() -> None:
+            available_backends = context.microscope_handler.available_backends(
+                dataset_root
+            )
+            if Backend.ZARR in available_backends:
+                return
 
-        from polystore.metadata_writer import get_subdirectory_name
+            from polystore.metadata_writer import get_subdirectory_name
 
+            openhcs_metadata_handler = OpenHCSMetadataHandler(context.filemanager)
+            metadata = openhcs_metadata_handler._load_metadata_dict(dataset_root)
+            subdirs = metadata["subdirectories"]
+            original_subdir = get_subdirectory_name(context.input_dir, dataset_root)
+            uses_virtual_workspace = (
+                Backend.VIRTUAL_WORKSPACE.value
+                in subdirs[original_subdir]["available_backends"]
+            )
 
-        openhcs_metadata_handler = OpenHCSMetadataHandler(context.filemanager)
-        metadata = openhcs_metadata_handler._load_metadata_dict(dataset_root)
-        subdirs = metadata["subdirectories"]
-        original_subdir = get_subdirectory_name(context.input_dir, dataset_root)
-        uses_virtual_workspace = (
-            Backend.VIRTUAL_WORKSPACE.value
-            in subdirs[original_subdir]["available_backends"]
-        )
+            zarr_subdir = "zarr" if uses_virtual_workspace else original_subdir
+            context.step_plans[0].input_conversion = InputConversionPlan(
+                output_dir=dataset_root / zarr_subdir,
+                backend=MaterializeToZarr.backend.value,
+                uses_virtual_workspace=uses_virtual_workspace,
+                original_subdir=original_subdir,
+            )
+            logger.debug(
+                "Input conversion to zarr enabled for first step: %s",
+                steps[0].name,
+            )
 
-        zarr_subdir = "zarr" if uses_virtual_workspace else original_subdir
-        context.step_plans[0].input_conversion = InputConversionPlan(
-            output_dir=dataset_root / zarr_subdir,
-            backend=MaterializeToZarr.backend.value,
-            uses_virtual_workspace=uses_virtual_workspace,
-            original_subdir=original_subdir,
-        )
-        logger.debug(
-            "Input conversion to zarr enabled for first step: %s",
-            steps[0].name,
+        vfs_config.materialization_backend.when_materializing_to_zarr(
+            _configure_zarr_input
         )
 
     @staticmethod
@@ -499,23 +501,25 @@ class PipelineCompiler:
 
         for step_index in range(session.step_count):
             session.plan(step_index).zarr_config = None
-        if (
-            not session.step_count
-            or session.global_config.vfs_config.materialization_backend
-            is not MaterializeToZarr
-        ):
+        if not session.step_count:
             return
-        last_step_index = session.step_count - 1
-        session.plan(last_step_index).zarr_config = {
-            "all_wells": session.orchestrator.get_component_keys(
-                AxisFamily.active().partition_axis(), resolved_config=session.global_config
-            ),
-            "needs_initialization": True,
-        }
-        logger.debug(
-            "Step %r will use zarr backend for axis %s",
-            session.pipeline.steps[last_step_index].name,
-            session.axis_id,
+
+        def _declare_last_step_zarr() -> None:
+            last_step_index = session.step_count - 1
+            session.plan(last_step_index).zarr_config = {
+                "all_wells": session.orchestrator.get_component_keys(
+                    AxisFamily.active().partition_axis(), resolved_config=session.global_config
+                ),
+                "needs_initialization": True,
+            }
+            logger.debug(
+                "Step %r will use zarr backend for axis %s",
+                session.pipeline.steps[last_step_index].name,
+                session.axis_id,
+            )
+
+        session.global_config.vfs_config.materialization_backend.when_materializing_to_zarr(
+            _declare_last_step_zarr
         )
 
     @staticmethod

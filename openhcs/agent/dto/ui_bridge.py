@@ -8,7 +8,11 @@ from python_introspect import (
     JsonObject,
 )
 import openhcs.agent.ui_bridge_application  # noqa: F401  (declares the OpenHCS bridge application)
-from openhcs.agent.dto.session import DatasetRowState, PipelineStepState
+from openhcs.agent.dto.session import (
+    DatasetExecutionLifecycleFields,
+    DatasetRowState,
+    PipelineStepState,
+)
 from formbridge.contracts import (
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,
@@ -176,19 +180,45 @@ class UiDebugCursorState:
     dirty: bool = False
 
 
-@dataclass(frozen=True, slots=True)
-class UiDebugTerminalSummaryState:
+@dataclass(frozen=True, kw_only=True)
+class UiDebugSessionIdentityCarrier:
     debug_session_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiDebugSnapshotStoreRefCarrier:
+    snapshot_store_ref: str | None
+    snapshot_store_backend: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiDebugRuntimeSnapshotFields(
+    UiDebugSessionIdentityCarrier,
+    UiDebugSnapshotStoreRefCarrier,
+):
+    """Shared debug session, snapshot store, callable name, and snapshot id."""
+
+    callable_name: str | None
+    snapshot_id: str | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class UiDebugAxisCursorSnapshotFields(UiDebugSnapshotStoreRefCarrier):
+    """Shared axis, snapshot store, and optional debug cursor."""
+
+    axis_id: str | None
+    cursor: UiDebugCursorState | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UiDebugTerminalSummaryState(
+    UiDebugRuntimeSnapshotFields,
+    UiDebugAxisCursorSnapshotFields,
+):
     plate_scope_id: str
     terminal_status: str
     command_type: str | None
-    axis_id: str | None
-    snapshot_id: str | None
-    snapshot_store_ref: str | None
-    snapshot_store_backend: str | None
     step_name: str | None
-    callable_name: str | None
-    cursor: UiDebugCursorState | None
     completed_at_unix: float | None
 
     def for_summary_terminal_summary_detail(self, parts) -> None:
@@ -199,38 +229,24 @@ class UiDebugTerminalSummaryState:
             parts.append(f'callable={self.callable_name}')
 
 
-@dataclass(frozen=True)
-class UiDebugSessionIdentityCarrier:
-    debug_session_id: str
-
-
-@dataclass(frozen=True)
-class UiDebugSnapshotStoreRefCarrier:
-    snapshot_store_ref: str | None
-    snapshot_store_backend: str | None
-
-
 @dataclass(frozen=True, slots=True)
 class UiProgressIdentityState(ProgressIdentity):
     """UI-bridge projection of one progress work identity."""
 
 
-@dataclass(frozen=True, slots=True)
-class UiDebugRuntimeFrameState(
-    UiDebugSessionIdentityCarrier,
-    UiDebugSnapshotStoreRefCarrier,
-):
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UiDebugRuntimeFrameState(UiDebugRuntimeSnapshotFields):
     progress_identity: UiProgressIdentityState
     cursor: UiDebugCursorState
     event_type: str
     step_name: str
-    callable_name: str | None
-    snapshot_id: str | None
     timestamp: float
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class UiPipelineDebugSessionState(
+    DatasetExecutionLifecycleFields,
+    UiDebugAxisCursorSnapshotFields,
     ObjectStateTokenCurrentPlateScopeIdMixin,
     UiStateSurfaceEnvelope,
     UiCodeDocumentCurrentRevision,
@@ -238,17 +254,9 @@ class UiPipelineDebugSessionState(
     SelectedScopeIdsCarrier,
 ):
     manager_execution_state: str
-    initialized: bool
-    compiled: bool
     phase: str
     active_session_id: str | None
-    execution_id: str | None
-    axis_id: str | None
     selected_source_group: str | None
-    snapshot_store_ref: str | None
-    snapshot_store_backend: str | None
-    terminal_status: str | None
-    cursor: UiDebugCursorState | None
     terminal_summary: UiDebugTerminalSummaryState | None
     actions: tuple[UiDebugActionState, ...]
     current_frame: UiDebugRuntimeFrameState | None = None
@@ -258,6 +266,36 @@ class UiPipelineDebugSessionState(
         """Handle state presence for PipelineDebugSessionStateSurfaceProvider.overview_sections."""
         if self.terminal_summary is not None:
             items.append(UiLiveOverviewItem(label='terminal debug session', status=self.terminal_summary.terminal_status, detail=owner._terminal_summary_detail(self), severity=UiLiveOverviewSeverity.WARNING.value, source_surface_id=owner.identity.surface_id, source_widget_id=PipelineDebugToolbarWidgetIdentity.require_value()))
+
+    def cursor_revision_parts(self) -> tuple[object, ...] | None:
+        """Return the cursor revision-token tuple when a debug cursor is active."""
+        if self.cursor is None:
+            return None
+        return (
+            self.cursor.step_index,
+            self.cursor.step_scope_id,
+            self.cursor.group_key,
+            self.cursor.invocation_key,
+            self.cursor.pattern_group_identity,
+            self.cursor.dirty,
+        )
+
+    def terminal_summary_revision_parts(self) -> tuple[object, ...] | None:
+        """Return the terminal-summary revision-token tuple when present."""
+        if self.terminal_summary is None:
+            return None
+        return (
+            self.terminal_summary.debug_session_id,
+            self.terminal_summary.terminal_status,
+            self.terminal_summary.command_type,
+            self.terminal_summary.axis_id,
+            self.terminal_summary.snapshot_id,
+            self.terminal_summary.snapshot_store_ref,
+            self.terminal_summary.snapshot_store_backend,
+            self.terminal_summary.step_name,
+            self.terminal_summary.callable_name,
+            self.terminal_summary.completed_at_unix,
+        )
 
 
 @dataclass(frozen=True, slots=True)

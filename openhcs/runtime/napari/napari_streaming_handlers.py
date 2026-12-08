@@ -563,15 +563,21 @@ class NapariStreamLayerAddress:
         )
 
 
-@dataclass(frozen=True)
-class NapariStreamLayerItem:
-    """One component-addressed payload staged for a Napari layer update."""
+@dataclass(frozen=True, kw_only=True)
+class NapariStreamLayerMetadataFields:
+    """Shared producer, address, image metadata, and plane domain for streamed Napari layers."""
 
-    data: LayerData
     producer: StreamProducerIdentity
     address: NapariStreamLayerAddress
     image_metadata: ImagePayloadMetadata
     plane_component_domain: ViewerComponentValueDomainPayload
+
+
+@dataclass(frozen=True, kw_only=True)
+class NapariStreamLayerItem(NapariStreamLayerMetadataFields):
+    """One component-addressed payload staged for a Napari layer update."""
+
+    data: LayerData
 
     ELEMENT_IDENTITY_FEATURE: ClassVar[str] = "openhcs_source_element"
 

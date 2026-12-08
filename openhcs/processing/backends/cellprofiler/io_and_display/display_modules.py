@@ -326,6 +326,14 @@ class DisplayDataOnImageRequest:
     use_scientific_notation: bool
     image_measurement_value: Optional[float]
 
+    def formatted_image_measurement_text(self) -> str | None:
+        """Format the optional scalar image measurement according to display settings."""
+        if self.image_measurement_value is None:
+            return None
+        if self.use_scientific_notation:
+            return f"{self.image_measurement_value:.{self.decimals}e}"
+        return f"{self.image_measurement_value:.{self.decimals}f}"
+
 
 @dataclass(frozen=True)
 class DisplayDataOnImageRenderer:
@@ -369,18 +377,14 @@ class DisplayDataOnImageRenderer:
 
         if request.objects_or_image.displays_image_measurement:
             # Display single image measurement at center
-            if request.image_measurement_value is not None:
+            text = request.formatted_image_measurement_text()
+            if text is not None:
                 x = w // 2
                 y = h // 2
                 x_offset = np.random.uniform(-1.0, 1.0)
                 y_offset = np.sqrt(1 - x_offset**2)
                 x = int(x + request.offset * x_offset)
                 y = int(y + request.offset * y_offset)
-
-                if request.use_scientific_notation:
-                    text = f"{request.image_measurement_value:.{request.decimals}e}"
-                else:
-                    text = f"{request.image_measurement_value:.{request.decimals}f}"
 
                 # Convert to uint8 for cv2
                 output = (background * 255).astype(np.uint8)
@@ -580,22 +584,28 @@ class DensityPlotScaleType(Enum):
     LOG = "log"
 
 
-@dataclass(frozen=True, slots=True)
-class DensityPlotData:
-    """Density plot histogram data for visualization."""
+@dataclass(frozen=True, kw_only=True)
+class PlotAxesScaleTitleFields:
+    """Shared slice, axis-scale, and title fields for 2D plot outputs."""
 
     slice_index: int
+    x_scale: str
+    y_scale: str
+    title: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DensityPlotData(PlotAxesScaleTitleFields):
+    """Density plot histogram data for visualization."""
+
     x_min: float
     x_max: float
     y_min: float
     y_max: float
-    x_scale: str
-    y_scale: str
     gridsize: int
     num_points: int
     colorbar_scale: str
     colormap: str
-    title: str
     histogram_counts: str
 
 
@@ -925,27 +935,30 @@ class ObjectOrImage(Enum):
     IMAGE = "Image"
 
 
-@dataclass(frozen=True, slots=True)
-class PlatemapData:
-    """Aggregated measurement data for plate map visualization."""
+@dataclass(frozen=True, kw_only=True)
+class PlatemapIdentityFields:
+    """Shared plate, measurement name, and aggregation method for plate maps."""
 
     plate: str
+    measurement_name: str
+    aggregation_method: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlatemapData(PlatemapIdentityFields):
+    """Aggregated measurement data for plate map visualization."""
+
     well_name: str
     row: str
     column: str
     value: float
-    measurement_name: str
-    aggregation_method: str
     object_name: str
 
 
-@dataclass(frozen=True, slots=True)
-class PlatemapSummary:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PlatemapSummary(PlatemapIdentityFields):
     """Summary statistics for the entire plate map."""
 
-    plate: str
-    measurement_name: str
-    aggregation_method: str
     min_value: float
     max_value: float
     mean_value: float
@@ -1200,18 +1213,14 @@ class ScatterPlotScaleType(Enum):
     LOG = "log"
 
 
-@dataclass(frozen=True, slots=True)
-class ScatterPlotData:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ScatterPlotData(PlotAxesScaleTitleFields):
     """Data structure for scatter plot output."""
 
-    slice_index: int
     x_values: str
     y_values: str
     x_label: str
     y_label: str
-    x_scale: str
-    y_scale: str
-    title: str
     point_count: int
 
 

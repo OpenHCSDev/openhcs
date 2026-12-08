@@ -3,9 +3,9 @@
 from __future__ import annotations
 import dataclasses
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, fields, replace
-from typing import Self
+from typing import Any, Self
 
 from openhcs.agent.dto.execution import CliFieldSpec
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest, AgentResultEnvelope
@@ -282,6 +282,33 @@ class KnowledgeBaseDocument(AgentResultEnvelope):
             lines.append(f'Selected section: {self.selected_section_id}')
         elif self.sections:
             lines.extend(owner._section_hint_lines(self.sections))
+
+    def resolved_presentation_header(
+        self,
+        *,
+        default_title: str,
+        resolve_source_path: Callable[[KnowledgeBaseDocumentSummary], Any],
+    ) -> tuple[str, str, Any]:
+        """Return ``(title, leading_heading, source_path)`` for display."""
+        title = default_title
+        source_path = None
+        if self.document is not None:
+            title = self.document.title
+            source_path = resolve_source_path(self.document)
+        leading_heading = title
+        if self.selected_section_id is not None:
+            section = next(
+                (
+                    candidate
+                    for candidate in self.sections
+                    if candidate.section_id == self.selected_section_id
+                ),
+                None,
+            )
+            if section is not None:
+                title = f"{title} / {section.title}"
+                leading_heading = section.title
+        return (title, leading_heading, source_path)
 
 
 @dataclass(frozen=True, slots=True)

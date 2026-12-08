@@ -1336,9 +1336,9 @@ def object_label_source_context_provenance(
     return label.domain.scope.for_ids_per_plane_object_label_source_context_provenance(label, image, label_provenance, image_provenance)
 
 
-@dataclass(slots=True)
-class ObjectLabelPayload(ObjectLabelValue):
-    """Dense object labels plus optional semantic label variants."""
+@dataclass(kw_only=True)
+class ObjectLabelMetadataFields:
+    """Shared representation, domain, plane axis, and voxel spacing for object labels."""
 
     representation: ObjectLabelRepresentation = ObjectLabelRepresentation.DENSE_LABELS
     domain: ObjectLabelDomain = field(default_factory=ObjectLabelDomain)
@@ -1346,6 +1346,11 @@ class ObjectLabelPayload(ObjectLabelValue):
     parent_image_source_voxel_spacing: SourceVoxelSpacing = field(
         default_factory=SourceVoxelSpacing
     )
+
+
+@dataclass(slots=True)
+class ObjectLabelPayload(ObjectLabelMetadataFields, ObjectLabelValue):
+    """Dense object labels plus optional semantic label variants."""
 
     def __post_init__(self, *source_provenance_values: object) -> None:
         self.absorb_explicit_source_provenance(source_provenance_values)
@@ -1372,7 +1377,7 @@ class ObjectLabelDataDomainMetadataStrategy(ObjectLabelDomainMetadataStrategy):
 
 
 @dataclass(kw_only=True)
-class ObjectLabelSet(ObjectLabelValue, NamedArtifactPayload):
+class ObjectLabelSet(ObjectLabelMetadataFields, ObjectLabelValue, NamedArtifactPayload):
     """Native OpenHCS object-label value."""
 
     def validate_admitted(self) -> None:
@@ -1383,12 +1388,6 @@ class ObjectLabelSet(ObjectLabelValue, NamedArtifactPayload):
     name: str
     dimensions: tuple[str, ...] = ()
     source_image_name: str | None = None
-    representation: ObjectLabelRepresentation = ObjectLabelRepresentation.DENSE_LABELS
-    domain: ObjectLabelDomain = field(default_factory=ObjectLabelDomain)
-    plane_axis: type[RuntimePlaneAxis] = NoPlaneAxis
-    parent_image_source_voxel_spacing: SourceVoxelSpacing = field(
-        default_factory=SourceVoxelSpacing
-    )
 
     def project_declared_source(self, source_image_name: str) -> ObjectLabelSet:
         """A named label set resolves only its own declared source name."""

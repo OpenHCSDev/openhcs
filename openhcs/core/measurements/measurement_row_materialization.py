@@ -914,7 +914,7 @@ def measurement_column_carries_scalar_values(values: Sequence[object]) -> bool:
         if value is None:
             saw_none = True
             continue
-        return MeasurementScalarLiteral(value).token is not None
+        return MeasurementScalarLiteral.is_non_absent(value)
     return saw_none
 
 
@@ -2154,6 +2154,17 @@ class ConcatenatedColumnarRows(MeasurementColumnarRowsView):
 
     def row_count(self) -> int:
         return len(self)
+
+    def flat_row_batches(self) -> tuple[ColumnarRows, ...]:
+        return self.row_batches
+
+    def map_row_batches(
+        self,
+        transform: Callable[[ColumnarRows], ColumnarRows],
+    ) -> ColumnarRows:
+        return ConcatenatedColumnarRows(
+            tuple(row_batch.map_row_batches(transform) for row_batch in self.row_batches)
+        )
 
     def column_value_segments(
         self, column: str

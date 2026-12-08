@@ -1062,16 +1062,23 @@ class PixelNuclearSettings(MetaXpressNuclearSettings):
     """Maximum nuclear-object width in pixels."""
 
 
-@dataclass(frozen=True)
-class NeuriteOutgrowthSummary:
+@dataclass(frozen=True, kw_only=True)
+class NeuriteOutgrowthMetricFields:
+    """Shared coordinate unit, total outgrowth, and straightness metrics."""
+
+    coordinate_unit: SourceVoxelSpacingUnit
+    total_outgrowth: float
+    straightness: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class NeuriteOutgrowthSummary(NeuriteOutgrowthMetricFields):
     """MetaXpress-style image-level neurite measurements."""
 
     neurite_channel_index: int
     cell_body_channel_index: int
     nuclear_channel_index: int
     number_of_cells: int
-    coordinate_unit: SourceVoxelSpacingUnit
-    total_outgrowth: float
     mean_outgrowth_per_cell: float
     total_processes: int
     mean_processes_per_cell: float
@@ -1079,7 +1086,6 @@ class NeuriteOutgrowthSummary:
     mean_branches_per_cell: float
     total_cell_body_area: float
     mean_cell_body_area: float
-    straightness: float
     cells_significant_growth: int
     percent_cells_significant_growth: float
     mean_outgrowth_average_intensity: float
@@ -1113,8 +1119,8 @@ class NeuriteOutgrowthSummary:
     """Owned pixels deliberately pruned after topology; distinct from rooting loss."""
 
 
-@dataclass(frozen=True)
-class NeuriteOutgrowthCellResult:
+@dataclass(frozen=True, kw_only=True)
+class NeuriteOutgrowthCellResult(NeuriteOutgrowthMetricFields):
     """Cell measurements of the final soma-rooted neurite topology.
 
     A process is the owned path partition reached from one soma-adjacent root.
@@ -1127,14 +1133,11 @@ class NeuriteOutgrowthCellResult:
 
     slice_index: int
     cell: int
-    coordinate_unit: SourceVoxelSpacingUnit
-    total_outgrowth: float
     processes: int
     mean_process_length: float
     median_process_length: float
     max_process_length: float
     branches: int
-    straightness: float
     cell_body_area: float
     mean_outgrowth_intensity: float
     significant_growth: bool

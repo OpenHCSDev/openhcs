@@ -628,16 +628,11 @@ declared_optional_payload_field = lru_cache(maxsize=None)(
 )
 
 
-@dataclass(frozen=True)
-class SourcePlaneProjection(SourceProjection):
-    """One canonical primary plane mapped to one source pixel reference."""
+@dataclass(frozen=True, kw_only=True)
+class SourceMediaProjectionFields:
+    """Shared source reference, metadata, component labels, and image metadata."""
 
-    projection_role: ClassVar[type[SourceProjectionRole]] = PrimaryPlaneRole
-    artifact_kind: ClassVar[type[ArtifactType]] = ImageArtifactType
-
-    address: OpenHCSPlaneAddress
     ref: SourcePixelRef
-    source_alias: str | None = None
     source_metadata: SourceMetadataMapping = field(
         default_factory=lambda: MappingProxyType({})
     )
@@ -645,6 +640,20 @@ class SourcePlaneProjection(SourceProjection):
         default_factory=lambda: MappingProxyType({})
     )
     image_metadata: ImagePayloadMetadata | None = None
+
+    def persisted_image_metadata(self) -> ImagePayloadMetadata | None:
+        return self.image_metadata
+
+
+@dataclass(frozen=True, kw_only=True)
+class SourcePlaneProjection(SourceMediaProjectionFields, SourceProjection):
+    """One canonical primary plane mapped to one source pixel reference."""
+
+    projection_role: ClassVar[type[SourceProjectionRole]] = PrimaryPlaneRole
+    artifact_kind: ClassVar[type[ArtifactType]] = ImageArtifactType
+
+    address: OpenHCSPlaneAddress
+    source_alias: str | None = None
 
     def __post_init__(self) -> None:
         _normalize_projection(self)
@@ -659,9 +668,6 @@ class SourcePlaneProjection(SourceProjection):
         if self.image_metadata is not None:
             payload[self.image_metadata_wire_field()] = to_jsonable(self.image_metadata)
 
-    def persisted_image_metadata(self) -> ImagePayloadMetadata | None:
-        return self.image_metadata
-
     @property
     def payload_composition_alias(self) -> str | None:
         """Return this plane's alias for source-binding bundle composition."""
@@ -669,23 +675,15 @@ class SourcePlaneProjection(SourceProjection):
         return self.source_alias
 
 
-@dataclass(frozen=True)
-class SourceArtifactProjection(SourceProjection):
+@dataclass(frozen=True, kw_only=True)
+class SourceArtifactProjection(SourceMediaProjectionFields, SourceProjection):
     """One typed source artifact attached to a source-set execution address."""
 
     projection_role: ClassVar[type[SourceProjectionRole]] = SourceArtifactRole
 
     address: OpenHCSPlaneAddress | None
-    ref: SourcePixelRef
     source_alias: str
     artifact_kind: type[ArtifactType]
-    source_metadata: SourceMetadataMapping = field(
-        default_factory=lambda: MappingProxyType({})
-    )
-    component_labels: Mapping[str, str | None] = field(
-        default_factory=lambda: MappingProxyType({})
-    )
-    image_metadata: ImagePayloadMetadata | None = None
     execution_scope: RuntimeExecutionAxisScope | None = None
 
     def artifact_result_directory(
@@ -820,11 +818,6 @@ class SourceArtifactProjection(SourceProjection):
             payload[SourcePlaneProjection.image_metadata_wire_field()] = to_jsonable(
                 self.image_metadata
             )
-
-    def persisted_image_metadata(self) -> ImagePayloadMetadata | None:
-        """Return pixel metadata when this artifact is independently loadable."""
-
-        return self.image_metadata
 
 
 @dataclass(frozen=True)

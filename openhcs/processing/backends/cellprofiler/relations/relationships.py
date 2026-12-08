@@ -1965,18 +1965,11 @@ def _relate_objects_result(
     related_parent_ids = tuple(
         (int(parent_idx) for parent_idx in parents_of if parent_idx > 0)
     )
-    if (
-        parent_child_relationship.slice_indices
-        or parent_child_relationship.slice_count is not None
-    ):
-        related_relationship = parent_child_relationship
-    else:
-        related_relationship = DirectedObjectRelationshipPayload(
-            source_ids=related_parent_ids,
-            target_ids=related_child_ids,
-            slice_indices=tuple((slice_index for _child_id in related_child_ids)),
-            slice_count=slice_index + 1,
-        )
+    related_relationship = parent_child_relationship.with_fallback_slice_pairs(
+        source_ids=related_parent_ids,
+        target_ids=related_child_ids,
+        slice_index=slice_index,
+    )
     output_labels = object_label_value_with_dense_labels(
         raw_child_labels, output_labels.astype(np.float32)
     )

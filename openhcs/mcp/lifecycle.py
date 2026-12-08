@@ -12,6 +12,7 @@ from __future__ import annotations
 from abc import ABC
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from openhcs.agent.dto.mcp import McpProcessRecoveryFields
 import errno
 from hashlib import sha256
 import json
@@ -158,18 +159,11 @@ class McpInstallationPointerSnapshot:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class McpProcessRecoveryStatus:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class McpProcessRecoveryStatus(McpProcessRecoveryFields):
     """One current recovery decision for the running local MCP process."""
 
     reason: type[McpProcessRecoveryReason]
-    installation_pointer_path: str | None
-    installation_pointer_changed_since_import: bool
-    installation_pointer_available: bool | None
-    restart_required: bool
-    restart_command: tuple[str, ...]
-    restart_command_is_stable: bool
-    automatic_recovery_on_reconnect: bool
     hint: str | None
 
     @property

@@ -67,6 +67,17 @@ class RuntimeImageExecutionContext:
             absent=NoSingletonRuntimeSlice(),
         )
 
+    def contextualize_recorded_output(
+        self,
+        *,
+        on_unprojected: Callable[[], Any],
+        on_projected: Callable[[], Any],
+    ) -> Any:
+        """Dispatch output contextualization on whether this source carries a plane projection."""
+        if self.plane_projection is None:
+            return on_unprojected()
+        return on_projected()
+
 
 @dataclass(frozen=True, kw_only=True)
 class RuntimeAdapterRequest:

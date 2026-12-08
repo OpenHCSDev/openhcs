@@ -120,12 +120,17 @@ class EdgeDirection(CellProfilerEnumAttributeMixin, Enum):
         return np.sqrt(horizontal**2 + vertical**2)
 
 
-@dataclass(frozen=True, slots=True)
-class EdgeEnhancementStrategyKey:
+@dataclass(frozen=True, kw_only=True)
+class EdgeEnhancementStrategyFields:
+    """Shared backend provider, edge method, and edge direction."""
+
     backend_provider: type[BackendProvider]
     method: EdgeMethod
     direction: EdgeDirection
 
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EdgeEnhancementStrategyKey(EdgeEnhancementStrategyFields):
     @classmethod
     def from_owner(cls, owner: object) -> EdgeEnhancementStrategyKey:
         return cls(
@@ -141,13 +146,10 @@ class EdgeEnhancementStrategyKey:
         )
 
 
-@dataclass(frozen=True, slots=True)
-class EdgeEnhancementRequest:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EdgeEnhancementRequest(EdgeEnhancementStrategyFields):
     image: np.ndarray
     mask: np.ndarray
-    backend_provider: type[BackendProvider]
-    method: EdgeMethod
-    direction: EdgeDirection
     automatic_threshold: bool
     automatic_low_threshold: bool
     sigma: float

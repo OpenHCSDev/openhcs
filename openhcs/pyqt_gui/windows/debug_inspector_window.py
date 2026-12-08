@@ -170,22 +170,27 @@ class DebugInspectorWindow(QDialog):
         widget = QWidget()
         layout = QVBoxLayout(widget)
         section_declaration = DebugViewSectionDeclarationBase.__registry__[section.kind]
-        if section.table is not None:
-            if not section.table.rows:
+        def _render_table(table: DebugViewTable) -> None:
+            if not table.rows:
                 layout.addWidget(
                     QLabel(
-                        section.table.empty_message
+                        table.empty_message
                         or section_declaration.empty_message()
                     )
                 )
-            layout.addWidget(self._table_widget(section.table))
-        if section.text is not None:
+            layout.addWidget(self._table_widget(table))
+
+        def _render_text(content: str) -> None:
             text = QTextEdit()
             text.setReadOnly(True)
-            text.setPlainText(section.text)
+            text.setPlainText(content)
             layout.addWidget(text)
-        if section.table is None and section.text is None:
-            layout.addWidget(QLabel(section_declaration.empty_message()))
+
+        section.render_content(
+            on_table=_render_table,
+            on_text=_render_text,
+            on_empty=lambda: layout.addWidget(QLabel(section_declaration.empty_message())),
+        )
         return widget
 
     def _section_actions_widget(self, section: DebugViewSection) -> QWidget | None:

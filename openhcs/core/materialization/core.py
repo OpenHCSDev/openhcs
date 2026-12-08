@@ -931,15 +931,21 @@ class ROIRequestBase(ROIPathAuthority):
     options: ROIOptions
 
 
+@dataclass(frozen=True, kw_only=True)
+class MaterializationTargetIdentityFields:
+    """Shared artifact source/filename identities, pipeline position, and output plan."""
+
+    artifact_source_identity: SourceImageIdentity | None = None
+    artifact_filename_identity: SourceImageIdentity | None = None
+    pipeline_position: int | None = None
+    output_plan: ArtifactOutputPlan
+
+
 @dataclass(frozen=True)
-class ROIMaterializationTargetRequest(ROIRequestBase):
+class ROIMaterializationTargetRequest(MaterializationTargetIdentityFields, ROIRequestBase):
     """Input facts needed to derive ROI archive targets."""
 
     materialization_input: MaterializationInput
-    artifact_source_identity: SourceImageIdentity | None = None
-    artifact_filename_identity: SourceImageIdentity | None = None
-    output_plan: ArtifactOutputPlan = field(kw_only=True)
-    pipeline_position: int | None = None
 
     @classmethod
     def from_context(
@@ -1454,20 +1460,16 @@ class BackendSaver:
 
 
 @dataclass(frozen=True)
-class MaterializationContext:
+class MaterializationContext(MaterializationTargetIdentityFields):
     base_path: str
     backends: list[str]
     backend_kwargs: NormalizedBackendKwargs
     filemanager: FileManager
     extra_inputs: dict
     context: ExecutingContext | None = None
-    artifact_source_identity: SourceImageIdentity | None = None
-    artifact_filename_identity: SourceImageIdentity | None = None
     variable_components: Sequence[type[Axis]] = field(default_factory=tuple)
     write_mode: WriteMode = WriteMode.OVERWRITE
     source_paths: tuple[str, ...] = ()
-    pipeline_position: int | None = None
-    output_plan: ArtifactOutputPlan = field(kw_only=True)
     materialization_spec: MaterializationSpec | None = None
 
     def sample_numbers_for_export(

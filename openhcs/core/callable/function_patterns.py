@@ -625,6 +625,26 @@ class NormalizedFunctionPattern:
     def __bool__(self) -> bool:
         return any(group.items for group in self.groups)
 
+    @classmethod
+    def map_or_authored(
+        cls,
+        func_spec: Any,
+        *,
+        on_normalized: Callable[[NormalizedFunctionPattern], Any],
+        on_authored: Callable[[Any], Any],
+    ) -> Any:
+        """Dispatch transport normalization on whether ``func_spec`` is already normalized."""
+        if isinstance(func_spec, cls):
+            return on_normalized(func_spec)
+        return on_authored(func_spec)
+
+    @classmethod
+    def group_keys_of(cls, func_pattern: Any) -> tuple[Any, ...]:
+        """Return source group keys for a normalized pattern or raw dict pattern."""
+        if isinstance(func_pattern, cls):
+            return func_pattern.source_group_keys
+        return tuple(func_pattern)
+
     @property
     def source_group_keys(self) -> tuple[FunctionGroupKey, ...]:
         return tuple(group.source_group_key for group in self.groups)

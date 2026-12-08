@@ -161,10 +161,10 @@ class FunctionStepTransportAuthority:
 
     @classmethod
     def normalize_function_spec(cls, func_spec: Any) -> Any:
-        if isinstance(func_spec, NormalizedFunctionPattern):
+        def _normalize_pattern(pattern: NormalizedFunctionPattern) -> NormalizedFunctionPattern:
             contracts: dict[int, CallableContract] = {}
             return replace(
-                func_spec,
+                pattern,
                 groups=tuple(
                     replace(
                         group,
@@ -173,10 +173,17 @@ class FunctionStepTransportAuthority:
                             for item in group.items
                         ),
                     )
-                    for group in func_spec.groups
+                    for group in pattern.groups
                 ),
             )
-        return AuthoredFunctionPattern.map_leaves(func_spec, cls._normalize_leaf)
+
+        return NormalizedFunctionPattern.map_or_authored(
+            func_spec,
+            on_normalized=_normalize_pattern,
+            on_authored=lambda raw_spec: AuthoredFunctionPattern.map_leaves(
+                raw_spec, cls._normalize_leaf
+            ),
+        )
 
     @classmethod
     def _normalize_leaf(cls, leaf: Any, func: Any, kwargs: Any) -> Any:

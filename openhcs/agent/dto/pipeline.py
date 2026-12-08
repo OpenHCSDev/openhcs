@@ -7,6 +7,10 @@ from dataclasses import dataclass, field
 
 from formbridge.contracts import AgentResultEnvelope
 from python_introspect import JsonObject, JsonValue
+from openhcs.agent.dto.common import (
+    EnabledStepOptionsFields,
+    NamedStepDescriptorFields,
+)
 from openhcs.agent.dto.config import ConfigPatch
 from openhcs.agent.dto.functions import FunctionIdentity
 
@@ -16,28 +20,21 @@ class FunctionSpecRef(FunctionIdentity):
     kwargs: JsonObject = field(default_factory=dict)
 
 
-@dataclass(frozen=True, slots=True)
-class FunctionStepSpec:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FunctionStepSpec(NamedStepDescriptorFields, EnabledStepOptionsFields):
     step_id: str
-    name: str
     functions: tuple[FunctionSpecRef, ...]
-    description: str | None = None
-    enabled: bool = True
-    debug_pause: bool = False
     step_config_overrides: Mapping[str, ConfigPatch] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FunctionStepAddRequest(FunctionSpecRef):
+class FunctionStepAddRequest(EnabledStepOptionsFields, FunctionSpecRef):
     """Add one registry-backed FunctionStep to an in-memory pipeline draft."""
 
     pipeline_id: str
     name: str | None = None
     step_config_overrides: JsonObject = field(default_factory=dict)
     step_id: str | None = None
-    description: str | None = None
-    enabled: bool = True
-    debug_pause: bool = False
     index: int | None = None
 
     @classmethod

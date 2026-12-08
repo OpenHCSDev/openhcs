@@ -129,18 +129,24 @@ class BundleExecutionResults(dict[str, ExecutionResult]):
         )
 
 
-@dataclass(frozen=True)
-class BundleExecutionRequest(ProgressExecutionContext):
-    """Public execute-compiled-bundle call normalized into one request record."""
+@dataclass(frozen=True, kw_only=True)
+class BundleExecutionTargetFields:
+    """Shared compiled bundle, observation mode, and optional fork worker runner."""
 
     execution_bundle: CompiledExecutionBundle
+    runtime_observation_mode: type[RuntimeObservationMode]
+    prepared_worker_runner: PreparedForkWorkerLaneRunner | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class BundleExecutionRequest(BundleExecutionTargetFields, ProgressExecutionContext):
+    """Public execute-compiled-bundle call normalized into one request record."""
+
     max_workers: Optional[int]
     visualizer: ExecutionVisualizerABC | None
     log_file_base: Optional[str]
     progress_queue: ProgressQueue
-    runtime_observation_mode: type[RuntimeObservationMode]
     debug_execution_policy: DebugExecutionPolicy
-    prepared_worker_runner: PreparedForkWorkerLaneRunner | None = None
 
     @property
     def pipeline_definition(self) -> List[AbstractStep]:

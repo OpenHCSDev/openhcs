@@ -619,12 +619,13 @@ class ColumnarMeasurementTableSchema:
             for result_name, object_name in query_object_names.items():
                 object_mask = None
                 if object_name is not None:
-                    if table.subject.object_name not in (None, object_name):
+                    matched, object_mask = table.subject.resolve_query_object_mask(
+                        object_name,
+                        has_row_object_names=self.object_name_values is not None,
+                        mask_for_object=self.object_mask,
+                    )
+                    if not matched:
                         continue
-                    if table.subject.object_name is None:
-                        if self.object_name_values is None:
-                            continue
-                        object_mask = self.object_mask(object_name)
                 effective_mask = (
                     projected_mask
                     if object_mask is None

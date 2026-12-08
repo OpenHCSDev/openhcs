@@ -16,7 +16,7 @@ from zmqruntime.config import TransportMode
 from zmqruntime.messages import MessageFields, ProcessIdentity, ResponseType
 from zmqruntime.startup import EndpointStartupStatus
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.common import NamedDescriptionFields, SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentDataclassCliRequest, AgentResultEnvelope
 from openhcs.agent.dto.config import DefaultReprRequiredMixin
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
@@ -239,18 +239,27 @@ ControlRequestT = TypeVar(
 ControlResponseT = TypeVar("ControlResponseT")
 
 
+@dataclass(frozen=True, kw_only=True)
+class CustomFunctionRegistrationTargetFields:
+    """Shared endpoint target and storage directory for custom-function registration."""
+
+    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
+    storage_dir: str | None = None
+    server_identity: ProcessIdentity | None = None
+
+
 @dataclass(frozen=True, slots=True)
-class CustomFunctionRegistrationRequest(FunctionCatalogControlRequestABC):
+class CustomFunctionRegistrationRequest(
+    CustomFunctionRegistrationTargetFields,
+    FunctionCatalogControlRequestABC,
+):
     """Register custom function source through the public custom-function manager."""
 
     source_code: str
     persist: bool = True
     compact_signature: bool = True
-    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
     function_name: str | None = None
-    storage_dir: str | None = None
     admission_policy: AgentPathPolicy | None = field(default=None, repr=False, compare=False)
-    server_identity: ProcessIdentity | None = None
 
     wire_type = "openhcs_custom_function_register"
 
@@ -506,11 +515,9 @@ class FunctionCatalogEntry(FunctionIdentity, ImportPathRef):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class FunctionParameterSpec(DefaultReprRequiredMixin):
-    name: str
+class FunctionParameterSpec(NamedDescriptionFields, DefaultReprRequiredMixin):
     annotation: str | None
     supplied_by: type[FunctionParameterSource] = SuppliedByAgent
-    description: str | None = None
     enum_import_path: str | None = None
     enum_members: tuple[str, ...] = ()
 
@@ -780,17 +787,17 @@ class FunctionReferenceControlResponse(
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
-class CustomFunctionRegistrationResult(AgentResultEnvelope):
+class CustomFunctionRegistrationResult(
+    CustomFunctionRegistrationTargetFields,
+    AgentResultEnvelope,
+):
     """Result of registering custom function source through the public manager."""
 
     registered_count: int = 0
     persisted: bool = True
-    storage_dir: str | None = None
     source_file_paths: tuple[str, ...] = ()
     functions: tuple[FunctionCatalogEntry, ...] = ()
     next_steps: tuple[str, ...] = ()
-    connection: ExecutionConnectionSpec = field(default_factory=ExecutionConnectionSpec)
-    server_identity: ProcessIdentity | None = None
     observation_handle: CustomFunctionRegistrationHandle | None = None
 
     @classmethod

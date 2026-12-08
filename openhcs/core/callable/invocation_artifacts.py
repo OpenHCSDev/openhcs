@@ -74,6 +74,12 @@ class ArtifactDeclarationStepContext:
         """Return a context for provider paths that are not step-aware."""
         return cls()
 
+    def require_step_index(self, context_message: str) -> int:
+        """Return the declared step index, failing loud with ``context_message`` if absent."""
+        if self.step_index is None:
+            raise ValueError(context_message)
+        return self.step_index
+
     def __post_init__(self) -> None:
         if self.step_name is not None and not isinstance(self.step_name, str):
             raise TypeError(

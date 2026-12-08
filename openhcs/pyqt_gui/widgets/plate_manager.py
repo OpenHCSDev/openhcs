@@ -405,8 +405,10 @@ class PlateManagerWidget(
         relation = output_relations(
             tuple(self.plates), self.session.global_config.path_planning_config
         ).get(scope_id)
-        if relation is not None and relation.source_scope_id is not None:
-            return ObjectStateRegistry.get_object(relation.source_scope_id)
+        if relation is not None:
+            source_obj = relation.resolve_source_scope(ObjectStateRegistry.get_object)
+            if source_obj is not None:
+                return source_obj
         orchestrator = ObjectStateRegistry.get_object(scope_id)
         if (
             orchestrator is not None

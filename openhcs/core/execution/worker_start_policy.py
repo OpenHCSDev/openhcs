@@ -74,18 +74,24 @@ class WorkerStartPlatform:
         return self.name.startswith("linux")
 
 
-@dataclass(frozen=True)
-class WorkerStartDecision:
-    """Resolved multiprocessing context plus the policy reason."""
+@dataclass(frozen=True, kw_only=True)
+class WorkerStartDecisionFields:
+    """Shared requested/resolved start-method policy decision."""
 
     requested: MultiprocessingStartMethod
     resolved: MultiprocessingStartMethod
     reason: str
-    context: multiprocessing.context.BaseContext
 
     @property
     def changed(self) -> bool:
         return self.requested is not self.resolved
+
+
+@dataclass(frozen=True)
+class WorkerStartDecision(WorkerStartDecisionFields):
+    """Resolved multiprocessing context plus the policy reason."""
+
+    context: multiprocessing.context.BaseContext
 
 
 def resolve_worker_start_context(

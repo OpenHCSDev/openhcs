@@ -128,6 +128,12 @@ class SmoothingRequest:
     def strategy_key(self) -> SmoothingStrategyKey:
         return SmoothingStrategyKey(self.backend_provider, self.method)
 
+    def mean_pixel_value(self) -> Any:
+        """Return the mean pixel intensity over the declared mask (or full image)."""
+        if self.mask is None:
+            return np.mean(self.pixel_data)
+        return np.mean(self.pixel_data[self.mask])
+
 
 @dataclass(frozen=True, slots=True)
 class SmoothingBackendSelectionRequest:
@@ -568,10 +574,7 @@ class SmoothToAverageStrategy(SmoothingStrategyLeaf):
     method = SmoothingMethod.SMOOTH_TO_AVERAGE
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
-        if request.mask is None:
-            mean_value = np.mean(request.pixel_data)
-        else:
-            mean_value = np.mean(request.pixel_data[request.mask])
+        mean_value = request.mean_pixel_value()
         return np.full(request.pixel_data.shape, mean_value, dtype=np.float32)
 
 

@@ -1469,7 +1469,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     @classmethod
     def of(cls, value: Any) -> ImagePayload:
         """Return ``value`` as an image payload, wrapping a bare array once."""
-        if isinstance(value, ImagePayload):
+        if isinstance(value, cls):
             return value
         if isinstance(value, RuntimeSliceProjectableValue):
             raise TypeError(

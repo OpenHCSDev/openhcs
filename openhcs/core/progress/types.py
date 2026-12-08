@@ -278,18 +278,24 @@ class AxisErrorProgressPhase(
 # =============================================================================
 
 
-@dataclass(frozen=True)
-class ProgressIdentity:
-    """The fields that identify which work one progress event reports on."""
+@dataclass(frozen=True, kw_only=True)
+class ProgressScopeFields:
+    """Shared subject, axis, and step identifiers for progress identities and events."""
 
-    execution_id: str
     subject_id: str
     axis_id: str
     step_name: str
 
 
 @dataclass(frozen=True, kw_only=True)
-class ProgressEvent(TaskProgress):
+class ProgressIdentity(ProgressScopeFields):
+    """The fields that identify which work one progress event reports on."""
+
+    execution_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProgressEvent(ProgressScopeFields, TaskProgress):
     """One progress event.
 
     Extends zmqruntime's generic ``TaskProgress``: the wire mapping is exactly
@@ -298,9 +304,6 @@ class ProgressEvent(TaskProgress):
 
     phase: type[ProgressPhase]
     status: type[ProgressStatus]
-    subject_id: str
-    axis_id: str
-    step_name: str
     pid: int
     partition_values: list[str] | None = None
     worker_assignments: dict[str, list[str]] | None = None

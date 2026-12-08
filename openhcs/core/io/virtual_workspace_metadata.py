@@ -760,22 +760,13 @@ class VirtualWorkspaceSourceProjectionEntries:
             None if image_metadata_value is None else
             ImagePayloadMetadata.from_mapping(image_metadata_value)
         )
-        if projection_role is PrimaryPlaneRole:
-            projection: SourceProjection = SourcePlaneProjection(
-                address=address,
-                ref=ref,
-                source_alias=source_alias,
-                source_metadata=source_metadata,
-                component_labels=component_labels,
-                image_metadata=image_metadata,
-            )
-        else:
+        def _build_artifact_projection() -> SourceProjection:
             if source_alias is None:
                 raise RuntimeError(
                     "Source-artifact projection records require source_alias."
                 )
             artifact_kind = cls._required_text(record, "artifact_kind")
-            projection = SourceArtifactProjection(
+            return SourceArtifactProjection(
                 address=address,
                 ref=ref,
                 source_alias=source_alias,
@@ -785,6 +776,18 @@ class VirtualWorkspaceSourceProjectionEntries:
                 image_metadata=image_metadata,
                 execution_scope=cls._optional_execution_scope(record),
             )
+
+        projection: SourceProjection = projection_role.select_projection_branch(
+            on_primary_plane=lambda: SourcePlaneProjection(
+                address=address,
+                ref=ref,
+                source_alias=source_alias,
+                source_metadata=source_metadata,
+                component_labels=component_labels,
+                image_metadata=image_metadata,
+            ),
+            on_artifact=_build_artifact_projection,
+        )
         return virtual_path, projection
 
     @classmethod

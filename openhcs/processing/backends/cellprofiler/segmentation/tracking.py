@@ -179,12 +179,7 @@ class TrackObjectsModule(
             )
 
         def source_records(self, record_type: type[object]) -> tuple[object, ...]:
-            source_rows = self.source_rows()
-            batches = (
-                source_rows.row_batches
-                if isinstance(source_rows, ConcatenatedColumnarRows)
-                else (source_rows,)
-            )
+            batches = self.source_rows().flat_row_batches()
             matching = tuple(
                 batch
                 for batch in batches

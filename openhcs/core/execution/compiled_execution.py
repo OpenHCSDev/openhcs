@@ -11,6 +11,7 @@ from objectstate.lazy_factory import (
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.worker_start_policy import (
     WorkerStartDecision,
+    WorkerStartDecisionFields,
     WorkerStartExecutionFacts,
     resolve_worker_start_context,
 )
@@ -22,13 +23,10 @@ from openhcs.core.context.processing_context import CompiledContext
 from openhcs.core.steps.abstract import AbstractStep
 
 
-@dataclass(frozen=True)
-class CompiledWorkerStartPlan:
+@dataclass(frozen=True, kw_only=True)
+class CompiledWorkerStartPlan(WorkerStartDecisionFields):
     """Compiled multiprocessing start method decision."""
 
-    requested: MultiprocessingStartMethod
-    resolved: MultiprocessingStartMethod
-    reason: str
     gpu_enabled: bool
     server_mode: bool
 
@@ -52,10 +50,6 @@ class CompiledWorkerStartPlan:
             gpu_enabled=execution_facts.gpu_enabled,
             server_mode=server_mode,
         )
-
-    @property
-    def changed(self) -> bool:
-        return self.requested is not self.resolved
 
     def multiprocessing_context(self):
         import multiprocessing

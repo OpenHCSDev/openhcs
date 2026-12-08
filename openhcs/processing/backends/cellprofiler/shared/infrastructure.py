@@ -583,10 +583,9 @@ def _load_images_metadata_pattern(
     block: Sequence[ModuleSetting],
     source: type[MetadataSource],
 ) -> str:
-    family = (
-        _LOAD_IMAGES_FOLDER_PATTERN
-        if source is FromFolderName
-        else _LOAD_IMAGES_FILE_PATTERN
+    family = source.select_by_source(
+        folder=_LOAD_IMAGES_FOLDER_PATTERN,
+        file=_LOAD_IMAGES_FILE_PATTERN,
     )
     pattern = decode_cellprofiler_setting_literal(
         block_setting_value_by_prefix(block, family)
@@ -681,16 +680,13 @@ class CellProfilerMetadataPatternBlock:
 
     @property
     def pattern(self) -> str:
-        if self.source is FromFolderName:
-            value = block_setting_value(
-                self.block,
-                "Regular expression to extract from folder name",
-            ) or _legacy_regex_value(self.block, index=1)
-        else:
-            value = block_setting_value(
-                self.block,
-                "Regular expression to extract from file name",
-            ) or _legacy_regex_value(self.block, index=0)
+        setting_name, legacy_index = self.source.select_by_source(
+            folder=("Regular expression to extract from folder name", 1),
+            file=("Regular expression to extract from file name", 0),
+        )
+        value = block_setting_value(self.block, setting_name) or _legacy_regex_value(
+            self.block, index=legacy_index
+        )
         return decode_cellprofiler_setting_literal(value)
 
     @property
@@ -1264,10 +1260,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                     cls.image_type_settings,
                 )
             )
-            alias_setting = (
-                cls.object_alias_settings
-                if source_type.artifact_kind is ObjectLabelsArtifactType
-                else cls.image_alias_settings
+            alias_setting = source_type.artifact_kind.select_source_alias_settings(
+                object_settings=cls.object_alias_settings,
+                image_settings=cls.image_alias_settings,
             )
             alias = _required_block_setting(module, block, alias_setting)
             selector = _selector_from_rule_criteria(
@@ -1283,7 +1278,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 FromPipelineStart,
                 source_set_role=MatchedSource,
             )
-            if source_type.projection_role is PrimaryPlaneRole:
+
+            def _attach_matched_channel_identity() -> NamedSourceBinding:
+                nonlocal next_channel_index
                 channel_identity = _selector_component_identity(
                     selector,
                     colour_axis,
@@ -1298,10 +1295,16 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 if channel_identity is not None:
                     used_channel_values.add(channel_identity.value)
                     next_channel_index += 1
-                    binding = replace(
+                    return replace(
                         binding,
                         component_identity=(channel_identity,),
                     )
+                return binding
+
+            binding = source_type.projection_role.select_projection_branch(
+                on_primary_plane=_attach_matched_channel_identity,
+                on_artifact=lambda: binding,
+            )
             bindings.append(binding)
 
         for block in single_blocks:
@@ -1312,10 +1315,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                     cls.image_type_settings,
                 )
             )
-            alias_setting = (
-                cls.object_alias_settings
-                if source_type.artifact_kind is ObjectLabelsArtifactType
-                else cls.single_image_alias_settings
+            alias_setting = source_type.artifact_kind.select_source_alias_settings(
+                object_settings=cls.object_alias_settings,
+                image_settings=cls.single_image_alias_settings,
             )
             alias = _required_block_setting(module, block, alias_setting)
             explicit_source = _image_plane_source(
@@ -1332,7 +1334,9 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 source_set_role=BroadcastSource,
                 explicit_source=explicit_source,
             )
-            if source_type.projection_role is PrimaryPlaneRole:
+
+            def _attach_single_channel_identity() -> NamedSourceBinding:
+                nonlocal next_channel_index
                 while str(next_channel_index) in used_channel_values:
                     next_channel_index += 1
                 channel_identity = ComponentSelector(
@@ -1341,10 +1345,15 @@ class NamesAndTypesModule(SourceSetupCellProfilerModule):
                 )
                 used_channel_values.add(channel_identity.value)
                 next_channel_index += 1
-                binding = replace(
+                return replace(
                     binding,
                     component_identity=(channel_identity,),
                 )
+
+            binding = source_type.projection_role.select_projection_branch(
+                on_primary_plane=_attach_single_channel_identity,
+                on_artifact=lambda: binding,
+            )
             bindings.append(binding)
             explicit_sources.append(explicit_source)
 

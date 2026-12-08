@@ -1168,10 +1168,7 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
         context = request.context
         handler = context.microscope_handler
 
-        if context.metadata_cache is None:
-            raise RuntimeError(
-                "ExecutingContext metadata_cache must be populated by create_context()"
-            )
+        context.require_metadata_cache()
 
         actual_files = self.filemanager.list_image_files(
             request.output_dir,

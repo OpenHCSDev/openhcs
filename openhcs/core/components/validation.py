@@ -158,11 +158,7 @@ class GenericValidator:
             available_keys_set = set(str(key) for key in available_keys)
 
             # Check each dict key against available keys
-            pattern_keys = (
-                func_pattern.source_group_keys
-                if isinstance(func_pattern, NormalizedFunctionPattern)
-                else tuple(func_pattern)
-            )
+            pattern_keys = NormalizedFunctionPattern.group_keys_of(func_pattern)
             pattern_keys_set = set(str(key) for key in pattern_keys)
 
             # Try direct string match first

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from openhcs.agent.dto.ui_bridge import ActionIdLabelMixin
 from openhcs.core.debug.debug_session_projection import (
@@ -30,6 +31,12 @@ class DebugActionRenderModel(ActionIdLabelMixin):
     def for_model_action_state(self):
         """Handle model presence for PipelineDebugSessionStateSurfaceProvider._action_state."""
         return None if self.disabled_reason is None else self.disabled_reason.as_agent_error()
+
+    def action_availability(self) -> tuple[bool, Any]:
+        """Return ``(enabled, disabled_error)`` from the declared disabled reason."""
+        if self.disabled_reason is None:
+            return (True, None)
+        return (False, self.disabled_reason.as_agent_error())
 
     def for_model_selection_revision_token(self):
         """Handle model presence for PipelineDebugToolbarActionProvider._selection_revision_token."""

@@ -424,15 +424,20 @@ class MeasureColocalizationMeasurementRowPolicy(
         metric_kwargs: Mapping[str, object] = MappingProxyType({}),
     ) -> ColumnarRows:
         """Project columnar colocalization fields to exact source-pair names."""
-        if isinstance(rows, ConcatenatedColumnarRows):
-            return ConcatenatedColumnarRows(
-                tuple(
-                    cls.project_source_pair_columnar_rows(
-                        row_batch, source_pair, metric_kwargs=metric_kwargs
-                    )
-                    for row_batch in rows.row_batches
-                )
+        return rows.map_row_batches(
+            lambda batch: cls._project_single_source_pair_columnar_rows(
+                batch, source_pair, metric_kwargs=metric_kwargs
             )
+        )
+
+    @classmethod
+    def _project_single_source_pair_columnar_rows(
+        cls,
+        rows: ColumnarRows,
+        source_pair: CellProfilerSourceImagePair,
+        *,
+        metric_kwargs: Mapping[str, object] = MappingProxyType({}),
+    ) -> ColumnarRows:
         object_scope = MeasurementRowAxisField.OBJECT_LABEL.value in rows.columns
         row_type = (
             ObjectColocalizationMeasurements

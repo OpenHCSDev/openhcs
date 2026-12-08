@@ -38,10 +38,10 @@ class RuntimeValue:
     data: Any
     materialization_source_metadata: ImagePayloadMetadata | None = None
 
-    @staticmethod
-    def payload_of(value: Any) -> Any:
+    @classmethod
+    def payload_of(cls, value: Any) -> Any:
         """Return the payload of a returned value, unwrapping a stored record."""
-        return value.data if isinstance(value, RuntimeValue) else value
+        return value.data if isinstance(value, cls) else value
 
     @staticmethod
     def from_output_plan(
@@ -177,8 +177,9 @@ class RuntimeValue:
             materialization_source_metadata=materialization_source_metadata,
         )
 
-    @staticmethod
+    @classmethod
     def normalize_for_execution_scope(
+        cls,
         output_plan: ArtifactOutputPlan,
         value: Any,
         *,
@@ -192,7 +193,7 @@ class RuntimeValue:
                 "RuntimeValue execution_scope must be a RuntimeExecutionAxisScope."
             )
         expected_scope = execution_scope.for_output_scope(output_plan.group_scope)
-        if isinstance(value, RuntimeValue):
+        if isinstance(value, cls):
             validated = value.validated_for_output_plan(
                 output_plan,
                 axis_id=execution_scope.axis_id,

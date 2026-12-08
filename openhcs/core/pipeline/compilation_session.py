@@ -406,14 +406,13 @@ class CompilationSession:
         dataset_root: Path | None = None,
         is_zmq_execution: bool = False,
     ) -> CompilationSession:
-        if context.step_plans is None:
-            raise ValueError("CompilationSession requires context.step_plans.")
+        plans = context.require_step_plans()
         return cls(
             context=context,
             pipeline=pipeline,
             orchestrator=orchestrator,
             global_config=global_config,
-            plans=context.step_plans,
+            plans=plans,
             source_workspace_projection=(
                 VirtualWorkspaceSourceProjection.empty(context.dataset_root)
                 if source_workspace_projection is None

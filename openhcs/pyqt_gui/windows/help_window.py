@@ -536,24 +536,10 @@ class HelpWindow(QDialog):
                 )
             )
             return
-        title = "Knowledge document"
-        source_path = None
-        if document.document is not None:
-            title = document.document.title
-            source_path = self.knowledge_service.document_source_path(document.document)
-        leading_heading = title
-        if document.selected_section_id is not None:
-            section = next(
-                (
-                    candidate
-                    for candidate in document.sections
-                    if candidate.section_id == document.selected_section_id
-                ),
-                None,
-            )
-            if section is not None:
-                title = f"{title} / {section.title}"
-                leading_heading = section.title
+        title, leading_heading, source_path = document.resolved_presentation_header(
+            default_title="Knowledge document",
+            resolve_source_path=self.knowledge_service.document_source_path,
+        )
         self.document_title.setText(title)
         rendered_document = HelpDocument(
             content=document.content,

@@ -880,9 +880,9 @@ def _lower_module_batch(
 
     if not units:
         raise ValueError("CellProfiler import requires at least one target unit.")
-    if step_context.step_index is None:
-        raise ValueError("CellProfiler import lowering requires a step index.")
-    step_index = step_context.step_index
+    step_index = step_context.require_step_index(
+        "CellProfiler import lowering requires a step index."
+    )
     source_bindings = step_context.source_bindings
     raw_callable = units[0].raw_callable
     input_source = InputSource.merge_sources(
