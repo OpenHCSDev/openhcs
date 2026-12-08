@@ -24,7 +24,7 @@ from polystore.streaming.viewer_transport import (
 )
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
-from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 
@@ -378,11 +378,21 @@ class FilenameParserCapability(ABC):
             else parsed.with_values(self.image_path_components(path))
         )
 
+    @classmethod
+    def indexed_folder_axis_patterns(
+        cls,
+    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
+        """Cooperative acquisition-coordinate folder patterns declared by capabilities."""
+        return ()
+
     def image_path_components(
         self, path: Path
     ) -> tuple[tuple[type[Axis], int], ...]:
-        """Identity terminus for cooperative acquisition-coordinate capabilities."""
-        return ()
+        """Extract all acquisition-coordinate components declared by folder capabilities."""
+        components: list[tuple[type[Axis], int]] = []
+        for axis, pattern in self.indexed_folder_axis_patterns():
+            components.extend(self.indexed_folder_components(path, axis, pattern))
+        return tuple(components)
 
     @staticmethod
     def indexed_folder_components(

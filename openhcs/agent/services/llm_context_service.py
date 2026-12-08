@@ -264,7 +264,7 @@ class SourceBindingWorkflowSection(
         handler_lines: list[str] = []
         for source_format, handler_type in DatasetSource.__registry__.items():
             role = handler_type.source_selection_role()
-            if role is DeclaredFileSource:
+            if role.owns_declared_file_ingestion:
                 binding_role = "bindings own ingestion and semantic naming"
             elif handler_type.projects_declared_source_bindings():
                 binding_role = "bindings may select/name handler-emitted planes"

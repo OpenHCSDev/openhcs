@@ -182,6 +182,19 @@ class GenericFilenameParser(ABC):
     def construct_filename(self, components: FilenameParseResult) -> str:
         """Construct a filename from one nominal component result."""
 
+    def _acquisition_filename_arguments(
+        self,
+        components: FilenameParseResult,
+        *,
+        include_all_components: bool = False,
+        plate_name: str | None = None,
+        include_site: bool = True,
+        include_channel: bool = True,
+    ) -> tuple[FilenameParseResult, dict[str, object]]:
+        """Project acquisition-specific components and construct_filename kwargs."""
+        del include_all_components, plate_name, include_site, include_channel
+        return components, {}
+
     def construct_acquisition_filename(
         self,
         components: FilenameParseResult,
@@ -196,7 +209,14 @@ class GenericFilenameParser(ABC):
         Formats with folder-encoded axes or acquisition-specific spelling own
         those conventions in their existing parser, not in the producer.
         """
-        return self.construct_filename(components)
+        resolved_components, kwargs = self._acquisition_filename_arguments(
+            components,
+            include_all_components=include_all_components,
+            plate_name=plate_name,
+            include_site=include_site,
+            include_channel=include_channel,
+        )
+        return self.construct_filename(resolved_components, **kwargs)
 
     def component_for_name(self, component_name: str) -> type[Axis]:
         """Decode one external axis name through the active family."""

@@ -28,6 +28,9 @@ from openhcs.processing.backends.experimental_analysis.layout_rows import (
     ExperimentalLayoutRowRole,
 )
 from openhcs.processing.backends.experimental_analysis.result_formats import ExperimentalResultFormatStrategy
+from openhcs.utils.environment import BOOL_TRUE_STRINGS
+
+_PER_WELL_TRUE_STRINGS = BOOL_TRUE_STRINGS | {"enabled"}
 
 _LITERAL_ROSTER_0CCC21: tuple[str, ...] = ('[', ']', ':', '*', '?', '/', '\\')
 
@@ -300,13 +303,9 @@ class PlateLayoutParameterReader:
             if any(row.name_is(label) for label in labels)
             else row.row.iloc[1]
         )
-        self.state.per_well_datapoints = str(value).lower().strip() in [
-            "true",
-            "1",
-            "yes",
-            "on",
-            "enabled",
-        ]
+        self.state.per_well_datapoints = (
+            str(value).lower().strip() in _PER_WELL_TRUE_STRINGS
+        )
 
     def read_doses(self, row: PlateLayoutRow) -> None:
         if row.name_is("dose"):

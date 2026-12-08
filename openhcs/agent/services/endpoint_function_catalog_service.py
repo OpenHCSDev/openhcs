@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from abc import abstractmethod
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from concurrent.futures import CancelledError, Future
 from dataclasses import dataclass, replace
@@ -71,12 +71,34 @@ class EndpointFunctionUnavailableError(RuntimeError):
         )
 
 
+class FunctionCatalogEndpointState(ABC):
+    """Nominal endpoint catalog state: either a bare revision or a full projection."""
+
+    @property
+    @abstractmethod
+    def namespace(self) -> FunctionCatalogEndpointRevision:
+        """Complete endpoint configuration plus server-owned catalog revision."""
+
+    @property
+    def projection_or_none(self) -> FunctionCatalogProjection | None:
+        """Return this state as a full projection when cached, else None."""
+        return None
+
+    @abstractmethod
+    def handle_state_revision(self) -> str:
+        """Dispatch behavior for _state_revision."""
+
+
 @dataclass(frozen=True, slots=True)
-class FunctionCatalogEndpointRevision:
+class FunctionCatalogEndpointRevision(FunctionCatalogEndpointState):
     """One execution endpoint paired with its catalog membership revision."""
 
     endpoint: OpenHCSZMQConfig
     revision: str
+
+    @property
+    def namespace(self) -> FunctionCatalogEndpointRevision:
+        return self
 
     def handle_state_revision(self) -> str:
         """Dispatch behavior for _state_revision."""
@@ -84,7 +106,7 @@ class FunctionCatalogEndpointRevision:
 
 
 @dataclass(frozen=True, slots=True)
-class FunctionCatalogProjection:
+class FunctionCatalogProjection(FunctionCatalogEndpointState):
     """One exact catalog snapshot derived from one execution endpoint."""
 
     endpoint: OpenHCSZMQConfig
@@ -121,13 +143,12 @@ class FunctionCatalogProjection:
 
         return FunctionCatalogEndpointRevision(self.endpoint, self.page.revision)
 
+    @property
+    def projection_or_none(self) -> FunctionCatalogProjection:
+        return self
+
     def handle_state_revision(self) -> str:
         return self.page.revision
-
-
-FunctionCatalogEndpointState = (
-    FunctionCatalogEndpointRevision | FunctionCatalogProjection
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,9 +232,8 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         client_factory: FunctionCatalogClientFactory | None = None,
         path_policy: AgentPathPolicy | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(path_policy=path_policy)
         self._config_provider = config_provider
-        self._path_policy = path_policy or AgentPathPolicy.from_environment()
         self._client_factory = client_factory or self._new_client
         self._client_session: FunctionCatalogClientSession | None = None
         self._endpoint_state: FunctionCatalogEndpointState | None = None
@@ -228,7 +248,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
     def projection(self) -> FunctionCatalogProjection | None:
         with self._state_lock:
             state = self._endpoint_state
-        return state if isinstance(state, FunctionCatalogProjection) else None
+        return None if state is None else state.projection_or_none
 
     def projections_current(self) -> bool:
         """Ask the bound native owner, not a historical local page, for readiness."""
@@ -369,16 +389,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             )
         )
 
-    def get_by_import_path(
-        self,
-        import_path: str,
-        *,
-        max_doc_chars: int | None = DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
-        compact_signature: bool = True,
-    ) -> FunctionDetail | None:
-        requested_import_path = import_path.strip()
-        if not requested_import_path:
-            return None
+    def _function_id_for_import_path(self, requested_import_path: str) -> str | None:
         page = self.search(
             query=requested_import_path,
             limit=50,
@@ -388,13 +399,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             (item for item in page.items if item.import_path == requested_import_path),
             None,
         )
-        if entry is None:
-            return None
-        return self.get(
-            entry.function_id,
-            max_doc_chars=max_doc_chars,
-            compact_signature=compact_signature,
-        )
+        return None if entry is None else entry.function_id
 
     def resolve(self, function_id: str) -> Callable:
         """Resolve only the selected endpoint reference in this process."""
@@ -420,9 +425,10 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             )
         )
 
-    def register_custom_function(
+    def _register_custom_function_with_write_admission(
         self,
         request: CustomFunctionRegistrationRequest,
+        assert_writable: Callable[[object], object],
     ) -> CustomFunctionRegistrationResult:
         """Register source at the endpoint and project ephemeral source locally."""
 
@@ -442,8 +448,8 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         )
         destination.require_request(request)
         if request.persist:
-            self._path_policy.assert_writable(destination.storage_dir)
-            self._path_policy.assert_writable(destination.source_file_path)
+            assert_writable(destination.storage_dir)
+            assert_writable(destination.source_file_path)
         request = replace(request, server_identity=destination.server_identity)
         self.invalidate()
         self._config_provider = lambda: endpoint
@@ -494,14 +500,9 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
         self.invalidate()
         return result
 
-    def observe_custom_function_registration(
+    def _observe_admitted_custom_function_registration(
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
-        if handle.persist:
-            source = handle.require_named_source()
-            self._path_policy.assert_readable_location(CustomFunctionManager.source_path_for_name(
-                handle.require_storage_dir(), source.function_name,
-            ))
         endpoint = self._endpoint_for_connection(handle.connection)
         result = self._client_for(endpoint).observe_custom_function_registration(handle)
         if result.handle != handle:
@@ -599,9 +600,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
                 state = self._endpoint_state
         if state is None:
             raise RuntimeError("Function catalog endpoint returned no revision.")
-        if isinstance(state, FunctionCatalogProjection):
-            return state.namespace
-        return state
+        return state.namespace
 
     @staticmethod
     def _state_revision(state: FunctionCatalogEndpointState) -> str:

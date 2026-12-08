@@ -43,8 +43,19 @@ class VirtualMappingSource(DiskOnlyDatasetSource):
         )
 
     @abstractmethod
+    def _collect_virtual_workspace_mapping(
+        self, dataset_root: Path, filemanager: FileManager
+    ) -> tuple[dict[str, object], Path]:
+        """Build this layout's virtual workspace mapping and return ``(mapping, image_dir)``."""
+
     def _build_virtual_mapping(self, dataset_root: Path, filemanager: FileManager) -> Path:
         """Write this layout's mapping to metadata and return the image directory."""
+        dataset_root = Path(dataset_root)
+        workspace_mapping, image_dir = self._collect_virtual_workspace_mapping(
+            dataset_root, filemanager
+        )
+        self.save_virtual_workspace_metadata(dataset_root, workspace_mapping)
+        return image_dir
 
     def initialize_workspace(self, dataset_root: Path, filemanager: FileManager) -> Path:
         dataset_root = Path(dataset_root)

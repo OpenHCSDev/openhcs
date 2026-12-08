@@ -1450,7 +1450,9 @@ class RankMedianSmoothingBackendStrategy(
             radii.append(int(np.max(np.abs(xs - center_x))))
         return (np.asarray(rows, dtype=np.int64), np.asarray(radii, dtype=np.int64))
 
-    @abstractmethod
+    def _validate_plane_image(self, image: np.ndarray) -> None:
+        del image
+
     def smooth_background_plane(
         self,
         pixel_data: np.ndarray,
@@ -1460,6 +1462,36 @@ class RankMedianSmoothingBackendStrategy(
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
         """Return a rank-median smoothed illumination background plane."""
+        image = np.asarray(pixel_data, dtype=np.float32)
+        self._validate_plane_image(image)
+        projected_mask = project_image_mask_to_data_domain(mask, image)
+        mask_array = (
+            None
+            if projected_mask is None
+            else np.asarray(projected_mask, dtype=np.bool_)
+        )
+        if mask_array is not None and mask_array.shape != image.shape:
+            raise ValueError(
+                f"Rank-median illumination mask must match the image shape; got mask {mask_array.shape!r} for image {image.shape!r}."
+            )
+        footprint = np.asarray(morphology.disk_footprint(radius), dtype=np.bool_)
+        scaled = (image * 65535.0).astype(np.uint16)
+        effective_scaled = scaled if mask_array is None else scaled.copy()
+        if mask_array is not None:
+            effective_scaled[~mask_array] = np.uint16(0)
+        return self._smooth_effective_scaled(
+            effective_scaled, footprint, radius=radius
+        )
+
+    @abstractmethod
+    def _smooth_effective_scaled(
+        self,
+        effective_scaled: np.ndarray,
+        footprint: np.ndarray,
+        *,
+        radius: int,
+    ) -> np.ndarray:
+        """Smooth a validated uint16 plane with mask already applied."""
 
 @dataclass(frozen=True, slots=True)
 class RankMedianProfilerPhase:
@@ -1511,39 +1543,25 @@ class NumbaNumpyRankMedianSmoothingBackendStrategy(
             scaled, mask, row_offsets_y, row_radii_x
         )
 
-    def smooth_background_plane(
-        self,
-        pixel_data: np.ndarray,
-        *,
-        mask: np.ndarray | None,
-        radius: int,
-        morphology: MorphologyBackendStrategy,
-    ) -> np.ndarray:
-        image = np.asarray(pixel_data, dtype=np.float32)
+    def _validate_plane_image(self, image: np.ndarray) -> None:
         if image.ndim != 2:
             raise NotImplementedError(
                 f"Rank-median illumination smoothing currently supports 2-D NumPy planes, got shape {image.shape!r}."
             )
-        mask = project_image_mask_to_data_domain(mask, image)
-        if mask is not None and np.asarray(mask).shape != image.shape:
-            raise ValueError(
-                f"Rank-median illumination mask must match the image shape; got mask {np.asarray(mask).shape!r} for image {image.shape!r}."
-            )
-        footprint = np.asarray(morphology.disk_footprint(radius), dtype=np.bool_)
+
+    def _smooth_effective_scaled(
+        self,
+        effective_scaled: np.ndarray,
+        footprint: np.ndarray,
+        *,
+        radius: int,
+    ) -> np.ndarray:
         row_offsets_y, row_radii_x = self.disk_rows(footprint)
-        scaled = (image * 65535.0).astype(np.uint16)
-        mask_array = (
-            np.ones(image.shape, dtype=np.bool_)
-            if mask is None
-            else np.asarray(mask, dtype=np.bool_)
-        )
-        effective_scaled = scaled.copy()
-        effective_scaled[~mask_array] = np.uint16(0)
         minimum_value = np.min(effective_scaled)
         phase = RankMedianProfilerPhase.start(radius)
         if np.all(effective_scaled == minimum_value):
             phase.log("rank_median_constant_minimum")
-            return np.full(image.shape, minimum_value, dtype=np.float32) / 65535.0
+            return np.full(effective_scaled.shape, minimum_value, dtype=np.float32) / 65535.0
         phase.log("rank_median_constant_minimum")
         phase = RankMedianProfilerPhase.start(radius)
         if _rank_median_global_minimum_is_majority_everywhere_numba(
@@ -1553,13 +1571,13 @@ class NumbaNumpyRankMedianSmoothingBackendStrategy(
             minimum_value,
         ):
             phase.log("rank_median_minimum_majority", result=True)
-            return np.full(image.shape, minimum_value, dtype=np.float32) / 65535.0
+            return np.full(effective_scaled.shape, minimum_value, dtype=np.float32) / 65535.0
         phase.log("rank_median_minimum_majority", result=False)
         phase = RankMedianProfilerPhase.start(radius)
         values, inverse = np.unique(effective_scaled, return_inverse=True)
         phase.log("rank_median_unique_codes", value_count=int(values.size))
         phase = RankMedianProfilerPhase.start(radius)
-        code_image = inverse.reshape(image.shape).astype(np.int32, copy=False)
+        code_image = inverse.reshape(effective_scaled.shape).astype(np.int32, copy=False)
         result_codes = _rank_median_codes_2d_sliding_histogram_numba(
             np.ascontiguousarray(code_image),
             row_offsets_y,
@@ -1593,31 +1611,14 @@ class NativeNumpyRankMedianSmoothingBackendStrategy(NativeNumpyBackend, RankMedi
             code_image, exact_mask, row_offsets_y, row_radii_x, int(code_image.size)
         )
 
-    def smooth_background_plane(
+    def _smooth_effective_scaled(
         self,
-        pixel_data: np.ndarray,
+        effective_scaled: np.ndarray,
+        footprint: np.ndarray,
         *,
-        mask: np.ndarray | None,
         radius: int,
-        morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
-        image = np.asarray(pixel_data, dtype=np.float32)
-        projected_mask = project_image_mask_to_data_domain(mask, image)
-        mask_array = (
-            None
-            if projected_mask is None
-            else np.asarray(projected_mask, dtype=np.bool_)
-        )
-        if mask_array is not None and mask_array.shape != image.shape:
-            raise ValueError(
-                f"Rank-median illumination mask must match the image shape; got mask {mask_array.shape!r} for image {image.shape!r}."
-            )
-        footprint = np.asarray(morphology.disk_footprint(radius), dtype=np.bool_)
-        row_offsets_y, row_radii_x = self.disk_rows(footprint)
-        scaled = (image * 65535.0).astype(np.uint16)
-        effective_scaled = scaled if mask_array is None else scaled.copy()
-        if mask_array is not None:
-            effective_scaled[~mask_array] = np.uint16(0)
+        del radius
         return self._smooth_compact_rank_median(effective_scaled, footprint)
 
     @staticmethod

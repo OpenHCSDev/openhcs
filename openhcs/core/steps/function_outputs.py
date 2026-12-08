@@ -26,7 +26,10 @@ from polystore.virtual_workspace import SourcePixelRef
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
-from openhcs.core.execution.compiled_step_plan import OutputDirBackendMixin
+from openhcs.core.execution.compiled_step_plan import (
+    CompiledStepPlan,
+    OutputDirBackendMixin,
+)
 from openhcs.core.payload.image_file_serialization import (
     ConfiguredPresence,
     ImageFileFormat,
@@ -619,9 +622,24 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
     )
 
     @classmethod
-    @abstractmethod
     def from_plan(cls, plan: CompiledStepPlan) -> OpenHCSMetadataTarget | None:
         """Resolve this declaration's independently compiled storage target."""
+        backend = cls._plan_backend(plan)
+        if backend is None or not cls.hosts_metadata_document(backend):
+            return None
+        return cls._build_for_plan(plan, backend)
+
+    @classmethod
+    @abstractmethod
+    def _plan_backend(cls, plan: CompiledStepPlan) -> str | None:
+        """Return the compiled storage backend for ``plan``, or None when inactive."""
+
+    @classmethod
+    @abstractmethod
+    def _build_for_plan(
+        cls, plan: CompiledStepPlan, backend: str
+    ) -> OpenHCSMetadataTarget:
+        """Build this target for a verified metadata-hosting ``backend``."""
 
     @staticmethod
     def hosts_metadata_document(backend: str) -> bool:
@@ -1077,29 +1095,21 @@ class PrimaryImageMetadataTarget(
         return cls.from_plan(plan)
 
     @classmethod
-    def from_plan(cls, plan: CompiledStepPlan) -> PrimaryImageMetadataTarget | None:
+    def _plan_backend(cls, plan: CompiledStepPlan) -> str | None:
         if plan.write_backend == Backend.MEMORY.value:
             return None
-        if plan.write_backend is None:
-            raise ValueError(
-                f"Step {plan.step_index} ({plan.step_name}) has no write backend."
-            )
-        if not cls.hosts_metadata_document(plan.write_backend):
-            return None
-        if plan.output_dir is None:
-            raise ValueError(
-                f"Step {plan.step_index} ({plan.step_name}) has no output directory."
-            )
-        if plan.output_dataset_root is None or plan.sub_dir is None:
-            raise ValueError(
-                f"Step {plan.step_index} ({plan.step_name}) has incomplete "
-                "OpenHCS metadata output identity."
-            )
+        return plan.require_write_backend()
+
+    @classmethod
+    def _build_for_plan(
+        cls, plan: CompiledStepPlan, backend: str
+    ) -> PrimaryImageMetadataTarget:
+        output_dir, dataset_root, sub_dir = plan.require_primary_metadata_identity()
         return cls(
-            output_dir=plan.output_dir,
-            backend=plan.write_backend,
-            dataset_root=plan.output_dataset_root,
-            sub_dir=plan.sub_dir,
+            output_dir=output_dir,
+            backend=backend,
+            dataset_root=dataset_root,
+            sub_dir=sub_dir,
             results_dir=plan.analysis_results_dir,
         )
 
@@ -1110,15 +1120,19 @@ class MaterializedImageMetadataTarget(
     """Explicit main-flow checkpoints retain their own compiled storage identity."""
 
     @classmethod
-    def from_plan(
-        cls, plan: CompiledStepPlan
-    ) -> MaterializedImageMetadataTarget | None:
+    def _plan_backend(cls, plan: CompiledStepPlan) -> str | None:
         output = plan.materialized_output
-        if output is None or not cls.hosts_metadata_document(output.backend):
-            return None
+        return None if output is None else output.backend
+
+    @classmethod
+    def _build_for_plan(
+        cls, plan: CompiledStepPlan, backend: str
+    ) -> MaterializedImageMetadataTarget:
+        output = plan.materialized_output
+        assert output is not None
         return cls(
             output_dir=output.output_dir,
-            backend=output.backend,
+            backend=backend,
             dataset_root=output.dataset_root,
             sub_dir=output.sub_dir,
             results_dir=output.analysis_results_dir,
@@ -1182,20 +1196,21 @@ class RuntimeArtifactMetadataTarget(OpenHCSMetadataTarget):
         )
 
     @classmethod
-    def from_plan(cls, plan: CompiledStepPlan) -> RuntimeArtifactMetadataTarget | None:
+    def _plan_backend(cls, plan: CompiledStepPlan) -> str | None:
         materialization = plan.runtime_artifact_materialization
-        if not (
-            materialization.has_persistent_target
-            and cls.hosts_metadata_document(
-                materialization.require_persistent_backend()
-            )
-        ):
+        if not materialization.has_persistent_target:
             return None
+        return materialization.require_persistent_backend()
+
+    @classmethod
+    def _build_for_plan(
+        cls, plan: CompiledStepPlan, backend: str
+    ) -> RuntimeArtifactMetadataTarget:
         output_dir = plan.artifact_analysis_output_dir
         dataset_root = plan.artifact_output_dataset_root
         return cls(
             output_dir=output_dir,
-            backend=materialization.require_persistent_backend(),
+            backend=backend,
             dataset_root=dataset_root,
             sub_dir=str(output_dir.relative_to(dataset_root)),
             results_dir=str(output_dir),

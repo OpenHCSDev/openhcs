@@ -192,10 +192,25 @@ class McpDevCommandSpec(OwnDeclarations, ABC, metaclass=AutoRegisterMeta):
         prepared_calls: tuple[McpDevToolCall, ...] | None = None,
     ) -> McpDevToolBatchResponse | McpDevToolListResponse:
         """Execute this command through an already initialized stdio session."""
+        return await self._execute_session(
+            session,
+            args,
+            timeout_seconds=self.timeout_seconds(args),
+            prepared_calls=prepared_calls,
+        )
+
+    async def _execute_session(
+        self,
+        session: McpDevStdioSession,
+        args: argparse.Namespace,
+        *,
+        timeout_seconds: float,
+        prepared_calls: tuple[McpDevToolCall, ...] | None = None,
+    ) -> McpDevToolBatchResponse | McpDevToolListResponse:
         return await call_mcp_session(
             session,
             (self.calls_from_args(args) if prepared_calls is None else prepared_calls),
-            timeout_seconds=self.timeout_seconds(args),
+            timeout_seconds=timeout_seconds,
         )
 
     def timeout_seconds(self, args: argparse.Namespace) -> float:
@@ -353,17 +368,18 @@ class ToolsCommandSpec(SessionOnlyCommandSpec):
             help="Render a flat tool list instead of grouping by capability declarations.",
         )
 
-    async def run_session(
+    async def _execute_session(
         self,
         session: McpDevStdioSession,
         args: argparse.Namespace,
         *,
+        timeout_seconds: float,
         prepared_calls: tuple[McpDevToolCall, ...] | None = None,
     ) -> McpDevToolListResponse:
-        del prepared_calls
+        del args, prepared_calls
         return await list_mcp_session_tools(
             session,
-            timeout_seconds=self.timeout_seconds(args),
+            timeout_seconds=timeout_seconds,
         )
 
     def transport_failure_response(

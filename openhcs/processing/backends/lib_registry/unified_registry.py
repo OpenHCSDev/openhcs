@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import (
     Any,
     Callable,
+    ClassVar,
     Dict,
     List,
     Mapping,
@@ -170,14 +171,6 @@ class FunctionMetadata:
             original_name=cached_data.get("original_name", name),
             memory_type=cached_data.get("memory_type", registry.get_memory_type()),
         )
-
-    def to_cache_entry(self) -> dict:
-        """Serialize to a cache entry, deriving keys from the dataclass fields."""
-        return {
-            f.name: getattr(self, f.name)
-            for f in dataclasses.fields(self)
-            if f.name not in ("func", "contract", "registry")
-        }
 
     @property
     def display_name(self) -> str:
@@ -347,9 +340,15 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
         return True
 
     # ===== FUNCTION DISCOVERY =====
-    @abstractmethod
     def discover_functions(self) -> Dict[str, FunctionMetadata]:
-        """Discover and return function metadata. Must be implemented by subclasses."""
+        """Discover and return function metadata for the modules selected by this registry."""
+        return self._discover_functions_in_modules(self.get_modules_to_scan())
+
+    @abstractmethod
+    def _discover_functions_in_modules(
+        self, modules: List[tuple[str, Any]]
+    ) -> Dict[str, FunctionMetadata]:
+        """Discover and return function metadata from ``modules``."""
 
     @classmethod
     def metadata_for_declared_callable(
@@ -1235,15 +1234,21 @@ class RuntimeTestingRegistryBase(LibraryRegistryBase):
             # Non-NameError type hint edge cases (e.g. builtins/C extensions)
             return True
 
-    @abstractmethod
+    _IMAGE_PARAM_NAMES: ClassVar[frozenset[str]] = frozenset(
+        {"image", "input", "array", "img"}
+    )
+
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
-        """Check if first parameter meets library-specific criteria. Library-specific implementation."""
+        """Check if first parameter meets library-specific criteria."""
+        del func_name
+        return first_param.name.lower() in self._IMAGE_PARAM_NAMES
 
     # ===== RUNTIME TESTING IMPLEMENTATION =====
-    def discover_functions(self) -> Dict[str, FunctionMetadata]:
+    def _discover_functions_in_modules(
+        self, modules: List[tuple[str, Any]]
+    ) -> Dict[str, FunctionMetadata]:
         """Discover and classify all library functions with runtime testing."""
         functions = {}
-        modules = self.get_modules_to_scan()
         logger.info(f"🔍 Starting function discovery for {self.library_name}")
         logger.info(
             f"📦 Scanning {len(modules)} modules: {[name for name, _ in modules]}"

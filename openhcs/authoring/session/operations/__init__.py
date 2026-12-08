@@ -83,6 +83,16 @@ class SessionOperation(
         return None
 
     @classmethod
+    def selection_request_args(
+        cls,
+        session: Session,
+        scope_ids: tuple[str, ...],
+    ) -> tuple[object, ...]:
+        """Positional arguments supplied to ``cls.request`` for the given row selection."""
+        del session, scope_ids
+        return ()
+
+    @classmethod
     def request_for_selection(
         cls,
         session: Session,
@@ -90,8 +100,7 @@ class SessionOperation(
     ) -> object:
         """The request a renderer sends for the given row selection."""
 
-        del session, scope_ids
-        return cls.request()
+        return cls.request(*cls.selection_request_args(session, scope_ids))
 
     @classmethod
     @abstractmethod

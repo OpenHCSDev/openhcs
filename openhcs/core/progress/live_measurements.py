@@ -69,10 +69,9 @@ class LiveMeasurementTablePreview:
         column_limit: int = DEFAULT_LIVE_MEASUREMENT_COLUMN_LIMIT,
         materialized_locations: Sequence[RuntimeArtifactLocation] = (),
     ) -> LiveMeasurementTablePreview | None:
-        if record.key.artifact_type is not MeasurementsArtifactType:
+        table = record.key.artifact_type.preview_measurement_table(record)
+        if table is None:
             return None
-
-        table = cast(MeasurementTable, record.data)
         row_preview = _measurement_row_preview(
             table.rows,
             row_limit,

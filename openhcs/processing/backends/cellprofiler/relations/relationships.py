@@ -1552,19 +1552,9 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
         """Index upstream features once on the relationship's declared plane axis."""
         declared_tables: list[MeasurementTable] = []
         for spec in self.request.callable_contract.artifact_inputs.specs:
-            if spec.artifact_type is not MeasurementsArtifactType:
-                continue
-            for record in self.request.adapter.artifact_input_records(
-                spec.name,
-                MeasurementsArtifactType,
-            ):
-                table = record.data
-                if not isinstance(table, MeasurementTable):
-                    raise TypeError(
-                        f"Declared measurement input {spec.name!r} carries "
-                        f"{type(table).__name__}, not MeasurementTable."
-                    )
-                declared_tables.append(table)
+            declared_tables.extend(
+                spec.artifact_type.declared_measurement_tables(spec, self.request.adapter)
+            )
         tables = ColumnarMeasurementTableSchema.tables_for_object(
             tuple(declared_tables), child_spec.name
         )

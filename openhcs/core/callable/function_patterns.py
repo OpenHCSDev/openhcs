@@ -451,6 +451,18 @@ class InvocationArtifactInputEdgePlan:
         ):
             collected.append(self)
 
+    def requests_producer_output(
+        self,
+        output_group_scope_sources: object,
+        producer_scope_id: str,
+    ) -> bool:
+        """Whether this input edge requests a main-flow output from ``producer_scope_id``."""
+        return self.main_flow_projection is not None or (
+            self.spec.is_anonymous_group_scope_source(output_group_scope_sources)
+            and self.storage_plan is not None
+            and self.storage_plan.source_step_scope_id == producer_scope_id
+        )
+
     @classmethod
     def stored_primary_source_edges(
         cls,

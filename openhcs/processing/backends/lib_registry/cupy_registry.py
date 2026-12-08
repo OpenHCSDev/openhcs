@@ -94,9 +94,6 @@ class CupyRegistry(RuntimeTestingRegistryBase):
                 f"CUDA initialization failed during CuPy array creation: {e}"
             ) from e
 
-    def _check_first_parameter(self, first_param, func_name: str) -> bool:
-        return first_param.name.lower() in {"image", "input", "array", "img"}
-
     # ===== LIBRARY-SPECIFIC IMPLEMENTATIONS =====
     def _generate_function_name(self, name: str, module_name: str) -> str:
         """Generate function name - original for filters, prefixed for others."""

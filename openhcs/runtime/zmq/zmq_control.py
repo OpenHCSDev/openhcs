@@ -237,13 +237,22 @@ class FunctionCatalogMessageStrategy(ZMQControlMessageStrategy):
             context.require_function_catalog(),
         )
 
-    @abstractmethod
     def handle_ready(
         self,
         message: dict,
         function_catalog: FunctionCatalogService,
     ) -> dict:
         """Handle one request after the endpoint catalog is ready."""
+        request = self.request_type.from_control_payload(message)
+        return self.handle_ready_request(request, function_catalog).to_control_response()
+
+    @abstractmethod
+    def handle_ready_request(
+        self,
+        request: object,
+        function_catalog: FunctionCatalogService,
+    ) -> object:
+        """Produce the typed control response for a decoded ready-catalog request."""
 
 
 class FunctionCatalogReadMessageStrategy(FunctionCatalogMessageStrategy):
@@ -252,19 +261,15 @@ class FunctionCatalogReadMessageStrategy(FunctionCatalogMessageStrategy):
     request_type = FunctionCatalogControlRequest
     registry_key = request_type.wire_type
 
-    def handle_ready(
+    def handle_ready_request(
         self,
-        message: dict,
+        request: FunctionCatalogControlRequest,
         function_catalog: FunctionCatalogService,
-    ) -> dict:
-
-        request = self.request_type.from_control_payload(message)
+    ) -> FunctionCatalogControlResponse:
         catalog = function_catalog.catalog(
             compact_signatures=request.compact_signatures,
         )
-        return FunctionCatalogControlResponse(
-            value=catalog,
-        ).to_control_response()
+        return FunctionCatalogControlResponse(value=catalog)
 
 
 class FunctionCatalogSearchMessageStrategy(FunctionCatalogMessageStrategy):
@@ -273,22 +278,18 @@ class FunctionCatalogSearchMessageStrategy(FunctionCatalogMessageStrategy):
     request_type = FunctionSearchRequest
     registry_key = request_type.wire_type
 
-    def handle_ready(
+    def handle_ready_request(
         self,
-        message: dict,
+        request: FunctionSearchRequest,
         function_catalog: FunctionCatalogService,
-    ) -> dict:
-
-        request = self.request_type.from_control_payload(message)
+    ) -> FunctionCatalogControlResponse:
         catalog = function_catalog.search(
             query=request.query,
             library=request.library,
             limit=request.limit,
             compact_signatures=request.compact_signatures,
         )
-        return FunctionCatalogControlResponse(
-            value=catalog,
-        ).to_control_response()
+        return FunctionCatalogControlResponse(value=catalog)
 
 
 class FunctionDetailReadMessageStrategy(FunctionCatalogMessageStrategy):
@@ -297,22 +298,18 @@ class FunctionDetailReadMessageStrategy(FunctionCatalogMessageStrategy):
     request_type = FunctionDetailControlRequest
     registry_key = request_type.wire_type
 
-    def handle_ready(
+    def handle_ready_request(
         self,
-        message: dict,
+        request: FunctionDetailControlRequest,
         function_catalog: FunctionCatalogService,
-    ) -> dict:
-
-        request = self.request_type.from_control_payload(message)
+    ) -> FunctionDetailControlResponse:
         function_catalog.require_revision(request.catalog_revision)
         detail = function_catalog.get(
             request.function_id,
             max_doc_chars=request.max_doc_chars,
             compact_signature=request.compact_signature,
         )
-        return FunctionDetailControlResponse(
-            value=detail,
-        ).to_control_response()
+        return FunctionDetailControlResponse(value=detail)
 
 
 class FunctionReferenceReadMessageStrategy(FunctionCatalogMessageStrategy):
@@ -321,17 +318,15 @@ class FunctionReferenceReadMessageStrategy(FunctionCatalogMessageStrategy):
     request_type = FunctionReferenceControlRequest
     registry_key = request_type.wire_type
 
-    def handle_ready(
+    def handle_ready_request(
         self,
-        message: dict,
+        request: FunctionReferenceControlRequest,
         function_catalog: FunctionCatalogService,
-    ) -> dict:
-
-        request = self.request_type.from_control_payload(message)
+    ) -> FunctionReferenceControlResponse:
         function_catalog.require_revision(request.catalog_revision)
         return FunctionReferenceControlResponse(
             value=function_catalog.reference(request.function_id),
-        ).to_control_response()
+        )
 
 
 class CustomFunctionRegistrationDestinationMessageStrategy(ZMQControlMessageStrategy):

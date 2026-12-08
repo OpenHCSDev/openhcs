@@ -39,13 +39,18 @@ class CellProfilerObjectInputPolicyMixin(CellProfilerModuleAuthority):
         del cls, module_name, object_inputs
 
     @classmethod
+    def object_label_parameter_names(cls) -> tuple[str, ...]:
+        """Declared object-label parameter names validated by this policy."""
+        del cls
+        return ()
+
+    @classmethod
     def validate_object_label_parameter_abi(
         cls,
         func: Callable[..., RuntimeFunctionOutput],
     ) -> None:
-        """Terminate object-label ABI validation for policies without bindings."""
-
-        del cls, func
+        """Require policy-owned object-label parameters to expose their payload ABI."""
+        cls._validate_object_label_parameters(func, cls.object_label_parameter_names())
 
     @classmethod
     def _validate_object_label_parameters(
@@ -83,11 +88,8 @@ class SingleObjectLabelInputPolicy(CellProfilerObjectInputPolicyMixin):
     label_kwarg: ClassVar[str]
 
     @classmethod
-    def validate_object_label_parameter_abi(
-        cls,
-        func: Callable[..., RuntimeFunctionOutput],
-    ) -> None:
-        cls._validate_object_label_parameters(func, (cls.label_kwarg,))
+    def object_label_parameter_names(cls) -> tuple[str, ...]:
+        return (cls.label_kwarg,)
 
     @classmethod
     def validate_declared_object_inputs(
@@ -161,14 +163,8 @@ class PairedPrimarySecondaryObjectInputPolicy(TwoObjectLabelInputPolicy):
         return cls.larger_objects_binding
 
     @classmethod
-    def validate_object_label_parameter_abi(
-        cls,
-        func: Callable[..., RuntimeFunctionOutput],
-    ) -> None:
-        cls._validate_object_label_parameters(
-            func,
-            (cls.smaller_label_kwarg, cls.larger_label_kwarg),
-        )
+    def object_label_parameter_names(cls) -> tuple[str, ...]:
+        return (cls.smaller_label_kwarg, cls.larger_label_kwarg)
 
     @classmethod
     def bind_runtime_inputs(
@@ -212,14 +208,8 @@ class ObjectLabelsInputBindingMixin(CellProfilerObjectInputPolicyMixin):
     """Bind object-label inputs under CellProfiler's object_labels kwarg."""
 
     @classmethod
-    def validate_object_label_parameter_abi(
-        cls,
-        func: Callable[..., RuntimeFunctionOutput],
-    ) -> None:
-        cls._validate_object_label_parameters(
-            func,
-            (ObjectLabelsRuntimeParameter.require_parameter_name(),),
-        )
+    def object_label_parameter_names(cls) -> tuple[str, ...]:
+        return (ObjectLabelsRuntimeParameter.require_parameter_name(),)
 
     @classmethod
     def bind_runtime_inputs(

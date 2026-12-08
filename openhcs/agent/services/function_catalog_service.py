@@ -551,8 +551,9 @@ class ParameterDocumentationPolicy:
                     name=name,
                     annotation=_format_annotation(parameter.annotation),
                     default_repr=_format_default(parameter.default),
-                    required=issubclass(supplier, SuppliedByAgent)
-                    and parameter.default is inspect.Parameter.empty,
+                    required=supplier.is_required_parameter(
+                        has_default=parameter.default is not inspect.Parameter.empty
+                    ),
                     supplied_by=supplier,
                     description=self.parameter_description(
                         authored_descriptions.get(name),
@@ -664,8 +665,9 @@ PARAMETER_DOCUMENTATION_POLICY = ParameterDocumentationPolicy()
 class FunctionCatalogServiceABC(ABC):
     """Callable-catalog authority consumed by agent authoring services."""
 
-    def __init__(self) -> None:
+    def __init__(self, path_policy: AgentPathPolicy | None = None) -> None:
         self._state_lock = threading.RLock()
+        self._path_policy = path_policy or AgentPathPolicy.from_environment()
 
     def prepare(
         self,
@@ -704,18 +706,53 @@ class FunctionCatalogServiceABC(ABC):
             if self.projections_current():
                 return
 
-    @abstractmethod
     def register_custom_function(
         self,
         request: CustomFunctionRegistrationRequest,
     ) -> CustomFunctionRegistrationResult:
         """Register one custom declaration through this catalog authority."""
+        return self._register_custom_function_with_write_admission(
+            request, self._path_policy.assert_writable
+        )
 
     @abstractmethod
+    def _register_custom_function_with_write_admission(
+        self,
+        request: CustomFunctionRegistrationRequest,
+        assert_writable: Callable[[Path | str], Path],
+    ) -> CustomFunctionRegistrationResult:
+        """Execute custom-function registration using the base write-admission gate."""
+
+    def _prepare_observation(
+        self, handle: CustomFunctionRegistrationHandle
+    ) -> None:
+        del handle
+
+    def _observation_storage_dir(
+        self, handle: CustomFunctionRegistrationHandle
+    ) -> Path:
+        return handle.require_storage_dir()
+
     def observe_custom_function_registration(
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
         """Observe exact existing publication/persistence without evaluating source."""
+        self._prepare_observation(handle)
+        if handle.persist:
+            storage_dir = self._observation_storage_dir(handle)
+            source = handle.require_named_source()
+            self._path_policy.assert_readable_location(
+                custom_function_manager.CustomFunctionManager.source_path_for_name(
+                    storage_dir, source.function_name
+                )
+            )
+        return self._observe_admitted_custom_function_registration(handle)
+
+    @abstractmethod
+    def _observe_admitted_custom_function_registration(
+        self, handle: CustomFunctionRegistrationHandle
+    ) -> CustomFunctionRegistrationObservation:
+        """Complete custom-function registration observation after path admission."""
 
     @abstractmethod
     def search(
@@ -748,7 +785,6 @@ class FunctionCatalogServiceABC(ABC):
     ) -> FunctionDetail:
         """Return one callable detail."""
 
-    @abstractmethod
     def get_by_import_path(
         self,
         import_path: str,
@@ -757,6 +793,21 @@ class FunctionCatalogServiceABC(ABC):
         compact_signature: bool = True,
     ) -> FunctionDetail | None:
         """Return the callable detail owned by one import path, when present."""
+        requested_import_path = import_path.strip()
+        if not requested_import_path:
+            return None
+        function_id = self._function_id_for_import_path(requested_import_path)
+        if function_id is None:
+            return None
+        return self.get(
+            function_id,
+            max_doc_chars=max_doc_chars,
+            compact_signature=compact_signature,
+        )
+
+    @abstractmethod
+    def _function_id_for_import_path(self, requested_import_path: str) -> str | None:
+        """Resolve a stripped import path to its registered function ID, if any."""
 
     @abstractmethod
     def resolve(self, function_id: str) -> Callable:
@@ -801,13 +852,14 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         )
 
     def __init__(self, path_policy: AgentPathPolicy | None = None) -> None:
-        super().__init__()
-        self._path_policy = path_policy or AgentPathPolicy.from_environment()
+        super().__init__(path_policy=path_policy)
         self._projection_metadata: dict[str, FunctionMetadata] | None = None
         self._projections: tuple[CatalogSearchProjection, ...] | None = None
 
-    def register_custom_function(
-        self, request: CustomFunctionRegistrationRequest
+    def _register_custom_function_with_write_admission(
+        self,
+        request: CustomFunctionRegistrationRequest,
+        assert_writable: Callable[[Path | str], Path],
     ) -> CustomFunctionRegistrationResult:
         request = request.admitted(request.admission_policy or self._path_policy)
         # Caller admission cannot enlarge this server's own policy.
@@ -820,7 +872,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
                 f"not requested {request.storage_dir}; no source was evaluated."
             )
         def admit_write(path: Path) -> Path:
-            self._path_policy.assert_writable(path)
+            assert_writable(path)
             return request.admission_policy.assert_writable(path)
 
         registered_functions = manager.register_from_code(
@@ -867,12 +919,24 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             observation_handle=CustomFunctionRegistrationHandle.from_request(request),
         )
 
-    def observe_custom_function_registration(
+    def _prepare_observation(
+        self, handle: CustomFunctionRegistrationHandle
+    ) -> None:
+        handle.require_current_owner()
+
+    def _observation_storage_dir(
+        self, handle: CustomFunctionRegistrationHandle
+    ) -> Path:
+        manager = custom_function_manager.CustomFunctionManager(create_storage=False)
+        if handle.require_storage_dir().resolve(strict=False) != manager.storage_dir.resolve(strict=False):
+            raise ValueError("Registration observation reached a different native source store.")
+        return manager.storage_dir
+
+    def _observe_admitted_custom_function_registration(
         self, handle: CustomFunctionRegistrationHandle,
     ) -> CustomFunctionRegistrationObservation:
         from formbridge.contracts import AgentWarning
 
-        handle.require_current_owner()
         published = CustomFunctionRuntimeRegistry.published_sources_for_content(
             handle.content_sha256, function_name=handle.function_name,
         )
@@ -880,10 +944,7 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
         warnings = ()
         if handle.persist:
             manager = custom_function_manager.CustomFunctionManager(create_storage=False)
-            if handle.require_storage_dir().resolve(strict=False) != manager.storage_dir.resolve(strict=False):
-                raise ValueError("Registration observation reached a different native source store.")
             source = handle.require_named_source()
-            self._path_policy.assert_readable_location(manager.source_path_for_name(manager.storage_dir, source.function_name))
             try:
                 manager.require_source(source)
             except (OSError, RuntimeError) as error:
@@ -1117,23 +1178,10 @@ class FunctionCatalogService(FunctionCatalogServiceABC):
             max_doc_chars=effective_max_doc_chars,
         )
 
-    def get_by_import_path(
-        self,
-        import_path: str,
-        *,
-        max_doc_chars: int | None = DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
-        compact_signature: bool = True,
-    ) -> FunctionDetail | None:
-        requested_import_path = import_path.strip()
-        if not requested_import_path:
-            return None
+    def _function_id_for_import_path(self, requested_import_path: str) -> str | None:
         for function_id, metadata in sorted(self._all_metadata().items()):
             if requested_import_path in _import_path_candidates(function_id, metadata):
-                return self.get(
-                    function_id,
-                    max_doc_chars=max_doc_chars,
-                    compact_signature=compact_signature,
-                )
+                return function_id
         return None
 
     def resolve(self, function_id: str) -> Callable:
@@ -1409,7 +1457,7 @@ def _cellprofiler_artifact_binding_summary(
 ) -> CellProfilerArtifactBindingSummary:
     plan_type = binding.require_artifact_plan_type()
     return CellProfilerArtifactBindingSummary(
-        direction="input" if plan_type is ArtifactInputPlan else "output",
+        direction=plan_type.plan_role,
         kind=binding.require_artifact_type().value,
         setting_names=setting_names(binding.setting_name),
         parameter_name=binding.require_parameter_name(),

@@ -309,6 +309,12 @@ class ArtifactSpec(DeclaredRelations):
         """Return ``(self,)`` for primary (non-sidecar) specs, else ``()``."""
         return (self,) if self.sidecar_role is None else ()
 
+    def is_anonymous_group_scope_source(
+        self, output_group_scope_sources: object
+    ) -> bool:
+        """Whether this spec is an unbound group-scope source in ``output_group_scope_sources``."""
+        return self.parameter_name is None and self.ref() in output_group_scope_sources
+
     def for_spec_primary_image_inputs(self) -> bool:
         """Handle spec presence for CellProfilerModuleCallableABI.primary_image_inputs."""
         return self.parameter_name is None and (not self.stack_broadcast_sources())

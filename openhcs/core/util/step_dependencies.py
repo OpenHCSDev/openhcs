@@ -106,6 +106,27 @@ class StepInputDependency(ABC):
         """Dispatch behavior for load_input_stack."""
         return Backend(plan.read_backend)
 
+    def validate_connectivity(
+        self,
+        *,
+        step_name: str,
+        step_plan: object,
+        plans: object,
+        steps: object,
+    ) -> None:
+        """Validate path connectivity for this dependency on a compiled step."""
+        del step_name, step_plan, plans, steps
+
+    def when_step_output_scope(
+        self,
+        on_scope_id: object,
+        *,
+        default: object,
+    ) -> object:
+        """Invoke ``on_scope_id`` when this dependency comes from a prior step output."""
+        del on_scope_id
+        return default
+
 
 @dataclass(frozen=True, slots=True)
 class UnresolvedStepInput(StepInputDependency):
@@ -115,6 +136,17 @@ class UnresolvedStepInput(StepInputDependency):
 
     def answer_is_resolved(self, producer_index) -> StepInputDependency:
         raise RuntimeError(f'Main-flow-preserving step {producer_index} has no resolved main-input dependency.')
+
+    def validate_connectivity(
+        self,
+        *,
+        step_name: str,
+        step_plan: object,
+        plans: object,
+        steps: object,
+    ) -> None:
+        del step_plan, plans, steps
+        raise ValueError(f"Step {step_name} has unresolved main input dependency.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,3 +212,32 @@ class StepOutputInput(StepInputDependency):
 
     def handle_load_input_stack(self, plan):
         return Backend.MEMORY
+
+    def validate_connectivity(
+        self,
+        *,
+        step_name: str,
+        step_plan: object,
+        plans: object,
+        steps: object,
+    ) -> None:
+        curr_in = step_plan.input_dir
+        source_out = plans[self.source_step_index].output_dir
+        if curr_in != source_out:
+            has_artifact_bridge = any(
+                inp.source_step_id in [self.source_step_index, "prev"]
+                or inp.source_step_scope_id == self.source_step_scope_id
+                for inp in step_plan.artifact_inputs.values()
+            )
+            if not has_artifact_bridge:
+                producer_name = steps[self.source_step_index].name
+                raise ValueError(f"Disconnect: {producer_name} -> {step_name}")
+
+    def when_step_output_scope(
+        self,
+        on_scope_id: object,
+        *,
+        default: object,
+    ) -> object:
+        del default
+        return on_scope_id(self.source_step_scope_id)

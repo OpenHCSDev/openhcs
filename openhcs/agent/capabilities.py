@@ -554,6 +554,10 @@ class AgentCapabilityInvocation(ABC):
     ) -> tuple[object, ...]:
         return ()
 
+    def execution_context(self, binder: CapabilityMcpBinder) -> object:
+        """Select the execution context supplied to ``execute``."""
+        return binder.context
+
     def invoke(
         self,
         declaration: type[AgentCapabilityDeclaration],
@@ -561,7 +565,7 @@ class AgentCapabilityInvocation(ABC):
         arguments: Mapping[str, object],
     ) -> object:
         return self.execute(
-            binder.context,
+            self.execution_context(binder),
             *self.call_arguments(declaration, binder, arguments),
         )
 
@@ -630,14 +634,8 @@ class AgentServerHealthInvocation(AgentCapabilityInvocation):
         del arguments
         return context.server_health()
 
-    def invoke(
-        self,
-        declaration: type[AgentCapabilityDeclaration],
-        binder: CapabilityMcpBinder,
-        arguments: Mapping[str, object],
-    ) -> object:
-        del declaration, arguments
-        return self.execute(binder)
+    def execution_context(self, binder: CapabilityMcpBinder) -> CapabilityMcpBinder:
+        return binder
 
 
 class AgentResourceInvocationMixin:
@@ -968,11 +966,8 @@ class AgentCapabilityRegistryRequestInvocation(
     def execute(self, context: object, *arguments: object) -> object:
         return self.method(context, *arguments)
 
-    def invoke(self, declaration, binder, arguments):
-        return self.execute(
-            binder.selected_registry,
-            *self.call_arguments(declaration, binder, arguments),
-        )
+    def execution_context(self, binder: CapabilityMcpBinder) -> object:
+        return binder.selected_registry
 
 @dataclass(frozen=True, slots=True)
 class AgentCapabilitySearchRequest:

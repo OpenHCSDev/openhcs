@@ -35,16 +35,13 @@ class ImageXpressTimePointPaths(FilenameParserCapability):
 
     _timepoint_folder_pattern = re.compile(r"TimePoint[_-]?(\d+)", re.IGNORECASE)
 
-    def image_path_components(
-        self, path: Path
-    ) -> tuple[tuple[type[Axis], int], ...]:
+    @classmethod
+    def indexed_folder_axis_patterns(
+        cls,
+    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
         return (
-            *super().image_path_components(path),
-            *self.indexed_folder_components(
-                path,
-                Microscopy.Timepoint,
-                self._timepoint_folder_pattern,
-            ),
+            *super().indexed_folder_axis_patterns(),
+            (Microscopy.Timepoint, cls._timepoint_folder_pattern),
         )
 
 
@@ -53,16 +50,13 @@ class ImageXpressZStepPaths(FilenameParserCapability):
 
     _zstep_folder_pattern = re.compile(r"ZStep[_-]?(\d+)", re.IGNORECASE)
 
-    def image_path_components(
-        self, path: Path
-    ) -> tuple[tuple[type[Axis], int], ...]:
+    @classmethod
+    def indexed_folder_axis_patterns(
+        cls,
+    ) -> tuple[tuple[type[Axis], re.Pattern[str]], ...]:
         return (
-            *super().image_path_components(path),
-            *self.indexed_folder_components(
-                path,
-                Microscopy.ZIndex,
-                self._zstep_folder_pattern,
-            ),
+            *super().indexed_folder_axis_patterns(),
+            (Microscopy.ZIndex, cls._zstep_folder_pattern),
         )
 
 
@@ -221,7 +215,7 @@ class ImageXpressFilenameParser(FilenameParser):
         base_name = "".join(parts)
         return f"{base_name}{components.extension}"
 
-    def construct_acquisition_filename(
+    def _acquisition_filename_arguments(
         self,
         components: FilenameParseResult,
         *,
@@ -229,19 +223,18 @@ class ImageXpressFilenameParser(FilenameParser):
         plate_name: str | None = None,
         include_site: bool = True,
         include_channel: bool = True,
-    ) -> str:
+    ) -> tuple[FilenameParseResult, dict[str, object]]:
         """Own MetaXpress acquisition spelling, including folder-only Z axes."""
         if not include_all_components or plate_name is not None:
             components = components.with_values(
                 ((Microscopy.ZIndex, None), (Microscopy.Timepoint, None))
             )
-        return self.construct_filename(
-            components,
-            site_padding=0 if plate_name is not None else 3,
-            plate_name=plate_name,
-            include_site=include_site if plate_name is not None else True,
-            include_channel=include_channel if plate_name is not None else True,
-        )
+        return components, {
+            "site_padding": 0 if plate_name is not None else 3,
+            "plate_name": plate_name,
+            "include_site": include_site if plate_name is not None else True,
+            "include_channel": include_channel if plate_name is not None else True,
+        }
 
 
 class ImageXpressMetadataHandler(DiskImageFileListingMetadataHandler):
@@ -462,23 +455,11 @@ class ImageXpressHandler(
 
     # Uses default workspace initialization from base class
 
-    def _build_virtual_mapping(
+    def _collect_virtual_workspace_mapping(
         self, dataset_root: Path, filemanager: FileManager
-    ) -> Path:
-        """
-        Build ImageXpress virtual workspace mapping using plate-relative paths.
-
-        Flattens TimePoint and Z-step folder structures virtually by building a mapping dict.
-
-        Args:
-            dataset_root: Path to plate directory
-            filemanager: FileManager instance for file operations
-
-        Returns:
-            Path to image directory
-        """
-        dataset_root = Path(dataset_root)  # Ensure Path object
-
+    ) -> tuple[dict[str, object], Path]:
+        """Build ImageXpress virtual workspace mapping using plate-relative paths."""
+        del filemanager
         logger.info(
             f"🔄 BUILDING VIRTUAL MAPPING: ImageXpress folder flattening for {dataset_root}"
         )
@@ -492,8 +473,4 @@ class ImageXpressHandler(
             f"Built {len(workspace_mapping)} virtual path mappings for ImageXpress"
         )
 
-        # Save virtual workspace mapping and all available metadata
-        self.save_virtual_workspace_metadata(dataset_root, workspace_mapping)
-
-        # Return the image directory
-        return dataset_root
+        return workspace_mapping, dataset_root

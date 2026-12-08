@@ -223,24 +223,25 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
             ),
         )
 
-    async def run_session(
+    async def _execute_session(
         self,
         session: McpDevStdioSession,
         args: argparse.Namespace,
         *,
+        timeout_seconds: float,
         prepared_calls: tuple[McpDevToolCall, ...] | None = None,
     ) -> McpDevToolBatchResponse:
         if not args.poll_state:
             return cast(
                 McpDevToolBatchResponse,
-                await super().run_session(
+                await super()._execute_session(
                     session,
                     args,
+                    timeout_seconds=timeout_seconds,
                     prepared_calls=prepared_calls,
                 ),
             )
 
-        timeout_seconds = self.timeout_seconds(args)
         state_call = McpDevToolCall(
             agent_capabilities.ui_get_state_surface.name,
             state_surface_tool_arguments(

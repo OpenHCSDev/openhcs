@@ -370,15 +370,12 @@ class SettingToKeywordBinding:
 
         setting_label = setting_names(self.setting_name)[0]
         repeated_prefix = "Repeated " if self.repeated else ""
-        if self.artifact_plan_type is ArtifactInputPlan:
+        if self.artifact_plan_type is not None:
             return (
-                f"{repeated_prefix}input {self.require_artifact_type().description()} "
-                f"selected by the CellProfiler setting {setting_label!r}."
-            )
-        if self.artifact_plan_type is ArtifactOutputPlan:
-            return (
-                f"{repeated_prefix}output {self.require_artifact_type().description()} "
-                f"named by the CellProfiler setting {setting_label!r}."
+                f"{repeated_prefix}{self.artifact_plan_type.plan_role} "
+                f"{self.require_artifact_type().description()} "
+                f"{self.artifact_plan_type.setting_binding_verb} by the CellProfiler "
+                f"setting {setting_label!r}."
             )
         return (
             f"{repeated_prefix}value configured by the CellProfiler setting "
@@ -416,6 +413,15 @@ class SettingToKeywordBinding:
         value = optional_setting_value(module, self.setting_name)
         if value is None:
             return
+        self._bind_present_value(parameter_name, value, kwargs, binder)
+
+    def _bind_present_value(
+        self,
+        parameter_name: str,
+        value: str,
+        kwargs: dict[str, CellProfilerSettingValue],
+        binder: SettingsBinder,
+    ) -> None:
         setting_name = setting_names(self.setting_name)[0]
         kwargs[parameter_name] = (
             binder.parse_value(setting_name, value)
@@ -478,15 +484,14 @@ class ModuleOnlySettingBinding(SettingToKeywordBinding):
 class SourceFileSettingBinding(SettingToKeywordBinding):
     """Setting binding that resolves a file relative to its pipeline source."""
 
-    def bind(
+    def _bind_present_value(
         self,
-        module: ModuleBlock,
+        parameter_name: str,
+        value: str,
         kwargs: dict[str, CellProfilerSettingValue],
         binder: SettingsBinder,
     ) -> None:
-        value = optional_setting_value(module, self.setting_name)
-        if value is not None:
-            kwargs[self.require_parameter_name()] = binder.resolve_source_file(value)
+        kwargs[parameter_name] = binder.resolve_source_file(value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -502,21 +507,19 @@ class MeasurementFeatureSettingBinding(SettingToKeywordBinding):
             if (normalized := normalized_symbol_name(value)) is not None
         )
 
-    def bind(
+    def _bind_present_value(
         self,
-        module: ModuleBlock,
+        parameter_name: str,
+        value: str,
         kwargs: dict[str, CellProfilerSettingValue],
         binder: SettingsBinder,
     ) -> None:
         """Bind only a genuine measurement feature, not CP blank sentinels."""
 
         del binder
-        value = optional_setting_value(module, self.setting_name)
-        if value is None:
-            return
         normalized = normalized_symbol_name(value)
         if normalized is not None:
-            kwargs[self.require_parameter_name()] = normalized
+            kwargs[parameter_name] = normalized
 
 
 class SettingsBinder:
