@@ -13,7 +13,7 @@ from openhcs.core.source.source_candidate import (
     SourcePlaneStoreIdentity,
 )
 from openhcs.core.source.source_path_identity import absolute_source_path
-from openhcs.core.source.source_projection import SourceDatasetDiagnostic
+from openhcs.core.source.source_projection_set import SourceDatasetDiagnostic
 
 
 class SourceDatasetConflictError(ValueError):

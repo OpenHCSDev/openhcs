@@ -16,15 +16,17 @@ from openhcs.core.source.source_matching import (
     source_metadata_values_equal,
 )
 from openhcs.core.source.source_metadata import (
-    ResolvedSourceMetadataRecord,
     SourceMetadataMapping,
     SourceMetadataScalar,
-    source_metadata_dict,
     source_metadata_scalar,
 )
 from openhcs.core.source.source_metadata_filters import (
     SourceFilterClause,
     normalize_source_binding_values,
+)
+from openhcs.core.source.source_metadata_records import (
+    ResolvedSourceMetadataRecord,
+    source_metadata_dict,
 )
 
 

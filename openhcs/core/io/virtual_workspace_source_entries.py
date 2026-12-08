@@ -28,6 +28,8 @@ from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import (
     SourcePlaneProjection,
     SourceProjection,
+)
+from openhcs.core.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )

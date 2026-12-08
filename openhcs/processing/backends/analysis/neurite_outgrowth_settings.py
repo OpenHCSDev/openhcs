@@ -27,7 +27,7 @@ from openhcs.core.object_labels.runtime_object_label_domains import PresentObjec
 from openhcs.core.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.processing.backends.analysis.count_cells_simple import (
+from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     MetaXpressWavelengthSettings,
     segment_metaxpress_round_objects,
 )

@@ -17,12 +17,6 @@ from openhcs.core.payload.runtime_image_values import (
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from openhcs.core.source.source_binding_plans import SourceSetPairing
-from openhcs.core.source.source_binding_selection import (
-    DeclaredSourceMetadataRecord,
-    SourceBindingCandidateMatcher,
-    SourceCandidatePath,
-    SourcePatternResolutionContext,
-)
 from openhcs.core.source.source_bindings import (
     FromPipelineStart,
     FromStepInput,
@@ -38,11 +32,15 @@ from openhcs.core.source.source_matching import (
     SourceImageSetIdentityPolicy,
     semantic_source_metadata_value,
 )
-from openhcs.core.source.source_metadata import (
-    SourceMetadataMapping,
-    SourceMetadataRecord,
-)
+from openhcs.core.source.source_metadata import SourceMetadataMapping
+from openhcs.core.source.source_metadata_records import SourceMetadataRecord
 from openhcs.core.source.source_path_identity import source_path_identity_key
+from openhcs.core.source.source_pattern_resolution import (
+    DeclaredSourceMetadataRecord,
+    SourceBindingCandidateMatcher,
+    SourceCandidatePath,
+    SourcePatternResolutionContext,
+)
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.steps.function_io import get_all_image_paths
 

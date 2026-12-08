@@ -33,10 +33,10 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
         SourceVoxelSpacing,
         SourceVoxelSpacingUnit,
     )
+    from openhcs.core.source.source_projection_set import SourceProjectionSet
     from openhcs.core.source.source_projection import (
         OpenHCSPlaneAddress,
         SourcePlaneProjection,
-        SourceProjectionSet,
     )
     from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
     from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter

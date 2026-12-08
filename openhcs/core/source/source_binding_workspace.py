@@ -45,6 +45,8 @@ from openhcs.core.source.source_metadata import (
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,
+)
+from openhcs.core.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )

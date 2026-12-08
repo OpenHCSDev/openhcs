@@ -18,7 +18,7 @@ from openhcs.core.io.virtual_workspace_source_metadata_entries import VirtualWor
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_path_identity import source_path_identity_key
-from openhcs.core.source.source_projection import SourceProjectionMetadataSerializer
+from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,
