@@ -19,7 +19,7 @@ from openhcs.core.materialization.outputs import (
     Output,
 )
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
-from openhcs.core.steps.stream_component_semantics import (
+from openhcs.core.steps.stream_payload_metadata_projector import (
     StreamImagePayloadMetadataProjector,
     StreamViewerComponentMetadataProjector,
 )

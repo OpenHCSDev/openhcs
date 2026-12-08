@@ -21,10 +21,10 @@ from openhcs.processing.backends.analysis.multi_template_matching import (
     OpenCVTemplateMatchMethod,
     multi_template_crop_reference_channel,
 )
-from openhcs.processing.backends.analysis.skan_axon_analysis import (
+from openhcs.processing.backends.analysis.skan_axon_analysis import skan_axon_skeletonize_and_analyze
+from openhcs.processing.backends.analysis.skan_axon_metrics import (
     AnalysisDimension,
     OutputMode,
-    skan_axon_skeletonize_and_analyze,
 )
 from openhcs.processing.backends.assemblers.assemble_stack_cupy import (
     assemble_stack_cupy,

@@ -30,9 +30,14 @@ from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
     McpToolArguments,
     ViewerConnectionArguments,
-    add_request_field_option,
     add_viewer_connection_options,
     add_viewer_port_argument,
+    required_viewer_route_key_argument,
+    viewer_route_key_argument,
+    viewer_visible_route_keys_argument,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
+    add_request_field_option,
     axis_indices_tool_argument,
     axis_indices_wire_argument,
     extend_required_component_labels,
@@ -44,9 +49,6 @@ from openhcs.mcp.dev_client_cli_options import (
     request_field_int_default,
     request_field_parameter,
     request_field_string_default,
-    required_viewer_route_key_argument,
-    viewer_route_key_argument,
-    viewer_visible_route_keys_argument,
 )
 from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,

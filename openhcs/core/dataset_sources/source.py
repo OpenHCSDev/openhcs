@@ -25,9 +25,14 @@ from python_introspect import AnnotationChoices
 
 from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS, Backend
 from openhcs.core.dataset_sources.discovery import domain_registry_config
+from openhcs.core.io.virtual_workspace_metadata_schema import (
+    FIELDS,
+    METADATA_CONFIG,
+    get_metadata_path,
+)
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
-from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG, FIELDS, AtomicMetadataWriter, get_metadata_path
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.source.source_bindings import SourceBindingDeclarationsMixin
 from openhcs.formats.pattern.pattern_discovery import PatternDiscoveryEngine
 

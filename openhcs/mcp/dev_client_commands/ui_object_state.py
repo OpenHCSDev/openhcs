@@ -14,10 +14,12 @@ from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.mcp.dev_client_cli_options import (
     McpDevCliUsageError,
     McpDevToolCall,
-    add_object_state_field_filter_options,
     add_ui_connection_options,
-    parse_cli_json_value,
     ui_request_tool_arguments,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
+    add_object_state_field_filter_options,
+    parse_cli_json_value,
 )
 from openhcs.mcp.dev_client_commanding import CapabilityBackedCommandSpec
 

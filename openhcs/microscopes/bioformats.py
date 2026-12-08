@@ -11,14 +11,14 @@ from polystore.ome_zarr_storage import OmeZarrStorageBackend
 
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
-from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
-from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
-from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
-from openhcs.core.io.virtual_workspace_metadata import (
-    AtomicMetadataWriter,
+from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     get_metadata_path,
 )
+from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
+from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
+from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,

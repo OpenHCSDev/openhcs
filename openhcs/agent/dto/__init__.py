@@ -39,19 +39,23 @@ __all__ = lazy_exports(
             "ConfigValidationResult",
         ),
         "openhcs.agent.dto.functions": (
-            "CellProfilerArtifactBindingSummary",
-            "CellProfilerModuleDeclarationSummary",
-            "CustomFunctionRegistrationRequest",
-            "CustomFunctionRegistrationResult",
             "FunctionDetailRequest",
-            "FunctionArtifactSpec",
             "FunctionCatalogEntry",
             "FunctionCatalogPage",
             "FunctionDetail",
             "FunctionSearchRequest",
+        ),
+        "openhcs.agent.dto.function_parameter_dto": (
+            "CellProfilerArtifactBindingSummary",
+            "CellProfilerModuleDeclarationSummary",
+            "FunctionArtifactSpec",
             "FunctionParameterSource",
             "FunctionParameterSpec",
             "FunctionRuntimeContractSummary",
+        ),
+        "openhcs.agent.dto.custom_function_registration_dto": (
+            "CustomFunctionRegistrationRequest",
+            "CustomFunctionRegistrationResult",
         ),
         "openhcs.agent.dto.knowledge": (
             "KnowledgeBaseCatalog",

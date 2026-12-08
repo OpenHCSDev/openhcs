@@ -13,22 +13,26 @@ from zmqruntime import OperationCancellation
 
 import openhcs.processing.custom_functions.manager as custom_function_manager
 from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.functions import (
-    CellProfilerArtifactBindingSummary,
-    CellProfilerModuleDeclarationSummary,
+from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationDestination,
     CustomFunctionRegistrationDestinationRequest,
     CustomFunctionRegistrationHandle,
     CustomFunctionRegistrationObservation,
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
-    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
+)
+from openhcs.agent.dto.function_parameter_dto import (
+    CellProfilerArtifactBindingSummary,
+    CellProfilerModuleDeclarationSummary,
     FunctionArtifactSpec,
+    FunctionRuntimeContractSummary,
+)
+from openhcs.agent.dto.functions import (
+    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
     FunctionCatalogEntry,
     FailedCustomFunctionSource,
     FunctionCatalogPage,
     FunctionDetail,
-    FunctionRuntimeContractSummary,
     catalog_page,
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin

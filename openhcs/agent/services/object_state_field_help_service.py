@@ -18,12 +18,12 @@ from python_introspect import JsonValue, UnifiedParameterAnalyzer, enum_input_va
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.functions import (
+from openhcs.agent.dto.function_parameter_dto import (
     FunctionArtifactSpec,
-    FunctionDetail,
     SuppliedAtRuntime,
     SuppliedByAgent,
 )
+from openhcs.agent.dto.functions import FunctionDetail
 from formbridge.bridge.dto import (
     UiBridgeConnectionSpec,
     UiObjectStateFieldHelpQuery,

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.materialization.contracts import PathHelper, PathSuffixes
+from openhcs.core.materialization.backend_saver import PathHelper, PathSuffixes
 from openhcs.core.materialization.options import FileOutputOptions, ROIOptions
 from openhcs.core.materialization.outputs import Output
 from openhcs.core.materialization.roi_source_stems import SourceStemAuthority

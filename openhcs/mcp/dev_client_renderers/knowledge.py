@@ -11,13 +11,15 @@ from openhcs.agent.dto.architecture import (
     InternalApiSymbol,
 )
 from openhcs.agent.dto.authoring import AuthoringContext
-from openhcs.agent.dto.functions import (
-    CustomFunctionRegistrationResult,
+from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
+from openhcs.agent.dto.function_parameter_dto import (
     FunctionArtifactSpec,
+    FunctionParameterSpec,
+)
+from openhcs.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogPage,
     FunctionDetail,
-    FunctionParameterSpec,
 )
 from openhcs.agent.dto.knowledge import (
     KnowledgeBaseCatalog,

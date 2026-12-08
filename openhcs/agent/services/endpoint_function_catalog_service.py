@@ -13,14 +13,16 @@ from typing import TYPE_CHECKING
 
 from zmqruntime import OperationCancellation, OperationDeadline
 
+from openhcs.agent.dto.custom_function_registration_dto import (
+    CustomFunctionRegistrationDestinationRequest,
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+)
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.functions import (
     DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
-    CustomFunctionRegistrationDestinationRequest,
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
     FunctionCatalogControlRequest,
     FunctionCatalogEntry,
     FunctionCatalogPage,

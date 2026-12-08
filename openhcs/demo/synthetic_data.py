@@ -35,13 +35,14 @@ import numpy as np
 import tifffile
 from skimage import draw, filters
 
+from openhcs.core.io.virtual_workspace_metadata_schema import get_metadata_path
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_projection import (
     SourcePlaneProjection,
     SourceProjectionSet,
     SourceProjectionMetadataSerializer,
 )
-from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter, get_metadata_path
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.source.source_metadata import source_metadata_dict
 from openhcs.core.dataset_sources.source import DatasetSource
 from polystore.constants import Backend

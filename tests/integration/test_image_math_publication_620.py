@@ -1,4 +1,6 @@
 """Default automatic/named publication through actual registered ImageMath."""
+from openhcs.core.io.virtual_workspace_metadata_schema import OpenHCSMetadataSubdirectories
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.progress.types import ProgressExecutionContext
 from dataclasses import replace
 from hashlib import sha256
@@ -26,9 +28,6 @@ from openhcs.core.source.source_matchers import FromFileName
 from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.io.virtual_workspace_metadata import (
-    OpenHCSMetadataSubdirectories, VirtualWorkspaceSourceProjectionEntries,
-)
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource

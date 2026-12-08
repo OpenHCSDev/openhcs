@@ -137,11 +137,11 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from openhcs.core.source.source_image_provenance import SourceImageProvenance
     from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
     from openhcs.core.steps.function_step import FunctionStep
-    from openhcs.core.io.virtual_workspace_metadata import (
+    from openhcs.core.io.virtual_workspace_metadata_schema import (
         FIELDS,
         METADATA_CONFIG,
-        VirtualWorkspaceSourceProjectionEntries,
     )
+    from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
     from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import PrimaryObjectDiagnosticPlanes
     from openhcs.processing.backends.cellprofiler.segmentation.primary_objects import (
         IdentifyPrimaryObjectsModule,
@@ -155,7 +155,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         identify_secondary_objects,
     )
     from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
-    from openhcs.core.materialization.contracts import MaterializationInput
+    from openhcs.core.materialization.input_projections import MaterializationInput
     from python_introspect import to_jsonable
 
     def binding(module, plan_type, artifact_type):

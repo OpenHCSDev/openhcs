@@ -10,7 +10,7 @@ from openhcs.core.materialization.options import (
     NameByArtifactName,
     NameBySourceIdentity,
 )
-from openhcs.core.payload.image_file_serialization import ImagePayloadUint8Strategy
+from openhcs.core.payload.image_uint8_conversion import ImagePayloadUint8Strategy
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin

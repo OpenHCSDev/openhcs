@@ -22,6 +22,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.memory import numpy
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
+from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     PresentObjectLabelIdsDomainDeclaration,
@@ -32,10 +33,7 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
     object_label_value_with_dense_labels,
 )
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    object_label_parent_child_payload,
-)
+from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter

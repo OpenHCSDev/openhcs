@@ -12,10 +12,10 @@ from metaclass_registry.strategies import (
 )
 
 from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.materialization.contracts import (
+from openhcs.core.materialization.backend_saver import PathHelper
+from openhcs.core.materialization.input_projections import (
     MaterializationInput,
     MaterializationInputItem,
-    PathHelper,
 )
 from openhcs.core.materialization.options import TiffStackOptions
 from openhcs.core.materialization.outputs import MaterializationValue

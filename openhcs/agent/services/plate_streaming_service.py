@@ -3,6 +3,7 @@
 from __future__ import annotations
 from openhcs.agent.services.plate_inspection_components import PlateInspectionFileQueryProjection
 from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 import json
@@ -50,9 +51,6 @@ from openhcs.core.io.viewer_streaming_service import (
     FullWindowImageStreamingRequest,
     ImageStreamingRequest,
     StreamingService,
-)
-from openhcs.core.io.virtual_workspace_metadata import (
-    VirtualWorkspaceSourceProjectionEntries,
 )
 from openhcs.runtime.viewer.viewer_component_system import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes

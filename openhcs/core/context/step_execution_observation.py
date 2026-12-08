@@ -13,7 +13,7 @@ from openhcs.core.artifact_store.runtime_stores import (
     RuntimeArtifactLocation,
     StoredRuntimeValue,
 )
-from openhcs.core.io.virtual_workspace_metadata import VirtualWorkspaceSourceProjectionEntries
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.util.post_execute import HookObservations, PostExecuteHook
 
 @dataclass(frozen=True)

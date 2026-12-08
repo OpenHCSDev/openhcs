@@ -66,6 +66,12 @@ from openhcs.agent.dto.config import (
     ConfigSourceRenderRequest,
     ConfigValidationResult,
 )
+from openhcs.agent.dto.custom_function_registration_dto import (
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+)
 from openhcs.agent.dto.execution import (
     RuntimeDebugArtifactExportRequest,
     RuntimeDebugArtifactExportResult,
@@ -107,10 +113,6 @@ from openhcs.agent.dto.session import (
 from openhcs.authoring.session.operations import HeadlessOperation, SessionOperation
 from openhcs.authoring.session.views import DatasetListView, PipelineStepsView
 from openhcs.agent.dto.functions import (
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
     FunctionCatalogPage,
     FunctionCatalogPreparationHandle,
     FunctionCatalogPreparationState,

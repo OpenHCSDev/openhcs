@@ -36,7 +36,6 @@ from openhcs.mcp.dev_client_cli_options import (
     McpDevCliUsageError,
     McpDevToolCall,
     McpToolArguments,
-    add_request_factory_option,
     add_runtime_connection_options,
     add_ui_connection_options,
     add_viewer_connection_options,
@@ -45,6 +44,7 @@ from openhcs.mcp.dev_client_cli_options import (
     ui_tool_arguments,
     viewer_connection_arguments,
 )
+from openhcs.mcp.dev_client_cli_parsers import add_request_factory_option
 from openhcs.mcp.dev_client_models import (
     DEFAULT_CALL_TIMEOUT_SECONDS,
     McpDevClientPhase,

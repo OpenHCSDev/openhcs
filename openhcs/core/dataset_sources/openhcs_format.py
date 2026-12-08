@@ -20,14 +20,14 @@ from typing import (
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from polystore.filemanager import FileManager
-from openhcs.core.io.virtual_workspace_metadata import (
-    AtomicMetadataWriter,
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
+from openhcs.core.dataset_sources.interfaces import MetadataHandler
+from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     OpenHCSMetadataSubdirectories,
-    VirtualWorkspaceSourceProjectionEntries,
     get_metadata_path,
 )
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 
 
 logger = logging.getLogger(__name__)

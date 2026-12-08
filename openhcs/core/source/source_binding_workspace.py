@@ -13,6 +13,10 @@ from metaclass_registry import AutoRegisterMeta
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
+from openhcs.core.io.virtual_workspace_metadata_schema import (
+    FIELDS,
+    get_metadata_path,
+)
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_bindings import (
     PrimaryPlaneRole,
@@ -53,11 +57,7 @@ from openhcs.core.source.source_set_assemblers import (
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.io.virtual_workspace_metadata import (
-    AtomicMetadataWriter,
-    FIELDS,
-    get_metadata_path,
-)
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.dataset_sources.plane_stores import (
     SourceMetadataEnricher,

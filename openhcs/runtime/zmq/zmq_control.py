@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 from zmqruntime.messages import MessageFields, ResponseType
 
-from openhcs.agent.dto.functions import (
+from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationControlResponse,
     CustomFunctionRegistrationDestinationControlResponse,
     CustomFunctionRegistrationDestinationRequest,
@@ -19,6 +19,8 @@ from openhcs.agent.dto.functions import (
     CustomFunctionRegistrationObservationRequest,
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
+)
+from openhcs.agent.dto.functions import (
     FunctionCatalogControlRequest,
     FunctionCatalogControlRequestABC,
     FunctionCatalogControlResponse,

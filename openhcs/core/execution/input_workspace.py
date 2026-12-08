@@ -11,11 +11,11 @@ from openhcs.authoring.session.events import StatusReported
 from openhcs.constants import Backend
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.config.pipeline_config import PipelineConfig
+from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
 )
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
 
 
 @dataclass(frozen=True, slots=True)

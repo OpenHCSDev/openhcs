@@ -22,9 +22,11 @@ from openhcs.agent.capability_declarations import (
 from openhcs.mcp.dev_client_cli_options import (
     McpDevCliUsageError,
     McpDevToolCall,
+    state_surface_tool_arguments as state_surface_tool_arguments,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
     parse_json_object,
     require_json_object_payload,
-    state_surface_tool_arguments as state_surface_tool_arguments,
 )
 from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
 from openhcs.mcp import dev_client_commands as dev_client_commands

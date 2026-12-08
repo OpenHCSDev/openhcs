@@ -23,11 +23,9 @@ from openhcs.core.execution.compiled_step_plan import (
     CompiledStepPlan,
     OutputDirBackendMixin,
 )
-from openhcs.core.io.virtual_workspace_metadata import (
-    METADATA_CONFIG,
-    AtomicMetadataWriter,
-    VirtualWorkspaceSourceProjectionEntries,
-)
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
+from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileSourceMetadata,

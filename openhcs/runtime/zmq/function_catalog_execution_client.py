@@ -18,7 +18,7 @@ from zmqruntime.messages import (
 )
 from zmqruntime.startup import EndpointStartupPhase
 
-from openhcs.agent.dto.functions import (
+from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationControlResponse,
     CustomFunctionRegistrationDestination,
     CustomFunctionRegistrationDestinationControlResponse,
@@ -29,6 +29,8 @@ from openhcs.agent.dto.functions import (
     CustomFunctionRegistrationObservationRequest,
     CustomFunctionRegistrationRequest,
     CustomFunctionRegistrationResult,
+)
+from openhcs.agent.dto.functions import (
     FunctionCatalogControlPayload,
     FunctionCatalogControlRequest,
     FunctionCatalogControlRequestABC,

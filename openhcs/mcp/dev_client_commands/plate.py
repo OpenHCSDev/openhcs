@@ -24,13 +24,15 @@ from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.plate.synthetic_plate_generation import SYNTHETIC_PLATE_GENERATION_PROFILE
 from openhcs.mcp.dev_client_cli_options import (
     McpToolArguments,
+    add_ui_connection_options,
+    ui_connection_arguments,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
     add_component_filter_option,
     add_request_field_option,
-    add_ui_connection_options,
     component_filter_argument,
     plate_file_stream_kind_default,
     request_field_bool_default,
-    ui_connection_arguments,
 )
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
 
