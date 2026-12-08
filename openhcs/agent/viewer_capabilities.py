@@ -62,7 +62,7 @@ from openhcs.agent.dto.viewer_validation_dto import (
     ViewerWindowValidationSummaryResult,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
+from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 
 
 class AgentViewerWindowConnectionMixin:

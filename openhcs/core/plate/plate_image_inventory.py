@@ -28,13 +28,11 @@ from openhcs.core.plate.plate_image_records import (
     file_modified_label,
     file_size_label,
 )
-from openhcs.core.source.source_workspace_projection import (
-    VirtualWorkspaceSourceProjection,
-    WorkspaceSourceProjections,
-)
+from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from python_introspect import JsonValue
 
 import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.source.source_projection import SourceProjection
 

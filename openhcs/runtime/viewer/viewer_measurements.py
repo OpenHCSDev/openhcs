@@ -14,14 +14,16 @@ import numpy as np
 from skimage.measure import grid_points_in_poly, profile_line, regionprops
 
 from openhcs.runtime.viewer.viewer_controls import (
-    VerticesYX,
-    ViewerIntensityStatistics,
-    ViewerPolylineMeasurement,
-    ViewerRegionMeasurement,
-    ViewerPolygonGeometry,
-    ViewerRasterRegionGeometry,
     ViewerPolylineControlOptions,
     ViewerRegionControlOptions,
+)
+from openhcs.runtime.viewer.viewer_measurement_controls import (
+    VerticesYX,
+    ViewerIntensityStatistics,
+    ViewerPolygonGeometry,
+    ViewerPolylineMeasurement,
+    ViewerRasterRegionGeometry,
+    ViewerRegionMeasurement,
 )
 
 

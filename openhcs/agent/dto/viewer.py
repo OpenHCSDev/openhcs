@@ -52,16 +52,9 @@ from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_controls import (
     FeatureSelectionFields,
-    ViewerMeasurementCoordinates,
-    ViewerPolylineMeasurement,
-    ViewerRegionMeasurement,
     ViewerPolylineControlOptions,
     ViewerRegionControlOptions,
     ViewerIntensityWindowControlOptions,
-    ViewerLayerIsolationControlOptions,
-    ViewerLayerRetirementControlOptions,
-    ViewerNavigationControlOptions,
-    ViewerNavigationSelectionFields,
     ViewerNativeDimensions,
     ViewerPayloadControlOptions,
     ViewerPayloadProjectionOptions,
@@ -70,6 +63,17 @@ from openhcs.runtime.viewer.viewer_controls import (
 from openhcs.runtime.viewer.viewer_lifecycle import (
     OpenHCSViewerControlMessageType,
     ViewerControlField,
+)
+from openhcs.runtime.viewer.viewer_measurement_controls import (
+    ViewerMeasurementCoordinates,
+    ViewerPolylineMeasurement,
+    ViewerRegionMeasurement,
+)
+from openhcs.runtime.viewer.viewer_navigation_controls import (
+    ViewerLayerIsolationControlOptions,
+    ViewerLayerRetirementControlOptions,
+    ViewerNavigationControlOptions,
+    ViewerNavigationSelectionFields,
 )
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadSummary,

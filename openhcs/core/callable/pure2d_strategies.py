@@ -14,8 +14,8 @@ from openhcs.core.measurements.runtime_spatial_grid import SpatialGrid
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
-from openhcs.core.payload.aligned_image_stacks import (
-    AlignedImageStack,
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
+from openhcs.core.payload.produced_image_stacks import (
     ImagePayloadSliceStack,
     ProducedImageStack,
 )

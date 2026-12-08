@@ -13,10 +13,10 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_module import (
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 from openhcs.processing.backends.cellprofiler.shared.distance_propagation_numba import _edt_1d_numba
-from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.label_geometry import feret_diameters_from_labels
+from openhcs.processing.backends.cellprofiler.shared.numpy124_sorting import (
     _numpy124_aquicksort_indices,
     _numpy124_ordered_label_maximum_indices,
-    feret_diameters_from_labels,
 )
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 

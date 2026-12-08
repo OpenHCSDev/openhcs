@@ -38,7 +38,7 @@ from openhcs.core.io.roi_source_metadata import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import SourceImageIdentity
-from openhcs.core.source.source_workspace_projection import WorkspaceSourceProjections
+from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.stream_component_semantics import (
     StreamComponentMessageExtraAuthority,

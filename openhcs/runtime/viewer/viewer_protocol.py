@@ -64,18 +64,16 @@ from openhcs.runtime.viewer.viewer_controls import (
     ViewerIntensityWindowControlOptions as ViewerIntensityWindowControlOptions,
 )
 from openhcs.runtime.viewer.viewer_controls import (
-    ViewerLayerIsolationControlOptions as ViewerLayerIsolationControlOptions,
-)
-from openhcs.runtime.viewer.viewer_controls import (
-    ViewerNavigationControlOptions as ViewerNavigationControlOptions,
-)
-from openhcs.runtime.viewer.viewer_controls import (
     ViewerPayloadControlOptions as ViewerPayloadControlOptions,
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerPayloadProjectionOptions as ViewerPayloadProjectionOptions,
 )
-from openhcs.runtime.viewer.viewer_controls import ViewerScalar
+from openhcs.runtime.viewer.viewer_measurement_controls import ViewerScalar
+from openhcs.runtime.viewer.viewer_navigation_controls import (
+    ViewerLayerIsolationControlOptions as ViewerLayerIsolationControlOptions,
+    ViewerNavigationControlOptions as ViewerNavigationControlOptions,
+)
 
 ViewerComponentValue: TypeAlias = ViewerScalar | tuple[ViewerScalar, ...]
 NaturalTokenKey: TypeAlias = tuple[int, int | str]

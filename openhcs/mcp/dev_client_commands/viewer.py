@@ -52,7 +52,7 @@ from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     SingleToolCommandSpec,
 )
-from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
+from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 
 
 class ViewerPayloadsCommandSpec(CapabilityBackedCommandSpec):

@@ -121,6 +121,10 @@ from openhcs.runtime.viewer.viewer_lifecycle import (
     OpenHCSViewerServerABC,
     ViewerControlField,
 )
+from openhcs.runtime.viewer.viewer_measurement_controls import (
+    ViewerMeasurementCoordinates,
+    ViewerResultElementCoordinates,
+)
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from openhcs.runtime.viewer.viewer_display import (
     NapariDisplaySettings,
@@ -167,9 +171,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerFeatureMeasurementControlOptions,
-    ViewerMeasurementCoordinates,
     ViewerNativeDimensions,
-    ViewerResultElementCoordinates,
     ViewerRoutedImageControlOptions,
     ViewerStateControlOptions,
 )

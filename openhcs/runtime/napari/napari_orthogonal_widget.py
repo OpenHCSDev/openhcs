@@ -10,12 +10,14 @@ from napari import Viewer
 from qtpy.QtCore import QTimer
 from qtpy.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 
 from openhcs.runtime.napari.napari_viewer_server import (
     NapariNavigationControlAction,
     NapariViewerServer,
 )
+from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
+
+
 class OpenHCSOrthogonalWidget(QWidget):
     """Project mounted semantic routes into the shared typed native command."""
 
