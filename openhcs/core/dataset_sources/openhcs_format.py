@@ -799,6 +799,19 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         except MetadataWriteError as e:
             raise ValueError(f"Failed to update available backends: {e}") from e
 
+    def workspace_metadata_handlers(
+        self,
+        dataset_root: Path,
+        filemanager,
+        cached_workspace_handler: MetadataHandler | None,
+    ) -> tuple[tuple[MetadataHandler, ...], MetadataHandler | None]:
+        """An OpenHCS handler already reads the workspace metadata document directly."""
+        del dataset_root, filemanager
+        return (self,), cached_workspace_handler
+
+
+MetadataHandler.register_workspace_metadata_handler_type(OpenHCSMetadataHandler)
+
 
 @dataclass(frozen=True)
 class OpenHCSMetadata:

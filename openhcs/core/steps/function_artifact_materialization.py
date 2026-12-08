@@ -270,12 +270,7 @@ class ArtifactMaterializationTargetPlan(ABC, metaclass=AutoRegisterMeta):
                     f"context values: {sorted(conflicts)!r}."
                 )
             values.update(contextual_values)
-            result[backend] = RawBackendKwargs(
-                values,
-                tiff_config=(
-                    kwargs.tiff_config if isinstance(kwargs, RawBackendKwargs) else None
-                ),
-            )
+            result[backend] = RawBackendKwargs.with_merged_values(kwargs, values)
 
         streamable_viewer_surfaces = self.streamable_viewer_surfaces(
             filemanager=filemanager,
@@ -1002,25 +997,15 @@ def planned_materialization_preview(
     declared MaterializationSpec and the compiled analysis output directory.
     """
     materialization_spec = output_plan.materialization
-    if not isinstance(materialization_spec, MaterializationSpec):
+    if materialization_spec is None:
         return None
-
-    path_previews = tuple(
-        _planned_materialization_path(
-            context=context,
-            plan=plan,
-            output_key=output_key,
-            output_plan=output_plan.for_group(group_key),
-            materialization_spec=materialization_spec,
-        )
-        for group_key in output_plan.group_scope.keys
-    )
-    return PlannedArtifactMaterializationPreview(
-        filename_uses_source_identity=(
-            output_plan.materialization_uses_source_identity_filename()
-        ),
-        paths=path_previews,
-        runtime_metadata_can_refine_paths=True,
+    return materialization_spec.planned_preview(
+        context=context,
+        plan=plan,
+        output_key=output_key,
+        output_plan=output_plan,
+        build_path_preview=_planned_materialization_path,
+        preview_cls=PlannedArtifactMaterializationPreview,
     )
 
 

@@ -1312,6 +1312,16 @@ class AgentCapabilityDeclaration(
         return cls.cli_command is not None and cls not in explicit_capabilities
 
     @classmethod
+    def project_mcp_transport_result(
+        cls,
+        result,
+        selection: AgentCapabilitySurfaceSelection,
+    ):
+        """Project transport-sensitive nominal results for MCP transport."""
+        del selection
+        return result
+
+    @classmethod
     def for_declaration_request_parameter_annotation(cls):
         """Handle declaration presence for _request_parameter_annotation."""
         if cls.name is not None:
@@ -1678,17 +1688,33 @@ class AgentCapabilityNamespace:
         raise AttributeError(f"{type(self).__name__} is immutable.")
 
 
-class CapabilitiesResourceCapability(
+class CapabilityRegistryDiscoveryCapability(
     HostedTransportCapabilityMixin,
     DiscoveryCapability,
 ):
+    """Shared base for discovery capabilities returning the capability registry."""
+
+    service = "capability_registry"
+    output_contract = AgentCapabilityRegistry
+
+    @classmethod
+    def project_mcp_transport_result(
+        cls,
+        result,
+        selection: AgentCapabilitySurfaceSelection,
+    ):
+        del result
+        return to_jsonable(
+            get_capability_registry(selection.transport, selection.local_profile)
+        )
+
+
+class CapabilitiesResourceCapability(CapabilityRegistryDiscoveryCapability):
     name = "openhcs://capabilities"
     title = "OpenHCS agent capability registry"
     description = (
         "Lists the resources, tools, side effects, and extras exposed by this server."
     )
-    service = "capability_registry"
-    output_contract = AgentCapabilityRegistry
     invocation = AgentResourceFunctionInvocation(
         function=lambda: get_capability_registry(),
     )
@@ -1745,15 +1771,10 @@ class HealthCheckCapability(DiscoveryCapability):
     invocation = AgentServerHealthInvocation()
 
 
-class ListCapabilitiesCapability(
-    HostedTransportCapabilityMixin,
-    DiscoveryCapability,
-):
+class ListCapabilitiesCapability(CapabilityRegistryDiscoveryCapability):
     name = "openhcs_list_capabilities"
     title = "List capabilities"
     description = "Returns the canonical agent capability registry."
-    service = "capability_registry"
-    output_contract = AgentCapabilityRegistry
     invocation = AgentFunctionInvocation(
         function=lambda: get_capability_registry(),
     )

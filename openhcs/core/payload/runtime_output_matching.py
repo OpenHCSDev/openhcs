@@ -20,7 +20,7 @@ class RuntimeOutputBundle(ABC):
 RuntimeMatchedOutput: TypeAlias = tuple[ArtifactOutputPlan, ArtifactSpec, Any]
 
 
-def runtime_output_tuple(value: Any) -> Any:
+def runtime_output_tuple(value: object) -> object:
     """Lower a nominal output bundle to the generic positional output ABI."""
 
     if isinstance(value, RuntimeOutputBundle):

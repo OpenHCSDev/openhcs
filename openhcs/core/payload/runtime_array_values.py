@@ -201,14 +201,14 @@ class DataBackedRuntimeArrayPayload(RuntimeArrayPayload):
 RuntimeArrayData = RuntimeArrayPayload | np.ndarray
 
 
-def runtime_array_operand(value: Any) -> Any:
+def runtime_array_operand(value: object) -> Any:
     """Return the ndarray operand for nominal runtime array payloads."""
     if isinstance(value, RuntimeArrayPayload):
         return value.array_payload_data()
     return value
 
 
-def array_geometry(value: Any) -> ArrayGeometry:
+def array_geometry(value: object) -> ArrayGeometry:
     """Return the geometry of an array or runtime payload without realizing it."""
     if isinstance(value, RuntimeArrayPayload):
         return value.geometry
@@ -221,7 +221,7 @@ def mask_array(mask: Any) -> Any:
     return operand if is_array_payload(operand) else np.asarray(operand)
 
 
-def is_array_payload(data: Any) -> bool:
+def is_array_payload(data: object) -> bool:
     """Return whether OpenHCS or ArrayBridge owns this array payload type."""
     if isinstance(data, RuntimeArrayPayload):
         return True

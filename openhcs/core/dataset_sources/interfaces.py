@@ -657,6 +657,34 @@ class MetadataHandler(ViewerMetadataHandlerABC):
                 result[component.name] = dict(values)
         return result
 
+    _workspace_metadata_handler_type: ClassVar[type[MetadataHandler] | None] = None
+
+    @classmethod
+    def register_workspace_metadata_handler_type(
+        cls, handler_type: type[MetadataHandler]
+    ) -> None:
+        """Register the metadata handler class that reads OpenHCS workspace overlays."""
+        MetadataHandler._workspace_metadata_handler_type = handler_type
+
+    def workspace_metadata_handlers(
+        self,
+        dataset_root: Path,
+        filemanager,
+        cached_workspace_handler: MetadataHandler | None,
+    ) -> tuple[tuple[MetadataHandler, ...], MetadataHandler | None]:
+        """Return active metadata handlers for ``dataset_root`` plus updated overlay cache."""
+        handler_type = MetadataHandler._workspace_metadata_handler_type
+        if handler_type is None:
+            return (self,), cached_workspace_handler
+        metadata_path = dataset_root / handler_type.METADATA_FILENAME
+        if not filemanager.exists(str(metadata_path), Backend.DISK.value):
+            return (self,), cached_workspace_handler
+        workspace_handler = cached_workspace_handler
+        if workspace_handler is None:
+            workspace_handler = handler_type(filemanager)
+        workspace_handler.invalidate_metadata_cache()
+        return (self, workspace_handler), workspace_handler
+
 
 class GetPixelSizeMetadataHandler(MetadataHandler):
     """Shared get_pixel_size override beneath MetadataHandler."""

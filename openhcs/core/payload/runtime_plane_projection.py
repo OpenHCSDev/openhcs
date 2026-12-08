@@ -239,6 +239,17 @@ class RuntimeSliceProjectableValue(ABC):
             validate_dense_pair=validate_dense_pair,
         )
 
+    def convert_for_invocation(
+        self,
+        *,
+        source_memory_type: str,
+        target_memory_type,
+        target_device,
+    ) -> object:
+        """Convert this runtime value onto a compiled invocation's input domain."""
+        del source_memory_type, target_memory_type, target_device
+        return self
+
     def aligned_stack_label_slices(
         self,
         slice_count: int,

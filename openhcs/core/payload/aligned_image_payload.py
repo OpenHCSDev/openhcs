@@ -652,6 +652,20 @@ class ImagePayloadStackComposition(ABC):
             output_mask_domain=metadata.mask_domain(composed),
         )
 
+    def convert_for_invocation(
+        self,
+        *,
+        source_memory_type: str,
+        target_memory_type,
+        target_device,
+    ) -> object:
+        """Compose this image stack onto the compiled invocation's input memory domain."""
+        del source_memory_type
+        return self.compose(
+            memory_type=target_memory_type.value,
+            device=target_device,
+        )
+
 
 @dataclass(slots=True)
 class ImagePayloadStackContext(ImagePayloadStackComposition):
@@ -1559,6 +1573,9 @@ class AlignedImageStack(ImagePayloadSliceStack):
     def slice_source_provenances(self) -> tuple[SourceImageProvenance, ...]:
         return tuple(value.scalar_source_provenance() for value in self.slices)
 
+    def aligned_slice_for_composition(self, slice_index: int) -> ImagePayload:
+        return self.slices[slice_index]
+
     def scalar_source_provenance(self) -> SourceImageProvenance:
         """Collapse the inner image bundle's source topology into one slice's sources."""
         metadata = tuple(value.metadata for value in self.slices)
@@ -2342,11 +2359,7 @@ def compose_aligned_image_payload(
                 slices=tuple(
                     ImagePayloadBundleContext.from_payloads(
                         tuple(
-                            (
-                                payload.slices[slice_index]
-                                if isinstance(payload, AlignedImageStack)
-                                else payload
-                            )
+                            payload.aligned_slice_for_composition(slice_index)
                             for payload in image_payloads
                         ),
                         metadata_mode=metadata_mode,

@@ -3195,6 +3195,35 @@ class MaterializationSpec(ArtifactMaterializationPayload):
             kwargs.append(("write_mode", self.write_mode))
         return tuple(kwargs)
 
+    def planned_preview(
+        self,
+        *,
+        context,
+        plan,
+        output_key: str,
+        output_plan: ArtifactOutputPlan,
+        build_path_preview,
+        preview_cls,
+    ):
+        """Return compile-time candidate output paths for this explicit materialization."""
+        path_previews = tuple(
+            build_path_preview(
+                context=context,
+                plan=plan,
+                output_key=output_key,
+                output_plan=output_plan.for_group(group_key),
+                materialization_spec=self,
+            )
+            for group_key in output_plan.group_scope.keys
+        )
+        return preview_cls(
+            filename_uses_source_identity=(
+                output_plan.materialization_uses_source_identity_filename()
+            ),
+            paths=path_previews,
+            runtime_metadata_can_refine_paths=True,
+        )
+
     def participates_in_runtime_export_observation(self) -> bool:
         """Explicit materialization specs are externally observed exports."""
         return True

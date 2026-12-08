@@ -123,6 +123,20 @@ class ArtifactMaterializationPayload(ABC):
             else identity.with_filename_qualifier(qualifier)
         )
 
+    def planned_preview(
+        self,
+        *,
+        context,
+        plan,
+        output_key: str,
+        output_plan,
+        build_path_preview,
+        preview_cls,
+    ) -> object | None:
+        """Return compile-time candidate output paths when explicitly materialized."""
+        del context, plan, output_key, output_plan, build_path_preview, preview_cls
+        return None
+
     def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
         """Bind table identity and destinations from this one materialization."""
         return None

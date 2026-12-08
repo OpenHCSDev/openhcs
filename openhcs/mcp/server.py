@@ -355,11 +355,7 @@ def _mcp_transport_projected_result(
     selection: AgentCapabilitySurfaceSelection,
 ):
     """Project transport-sensitive nominal results without capability-name checks."""
-    if capability.output_contract is AgentCapabilityRegistry:
-        return to_jsonable(
-            get_capability_registry(selection.transport, selection.local_profile)
-        )
-    return result
+    return capability.project_mcp_transport_result(result, selection)
 
 
 async def _await_with_declared_progress(
