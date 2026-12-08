@@ -180,7 +180,7 @@ class CompileBatch:
         )
 
     async def _submit(self, client, request: DatasetPipelineRequest) -> str:
-        self.set_compiled(request.scope_id, None)
+        self.clear_compiled(request.scope_id)
         return await submit_compile(client, request)
 
     async def _wait(self, client, execution_id: str, request: DatasetPipelineRequest) -> None:

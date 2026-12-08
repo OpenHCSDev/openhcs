@@ -494,6 +494,18 @@ class ImagePayloadMetadata(
             if member.metadata.get(ViewerWireField.IMAGE_METADATA, False)
         )
 
+    def matches_stack_layout(
+        self,
+        other: ImagePayloadMetadata,
+        plane_axis: type[RuntimePlaneAxis],
+    ) -> bool:
+        """Whether this metadata preserves a stack's plane axis, axes, and spatial domain."""
+        return (
+            self.plane_axis is plane_axis
+            and self.axes == other.axes
+            and self.source_spatial_domain == other.source_spatial_domain
+        )
+
     def require_source_image_pixels(self, data: Any) -> None:
         """Validate decoded pixels against declared XY placement and dtype."""
         self.source_spatial_domain.require_image_window(data.shape)

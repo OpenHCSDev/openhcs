@@ -123,6 +123,10 @@ class OpenHCSAgentContext:
         self._ui_bridge_service = ui_bridge_service
         self._viewer_window_service = viewer_window_service
 
+    @classmethod
+    def coerce_optional(cls, value: object) -> OpenHCSAgentContext | None:
+        return value if isinstance(value, cls) else None
+
     @property
     def viewer_endpoint_discovery_service(self) -> ViewerEndpointDiscoveryService:
         if self._viewer_endpoint_discovery_service is None:

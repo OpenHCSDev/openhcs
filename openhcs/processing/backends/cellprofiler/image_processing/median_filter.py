@@ -280,11 +280,14 @@ class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendSt
             image.ndim != 3
             or image.dtype != np.dtype(np.float32)
             or not mode.is_constant
-            or window_size not in _median_native.supported_windows()
-            or min(image.shape) < 1
-            or not np.all(np.isfinite(image))
-            or np.any((image == 0) & np.signbit(image))
         ):
+            return None
+        if (
+            window_size not in _median_native.supported_windows()
+            or min(image.shape) < 1
+        ):
+            return None
+        if not np.all(np.isfinite(image)) or np.any((image == 0) & np.signbit(image)):
             return None
         radius = int(window_size) // 2
         padded = np.pad(

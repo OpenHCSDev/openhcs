@@ -72,6 +72,10 @@ class FunctionModuleTreeNode:
     children: dict[str, Self] = field(default_factory=dict)
 
     @classmethod
+    def coerce_optional(cls, value: object) -> Self | None:
+        return value if isinstance(value, cls) else None
+
+    @classmethod
     def forest(cls, entries: FunctionCatalogEntryMap) -> tuple[Self, ...]:
         """Build the module forest directly from endpoint catalog declarations."""
         roots: dict[str, Self] = {}
@@ -441,11 +445,13 @@ class FunctionSelectorDialog(QDialog):
             return
 
         item = selected_items[0]
-        data = item.data(0, Qt.ItemDataRole.UserRole)
+        node = FunctionModuleTreeNode.coerce_optional(
+            item.data(0, Qt.ItemDataRole.UserRole)
+        )
 
-        if isinstance(data, FunctionModuleTreeNode):
-            entries = data.entries_for_subtree(self.catalog_entries)
-            self._update_filtered_view(entries, data.filter_description())
+        if node is not None:
+            entries = node.entries_for_subtree(self.catalog_entries)
+            self._update_filtered_view(entries, node.filter_description())
         else:
             # No data means show all functions
             self._update_filtered_view(self.catalog_entries, "showing all functions")

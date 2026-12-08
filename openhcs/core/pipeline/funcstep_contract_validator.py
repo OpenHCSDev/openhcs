@@ -800,9 +800,10 @@ class FuncStepContractValidator:
         )
 
         # Validate dict pattern keys if orchestrator is available
+        if orchestrator is None:
+            return
         if (
-            orchestrator is not None
-            and normalized.is_grouped
+            normalized.is_grouped
             and group_by is not None
             and group_by.grouping_axes()
         ):

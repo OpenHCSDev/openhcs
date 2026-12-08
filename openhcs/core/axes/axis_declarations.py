@@ -105,7 +105,29 @@ class AtMostOne(Cardinality):
 # ---------------------------------------------------------------------------
 
 
-class AxisRole(ABC):
+class WireNamedAxisKind(ABC):
+    """Axis role or value-kind family whose non-Axis subclasses carry wire names."""
+
+    _wire_kinds: ClassVar[dict[str, type[WireNamedAxisKind]]]
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        if WireNamedAxisKind in cls.__bases__:
+            cls._wire_kinds = {}
+            return
+        cls._register_wire_kind()
+
+    @classmethod
+    def _register_wire_kind(cls) -> None:
+        cls._wire_kinds[cls.__name__] = cls
+
+    @classmethod
+    def declared_wire_kinds(cls) -> dict[str, type]:
+        """Return every registered wire kind in this family by class name."""
+        return dict(cls._wire_kinds)
+
+
+class AxisRole(WireNamedAxisKind):
     """Capability an axis carries; the kernel asks the family by role."""
 
     cardinality: ClassVar[type[Cardinality]] = Many
@@ -222,7 +244,7 @@ class GridAddressed(HandleDeclaredRolesAxisRole):
             raise TypeError(f"Grid axis {cls.__qualname__} must declare {', '.join(undeclared)}.")
 
 
-class AxisValueKind(ABC):
+class AxisValueKind(WireNamedAxisKind):
     """How an axis spells its values. Every axis carries exactly one kind."""
 
     @classmethod
@@ -416,6 +438,10 @@ class Axis(GroupingDeclaration):
 
     sort_key: ClassVar  # supplied by the axis's AxisValueKind
     normalize_value: ClassVar  # supplied by the axis's AxisValueKind
+
+    @classmethod
+    def _register_wire_kind(cls) -> None:
+        """Concrete axes combine roles and value kinds without becoming wire kinds."""
 
     @classmethod
     def _validate_declaration(cls) -> None:

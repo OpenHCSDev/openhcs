@@ -53,6 +53,10 @@ class FunctionStep(AbstractStep):
         super().__init__(**kwargs)
         self.func = function_spec
 
+    @classmethod
+    def coerce_optional(cls, instance: object) -> FunctionStep | None:
+        return instance if isinstance(instance, cls) else None
+
     def process(
         self,
         context: ExecutingContext,

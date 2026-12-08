@@ -84,10 +84,14 @@ class PipelineEditorFunctionPresentation:
         if isinstance(func, dict):
             orchestrator = self.editor._get_current_orchestrator()
             metadata_cache = orchestrator.metadata_cache if orchestrator else None
-            step = state.to_object(update_delegate=False) if state else None
+            step = (
+                AbstractStep.coerce_optional(state.to_object(update_delegate=False))
+                if state
+                else None
+            )
             grouping_axes = (
                 step.processing_config.grouping_axes()
-                if isinstance(step, AbstractStep)
+                if step is not None
                 else ()
             )
             entries = []

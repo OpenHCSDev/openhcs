@@ -8,6 +8,7 @@ following the step when the pipeline around it changes.
 
 import logging
 from collections.abc import Callable
+from typing import Self
 
 from formbridge.services.scope_token_service import ScopeTokenService
 from objectstate import ScopeKey
@@ -47,6 +48,10 @@ class DualEditorWindow(TabbedEditorWindow, SessionEventObserver):
 
     edited: StepEdit
     tabs: tuple[StepEditorTab, ...]
+
+    @classmethod
+    def coerce_optional(cls, window: object) -> Self | None:
+        return window if isinstance(window, cls) else None
 
     def __init__(
         self,
@@ -185,8 +190,8 @@ def select_step_editor_tab_after_time_travel(
 ) -> None:
     """Show the tab that holds the field or function time travel focused."""
 
-    window = WindowManager.get_window(scope_id)
-    if isinstance(window, DualEditorWindow):
+    window = DualEditorWindow.coerce_optional(WindowManager.get_window(scope_id))
+    if window is not None:
         request = RegisteredWindowNavigationRequest(
             window=window,
             requested_scope_id=scope_id,

@@ -326,10 +326,10 @@ class Pure2DSliceBatchExecutor(RuntimeBatchExecutor):
 
     @classmethod
     def from_executors(
-        cls, executors: Mapping[RuntimeBatchExecutionDomain, Callable] | None,
+        cls, executors: Mapping[RuntimeBatchExecutionDomain, Callable],
     ) -> Callable:
         """Honor a declared pure-2D executor before the nominal serial default."""
-        declared = None if executors is None else executors.get(RuntimeBatchExecutionDomain.PURE_2D_SLICES)
+        declared = executors.get(RuntimeBatchExecutionDomain.PURE_2D_SLICES)
         return declared if callable(declared) else cls.default_executor()
 
     @classmethod

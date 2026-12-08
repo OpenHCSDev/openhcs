@@ -143,10 +143,8 @@ class StreamingConfigBehaviorMixin:
     viewer_family: ClassVar[type[ViewerFamily]]
     transport_mode: TransportMode
 
-    def with_display_config(self, display: ViewerDisplayConfigABC | None):
+    def with_display_config(self, display: ViewerDisplayConfigABC):
         """Overlay the original display declaration on its matching viewer config."""
-        if display is None:
-            return self
         if not isinstance(self, type(display)):
             raise TypeError("Display config must belong to the selected viewer config.")
         return overlay_non_none_dataclass(self, display)
@@ -197,10 +195,8 @@ class StreamingConfigBehaviorMixin:
 
     def streaming_viewer_surface(
         self,
-        context: ExecutingContext | None,
+        context,
     ) -> StreamingViewerSurface:
-        if context is None:
-            raise ValueError("Streaming viewer surface requires a ExecutingContext.")
         source = ViewerStreamSourceIdentity(
             microscope_handler=context.microscope_handler,
             plate_path=context.dataset_root,

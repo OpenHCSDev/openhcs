@@ -44,21 +44,8 @@ DECLARED_AXES_FIELD = "declared_axes"
 """Display-config wire field carrying the stream's axis declarations."""
 
 
-def _declared_kinds(base: type) -> dict[str, type]:
-    """Role or value-kind classes by wire name, derived from inheritance."""
-
-    kinds: dict[str, type] = {}
-    pending = list(base.__subclasses__())
-    while pending:
-        kind = pending.pop()
-        pending.extend(kind.__subclasses__())
-        if not issubclass(kind, Axis):
-            kinds[kind.__name__] = kind
-    return kinds
-
-
 def _decode_kind(base: type, name: object, *, context: str) -> type:
-    kinds = _declared_kinds(base)
+    kinds = base.declared_wire_kinds()
     if not isinstance(name, str) or name not in kinds:
         raise ValueError(f"{context} names unknown {base.__name__} {name!r}.")
     return kinds[name]

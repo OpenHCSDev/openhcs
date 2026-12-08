@@ -41,7 +41,10 @@ from openhcs.agent.capabilities import (
     get_agent_capability,
 )
 from formbridge.contracts import AgentCliRequest, AgentError, AgentResultEnvelope
-from openhcs.agent.dto.mcp import McpBoundaryFailure, McpToolErrorResult
+from openhcs.agent.dto.mcp import (
+    McpBoundaryFailure,
+    McpFailurePayload,
+)
 from formbridge.bridge.dto import (
     AllFields,
     DefaultDiffFields,
@@ -455,7 +458,7 @@ class McpDevTransportFailure:
 
 
 @dataclass(frozen=True, slots=True)
-class McpDevPayloadFailure:
+class McpDevPayloadFailure(McpFailurePayload):
     """Rejected response contract, keeping the payload exactly as it was sent."""
 
     payload: JsonValue = field(metadata={"diagnostic_opaque": True})
@@ -521,12 +524,7 @@ class McpDevToolResult:
         """A missing or rejected payload is not a successful empty record."""
         if not self.payloads:
             return None
-        payload = self.payloads[0]
-        return (
-            None
-            if isinstance(payload, (McpDevPayloadFailure, McpToolErrorResult))
-            else payload
-        )
+        return McpFailurePayload.reject_failure(self.payloads[0])
 
     def decoded_payload_as(
         self, output_contract: type[DeclaredPayloadT]
@@ -1331,9 +1329,8 @@ class McpDevStdioSession:
         *,
         timeout_seconds: float,
     ) -> tuple[Mapping[str, JsonValue], ...]:
-        result = await self.request(
+        result = await self.request_without_params(
             McpWireMethod.LIST_TOOLS,
-            None,
             timeout_seconds=timeout_seconds,
         )
         tools = result.get("tools")
@@ -1365,26 +1362,56 @@ class McpDevStdioSession:
         )
         return result
 
-    async def request(
+    async def request_without_params(
         self,
         method: McpWireMethod,
-        params: Mapping[str, JsonValue] | None,
         *,
         timeout_seconds: float,
     ) -> Mapping[str, JsonValue]:
-        from mcp.types import ProgressNotification
-
         request_id = self.next_request_id()
         message: dict[str, JsonValue] = {
             "jsonrpc": "2.0",
             "id": request_id,
             "method": method.value,
         }
-        if params is not None:
-            request_params = dict(params)
-            if method.attaches_progress_token:
-                request_params["_meta"] = {"progressToken": request_id}
-            message["params"] = request_params
+        return await self._send_request(
+            request_id,
+            message,
+            timeout_seconds=timeout_seconds,
+        )
+
+    async def request(
+        self,
+        method: McpWireMethod,
+        params: Mapping[str, JsonValue],
+        *,
+        timeout_seconds: float,
+    ) -> Mapping[str, JsonValue]:
+        request_id = self.next_request_id()
+        request_params = dict(params)
+        if method.attaches_progress_token:
+            request_params["_meta"] = {"progressToken": request_id}
+        message: dict[str, JsonValue] = {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": method.value,
+            "params": request_params,
+        }
+        return await self._send_request(
+            request_id,
+            message,
+            timeout_seconds=timeout_seconds,
+        )
+
+    async def _send_request(
+        self,
+        request_id: int,
+        message: dict[str, JsonValue],
+        *,
+        timeout_seconds: float,
+    ) -> Mapping[str, JsonValue]:
+        from mcp.types import ProgressNotification
+
         await self.write_message(message)
         loop = asyncio.get_running_loop()
         async with asyncio.timeout(timeout_seconds) as inactivity:

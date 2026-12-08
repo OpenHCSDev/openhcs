@@ -335,6 +335,30 @@ class MorphologyBackendStrategy(
 
 class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrategy):
     """Independent NumPy/SciPy/skimage morphology backend."""
+    @staticmethod
+    def _supports_native_span_morphology(
+        image_array: np.ndarray,
+        footprint_array: np.ndarray,
+    ) -> bool:
+        if image_array.dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+            return False
+        if (
+            image_array.ndim < 2
+            or footprint_array.ndim != image_array.ndim
+            or image_array.size == 0
+        ):
+            return False
+        if (
+            any(size != 1 for size in footprint_array.shape[:-2])
+            or not footprint_array.any()
+            or footprint_array.all()
+        ):
+            return False
+        return bool(
+            np.isfinite(image_array).all()
+            and not np.any((image_array == 0) & np.signbit(image_array))
+        )
+
     def connected_components(
         self, mask: np.ndarray, *, connectivity: int = 2
     ) -> tuple[np.ndarray, int]:
@@ -396,17 +420,7 @@ class NumpyMorphologyBackendStrategy(NativeNumpyBackend, MorphologyBackendStrate
         # Native floating-point ordering is shared by the span filters on
         # finite values. Keep the provider's original NaN and signed-zero
         # behavior, unsupported dtypes, and genuinely volumetric footprints.
-        if (
-            image_array.dtype not in (np.dtype(np.float32), np.dtype(np.float64))
-            or image_array.ndim < 2
-            or footprint_array.ndim != image_array.ndim
-            or any(size != 1 for size in footprint_array.shape[:-2])
-            or image_array.size == 0
-            or not footprint_array.any()
-            or footprint_array.all()
-            or not np.isfinite(image_array).all()
-            or np.any((image_array == 0) & np.signbit(image_array))
-        ):
+        if not self._supports_native_span_morphology(image_array, footprint_array):
             return native_operation(image_array, footprint_array)
 
         from skimage.morphology.footprints import mirror_footprint, pad_footprint

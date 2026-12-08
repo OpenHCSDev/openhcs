@@ -590,11 +590,13 @@ class SourceImageProvenancePlanes(MappingJsonable):
             len(aggregate_components) != 1
             or set(fixed_components) & set(aggregate_components)
             or set(fixed_components) | set(aggregate_components) != component_names
-            or type(plane_count) is not int
-            or plane_count <= 0
         ):
             raise ValueError(
                 "Image plane domain requires complete disjoint components."
+            )
+        if type(plane_count) is not int or plane_count <= 0:
+            raise ValueError(
+                "Image plane domain requires a positive integer plane count."
             )
         varying_component, declared_values = next(iter(aggregate_components.items()))
         if not isinstance(declared_values, Sequence) or isinstance(
@@ -2119,6 +2121,10 @@ class SourceImageProvenanceFields:
     source_component_metadata: InitVar[SourceComponentMetadata | None] = None
     source_image_provenance_planes: InitVar[SourceImageProvenancePlanes | None] = None
     source_image_names: InitVar[tuple[str, ...]] = ()
+
+    @classmethod
+    def coerce_optional(cls, value: object) -> SourceImageProvenanceFields | None:
+        return value if isinstance(value, cls) else None
 
     def absorb_explicit_source_provenance(
         self,

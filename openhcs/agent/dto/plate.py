@@ -641,6 +641,12 @@ class PlateFileStreamRequest(
     display_config: NapariDisplayConfig | None = None
     source_receipt: AgentResourceRef | None = None
 
+    def apply_display_config(self, config):
+        """Overlay this request's display config when one was declared."""
+        if self.display_config is None:
+            return config
+        return config.with_display_config(self.display_config)
+
     @classmethod
     def from_fields(
         cls,

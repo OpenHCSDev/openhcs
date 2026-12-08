@@ -362,7 +362,7 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
     @classmethod
     def prepare_registered_family(cls) -> None:
         """Prepare every registered backend implementation for compiler warmup."""
-        if cls is CellProfilerBackendStrategyMixin:
+        if "__registry__" not in vars(cls):
             return
         DenseArrayObjectLabelStorageStrategy.prepare_coordinates()
         snapshot = CellProfilerBackendRegistrySnapshot.for_family(

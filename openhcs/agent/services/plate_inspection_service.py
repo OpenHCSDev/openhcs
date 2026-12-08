@@ -367,10 +367,8 @@ class PlateInspectionComponentEntrySet:
     def metadata(
         cls,
         component: type[Axis],
-        values: Mapping[str, str | None] | None,
+        values: Mapping[str, str | None],
     ) -> PlateInspectionComponentEntrySet:
-        if values is None:
-            return cls.empty(component)
         return cls(
             component=component,
             values=tuple(
@@ -444,10 +442,10 @@ class PlateInspectionMetadataComponentProjection:
     ) -> PlateInspectionComponentCollection:
         return PlateInspectionComponentCollection(
             tuple(
-                PlateInspectionComponentEntrySet.metadata(
-                    component,
-                    component_values._component_values.value_for(component),
-                )
+                PlateInspectionComponentEntrySet.metadata(component, values)
+                if (values := component_values._component_values.value_for(component))
+                is not None
+                else PlateInspectionComponentEntrySet.empty(component)
                 for component in AxisFamily.active().axes
             )
         )

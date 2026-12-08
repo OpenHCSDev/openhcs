@@ -711,6 +711,10 @@ class DiskOnlyDatasetSource(DatasetSource):
 class DatasetSourceChoices(AnnotationChoices):
     """A field holding a dataset source choice."""
 
+    @classmethod
+    def coerce_optional(cls, choices: object) -> DatasetSourceChoices | None:
+        return choices if isinstance(choices, cls) else None
+
     def choices(self) -> Sequence[object]:
         return _RegisteredChoices()
 

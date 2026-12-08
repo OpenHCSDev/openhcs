@@ -23,6 +23,7 @@ from openhcs.interop.cellprofiler.object_label_variants import (
     UneditedLabels,
 )
 from openhcs.constants.constants import MemoryType
+from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.relations import (
@@ -1012,6 +1013,9 @@ class IdentifySecondaryObjectsReplacementPrimarySourceRelation(
     source_artifact_type = ObjectLabelsArtifactType
     target_artifact_type = ObjectLabelsArtifactType
 
+    def replacement_primary_source(self) -> ArtifactSpecRef:
+        return self.source
+
 
 @dataclass(frozen=True)
 class IdentifySecondaryObjectsExecution:
@@ -1480,10 +1484,7 @@ class IdentifySecondaryObjectsModule(
                 ObjectLabelsArtifactType
             )
             if not any(
-                isinstance(
-                    relation,
-                    IdentifySecondaryObjectsReplacementPrimarySourceRelation,
-                )
+                relation.replacement_primary_source() is not None
                 for relation in spec.relations
             )
         )

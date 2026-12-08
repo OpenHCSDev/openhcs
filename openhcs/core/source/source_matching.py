@@ -248,6 +248,24 @@ class SourceImageSetIdentityExactMatch(SourceImageSetIdentityPairPredicate):
         )
 
 
+def _metadata_values_compatible(
+    existing: object,
+    normalized_value: object,
+    *,
+    is_canonical_component: bool,
+) -> bool:
+    if existing == normalized_value:
+        return True
+    if is_canonical_component and str(existing) == str(normalized_value):
+        return True
+    return (
+        isinstance(existing, str)
+        and isinstance(normalized_value, str)
+        and normalized_path_metadata_value(existing)
+        == normalized_path_metadata_value(normalized_value)
+    )
+
+
 def merge_source_metadata(
     target: dict[str, SourceMetadataValue],
     additions: SourceMetadataMapping,
@@ -274,21 +292,10 @@ def merge_source_metadata(
         existing = target.get(key)
         normalized_value = source_metadata_dict({key: value})[key]
         component = source_metadata_component(key)
-        canonical_component_values_match = (
-            component is not None
-            and key == component.name
-            and str(existing) == str(normalized_value)
-        )
-        if (
-            existing is not None
-            and existing != normalized_value
-            and not canonical_component_values_match
-            and not (
-                isinstance(existing, str)
-                and isinstance(normalized_value, str)
-                and normalized_path_metadata_value(existing)
-                == normalized_path_metadata_value(normalized_value)
-            )
+        if existing is not None and not _metadata_values_compatible(
+            existing,
+            normalized_value,
+            is_canonical_component=component is not None and key == component.name,
         ):
             raise RuntimeError(
                 f"Conflicting metadata field '{key}' while parsing source candidate "

@@ -28,6 +28,10 @@ class ColumnarRows(RuntimeSliceProjectableValue, Jsonable):
 
     object_row_identity: MeasurementObjectRowIdentity | None = None
 
+    @classmethod
+    def matches_value(cls, value: object) -> bool:
+        return isinstance(value, cls)
+
     def to_jsonable(self) -> JsonValue:
         return [to_jsonable(row) for row in self.iter_row_mappings()]
 

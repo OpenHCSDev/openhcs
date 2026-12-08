@@ -808,7 +808,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
 
     def invalidate_compilation(self, scope_id: str) -> None:
         if scope_id in self.compiled:
-            self.set_compiled(scope_id, None)
+            self.clear_compiled(scope_id)
         if self.batch.is_active(scope_id):
             return
         self.clear_execution_tracking(scope_id)
@@ -915,12 +915,14 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         compiled = self.compiled.get(scope_id)
         return None if compiled is None else compiled.inspection
 
-    def set_compiled(self, scope_id: str, compiled: CompiledDataset | None) -> None:
-        if compiled is None:
-            self.compiled.pop(scope_id, None)
-        else:
-            self.compiled[scope_id] = compiled
+    def set_compiled(self, scope_id: str, compiled: CompiledDataset) -> None:
+        self.compiled[scope_id] = compiled
         self.publish(CompiledStateChanged(scope_id, compiled))
+        self.publish(AvailabilityChanged())
+
+    def clear_compiled(self, scope_id: str) -> None:
+        self.compiled.pop(scope_id, None)
+        self.publish(CompiledStateChanged(scope_id, None))
         self.publish(AvailabilityChanged())
 
     def mark_compile_pending(self, scope_ids: Iterable[str]) -> None:

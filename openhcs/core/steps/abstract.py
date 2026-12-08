@@ -111,6 +111,10 @@ class AbstractStep(abc.ABC):
     """
 
     @classmethod
+    def coerce_optional(cls, value: object) -> AbstractStep | None:
+        return value if isinstance(value, cls) else None
+
+    @classmethod
     def config_classes_by_field_name(cls) -> dict[str, type]:
         """Return config kwargs declared by this root's constructor signature."""
 

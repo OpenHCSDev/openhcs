@@ -1770,14 +1770,15 @@ def _partitioned_spreadsheet_export(
         number for values in numbers_by_axis.values() for number in values
     )
     ordered_domains = flattened_numbers == tuple(range(1, len(flattened_numbers) + 1))
-    if (
-        len(numbers_by_axis) < 2
-        or experiment_tables
-        or not relationships_partitionable
-        or not homogeneous
-        or not ordered_domains
-        or uses_metadata_path
-    ):
+    partition_structure_ok = (
+        len(numbers_by_axis) >= 2
+        and relationships_partitionable
+        and homogeneous
+    )
+    table_partition_ok = (
+        not experiment_tables and ordered_domains and not uses_metadata_path
+    )
+    if not partition_structure_ok or not table_partition_ok:
         return prepare_spreadsheet_bundle(
             batch,
             image_numbers=image_numbers,

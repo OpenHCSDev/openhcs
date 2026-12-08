@@ -793,17 +793,11 @@ class DenseObjectRelationshipPayloadStrategy(ObjectRelationshipPayloadStrategy):
                     (context.parent_labels, context.child_labels)
                 )
             )
-            if (
-                parent_stack.ndim != 3
-                or child_stack.ndim != 3
-                or parent_stack.shape[0] != slice_count
-                or child_stack.shape[0] != slice_count
-            ):
-                raise ValueError(
-                    "Plane-scoped object-label relationships require dense stacks "
-                    f"with exactly {slice_count} declared planes; got "
-                    f"{parent_stack.shape!r} and {child_stack.shape!r}."
-                )
+            SourceSpatialDomainAdapter.require_plane_stacks(
+                (parent_stack, child_stack),
+                slice_count,
+                context="Plane-scoped object-label relationships",
+            )
             return self.stack_payload(
                 context,
                 parent_stack,

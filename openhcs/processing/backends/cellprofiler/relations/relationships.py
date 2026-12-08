@@ -708,9 +708,10 @@ class RelateObjectsChildMeanFeatureDeclaration(RuntimeMeasurementFeatureDeclarat
         template = RelateObjectsModule.AggregateMeasurementFeature.MEAN_CHILD
         aggregate_prefix, separator, _remainder = template.value.partition("_")
         parts = tuple(feature_name.split("_"))
+        if not separator:
+            return None
         if (
-            not separator
-            or len(parts) < 3
+            len(parts) < 3
             or parts[0] != aggregate_prefix
             or any(not part for part in parts[1:])
         ):
