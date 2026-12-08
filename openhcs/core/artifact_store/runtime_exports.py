@@ -29,7 +29,7 @@ def observation_paths_for(
         for location in observation.materialized_locations_by_address.get(address, ())
     )
 from openhcs.core.materialization.options import CsvOptions, FileBundleOptions, ImageFileOptions
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.core import materialization_is_empty
 
 

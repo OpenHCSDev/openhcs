@@ -27,13 +27,13 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions, TiffStackOptions
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.utils.skan_runtime import SKAN_RUNTIME
 
 logger = logging.getLogger(__name__)

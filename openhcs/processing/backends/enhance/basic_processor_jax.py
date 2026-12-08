@@ -16,6 +16,7 @@ from openhcs.core.artifacts.specs import (
 from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import DtypeConfig
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.pipeline.function_contracts import (
     allowed_group_by_roles,
@@ -27,7 +28,6 @@ from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )
 from openhcs.core.materialization.options import ImageFileOptions, NameByArtifactName
-from openhcs.core.materialization.core import MaterializationSpec
 
 # The OpenHCS requirement markers decide where this distribution is installed;
 # the function catalog leaves this module out wherever they exclude it.

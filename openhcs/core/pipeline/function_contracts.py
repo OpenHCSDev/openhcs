@@ -28,7 +28,7 @@ from openhcs.core.callable.variable_component_stack_requirement import (
     AlwaysRequiresVariableComponentStack,
     VariableComponentStackRequirement,
 )
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.axes.axis_declarations import AxisRole
 
 F = TypeVar("F", bound=Callable)

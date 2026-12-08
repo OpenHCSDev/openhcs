@@ -24,7 +24,7 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.streaming import OnDemandStreaming
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import CsvOptions, SpatialGraphROIOptions
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest

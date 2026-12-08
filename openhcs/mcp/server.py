@@ -35,6 +35,17 @@ from typing import Annotated, Any, Self, get_type_hints
 from pydantic import Field as PydanticField
 from pydantic import WithJsonSchema
 from pydantic.json_schema import GenerateJsonSchema
+from openhcs.agent.capability_declarations import (
+    AgentCapabilityDeclaration,
+    AgentCapabilityInvocation,
+    AgentCapabilityRegistry,
+    AgentCapabilitySurfaceSelection,
+    CapabilityMcpBinder,
+    CapabilityTransport,
+    FullLocalCapabilitySurfaceProfile,
+    LocalCapabilitySurfaceProfile,
+    agent_capability_declarations,
+)
 from openhcs.core.util.stated_types import is_auto_register_family
 from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
 from zmqruntime.config import TransportMode
@@ -42,18 +53,7 @@ from zmqruntime.startup import EndpointStartupStatus
 
 import formbridge as formbridge_package
 import openhcs as openhcs_package
-from openhcs.agent.capabilities import (
-    CapabilityMcpBinder,
-    AgentCapabilityDeclaration,
-    AgentCapabilityInvocation,
-    AgentCapabilityRegistry,
-    AgentCapabilitySurfaceSelection,
-    CapabilityTransport,
-    FullLocalCapabilitySurfaceProfile,
-    LocalCapabilitySurfaceProfile,
-    agent_capability_declarations,
-    get_capability_registry,
-)
+from openhcs.agent.capabilities import get_capability_registry
 from formbridge.contracts import (
     AGENT_PARAMETER_DESCRIPTION_METADATA_KEY,
     AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,

@@ -13,12 +13,12 @@ from formbridge.services.window_snapshot import (
 )
 
 from formbridge.selection import AllItems, SelectedItems, SelectionScope
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.session import (
     DatasetRowState,
     SessionEventBatch,
     SessionEventsRequest,
 )
-from openhcs.agent.capabilities import agent_capabilities
 from formbridge.bridge.dto import (
     AllFields,
     UiActionInvokeRequest,
@@ -37,6 +37,22 @@ from formbridge.bridge.dto import (
 from openhcs.agent.dto.ui_bridge import UiSelectedPlateWorkflowKind
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_TIMEOUT_MS, UiBridgeGatewayTimeoutError
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
+from openhcs.mcp.dev_client_cli_options import (
+    McpDevCliUsageError,
+    McpDevToolCall,
+    add_code_document_source_options,
+    add_object_state_field_filter_options,
+    add_request_field_option,
+    add_ui_connection_options,
+    code_document_source_from_args,
+    parse_cli_json_value,
+    parse_json_object,
+    selected_workflow_tool_arguments,
+    state_surface_tool_arguments,
+    ui_request_tool_arguments,
+    ui_tool_arguments,
+    workflow_operation_receipt_tool_arguments,
+)
 from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,
     McpDevCommandSpec,
@@ -44,46 +60,6 @@ from openhcs.mcp.dev_client_commanding import (
     UiBridgeCommandSpec,
 )
 from openhcs._presence import OptionalPresence
-from openhcs.mcp.dev_client_core import (
-    DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,
-    DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS,
-    MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
-    McpDevCliUsageError,
-    McpDevStdioSession,
-    McpDevToolBatchResponse,
-    McpDevToolCall,
-    McpDevToolResult,
-    PollFailed,
-    PollTimedOut,
-    WorkflowPollBaseline,
-    WorkflowPollSkipReason,
-    WorkflowPollSummary,
-    WorkflowPollSummaryStatus,
-    WorkflowStatePollPolicy,
-    add_code_document_source_options,
-    add_object_state_field_filter_options,
-    add_request_field_option,
-    add_ui_connection_options,
-    call_mcp_tool,
-    code_document_source_from_args,
-    parse_cli_json_value,
-    parse_json_object,
-    selected_workflow_tool_arguments,
-    state_surface_document,
-    state_surface_tool_arguments,
-    ui_request_tool_arguments,
-    ui_tool_arguments,
-    workflow_operation_receipt_skip_reason,
-    workflow_operation_receipt_tool_arguments,
-    workflow_poll_skip_reason,
-    workflow_poll_summary_result,
-    workflow_poll_terminal_status,
-    workflow_result_action_status,
-    workflow_result_event_sequence,
-    workflow_result_operation_id,
-    workflow_result_target_scope_ids,
-    workflow_result_was_accepted,
-)
 from openhcs.mcp.dev_client_renderers.ui_bridge import (
     PlateManagerStateSurfaceRenderer,
     UiSmokeRenderer,
@@ -93,6 +69,34 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     OutlineWidgetTree,
     WidgetTreeOutputFormat,
+)
+from openhcs.mcp.dev_client_transport import (
+    MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
+    McpDevStdioSession,
+    McpDevToolBatchResponse,
+    McpDevToolResult,
+    call_mcp_tool,
+)
+from openhcs.mcp.dev_client_workflow_polling import (
+    DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,
+    DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS,
+    PollFailed,
+    PollTimedOut,
+    WorkflowPollBaseline,
+    WorkflowPollSkipReason,
+    WorkflowPollSummary,
+    WorkflowPollSummaryStatus,
+    WorkflowStatePollPolicy,
+    state_surface_document,
+    workflow_operation_receipt_skip_reason,
+    workflow_poll_skip_reason,
+    workflow_poll_summary_result,
+    workflow_poll_terminal_status,
+    workflow_result_action_status,
+    workflow_result_event_sequence,
+    workflow_result_operation_id,
+    workflow_result_target_scope_ids,
+    workflow_result_was_accepted,
 )
 
 

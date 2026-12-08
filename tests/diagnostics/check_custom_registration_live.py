@@ -230,7 +230,7 @@ def run(args) -> None:
     from zmqruntime.transport import TransportEndpoint, wait_for_endpoint_ready
 
     from openhcs.mcp.dev_client import McpDevClient
-    from openhcs.mcp.dev_client_core import McpDevServerSpec
+    from openhcs.mcp.dev_client_transport import McpDevServerSpec
     from openhcs.processing.custom_functions.manager import CustomFunctionManager
     from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
     from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
@@ -291,7 +291,7 @@ def run(args) -> None:
     store = CustomFunctionManager.default_storage_directory()
     from zmqruntime.messages import ExecutionStatus
 
-    from openhcs.agent.capabilities import (
+    from openhcs.agent.capability_declarations import (
         AgentCapabilitySearchResult,
         agent_capabilities,
     )

@@ -9,11 +9,11 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from openhcs.agent.capabilities import (
-    AgentCapabilityRegistry,
+from openhcs.agent.capabilities import get_capability_registry
+from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
+    AgentCapabilityRegistry,
     CapabilityTransport,
-    get_capability_registry,
 )
 from openhcs.mcp.context import OpenHCSAgentContext, create_hosted_agent_context
 from openhcs.mcp.http_auth import (

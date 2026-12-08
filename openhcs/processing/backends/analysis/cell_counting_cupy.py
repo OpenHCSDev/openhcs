@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Tuple
 from skimage.segmentation import watershed as skimage_watershed
 
 from openhcs.constants.constants import MemoryType
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import cupy as cupy_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.processing.backends.analysis.cell_counting_common import (
@@ -34,7 +35,6 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     detection_method_catalog,
 )
 from openhcs.core.materialization.options import CsvOptions, JsonOptions
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.utils.import_utils import optional_import_placeholder
 
 cp = optional_import_placeholder("cupy")

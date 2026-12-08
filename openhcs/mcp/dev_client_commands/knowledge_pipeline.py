@@ -10,7 +10,7 @@ from typing import ClassVar
 from openhcs.agent.authoring_contexts import (
     AuthoringContextDeclaration,
 )
-from openhcs.agent.capabilities import agent_capabilities
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from python_introspect import JsonValue, to_jsonable
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
@@ -23,25 +23,21 @@ from openhcs.agent.dto.pipeline import (
     PipelineSourceRenderRequest,
     PipelineValidationRequest,
 )
-from openhcs.mcp.dev_client_commanding import (
-    McpDevCommandSpec,
-    SessionOnlyCommandSpec,
-    SingleToolCommandSpec,
-    StdinSourceCommandSpec,
-)
-from openhcs.mcp.dev_client_core import (
-    DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
-    McpDevStdioSession,
-    McpDevToolBatchResponse,
+from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
     McpToolArguments,
     PositionalOptionAlias,
     add_pipeline_source_options,
     add_request_factory_option,
-    call_mcp_tool,
     parse_optional_json_object,
     parse_required_axis_labels,
     pipeline_source_from_args,
+)
+from openhcs.mcp.dev_client_commanding import (
+    McpDevCommandSpec,
+    SessionOnlyCommandSpec,
+    SingleToolCommandSpec,
+    StdinSourceCommandSpec,
 )
 from openhcs.mcp.dev_client_renderers.pipeline import (
     ExecuteSourceRenderer,
@@ -49,6 +45,12 @@ from openhcs.mcp.dev_client_renderers.pipeline import (
 )
 from openhcs.mcp.dev_client_rendering import CodeDocumentRenderOptions
 from openhcs.mcp.dev_client_session import SessionJourney
+from openhcs.mcp.dev_client_transport import (
+    DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
+    McpDevStdioSession,
+    McpDevToolBatchResponse,
+    call_mcp_tool,
+)
 
 
 class FunctionsCommandSpec(SingleToolCommandSpec):

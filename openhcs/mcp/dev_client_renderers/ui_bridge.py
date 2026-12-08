@@ -10,8 +10,8 @@ from python_introspect import dataclass_from_mapping
 
 from openhcs._presence import OptionalPresence
 
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.session import DatasetRowState, PipelineStepState
-from openhcs.agent.capabilities import agent_capabilities
 from formbridge.contracts import AgentWarning
 from openhcs.agent.dto.mcp import McpServerHealthResult
 from formbridge.bridge.dto import (
@@ -58,7 +58,6 @@ from formbridge.bridge.identities import (
     UiLiveOverviewStateSurfaceIdentityDeclaration,
     UiStateSurfaceIdentityDeclarationBase,
 )
-from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_rendering import (
     CatalogRenderOptions,
     CodeDocumentRenderOptions,
@@ -68,6 +67,7 @@ from openhcs.mcp.dev_client_rendering import (
     WidgetTreeRenderOptions,
     diagnostic_lines,
 )
+from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 
 
 class UiBridgeStatusRenderer(McpDevOutputRenderer):

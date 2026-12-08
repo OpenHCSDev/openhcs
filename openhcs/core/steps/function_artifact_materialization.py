@@ -19,6 +19,7 @@ from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
     Output,
@@ -50,7 +51,6 @@ from openhcs.core.steps.stream_component_semantics import (
 )
 from openhcs.core.materialization.core import (
     BackendKwargsAuthority,
-    MaterializationSpec,
     materialization_outputs,
     prepare_materialization,
 )

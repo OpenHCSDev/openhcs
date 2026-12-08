@@ -15,15 +15,17 @@ from typing import ClassVar
 
 from python_introspect import JsonValue
 
-from openhcs.agent.capabilities import agent_capabilities
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.constants.constants import OrchestratorCompileFailed, OrchestratorInitFailed
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState
-from openhcs.mcp.dev_client_core import (
-    McpDevStdioSession,
+from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
-    McpDevToolResult,
     McpToolArguments,
+)
+from openhcs.mcp.dev_client_transport import (
+    McpDevStdioSession,
+    McpDevToolResult,
     call_mcp_tool,
 )
 
