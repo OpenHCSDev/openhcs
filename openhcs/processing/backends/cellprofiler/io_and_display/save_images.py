@@ -43,8 +43,10 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowValueField,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    DirectCallableCellProfilerModule,
     MeasurementArtifactOutputModule,
     PlaneRuntimeArtifactModule,
+    PreservesMainFlowOutputModule,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import (
@@ -407,7 +409,9 @@ class SaveImagesRecordedMeasurementRow:
 
 class SaveImagesModule(
     ValidatedHighConfidenceModule,
+    DirectCallableCellProfilerModule,
     PlaneRuntimeArtifactModule,
+    PreservesMainFlowOutputModule,
 ):
     """Axis-scoped image conversion and generic file materialization."""
 
@@ -541,12 +545,6 @@ class SaveImagesModule(
             parse_cellprofiler_bool,
         ),
     )
-
-    @classmethod
-    def uses_cellprofiler_runtime_adapter(cls) -> bool:
-        """SaveImages is a generic OpenHCS array callable."""
-
-        return False
 
     @classmethod
     def records_file_and_path(cls, module: ModuleBlock) -> bool:
@@ -741,16 +739,6 @@ class SaveImagesModule(
         if binding is not cls.selected_image_binding:
             return producer_specs
         return ArtifactSpecCollection(spec.for_plan_type(ArtifactInputPlan) for spec in (*step_context.main_flow_artifacts.of_artifact_type(binding.require_artifact_type()), *producer_specs) if spec.for_spec_available_artifact_input_specs_2()).unique(conflict_context="SaveImages selectable image")
-
-    @classmethod
-    def main_flow_output_specs(
-        cls,
-        main_flow_candidates: tuple[ArtifactSpec, ...],
-    ) -> tuple[ArtifactSpec, ...]:
-        """The converted export copy never replaces ordinary main flow."""
-
-        del cls, main_flow_candidates
-        return ()
 
     @classmethod
     def artifact_contract_outputs(

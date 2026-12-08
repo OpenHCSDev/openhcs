@@ -57,9 +57,6 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.PYCLESPERANTO.value
 
-    # Float dtype for this registry
-    FLOAT_DTYPE = np.float32
-
     def __init__(self):
         super().__init__("pyclesperanto")
         self._pyclesperanto = optional_import_placeholder("pyclesperanto")

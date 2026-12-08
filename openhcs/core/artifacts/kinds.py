@@ -1207,10 +1207,25 @@ class RuntimeParameterTypesArtifactType(ArtifactType):
         return (cls.runtime_payload_type(),)
 
 
+class SingleOrGroupedRuntimeValueArtifactType(ArtifactType):
+    """Artifact type returning single values directly and delegating multi-value groups."""
+
+    @classmethod
+    def compose_runtime_values(
+        cls,
+        values: Sequence[RuntimeValue],
+    ) -> object:
+        """Compose single runtime values directly or delegate to grouped composition."""
+        if len(values) == 1:
+            return values[0].data
+        return cls.compose_runtime_groups(values)
+
+
 class ObjectLabelsArtifactType(
     RuntimeParameterTypesArtifactType,
     NominalPayloadKind,
     ImagePayloadArtifactKind,
+    SingleOrGroupedRuntimeValueArtifactType,
 ):
     """Object-label array artifact type."""
 
@@ -1304,17 +1319,6 @@ class ObjectLabelsArtifactType(
             plane_axis=RuntimeSlicePlaneAxis,
         )
         return cls._bind_compiled_name(name, aggregated)
-
-    @classmethod
-    def compose_runtime_values(
-        cls,
-        values: Sequence[RuntimeValue],
-    ) -> object:
-        """Aggregate object-label records into one runtime stack."""
-
-        if len(values) == 1:
-            return values[0].data
-        return cls.compose_runtime_groups(values)
 
     @classmethod
     def compose_runtime_groups(cls, values: Sequence[RuntimeValue]) -> object:
@@ -1615,7 +1619,10 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
         pass
 
 
-class ObjectLineageArtifactType(NominalPayloadKind, ArtifactType):
+class ObjectLineageArtifactType(
+    NominalPayloadKind,
+    SingleOrGroupedRuntimeValueArtifactType,
+):
     """Internal directed object lineage used to project object measurements."""
 
     value = "object_lineage"
@@ -1625,17 +1632,6 @@ class ObjectLineageArtifactType(NominalPayloadKind, ArtifactType):
         from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 
         return ObjectRelationship
-
-    @classmethod
-    def compose_runtime_values(
-        cls,
-        values: Sequence[RuntimeValue],
-    ) -> object:
-        """Reconstruct relationship records and retain grouped slice alignment."""
-
-        if len(values) == 1:
-            return values[0].data
-        return cls.compose_runtime_groups(values)
 
     @classmethod
     def compose_runtime_groups(cls, values: Sequence[RuntimeValue]) -> object:

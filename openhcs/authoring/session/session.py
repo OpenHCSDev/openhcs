@@ -295,14 +295,11 @@ class NoRenderer(Renderer):
 # ---------------------------------------------------------------------------
 
 
-@dataclass(frozen=True, slots=True)
-class FinishedExecution:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FinishedExecution(SubmittedExecution):
     """One ordinary execution: what was submitted and the server's record of it."""
 
-    scope_id: str
-    request: ZMQExecutionRequestBuilder
     record: ExecutionRecord
-    endpoint: PongResponse | None
 
 
 class WorkspacePresence(ABC):

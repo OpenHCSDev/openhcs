@@ -38,6 +38,7 @@ from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    BlankObjectGateIgnoredSettingsModule,
     ImageMeasurementInputModule,
     ObjectArtifactInputModule,
     ObjectMeasurementInputModule,
@@ -87,6 +88,7 @@ def _parse_image_intensity_percentiles(value: str) -> tuple[int, ...]:
 
 
 class MeasureImageIntensityModule(
+    BlankObjectGateIgnoredSettingsModule,
     PerObjectMeasurementExecutionModule,
     FieldDerivedMeasurementFeatureModule,
     SourceQualifiedMeasurementFeatureModule,
@@ -215,17 +217,6 @@ class MeasureImageIntensityModule(
                     FieldSpec(value_field_name),
                 ),
             )
-
-    @classmethod
-    def ignored_settings_for(
-        cls, module: ModuleBlock
-    ) -> tuple[str | SettingNameFamily, ...]:
-
-        ignored = tuple(cls.ignored_settings)
-        value = cls.setting_value(module, cls.object_gate_setting, include_blank=True)
-        if value is not None and (not value.strip() or is_blank_symbol_name(value)):
-            return (*ignored, cls.object_gate_setting)
-        return ignored
 
     @classmethod
     def active_artifact_bindings(

@@ -270,7 +270,7 @@ MCP_SERVER_IMPORT_MTIME_NS = _required_mcp_source_mtime_ns(MCP_SERVER_SOURCE_PAT
 MCP_SERVER_PROCESS_ID = os.getpid()
 MCP_SERVER_IMPORTED_AT_UNIX = time.time()
 MCP_SERVER_PROCESS_LIFECYCLE = McpProcessLifecycle.from_environment(
-    fallback_restart_command=(sys.executable, "-m", "openhcs.mcp"),
+    fallback_restart_command=(sys.executable, "-m", __package__),
 )
 
 

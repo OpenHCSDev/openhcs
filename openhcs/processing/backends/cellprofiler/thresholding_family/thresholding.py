@@ -1477,14 +1477,20 @@ class GlobalThresholdRequest:
 
 
 @dataclass(frozen=True)
-class CellProfilerThresholdResult:
+class ThresholdDiagnosticFields:
+    """Diagnostic fields shared by global and adaptive threshold rows."""
+
+    weighted_variance: float = 0.0
+    sum_of_entropies: float = 0.0
+
+
+@dataclass(frozen=True, kw_only=True)
+class CellProfilerThresholdResult(ThresholdDiagnosticFields):
     """Threshold mask and diagnostics from one CP-compatible threshold request."""
 
     final_threshold: float
     original_threshold: float
     mask: np.ndarray
-    weighted_variance: float = 0.0
-    sum_of_entropies: float = 0.0
     guide_threshold: float | None = None
     threshold_scope: CellProfilerThresholdScope = CellProfilerThresholdScope.GLOBAL
 
@@ -2389,7 +2395,7 @@ ThresholdScope = CellProfilerThresholdScope
 ThresholdMethod = CellProfilerThresholdMethod
 
 
-@dataclass
+@dataclass(frozen=True)
 class ThresholdMeasurementFields(ThresholdMeasurementFeatureRecord):
     """Fields shared by every threshold measurement row schema."""
 
@@ -2398,20 +2404,12 @@ class ThresholdMeasurementFields(ThresholdMeasurementFeatureRecord):
     original_threshold: float = 0.0
 
 
-@dataclass
-class ThresholdDiagnosticFields:
-    """Diagnostic fields shared by global and adaptive threshold rows."""
-
-    weighted_variance: float = 0.0
-    sum_of_entropies: float = 0.0
-
-
-@dataclass
+@dataclass(frozen=True)
 class ObjectThresholdResult(ThresholdDiagnosticFields, ThresholdMeasurementFields):
     """Threshold measurement row emitted by global thresholding."""
 
 
-@dataclass
+@dataclass(frozen=True)
 class AdaptiveObjectThresholdResult(
     ThresholdDiagnosticFields,
     GuideThresholdMeasurementField,

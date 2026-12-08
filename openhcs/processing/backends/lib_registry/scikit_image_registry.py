@@ -44,9 +44,6 @@ class SkimageRegistry(RuntimeTestingRegistryBase):
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.NUMPY.value
 
-    # Float dtype for this registry
-    FLOAT_DTYPE = np.float32
-
     def __init__(self):
         super().__init__("skimage")
 

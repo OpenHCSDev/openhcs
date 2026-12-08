@@ -150,7 +150,19 @@ class TabularExtractionOptions:
 
 
 @dataclass(frozen=True)
-class CsvOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
+class TabularFileOutputOptions(
+    FileOutputOptions,
+    SourceOptions,
+    TabularExtractionOptions,
+):
+    """File output options backed by tabular field extraction."""
+
+    def handle_tabular_field_names_from_options(self):
+        return super(FileOutputOptions, self).handle_tabular_field_names_from_options()
+
+
+@dataclass(frozen=True)
+class CsvOptions(TabularFileOutputOptions):
     """CSV writer options."""
 
     filename_suffix: str = "_details.csv"
@@ -185,20 +197,14 @@ class CsvOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
         del data
         return None
 
-    def handle_tabular_field_names_from_options(self):
-        return super(FileOutputOptions, self).handle_tabular_field_names_from_options()
-
 
 @dataclass(frozen=True)
-class JsonOptions(FileOutputOptions, SourceOptions, TabularExtractionOptions):
+class JsonOptions(TabularFileOutputOptions):
     """JSON writer options."""
 
     filename_suffix: str = ".json"
     indent: int = 2
     wrap_list: bool = False
-
-    def handle_tabular_field_names_from_options(self):
-        return super(FileOutputOptions, self).handle_tabular_field_names_from_options()
 
 
 @dataclass(frozen=True)

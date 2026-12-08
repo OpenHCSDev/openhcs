@@ -122,16 +122,6 @@ class MeasurementImageLabelAlignmentRequest:
         return self.image.data
 
     @property
-    def reference_domain(self) -> type[MeasurementImageReferenceDomain]:
-        """Return the source-owned alignment reference domain."""
-        return self.source.alignment_reference_domain
-
-    @property
-    def source_aliases(self) -> tuple[str, ...]:
-        """Return the source-owned aliases for source-binding projection."""
-        return self.source.alignment_source_aliases
-
-    @property
     def image_array(self) -> np.ndarray:
         """Return dense image data after strategy ownership has validated it."""
         if not isinstance(self.image_data, np.ndarray):
@@ -146,7 +136,7 @@ class MeasurementImageLabelAlignmentRequest:
         projection = RuntimePlaneAxisValueProjection.from_projector(
             ProjectorPresence.from_optional(self.plane_projector),
             SourceBindingPlaneAxis,
-            self.source_aliases,
+            self.source.alignment_source_aliases,
         )
         if projection is None or projection.preserves_complete_axis:
             return self
@@ -248,7 +238,7 @@ class MeasurementImageLabelAlignmentRequest:
 
     def _with_aligned_source(self) -> MeasurementImageLabelAlignmentRequest:
         """Align an already projected request without repeating label projection."""
-        request, image = self.reference_domain.reference_image(self)
+        request, image = self.source.alignment_reference_domain.reference_image(self)
         label_payload = request.label_payload
         image_runtime_projection = RuntimeSliceProjection.preserved_context_for_value(
             image
@@ -266,7 +256,7 @@ class MeasurementImageLabelAlignmentRequest:
                 ),
             )
         aligned_labels = (
-            request.reference_domain.for_labels_follow_image_with_aligned_source(image, self, request, label_payload)
+            request.source.alignment_reference_domain.for_labels_follow_image_with_aligned_source(image, self, request, label_payload)
         )
         self.validate_alignment(
             image,
@@ -360,12 +350,13 @@ class MeasurementImageLabelAlignmentRequest:
         source_projection_payload = source_projected_request.label_payload
         if source_projection_payload is None:
             raise TypeError('Measurement object-label source projection lost label_payload.')
+        reference_domain = self.source.alignment_reference_domain
         if profile_enabled:
-            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_projection', source_projection_timer.elapsed(), reference_domain=self.reference_domain.name, source_type=type(self.image).__name__, labels_type=type(self.labels).__name__, source_aliases=self.source_aliases)
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_projection', source_projection_timer.elapsed(), reference_domain=reference_domain.name, source_type=type(self.image).__name__, labels_type=type(self.labels).__name__, source_aliases=self.source.alignment_source_aliases)
         source_context_timer = RuntimeProfileTimer.start()
         source_projected_payload = owner.source_context_payload(source_projected_request, source_projection_payload, source_projected_labels)
         if profile_enabled:
-            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_context', source_context_timer.elapsed(), reference_domain=self.reference_domain.name, payload_reused=source_projected_payload is source_payload)
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_source_context', source_context_timer.elapsed(), reference_domain=reference_domain.name, payload_reused=source_projected_payload is source_payload)
         image_request = replace(source_projected_request, labels=source_projected_labels, label_payload=source_projected_payload)
         image_align_timer = RuntimeProfileTimer.start()
         if self.align_image_to_labels:
@@ -376,16 +367,16 @@ class MeasurementImageLabelAlignmentRequest:
             aligned_image = self.image
             aligned_source = image_request.source.with_alignment_image(aligned_image)
         if profile_enabled:
-            RuntimeProfileLogger.log(logger, 'measurement_object_labels_image_alignment', image_align_timer.elapsed(), reference_domain=self.reference_domain.name, align_image_to_labels=self.align_image_to_labels, aligned_type=type(aligned_image).__name__)
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_image_alignment', image_align_timer.elapsed(), reference_domain=reference_domain.name, align_image_to_labels=self.align_image_to_labels, aligned_type=type(aligned_image).__name__)
         label_align_timer = RuntimeProfileTimer.start()
-        aligned_measurement_labels = self.reference_domain.for_labels_follow_image_from_request(self, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload)
+        aligned_measurement_labels = reference_domain.for_labels_follow_image_from_request(self, aligned_request, aligned_image, source_projected_labels, image_request, source_projected_payload)
         measurement_labels = object_label_dense_array(aligned_measurement_labels) if isinstance(aligned_measurement_labels, ObjectLabelValue) else aligned_measurement_labels
         if profile_enabled:
-            RuntimeProfileLogger.log(logger, 'measurement_object_labels_label_alignment', label_align_timer.elapsed(), reference_domain=self.reference_domain.name, labels_reused=aligned_measurement_labels is source_projected_labels)
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_label_alignment', label_align_timer.elapsed(), reference_domain=reference_domain.name, labels_reused=aligned_measurement_labels is source_projected_labels)
         completion_timer = RuntimeProfileTimer.start()
         completion_payload = source_projected_payload.with_measurement_labels(measurement_labels)
         if profile_enabled:
-            RuntimeProfileLogger.log(logger, 'measurement_object_labels_completion_payload', completion_timer.elapsed(), reference_domain=self.reference_domain.name, payload_reused=completion_payload is source_projected_payload)
+            RuntimeProfileLogger.log(logger, 'measurement_object_labels_completion_payload', completion_timer.elapsed(), reference_domain=reference_domain.name, payload_reused=completion_payload is source_projected_payload)
         return owner(request=self, source_payload=source_payload, source_projected_payload=source_projected_payload, source_projected_labels=source_projected_labels, aligned_source=aligned_source, measurement_labels=measurement_labels, completion_payload=completion_payload)
 
 

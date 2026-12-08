@@ -456,13 +456,26 @@ class NumbaGaussianSmoothingStrategy(SmoothingStrategyLeaf):
         return _gaussian_filter_numba(request.pixel_data, MaskPresence13.from_optional(request.mask), request.sigma)
 
 
-class NumpyGaussianSmoothingStrategy(SmoothingStrategyLeaf):
-    backend_provider = NativeBackendProvider
+class StackBatchedGaussianSmoothingStrategy(SmoothingStrategyLeaf):
+    """Gaussian smoothing strategies supporting batched 3D stack execution."""
+
     method = SmoothingMethod.GAUSSIAN_FILTER
 
     @property
     def supports_stack_batch(self) -> bool:
         return True
+
+    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
+        masks = tuple((slice_2d.mask for slice_2d in slices_2d))
+        mask_stack = None
+        if any((mask is not None for mask in masks)):
+            mask_stack = np.stack([np.ones(pixel_stack.shape[1:], dtype=bool) if mask is None else np.asarray(mask, dtype=bool) for mask in masks], axis=0)
+        output_stack = self.smooth_stack(pixel_stack, mask_stack, float(selection_request.sigma)).astype(np.float32, copy=False)
+        return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
+
+
+class NumpyGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
+    backend_provider = NativeBackendProvider
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         from scipy.ndimage import gaussian_filter
@@ -488,22 +501,9 @@ class NumpyGaussianSmoothingStrategy(SmoothingStrategyLeaf):
             ),
         ).apply()
 
-    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
-        masks = tuple((slice_2d.mask for slice_2d in slices_2d))
-        mask_stack = None
-        if any((mask is not None for mask in masks)):
-            mask_stack = np.stack([np.ones(pixel_stack.shape[1:], dtype=bool) if mask is None else np.asarray(mask, dtype=bool) for mask in masks], axis=0)
-        output_stack = self.smooth_stack(pixel_stack, mask_stack, float(selection_request.sigma)).astype(np.float32, copy=False)
-        return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
 
-
-class OpenCVGaussianSmoothingStrategy(SmoothingStrategyLeaf):
+class OpenCVGaussianSmoothingStrategy(StackBatchedGaussianSmoothingStrategy):
     backend_provider = OpencvBackendProvider
-    method = SmoothingMethod.GAUSSIAN_FILTER
-
-    @property
-    def supports_stack_batch(self) -> bool:
-        return True
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         return OpenCVMaskedGaussianFilterRequest(
@@ -516,14 +516,6 @@ class OpenCVGaussianSmoothingStrategy(SmoothingStrategyLeaf):
         return OpenCVMaskedGaussianFilterRequest.apply_stack(
             pixel_stack, MaskStackPresence.from_optional(mask_stack), sigma
         )
-
-    def answer_supports_stack_batch(self, request: RuntimePure2DSliceBatchRequest, slices_2d, pixel_stack, selection_request) -> list[Any]:
-        masks = tuple((slice_2d.mask for slice_2d in slices_2d))
-        mask_stack = None
-        if any((mask is not None for mask in masks)):
-            mask_stack = np.stack([np.ones(pixel_stack.shape[1:], dtype=bool) if mask is None else np.asarray(mask, dtype=bool) for mask in masks], axis=0)
-        output_stack = self.smooth_stack(pixel_stack, mask_stack, float(selection_request.sigma)).astype(np.float32, copy=False)
-        return [slice_2d.metadata.without_unit_interval_intensity_scale().payload_with(output_stack[slice_index], masks[slice_index]) for slice_index, slice_2d in enumerate(slices_2d)]
 
 
 class MedianSmoothingStrategy(SmoothingStrategyLeaf):

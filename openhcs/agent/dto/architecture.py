@@ -43,12 +43,9 @@ class ArchitectureTopicPage:
     topics: tuple[ArchitectureTopicSummary, ...]
 
 
-@dataclass(frozen=True, slots=True)
-class ArchitectureTopic:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArchitectureTopic(ArchitectureTopicSummary):
     schema_version: str
-    topic_id: str
-    title: str
-    summary: str
     concepts: tuple[str, ...]
     cellprofiler_translation_notes: tuple[str, ...]
     internal_symbols: tuple[InternalApiSymbol, ...]

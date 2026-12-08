@@ -25,6 +25,7 @@ from openhcs.agent.dto.pipeline import (
 )
 from openhcs.mcp.dev_client_commanding import (
     McpDevCommandSpec,
+    SessionOnlyCommandSpec,
     SingleToolCommandSpec,
     StdinSourceCommandSpec,
 )
@@ -230,17 +231,11 @@ class AuthoringContextCommandSpec(SingleToolCommandSpec):
         )
 
 
-class DraftPipelineStepCommandSpec(McpDevCommandSpec):
+class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):
     command = "draft-pipeline-step"
     help = (
         "Create, add one FunctionStep, validate, and render a draft in one MCP session."
     )
-
-    def calls_from_args(
-        self,
-        args: argparse.Namespace,
-    ) -> tuple[McpDevToolCall, ...]:
-        return ()
 
     def configure_parser(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("function_id")
@@ -379,20 +374,13 @@ class ArtifactPlanCommandSpec(StdinSourceCommandSpec, SingleToolCommandSpec):
         )
 
 
-class ExecuteSourceCommandSpec(StdinSourceCommandSpec):
+class ExecuteSourceCommandSpec(StdinSourceCommandSpec, SessionOnlyCommandSpec):
     command = "execute-source"
     help = (
         "Add a dataset to the headless session, set its pipeline source, then "
         "initialize, compile and run it."
     )
     default_timeout_seconds: ClassVar[float] = 120.0
-
-    def calls_from_args(
-        self,
-        args: argparse.Namespace,
-    ) -> tuple[McpDevToolCall, ...]:
-        del args
-        return ()
 
     def configure_parser(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("plate_path")

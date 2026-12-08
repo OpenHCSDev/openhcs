@@ -19,6 +19,7 @@ from objectstate.object_state import ObjectStateRegistry
 from openhcs.agent.dto.session import (
     DatasetListState,
     DatasetRowState,
+    OutputRelation,
     PipelineStepState,
     PipelineStepsState,
 )
@@ -91,16 +92,6 @@ class SessionView(ABC, metaclass=AutoRegisterMeta):
 # ---------------------------------------------------------------------------
 # Dataset list
 # ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class OutputRelation:
-    """Source/output relation of one row, from its path planning."""
-
-    output_scope_id: str | None = None
-    output_root: str | None = None
-    source_scope_id: str | None = None
-    source_root: str | None = None
 
 
 def output_relations(

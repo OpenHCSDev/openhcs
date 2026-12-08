@@ -44,9 +44,6 @@ class CupyRegistry(RuntimeTestingRegistryBase):
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.CUPY.value
 
-    # Float dtype for this registry
-    FLOAT_DTYPE = np.float32
-
     def __init__(self):
         super().__init__("cupy")
         self._cupy = optional_import_placeholder("cupy")

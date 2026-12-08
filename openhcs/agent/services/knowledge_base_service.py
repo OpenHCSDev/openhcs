@@ -23,6 +23,7 @@ from openhcs.agent.knowledge_manifest import (
 from openhcs.agent.knowledge_manifest_schema import ComparisonManifestSnapshot
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.core.io.pipeline_import import PipelineDocumentImporter
 from python_introspect import JsonObject, JsonValue
 from openhcs.agent.dto.knowledge import (
     KnowledgeBaseCatalog,
@@ -1375,7 +1376,7 @@ def _native_example_python_paths(
                 for candidate in sorted(source_path.glob("*.py"))
                 if candidate.name != "__init__.py"
             )
-        elif source_path.is_file() and source_path.suffix == ".py":
+        elif source_path.is_file() and source_path.suffix == PipelineDocumentImporter.suffix:
             paths.append(source_path)
     return tuple(paths)
 

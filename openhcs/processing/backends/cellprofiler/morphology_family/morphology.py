@@ -895,16 +895,10 @@ class ResizeObjectsStats:
     object_count: int
 
 
-@dataclass(frozen=True)
-class ResizeObjects3DStats:
-    slice_index: int
+@dataclass(frozen=True, kw_only=True)
+class ResizeObjects3DStats(ResizeObjectsStats):
     original_depth: int
-    original_height: int
-    original_width: int
     new_depth: int
-    new_height: int
-    new_width: int
-    object_count: int
 
 
 @dataclass(frozen=True)

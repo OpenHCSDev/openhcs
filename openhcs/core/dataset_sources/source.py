@@ -698,6 +698,14 @@ class _RegisteredChoices(Sequence):
         return len(DatasetSourceChoice.choices())
 
 
+class DiskOnlyDatasetSource(DatasetSource):
+    """Dataset source compatible with the DISK backend only."""
+
+    @property
+    def compatible_backends(self) -> List[Backend]:
+        return [Backend.DISK]
+
+
 class DatasetSourceChoices(AnnotationChoices):
     """A field holding a dataset source choice."""
 
@@ -721,6 +729,7 @@ __all__ = [
     "BroadStoreSource",
     "DatasetSource",
     "DeclaredFileSource",
+    "DiskOnlyDatasetSource",
     "FormatSpecificSource",
     "PreparedWorkspaceSource",
     "RemoteServiceSource",

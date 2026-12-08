@@ -679,6 +679,11 @@ class AnswerClearSourceWhenRowsDeclareObjectNameCellProfilerMeasurementTableModu
     """Shared answer_clear_source_when_rows_declare_object_name override beneath CellProfilerMeasurementTableModule."""
 
     @classmethod
+    def clear_source_when_rows_declare_object_name(cls) -> bool:
+        """Keep declared payload provenance for row-owned measurements."""
+        return False
+
+    @classmethod
     def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
         return source_image_name
 
@@ -695,11 +700,6 @@ class CurrentPayloadMeasurementRecordMixin(
     ) -> ImagePayloadMetadata:
         del cls, rows
         return as_runtime_value(request.source.payload).image_metadata
-
-    @classmethod
-    def clear_source_when_rows_declare_object_name(cls) -> bool:
-        """Current-payload measurements keep payload provenance for row-owned data."""
-        return False
 
 
 class AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin(CurrentPayloadMeasurementRecordMixin):
@@ -867,8 +867,3 @@ class SourceQualifiedInputPayloadMeasurementRecordMixin(
             source_specs.append(spec)
 
         return request.measurement_source_metadata(tuple(source_specs))
-
-    @classmethod
-    def clear_source_when_rows_declare_object_name(cls) -> bool:
-        """Source-qualified object rows keep their declared provenance."""
-        return False

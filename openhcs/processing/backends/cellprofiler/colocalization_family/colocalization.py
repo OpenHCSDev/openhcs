@@ -78,6 +78,7 @@ from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
+    BlankObjectGateIgnoredSettingsModule,
     PerObjectMeasurementExecutionModule,
     ScopedMeasurementModule,
     SourceQualifiedMeasurementFeatureModule,
@@ -521,6 +522,7 @@ class CostesMethod(Enum):
 
 
 class MeasureColocalizationModule(
+    BlankObjectGateIgnoredSettingsModule,
     NoObjectNameMeasurementRecordMixin,
     MeasureColocalizationMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
@@ -541,7 +543,6 @@ class MeasureColocalizationModule(
         "measurement_scope",
         _measure_colocalization_scope,
     )
-    measurement_scope_default = CellProfilerMeasurementTargetScope.IMAGE
     object_gate_setting = SettingNameFamily("Select an object to measure")
     ignored_settings = ("Hidden",)
 
@@ -731,17 +732,6 @@ class MeasureColocalizationModule(
             MeasurementFeature.OVERLAP_K_FIRST.feature_family(),
         }
     )
-
-    @classmethod
-    def ignored_settings_for(
-        cls, module: ModuleBlock
-    ) -> tuple[str | SettingNameFamily, ...]:
-
-        ignored = tuple(cls.ignored_settings)
-        value = cls.setting_value(module, cls.object_gate_setting, include_blank=True)
-        if value is not None and (not value.strip() or is_blank_symbol_name(value)):
-            return (*ignored, cls.object_gate_setting)
-        return ignored
 
     threshold_percent_setting: ClassVar[SettingNameFamily] = SettingNameFamily(
         "Set threshold as percentage of maximum intensity for the images"

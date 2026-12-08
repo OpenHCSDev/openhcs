@@ -199,7 +199,7 @@ class RuntimeSliceInvariantValue(RuntimeSliceProjectableValue):
         return self
 
 
-class RuntimeSliceIdentityProjectableValue(RuntimeSliceProjectableValue):
+class RuntimeSliceIdentityProjectableValue(RuntimeSliceInvariantValue):
     """A value that is stamped with the execution slice it was produced in."""
 
     @abstractmethod
@@ -207,10 +207,6 @@ class RuntimeSliceIdentityProjectableValue(RuntimeSliceProjectableValue):
         self, *, slice_index: int, slice_count: int
     ) -> Self:
         """Return the value with execution-slice identity applied."""
-
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> object:
-        del context
-        return self
 
     def identity_projected_value(
         self, context: RuntimePlaneAxisValueProjection

@@ -5,6 +5,9 @@ from __future__ import annotations
 from inspect import getdoc
 
 from openhcs.agent.capabilities import agent_capabilities
+from openhcs.agent.services.pipeline_authoring_service import (
+    MissingFunctionKwargsError,
+)
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import RenderedSource
 from openhcs.agent.dto.execution import (
@@ -175,7 +178,7 @@ class PipelineDraftStepRenderer:
         cls, errors: tuple[AgentError, ...]
     ) -> tuple[str, ...]:
         for error in errors:
-            if error.code == "missing_function_kwargs":
+            if error.code == MissingFunctionKwargsError.agent_error_code:
                 for text in (error.hint, error.message):
                     if text is not None:
                         names = cls._parse_missing_kwargs(text)

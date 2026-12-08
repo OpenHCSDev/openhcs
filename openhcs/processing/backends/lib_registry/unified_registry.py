@@ -29,6 +29,7 @@ import json
 import logging
 import os
 import time
+import numpy as np
 from abc import ABC, abstractmethod
 from collections.abc import Callable as CallableABC, Iterator
 from dataclasses import dataclass, field
@@ -291,7 +292,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
     MEMORY_TYPE: (
         str  # Memory type string value (e.g., "pyclesperanto", "cupy", "numpy")
     )
-    FLOAT_DTYPE: Any  # Library-specific float32 type (np.float32, cp.float32, etc.)
+    FLOAT_DTYPE: Any = np.float32  # Library-specific float32 type (np.float32, cp.float32, etc.)
 
     @classmethod
     def loaded_registry_types(cls) -> tuple[type[LibraryRegistryBase], ...]:

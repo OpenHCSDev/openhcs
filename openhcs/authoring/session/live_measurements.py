@@ -10,17 +10,14 @@ from openhcs.authoring.session.progress_notifications import (
     LiveMeasurementAvailableNotification,
 )
 from openhcs.core.progress.live_measurements import LiveMeasurementTablePreview
+from openhcs.core.progress.types import ProgressIdentity
 
 
-@dataclass(frozen=True, slots=True)
-class UiLiveMeasurementEntryState:
+@dataclass(frozen=True, slots=True, kw_only=True)
+class UiLiveMeasurementEntryState(ProgressIdentity):
     """One retained progress event paired with its authoritative table preview."""
 
     sequence_id: int
-    execution_id: str
-    subject_id: str
-    axis_id: str
-    step_name: str
     preview: LiveMeasurementTablePreview
     truncated_preview_group: bool
 

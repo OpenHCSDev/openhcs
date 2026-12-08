@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import configparser
 import sys
-from abc import ABC
+import tomllib
 from collections import defaultdict
-from collections.abc import Iterator
-from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
+
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _EXTERNAL_ROOT = _REPO_ROOT / "external"
@@ -52,8 +52,6 @@ def _pyproject_import_roots(repo_dir: Path) -> tuple[Path, ...]:
     pyproject = repo_dir / "pyproject.toml"
     if not pyproject.is_file():
         return ()
-
-    import tomllib
 
     data = tomllib.loads(pyproject.read_text())
     setuptools_config = data.get("tool", {}).get("setuptools", {})
@@ -104,35 +102,13 @@ def _setup_cfg_import_roots(repo_dir: Path) -> tuple[Path, ...]:
     return tuple(candidates)
 
 
-class HeuristicImportRootsResult(ABC):
-    """Presence family returned by _heuristic_import_roots."""
-
-    def __iter__(self) -> Iterator[Path]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentHeuristicImportRootsResult(HeuristicImportRootsResult):
-    """Absent `HeuristicImportRootsResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldHeuristicImportRootsResult(HeuristicImportRootsResult):
-    """Held `HeuristicImportRootsResult` carrying its present value."""
-
-    value: Path
-
-    def __iter__(self) -> Iterator[Path]:
-        yield self.value
-
-
-def _heuristic_import_roots(repo_dir: Path) -> HeuristicImportRootsResult:
+def _heuristic_import_roots(repo_dir: Path) -> OptionalPresence[Path]:
     src_dir = repo_dir / "src"
     if _has_package_dir(src_dir):
-        return HeldHeuristicImportRootsResult(src_dir)
+        return HeldPresence(src_dir)
     if _has_package_dir(repo_dir):
-        return HeldHeuristicImportRootsResult(repo_dir)
-    return AbsentHeuristicImportRootsResult()
+        return HeldPresence(repo_dir)
+    return AbsentPresence()
 
 
 def _has_package_dir(root: Path) -> bool:

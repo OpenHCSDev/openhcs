@@ -12,14 +12,14 @@ from polystore.metadata_writer import resolve_subdirectory_path
 
 from openhcs.constants.constants import Backend
 from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
-from openhcs.core.dataset_sources.source import DatasetSource
+from openhcs.core.dataset_sources.source import DiskOnlyDatasetSource
 from openhcs.core.io.virtual_workspace_metadata import FIELDS
 from openhcs.domains.microscopy.axes import Microscopy
 
 logger = logging.getLogger(__name__)
 
 
-class VirtualMappingSource(DatasetSource):
+class VirtualMappingSource(DiskOnlyDatasetSource):
     """A vendor layout whose files are mapped to plane filenames in metadata.
 
     No workspace directory is created: the mapping lives in OpenHCS metadata

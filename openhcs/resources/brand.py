@@ -29,7 +29,7 @@ class BrandAsset(str, Enum):
 def brand_asset_path(asset: BrandAsset) -> Path:
     """Return the filesystem path for one installed OpenHCS brand asset."""
 
-    return Path(str(files("openhcs.resources") / "assets" / asset.value))
+    return Path(str(files(__package__) / "assets" / asset.value))
 
 
 def brand_asset_bytes(asset: BrandAsset) -> bytes:

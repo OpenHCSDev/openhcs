@@ -18,6 +18,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import ClassVar
 
+from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from objectstate import ScopeKey, spawn_thread_with_context
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -171,28 +172,6 @@ class ViewerBatch(ResultFileOpener):
         self.roi_paths.append(str(file_path))
 
 
-class OfResult(ABC):
-    """Presence family returned by BrowsedFile.of."""
-
-    def __iter__(self) -> Iterator[BrowsedFile]:
-        return iter(())
-
-
-@dataclass(frozen=True)
-class AbsentOfResult(OfResult):
-    """Absent `OfResult` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldOfResult(OfResult):
-    """Held `OfResult` carrying its present value."""
-
-    value: BrowsedFile
-
-    def __iter__(self) -> Iterator[BrowsedFile]:
-        yield self.value
-
-
 @dataclass(frozen=True)
 class BrowsedFile(Mapping[str, RecordValue], ABC):
     """One table row: a file record. Each kind says how it opens and what it streams."""
@@ -203,15 +182,15 @@ class BrowsedFile(Mapping[str, RecordValue], ABC):
     record: PlateFileRecord
 
     @classmethod
-    def of(cls, record: PlateFileRecord) -> OfResult:
+    def of(cls, record: PlateFileRecord) -> OptionalPresence[BrowsedFile]:
         """The row a record gives; a record that is neither kind gives none."""
 
         image_path = record.streamable_image_path
         if image_path is not None:
-            return HeldOfResult(ImageFile(record, image_path))
+            return HeldPresence(ImageFile(record, image_path))
         if record.file_format is not None and record.full_path is not None:
-            return HeldOfResult(ResultFile(record, record.file_format, Path(record.full_path)))
-        return AbsentOfResult()
+            return HeldPresence(ResultFile(record, record.file_format, Path(record.full_path)))
+        return AbsentPresence()
 
     @property
     def key(self) -> str:

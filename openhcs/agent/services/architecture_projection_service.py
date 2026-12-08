@@ -153,19 +153,19 @@ class PipelineModelArchitectureTopic(ArchitectureTopicProjection):
         return (
             InternalApiSymbolSpec(
                 "core.FunctionStep",
-                "FunctionStep",
+                FunctionStep.__name__,
                 "Pipeline declaration authority for one processing step.",
                 FunctionStep,
             ),
             InternalApiSymbolSpec(
                 "core.GlobalPipelineConfig",
-                "GlobalPipelineConfig",
+                GlobalPipelineConfig.__name__,
                 "Session-wide default configuration authority.",
                 GlobalPipelineConfig,
             ),
             InternalApiSymbolSpec(
                 "core.PipelineConfig",
-                "PipelineConfig",
+                PipelineConfig.__name__,
                 "Per-pipeline lazy override configuration authority.",
                 PipelineConfig,
                 GlobalPipelineConfig,
@@ -237,13 +237,13 @@ class CellProfilerTranslationArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "core.FunctionStep",
-                "FunctionStep",
+                FunctionStep.__name__,
                 "Ordinary public processing-step declaration returned by translation.",
                 FunctionStep,
             ),
             InternalApiSymbolSpec(
                 "core.PipelineConfig",
-                "PipelineConfig",
+                PipelineConfig.__name__,
                 "Ordinary public pipeline configuration returned by translation.",
                 PipelineConfig,
                 GlobalPipelineConfig,
@@ -275,13 +275,13 @@ class SourceSemanticsArchitectureTopic(ArchitectureTopicProjection):
             ),
             InternalApiSymbolSpec(
                 "source.SourceBindingsConfig",
-                "SourceBindingsConfig",
+                SourceBindingsConfig.__name__,
                 "Pipeline-level source-universe and semantic binding declaration.",
                 SourceBindingsConfig,
             ),
             InternalApiSymbolSpec(
                 "source.StepSourceBindingsConfig",
-                "StepSourceBindingsConfig",
+                StepSourceBindingsConfig.__name__,
                 "First-class FunctionStep field for semantic input bindings.",
                 StepSourceBindingsConfig,
             ),

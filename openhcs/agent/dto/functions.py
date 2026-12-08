@@ -570,16 +570,14 @@ class FunctionCatalogControlRequest(FunctionCatalogControlRequestABC):
     wire_type = "openhcs_function_catalog_read"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class FunctionDetailControlRequest(
-    FunctionIdentity,
+    FunctionDetailRequest,
     FunctionCatalogControlRequestABC,
 ):
     """Request one detail from an exact server catalog revision."""
 
     catalog_revision: str
-    max_doc_chars: int | None = DEFAULT_FUNCTION_DETAIL_DOC_CHARS
-    compact_signature: bool = True
 
     wire_type = "openhcs_function_detail_read"
 
