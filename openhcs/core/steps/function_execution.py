@@ -12,13 +12,13 @@ from openhcs.constants.constants import (
     LOADABLE_IMAGE_EXTENSIONS,
     Backend,
 )
+from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (
     ComponentGroupScope,
     RuntimeExecutionAxisScope,
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactInput
 from openhcs.core.callable.function_pattern_syntax import FunctionGroupKey
 from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue

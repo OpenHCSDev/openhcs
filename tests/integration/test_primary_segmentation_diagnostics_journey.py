@@ -135,7 +135,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from openhcs.core.source.source_bindings import NamedSourceBinding
     from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
     from openhcs.core.source.source_image_provenance import SourceImageProvenance
-    from openhcs.core.steps.function_outputs import OpenHCSMetadataTarget
+    from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
     from openhcs.core.steps.function_step import FunctionStep
     from openhcs.core.io.virtual_workspace_metadata import (
         FIELDS,

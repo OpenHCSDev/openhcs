@@ -137,7 +137,7 @@ def run(args) -> None:
             FunctionCatalogPage,
         )
         from openhcs.mcp.dev_client import McpDevClient
-        from openhcs.mcp.dev_client_transport import McpDevServerSpec
+        from openhcs.mcp.dev_client_models import McpDevServerSpec
         from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
         from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
         from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient

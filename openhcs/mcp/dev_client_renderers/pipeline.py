@@ -28,13 +28,13 @@ from openhcs.agent.dto.pipeline import (
     PipelineSpec,
     PipelineValidationResult,
 )
+from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_rendering import (
     CodeDocumentRenderOptions,
     McpDevOutputRenderOptions,
     McpDevOutputRenderer,
     diagnostic_lines,
 )
-from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 
 
 def _sequence_text(values) -> str:

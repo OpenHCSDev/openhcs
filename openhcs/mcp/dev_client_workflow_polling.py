@@ -28,7 +28,7 @@ from openhcs.agent.dto.ui_bridge import (
 from openhcs.core.execution.execution_state import (
     ManagerExecutionState,
 )
-from openhcs.mcp.dev_client_transport import McpDevToolResult
+from openhcs.mcp.dev_client_models import McpDevToolResult
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
 

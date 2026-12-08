@@ -17,11 +17,11 @@ from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,
     PlateMetadataConfig,
 )
-from openhcs.processing.backends.analysis.consolidate_analysis_results import (
+from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_runtime_analysis_table_output_groups
+from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
     AnalysisSummaryWriter,
     RuntimeAnalysisTableOutput,
     analysis_file_path_is_included,
-    consolidate_runtime_analysis_table_output_groups,
     consolidated_analysis_summary_csv,
 )
 

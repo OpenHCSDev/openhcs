@@ -13,9 +13,7 @@ from zmqruntime.messages import (
 )
 
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
-from openhcs.core.orchestrator.bundle_execution import (
-    BundleExecutionExtras,
-)
+from openhcs.core.orchestrator.bundle_dataset_validation import BundleExecutionExtras
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryParamField
 from python_introspect import to_jsonable
 

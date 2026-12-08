@@ -8,6 +8,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.callable.function_pattern_syntax import (
     InvocationArtifactInputProjectionKey,
     RuntimeComponentValue,
@@ -78,7 +79,6 @@ from openhcs.core.payload.runtime_slice_memory import (
     unstack_runtime_slices,
 )
 from openhcs.core.artifact_store.runtime_stores import (
-    RuntimeArtifactInput,
     RuntimeArtifactLocation,
     replace_runtime_artifact_payload,
 )
