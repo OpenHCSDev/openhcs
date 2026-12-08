@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -52,7 +53,6 @@ from openhcs.core.pipeline.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
 )
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.interop.cellprofiler.image_set_numbering import (
     CellProfilerImageSetNumbering,

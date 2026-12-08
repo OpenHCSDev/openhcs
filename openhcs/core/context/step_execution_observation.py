@@ -8,10 +8,9 @@ from pathlib import Path
 from types import MappingProxyType
 
 
-from openhcs.core.artifact_store.runtime_stores import (
+from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactAddress,
     RuntimeArtifactLocation,
-    StoredRuntimeValue,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.util.post_execute import HookObservations, PostExecuteHook

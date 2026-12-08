@@ -10,17 +10,19 @@ from typing import Any, ClassVar, cast
 
 import numpy as np
 
+from openhcs.core.artifact_store.runtime_artifact_records import (
+    RuntimeArtifactAddress,
+    RuntimeArtifactLocation,
+)
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.progress.types import ProgressContextPayload
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactAddress
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,
 )
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactLocation
 
 DEFAULT_LIVE_MEASUREMENT_ROW_LIMIT = 50
 DEFAULT_LIVE_MEASUREMENT_COLUMN_LIMIT = 64

@@ -10,7 +10,7 @@ from openhcs.constants.constants import (
     OrchestratorCompleted,
     OrchestratorExecFailed,
 )
-from openhcs.core.artifact_store.runtime_stores import (
+from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactBatch,
     RuntimeArtifactLocation,
     RuntimeArtifactQuery,

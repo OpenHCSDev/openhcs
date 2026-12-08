@@ -8,12 +8,12 @@ from pyqt_reactive.widgets.shared import TreeNode
 from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
 
 from openhcs.core.progress.execution_runtime_projection import build_execution_runtime_projection
-from openhcs.core.progress.types import ProgressEvent
-from openhcs.core.progress.runtime_tree import (
+from openhcs.core.progress.runtime_tree_nodes import (
     RuntimeTreeNode,
     RuntimeTreeProjection,
-    RuntimeTreeProjectionBuilder,
 )
+from openhcs.core.progress.types import ProgressEvent
+from openhcs.core.progress.runtime_tree import RuntimeTreeProjectionBuilder
 
 
 class ProgressTreeNodeConverter:

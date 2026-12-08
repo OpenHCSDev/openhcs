@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
-from openhcs.core.artifact_store.runtime_stores import (
+from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactAddress,
     StoredRuntimeValue,
 )

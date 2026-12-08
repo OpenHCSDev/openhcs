@@ -32,7 +32,7 @@ from openhcs.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolResult,
 )
-from openhcs.mcp.dev_client_renderers.ui_bridge import PlateManagerStateSurfaceRenderer
+from openhcs.mcp.dev_client_renderers.ui_state_surfaces import PlateManagerStateSurfaceRenderer
 from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 from openhcs.mcp.dev_client_transport import McpDevStdioSession, call_mcp_tool
 from openhcs.mcp.dev_client_wire_models import MCP_TOOL_TIMEOUT_MARGIN_SECONDS

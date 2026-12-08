@@ -1,4 +1,5 @@
 from __future__ import annotations
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -74,7 +75,6 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
 )
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
-from openhcs.core.artifact_store.runtime_stores import StoredRuntimeValue
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,

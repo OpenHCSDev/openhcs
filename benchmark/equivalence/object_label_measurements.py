@@ -1,6 +1,7 @@
 """Object-label derived runtime measurement projection."""
 
 from __future__ import annotations
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.object_labels.runtime_object_label_domains import PayloadLabelScope, PlaneLabelScope
 
 from openhcs.core.equivalence.measurement_features import (
@@ -66,7 +67,6 @@ from openhcs.core.measurements.measurement_declarations import (
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureSemanticMarker,
 )
-from openhcs.core.artifact_store.runtime_stores import StoredRuntimeValue
 if TYPE_CHECKING:
     pass
 from types import MappingProxyType

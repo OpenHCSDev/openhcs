@@ -13,7 +13,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeBackendProvider,
     NumbaNumpyBackend,
 )
-from openhcs.processing.backends.cellprofiler.shared.label_geometry import (
+from openhcs.processing.backends.cellprofiler.shared.label_hull_geometry import (
     CellProfilerLabelHull,
     _cellprofiler_column_envelope_vertices_numba,
 )

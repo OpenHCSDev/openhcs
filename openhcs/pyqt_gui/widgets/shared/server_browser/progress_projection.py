@@ -10,8 +10,11 @@ from PySide6.QtWidgets import QTreeWidgetItem
 from formbridge.services.zmq_server_info import ExecutionServerInfo
 from pyqt_reactive.widgets.shared import TreeStateAdapter, TreeSyncAdapter
 
+from openhcs.core.progress.runtime_tree_nodes import (
+    RuntimeTreeNode,
+    RuntimeTreeProjection,
+)
 from openhcs.core.progress.types import ProgressEvent
-from openhcs.core.progress.runtime_tree import RuntimeTreeNode, RuntimeTreeProjection
 
 from openhcs.pyqt_gui.widgets.shared.server_browser.presentation_models import summarize_execution_server
 from openhcs.pyqt_gui.widgets.shared.server_browser.progress_tree_builder import ProgressTreeBuilder

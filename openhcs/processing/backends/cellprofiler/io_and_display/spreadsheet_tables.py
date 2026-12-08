@@ -9,7 +9,7 @@ from typing import cast
 
 import numpy as np
 
-from openhcs.core.artifact_store.runtime_stores import (
+from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactBatch,
     StoredRuntimeValue,
 )

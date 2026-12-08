@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
@@ -42,7 +43,6 @@ from openhcs.core.pipeline.function_contracts import (
     execution_scope,
     runtime_bound_parameters,
 )
-from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.interop.cellprofiler.analyst_export import CellProfilerAnalystProjectionBuilder
 from openhcs.interop.cellprofiler.workspace_export import (
