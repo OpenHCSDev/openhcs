@@ -1,6 +1,7 @@
 """CellProfiler-compatible local maxima detection backend."""
 
 from __future__ import annotations
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
@@ -46,7 +47,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     THRESHOLD = "threshold"

@@ -37,17 +37,17 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     LazySourceBindingsConfig,
 )
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    SourceSelector,
-)
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress_pixels
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT

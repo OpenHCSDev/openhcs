@@ -21,12 +21,12 @@ from openhcs.core.payload.runtime_image_values import (
 )
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_image_provenance import SourceImageProvenancePlanes
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
 from openhcs.core.source.source_spatial_domain import (
     SourceSpatialDomain,
 )
 from openhcs.core.payload.vfs_protocol import FileManagerLike
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True)

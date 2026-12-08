@@ -23,15 +23,15 @@ from openhcs.core.source.imported_metadata_table import (
     ImportedMetadataJoin,
     ImportedMetadataTable,
 )
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    ImagePlaneSource,
-    MetadataSelector,
-    NamedSourceBinding,
+from openhcs.core.source.source_binding_plans import (
+    PairByOrder,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
-    PairByOrder,
     SourceSetPairing,
+)
+from openhcs.core.source.source_bindings import (
+    ImagePlaneSource,
+    NamedSourceBinding,
     BroadcastSource,
     FromPipelineStart,
     MatchedSource,
@@ -39,7 +39,6 @@ from openhcs.core.source.source_bindings import (
     SourceArtifactRole,
     SourceBindingOrigin,
     SourceProjectionRole,
-    SourceSelector,
     SourceSetRole,
 )
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
@@ -58,16 +57,23 @@ from openhcs.core.source.source_matchers import (
     TextStartsWith,
 )
 from openhcs.core.source.source_matching import source_metadata_component
-from openhcs.core.source.source_metadata import (
+from openhcs.core.source.source_metadata_filters import (
     MetadataExtractionRule,
     MetadataSource,
     SourceFilterClause,
     SourceFilterMatchType,
     SourceFilterSubject,
+)
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    MetadataSelector,
+    SourceSelector,
+)
+from openhcs.core.source.source_spatial_domain import VolumeSourceSpatialDomain
+from openhcs.core.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
-from openhcs.core.source.source_spatial_domain import VolumeSourceSpatialDomain
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     decode_cellprofiler_setting_literal,
 )

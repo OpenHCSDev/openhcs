@@ -8,7 +8,7 @@ from typing import ClassVar
 
 from polystore.formats import get_format_from_extension
 
-from openhcs.core.source.source_metadata import (
+from openhcs.core.source.source_metadata_filters import (
     MetadataSource,
     SourceFilterClause,
     SourceFilterMatchType,

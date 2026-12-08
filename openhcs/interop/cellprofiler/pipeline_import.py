@@ -22,6 +22,12 @@ from openhcs.core.artifacts.plans import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.function_pattern_syntax import (
+    DEFAULT_GROUP_KEY,
+    FunctionInvocationKey,
+    FunctionPatternSyntax,
+    normalize_function_pattern,
+)
 from openhcs.core.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepSourceBindingsConfig,
@@ -29,12 +35,6 @@ from openhcs.core.config.pipeline_config import (
     ProcessingConfig,
     SourceBindingsConfig,
     StepSourceBindingsConfig,
-)
-from openhcs.core.callable.function_patterns import (
-    DEFAULT_GROUP_KEY,
-    FunctionInvocationKey,
-    FunctionPatternSyntax,
-    normalize_function_pattern,
 )
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,

@@ -42,10 +42,8 @@ from openhcs.agent.dto.knowledge import (
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
-from openhcs.agent.services.knowledge_base_service import (
-    MAX_DOCUMENT_CHARS,
-    KnowledgeBaseService,
-)
+from openhcs.agent.services.knowledge_base_documents import MAX_DOCUMENT_CHARS
+from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.ui_bridge_identities import KnowledgeBaseWindowIdentity
 
 KNOWLEDGE_ITEM_ROLE = Qt.ItemDataRole.UserRole

@@ -56,16 +56,14 @@ from python_introspect import (
     RegisteredClassChoices,
 )
 
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    MetadataSelector,
-    NamedSourceBinding,
+from openhcs.core.source.source_binding_plans import (
+    PairByMetadata,
+    PairByOrder,
     SourceBindingMatchDimension,
     SourceBindingMatchField,
     SourceSetPairing,
-    PairByMetadata,
-    PairByOrder,
 )
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.config.pipeline_config import (
     EMPTY_SOURCE_BINDINGS,
     SourceBindingsConfig,
@@ -81,9 +79,13 @@ from openhcs.core.source.source_matchers import (
     PathIsImage,
     SourceFileName,
 )
-from openhcs.core.source.source_metadata import (
+from openhcs.core.source.source_metadata_filters import (
     MetadataExtractionRule,
     SourceFilterClause,
+)
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    MetadataSelector,
 )
 
 SourceBindingsEditorRawValue = SourceBindingsConfig | LazyDataclass

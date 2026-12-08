@@ -8,6 +8,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Iterable, Mapping, Optional
 
+from openhcs.core.callable.function_pattern_syntax import (
+    DEFAULT_GROUP_KEY,
+    FunctionInvocationKey,
+    NormalizedFunctionPattern,
+    normalize_function_pattern,
+)
 from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
@@ -29,21 +35,18 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.callable.function_patterns import DEFAULT_GROUP_KEY
-from openhcs.core.callable.function_patterns import normalize_function_pattern
 from openhcs.core.callable.invocation_artifacts import unnamed_main_flow_artifact_name
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 from openhcs.core.materialization.options import CsvOptions, ImageFileOptions, NameByArtifactName, ROIOptions
 from openhcs.core.materialization.persistence import TerminalMaterializationSpec
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.util.step_dependencies import NoMainFlowInput, PipelineStartInput, StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.invocation_artifacts import CompositeInvocationContractProvider
 from openhcs.core.callable.invocation_artifacts import callable_contract_artifact_declarations
-from openhcs.core.callable.function_patterns import FunctionInvocationKey, NormalizedFunctionPattern
 from openhcs.core.callable.invocation_artifacts import InvocationContractPlan
 from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.util.step_dependencies import StepInputDependency

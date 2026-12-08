@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from openhcs.core.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.materialization.contracts import MaterializationSpec
 
 from dataclasses import dataclass
@@ -71,10 +75,6 @@ from openhcs.core.materialization.options import ImageFileOptions, NameByArtifac
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import (
-FunctionInvocationKey,
-NormalizedFunctionItem,
-)
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 class SaveImagesImageKind(CellProfilerLiteralEnumMixin, str, Enum):

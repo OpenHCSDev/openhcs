@@ -15,7 +15,7 @@ from openhcs.runtime.fiji.fiji_viewer_server import (
     FijiPayloadHandlerRequest,
     FijiViewerServer,
 )
-from openhcs.runtime.fiji.fiji_wire_models import (
+from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiRoiManagerProvider,
     FijiViewerServerLaunchConfig,

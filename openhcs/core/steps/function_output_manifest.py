@@ -16,6 +16,7 @@ from openhcs.core.source.source_path_identity import (
     source_path_relative_to,
 )
 from openhcs.core.artifacts.kinds import ArtifactType
+from openhcs.core.source.source_universe_requests import SourceBindingMatchedImageSet
 from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
 from openhcs.core.source.source_metadata import DurableSourceMetadata
 
@@ -26,10 +27,7 @@ from openhcs.core.steps.function_output_identity import (
 from openhcs.core.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
 )
-from openhcs.core.source.source_binding_selection import (
-    SourceBindingMatchedImageSet,
-    SourcePatternResolutionContext,
-)
+from openhcs.core.source.source_binding_selection import SourcePatternResolutionContext
 from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata

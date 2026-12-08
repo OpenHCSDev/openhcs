@@ -30,7 +30,6 @@ from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_matching import (
     with_source_component_metadata,
 )
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.source.source_projection import (
     SourceCandidate,
@@ -46,6 +45,7 @@ from openhcs.core.dataset_sources.plane_stores import (
     SourcePlaneStoreAdapter,
     candidate_source_paths,
 )
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.microscopes.bioformats_well_key import BIOFORMATS_WELL_KEYS
 from openhcs.domains.microscopy.axes import Microscopy
 

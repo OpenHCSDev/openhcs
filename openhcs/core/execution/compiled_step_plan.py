@@ -21,7 +21,7 @@ from openhcs.core.artifacts.plans import (
     ArtifactSpecRef,
 )
 from openhcs.core.axes.component_group_scope import UngroupedScope
-from openhcs.core.source.source_bindings import (
+from openhcs.core.source.source_binding_plans import (
     CompiledSourceBindingPlan,
     CompiledSourceUniversePlan,
 )

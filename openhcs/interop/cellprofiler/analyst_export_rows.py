@@ -41,7 +41,7 @@ from openhcs.core.payload.image_file_serialization import (
 )
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup

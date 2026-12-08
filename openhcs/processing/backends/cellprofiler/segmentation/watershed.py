@@ -9,6 +9,7 @@ from openhcs.core.callable.callable_decorators import (
     attach_processing_prepare,
     callable_request,
 )
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
@@ -47,7 +48,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy

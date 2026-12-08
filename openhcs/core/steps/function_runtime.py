@@ -8,6 +8,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs.core.callable.function_pattern_syntax import (
+    InvocationArtifactInputProjectionKey,
+    RuntimeComponentValue,
+)
 from openhcs.core.debug.debug_execution_policies import (
     NoOpDebugEventSink,
     debug_event_sink_from_context,
@@ -19,6 +23,11 @@ from openhcs.core.payload.aligned_image_contexts import (
 )
 from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
 from openhcs.core.source.source_image_identity import SourceImageIdentity
+from openhcs.core.source.source_universe_requests import (
+    SourceBindingMatchedImageSet,
+    SourceFileUniverse,
+    SourceUniverseRequest,
+)
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
 )
@@ -60,7 +69,11 @@ from openhcs.core.debug.debug_runtime import (
     DebugArtifactRefProjection,
     DebugEventSink,
 )
-from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, MainFlowInputProjection, RuntimeComponentValue, RuntimeInvocationDomain
+from openhcs.core.callable.function_patterns import (
+    InvocationArtifactInputEdgePlan,
+    MainFlowInputProjection,
+    RuntimeInvocationDomain,
+)
 from openhcs.core.payload.runtime_slice_memory import (
     unstack_runtime_slices,
 )
@@ -83,9 +96,6 @@ from openhcs.core.payload.runtime_slice_alignment import (
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_binding_selection import (
     SourceBindingCandidateMatcher,
-    SourceBindingMatchedImageSet,
-    SourceFileUniverse,
-    SourceUniverseRequest,
     SourcePatternResolutionContext,
 )
 from openhcs.core.source.source_matching import (

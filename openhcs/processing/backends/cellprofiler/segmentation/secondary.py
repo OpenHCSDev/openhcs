@@ -63,7 +63,7 @@ from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 

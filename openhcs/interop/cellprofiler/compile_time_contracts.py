@@ -10,7 +10,7 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionGroup,
     NormalizedFunctionItem,

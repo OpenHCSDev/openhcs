@@ -28,7 +28,7 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
-from openhcs.core.source.source_metadata import MetadataExtractionRule
+from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock

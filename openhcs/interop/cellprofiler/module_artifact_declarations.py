@@ -32,6 +32,10 @@ from openhcs.core.artifacts.relations import (
     ObjectMeasurementSubjectRelation,
     SourceStackLineageSourceRelation,
 )
+from openhcs.core.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -85,10 +89,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
 )
 
-from openhcs.core.callable.function_patterns import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
-)
 
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows

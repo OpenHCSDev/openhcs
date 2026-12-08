@@ -18,7 +18,7 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_decorators import creates_payload_axis
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.processing_contracts import Pure3DContract
 from openhcs.core.memory.decorators import numpy

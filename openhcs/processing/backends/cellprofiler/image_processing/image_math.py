@@ -1,6 +1,7 @@
 """ImageMath operation semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
 from abc import ABC, abstractmethod
@@ -53,7 +54,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):
     """ImageMath operation literals exposed by CellProfiler settings."""

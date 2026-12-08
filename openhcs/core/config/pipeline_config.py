@@ -44,6 +44,10 @@ from zmqruntime.transport import get_default_transport_mode
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
+from openhcs.core.source.source_binding_plans import (
+    CompiledSourceBindingPlan,
+    _SourceBindingPlanBase,
+)
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.vfs_protocol import PlateOutputDirectory, PlateOutputFile
@@ -55,6 +59,11 @@ from openhcs.core.config.streaming_config_declarations import (
     ViewerFamily,
     ViewerType,
 )
+from openhcs.core.source.source_metadata_filters import (
+    SourceFilterClause,
+    normalize_source_binding_values,
+)
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.runtime.viewer.viewer_display import (
     DECLARED_AXES_FIELD,
     DeclaredAxes,
@@ -68,13 +77,15 @@ from openhcs.runtime.viewer.viewer_display import (
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_bindings import (
-    CompiledSourceBindingPlan,
     ImagePlaneSource,
     NamedSourceBinding,
     SourceBindingDeclarationsMixin,
-    _SourceBindingPlanBase,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataFields, SourceMetadataMapping, SourceVoxelSpacing, normalize_source_binding_values, source_metadata_scalar
+from openhcs.core.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+    source_metadata_scalar,
+)
 from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 

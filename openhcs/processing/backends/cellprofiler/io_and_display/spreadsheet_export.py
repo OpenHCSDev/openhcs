@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,

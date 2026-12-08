@@ -12,7 +12,7 @@ from scipy import ndimage as ndi
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import SpatialGraphROIOptions
-from openhcs.core.source.source_metadata import (
+from openhcs.core.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )

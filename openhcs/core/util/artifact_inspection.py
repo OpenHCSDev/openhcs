@@ -9,8 +9,8 @@ from typing import Any, ClassVar
 from zmqruntime.messages import TypedWireMessage
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.function_patterns import (
-    FunctionInvocationKey,
     InvocationArtifactInputEdgePlan,
     StepIndexStepNameMixin,
 )

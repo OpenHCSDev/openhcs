@@ -13,7 +13,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,

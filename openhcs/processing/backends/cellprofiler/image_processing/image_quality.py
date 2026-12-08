@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from collections.abc import Iterator
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
@@ -90,7 +91,6 @@ from openhcs.core.callable.processing_contracts import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 
 

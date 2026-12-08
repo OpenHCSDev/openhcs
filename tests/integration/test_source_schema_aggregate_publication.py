@@ -36,13 +36,13 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_bindings import (
+from openhcs.core.source.source_bindings import NamedSourceBinding
+from openhcs.core.source.source_matchers import FromFileName
+from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
+from openhcs.core.source.source_selectors import (
     ComponentSelector,
-    NamedSourceBinding,
     SourceSelector,
 )
-from openhcs.core.source.source_matchers import FromFileName
-from openhcs.core.source.source_metadata import MetadataExtractionRule
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,

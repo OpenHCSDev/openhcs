@@ -30,10 +30,7 @@ from openhcs.core.axes.component_group_scope import (
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_bindings import PrimaryPlaneRole, SourceProjectionRole
-from openhcs.core.source.source_metadata import (
-    DurableSourceMetadata,
-    SourceVoxelSpacing,
-)
+from openhcs.core.source.source_metadata import DurableSourceMetadata
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,
@@ -44,6 +41,7 @@ from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import SourceProjection
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True)

@@ -11,11 +11,11 @@ from typing import Any
 
 import openhcs.serialization.pycodify_formatters
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     AuthoredFunctionPattern,
-    CompiledFunctionPattern,
     NormalizedFunctionPattern,
 )
+from openhcs.core.callable.function_patterns import CompiledFunctionPattern
 from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,

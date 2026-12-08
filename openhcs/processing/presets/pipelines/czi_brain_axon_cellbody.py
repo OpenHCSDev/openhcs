@@ -33,6 +33,7 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.specs import ArtifactSpec
+from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
@@ -42,15 +43,14 @@ from openhcs.core.config.pipeline_config import (
     LazyPartitionFilterConfig,
     PipelineConfig,
 )
-from openhcs.core.callable.function_patterns import AuthoredFunctionPattern
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    SourceSelector,
-)
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_projection import SourceCandidate, SourcePlaneDataset
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadataHandler
 from openhcs.microscopes.bioformats_adapter import BIOFORMATS_MANIFEST_FILENAME

@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from polystore.source_tile_geometry import SourceTileGeometry
 
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, TileAxis
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True, slots=True)

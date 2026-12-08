@@ -35,7 +35,7 @@ from openhcs.core.io.virtual_workspace_metadata import (
     VirtualWorkspaceSourceProjectionEntries,
     get_metadata_path,
 )
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,

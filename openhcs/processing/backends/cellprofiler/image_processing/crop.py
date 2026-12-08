@@ -19,6 +19,7 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.callable.callable_decorators import preserves_payload_axes
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
@@ -53,7 +54,6 @@ from openhcs.core.callable.processing_contracts import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 class CropMask(ArtifactSidecarRole):

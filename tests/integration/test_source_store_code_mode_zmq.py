@@ -33,16 +33,15 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import SourceSelector
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_bindings import (
-    NamedSourceBinding,
-    SourceSelector,
-)
-from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataFields
+from openhcs.core.source.source_bindings import NamedSourceBinding
+from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,

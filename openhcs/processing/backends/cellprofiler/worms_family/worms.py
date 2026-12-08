@@ -8,6 +8,7 @@ associating all of a worm's pieces together.
 """
 from __future__ import annotations
 from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
@@ -94,7 +95,6 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.plate import (
+from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionConfidence,
     PlateInspectionHandlerCandidate,
     PlateInspectionIngestionRoute,

@@ -12,12 +12,7 @@ from typing import ClassVar
 
 from python_introspect import JsonObject, JsonValue, dataclass_from_mapping
 
-from openhcs.agent.dto.session import DatasetRowState
-from openhcs.agent.dto.plate import (
-    PlateFileQueryRecordSummary,
-    PlateFileQueryResult,
-    PlateFileStreamResult,
-    PlateImageSampleResult,
+from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionComponentSummary,
     PlateInspectionComponentValue,
     PlateInspectionHandlerCandidate,
@@ -25,12 +20,21 @@ from openhcs.agent.dto.plate import (
     PlateInspectionIssueCode,
     PlateInspectionResultFilePreview,
     PlateInspectionResultFileRecordSummary,
-    PlatePathInspectionResult,
+)
+from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryResult,
     SelectedPlateFileStreamResult,
     SelectedPlateImageInspectionResult,
     SelectedPlateImageSampleResult,
-    SyntheticPlateGenerationResult,
+)
+from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
+from openhcs.agent.dto.session import DatasetRowState
+from openhcs.agent.dto.plate import (
+    PlateFileQueryRecordSummary,
+    PlateFileQueryResult,
+    PlateFileStreamResult,
+    PlateImageSampleResult,
+    PlatePathInspectionResult,
 )
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.core.axes.axis_declarations import AxisFamily

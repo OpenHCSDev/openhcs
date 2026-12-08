@@ -13,8 +13,8 @@ from openhcs.core.source.source_matching import semantic_source_metadata_value
 from openhcs.core.source.source_metadata import (
     SourceMetadataMapping,
     SourceMetadataScalar,
-    normalize_source_binding_values,
 )
+from openhcs.core.source.source_metadata_filters import normalize_source_binding_values
 
 
 @dataclass(frozen=True)

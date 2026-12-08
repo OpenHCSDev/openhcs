@@ -4,8 +4,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from openhcs.agent.dto.plate import (
-    PlateFileQueryRecordSummary,
+from openhcs.agent.dto.plate import PlateFileQueryRecordSummary
+from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionBounds,
     PlateInspectionComponentSummary,
     PlateInspectionComponentValue,

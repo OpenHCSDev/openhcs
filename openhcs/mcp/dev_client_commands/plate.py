@@ -11,13 +11,15 @@ from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
     PlateImageSampleRequest,
     PlatePathInspectionRequest,
-    SelectedPlateFileQueryRequest,
     SelectedPlateFileQueryTarget,
+)
+from openhcs.agent.dto.plate_selected_dto import (
+    SelectedPlateFileQueryRequest,
     SelectedPlateFileStreamRequest,
     SelectedPlateImageInspectionRequest,
     SelectedPlateImageSampleRequest,
-    SyntheticPlateGenerationRequest,
 )
+from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationRequest
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.plate.synthetic_plate_generation import SYNTHETIC_PLATE_GENERATION_PROFILE
 from openhcs.mcp.dev_client_cli_options import (

@@ -14,7 +14,7 @@ from openhcs.core.measurements.runtime_spatial_graph import (
     SpatialGraphEdge,
     SpatialGraphNode,
 )
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NEURITE_MORPHOLOGY_OUTPUT
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     NeuriteAdmissionResult,
