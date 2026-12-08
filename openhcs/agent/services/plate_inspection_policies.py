@@ -12,7 +12,7 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateWorkspacePreparationOperation,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.dataset_sources.source import (
     DatasetSource,
     PreparedWorkspaceSource,

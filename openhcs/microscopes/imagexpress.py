@@ -12,12 +12,12 @@ from typing import Optional
 
 from openhcs.constants.constants import Backend
 from polystore.filemanager import FileManager
+from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
 from openhcs.microscopes.imagexpress_metadata import (
     ImageXpressFilenameParser,
     ImageXpressMetadataHandler,
 )
 from openhcs.microscopes.vendor_layout import VirtualMappingSource
-from openhcs.core.dataset_sources.interfaces import FilenameParserCapability
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.domains.microscopy.axes import Microscopy
 

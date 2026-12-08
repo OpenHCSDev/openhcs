@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Iterable, Mapping, Optional
 
+from openhcs.core.artifacts.main_flow_specs import ArtifactSpecAccumulator
 from openhcs.core.callable.function_pattern_normalization import (
     NormalizedFunctionPattern,
     normalize_function_pattern,
@@ -31,7 +32,6 @@ from openhcs.core.artifacts.plans import (
 )
 from openhcs.core.artifacts.specs import (
     ArtifactSpec,
-    ArtifactSpecAccumulator,
     ArtifactSpecCollection,
 )
 from openhcs.core.artifacts.kinds import (

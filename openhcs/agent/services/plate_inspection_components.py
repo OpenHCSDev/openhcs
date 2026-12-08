@@ -20,8 +20,8 @@ from openhcs.core.components.parser_metaprogramming import (
     FilenameParseResult,
     FilenameParseValue,
 )
+from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
 from openhcs.core.dataset_sources.interfaces import (
-    FilenameParserCapability,
     MetadataComponentValueSet,
     MetadataHandler,
 )

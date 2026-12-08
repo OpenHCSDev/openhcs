@@ -7,8 +7,9 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TypeAlias
 
+from openhcs.core.artifacts.main_flow_specs import ArtifactSpecAccumulator
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecAccumulator
+from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,

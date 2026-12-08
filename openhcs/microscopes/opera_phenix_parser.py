@@ -7,7 +7,7 @@ from openhcs.core.components.parser_metaprogramming import (
     FilenameParseResult,
     format_filename_component,
 )
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 

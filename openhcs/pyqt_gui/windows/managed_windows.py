@@ -15,8 +15,8 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListWidgetIdentity,
     ZmqServerManagerWindowIdentity,
 )
-from openhcs.pyqt_gui.widgets.image_browser import (
-    ImageBrowserWidget,
+from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
+from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     NoDataset,
     OrchestratorDataset,
 )

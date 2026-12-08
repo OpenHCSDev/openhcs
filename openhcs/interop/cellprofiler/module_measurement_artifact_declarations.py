@@ -7,6 +7,7 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from openhcs.core.artifacts.main_flow_specs import ArtifactSpecAccumulator
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
@@ -18,7 +19,6 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.artifacts.specs import (
     ArtifactSpec,
-    ArtifactSpecAccumulator,
     ArtifactSpecCollection,
 )
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey

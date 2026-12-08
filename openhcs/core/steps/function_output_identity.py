@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 from typing import ClassVar, Mapping, Sequence, TypeAlias
 
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_image_identity import (
@@ -23,7 +24,6 @@ from openhcs.core.source.source_matching import (
 )
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 
 ParsedFilenameValue: TypeAlias = str | int | float | bool | None

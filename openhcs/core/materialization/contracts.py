@@ -14,7 +14,7 @@ from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.backend_saver import (
     BackendSaver,
     NormalizedBackendKwargs,

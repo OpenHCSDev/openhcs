@@ -13,11 +13,12 @@ from typing import Optional, Tuple
 import logging
 
 # OpenHCS imports
+from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.artifacts.relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec, MainFlowStackOutputSpec
+from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,

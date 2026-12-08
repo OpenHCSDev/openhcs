@@ -18,7 +18,7 @@ from openhcs.core.materialization.contracts import (
     WriterSpec,
     materialization_emits_variable_component_planes,
 )
-from openhcs.core.materialization.csv_outputs import csv_render
+from openhcs.core.materialization.csv_row_rendering import csv_render
 from openhcs.core.materialization.input_projections import (
     MaterializationInput,
     MaterializationInputItem,

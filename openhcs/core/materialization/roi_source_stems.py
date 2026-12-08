@@ -13,7 +13,7 @@ from metaclass_registry.strategies import (
 
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.contracts import SourceStemAuthoritySelection
 from openhcs.core.materialization.outputs import MaterializationValue
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata

@@ -77,10 +77,8 @@ from openhcs.core.plate.plate_image_inventory import (
 )
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.dataset_sources.source import DatasetSource
-from openhcs.core.dataset_sources.interfaces import (
-    AnalysisResultDirectory,
-    FilenameParser,
-)
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
+from openhcs.core.dataset_sources.interfaces import AnalysisResultDirectory
 
 from polystore.filemanager import FileManager
 

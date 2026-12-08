@@ -16,8 +16,8 @@ from polystore.filemanager import FileManager
 
 from openhcs.constants.constants import Backend
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.dataset_sources.interfaces import (
-    FilenameParser,
     MetadataComponentValueSet,
     MetadataHandler,
 )
