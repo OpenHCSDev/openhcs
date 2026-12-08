@@ -7,7 +7,7 @@ from pathlib import Path
 from python_introspect import to_jsonable
 from python_introspect.validation import validate_annotation_value
 
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.source.source_matching import (
     SourceImageSetIdentity,
     source_component_metadata_items,

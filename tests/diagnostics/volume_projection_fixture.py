@@ -15,7 +15,7 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.specs import (
+from openhcs.core.artifacts.main_flow_specs import (
     MainFlowPlaneProjectionOutputSpec,
     MainFlowStackOutputSpec,
 )

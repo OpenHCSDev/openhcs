@@ -5,6 +5,7 @@ record. The original source-schema parser must admit genuinely collapsed Z while
 the normal image writer preserves all four pass-through source planes.
 """
 
+from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.progress.types import ProgressExecutionContext
 from csv import DictReader
@@ -22,7 +23,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
 )
 from openhcs.constants.input_source import ReadPipelineStart
 from openhcs.core.artifacts.kinds import ImageArtifactType, SpecialArtifactType
-from openhcs.core.artifacts.specs import MainFlowStackOutputSpec
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyProcessingConfig,

@@ -122,7 +122,7 @@ def _source(name, token):
 from dataclasses import dataclass
 from enum import Enum
 from openhcs.core.memory import numpy
-from openhcs.core.artifacts.specs import ArtifactSpec, MainFlowPlaneProjectionOutputSpec
+from openhcs.core.artifacts.specs import ArtifactSpec; from openhcs.core.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,

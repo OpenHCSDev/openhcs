@@ -8,7 +8,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.source.source_binding_roles import MatchedSource
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_matching import (

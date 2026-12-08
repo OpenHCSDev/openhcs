@@ -9,7 +9,7 @@ from typing import Hashable
 
 from openhcs.core.axes.axis_declarations import Axis, GroupingDeclaration
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 
 
 DiscoveredPatternCollection = (

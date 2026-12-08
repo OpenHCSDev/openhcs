@@ -52,7 +52,7 @@ from openhcs.core.dataset_sources.source import (
     DatasetSource,
     PreparedWorkspaceSource,
 )
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from dataclasses import replace

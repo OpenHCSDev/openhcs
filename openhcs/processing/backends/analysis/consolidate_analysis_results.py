@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,

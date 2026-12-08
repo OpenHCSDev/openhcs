@@ -9,9 +9,10 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     SpatialGraphArtifactType,
 )
+from openhcs.core.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from openhcs.core.artifacts.relations import ObjectArtifactMemberSubjectRelation
 from openhcs.core.artifacts.sidecars import QaCheckpoint
-from openhcs.core.artifacts.specs import ArtifactSpec, MainFlowPlaneProjectionOutputSpec
+from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.materialization.contracts import MaterializationSpec

@@ -4,11 +4,13 @@ from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Dict, List, Mapping, Optional
 
 from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.dataset_sources.filename_parser import (
+    MetadataViewDocument,
+    MetadataViewEntry,
+)
 from openhcs.core.dataset_sources.interfaces import (
     MetadataComponentValueSet,
     MetadataHandler,
-    MetadataViewDocument,
-    MetadataViewEntry,
 )
 
 

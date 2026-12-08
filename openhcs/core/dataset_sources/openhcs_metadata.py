@@ -17,13 +17,15 @@ from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.context.processing_context import ExecutingContext
+from openhcs.core.dataset_sources.filename_parser import (
+    MetadataViewDocument,
+    MetadataViewEntry,
+)
 from openhcs.core.dataset_sources.interfaces import (
     AnalysisResultDirectory,
     GetPixelSizeMetadataHandler,
     MetadataComponentValueSet,
     MetadataHandler,
-    MetadataViewDocument,
-    MetadataViewEntry,
 )
 from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
