@@ -20,6 +20,10 @@ from openhcs.processing.backends.cellprofiler.intensity_family.radial_distributi
     _radial_distribution_arrays_from_bin_totals_numba,
     _radial_distribution_geometry_index_numba,
 )
+from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
+    ShapeMeasurementBackendStrategy,
+    shape_measurement_backend,
+)
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.core.payload.field_spec import FieldSpec
 
@@ -33,10 +37,6 @@ import time
 from types import MappingProxyType
 
 from metaclass_registry import AutoRegisterMeta
-from openhcs.processing.backends.cellprofiler.measurements.shape import (
-    ShapeMeasurementBackendStrategy,
-    shape_measurement_backend,
-)
 from openhcs.processing.backends.cellprofiler.measurements.zernike import IntensityZernikeMeasurementRowsRequest
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     SecondaryPropagationBackendStrategy,

@@ -20,6 +20,10 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
     CellProfilerObjectTableMode,
     CPAImageChannelSpec,
 )
+from openhcs.interop.cellprofiler.analyst_projection import (
+    CPAPropertiesRenderer,
+    CPASQLiteRenderer,
+)
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 import inspect
@@ -41,11 +45,7 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactBatch
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
-from openhcs.interop.cellprofiler.analyst_export import (
-    CPAPropertiesRenderer,
-    CPASQLiteRenderer,
-    CellProfilerAnalystProjectionBuilder,
-)
+from openhcs.interop.cellprofiler.analyst_export import CellProfilerAnalystProjectionBuilder
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,
 )

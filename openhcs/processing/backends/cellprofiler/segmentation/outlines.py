@@ -28,7 +28,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from openhcs.processing.backends.cellprofiler.image_processing.color import coerce_rgb_color
+from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     CentrosomeBackendProvider,

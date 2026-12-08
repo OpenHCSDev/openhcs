@@ -94,7 +94,7 @@ from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
-from openhcs.processing.backends.cellprofiler.image_processing.color import coerce_rgb_color
+from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.shared.enum_attributes import CellProfilerEnumAttributeMixin
 
 
