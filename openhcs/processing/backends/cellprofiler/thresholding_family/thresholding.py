@@ -842,7 +842,7 @@ class ThresholdDiagnosticRequest:
             return np.ascontiguousarray(self.mask.reshape(matrix_shape))
         return flat_mask
 
-    def for_request_diagnostics_whole_image_2(self, flat_image, flat_binary, noise) -> tuple[float, float]:
+    def unmasked_finite_diagnostics_numba(self, flat_image, flat_binary, noise) -> tuple[float, float]:
         """Handle request presence for NumbaNumpyThresholdDiagnosticsBackendStrategy.diagnostics_whole_image."""
         if self.proven_unit_interval_scale is not None:
             scale = int(self.proven_unit_interval_scale)
@@ -1077,7 +1077,7 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
 
         full_mask = flat_mask is None or bool(np.all(flat_mask))
         if full_mask and bool(np.all(np.isfinite(flat_image))):
-            return request.for_request_diagnostics_whole_image_2(flat_image, flat_binary, noise)
+            return request.unmasked_finite_diagnostics_numba(flat_image, flat_binary, noise)
 
         if flat_mask is None:
             flat_mask = np.ones(flat_image.shape, dtype=np.bool_)
@@ -2926,7 +2926,7 @@ class ThresholdModule(
         """Execute CP volumetric thresholding only over a declared Z stack."""
 
         del cls, image, kwargs
-        if any(axis.handle_execution_mode_2() for axis in variable_components):
+        if any(axis.is_stack_axis() for axis in variable_components):
             return default
 
         return NaturalExecution

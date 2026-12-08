@@ -32,6 +32,9 @@ class OrchestratorState(KeyedAutoRegistry, registry_key="name"):
     has_completed_initialization: ClassVar[bool]
     skips_initialization: ClassVar[bool]
     allows_execution: ClassVar[bool]
+    resets_to_ready_on_invalidation: ClassVar[bool] = True
+    counts_as_initialized_ready: ClassVar[bool] = False
+    counts_as_init_failed: ClassVar[bool] = False
 
     @staticmethod
     def named(name: str) -> type[OrchestratorState] | None:
@@ -39,7 +42,7 @@ class OrchestratorState(KeyedAutoRegistry, registry_key="name"):
         return OrchestratorState.__registry__.get(name)
 
     @classmethod
-    def handle_get_current_orchestrator_2(cls, orchestrator):
+    def initialized_orchestrator(cls, orchestrator):
         """Dispatch behavior for _get_current_orchestrator."""
         return orchestrator
 
@@ -51,10 +54,11 @@ class OrchestratorCreated(OrchestratorState):
     has_completed_initialization = False
     skips_initialization = False
     allows_execution = False
+    resets_to_ready_on_invalidation = False
     status_prefix = ""
 
     @classmethod
-    def handle_get_current_orchestrator_2(cls, orchestrator):
+    def initialized_orchestrator(cls, orchestrator):
         return None
 
 
@@ -65,6 +69,8 @@ class OrchestratorReady(OrchestratorState):
     has_completed_initialization = True
     skips_initialization = True
     allows_execution = False
+    resets_to_ready_on_invalidation = False
+    counts_as_initialized_ready = True
     status_prefix = "✓ Init"
 
 
@@ -97,6 +103,8 @@ class OrchestratorInitFailed(OrchestratorState):
     has_completed_initialization = False
     skips_initialization = False
     allows_execution = False
+    resets_to_ready_on_invalidation = False
+    counts_as_init_failed = True
     status_prefix = "❌ Init Failed"
 
 

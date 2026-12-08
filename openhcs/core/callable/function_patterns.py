@@ -427,7 +427,7 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for RuntimeInputBindingRequest.artifact_value."""
         return source_binding if self.storage_plan is None else None
 
-    def for_edge_artifact_value_2(self, primary_projection):
+    def unprojected_storage_edge(self, primary_projection):
         """Handle edge presence for RuntimeInputBindingRequest.artifact_value."""
         return self if self.storage_plan is not None and primary_projection is None else None
 
@@ -439,7 +439,7 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for FunctionCoreExecutor.from_group_invocation."""
         return self.main_flow_projection is not None and declared_source_bindings.declares_artifact_ref(self.spec.ref()) and (not active_source_bindings.declares_artifact_ref(self.spec.ref()))
 
-    def for_edge_from_group_invocation_2(self) -> None:
+    def require_main_flow_represented(self) -> None:
         """Handle edge presence for FunctionCoreExecutor.from_group_invocation."""
         if self.storage_plan is not None:
             raise ValueError(f'Stored primary input {self.spec.ref()!r} is not represented by this main-flow payload; its producer cannot substitute for the current payload epoch.')
@@ -504,7 +504,7 @@ class InvocationArtifactInputEdgePlan:
             edge._collect_stored_primary_source_edge(collected)
         return tuple(collected)
 
-    def for_edge_stored_primary_input_edges_for_component_2(self) -> bool:
+    def lacks_storage_plan(self) -> bool:
         """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
         return self.storage_plan is None
 
@@ -1142,10 +1142,10 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
         validated_kwargs = item.contract.validate_public_kwargs(
             public_kwargs,
             runtime_loaded_artifact_parameter_names=(
-                spec.parameter_name
+                parameter_name
                 for spec in item.contract.artifact_inputs
-                if spec.parameter_name is not None
-                and spec.ref() in runtime_loaded_input_refs
+                if spec.ref() in runtime_loaded_input_refs
+                for parameter_name in spec.iter_parameter_name()
             ),
         )
         return cls(
@@ -1281,7 +1281,7 @@ class CompiledFunctionGroup:
                 in domain_refs
                 and edge.spec.artifact_type.carries_source_image_context
             )
-        if not primary_edges or any(edge.for_edge_stored_primary_input_edges_for_component_2() for edge in primary_edges):
+        if not primary_edges or any(edge.lacks_storage_plan() for edge in primary_edges):
             return None
         selected: dict[ArtifactSpecRef, InvocationArtifactInputEdgePlan] = {}
         for edge in primary_edges:

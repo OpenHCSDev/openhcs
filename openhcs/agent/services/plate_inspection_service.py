@@ -861,7 +861,7 @@ class PlateInspectionWorkflowAdvicePolicy:
             )
             selection_message = type(handler).source_selection_guidance()
             initialization_message = (
-                DatasetSourceChoice.named(requested_source_format).handle_for_handler_2(ingestion_owner)
+                DatasetSourceChoice.named(requested_source_format).initialization_description(ingestion_owner)
             )
             message = (
                 f"Keep the detected {ingestion_owner} handler as the ingestion "

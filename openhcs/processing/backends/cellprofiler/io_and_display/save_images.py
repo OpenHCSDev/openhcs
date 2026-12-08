@@ -695,7 +695,7 @@ class SaveImagesModule(
         )
         if binding is not cls.selected_image_binding:
             return producer_specs
-        return ArtifactSpecCollection(spec.for_plan_type(ArtifactInputPlan) for spec in (*step_context.main_flow_artifacts.of_artifact_type(binding.require_artifact_type()), *producer_specs) if spec.for_spec_available_artifact_input_specs_2()).unique(conflict_context="SaveImages selectable image")
+        return ArtifactSpecCollection(spec.for_plan_type(ArtifactInputPlan) for spec in (*step_context.main_flow_artifacts.of_artifact_type(binding.require_artifact_type()), *producer_specs) if not spec.declares_sidecar()).unique(conflict_context="SaveImages selectable image")
 
     @classmethod
     def artifact_contract_outputs(

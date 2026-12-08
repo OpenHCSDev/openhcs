@@ -21,6 +21,8 @@ from openhcs.core.pipeline.artifact_planning import (
     extract_artifact_declarations,
 )
 from openhcs.core.pipeline.compilation_session import ResolvedPipelineDefinition
+from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
+from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,10 +68,6 @@ class CellProfilerInvocationContractProvider(InvocationContractProvider):
         invocation: NormalizedFunctionItem,
         step_context: ArtifactDeclarationStepContext,
     ) -> InvocationContractPlan | None:
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
-
         try:
             module_type = CellProfilerModule.for_callable_contract(invocation.contract)
         except (TypeError, ValueError) as exc:
@@ -103,8 +101,6 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
 
     @classmethod
     def compile_time_parameter_names(cls, contract: CallableContract) -> tuple[str, ...]:
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
         owner = CellProfilerModule.for_callable_contract(contract)
         return () if owner is None else owner.compile_time_parameter_names(contract)
 
@@ -112,8 +108,6 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
     def normalize_authoring_kwargs(
         cls, contract: CallableContract, kwargs: Mapping[str, object],
     ) -> Mapping[str, object] | None:
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
         owner = CellProfilerModule.for_callable_contract(contract)
         return None if owner is None else owner.normalize_authoring_kwargs(contract, kwargs)
 
@@ -122,13 +116,6 @@ class CellProfilerInvocationContractProviderFactory(InvocationContractProviderFa
         cls,
         pipeline: ResolvedPipelineDefinition,
     ) -> InvocationContractProvider | None:
-        from openhcs.interop.cellprofiler.module_declarations import (
-            CellProfilerModule,
-        )
-        from openhcs.interop.cellprofiler.runtime.adapter import (
-            CellProfilerRuntimeAdapter,
-        )
-
         plans: dict[
             tuple[int, FunctionInvocationKey],
             InvocationContractPlan,

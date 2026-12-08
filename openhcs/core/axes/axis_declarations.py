@@ -145,11 +145,7 @@ class StackAxis(HandleDeclaredRolesAxisRole):
     cardinality = AtMostOne
 
     @classmethod
-    def handle_execution_mode_2(cls) -> bool:
-        return True
-
-    @classmethod
-    def handle_resolve_function(cls) -> bool:
+    def is_stack_axis(cls) -> bool:
         return True
 
 
@@ -466,13 +462,8 @@ class Axis(GroupingDeclaration):
         return int(value_text) if value_text.isdecimal() else value_text
 
     @classmethod
-    def handle_execution_mode_2(cls) -> bool:
-        """Dispatch behavior for execution_mode."""
-        return False
-
-    @classmethod
-    def handle_resolve_function(cls) -> bool:
-        """Dispatch behavior for resolve_function."""
+    def is_stack_axis(cls) -> bool:
+        """Whether this axis represents ordered stack planes."""
         return False
 
     @classmethod

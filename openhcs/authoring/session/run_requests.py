@@ -48,25 +48,19 @@ def dataset_pipeline_request(
     workspace = orchestrator.input_workspace_preparation_result
     if workspace is not None:
         execution_root = str(workspace.execution_dataset_root)
-        pipeline_path = (
-            None if workspace.pipeline_path is None else str(workspace.pipeline_path)
-        )
+        pipeline_path = workspace.pipeline_path_str()
     else:
         orchestrator.for_orchestrator_dataset_pipeline_request(scope_id)
         execution_root = str(orchestrator.dataset_root)
         pipeline_path = None
     if pipeline_path is None:
-        pipeline_path = orchestrator.for_orchestrator_dataset_pipeline_request_2(pipeline_path)
+        pipeline_path = orchestrator.selected_pipeline_path_or(pipeline_path)
 
     steps = FunctionStepTransportAuthority.normalize_pipeline(
         PipelineObjectStateBinding.steps_for_plate(scope_id)
     )
     for step in steps:
-        if step.func is None:
-            raise AttributeError(
-                f"Step '{step.name}' has func=None. "
-                "This usually means the pipeline was loaded from a compiled state."
-            )
+        step.require_callable_func()
     logger.info(
         "Pipeline snapshot: dataset=%s steps=%d fingerprint=%s",
         scope_id,

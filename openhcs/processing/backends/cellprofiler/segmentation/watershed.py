@@ -319,7 +319,7 @@ class WatershedModule(
             return outputs
         return tuple(
             (
-                output.artifact_type.handle_artifact_contract_outputs_2(output, relations)
+                output.artifact_type.attach_output_relations(output, relations)
             )
             for output in outputs
         )
@@ -635,11 +635,11 @@ class WatershedSpecialInputs:
         """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
         return None if self.intensity_image is None else watershed_image_array(self.intensity_image, parameter_name='intensity_image')
 
-    def for_resolved_inputs_execute_2(self):
+    def mask_array(self):
         """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
         return None if self.mask is None else watershed_image_array(self.mask, parameter_name='mask')
 
-    def for_resolved_inputs_execute_3(self):
+    def markers_array(self):
         """Handle resolved_inputs presence for WatershedInvocationRequest.execute."""
         return None if self.markers is None else watershed_image_array(self.markers, parameter_name='markers').astype(np.int32, copy=False)
 
@@ -706,10 +706,10 @@ class WatershedInvocationRequest:
                 f"image={image_array.shape!r}."
             )
         mask_array = (
-            resolved_inputs.for_resolved_inputs_execute_2()
+            resolved_inputs.mask_array()
         )
         markers_array = (
-            resolved_inputs.for_resolved_inputs_execute_3()
+            resolved_inputs.markers_array()
         )
         if not np.array_equal(image_array, image_array.astype(bool)):
             raise ValueError("Watershed expects a thresholded image as input.")

@@ -93,7 +93,7 @@ class _Official30CaseModuleInventory:
     def unique_modules(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(self.modules))
 
-    def for_inventory_official30_case_projection_2(self, lines) -> None:
+    def append_cppipe_path_line(self, lines) -> None:
         """Handle inventory presence for KnowledgeBaseService._official30_case_projection."""
         if self.cppipe_path is not None:
             lines.append(f'resolved_cppipe_path: {self.cppipe_path}')
@@ -741,7 +741,7 @@ class KnowledgeBaseService:
         for present_inventory in OptionalPresence.from_optional(inventory):
             if present_inventory.modules:
                 lines.append("modules: " + ", ".join(present_inventory.unique_modules))
-            present_inventory.for_inventory_official30_case_projection_2(lines)
+            present_inventory.append_cppipe_path_line(lines)
         if "pipeline_params" in case:
             lines.append(
                 KnowledgeBaseService._official30_mapping_line(

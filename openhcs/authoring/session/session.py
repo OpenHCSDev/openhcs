@@ -815,8 +815,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         orchestrator = ObjectStateRegistry.get_object(scope_id)
         if (
             orchestrator is not None
-            and orchestrator.state.has_completed_initialization
-            and orchestrator.state is not OrchestratorReady
+            and orchestrator.state.resets_to_ready_on_invalidation
         ):
             self.set_dataset_state(scope_id, OrchestratorReady)
 
@@ -828,7 +827,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         """Adopt the pipeline and config a prepared input workspace carries."""
 
         for present_workspace in OptionalPresence.from_optional(workspace):
-            present_workspace.for_workspace_import_workspace_pipeline_2(self, scope_id)
+            present_workspace.apply_to_session(self, scope_id)
             steps = present_workspace.pipeline_steps
             if steps is not None:
                 if not steps:
@@ -1057,8 +1056,8 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             for scope_id in scope_ids
             if ObjectStateRegistry.get_object(scope_id) is not None
         ]
-        succeeded = sum(state is OrchestratorReady for state in states)
-        failed = sum(state is OrchestratorInitFailed for state in states)
+        succeeded = sum(state.counts_as_initialized_ready for state in states)
+        failed = sum(state.counts_as_init_failed for state in states)
         self.publish(
             StatusReported(
                 f"Successfully initialized {succeeded} dataset(s)"

@@ -1082,7 +1082,7 @@ class PipelineOrchestrator:
         if self.dataset_root is None:
             raise RuntimeError(f'PipelineOrchestrator for {scope_id!r} has no execution root.')
 
-    def for_orchestrator_dataset_pipeline_request_2(self, pipeline_path):
+    def selected_pipeline_path_or(self, pipeline_path):
         """Handle orchestrator presence for dataset_pipeline_request."""
         if self.selected_pipeline_path is not None:
             return str(self.selected_pipeline_path)

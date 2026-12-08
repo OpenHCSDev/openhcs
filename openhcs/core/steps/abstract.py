@@ -265,9 +265,12 @@ class AbstractStep(abc.ABC):
         """Dispatch behavior for _admit_artifact_graphs."""
         return Ungrouped
 
-    def handle_post_init_13(self):
-        """Dispatch behavior for __post_init__."""
+    def with_normalized_function_pattern(self):
+        """Return this step with its function pattern normalized."""
         return self
+
+    def require_callable_func(self) -> None:
+        """Ensure this step carries an uncompiled callable before submission."""
 
     def handle_provider_for_pipeline(
         self,
@@ -283,7 +286,7 @@ class AbstractStep(abc.ABC):
         """Dispatch behavior for provider_for_pipeline."""
         return forward_context, next_module_num
 
-    def handle_admit_artifact_graphs_2(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
+    def extract_artifact_graph(self, provider, context, owner, ArtifactGraph, extract_artifact_declarations):
         """Dispatch behavior for _admit_artifact_graphs."""
         return ArtifactGraph.empty()
 

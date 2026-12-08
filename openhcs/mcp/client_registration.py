@@ -363,7 +363,7 @@ class ClientSkillSyncResult:
         if self.error is not None:
             print(f'WARNING: {self.target_id} analysis skills were not refreshed: {self.error} Desktop integration remains published.', file=sys.stderr)
 
-    def for_result_main_2(self) -> None:
+    def print_cli_summary(self) -> None:
         """Handle result presence for main."""
         if self.error is not None:
             print(f'{self.target_id} skills: {self.error}', file=sys.stderr)
@@ -1160,7 +1160,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=result.status.report_stream(),
             )
         for result in report.skill_sync:
-            result.for_result_main_2()
+            result.print_cli_summary()
     return 0 if report.required_ok else 1
 
 

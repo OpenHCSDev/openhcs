@@ -164,7 +164,7 @@ class SelectedPlateFileQueryTarget(ABC, metaclass=JsonableTypeMeta):
         pass
 
     @classmethod
-    def for_is_selected_row_root_render_payload_2(cls):
+    def cli_target_flag_prefix(cls):
         """Answer is_selected_row_root branch for SelectedPlateImagesRenderer.render_payload."""
         return f'--target {cls.name} '
 
@@ -189,7 +189,7 @@ class SelectedRowRoot(SelectedPlateFileQueryTarget):
             lines.append('Next: selected-plate-files --target output --kind result')
 
     @classmethod
-    def for_is_selected_row_root_render_payload_2(cls):
+    def cli_target_flag_prefix(cls):
         return ''
 
 
@@ -1208,7 +1208,7 @@ class PlateInspectionResultFileRecordSummary:
 class PlateInspectionResultFilePreview(PlateResultFilePreview):
     """Bounded preview for one analysis artifact."""
 
-    def for_preview_lines_2(self, owner) -> list[str]:
+    def render_preview_lines(self, owner) -> list[str]:
         """Handle preview presence for ResultPreviewPresentation.lines."""
         if self.omitted_reason is not None:
             return [f'  preview omitted: {self.omitted_reason}']

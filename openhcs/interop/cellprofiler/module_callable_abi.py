@@ -175,7 +175,7 @@ class CellProfilerModuleCallableABI:
         image_inputs = ArtifactSpecCollection(declared_inputs).of_artifact_type(
             ImageArtifactType
         )
-        return tuple(spec for spec in image_inputs if spec.for_spec_primary_image_inputs())
+        return tuple(spec for spec in image_inputs if spec.is_unbound_primary_input())
 
     @classmethod
     def invocation_domain_inputs(

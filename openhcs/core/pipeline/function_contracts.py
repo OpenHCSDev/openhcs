@@ -175,7 +175,7 @@ def artifact_inputs(*input_specs: str | ArtifactSpec) -> Callable[[F], F]:
         vars(func)[FunctionContractAttribute.artifact_inputs] = artifact_specs
         add_parameter_exclusions(
             func,
-            tuple(_item for spec in artifact_specs for _item in spec.for_spec_decorator()),
+            tuple(_item for spec in artifact_specs for _item in spec.iter_parameter_name()),
         )
         return func
 

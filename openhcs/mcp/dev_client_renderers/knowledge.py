@@ -265,7 +265,7 @@ class InternalSymbolRenderer(InternalSymbolPresentation):
             lines.append(f"Signature: {payload.signature}")
         if payload.role:
             lines.append(f"Role: {payload.role}")
-        payload.for_payload_render_payload_2(lines)
+        payload.append_doc_summary_line(lines)
         return "\n".join(lines)
 
 
@@ -382,7 +382,7 @@ class FunctionDetailRenderer(McpDevOutputRenderer):
             if issubclass(parameter.supplied_by, SuppliedAtRuntime)
         )
         artifact_outputs = (
-            payload.for_payload_render_payload_3()
+            payload.contract_artifact_outputs()
         )
         lines = [
             f"Function: id={entry.function_id} name={entry.name} library={entry.library}",

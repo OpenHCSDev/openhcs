@@ -597,7 +597,7 @@ class FunctionDetail:
     doc_chars: int = 0
     max_doc_chars: int | None = None
 
-    def for_payload_render_payload_3(self):
+    def contract_artifact_outputs(self):
         """Handle payload presence for FunctionDetailRenderer.render_payload."""
         return () if self.runtime_contract is None else self.runtime_contract.artifact_outputs
 

@@ -231,7 +231,7 @@ class OpenHCSComponentSelectionProvider(ComponentSelectionProviderABC):
         )
         if orchestrator is None:
             return None
-        return orchestrator.state.handle_get_current_orchestrator_2(orchestrator)
+        return orchestrator.state.initialized_orchestrator(orchestrator)
 
     def has_components_available(self, group_by: Any) -> bool:
         """Check if components are available without fetching them all."""

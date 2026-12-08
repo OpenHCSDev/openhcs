@@ -968,7 +968,7 @@ class TrackingFrameRequest:
                 pairs.append((old_id, current_id))
         return tuple(pairs)
 
-    def for_request_reverse_relationship_pairs_2(self, backend: ObjectTrackingBackendStrategy) -> tuple[tuple[int, int], ...]:
+    def distance_reverse_relationship_pairs(self, backend: ObjectTrackingBackendStrategy) -> tuple[tuple[int, int], ...]:
         """Handle request presence for DistanceTrackObjectsMethodStrategy._reverse_relationship_pairs."""
         if self.old_labels is None:
             return ()
@@ -1283,7 +1283,7 @@ class DistanceTrackObjectsMethodStrategy(TrackObjectsMethodStrategy):
         backend: ObjectTrackingBackendStrategy,
         request: TrackingFrameRequest,
     ) -> tuple[tuple[int, int], ...]:
-        return request.for_request_reverse_relationship_pairs_2(backend)
+        return request.distance_reverse_relationship_pairs(backend)
 
 
 @dataclass

@@ -915,7 +915,7 @@ class IlluminationCalculationRequest:
             mean_val = np.mean(pixel_data)
         return mean_val
 
-    def for_request_smooth_2(self, result):
+    def subtract_masked_mean(self, result):
         """Handle request presence for SplinesSmoothingPlaneStrategy.smooth."""
         if self.mask is not None:
             result[self.mask] -= np.mean(result[self.mask])
@@ -1247,7 +1247,7 @@ class SplinesSmoothingPlaneStrategy(SmoothingPlaneStrategy):
             y_points, x_points, downsampled[np.ix_(yi, xi)], kx=3, ky=3
         )
         result = spline(np.linspace(0, dh - 1, h), np.linspace(0, dw - 1, w))
-        result = request.for_request_smooth_2(result)
+        result = request.subtract_masked_mean(result)
         return result
 
 def fit_polynomial_surface(

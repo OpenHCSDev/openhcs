@@ -133,7 +133,7 @@ class ResultPreviewPresentation:
     @classmethod
     def lines(cls, preview: PlateInspectionResultFilePreview | None) -> list[str]:
         for present_preview in OptionalPresence.from_optional(preview):
-            return present_preview.for_preview_lines_2(cls)
+            return present_preview.render_preview_lines(cls)
         return []
 
     @classmethod
@@ -842,7 +842,7 @@ class SelectedPlateImagesRenderer(SelectedPlateRenderer):
         if payload.errors:
             return "\n".join(("Selected plate images: failed", *lines))
         target_prefix = (
-            payload.target.for_is_selected_row_root_render_payload_2()
+            payload.target.cli_target_flag_prefix()
         )
         lines.append(
             payload.render_inspection_line(

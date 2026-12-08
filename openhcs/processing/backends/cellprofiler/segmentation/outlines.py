@@ -258,23 +258,23 @@ class OverlayOutlinesModule(
         def artifact_type(self) -> type[ArtifactType]:
             return self.source_kind.artifact_type
 
-        def for_row_postprocess_bound_settings(self):
+        def iter_image_name(self):
             """Handle row presence for OverlayOutlinesModule.postprocess_bound_settings."""
             if self.image_name is not None:
                 yield self.image_name
 
-        def for_row_postprocess_bound_settings_2(self):
+        def iter_objects_name(self):
             """Handle row presence for OverlayOutlinesModule.postprocess_bound_settings."""
             if self.objects_name is not None:
                 yield self.objects_name
 
-        def for_row_validate_outline_row(self, module: ModuleBlock) -> None:
+        def validate_image_input_for_module(self, module: ModuleBlock) -> None:
             """Handle row presence for OverlayOutlinesModule._validate_outline_row."""
             if self.image_name is None:
                 raise ValueError(f'Module {module.name}({module.module_num}) has an image outline row with no outline image input.')
             return
 
-        def for_row_validate_outline_row_2(self, module: ModuleBlock) -> None:
+        def validate_objects_input_for_module(self, module: ModuleBlock) -> None:
             """Handle row presence for OverlayOutlinesModule._validate_outline_row."""
             if self.objects_name is None:
                 raise ValueError(f'Module {module.name}({module.module_num}) has an object outline row with no object input.')
@@ -306,8 +306,8 @@ class OverlayOutlinesModule(
                 row.color for row in rows
             ),
         }
-        image_names = tuple(_item for row in rows for _item in row.for_row_postprocess_bound_settings())
-        object_names = tuple(_item for row in rows for _item in row.for_row_postprocess_bound_settings_2())
+        image_names = tuple(_item for row in rows for _item in row.iter_image_name())
+        object_names = tuple(_item for row in rows for _item in row.iter_objects_name())
         if image_names:
             kwargs[cls.outline_image_binding.require_parameter_name()] = (
                 image_names[0] if len(image_names) == 1 else image_names
@@ -658,8 +658,8 @@ class OverlayOutlinesModule(
         cls, module: ModuleBlock, row: OverlayOutlinesModule.OutlineRow
     ) -> None:
         if row.source_kind.is_image:
-            return row.for_row_validate_outline_row(module)
-        row.for_row_validate_outline_row_2(module)
+            return row.validate_image_input_for_module(module)
+        row.validate_objects_input_for_module(module)
 
     @classmethod
     def artifact_contract_inputs(

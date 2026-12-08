@@ -357,7 +357,7 @@ class ProgressEvent(ProgressScopeFields, TaskProgress):
         if self.step_names is not None:
             step_name_sequences[key] = tuple(self.step_names)
 
-    def for_event_from_events_2(self, assignments) -> None:
+    def validate_worker_slot_assignment(self, assignments) -> None:
         """Handle event presence for RuntimeExecutionTopology.from_events."""
         if self.worker_slot is None:
             return

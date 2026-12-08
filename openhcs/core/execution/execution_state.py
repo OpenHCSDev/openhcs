@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, fields
 from enum import Enum
+from pathlib import Path
 from typing import Any, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
@@ -288,6 +289,18 @@ class TerminalExecutionStatus(KeyedAutoRegistry, registry_key="name"):
         """Answer emit_failure branch on openhcs.core.execution.execution_state.TerminalExecutionStatus."""
         pass
 
+    @classmethod
+    def collect_consolidation_summary(
+        cls,
+        scope_id: str,
+        config,
+        summary_paths: list[str],
+        names: list[str],
+        logger,
+    ) -> None:
+        """Collect this dataset's summary path when its terminal status produced one."""
+        del scope_id, config, summary_paths, names, logger
+
 
 class ExecutionCompleted(TerminalExecutionStatus):
     name = "complete"
@@ -311,6 +324,35 @@ class ExecutionCompleted(TerminalExecutionStatus):
     @classmethod
     def answer_counts_as_failed(cls):
         return 0
+
+    @classmethod
+    def collect_consolidation_summary(
+        cls,
+        scope_id: str,
+        config,
+        summary_paths: list[str],
+        names: list[str],
+        logger,
+    ) -> None:
+        path_config = config.path_planning_config
+        analysis_config = config.analysis_consolidation_config
+        root = Path(scope_id)
+        base = (
+            Path(path_config.global_output_folder)
+            if path_config.global_output_folder
+            else root.parent
+        )
+        output_root = base / f"{root.name}{path_config.output_dir_suffix}"
+        results_path = Path(config.materialization_results_path)
+        results_dir = (
+            results_path if results_path.is_absolute() else output_root / results_path
+        )
+        summary_path = results_dir / analysis_config.output_filename
+        if summary_path.exists():
+            summary_paths.append(str(summary_path))
+            names.append(output_root.name)
+        else:
+            logger.warning("No summary found for %s at %s", root, summary_path)
 
 
 class ExecutionFailed(TerminalExecutionStatus):

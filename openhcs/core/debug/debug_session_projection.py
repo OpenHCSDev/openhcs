@@ -159,7 +159,7 @@ class DebugSessionProjectionContext:
     def phase(self) -> type[DebugSessionPhase]:
         return DebugSessionPhase.for_context(self)
 
-    def for_context_from_context_3(self, command_type, cursor):
+    def resolve_terminal_cursor_and_command(self, command_type, cursor):
         """Handle context presence for DebugSessionPanelText.from_context."""
         if self.terminal_summary is not None:
             cursor = self.terminal_summary.cursor

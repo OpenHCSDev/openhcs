@@ -1556,7 +1556,7 @@ class FunctionCoreExecutor:
             ):
                 if not invocation.adapter_manages_artifact_inputs:
                     continue
-                edge.for_edge_from_group_invocation_2()
+                edge.require_main_flow_represented()
                 edge = replace(edge, main_flow_projection=None)
             inputs[edge_key] = edge
         return cls(
