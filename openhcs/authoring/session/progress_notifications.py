@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from openhcs.core.debug.debug_runtime import DebugProgressContext, DebugSnapshot
+from openhcs.core.debug.debug_execution_policies import DebugProgressContext
+from openhcs.core.debug.debug_runtime import DebugSnapshot
 from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.progress.debug_projection import DebugProgressRecord
 from openhcs.core.progress.live_measurements import LiveMeasurementProgressPayload

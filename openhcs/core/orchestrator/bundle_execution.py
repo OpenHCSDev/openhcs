@@ -23,6 +23,7 @@ from openhcs.constants.constants import Backend, OrchestratorCompleted, Orchestr
 from openhcs.core.artifacts.kinds import SpecialArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
+from openhcs.core.debug.debug_execution_policies import DebugExecutionPolicy
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
 from openhcs.core.orchestrator.execution_result import ExecutionResult, RuntimeContextObservation, RuntimeExecutionObservation, MergeAllRuntimeRecords, OmitRuntimeRecords
@@ -55,7 +56,6 @@ from openhcs.core.progress.types import (
     SuccessProgressStatus,
     ViewerSettlementProgressPhase,
 )
-from openhcs.core.debug.debug_runtime import DebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode

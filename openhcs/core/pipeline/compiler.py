@@ -34,6 +34,8 @@ from openhcs.core.callable.function_patterns import (
     DeclaredPathResolver,
 )
 from openhcs.core.callable.function_step_transport import PipelineFunctionReferences
+from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
+from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import (
     CompiledExecutionBundle,
     CompiledRuntimeEnvironmentPlan,
@@ -92,8 +94,6 @@ from openhcs.core.progress.types import (
     CompileProgressPhase,
     RunningProgressStatus,
 )
-from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
-from openhcs.core.debug.debug_runtime import NoOpDebugExecutionPolicy
 from openhcs.core.axes.axis_filter import StepAxisFilterMap
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection

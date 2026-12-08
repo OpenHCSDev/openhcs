@@ -8,6 +8,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+from openhcs.core.debug.debug_execution_policies import (
+    NoOpDebugEventSink,
+    debug_event_sink_from_context,
+)
 from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
 from openhcs.core.payload.aligned_image_contexts import (
     AlignedImageSliceContext,
@@ -55,8 +59,6 @@ from openhcs.core.debug.debug_runtime import (
     DebugEvent,
     DebugArtifactRefProjection,
     DebugEventSink,
-    NoOpDebugEventSink,
-    debug_event_sink_from_context,
 )
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan, InvocationArtifactInputProjectionKey, MainFlowInputProjection, RuntimeComponentValue, RuntimeInvocationDomain
 from openhcs.core.payload.runtime_slice_memory import (

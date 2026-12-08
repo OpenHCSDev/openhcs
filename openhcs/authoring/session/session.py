@@ -99,11 +99,13 @@ from openhcs.core.dataset_sources.source import (
     PreparedWorkspaceSource,
     SourceSelectionRole,
 )
+from openhcs.core.debug.debug_execution_policies import (
+    DebugSession,
+    DebugTerminalSummary,
+)
 from openhcs.core.debug.debug_runtime import (
     DebugCommandType,
-    DebugSession,
     DebugSnapshot,
-    DebugTerminalSummary,
 )
 from openhcs.core.debug.debug_session_projection import (
     DebugPauseBoundaryState,

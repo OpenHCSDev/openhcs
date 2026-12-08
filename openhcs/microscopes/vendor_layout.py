@@ -11,7 +11,7 @@ from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
+from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source import DiskOnlyDatasetSource
 from openhcs.core.io.virtual_workspace_metadata import FIELDS
 from openhcs.domains.microscopy.axes import Microscopy

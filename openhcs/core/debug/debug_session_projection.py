@@ -19,11 +19,11 @@ from openhcs.core.execution.execution_state import (
     parse_terminal_status,
 )
 from openhcs._registry import KeyedAutoRegistry
-from openhcs.core.debug.debug_runtime import (
+from openhcs.core.debug.debug_execution_policies import (
     DebugSession,
-    DebugSnapshot,
     DebugTerminalSummary,
 )
+from openhcs.core.debug.debug_runtime import DebugSnapshot
 from openhcs.core.execution.execution_state import ManagerExecutionState
 
 

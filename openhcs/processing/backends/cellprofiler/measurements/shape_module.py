@@ -10,7 +10,7 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     ObjectLocationFeature,
     ShapeDescriptorFeature,
 )
-from openhcs.processing.backends.cellprofiler.measurements.zernike import ShapeZernikeFeatureAuthority
+from openhcs.processing.backends.cellprofiler.measurements.zernike_descriptors import ShapeZernikeFeatureAuthority
 
 
 class ZeroFilledShapeFeature(RuntimeMeasurementFeatureSemanticMarker):

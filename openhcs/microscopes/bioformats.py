@@ -10,6 +10,7 @@ from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
 
 from openhcs.constants.constants import Backend
+from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
 from openhcs.core.source.source_projection import SourcePlaneDataset
@@ -33,7 +34,6 @@ from openhcs.core.dataset_sources.interfaces import (
     MetadataHandler,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
-from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 
 
