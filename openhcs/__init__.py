@@ -26,12 +26,14 @@ from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
 
 Microscopy.activate_entry_point()
 
+import io
+
 # Force UTF-8 encoding for stdout/stderr on Windows
 # This ensures emoji and Unicode characters work in console output
 if platform.system() == "Windows":
-    if hasattr(sys.stdout, "reconfigure"):
+    if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
-    if hasattr(sys.stderr, "reconfigure"):
+    if isinstance(sys.stderr, io.TextIOWrapper):
         sys.stderr.reconfigure(encoding="utf-8")
 
 # Re-export public API

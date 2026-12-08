@@ -112,6 +112,18 @@ class MeasurementScope(str, Enum):
             return subject_name
         return None
 
+    def source_image_name(
+        self,
+        subject_name: str,
+        unqualified_sample_names: Iterable[str],
+    ) -> str | None:
+        """Return concrete source image name for sample subjects, or None otherwise."""
+        if self is not MeasurementScope.SAMPLE:
+            return None
+        if normalize_runtime_identifier(subject_name) in unqualified_sample_names:
+            return None
+        return subject_name
+
 
 # ---------------------------------------------------------------------------
 # RuntimeMeasurementFeatureRelation family

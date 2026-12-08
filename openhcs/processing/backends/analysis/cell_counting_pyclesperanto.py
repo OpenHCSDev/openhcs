@@ -114,11 +114,7 @@ def count_cells_single_channel(
         "overlap": overlap,
         "watershed_footprint_size": watershed_footprint_size,
         "watershed_min_distance": watershed_min_distance,
-        "watershed_threshold_method": (
-            watershed_threshold_method.value
-            if hasattr(watershed_threshold_method, "value")
-            else watershed_threshold_method
-        ),
+        "watershed_threshold_method": watershed_threshold_method.value,
         "gaussian_sigma": gaussian_sigma,
         "median_disk_size": median_disk_size,
         "min_cell_area": min_cell_area,
@@ -1315,18 +1311,10 @@ def _create_segmentation_visualization(
     image: np.ndarray, positions: List[Tuple[float, float]], max_sigma: float
 ) -> np.ndarray:
     """Create segmentation visualization with detected cells marked."""
-    # Convert pyclesperanto array to numpy only when needed for visualization
-    import pyclesperanto as cle
-
-    if (
-        hasattr(image, "shape")
-        and hasattr(image, "dtype")
-        and not isinstance(image, np.ndarray)
-    ):
-        # This is a pyclesperanto array - convert to numpy only for final visualization
-        visualization = cle.pull(image).copy()
-    else:
+    if isinstance(image, np.ndarray):
         visualization = image.copy()
+    else:
+        visualization = cle.pull(image).copy()
 
     # Mark detected cells
     for x, y in positions:

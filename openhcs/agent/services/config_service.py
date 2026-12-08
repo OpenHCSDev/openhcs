@@ -52,7 +52,10 @@ from openhcs.agent.dto.config import (
     ConfigTypeSchema,
     ConfigValidationResult,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
+from openhcs.agent.exceptions import (
+    AgentErrorHintAgentFacingErrorMixin,
+    AgentFacingErrorMixin,
+)
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -140,14 +143,23 @@ class PipelineAgentConfigDeclaration(AgentConfigDeclaration):
     aliases = ("pipeline",)
 
 
-class FunctionStepAgentConfigDeclaration(AgentConfigDeclaration):
+class AnswerDraftableAgentConfigDeclaration(AgentConfigDeclaration):
+    """Shared answer_draftable override beneath AgentConfigDeclaration."""
+
+    draftable = False
+
+    @classmethod
+    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
+        return ()
+
+
+class FunctionStepAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
     """Project step config keys directly from the FunctionStep base signature."""
 
     config_name = FunctionStep.__name__
     config_type = FunctionStep
     aliases = ("step", "function_step")
     authoring_path = "FunctionStepAddRequest.step_config_overrides"
-    draftable = False
 
     @classmethod
     def reflected_fields(cls) -> tuple[ConfigFieldSchema, ...]:
@@ -168,10 +180,6 @@ class FunctionStepAgentConfigDeclaration(AgentConfigDeclaration):
             )
         )
 
-    @classmethod
-    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
-        return ()
-
 
 def _ui_config_type() -> type:
     """Load the Qt-free UI declaration only when its schema is requested."""
@@ -180,18 +188,13 @@ def _ui_config_type() -> type:
     return UIConfig
 
 
-class UiAgentConfigDeclaration(AgentConfigDeclaration):
+class UiAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
     """Expose UIConfig for help/reference without making it a draft config."""
 
     config_name = "UIConfig"
     config_type_loader = _ui_config_type
     aliases = ("ui", "ui_config")
     authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
-    draftable = False
-
-    @classmethod
-    def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
-        return ()
 
 
 def agent_config_declarations() -> tuple[type[AgentConfigDeclaration], ...]:
@@ -381,7 +384,7 @@ def _patch_values(
     return coerce_dataclass_patch_values(cls, patch.values)
 
 
-class ConfigPatchUnknownFieldError(AgentFacingErrorMixin, ValueError):
+class ConfigPatchUnknownFieldError(AgentErrorHintAgentFacingErrorMixin, ValueError):
     """One config-patch key is absent from the selected authoring schema."""
 
     agent_error_code = "config_patch_unknown_field"
@@ -429,10 +432,6 @@ class ConfigPatchUnknownFieldError(AgentFacingErrorMixin, ValueError):
             f"Unknown config patch key at {requested_authoring_path}.",
             path=requested_authoring_path,
         )
-
-    @property
-    def agent_error_hint(self) -> str:
-        return self._agent_error_hint
 
 
 def _validate_config_patch_authoring_shape(

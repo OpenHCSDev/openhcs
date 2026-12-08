@@ -256,17 +256,21 @@ class _ClassificationMeasurementValuesRuntimeParameter(
         return ClassifyObjectsSingleMeasurementModule.output_image_binding
 
 
-class _ClassificationMeasurement1ValuesRuntimeParameter(
-    _ClassificationMeasurementVectorRuntimeParameter,
-    _ClassificationModeRuntimeParameter,
-):
-    """Runtime-bound first vector for two-measurement classification."""
-
-    parameter_name = "measurement1_values"
+class ClassificationMethodClassificationModeRuntimeParameter(_ClassificationModeRuntimeParameter):
+    """Shared classification_method override beneath _ClassificationModeRuntimeParameter."""
 
     @classmethod
     def classification_method(cls) -> ClassificationMethod:
         return ClassificationMethod.TWO_MEASUREMENTS
+
+
+class _ClassificationMeasurement1ValuesRuntimeParameter(
+    _ClassificationMeasurementVectorRuntimeParameter,
+    ClassificationMethodClassificationModeRuntimeParameter,
+):
+    """Runtime-bound first vector for two-measurement classification."""
+
+    parameter_name = "measurement1_values"
 
     @classmethod
     def measurement_feature_binding(cls) -> MeasurementFeatureSettingBinding:
@@ -275,15 +279,11 @@ class _ClassificationMeasurement1ValuesRuntimeParameter(
 
 class _ClassificationMeasurement2ValuesRuntimeParameter(
     _ClassificationMeasurementVectorRuntimeParameter,
-    _ClassificationModeRuntimeParameter,
+    ClassificationMethodClassificationModeRuntimeParameter,
 ):
     """Runtime-bound second vector for two-measurement classification."""
 
     parameter_name = "measurement2_values"
-
-    @classmethod
-    def classification_method(cls) -> ClassificationMethod:
-        return ClassificationMethod.TWO_MEASUREMENTS
 
     @classmethod
     def measurement_feature_binding(cls) -> MeasurementFeatureSettingBinding:

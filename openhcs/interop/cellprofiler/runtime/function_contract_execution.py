@@ -11,7 +11,7 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_dialect import executing_measurement_dialect
 from openhcs.core.memory import MemoryType, detect_memory_type, stack_slices
 from openhcs.core.callable.processing_contracts import (
-    ContractCall,
+    CallableContractContractCall,
     PlaneSplit,
     ProcessingContract,
     Pure2DAuxiliaryOutputAggregator,
@@ -51,7 +51,7 @@ _CELLPROFILER_RUNTIME_CALLABLE_POLICY = RuntimeCallablePolicy(
 )
 
 
-class CellProfilerContractCall(ContractCall):
+class CellProfilerContractCall(CallableContractContractCall):
     """CellProfiler modules: compiled ABI, compiled plane projection, profiling."""
 
     def __init__(
@@ -63,10 +63,6 @@ class CellProfilerContractCall(ContractCall):
         self.func = func
         self.plane_projection = plane_projection
         self._callable_contract = callable_contract
-
-    @property
-    def callable_contract(self) -> CallableContract:
-        return self._callable_contract
 
     @property
     def parameters(self) -> Mapping[str, inspect.Parameter]:

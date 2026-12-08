@@ -40,7 +40,12 @@ from openhcs.processing.custom_functions.templates import (
 )
 from openhcs.processing.custom_functions.validation import ValidationError
 
-_CUSTOM_FUNCTION_LOAD_STATE = threading.local()
+from contextvars import ContextVar
+
+_CUSTOM_FUNCTION_LOADING_NAMES: ContextVar[frozenset[str]] = ContextVar(
+    "_CUSTOM_FUNCTION_LOADING_NAMES",
+    default=frozenset(),
+)
 
 __all__ = [
     "CustomFunctionManager",
@@ -55,7 +60,7 @@ __all__ = [
 
 
 def __getattr__(name: str):
-    loading_names = getattr(_CUSTOM_FUNCTION_LOAD_STATE, "names", frozenset())
+    loading_names = _CUSTOM_FUNCTION_LOADING_NAMES.get()
     if name.startswith("_") or name in loading_names:
         raise AttributeError(
             f"module 'openhcs.processing.custom_functions' has no attribute '{name}'"
@@ -78,9 +83,10 @@ def _load_custom_function_export(name: str) -> None:
     if not file_path.exists():
         return
 
-    previous_names = getattr(_CUSTOM_FUNCTION_LOAD_STATE, "names", frozenset())
-    _CUSTOM_FUNCTION_LOAD_STATE.names = previous_names | {name}
+    token = _CUSTOM_FUNCTION_LOADING_NAMES.set(
+        _CUSTOM_FUNCTION_LOADING_NAMES.get() | {name}
+    )
     try:
         manager.load_custom_function(name, publish_only_if_missing=True)
     finally:
-        _CUSTOM_FUNCTION_LOAD_STATE.names = previous_names
+        _CUSTOM_FUNCTION_LOADING_NAMES.reset(token)

@@ -19,7 +19,7 @@ from openhcs.agent.dto.architecture import (
     InternalApiSymbol,
 )
 from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.exceptions import AgentFacingErrorMixin
+from openhcs.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
@@ -384,7 +384,10 @@ class ArchitectureProjectionService:
         )
 
 
-class ArchitectureSymbolNotCuratedError(AgentFacingErrorMixin, ValueError):
+class ArchitectureSymbolNotCuratedError(
+    AgentErrorHintAgentFacingErrorMixin,
+    ValueError,
+):
     """A requested identifier is absent from the curated architecture surface."""
 
     agent_error_code = "architecture_symbol_not_curated"
@@ -419,10 +422,6 @@ class ArchitectureSymbolNotCuratedError(AgentFacingErrorMixin, ValueError):
             f"{symbol_id!r} is not a symbol_id in OpenHCS's curated architecture "
             "namespace. Arbitrary Python import paths are not accepted."
         )
-
-    @property
-    def agent_error_hint(self) -> str:
-        return self._agent_error_hint
 
 
 @dataclass(frozen=True)

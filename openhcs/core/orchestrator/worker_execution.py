@@ -171,15 +171,22 @@ class ContextsSnapshotMixin:
         return dict(execution_bundle.runtime_contexts)
 
 
-@dataclass(frozen=True)
-class InlineWorkerExecutorResources(ContextsSnapshotMixin, WorkerExecutorResources):
-    """In-process single-lane execution resources."""
-
-    cancellation: ExecutionCancellationSignal
+class UsesForkInheritedContextsWorkerExecutorResources(WorkerExecutorResources):
+    """Shared uses_fork_inherited_contexts override beneath WorkerExecutorResources."""
 
     @property
     def uses_fork_inherited_contexts(self) -> bool:
         return False
+
+
+@dataclass(frozen=True)
+class InlineWorkerExecutorResources(
+    ContextsSnapshotMixin,
+    UsesForkInheritedContextsWorkerExecutorResources,
+):
+    """In-process single-lane execution resources."""
+
+    cancellation: ExecutionCancellationSignal
 
     def run_worker_lanes(
         self,
@@ -290,7 +297,7 @@ class ForkInheritedWorkerExecutorResources(
 
 
 @dataclass(frozen=True)
-class PooledWorkerExecutorResources(WorkerExecutorResources):
+class PooledWorkerExecutorResources(UsesForkInheritedContextsWorkerExecutorResources):
     """Thread/process pool execution resources."""
 
     _executor: concurrent.futures.Executor
@@ -299,10 +306,6 @@ class PooledWorkerExecutorResources(WorkerExecutorResources):
     @property
     def executor(self) -> concurrent.futures.Executor:
         return self._executor
-
-    @property
-    def uses_fork_inherited_contexts(self) -> bool:
-        return False
 
     def execution_context(self):
         return self._executor

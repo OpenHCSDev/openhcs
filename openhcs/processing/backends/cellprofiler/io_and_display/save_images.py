@@ -22,6 +22,7 @@ from openhcs.core.artifacts.relations import (
     ArtifactSpecRelation,
     GroupLineageSourceRelation,
     MaterializationSourceIdentityRelation,
+    MeasurementSubjectArtifactSpecRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType, MeasurementsArtifactType
 from openhcs.core.context.processing_context import ExecutingContext
@@ -40,8 +41,6 @@ from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParam
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
-    MeasurementScope,
-    MeasurementSubject,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -389,17 +388,12 @@ class SaveImagesRecordedMeasurementFeature(str, Enum):
         return f"{self.value}_{normalized}"
 
 
-class SaveImagesRecordedMeasurementSourceRelation(ArtifactSpecRelation):
+class SaveImagesRecordedMeasurementSourceRelation(
+    MeasurementSubjectArtifactSpecRelation,
+):
     """Identify the exact saved image named by recorded file measurements."""
 
     relation_key: ClassVar[str] = "save_images_recorded_measurement_source"
-    source_artifact_type = ImageArtifactType
-    target_artifact_type = MeasurementsArtifactType
-
-    def measurement_subject(self) -> MeasurementSubject:
-        """Declare the saved image as the owner of recorded file measurements."""
-
-        return MeasurementSubject(MeasurementScope.SAMPLE, self.source.name)
 
 
 @dataclass(frozen=True, slots=True)

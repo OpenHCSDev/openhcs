@@ -138,8 +138,16 @@ class SpatialAxisSpec(AxisSpec):
         return (SpatialAxis,)
 
 
+class RolesAxisSpec(AxisSpec):
+    """Shared roles override beneath AxisSpec."""
+
+    @property
+    def roles(self) -> tuple[type[AxisRole], ...]:
+        return ()
+
+
 @dataclass(frozen=True)
-class RuntimePlaneAxisSpec(AxisSpec):
+class RuntimePlaneAxisSpec(RolesAxisSpec):
     """The leading runtime plane axis a payload declares."""
 
     spec_kind: ClassVar[str] = "runtime_plane"
@@ -149,13 +157,9 @@ class RuntimePlaneAxisSpec(AxisSpec):
     def name(self) -> str:
         return self.plane_axis_name
 
-    @property
-    def roles(self) -> tuple[type[AxisRole], ...]:
-        return ()
-
 
 @dataclass(frozen=True)
-class UndeclaredAxisSpec(AxisSpec):
+class UndeclaredAxisSpec(RolesAxisSpec):
     """A dimension nothing declares."""
 
     spec_kind: ClassVar[str] = "undeclared"
@@ -163,10 +167,6 @@ class UndeclaredAxisSpec(AxisSpec):
     @property
     def name(self) -> str:
         return ""
-
-    @property
-    def roles(self) -> tuple[type[AxisRole], ...]:
-        return ()
 
 
 def _require_position(position: object) -> int:

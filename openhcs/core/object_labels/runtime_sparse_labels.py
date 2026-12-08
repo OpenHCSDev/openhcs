@@ -11,6 +11,7 @@ from typing import Any, ClassVar, cast
 import numpy as np
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelIdDomainStrategy
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.core.payload.runtime_plane_projection import RuntimeSliceCountRuntimeSliceProjectableValue
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain, SpatialShapeYX
 
@@ -52,7 +53,7 @@ class HeldSourceSpatialShapeYxPresence2(SourceSpatialShapeYxPresence2):
 
 
 @dataclass(frozen=True, slots=True)
-class SparseIJVLabelRows(ColumnarRows):
+class SparseIJVLabelRows(RuntimeSliceCountRuntimeSliceProjectableValue, ColumnarRows):
     """Sparse object-label table: one row per labelled pixel of a plane.
 
     Columns are the planar spatial domain's axes followed by the label, which
@@ -117,9 +118,6 @@ class SparseIJVLabelRows(ColumnarRows):
         if self.has_slice_index:
             return (self.SLICE_INDEX_FIELD, *self.YX_LABEL_FIELDS)
         return self.YX_LABEL_FIELDS
-
-    def runtime_slice_count(self) -> int | None:
-        return self.slice_count
 
     def value_for_slice(
         self, context: RuntimePlaneAxisValueProjection

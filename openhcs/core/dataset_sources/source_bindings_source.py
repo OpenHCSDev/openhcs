@@ -10,7 +10,7 @@ from polystore.filemanager import FileManager
 from openhcs.constants.constants import Backend
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.io.virtual_workspace_metadata import FIELDS, METADATA_CONFIG
-from openhcs.core.dataset_sources.source import DatasetSource
+from openhcs.core.dataset_sources.source import ProjectsDeclaredSourceBindingsDatasetSource
 from openhcs.core.dataset_sources.source import DeclaredFileSource
 from openhcs.core.dataset_sources.openhcs_format import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
@@ -18,18 +18,14 @@ from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceP
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 
 
-class SourceBindingsSource(DeclaredFileSource, DatasetSource):
+class SourceBindingsSource(
+    DeclaredFileSource,
+    ProjectsDeclaredSourceBindingsDatasetSource,
+):
     """Handler for arbitrary image folders using source-binding declarations."""
 
     source_name = "source_bindings"
     metadata_handler_class = OpenHCSMetadataHandler
-
-    @classmethod
-    def projects_declared_source_bindings(cls) -> bool:
-        """Declare that this handler owns generic source-binding projection."""
-
-        return True
-
 
     @classmethod
     def source_selection_guidance(cls) -> str:

@@ -557,7 +557,7 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
                 owner
                 for table in table_sequence
                 if (owner := table.measurement_feature_owner) is not None
-                and isinstance((owner_name := getattr(owner, "module_name", None)), str)
+                and isinstance((owner_name := owner.module_name), str)
                 and dict.get(cls.__registry__, owner_name) is owner
             )
         )

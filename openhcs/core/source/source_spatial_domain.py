@@ -685,8 +685,23 @@ class SpatiallyPlacedValue(ABC):
 class SourceSpatialDomainAdapter(ABC):
     """Adapter for dense XY payloads that carry source-domain coordinates."""
 
-    adapts_bare_arrays: ClassVar[bool] = False
-    """True on the one member that places bare NumPy pixels at the origin."""
+    _bare_array_member: ClassVar[type[SourceSpatialDomainAdapter] | None] = None
+
+    def __init_subclass__(
+        cls,
+        *,
+        bare_array_adapter: bool = False,
+        **kwargs: object,
+    ) -> None:
+        super().__init_subclass__(**kwargs)
+        if bare_array_adapter:
+            existing = SourceSpatialDomainAdapter._bare_array_member
+            if existing is not None and existing is not cls:
+                raise TypeError(
+                    "Multiple SourceSpatialDomainAdapter subclasses declare "
+                    f"bare_array_adapter=True: {existing.__qualname__}, {cls.__qualname__}."
+                )
+            SourceSpatialDomainAdapter._bare_array_member = cls
 
     @classmethod
     def for_value(
@@ -707,14 +722,11 @@ class SourceSpatialDomainAdapter(ABC):
     @classmethod
     def bare_array_member(cls) -> type[SourceSpatialDomainAdapter]:
         """Return the family member declaring ``adapts_bare_arrays``."""
-        pending = list(SourceSpatialDomainAdapter.__subclasses__())
-        members = []
-        while pending:
-            member = pending.pop()
-            pending.extend(member.__subclasses__())
-            if vars(member).get("adapts_bare_arrays"):
-                members.append(member)
-        (member,) = members
+        member = SourceSpatialDomainAdapter._bare_array_member
+        if member is None:
+            raise LookupError(
+                "No SourceSpatialDomainAdapter subclass declares adapts_bare_arrays."
+            )
         return member
 
     @property

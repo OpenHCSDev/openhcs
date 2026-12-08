@@ -139,6 +139,15 @@ class CompilerPreparedAutoRegisterFamily(ABC):
         return False
 
 
+class PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily(CompilerPreparedAutoRegisterFamily):
+    """Shared prepare_registered_family override beneath CompilerPreparedAutoRegisterFamily."""
+
+    @classmethod
+    def prepare_registered_family(cls) -> None:
+        for operation in cls.cache_preparation_operations():
+            operation.prepare()
+
+
 class PersistentNumbaKernelPreparation(CompilerPreparedAutoRegisterFamily):
     """Isolate declared persistent CPU kernel cache preparation."""
 
@@ -204,7 +213,9 @@ class PreparationOperation(ABC):
 
 
 class RegisteredNumbaKernelPreparation(
-    PersistentNumbaKernelPreparation, PreparationOperation
+    PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily,
+    PersistentNumbaKernelPreparation,
+    PreparationOperation,
 ):
     """Derive independent pure-kernel obligations from each declared registry.
 
@@ -223,11 +234,6 @@ class RegisteredNumbaKernelPreparation(
     @classmethod
     def cache_preparation_operations(cls) -> tuple[PreparationOperation, ...]:
         return tuple(declaration() for declaration in cls.__registry__.values())
-
-    @classmethod
-    def prepare_registered_family(cls) -> None:
-        for operation in cls.cache_preparation_operations():
-            operation.prepare()
 
 
 @dataclass(frozen=True, slots=True)

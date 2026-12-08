@@ -397,8 +397,16 @@ class ViewerWindowPresentationRequest(ViewerWindowControlRequest, ABC):
         """Return the original typed payload sent to the native action."""
 
 
+class ControlPayloadViewerWindowPresentationRequest(ViewerWindowPresentationRequest):
+    """Shared control_payload override beneath ViewerWindowPresentationRequest."""
+
+    @property
+    def control_payload(self):
+        return self.presentation
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowViewportRequest(ViewerWindowPresentationRequest):
+class ViewerWindowViewportRequest(ControlPayloadViewerWindowPresentationRequest):
     """Apply native 2D camera properties without changing layer or pixel state."""
 
     presentation: ViewerNativeViewportPresentation
@@ -407,10 +415,6 @@ class ViewerWindowViewportRequest(ViewerWindowPresentationRequest):
     @property
     def result_type(self):
         return ViewerWindowViewportResult
-
-    @property
-    def control_payload(self):
-        return self.presentation
 
     @classmethod
     def from_fields(
@@ -485,17 +489,15 @@ class ViewerWindowImageColorRequest(ViewerWindowPresentationRequest):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class ViewerWindowNativePresentationRequest(ViewerWindowPresentationRequest):
+class ViewerWindowNativePresentationRequest(
+    ControlPayloadViewerWindowPresentationRequest,
+):
     presentation: ViewerNativeWindowControlOptions
     message_type = OpenHCSViewerControlMessageType.WINDOW_PRESENTATION.value
 
     @property
     def result_type(self):
         return ViewerWindowNativePresentationResult
-
-    @property
-    def control_payload(self):
-        return self.presentation
 
     @classmethod
     def from_fields(

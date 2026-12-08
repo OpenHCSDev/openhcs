@@ -758,7 +758,10 @@ from openhcs.core.source.source_plane_alignment import (
     SourcePlaneIdentitySequenceAlignment,
 )
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.interop.cellprofiler.measurement_dialect import cellprofiler_dialect_for_measurement_owner
+from openhcs.interop.cellprofiler.measurement_dialect import (
+    CELLPROFILER_MEASUREMENT_DIALECT,
+    cellprofiler_dialect_for_measurement_owner,
+)
 
 
 class RelateObjectsDistanceAggregateFeatureSemantics(
@@ -863,12 +866,6 @@ class ObjectRelationshipBackendStrategy(
 ):
     """Object relationship operations keyed by OpenHCS memory type/provider."""
 
-
-    @abstractmethod
-    def relate_children_to_parents(
-        self, parent_labels: np.ndarray, child_labels: np.ndarray, child_count: int
-    ) -> np.ndarray:
-        """Assign each child to its parent object."""
 
     @abstractmethod
     def centroid_distances(
@@ -1707,8 +1704,11 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
                     for local_slice_index in local_slice_indexes
                 )
 
-            table_dialect = cellprofiler_dialect_for_measurement_owner(
-                table.measurement_feature_owner
+            measurement_owner = table.measurement_feature_owner
+            table_dialect = (
+                CELLPROFILER_MEASUREMENT_DIALECT
+                if measurement_owner is None
+                else cellprofiler_dialect_for_measurement_owner(measurement_owner)
             )
             queries = {
                 feature_name: MeasurementFeatureQuery(

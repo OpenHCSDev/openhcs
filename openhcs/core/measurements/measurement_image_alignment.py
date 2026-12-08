@@ -150,28 +150,7 @@ class MeasurementImageLabelAlignmentRequest:
         )
         if projection is None or projection.preserves_complete_axis:
             return self
-        image = self.image
-        if isinstance(image, AlignedImageStack):
-            projected_image: RuntimeArrayData | AlignedImageStack = image.with_slices(
-                tuple(
-                    RuntimeSliceProjection.value_for_slice(
-                        image_slice,
-                        replace(
-                            projection,
-                            source_aliases=image_slice.metadata.source_image_names,
-                        ),
-                    )
-                    for image_slice in image.slices
-                )
-            )
-        else:
-            projected_image = RuntimeSliceProjection.value_for_slice(
-                image,
-                replace(
-                    projection,
-                    source_aliases=image.metadata.source_image_names,
-                ),
-            )
+        projected_image = self.image.source_projected_for_measurement(projection)
         return replace(
             self,
             source=self.source.with_alignment_image(projected_image),
@@ -231,21 +210,9 @@ class MeasurementImageLabelAlignmentRequest:
         if payload_projection is source_payload:
             return self
         source = self.source
-        image = self.image
-        image_metadata = image.metadata
-        if (
-            not isinstance(image, AlignedImageStack)
-            and image_metadata.plane_axis is projection.axis
-        ):
-            source = source.with_alignment_image(
-                RuntimeSliceProjection.value_for_slice(
-                    image,
-                    replace(
-                        projection,
-                        source_aliases=image_metadata.source_image_names,
-                    ),
-                )
-            )
+        projected_image = self.image.projected_for_measurement_label_plane(projection)
+        if projected_image is not None:
+            source = source.with_alignment_image(projected_image)
         return replace(
             self,
             source=source,
@@ -264,30 +231,13 @@ class MeasurementImageLabelAlignmentRequest:
         *,
         label_payload: ObjectLabelValue | None = None,
     ) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
+        image_payload = owned_runtime_value(image)
         if isinstance(labels, RuntimeSliceAlignedValueSet):
-            if not isinstance(image, AlignedImageStack):
-                raise ValueError(
-                    "Runtime-slice-aligned labels require an AlignedImageStack "
-                    "measurement image."
-                )
-            if labels.slice_count != len(image.slices):
-                raise ValueError(
-                    "Runtime-slice-aligned labels must match the aligned image "
-                    f"count: {labels.slice_count} != {len(image.slices)}."
-                )
-            return labels
-        if isinstance(image, AlignedImageStack):
-            return image.handle_labels_for_image_2(labels, LabelPayloadPresence.from_optional(label_payload))
-        image_domain_adapter = measurement_image_source_spatial_adapter(image)
-        if image_domain_adapter is None:
-            return labels
-        label_domain_adapter = SourceSpatialDomainAdapter.for_value(
+            return image_payload.validate_slice_aligned_measurement_labels(labels)
+        return image_payload.align_measurement_labels(
             labels,
-            source_shape_override_yx=image_domain_adapter.domain.source_shape_yx,
+            label_payload=label_payload,
         )
-        if label_domain_adapter is None:
-            return labels
-        return label_domain_adapter.value_in_payload_domain(image_domain_adapter)
 
     def labels_in_image_source(
         self,
@@ -344,12 +294,11 @@ class MeasurementImageLabelAlignmentRequest:
                 "Object-label reference alignment requires an ObjectLabelValue "
                 "declaring plane-axis and domain semantics."
             )
-        if isinstance(request.image, AlignedImageStack):
-            if label_payload.runtime_slice_plane_count() == len(request.image.slices):
-                return request.image
-            return label_payload.measurement_reference_image()
-        domain = label_payload.object_label_domain()
-        return domain.scope.for_ids_per_plane_object_label_reference_image(label_payload, request, measurement_image_source_spatial_adapter)
+        return request.image.object_label_measurement_reference(
+            label_payload,
+            request,
+            measurement_image_source_spatial_adapter,
+        )
 
     @classmethod
     def validate_alignment(
@@ -360,37 +309,14 @@ class MeasurementImageLabelAlignmentRequest:
         label_payload: ObjectLabelValue | None,
     ) -> None:
         """Validate shape only after nominal alignment behavior was selected."""
-        if isinstance(image, AlignedImageStack):
-            cls.validate_aligned_stack(image, labels, label_payload=label_payload)
-            return
+        image_payload = owned_runtime_value(image)
         if isinstance(labels, RuntimeSliceAlignedValueSet):
-            raise ValueError(
-                "Runtime-slice-aligned labels require an AlignedImageStack "
-                "measurement image."
-            )
-        cls.validate_dense_pair(image, labels, label_payload=label_payload)
-
-    @classmethod
-    def validate_aligned_stack(
-        cls,
-        image: AlignedImageStack,
-        labels: ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet,
-        *,
-        label_payload: ObjectLabelValue | None,
-    ) -> None:
-        """Validate explicitly aligned image and label slices pairwise."""
-        slice_count = len(image.slices)
-        label_slices = image.handle_validate_aligned_stack(slice_count, labels, label_payload)
-        for image_slice, label_slice in zip(
-            image.slices,
-            label_slices,
-            strict=True,
-        ):
-            cls.validate_dense_pair(
-                image_slice,
-                label_slice,
-                label_payload=label_payload,
-            )
+            image_payload.validate_slice_aligned_measurement_labels(labels)
+        image_payload.validate_measurement_alignment(
+            labels,
+            label_payload=label_payload,
+            validate_dense_pair=cls.validate_dense_pair,
+        )
 
     @staticmethod
     def validate_dense_pair(
@@ -589,9 +515,7 @@ def measurement_image_source_spatial_adapter(
     image: RuntimeArrayData | AlignedImageStack,
 ) -> SourceSpatialDomainAdapter | None:
     """Return the nominal source-domain adapter for a measurement image."""
-    if isinstance(image, AlignedImageStack):
-        return image.first_slice_source_spatial_adapter()
-    return SourceSpatialDomainAdapter.for_value(image)
+    return owned_runtime_value(image).measurement_source_spatial_adapter()
 
 
 class MeasurementImageReferenceDomain(ABC, metaclass=AutoRegisterMeta):

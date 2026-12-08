@@ -620,6 +620,14 @@ class DatasetSource(
         return self.metadata_handler.get_pixel_size(dataset_root)
 
 
+class ProjectsDeclaredSourceBindingsDatasetSource(DatasetSource):
+    """Shared projects_declared_source_bindings override beneath DatasetSource."""
+
+    @classmethod
+    def projects_declared_source_bindings(cls) -> bool:
+        return True
+
+
 class ImagesRootDatasetSource:
     """Mixin for dataset sources whose virtual workspace root lives under Images/."""
 

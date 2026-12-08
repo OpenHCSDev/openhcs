@@ -7,7 +7,10 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
 )
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
+from openhcs.core.payload.runtime_tabular_values import (
+    FieldsColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureSemanticMarker,
@@ -517,7 +520,7 @@ class ShapeObjectFeatureValueTable(ObjectFeatureValueTable):
         return super().missing_value(feature_name, object_id)
 
 
-class ShapeObjectMeasurementRows(ObjectMeasurementColumnarRows):
+class ShapeObjectMeasurementRows(FieldsColumnarRows, ObjectMeasurementColumnarRows):
     """Dense AreaShape rows that already span their declared object domain."""
 
     object_row_identity = MeasurementObjectRowIdentity.LABEL_ID
@@ -581,10 +584,6 @@ class ShapeObjectMeasurementRows(ObjectMeasurementColumnarRows):
     @property
     def columns(self) -> Mapping[str, tuple[object, ...]]:
         return self._columns
-
-    @property
-    def fields(self) -> tuple[FieldSpec, ...]:
-        return self._fields
 
     def __len__(self) -> int:
         return len(self._rows)

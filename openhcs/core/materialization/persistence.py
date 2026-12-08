@@ -10,7 +10,14 @@ from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 
-class TerminalMaterializationSpec(MaterializationSpec):
+class FromTableContentsMaterializationSpec(MaterializationSpec):
+    """Shared _from_table_contents override beneath MaterializationSpec."""
+
+    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
+        return None
+
+
+class TerminalMaterializationSpec(FromTableContentsMaterializationSpec):
     """Retain internal artifacts without declaring an external pipeline export."""
 
     def participates_in_runtime_export_observation(self) -> bool:
@@ -19,9 +26,6 @@ class TerminalMaterializationSpec(MaterializationSpec):
     def filename_qualifier(self, output_plan: ArtifactOutputPlan) -> str | None:
         """Retain the compiled image role without changing its source address."""
         return output_plan.retained_filename_qualifier()
-
-    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
-        return None
 
     def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
         return ()
@@ -36,7 +40,7 @@ class TerminalMaterializationSpec(MaterializationSpec):
         return ()
 
 
-class StreamingOnlyMaterializationSpec(MaterializationSpec):
+class StreamingOnlyMaterializationSpec(FromTableContentsMaterializationSpec):
     """Prepare viewer outputs without declaring persistent or external exports."""
 
     def participates_in_runtime_export_observation(self) -> bool:
@@ -44,9 +48,6 @@ class StreamingOnlyMaterializationSpec(MaterializationSpec):
 
     def participates_in_persistent_materialization(self) -> bool:
         return False
-
-    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
-        return None
 
     def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
         return ()

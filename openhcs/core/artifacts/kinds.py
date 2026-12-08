@@ -1201,7 +1201,19 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         return cast(RuntimeCallableArgument, RuntimeSliceProjection.value_for_slice(value, RuntimePlaneAxisValueProjection.from_selected_plane(axis=RuntimeSlicePlaneAxis, plane_index=selected_indices[0], axis_size=slice_count)))
 
 
-class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
+class RuntimeParameterTypesArtifactType(ArtifactType):
+    """Shared runtime_parameter_types override beneath ArtifactType."""
+
+    @classmethod
+    def runtime_parameter_types(cls) -> tuple[type, ...]:
+        return (cls.runtime_payload_type(),)
+
+
+class ObjectLabelsArtifactType(
+    RuntimeParameterTypesArtifactType,
+    NominalPayloadKind,
+    ImagePayloadArtifactKind,
+):
     """Object-label array artifact type."""
 
     value = "object_labels"
@@ -1215,10 +1227,6 @@ class ObjectLabelsArtifactType(NominalPayloadKind, ImagePayloadArtifactKind):
     def runtime_payload_type(cls) -> type:
 
         return ObjectLabelValue
-
-    @classmethod
-    def runtime_parameter_types(cls) -> tuple[type, ...]:
-        return (cls.runtime_payload_type(),)
 
     @classmethod
     def contextualize_value(
@@ -1660,7 +1668,10 @@ class TableArtifactType(ArtifactType):
 
 
 class SpatialGridArtifactType(
-    NominalPayloadKind, SourceContextKind, MeasurementBearingArtifactType
+    RuntimeParameterTypesArtifactType,
+    NominalPayloadKind,
+    SourceContextKind,
+    MeasurementBearingArtifactType,
 ):
     """Spatial-grid mapping artifact type."""
 
@@ -1675,10 +1686,6 @@ class SpatialGridArtifactType(
     def runtime_payload_type(cls) -> type:
 
         return SpatialGrid
-
-    @classmethod
-    def runtime_parameter_types(cls) -> tuple[type, ...]:
-        return (cls.runtime_payload_type(),)
 
     @classmethod
     def measurement_tables(
@@ -1798,7 +1805,11 @@ class SpatialGridArtifactType(
         )
 
 
-class SpatialGraphArtifactType(NominalPayloadKind, SourceContextKind, ArtifactType):
+class SpatialGraphArtifactType(
+    NominalPayloadKind,
+    SourceContextKind,
+    RuntimeParameterTypesArtifactType,
+):
     """Spatial graph with edge paths, topology, and scalar edge features."""
 
     value = "spatial_graph"
@@ -1811,10 +1822,6 @@ class SpatialGraphArtifactType(NominalPayloadKind, SourceContextKind, ArtifactTy
     def runtime_payload_type(cls) -> type:
 
         return SpatialGraph
-
-    @classmethod
-    def runtime_parameter_types(cls) -> tuple[type, ...]:
-        return (cls.runtime_payload_type(),)
 
     @classmethod
     def contextualize_value(

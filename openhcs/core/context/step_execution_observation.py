@@ -39,7 +39,7 @@ class StepExecutionObservation:
         projections = dict(self.source_projection_entries_by_target)
         if projections:
             for target, entries in projections.items():
-                if hasattr(target, "artifact_materializations") and target.artifact_materializations:
+                if target.artifact_materializations:
                     raise ValueError(
                         "Persisted source projection observations cannot retain image materializations."
                     )

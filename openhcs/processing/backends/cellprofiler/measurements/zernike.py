@@ -34,7 +34,10 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.shared.label_geometry import minimum_enclosing_circle_from_labels
 from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
+from openhcs.core.payload.runtime_tabular_values import (
+    FieldsColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
@@ -653,7 +656,7 @@ class IntensityZernikeMeasurementRowsRequest:
 
 
 @dataclass(kw_only=True)
-class SourceImageNameSliceIndexMixin:
+class SourceImageNameSliceIndexMixin(FieldsColumnarRows):
     """Shared source_image_name, slice_index, _fields declarations."""
 
     __slots__ = ()
@@ -768,10 +771,6 @@ class ObjectIntensityZernikeMeasurementColumnarRows(
     @property
     def columns(self) -> Mapping[str, Sequence[object]]:
         return self._columns
-
-    @property
-    def fields(self) -> tuple[FieldSpec, ...]:
-        return self._fields
 
 
 @dataclass

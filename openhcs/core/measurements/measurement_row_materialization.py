@@ -512,9 +512,6 @@ class MeasurementProjectedColumnarRows(ColumnarRows):
                 if not is_structural_missing_measurement_cell(values[row_index])
             }
 
-    def row_mappings(self) -> tuple[Mapping[str, object], ...]:
-        return tuple(self.iter_row_mappings())
-
 
 @dataclass(frozen=True, slots=True)
 class MeasurementSparseCell:
@@ -2235,9 +2232,6 @@ class ConcatenatedColumnarRows(MeasurementColumnarRowsView):
             row_batch.covers_declared_object_measurement_domain
             for row_batch in self.row_batches
         )
-
-    def row_mappings(self) -> tuple[Mapping[str, object], ...]:
-        return tuple(self.iter_row_mappings())
 
     def iter_row_mappings(self):
         for row_batch in self.row_batches:

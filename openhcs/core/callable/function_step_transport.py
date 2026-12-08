@@ -157,15 +157,7 @@ class FunctionStepTransportAuthority:
 
     @classmethod
     def normalize_step(cls, step: Any) -> Any:
-        if not isinstance(step, FunctionStep):
-            return step
-        func_spec = step.function_spec()
-        if func_spec is None:
-            return step
-        normalized_func = cls.normalize_function_spec(func_spec)
-        if normalized_func is func_spec:
-            return step
-        return step.with_function_spec(normalized_func)
+        return step.map_function_spec(cls.normalize_function_spec)
 
     @classmethod
     def normalize_function_spec(cls, func_spec: Any) -> Any:
@@ -303,42 +295,16 @@ class PipelineFunctionReferences:
         )
 
         for step_idx, step in enumerate(pipeline_definition):
-            if not isinstance(step, FunctionStep):
-                continue
-
-            func_spec = step.function_spec()
-            if func_spec is None:
-                logger.debug(
-                    "FUNCTION REFRESH: Step %s (%s): No function pattern",
-                    step_idx,
-                    step.name,
-                )
-                continue
-
-            old_type = type(func_spec).__name__
-            step.func = cls.reference_function_spec(func_spec)
-            new_type = type(step.func).__name__
-            logger.debug(
-                "FUNCTION REFRESH: Step %s (%s): %s -> %s",
-                step_idx,
-                step.name,
-                old_type,
-                new_type,
+            step.map_function_spec_in_place(
+                cls.reference_function_spec,
+                step_idx=step_idx,
+                step_logger=logger,
             )
 
     @classmethod
     def reference_step(cls, step: AbstractStep) -> AbstractStep:
         """Return a FunctionStep copy with referenced function specs."""
-
-        if not isinstance(step, FunctionStep):
-            return step
-        func_spec = step.function_spec()
-        if func_spec is None:
-            return step
-        referenced = cls.reference_function_spec(func_spec)
-        if referenced is func_spec:
-            return step
-        return step.with_function_spec(referenced)
+        return step.map_function_spec(cls.reference_function_spec)
 
     @classmethod
     def reference_function_spec(cls, func_value: object) -> object:

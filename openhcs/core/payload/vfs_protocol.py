@@ -180,32 +180,27 @@ class PlateInputDirectoryDeclaration(DatasetPathDeclaration):
             )
 
 
+class ValidateTargetDatasetPathDeclaration(DatasetPathDeclaration):
+    """Shared validate_target override beneath DatasetPathDeclaration."""
+
+    def validate_target(
+        self,
+        target: Path,
+        *,
+        filemanager: FileManagerLike,
+        backend: str,
+    ) -> None:
+        del target, filemanager, backend
+
+
 @dataclass(frozen=True, slots=True)
-class PlateOutputFileDeclaration(DatasetPathDeclaration):
+class PlateOutputFileDeclaration(ValidateTargetDatasetPathDeclaration):
     """Plate-relative output file whose writer owns creation."""
 
-    def validate_target(
-        self,
-        target: Path,
-        *,
-        filemanager: FileManagerLike,
-        backend: str,
-    ) -> None:
-        del target, filemanager, backend
-
 
 @dataclass(frozen=True, slots=True)
-class PlateOutputDirectoryDeclaration(DatasetPathDeclaration):
+class PlateOutputDirectoryDeclaration(ValidateTargetDatasetPathDeclaration):
     """Plate-relative output directory whose writer owns creation."""
-
-    def validate_target(
-        self,
-        target: Path,
-        *,
-        filemanager: FileManagerLike,
-        backend: str,
-    ) -> None:
-        del target, filemanager, backend
 
 
 PlateInputFile = Annotated[Path, PlateInputFileDeclaration()]

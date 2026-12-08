@@ -2219,7 +2219,17 @@ class RecordingDebugEventSink(DebugEventSink):
         self.events.append(event)
 
 
-class ProgressDebugEventSink(DebugEventSink):
+class InvocationStrategyDebugEventSink(DebugEventSink):
+    """Debug event sink delegating invocation control to an invocation strategy."""
+
+    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
+        return self.invocation_strategy.should_skip_invocation(cursor)
+
+    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
+        return self.invocation_strategy.should_stop_after_invocation(event)
+
+
+class ProgressDebugEventSink(InvocationStrategyDebugEventSink):
     """Debug sink that emits lightweight ProgressEvent records."""
 
     sink_kind = "progress"
@@ -2260,14 +2270,10 @@ class ProgressDebugEventSink(DebugEventSink):
         if self.pause_controller is not None:
             self.pause_controller.wait_at_boundary(event)
 
-    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
-        return self.invocation_strategy.should_skip_invocation(cursor)
 
-    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
-        return self.invocation_strategy.should_stop_after_invocation(event)
-
-
-class LocalSnapshotProgressDebugEventSink(DebugEventSink):
+class LocalSnapshotProgressDebugEventSink(
+    InvocationStrategyDebugEventSink,
+):
     """Debug sink that writes local snapshots and emits lightweight progress."""
 
     sink_kind = "local_snapshot_progress"
@@ -2314,12 +2320,6 @@ class LocalSnapshotProgressDebugEventSink(DebugEventSink):
         )
         if self.pause_controller is not None:
             self.pause_controller.wait_at_boundary(event)
-
-    def should_skip_invocation(self, cursor: DebugCursor) -> bool:
-        return self.invocation_strategy.should_skip_invocation(cursor)
-
-    def should_stop_after_invocation(self, event: DebugEvent) -> bool:
-        return self.invocation_strategy.should_stop_after_invocation(event)
 
 
 @dataclass(frozen=True)

@@ -182,9 +182,10 @@ class MetadataArtifactProvider(ABC, metaclass=AutoRegisterMeta):
         return None
 
     @classmethod
-    @abstractmethod
     def supports_handler(cls, handler: MetadataHandler) -> bool:
         """Return whether this provider can resolve artifacts for a handler."""
+        del handler
+        return True
 
     @abstractmethod
     def resolve(
@@ -201,10 +202,6 @@ class GridDimensionsMetadataArtifactProvider(MetadataArtifactProvider):
     artifact_name = "grid_dimensions"
     description = "Grid dimensions (num_rows, num_cols) for position generation."
 
-    @classmethod
-    def supports_handler(cls, handler: MetadataHandler) -> bool:
-        return isinstance(handler, MetadataHandler)
-
     def resolve(
         self,
         handler: MetadataHandler,
@@ -218,10 +215,6 @@ class PixelSizeMetadataArtifactProvider(MetadataArtifactProvider):
 
     artifact_name = "pixel_size"
     description = "Pixel size in micrometers per pixel for physical-unit analysis."
-
-    @classmethod
-    def supports_handler(cls, handler: MetadataHandler) -> bool:
-        return isinstance(handler, MetadataHandler)
 
     def resolve(
         self,
@@ -654,6 +647,15 @@ class MetadataHandler(ViewerMetadataHandlerABC, ABC):
             if values:
                 result[component.name] = dict(values)
         return result
+
+
+class GetPixelSizeMetadataHandler(MetadataHandler):
+    """Shared get_pixel_size override beneath MetadataHandler."""
+
+    def get_pixel_size(self, dataset_root: Union[str, Path]) -> float:
+        return SourceVoxelSpacing.require_physical_pixel_size(
+            self._source_voxel_spacings(dataset_root)
+        )
 
 
 class DiskImageFileListingMetadataHandler(MetadataHandler):
