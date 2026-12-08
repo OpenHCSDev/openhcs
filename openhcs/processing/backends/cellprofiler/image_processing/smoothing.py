@@ -569,7 +569,7 @@ class PolynomialSmoothingStrategy(SmoothingStrategyLeaf):
 
     def smooth(self, request: SmoothingRequest) -> np.ndarray:
         return _fit_polynomial(
-            request.pixel_data, request.mask, request.clip_polynomial
+            request.pixel_data, request.boolean_mask(), request.clip_polynomial
         )
 
 
@@ -825,10 +825,8 @@ def _masked_separable_gaussian_constant_2d_numba(
 
 
 def _fit_polynomial(
-    image: np.ndarray, mask: np.ndarray | None, clip: bool
+    image: np.ndarray, mask: np.ndarray, clip: bool
 ) -> np.ndarray:
-    if mask is None:
-        mask = np.ones(image.shape, dtype=bool)
     valid = np.asarray(mask, dtype=bool) & (image > 0)
     if not np.any(valid):
         return image

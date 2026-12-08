@@ -967,34 +967,10 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
         self,
         request: ThresholdDiagnosticRequest,
     ) -> tuple[float, float]:
-        return self._diagnostics_single_plane(
-            request.image,
-            request.mask,
-            request.binary_image,
-            request.proven_unit_interval_scale,
-        )
-
-    def _diagnostics_single_plane(
-        self,
-        image_array: np.ndarray,
-        mask_array: np.ndarray | None,
-        binary_array: np.ndarray,
-        proven_unit_interval_scale: int | None,
-    ) -> tuple[float, float]:
-        return self._diagnostics_planar(
-            image_array,
-            mask_array,
-            binary_array,
-            proven_unit_interval_scale,
-        )
-
-    def _diagnostics_planar(
-        self,
-        image_array: np.ndarray,
-        mask_array: np.ndarray | None,
-        binary_array: np.ndarray,
-        proven_unit_interval_scale: int | None,
-    ) -> tuple[float, float]:
+        image_array = request.image
+        mask_array = request.mask
+        binary_array = request.binary_image
+        proven_unit_interval_scale = request.proven_unit_interval_scale
         if mask_array is None:
             self._validate_unmasked_inputs(image_array, binary_array)
             full_mask = True

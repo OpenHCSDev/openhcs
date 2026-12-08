@@ -349,7 +349,7 @@ class McpTimeoutValidatedArguments:
     def __post_init__(self) -> None:
         if self.timeout_ms is not None:
             try:
-                resolved = self.timeout_policy.resolve(self.timeout_ms)
+                resolved = self.timeout_policy.validate(self.timeout_ms)
             except ValueError as exc:
                 raise McpDevCliUsageError(f"{self.timeout_option_name}: {exc}") from exc
             object.__setattr__(self, "timeout_ms", resolved)

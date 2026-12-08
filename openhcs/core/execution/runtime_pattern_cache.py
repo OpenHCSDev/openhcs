@@ -7,16 +7,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Hashable
 
-from openhcs.core.callable.function_patterns import FunctionGroupKey
-from openhcs.core.source.source_binding_selection import SourceCandidatePath
 from openhcs.core.axes.axis_declarations import Axis, GroupingDeclaration
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 
 
 DiscoveredPatternCollection = (
-    Sequence[SourceCandidatePath]
-    | Mapping[FunctionGroupKey, Sequence[SourceCandidatePath]]
+    Sequence[str]
+    | Mapping[Hashable, Sequence[str]]
 )
 
 
@@ -54,9 +52,9 @@ class RuntimePatternDiscoveryCacheKey:
 class FrozenAxisPatternCollection:
     """Immutable pattern collection for one multiprocessing axis."""
 
-    patterns: tuple[SourceCandidatePath, ...] = ()
+    patterns: tuple[str, ...] = ()
     grouped_patterns: tuple[
-        tuple[FunctionGroupKey, tuple[SourceCandidatePath, ...]], ...
+        tuple[Hashable, tuple[str, ...]], ...
     ] = ()
 
     @classmethod

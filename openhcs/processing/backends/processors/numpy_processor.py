@@ -305,7 +305,11 @@ def create_composite(
     """
     operations.require_stack(OPERATIONS, stack)
     n_slices = stack.shape[0]
-    normalized_weights = operations.composite_weights(weights, n_slices)
+    normalized_weights = (
+        operations.equal_composite_weights(n_slices)
+        if weights is None
+        else operations.normalize_composite_weights(weights, n_slices)
+    )
 
     # Convert weights to NumPy array for efficient computation
     # CRITICAL: Use float32 for weights to preserve fractional values, not stack.dtype

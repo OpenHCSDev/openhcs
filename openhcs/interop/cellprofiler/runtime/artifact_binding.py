@@ -42,6 +42,10 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.callable.variable_component_stack_requirement import (
     VariableComponentStackRequirementRequest,
 )
+from openhcs.interop.cellprofiler.image_normalization import (
+    attach_source_image_provenance,
+    normalize_cellprofiler_image_payload,
+)
 from openhcs.interop.cellprofiler.runtime.adapter import (
     CellProfilerRuntimeAdapter,
 )
@@ -247,11 +251,12 @@ class RuntimeInputBindingRequest:
         if source_ref in self.declared_inputs.ref_set():
             source_spec = self.declared_inputs.by_ref(source_ref)
             source_edge = self.input_edge_for_spec(source_spec)
-            from openhcs.interop.cellprofiler.runtime.output_recording import CellProfilerOutputRecorder
-
-            return CellProfilerOutputRecorder.for_artifact_type(
-                ImageArtifactType
-            ).runtime_input_value(source_edge.spec, self.artifact_value(source_edge))
+            return normalize_cellprofiler_image_payload(
+                attach_source_image_provenance(
+                    source_edge.spec.name,
+                    self.artifact_value(source_edge),
+                )
+            )
 
         return self.current_image.project_stack_broadcast_source(
             source_ref,

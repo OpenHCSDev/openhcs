@@ -334,29 +334,18 @@ def dtype_target_range(dtype: Any) -> tuple[float, float]:
     return 0, 65535
 
 
-def _target_range(
-    dtype: Any, target_min: float | None, target_max: float | None
-) -> tuple[float, float]:
-    natural_min, natural_max = dtype_target_range(dtype)
-    return (
-        natural_min if target_min is None else target_min,
-        natural_max if target_max is None else target_max,
-    )
-
-
 def percentile_normalize_planes(
     ops: ArrayLibrary,
     image: Any,
     low_percentile: float,
     high_percentile: float,
-    target_min: float | None,
-    target_max: float | None,
+    target_min: float,
+    target_max: float,
 ) -> Any:
     """Stretch each plane's percentile range to the target range."""
 
     require_stack(ops, image)
     xp = ops.array_module
-    target_min, target_max = _target_range(image.dtype, target_min, target_max)
     result = xp.zeros_like(image, dtype=np.float32)
     for z in range(image.shape[0]):
         p_low, p_high = xp.percentile(image[z], (low_percentile, high_percentile))
@@ -375,14 +364,13 @@ def percentile_normalize_stack(
     stack: Any,
     low_percentile: float,
     high_percentile: float,
-    target_min: float | None,
-    target_max: float | None,
+    target_min: float,
+    target_max: float,
 ) -> Any:
     """Stretch the whole stack's percentile range to the target range."""
 
     require_stack(ops, stack)
     xp = ops.array_module
-    target_min, target_max = _target_range(stack.dtype, target_min, target_max)
     p_low = xp.percentile(stack, low_percentile)
     p_high = xp.percentile(stack, high_percentile)
     if p_high == p_low:
@@ -397,36 +385,39 @@ def percentile_normalize_stack(
 # ----- composites -----
 
 
-def composite_weights(weights: Sequence[float] | None, count: int) -> list[float]:
-    """Validate per-plane weights and normalize them to sum to one."""
+def equal_composite_weights(count: int) -> list[float]:
+    """Return equal per-plane weights summing to one."""
+    return [1.0 / count] * count
 
-    if weights is None:
-        weights = [1.0 / count] * count
-    elif isinstance(weights, (list, tuple)):
-        weights = list(weights)
-        if len(weights) != count:
+
+def normalize_composite_weights(weights: Sequence[float], count: int) -> list[float]:
+    """Validate explicit per-plane weights and normalize them to sum to one."""
+
+    if isinstance(weights, (list, tuple)):
+        resolved_weights = list(weights)
+        if len(resolved_weights) != count:
             raise ValueError(
-                f"Number of weights ({len(weights)}) must match number of slices ({count})"
+                f"Number of weights ({len(resolved_weights)}) must match number of slices ({count})"
             )
     else:
         raise TypeError(
             f"weights must be a list of values or None, got {type(weights)}: {weights}"
         )
-    total = sum(weights)
+    total = sum(resolved_weights)
     if total == 0:
         raise ValueError("Sum of weights cannot be zero")
-    return [weight / total for weight in weights]
+    return [weight / total for weight in resolved_weights]
 
 
 def weighted_composite(
-    ops: ArrayLibrary, stack: Any, weights: Sequence[float] | None
+    ops: ArrayLibrary, stack: Any, normalized_weights: Sequence[float]
 ) -> Any:
     """Float32 weighted sum of the planes, shaped ``(1, Y, X)``, in the input dtype."""
 
     require_stack(ops, stack)
     count = stack.shape[0]
     plane_weights = ops.astype(
-        ops.array_module.asarray(composite_weights(weights, count)), np.float32
+        ops.array_module.asarray(normalized_weights), np.float32
     ).reshape(count, 1, 1)
     weighted = ops.astype(stack, np.float32) * plane_weights
     return ops.astype(ops.prepend_axis(ops.sum(weighted, 0)), stack.dtype)

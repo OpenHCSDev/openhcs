@@ -705,9 +705,11 @@ class NapariStreamLayerContext(
     def layer_route(
         self,
         *,
-        payload_layout_role: NapariImagePayloadLayoutRole | None,
         layer_route_state: NapariLayerRouteStateStore,
     ) -> NapariLayerRoute:
+        payload_layout_role = NapariImagePayloadLayoutRole.for_stream_layer_context(
+            self
+        )
         component_info = self.layout.normalizer().normalize(self.address.components)
         component_layout = self.layout
         base_layer_key = build_route_key(
@@ -985,11 +987,7 @@ class NapariComponentAwareDisplayCoordinator:
                 stream_layer_context
             )
         )
-        payload_layout_role = NapariImagePayloadLayoutRole.for_stream_layer_context(
-            effective_context,
-        )
         route = effective_context.layer_route(
-            payload_layout_role=payload_layout_role,
             layer_route_state=server.layer_route_state,
         )
         server.layer_route_state.set_title(route.route_key, route.layer_title)

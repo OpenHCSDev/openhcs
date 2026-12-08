@@ -117,7 +117,7 @@ class CellProfilerMeasurementTableModule(ABC):
         rows = cls.filter_measurement_record_rows(rows)
         return cls.project_measurement_record_rows(
             rows,
-            source_image_name=source_image_name,
+            source_image_name="" if source_image_name is None else source_image_name,
         )
 
     @classmethod
@@ -125,7 +125,7 @@ class CellProfilerMeasurementTableModule(ABC):
         cls,
         rows: ColumnarRows,
         *,
-        source_image_name: str | None,
+        source_image_name: str,
     ) -> ColumnarRows:
         """Project producer-owned feature identities into emitted rows."""
         del cls, source_image_name

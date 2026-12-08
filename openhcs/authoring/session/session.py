@@ -1177,15 +1177,13 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
 
     def observation_export_params(
         self,
-        export_path: str | None,
+        export_path: str,
         export_scope: type[ZMQRuntimeObservationExportScope],
-    ) -> ZMQAuxiliaryExecutionParams | None:
+    ) -> ZMQAuxiliaryExecutionParams:
         """Runtime observation export options for a run, under the access policy."""
 
         scope = export_scope
         scope.check_export_path(export_path)
-        if export_path is None:
-            return None
         path = self.dataset_access.require_writable(Path(export_path))
         if path.exists():
             raise FileExistsError(f"Runtime observation export path already exists: {path}")

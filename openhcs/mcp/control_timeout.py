@@ -2,34 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import ClassVar
 
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_TIMEOUT_MS
 from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 
 MIN_MCP_CONTROL_TIMEOUT_MS = 1
-
-
-@dataclass(frozen=True, slots=True)
-class BoundedMcpTimeoutPolicy:
-    label: str
-    default_ms: int
-    min_ms: int
-    max_ms: int
-
-    def resolve(self, requested_timeout_ms: int | None) -> int:
-        if requested_timeout_ms is None:
-            return self.default_ms
-        if requested_timeout_ms < self.min_ms:
-            raise ValueError(
-                f"{self.label} MCP timeout must be at least {self.min_ms}ms."
-            )
-        if requested_timeout_ms > self.max_ms:
-            raise ValueError(
-                f"{self.label} MCP timeout must not exceed {self.max_ms}ms."
-            )
-        return requested_timeout_ms
 
 
 class McpControlTimeoutPolicy:
@@ -41,13 +19,16 @@ class McpControlTimeoutPolicy:
     max_ms: ClassVar[int]
 
     @classmethod
-    def resolve(cls, requested_timeout_ms: int | None) -> int:
-        return BoundedMcpTimeoutPolicy(
-            label=cls.label,
-            default_ms=cls.default_ms,
-            min_ms=cls.min_ms,
-            max_ms=cls.max_ms,
-        ).resolve(requested_timeout_ms)
+    def validate(cls, requested_timeout_ms: int) -> int:
+        if requested_timeout_ms < cls.min_ms:
+            raise ValueError(
+                f"{cls.label} MCP timeout must be at least {cls.min_ms}ms."
+            )
+        if requested_timeout_ms > cls.max_ms:
+            raise ValueError(
+                f"{cls.label} MCP timeout must not exceed {cls.max_ms}ms."
+            )
+        return requested_timeout_ms
 
 
 class McpUiBridgeTimeoutPolicy(McpControlTimeoutPolicy):

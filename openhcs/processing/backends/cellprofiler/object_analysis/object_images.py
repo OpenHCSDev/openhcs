@@ -192,9 +192,7 @@ class ColorImageModeRenderer(ImageModeRenderer):
         labels: np.ndarray,
         *,
         opacity: float,
-        max_label: int | None,
-        seed: int | None,
-        colormap_value: str,
+        colors: np.ndarray,
     ) -> np.ndarray:
         """Blend indexed label colors into one grayscale plane or volume."""
         if grayscale.shape != labels.shape:
@@ -215,13 +213,6 @@ class ColorImageModeRenderer(ImageModeRenderer):
         for index, plane in enumerate(grayscale):
             maximum = plane.max()
             normalized[index] = plane / maximum if maximum > 1.0 else plane
-        label_count = int(labels.max()) if max_label is None else int(max_label)
-        if seed is not None:
-            np.random.seed(seed)
-        colors = cls.blend_palette(colormap_value, label_count)
-        if seed is not None and len(grayscale) > 1:
-            # Each later plane historically reset the seed before its palette hit.
-            np.random.seed(seed)
         weight_dtype = np.result_type(np.empty((0,), dtype=np.float32), opacity)
         output = _blend_label_colors(
             normalized,
@@ -236,6 +227,7 @@ class ColorImageModeRenderer(ImageModeRenderer):
     def prepare_rendering(cls) -> None:
         image = np.zeros((1, 2, 2), dtype=np.float32)
         labels = np.ones(image.shape, dtype=np.int32)
+        colors = cls.blend_palette("jet", 1)
         for readonly in (False, True):
             labels.setflags(write=not readonly)
             for opacity in (0.3, np.float64(0.3)):
@@ -243,9 +235,7 @@ class ColorImageModeRenderer(ImageModeRenderer):
                     image,
                     labels,
                     opacity=opacity,
-                    max_label=1,
-                    seed=None,
-                    colormap_value="jet",
+                    colors=colors,
                 )
 
 
