@@ -27,7 +27,8 @@ from openhcs.core.source.source_plane_dataset import (
     SourcePlaneDataset,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.microscopes.bioformats_metadata import (
+from openhcs.microscopes.bioformats_metadata import BioFormatsStoreMetadata
+from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsContainerClaim,
     BioFormatsContainerOpenError,
     BioFormatsImage,
@@ -36,7 +37,6 @@ from openhcs.microscopes.bioformats_metadata import (
     BioFormatsPixels,
     BioFormatsPlane,
     BioFormatsPlate,
-    BioFormatsStoreMetadata,
     BioFormatsWell,
     BioFormatsWellSample,
 )

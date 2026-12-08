@@ -23,7 +23,7 @@ from openhcs.mcp.dev_client_cli_parsers import (
     request_field_bool_default,
 )
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs.mcp.dev_client_commands.plate import PlateFileStreamCommandOptions
+from openhcs.mcp.dev_client_commands.plate_file_commands import PlateFileStreamCommandOptions
 
 
 class SelectedPlateImagesCommandSpec(SingleToolCommandSpec):

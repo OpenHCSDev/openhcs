@@ -57,8 +57,8 @@ from openhcs.core.materialization.roi_path_authorities import (
     ROIPrimaryPathAuthority,
 )
 from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
+from openhcs.core.materialization.roi_target_policies import _ROI_MATERIALIZATION_TARGETS
 from openhcs.core.materialization.roi_targets import (
-    _ROI_MATERIALIZATION_TARGETS,
     ROIMaterializationPlaneMetadataAuthority,
     ROIMaterializationSourceSpatialDomain,
     ROIMaterializationTargetRequest,

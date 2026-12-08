@@ -21,6 +21,7 @@ from uuid import uuid4
 from objectstate.object_state import ObjectStateRegistry
 import openhcs.pyqt_gui
 from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
+from openhcs.desktop.update_plan import DesktopUpdatePlan
 from openhcs.desktop.update_progress_contracts import DesktopUpdateProgressTheme
 from openhcs.pyqt_gui.config import save_ui_config_sync
 from openhcs.resources.brand import BrandAsset, brand_asset_path
@@ -42,7 +43,6 @@ from openhcs.desktop.deployment import (
 )
 from openhcs.desktop.installation import DESKTOP_INSTALL_PROFILE
 from openhcs.mcp.bootstrap import MCP_INSTALLATION_POINTER_ENVIRONMENT_VARIABLE
-from openhcs.desktop.update_worker import DesktopUpdatePlan
 from openhcs.authoring.session.dataset_document import (
     AllDatasetDocumentScope,
     apply_dataset_document,

@@ -23,13 +23,8 @@ from weakref import WeakKeyDictionary
 from metaclass_registry import import_module_preserving_root_logging
 import openhcs.processing
 from openhcs.processing.backends.lib_registry.openhcs_catalog_declarations import (
-    DeclaredOpenHCSCanonicalLookup,
     OpenHCSFunctionCatalogModule,
-    _allowed_openhcs_memory_types,
     _catalog_declaration_for_callable,
-    _catalog_memory_types,
-    _catalog_policy_context,
-    _module_in_this_catalog,
     _registry_catalog_module_for_callable,
 )
 
@@ -38,6 +33,13 @@ from openhcs.core.util.stated_types import require_stated_parameter_types
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from python_introspect import is_declared_public_name
+from openhcs.processing.backends.lib_registry.openhcs_catalog_eligibility import (
+    DeclaredOpenHCSCanonicalLookup,
+    _allowed_openhcs_memory_types,
+    _catalog_memory_types,
+    _catalog_policy_context,
+    _module_in_this_catalog,
+)
 from openhcs.processing.backends.lib_registry.unified_registry import (
     FunctionMetadata,
     LibraryRegistryBase,
