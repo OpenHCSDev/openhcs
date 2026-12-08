@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
 
 
@@ -469,9 +468,7 @@ class VirtualWorkspaceSourceProjection:
         """Return metadata explicitly declared for one virtual path spelling."""
 
         metadata = self.source_metadata_by_path.get(virtual_path)
-        if metadata is not None:
-            return metadata
-        return self.source_metadata_by_path.get(loadable_path)
+        return self.source_metadata_by_path.get(loadable_path) if metadata is None else metadata
 
     def relative_virtual_paths(self) -> tuple[str, ...]:
         """Return canonical relative virtual paths for source projection traversal."""
@@ -503,9 +500,7 @@ class VirtualWorkspaceSourceProjection:
         axis_id: str | None,
     ) -> VirtualWorkspaceSourceProjection:
         """Return a projection view restricted to one multiprocessing axis."""
-        for target_axis in OptionalPresence.from_optional(axis_id):
-            return self.partition_by_axes((target_axis,))[target_axis]
-        return self
+        return self if axis_id is None else self.partition_by_axes((axis_id,))[axis_id]
 
     def partition_by_axes(
         self,
@@ -567,7 +562,8 @@ class VirtualWorkspaceSourceProjection:
         virtual_path: str,
         axis_id: str | None,
     ) -> bool:
-        for target_axis in OptionalPresence.from_optional(axis_id):
+        if axis_id is not None:
+            target_axis = axis_id
             metadata = self.source_metadata_for(
                 VirtualWorkspacePathLookup.from_paths(
                     virtual_path, self._loadable_virtual_path(virtual_path)
@@ -728,7 +724,8 @@ class VirtualWorkspaceSourceProjectionCacheEntry:
         """Bind prepared-source admission to its document and declarations."""
         if self.projection is None:
             return self
-        for bindings in OptionalPresence.from_optional(source_bindings):
+        if source_bindings is not None:
+            bindings = source_bindings
             declarations = bindings.source_filter_declarations
             if not declarations:
                 return self
@@ -812,7 +809,8 @@ class VirtualWorkspaceSourceProjectionCache:
         authority. Derive them directly instead of retaining old output epochs
         or identifying a released projection by its recyclable object ID.
         """
-        for target_axis in OptionalPresence.from_optional(axis_id):
+        if axis_id is not None:
+            target_axis = axis_id
             return self.partition_by_axes(projection, axis_ids=(target_axis,))[target_axis]
         return projection
 

@@ -13,7 +13,6 @@ from typing import Any
 
 from zmqruntime.messages import ExecuteRequest, MessageFields
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
@@ -157,7 +156,8 @@ class ZMQAuxiliaryExecutionParams:
     def _partition_values_from_transport(
         partition_values: list[str] | tuple[str, ...] | str | int | None,
     ) -> tuple[str, ...] | None:
-        for value in OptionalPresence.from_optional(partition_values):
+        if partition_values is not None:
+            value = partition_values
             if isinstance(value, (list, tuple)):
                 return tuple(str(axis_id) for axis_id in value)
             raise TypeError(
@@ -177,7 +177,8 @@ class ZMQAuxiliaryExecutionParams:
 
     @staticmethod
     def _path_from_transport(value: str | Path | None) -> Path | None:
-        for raw_path in OptionalPresence.from_optional(value):
+        if value is not None:
+            raw_path = value
             if isinstance(raw_path, Path):
                 return raw_path
             if isinstance(raw_path, str):

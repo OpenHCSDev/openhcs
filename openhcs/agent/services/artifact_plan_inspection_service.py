@@ -10,7 +10,6 @@ from pathlib import Path
 
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonObject, to_jsonable
@@ -205,8 +204,10 @@ class ArtifactPlanInspectionService:
                 plate_path=str(plate),
                 axis_filter=axis_filter,
                 progress_event_count=len(progress_queue.events),
-                warnings=_compile_inspection_workspace_warnings(
-                    metadata_path, metadata_existed_before
+                warnings=tuple(
+                    _compile_inspection_workspace_warnings(
+                        metadata_path, metadata_existed_before
+                    )
                 ),
                 errors=errors,
             )
@@ -285,8 +286,10 @@ class ArtifactPlanInspectionService:
             axis_filter=axis_filter,
             compilation=compilation,
             progress_event_count=len(progress_queue.events),
-            warnings=_compile_inspection_workspace_warnings(
-                metadata_path, metadata_existed_before
+            warnings=tuple(
+                _compile_inspection_workspace_warnings(
+                    metadata_path, metadata_existed_before
+                )
             ),
         )
 
@@ -338,21 +341,21 @@ def artifact_plan_inspection_from_compilation(
 def _compile_inspection_workspace_warnings(
     metadata_path: Path,
     existed_before: bool,
-) -> OptionalPresence[AgentWarning]:
+) -> Iterator[AgentWarning]:
     if existed_before or not metadata_path.exists():
-        return AbsentPresence()
-    return HeldPresence(AgentWarning(
-            code="compile_inspection_initialized_workspace",
-            message=(
-                "Compile inspection initialized OpenHCS workspace metadata at "
-                f"{metadata_path}."
-            ),
-            hint=(
-                "Raw microscope layouts can require virtual workspace metadata "
-                "before compilation or execution. Run openhcs_inspect_plate_path "
-                "first to preview whether workspace preparation is required."
-            ),
-        ))
+        return
+    yield AgentWarning(
+        code="compile_inspection_initialized_workspace",
+        message=(
+            "Compile inspection initialized OpenHCS workspace metadata at "
+            f"{metadata_path}."
+        ),
+        hint=(
+            "Raw microscope layouts can require virtual workspace metadata "
+            "before compilation or execution. Run openhcs_inspect_plate_path "
+            "first to preview whether workspace preparation is required."
+        ),
+    )
 
 
 def _pipeline_document_error(exception: Exception) -> AgentError:
@@ -596,6 +599,4 @@ def _relative_virtual_path(
 
 
 def _optional_path_text(path: Path | None) -> str | None:
-    for present_path in OptionalPresence.from_optional(path):
-        return str(present_path)
-    return None
+    return None if path is None else str(path)

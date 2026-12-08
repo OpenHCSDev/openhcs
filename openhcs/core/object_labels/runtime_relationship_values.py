@@ -6,7 +6,6 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSliceCountRuntimeSliceProjectableValue,
@@ -178,10 +177,7 @@ def _directed_relationship_payload_fields(
         )
     if any(index < 0 for index in normalized_slice_indices):
         raise ValueError(f"{payload_name} slice_indices cannot be negative.")
-    normalized_slice_count = next(
-        (int(count) for count in OptionalPresence.from_optional(slice_count)),
-        None,
-    )
+    normalized_slice_count = None if slice_count is None else int(slice_count)
     if normalized_slice_count is not None and normalized_slice_count < 0:
         raise ValueError(f"{payload_name} slice_count cannot be negative.")
     if (

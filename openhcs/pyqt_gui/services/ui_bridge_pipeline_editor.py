@@ -8,7 +8,6 @@ from dataclasses import dataclass, replace
 
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.bridge.dto import (
     UiActionIdentity,
@@ -408,7 +407,8 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
         cls,
         frame: DebugRuntimeFrame | None,
     ) -> UiDebugRuntimeFrameState | None:
-        for present_frame in OptionalPresence.from_optional(frame):
+        if frame is not None:
+            present_frame = frame
             record = present_frame.record
             identity = record.progress_identity
             context = record.context
@@ -486,7 +486,8 @@ class PipelineDebugSessionStateSurfaceProvider(UiStateSurfaceProviderABC):
     def _frame_revision_parts(
         frame: UiDebugRuntimeFrameState | None,
     ) -> tuple | None:
-        for present_frame in OptionalPresence.from_optional(frame):
+        if frame is not None:
+            present_frame = frame
             return (
                 present_frame.debug_session_id,
                 present_frame.progress_identity.execution_id,

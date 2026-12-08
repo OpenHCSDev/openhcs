@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from metaclass_registry.caches import ProcessLocalBoundedCache
 
-from openhcs._presence import OptionalPresence
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
@@ -1515,7 +1514,8 @@ def _intensity_zernike_image_mask(
     image_mask: np.ndarray | None,
     image: np.ndarray,
 ) -> np.ndarray | None:
-    for mask in OptionalPresence.from_optional(image_mask):
+    if image_mask is not None:
+        mask = image_mask
         projected = project_image_mask_to_data_domain(mask, image)
         if projected is None:
             raise ValueError(

@@ -11,7 +11,6 @@ from typing import ClassVar
 from polystore.roi import ROI
 from zmqruntime.viewer_protocol import ViewerWireValue
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
 from python_introspect import to_jsonable
@@ -119,7 +118,8 @@ class ROIArchiveSourceMetadata:
         from zmqruntime.viewer_protocol import ViewerWireField
 
         fields = dict(image_fields)
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             if ROIPlaneMetadata.source_component_domain(rois, present_metadata) is not None:
                 values = ROIPlaneMetadata.component_values(present_metadata)
                 if values:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
@@ -131,16 +130,14 @@ class CellProfilerMeasurementTableModule(ABC):
             rows,
             source_metadata,
         )
-        subject = next(
-            (
-                MeasurementSubject(MeasurementScope.OBJECT, resolved_object_name)
-                for resolved_object_name in OptionalPresence.from_optional(object_name)
-            ),
-            MeasurementSubject(
+        subject = (
+            MeasurementSubject(MeasurementScope.OBJECT, object_name)
+            if object_name is not None
+            else MeasurementSubject(
                 MeasurementScope.SAMPLE,
                 source_image_name
                 or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
-            ),
+            )
         )
         return MeasurementTable(
             name=name,

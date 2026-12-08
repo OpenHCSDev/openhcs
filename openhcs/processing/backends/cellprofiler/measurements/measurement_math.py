@@ -1,7 +1,6 @@
 """CalculateMath measurement semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.field_spec import FieldSpec
@@ -353,7 +352,8 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
             if labels.declared_plane_projection() is None:
                 return counts[0]
             return RuntimeSliceAlignedValues(counts)
-        for spec in OptionalPresence.from_optional(object_spec):
+        if object_spec is not None:
+            spec = object_spec
             return CellProfilerObjectMeasurementVectorBinding.for_object(
                 request, object_ref=spec, feature_name=feature_name
             ).vector().runtime_value

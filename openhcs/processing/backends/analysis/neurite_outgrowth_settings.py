@@ -12,7 +12,6 @@ from scipy import ndimage as ndi
 from skimage.measure import regionprops
 from skimage.segmentation import expand_labels
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -1435,7 +1434,8 @@ def _nuclear_supported_body_candidates(
 ) -> np.ndarray | None:
     """Map valid nuclear seeds onto contract-qualified CP body candidates."""
 
-    for present_nuclei in OptionalPresence.from_optional(nuclei_labels):
+    if nuclei_labels is not None:
+        present_nuclei = nuclei_labels
         supported = np.zeros(int(detected_labels.max()) + 1, dtype=bool)
         if not np.any(detected_labels):
             return supported

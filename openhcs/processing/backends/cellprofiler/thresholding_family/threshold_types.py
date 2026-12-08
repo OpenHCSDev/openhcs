@@ -9,7 +9,6 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
@@ -285,7 +284,8 @@ def threshold_mask_for_image_domain(
     mask: np.ndarray | None, image_shape: tuple[int, ...], *, context: str
 ) -> np.ndarray | None:
     """Return the semantic threshold mask, dropping explicit all-true masks."""
-    for present_mask in OptionalPresence.from_optional(mask):
+    if mask is not None:
+        present_mask = mask
         mask_array = np.asarray(present_mask, dtype=np.bool_)
         if mask_array.shape != image_shape:
             raise ValueError(

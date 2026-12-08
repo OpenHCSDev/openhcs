@@ -11,7 +11,6 @@ from typing import Self
 
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from objectstate.construction_binding import StateScopeOwner
-from openhcs._presence import OptionalPresence
 from openhcs.core.steps.function_step import FunctionEntry, FunctionSpec, FunctionStep
 from openhcs.authoring.session.datasets import (
     DATASET_LIST_SCOPE_ID,
@@ -545,10 +544,12 @@ class PipelineObjectStateBinding:
         function_states: Mapping[str, ObjectState] | None = None,
     ) -> FunctionEntry:
         """Overlay one child function ObjectState on a function-pattern entry."""
-        for present_token in OptionalPresence.from_optional(token):
+        if token is not None:
+            present_token = token
             child_scope_id = ScopeKey(parent_scope_id).child(present_token)
             service = FunctionPatternCodeDocumentService()
-            for state_map in OptionalPresence.from_optional(function_states):
+            if function_states is not None:
+                state_map = function_states
                 child_state = state_map[child_scope_id]
                 if child_state is None:
                     return func_item

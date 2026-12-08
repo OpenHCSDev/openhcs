@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from openhcs._presence import OptionalPresence
 
 _IDENTIFIER_INITIALISM_BOUNDARY_RE = re.compile(r"([A-Z]+)([A-Z][a-z])")
 _IDENTIFIER_LOWER_UPPER_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
@@ -21,7 +20,8 @@ def normalize_runtime_identifier(value: object) -> str:
 
 def normalize_runtime_source_name(source_name: str | None) -> str | None:
     """Return canonical source-image identity for runtime comparison."""
-    for raw_name in OptionalPresence.from_optional(source_name):
+    if source_name is not None:
+        raw_name = source_name
         normalized = "__".join(
             part
             for part in (

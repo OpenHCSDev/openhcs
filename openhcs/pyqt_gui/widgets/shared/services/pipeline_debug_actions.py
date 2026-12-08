@@ -434,9 +434,7 @@ class StopDebugSessionAction(PipelineDebugCommandActionDeclaration):
             cls.label,
             requirement="an active or pending debug execution",
         )
-        if disabled is not None:
-            return disabled
-        return cls.answer_requires_active_debug_session(context)
+        return cls.answer_requires_active_debug_session(context) if disabled is None else disabled
 
 
 class RandomSourceGroupDebugAction(PipelineDebugCommandActionDeclaration):

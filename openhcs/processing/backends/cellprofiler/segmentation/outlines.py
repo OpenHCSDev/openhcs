@@ -1129,9 +1129,7 @@ def _outline_image_mask(outline_image: RuntimeArrayData) -> np.ndarray:
     channel_axis = outline_image.metadata.axis_index(ColourAxis, 
         outline_image
     )
-    if channel_axis is not None:
-        return np.any(mask, axis=channel_axis)
-    return mask
+    return mask if channel_axis is None else np.any(mask, axis=channel_axis)
 
 
 def _indexed_value(values: Sequence[Any], index: int, *, default: Any) -> Any:

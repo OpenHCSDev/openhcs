@@ -27,7 +27,6 @@ from python_introspect import (
     dataclass_from_mapping,
     to_jsonable,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import Jsonable
 from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
@@ -804,7 +803,8 @@ class QtPlatformName(Enum):
     ) -> Self | None:
         """Resolve a declared Qt plugin without replacing unknown plugins."""
 
-        for value in OptionalPresence.from_optional(current_value):
+        if current_value is not None:
+            value = current_value
             try:
                 current_platform = cls(value)
             except ValueError:
@@ -978,7 +978,8 @@ class FijiPayloadKind(Enum):
 
     @classmethod
     def from_payload(cls, payload: str | None) -> FijiPayloadKind | None:
-        for value in OptionalPresence.from_optional(payload):
+        if payload is not None:
+            value = payload
             wire_value = str(value)
             for kind in cls:
                 if kind.wire_value == wire_value:

@@ -10,7 +10,6 @@ from typing import ClassVar, Mapping, Sequence, TypeAlias
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.source.source_metadata import DECLARED_SOURCE_METADATA_FIELD, SOURCE_FILTER_PATHS_METADATA_FIELD, DeclaredSourceMetadata, SourceFilterPathMetadata, SourceMetadataFields, SourceMetadataMapping, SourceMetadataScalar, normalized_path_metadata_value, source_metadata_component, source_metadata_dict, source_metadata_field_identity, source_metadata_scalar
 from openhcs.core.source.source_path_identity import source_path_identity_key
@@ -445,9 +444,7 @@ def semantic_source_metadata_value(
         return first
 
     component = source_metadata_component(field_name)
-    if component is not None:
-        return source_component_metadata_value(metadata, component)
-    return None
+    return None if component is None else source_component_metadata_value(metadata, component)
 
 
 def source_component_metadata_values(
@@ -560,7 +557,8 @@ class SourceAxisMetadataScope:
         component: str | None,
         value: str,
     ) -> bool:
-        for component_name in OptionalPresence.from_optional(component):
+        if component is not None:
+            component_name = component
             metadata_value = semantic_source_metadata_value(metadata, component_name)
             return metadata_value is not None and source_metadata_values_equal(
                 metadata_value, value

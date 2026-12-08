@@ -12,7 +12,6 @@ from typing import (
     cast,
 )
 
-from openhcs._presence import OptionalPresence
 from objectstate.lazy_factory import (
     LazyDataclass,
     resolve_lazy_configurations_for_serialization,
@@ -153,7 +152,8 @@ def source_binding_suggestions(
     for rule in source_bindings.metadata_rule_declarations:
         metadata_fields.update(re.compile(rule.pattern).groupindex)
     inventory_metadata: set[tuple[str, str]] = set()
-    for present_inventory in OptionalPresence.from_optional(inventory):
+    if inventory is not None:
+        present_inventory = inventory
         for candidate in present_inventory.candidates:
             metadata_fields.update(candidate.metadata)
             inventory_metadata.update(

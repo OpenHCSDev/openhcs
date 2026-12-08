@@ -12,7 +12,6 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.equivalence.cells import (
     RuntimeCellSignature,
     RuntimeCellValueKind,
@@ -945,7 +944,8 @@ class MeasurementFeatureStabilityPolicy(FeatureReferenceMixin):
             self.policy,
         ):
             return True
-        for present_feature in OptionalPresence.from_optional(feature):
+        if feature is not None:
+            present_feature = feature
             if not self.policy.allow_sparse_object_boundary_jitter:
                 return False
             if not present_feature.subject.scope.is_object:

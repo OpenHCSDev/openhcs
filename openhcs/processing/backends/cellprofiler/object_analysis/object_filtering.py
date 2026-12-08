@@ -1,7 +1,6 @@
 """Object-filtering semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
@@ -1136,7 +1135,8 @@ class FilterObjectsModule(
 
     @staticmethod
     def optional_float(raw_value: str | None) -> float | None:
-        for text in OptionalPresence.from_optional(raw_value):
+        if raw_value is not None:
+            text = raw_value
             stripped = text.strip()
             if not stripped:
                 return None

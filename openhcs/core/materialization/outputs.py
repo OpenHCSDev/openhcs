@@ -16,7 +16,6 @@ from dataclasses import (
 from functools import singledispatch
 from pathlib import Path
 from types import MappingProxyType
-from openhcs._presence import OptionalPresence
 from typing import ClassVar
 
 import numpy as np
@@ -262,10 +261,6 @@ class Output:
             return self.content
         return ImagePayload.of(self.content).with_metadata(self.metadata)
 
-    @property
-    def image_metadata_presence(self) -> OptionalPresence[ImagePayloadMetadata]:
-        """Return zero-or-one presence of this output's image metadata."""
-        return OptionalPresence.from_optional(self.metadata)
 
     @staticmethod
     def sample_numbers_by_path(
@@ -367,7 +362,8 @@ class Output:
         self,
         fallback: SourceImageIdentity | None,
     ) -> Output:
-        for identity in OptionalPresence.from_optional(fallback):
+        if fallback is not None:
+            identity = fallback
             fallback_metadata = ImagePayloadMetadata(
                 source_path=identity.path,
                 source_component_metadata=identity.component_metadata,
@@ -1156,9 +1152,7 @@ class FieldValueAuthority:
 def csv_render(data: MaterializationValue, options: CsvOptions) -> str:
     """Render data through the CSV format owner (public API replacing CsvOptions.render)."""
     rendered = options.render(data)
-    if rendered is not None:
-        return rendered
-    return _render_csv(data, options)
+    return _render_csv(data, options) if rendered is None else rendered
 
 
 def csv_render_parts(
@@ -1310,7 +1304,8 @@ class CsvFieldnamesAuthority:
         rows: Sequence[Mapping],
         declared_fields: Sequence[str] | None,
     ) -> tuple[str, ...]:
-        for fields in OptionalPresence.from_optional(declared_fields):
+        if declared_fields is not None:
+            fields = declared_fields
             return tuple(fields)
         fieldnames: list[str] = []
         seen: set[str] = set()

@@ -249,7 +249,6 @@ class ImageFileRevision:
         return md5(content, usedforsecurity=False).hexdigest()
 
 
-from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 
 
@@ -329,13 +328,10 @@ class ImageFileFormat(
             raise ValueError("Image storage payload/path cardinality mismatch.")
         batches = []
         for index, (payload, path) in enumerate(zip(payloads, paths, strict=True)):
-            applicable_config = next(
-                (
-                    cfg
-                    for cfg in OptionalPresence.from_optional(configured)
-                    if cfg.applies_to_path(path)
-                ),
-                None,
+            applicable_config = (
+                configured
+                if configured is not None and configured.applies_to_path(path)
+                else None
             )
             config = (
                 cls.require_path(path).storage_config(
@@ -784,7 +780,8 @@ class Float64ImagePayloadUint8Strategy(CompiledFloatImagePayloadUint8Strategy):
 
 def image_file_source_metadata(path: Path | None) -> ImageFileSourceMetadata:
     """Return source metadata through the exact registered file format."""
-    for present_path in OptionalPresence.from_optional(path):
+    if path is not None:
+        present_path = path
         if not present_path.exists() or not ImageFileFormat.is_image_path(present_path):
             return ImageFileSourceMetadata()
         return ImageFileFormat.require_path(present_path).source_metadata(present_path)

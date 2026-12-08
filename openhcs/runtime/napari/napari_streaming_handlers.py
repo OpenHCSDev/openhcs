@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
 import numpy as np
 from napari.utils.transforms import Affine
-from openhcs._presence import OptionalPresence
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
@@ -606,10 +605,18 @@ class NapariDimensionLayerState:
         if self.presentation is not None:
             layouts.append(self.presentation.layout)
 
-    @property
-    def presentation_presence(self) -> OptionalPresence[NapariAxisPresentation]:
-        """Return zero-or-one presence of this dimension state's axis presentation."""
-        return OptionalPresence.from_optional(self.presentation)
+
+    def require_display_order(
+        self,
+        display_axes: tuple[str, str],
+        current_order: tuple[int, ...],
+    ) -> tuple[int, ...]:
+        """Compute viewer dims order for orthogonal review, failing loud if unmounted."""
+        if self.presentation is None:
+            raise ValueError(
+                "Orthogonal review requires a mounted semantic route presentation."
+            )
+        return self.presentation.display_order(display_axes, current_order)
 
     @property
     def stack_axes(self) -> tuple[str, ...]:

@@ -26,7 +26,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.materialization.contracts import MaterializationSpec
@@ -230,7 +229,7 @@ class CsvAnalysisTableSource(AnalysisTableSource):
         return tuple(
             record
             for file_path in self.included_file_paths()
-            for record in self._record_for_file(file_path)
+            if (record := self._record_for_file(file_path)) is not None
         )
 
     def included_file_paths(self) -> tuple[Path, ...]:
@@ -249,20 +248,20 @@ class CsvAnalysisTableSource(AnalysisTableSource):
     def _record_for_file(
         self,
         file_path: Path,
-    ) -> OptionalPresence[AnalysisTableRecord]:
+    ) -> AnalysisTableRecord | None:
         well_id = self.well_resolver.well_id_for(file_path.name)
         if well_id is None:
             logger.warning(
                 "Could not resolve well component from filename %s, skipping",
                 file_path.name,
             )
-            return AbsentPresence()
-        return HeldPresence(AnalysisTableRecord(
-                well_id=well_id,
-                analysis_type=extract_analysis_type(file_path.name, well_id),
-                table=pd.read_csv(file_path),
-                source_name=str(file_path),
-            ))
+            return None
+        return AnalysisTableRecord(
+            well_id=well_id,
+            analysis_type=extract_analysis_type(file_path.name, well_id),
+            table=pd.read_csv(file_path),
+            source_name=str(file_path),
+        )
 
 
 @dataclass(frozen=True, slots=True)

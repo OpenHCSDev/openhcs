@@ -127,7 +127,8 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
         parser = self.values.stream_request.source.identity.microscope_handler.parser
         for output in outputs:
             projected_for_output: list[Output] = [output]
-            for metadata in output.image_metadata_presence:
+            metadata = output.metadata
+            if metadata is not None:
                 items = StreamImagePayloadMetadataProjector.payload_items_for_display(
                     output.content,
                     metadata=metadata,
@@ -135,29 +136,28 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
                     component_modes=display_semantics.component_modes,
                     source_description=output.path,
                 )
-                if len(items) == 1 and items[0].value is output.content:
-                    break
-                output_path = Path(output.path)
-                projected: list[Output] = []
-                for item in items:
-                    identity = FunctionOutputIdentity.from_metadata(
-                        parser,
-                        item.metadata,
-                        fallback_identity_path=output.path,
-                    )
-                    if identity is None:
-                        raise ValueError("Projected viewer output requires a filename identity.")
-                    identity = replace(identity, extension=output_path.suffix)
-                    filename = identity.with_filename_qualifier(output_path.stem).filename(parser)
-                    projected.append(
-                        replace(
-                            output,
-                            path=str(output_path.parent / filename),
-                            content=item.data,
-                            metadata=item.metadata,
+                if not (len(items) == 1 and items[0].value is output.content):
+                    output_path = Path(output.path)
+                    projected: list[Output] = []
+                    for item in items:
+                        identity = FunctionOutputIdentity.from_metadata(
+                            parser,
+                            item.metadata,
+                            fallback_identity_path=output.path,
                         )
-                    )
-                projected_for_output = projected
+                        if identity is None:
+                            raise ValueError("Projected viewer output requires a filename identity.")
+                        identity = replace(identity, extension=output_path.suffix)
+                        filename = identity.with_filename_qualifier(output_path.stem).filename(parser)
+                        projected.append(
+                            replace(
+                                output,
+                                path=str(output_path.parent / filename),
+                                content=item.data,
+                                metadata=item.metadata,
+                            )
+                        )
+                    projected_for_output = projected
             result.extend(projected_for_output)
         return tuple(result)
 

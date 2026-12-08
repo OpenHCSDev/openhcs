@@ -6,7 +6,6 @@ from abc import ABC, abstractmethod
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
@@ -313,10 +312,7 @@ class SpreadsheetFileSelection:
         object_subjects: tuple[str, ...],
     ) -> frozenset[str]:
         """Derive object dependencies from the admitted Image feature grammar."""
-        columns = next(
-            (rows.columns for rows in OptionalPresence.from_optional(image_rows)),
-            (),
-        )
+        columns = () if image_rows is None else image_rows.columns
         references = tuple(
             name
             for name in columns

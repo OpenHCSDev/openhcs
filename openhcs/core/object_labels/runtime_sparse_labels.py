@@ -9,7 +9,6 @@ from types import MappingProxyType
 from typing import Any, ClassVar, cast
 
 import numpy as np
-from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelIdDomainStrategy
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceCountRuntimeSliceProjectableValue
@@ -304,7 +303,8 @@ class SparseIJVLabelRows(RuntimeSliceCountRuntimeSliceProjectableValue, Columnar
         self,
         source_spatial_shape_yx: tuple[int, int] | None,
     ) -> tuple[int, int]:
-        for shape_yx in OptionalPresence.from_optional(source_spatial_shape_yx):
+        if source_spatial_shape_yx is not None:
+            shape_yx = source_spatial_shape_yx
             return SpatialShapeYX.from_sequence(
                 shape_yx, field_name="source_spatial_shape_yx"
             ).as_tuple()

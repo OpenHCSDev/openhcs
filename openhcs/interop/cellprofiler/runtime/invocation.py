@@ -442,9 +442,7 @@ class CellProfilerMeasurementImage(
     def alignment_image_name(self) -> str:
         """Return a stable name for measurement-image alignment diagnostics."""
         source_image_name = self.source_image_name
-        if source_image_name is not None:
-            return source_image_name
-        return "measurement image"
+        return "measurement image" if source_image_name is None else source_image_name
 
     def with_alignment_image(
         self,

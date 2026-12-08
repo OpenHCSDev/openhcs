@@ -7,7 +7,6 @@ from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 from openhcs.core.artifacts.relations import (
     ArtifactSidecarSourceRelation,
@@ -784,7 +783,8 @@ def cropped_image_mask(
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return the output image mask using CellProfiler Crop semantics."""
-    for parent_mask in OptionalPresence.from_optional(orig_image_mask):
+    if orig_image_mask is not None:
+        parent_mask = orig_image_mask
         if not removal_method.removes_empty_rows_or_columns:
             return np.asarray(parent_mask, dtype=bool) & crop_mask
         crop_internal = removal_method.removes_internal_empty_rows_or_columns

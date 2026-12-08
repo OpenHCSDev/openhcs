@@ -11,7 +11,6 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -1099,7 +1098,7 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         for record in records:
             metadata = record.materialization_payload().metadata
             address = OpenHCSPlaneAddress.from_complete_source_metadata(
-                OptionalPresence.from_optional(metadata.source_component_metadata)
+                metadata.source_component_metadata
             )
             addressed_records.append((record, address))
             if address is not None:
@@ -1429,9 +1428,7 @@ class ObjectLabelsArtifactType(
     @classmethod
     def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
         payload = owner.object_label_set_for_value(spec, owner.artifact_value(edge))
-        for _ in OptionalPresence.from_optional(parameter_name):
-            return owner.project_label_argument(payload)
-        return payload
+        return payload if parameter_name is None else owner.project_label_argument(payload)
 
 
 class DatabaseExportableInputArtifactKind:

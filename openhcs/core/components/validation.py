@@ -12,7 +12,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GroupingDeclaration
 from openhcs.core.callable.function_patterns import NormalizedFunctionPattern
 
@@ -49,13 +48,7 @@ class GenericValidator:
             is_grouped: Whether the admitted function pattern dispatches by group
             step_name: Name of the step for error reporting
         """
-        grouping_axes = next(
-            (
-                declaration.grouping_axes()
-                for declaration in OptionalPresence.from_optional(group_by)
-            ),
-            (),
-        )
+        grouping_axes = () if group_by is None else group_by.grouping_axes()
         overlap = [axis for axis in grouping_axes if axis in variable_components]
         if overlap:
             return ValidationResult(

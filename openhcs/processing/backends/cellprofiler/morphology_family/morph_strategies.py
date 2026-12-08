@@ -11,7 +11,6 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import MemoryType
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.object_labels.runtime_object_label_domains import (
@@ -1693,12 +1692,10 @@ def _execute_split_or_merge_objects(
 ) -> tuple[np.ndarray, DataclassMeasurementColumnarRows, ObjectLabelValue]:
     """Execute one exact SplitOrMergeObjects public ABI."""
     labels_array = object_label_dense_array(labels, dtype=np.int32)
-    parent_array = next(
-        (
-            object_label_dense_array(present_parents, dtype=np.int32)
-            for present_parents in OptionalPresence.from_optional(parent_labels)
-        ),
-        None,
+    parent_array = (
+        None
+        if parent_labels is None
+        else object_label_dense_array(parent_labels, dtype=np.int32)
     )
     request = SplitOrMergeRequest(
         image=image,

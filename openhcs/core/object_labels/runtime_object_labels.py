@@ -1,7 +1,6 @@
 """Nominal runtime object-label values and transformations."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.label_declarations import (
     ObjectLabelRepresentation,
     ObjectLabelVariant,
@@ -84,7 +83,8 @@ _PRESERVE_PLANE_AXIS = object()
 
 def normalize_source_label_data(data: object, channel_axis: int | None) -> object:
     """Convert a source color label plane into stable positive integer IDs."""
-    for resolved_axis in OptionalPresence.from_optional(channel_axis):
+    if channel_axis is not None:
+        resolved_axis = channel_axis
         rgb = np.moveaxis(np.asarray(data), resolved_axis, -1)
         flat = rgb[..., :3].reshape(-1, 3)
         labels = np.zeros(flat.shape[0], dtype=np.int32)
@@ -889,9 +889,7 @@ class ObjectLabelValue(
         if aliases:
             return aliases
         source_image_name = self.source_image_name
-        if source_image_name is not None:
-            return (source_image_name,)
-        return ()
+        return () if source_image_name is None else (source_image_name,)
 
     @property
     def dimensions(self) -> tuple[str, ...]:
@@ -1049,7 +1047,8 @@ class ObjectLabelValue(
         variants = source_variants.project_runtime_slice(
             slice_index=slice_index, slice_count=slice_count,
         )
-        for indices in OptionalPresence.from_optional(label_plane_indices):
+        if label_plane_indices is not None:
+            indices = label_plane_indices
             plane_count = len(self.domain.declared_object_id_domains)
             variants = (
                 source_variants.project_plane(

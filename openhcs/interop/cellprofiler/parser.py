@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.constants import Backend
 from openhcs.core.source.source_bindings import ImagePlaneSource
@@ -303,7 +302,7 @@ class CPPipeParser:
         include_legacy_unindented: bool,
     ) -> ModuleSetting | None:
         """Parse one module setting line for the current CellProfiler module."""
-        for _ in OptionalPresence.from_optional(current_module):
+        if current_module is not None:
             patterns = (self.SETTING_PATTERN,)
             if include_legacy_unindented:
                 patterns = (*patterns, self.UNINDENTED_SETTING_PATTERN)

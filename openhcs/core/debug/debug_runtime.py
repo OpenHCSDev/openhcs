@@ -35,7 +35,6 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect import dataclass_from_mapping, project_dataclass, to_jsonable
 import numpy as np
 
-from openhcs._presence import OptionalPresence
 from openhcs.authoring.session.events import StatusReported
 from openhcs.core.artifacts.plans import (
     ArtifactPlan,
@@ -189,7 +188,7 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     def validate_exception(cls, exception: BaseException | None) -> None:
-        for _exc in OptionalPresence.from_optional(exception):
+        if exception is not None:
             raise ValueError(f"{cls.name!r} debug events cannot carry an exception.")
 
     @classmethod
@@ -259,7 +258,7 @@ class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary)
 
     @classmethod
     def validate_exception(cls, exception: BaseException | None) -> None:
-        for _exc in OptionalPresence.from_optional(exception):
+        if exception is not None:
             return
         raise ValueError(f"{cls.name!r} debug events require an exception.")
 
@@ -980,10 +979,9 @@ class DebugProgressContext(
     cursor: DebugCursor
     event_type: type[DebugBoundary]
 
-    @property
-    def snapshot_id_presence(self) -> OptionalPresence[str]:
-        """Return the referenced snapshot id as a nominal presence value."""
-        return OptionalPresence.from_optional(self.snapshot_id)
+    def with_snapshot_id_present(self) -> DebugProgressContext | None:
+        """Return this context only when it references a persisted snapshot id."""
+        return None if self.snapshot_id is None else self
 
     def has_snapshot_location(self) -> bool:
         """Whether this debug context identifies a persisted snapshot location."""
@@ -1307,7 +1305,8 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
             snapshot_store_ref=snapshot_store_ref,
             snapshot_store_backend=snapshot_store_backend,
         )
-        for present_snapshot in OptionalPresence.from_optional(snapshot):
+        if snapshot is not None:
+            present_snapshot = snapshot
             return replace(
                 summary,
                 cursor=present_snapshot.cursor,

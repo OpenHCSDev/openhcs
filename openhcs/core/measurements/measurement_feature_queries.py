@@ -11,7 +11,6 @@ from typing import Any, ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.measurements.measurement_dialect import EXECUTING_MEASUREMENT_DIALECT, MeasurementDialect, resolve_measurement_dialect
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -146,7 +145,8 @@ class RuntimeObjectLabelMeasurementQueryCache(
 
 
 def _diagnostic_value(value: object | None) -> str:
-    for present in OptionalPresence.from_optional(value):
+    if value is not None:
+        present = value
         if present == "":
             return _DIAGNOSTIC_NONE
         return str(present)

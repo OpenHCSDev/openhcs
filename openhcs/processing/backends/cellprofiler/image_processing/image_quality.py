@@ -1,7 +1,7 @@
 """Image-quality backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
+from collections.abc import Iterator
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.field_spec import FieldSpec
@@ -302,7 +302,7 @@ class MeasureImageQualityModule(
     def experiment_measurement_tables(
         cls,
         tables: Sequence[MeasurementTable],
-    ) -> OptionalPresence[MeasurementTable]:
+    ) -> Iterator[MeasurementTable]:
         """Derive native threshold summary measurements across the plate."""
 
         values_by_identity: dict[
@@ -325,7 +325,7 @@ class MeasureImageQualityModule(
                             numeric_value
                         )
         if not values_by_identity:
-            return AbsentPresence()
+            return
 
         experiment_row: dict[str, float] = {}
         fields: list[FieldSpec] = []
@@ -337,18 +337,16 @@ class MeasureImageQualityModule(
                 )
                 experiment_row[feature_name] = aggregate.reduce(values)
                 fields.append(FieldSpec(feature_name, float, required=False))
-        return HeldPresence(
-            MeasurementTable(
-                name=f"{cls.module_name}_experiment_measurements",
-                rows=MeasurementProjectedColumnarRows(
-                    MappingProxyType(
-                        {field.name: (experiment_row[field.name],) for field in fields}
-                    ),
-                    fields=tuple(fields),
+        yield MeasurementTable(
+            name=f"{cls.module_name}_experiment_measurements",
+            rows=MeasurementProjectedColumnarRows(
+                MappingProxyType(
+                    {field.name: (experiment_row[field.name],) for field in fields}
                 ),
-                subject=MeasurementSubject(MeasurementScope.RUN),
-                measurement_feature_owner=cls,
-            )
+                fields=tuple(fields),
+            ),
+            subject=MeasurementSubject(MeasurementScope.RUN),
+            measurement_feature_owner=cls,
         )
 
     @dataclass(frozen=True, slots=True)

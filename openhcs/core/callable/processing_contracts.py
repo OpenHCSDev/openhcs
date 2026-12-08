@@ -1318,11 +1318,7 @@ class Pure2DContract(ProcessingContract):
         cls, callable_contract: CallableContract, source_payload: Any,
     ) -> Any:
         """Retain plane context only for the declared contract execution wrapper."""
-        for _raw_func in callable_contract.raw_processing_function_presence:
-            return source_payload
-        return super().main_flow_call_argument(
-            callable_contract, source_payload
-        )
+        return callable_contract.per_plane_main_flow_call_argument(source_payload)
 
     @classmethod
     def execute(cls, call: ContractCall, image: Any, kwargs: dict[str, Any]) -> Any:

@@ -1,7 +1,6 @@
 """Colocalization backends for CellProfiler-compatible measurements."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.payload.field_spec import FieldSpec
@@ -1507,19 +1506,15 @@ class ObjectColocalizationThresholdStage:
             options.do_costes and base.full_first_pixels.size
         )
         if threshold_reductions_requested:
-            first_costes_threshold = next(
-                (
-                    _pixel_dtype_threshold(base.first_pixels, thresholds.first)
-                    for thresholds in OptionalPresence.from_optional(costes_thresholds)
-                ),
-                0.0,
+            first_costes_threshold = (
+                0.0
+                if costes_thresholds is None
+                else _pixel_dtype_threshold(base.first_pixels, costes_thresholds.first)
             )
-            second_costes_threshold = next(
-                (
-                    _pixel_dtype_threshold(base.second_pixels, thresholds.second)
-                    for thresholds in OptionalPresence.from_optional(costes_thresholds)
-                ),
-                0.0,
+            second_costes_threshold = (
+                0.0
+                if costes_thresholds is None
+                else _pixel_dtype_threshold(base.second_pixels, costes_thresholds.second)
             )
             (
                 total_first_threshold,
@@ -2387,7 +2382,8 @@ class ColocalizationCostesThresholdRequest(ImageImageDataMixin):
         explicit_scale_max: int | None,
     ) -> int:
         """Resolve Costes scale from image metadata, with dtype fallback."""
-        for value in OptionalPresence.from_optional(explicit_scale_max):
+        if explicit_scale_max is not None:
+            value = explicit_scale_max
             return int(value)
         metadata = image.metadata
         metadata_scales = tuple(

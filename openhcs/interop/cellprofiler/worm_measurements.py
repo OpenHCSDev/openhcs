@@ -8,7 +8,6 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
-from openhcs._presence import OptionalPresence
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
@@ -113,12 +112,11 @@ class WormControlPointMeasurementSchema:
     ) -> tuple[Mapping[str, Any], ...]:
         object_number_field = MeasurementRowAxisField.OBJECT_NUMBER.value
         object_name_field = MeasurementRowAxisField.OBJECT_NAME.value
-        target_names = tuple(OptionalPresence.from_optional(object_name))
         descriptor_rows = (
             row
             for row in rows.iter_row_mappings()
             if object_number_field in row
-            and (not target_names or row.get(object_name_field) == target_names[0])
+            and (object_name is None or row.get(object_name_field) == object_name)
         )
         return tuple(
             sorted(

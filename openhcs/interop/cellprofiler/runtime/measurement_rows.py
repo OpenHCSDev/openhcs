@@ -12,7 +12,6 @@ from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
 import numpy as np
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.measurements.measurement_row_materialization import (
     ConcatenatedColumnarRows,
@@ -77,7 +76,8 @@ def measurement_source_image_name_for_slice(
         )
 
     projected_metadata: ImagePayloadMetadata | None = None
-    for projection in OptionalPresence.from_optional(plane_projection):
+    if plane_projection is not None:
+        projection = plane_projection
         projection.require_complete_axis(
             message="Measurement row source projection requires a preserved runtime plane axis, not a preselected plane.",
         )

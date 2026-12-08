@@ -13,7 +13,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import ClassVar, cast
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.knowledge_manifest import (
     DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH,
     KnowledgeBaseManifestField,
@@ -738,7 +737,8 @@ class KnowledgeBaseService:
             if key not in case:
                 continue
             lines.append(f"{key}: {KnowledgeBaseService._official30_scalar(case[key])}")
-        for present_inventory in OptionalPresence.from_optional(inventory):
+        if inventory is not None:
+            present_inventory = inventory
             if present_inventory.modules:
                 lines.append("modules: " + ", ".join(present_inventory.unique_modules))
             present_inventory.append_cppipe_path_line(lines)

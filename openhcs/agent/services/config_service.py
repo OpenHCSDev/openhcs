@@ -24,7 +24,6 @@ from typing import (
 
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.util.stated_types import is_auto_register_family
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from objectstate import get_base_type_for_lazy
 from formbridge.services.parameter_help_service import (
     class_docstring_text,
@@ -258,7 +257,7 @@ class ConfigService:
             fields=selected_fields,
             path_prefix=normalized_prefix,
             authoring_path=declaration.authoring_path,
-            registries=_config_registry_schemas(selected_fields),
+            registries=tuple(_config_registry_schemas(selected_fields)),
             types=_selected_config_type_schemas(
                 declaration.reflected_types(),
                 selected_fields,
@@ -554,10 +553,7 @@ def _coerce_patch_value(field_type, value: JsonValue) -> object:
         return path_type(value)
 
     registered_type = _unwrap_registered_nominal_type(unwrapped_type)
-    if registered_type is not None:
-        return registered_type.coerce(value)
-
-    return value
+    return value if registered_type is None else registered_type.coerce(value)
 
 
 def _is_grouping_declaration_type(field_type) -> bool:
@@ -724,7 +720,8 @@ def _function_step_config_field_schema() -> tuple[ConfigFieldSchema, ...]:
 
 
 def _normalized_schema_path_prefix(path_prefix: str | None) -> str | None:
-    for raw_prefix in OptionalPresence.from_optional(path_prefix):
+    if path_prefix is not None:
+        raw_prefix = path_prefix
         normalized = raw_prefix.strip().strip(".")
         return normalized or None
     return None
@@ -734,7 +731,8 @@ def _selected_schema_fields(
     reflected_fields: tuple[ConfigFieldSchema, ...],
     path_prefix: str | None,
 ) -> tuple[ConfigFieldSchema, ...]:
-    for prefix in OptionalPresence.from_optional(path_prefix):
+    if path_prefix is not None:
+        prefix = path_prefix
         selected = tuple(
             field
             for field in reflected_fields
@@ -1043,7 +1041,7 @@ def _registered_type_values(field_type) -> tuple[str, ...]:
 
 def _config_registry_schemas(
     selected_fields: tuple[ConfigFieldSchema, ...],
-) -> OptionalPresence[ConfigRegistrySchema]:
+) -> Iterator[ConfigRegistrySchema]:
     registered_types = tuple(
         ConfigRegisteredType(
             key=config_key,
@@ -1065,8 +1063,8 @@ def _config_registry_schemas(
     if not any(
         field.value_type_repr in registered_type_names for field in selected_fields
     ):
-        return AbsentPresence()
-    return HeldPresence(ConfigRegistrySchema(
-            owner_type=_type_repr(StreamingConfig),
-            registered_types=registered_types,
-        ))
+        return
+    yield ConfigRegistrySchema(
+        owner_type=_type_repr(StreamingConfig),
+        registered_types=registered_types,
+    )

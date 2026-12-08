@@ -32,7 +32,6 @@ from openhcs.core.payload.runtime_slice_memory import (
     stack_runtime_slices,
     unplanned_device,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_values import (
     ImagePayload,
     ImagePayloadMetadata,
@@ -364,7 +363,8 @@ class ImagePayloadStackComposition(ABC):
                 metadata_mode = declared_axis.stacked_axis_for_loaded_images(
                     len({record.output_context for record in producer_records})
                 )
-            for active_projection in OptionalPresence.from_optional(source_projection):
+            if source_projection is not None:
+                active_projection = source_projection
                 if workspace_source_lookups:
                     metadata_mode = active_projection.payload_composition_mode(
                         workspace_source_lookups
@@ -1486,7 +1486,7 @@ class AlignedImageStack(ImagePayloadSliceStack):
         *,
         canonical_specs: tuple[Any, ...],
         function_name: str,
-        plane_projection: OptionalPresence[RuntimePlaneAxisValueProjection],
+        plane_projection: RuntimePlaneAxisValueProjection | None,
         slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
     ) -> tuple[Any, ...] | None:
         del canonical_specs, function_name, plane_projection, slice_value_for_plane
@@ -1532,7 +1532,8 @@ class AlignedImageStack(ImagePayloadSliceStack):
         *,
         label_payload: ObjectLabelValue | None = None,
     ) -> ObjectLabelMeasurementSource | RuntimeSliceAlignedValueSet:
-        for payload in OptionalPresence.from_optional(label_payload):
+        if label_payload is not None:
+            payload = label_payload
             if len(self.slices) == 1 and payload.declared_plane_count() is None:
                 return labels
             if payload.runtime_slice_plane_count() != len(self.slices):

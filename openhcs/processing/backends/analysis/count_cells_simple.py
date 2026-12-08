@@ -9,7 +9,6 @@ watershed infrastructure while exposing controls appropriate to each workflow.
 
 from abc import ABC, abstractmethod
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
 from openhcs.core.artifacts.relations import (
@@ -1294,7 +1293,8 @@ def _watershed_large_objects(
     """Split components above split_size and at or below watershed_max_size."""
     counts = np.bincount(labeled.ravel())
     split_mask = counts > split_size
-    for max_size in OptionalPresence.from_optional(watershed_max_size):
+    if watershed_max_size is not None:
+        max_size = watershed_max_size
         split_mask &= counts <= max_size
     if split_mask.size:
         split_mask[0] = False

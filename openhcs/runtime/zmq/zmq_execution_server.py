@@ -26,7 +26,6 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupStatusCallback
 
 import openhcs.processing.func_registry as func_registry_module
-from openhcs._presence import OptionalPresence
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
@@ -824,7 +823,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
         partition_values: list[str] | None,
         error: Exception,
     ) -> None:
-        for _ in OptionalPresence.from_optional(compile_artifact_id):
+        if compile_artifact_id is not None:
             return
         if compilation_resolved:
             return
@@ -846,9 +845,7 @@ class ZMQExecutionServer(ImportRootEndpoint, FunctionCatalogExecutionServer):
 
     @staticmethod
     def _compile_failure_axis_ids(partition_values: list[str] | None) -> list[str]:
-        for values in OptionalPresence.from_optional(partition_values):
-            return values
-        return []
+        return [] if partition_values is None else partition_values
 
     def _kill_worker_processes(self) -> int:
         """OpenHCS-specific worker cleanup (graceful cancellation + kill)."""

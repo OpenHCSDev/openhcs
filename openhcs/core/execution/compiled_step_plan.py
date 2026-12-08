@@ -15,7 +15,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 from arraybridge.devices import HOST, AcceleratorDevice, Device
 from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, MemoryType
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
@@ -148,7 +147,8 @@ class FrameworkDeviceAssignment:
     ) -> AbstractContextManager[None]:
         """Return the declaration-owned execution scope for one framework."""
 
-        for present_declaration in OptionalPresence.from_optional(declaration):
+        if declaration is not None:
+            present_declaration = declaration
             memory_type = MemoryType(present_declaration)
             device = self.device_for(memory_type)
             if device == HOST:

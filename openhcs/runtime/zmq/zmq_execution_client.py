@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 from arraybridge.libraries import ArrayLibrary
-from openhcs._presence import OptionalPresence
 from typing_extensions import override
 from zmqruntime import (
     EndpointApplicationCompatibility,
@@ -588,12 +587,7 @@ class ZMQConfigParamsBoundary:
         cls,
         params: ZMQParams | None,
     ) -> ZMQConfigParamsBoundary:
-        return cls(
-            params=next(
-                (present for present in OptionalPresence.from_optional(params)),
-                {},
-            )
-        )
+        return cls(params={} if params is None else params)
 
     def with_updates(
         self,

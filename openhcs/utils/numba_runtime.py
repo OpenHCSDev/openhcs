@@ -78,9 +78,7 @@ class AvailableNumbaRuntime(NumbaRuntime):
     def njit(self, func: _CallableT | None = None, **kwargs: object) -> object:
         if func is not None and not kwargs:
             return self._njit(func)
-        if func is not None:
-            return self._njit(func, **kwargs)
-        return self._njit(**kwargs)
+        return self._njit(**kwargs) if func is None else self._njit(func, **kwargs)
 
     def intrinsic_types_ir(self) -> tuple[Callable[..., object], ModuleType, ModuleType]:
         return (self._intrinsic, self._types, self._ir)

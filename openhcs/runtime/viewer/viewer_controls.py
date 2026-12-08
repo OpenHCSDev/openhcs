@@ -11,7 +11,6 @@ from numbers import Real
 from typing import Any, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
-from openhcs._presence import OptionalPresence
 from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import (
     StreamProducerIdentity,
@@ -414,7 +413,8 @@ class ViewerImageSpatialSampleControls(ViewerPayloadControlOptions):
         source_data: np.ndarray,
         removed_leading_axes: int,
     ) -> tuple[int, ...]:
-        for metadata in OptionalPresence.from_optional(image_metadata):
+        if image_metadata is not None:
+            metadata = image_metadata
             axes = metadata.spatial_axes_yx(source_data)
             if axes is None:
                 raise ValueError("Image metadata does not declare a spatial Y/X layout.")
@@ -823,15 +823,20 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
     axis_indices: Mapping[str, int] = field(default_factory=dict)
     display_axes: tuple[str, str] | None = None
 
-    @property
-    def display_axes_presence(self) -> OptionalPresence[tuple[str, str]]:
-        """Return zero-or-one presence of explicitly requested display axes."""
-        return OptionalPresence.from_optional(self.display_axes)
 
-    @property
-    def data_index_presence(self) -> OptionalPresence[int]:
-        """Return zero-or-one presence of an explicitly requested feature data_index."""
-        return OptionalPresence.from_optional(self.data_index)
+    def requested_display_order(
+        self,
+        dimension_state,
+        current_order: tuple[int, ...],
+    ) -> tuple[int, ...] | None:
+        """Compute requested orthogonal display order, or None when display_axes is unset."""
+        if self.display_axes is None:
+            return None
+        return dimension_state.require_display_order(self.display_axes, current_order)
+
+    def requested_data_index(self) -> int | None:
+        """Return explicitly requested feature row data_index, or None when unset."""
+        return self.data_index
 
     def with_validated_data_index_axis_indices(
         self,

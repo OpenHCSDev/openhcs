@@ -11,7 +11,6 @@ from collections.abc import Callable, Sequence
 from typing import Any, ClassVar, cast
 from typing import Self
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.payload.plane_provenance import PlaneMetadata, PlaneProvenance
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -539,7 +538,8 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         facts: list[str],
     ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
         projection = None
-        for active_projector in OptionalPresence.from_optional(plane_projector):
+        if plane_projector is not None:
+            active_projector = plane_projector
             projection = cls.debug_projection_for_projector(
                 active_projector,
                 metadata.source_image_names,
@@ -834,7 +834,8 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         output_shape: tuple[int, ...],
         input_shape: tuple[int, ...],
     ) -> Any:
-        for projection in OptionalPresence.from_optional(plane_projection):
+        if plane_projection is not None:
+            projection = plane_projection
             if cls is not projection.axis:
                 raise ValueError(
                     f"CellProfiler main-flow output axis conflicts with the invocation projection: {cls.name!r} != {projection.axis.name!r}."
@@ -2228,7 +2229,8 @@ class RuntimePlaneAxisValueProjection(
         source_aliases: tuple[str, ...],
     ) -> RuntimePlaneAxisValueProjection | None:
         """Return the runtime-axis projection declared by a runtime projector."""
-        for active_projector in OptionalPresence.from_optional(projector):
+        if projector is not None:
+            active_projector = projector
             normalized_aliases = tuple(source_aliases)
             axis_size = axis.axis_size(active_projector, normalized_aliases)
             if axis_size is None:
@@ -2310,7 +2312,8 @@ class RuntimePlaneAxisValueProjection(
         projection: RuntimePlaneAxisValueProjection | None,
         message: str,
     ) -> RuntimePlaneAxisValueProjection:
-        for resolved in OptionalPresence.from_optional(projection):
+        if projection is not None:
+            resolved = projection
             return resolved
         raise ValueError(message)
 

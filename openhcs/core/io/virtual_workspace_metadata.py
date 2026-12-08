@@ -17,7 +17,6 @@ from polystore.metadata_writer import MetadataConfig
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
@@ -617,21 +616,18 @@ class VirtualWorkspaceSourceProjectionEntries:
         )
         saved_set = frozenset(saved_image_paths)
         missing = saved_set.difference(admitted.entries)
-        reconcile_presence = OptionalPresence.from_optional(reconcile_directory)
-        if missing:
-            for _ in reconcile_presence:
-                raise MetadataWriteError(
-                    f"Saved images lack typed produced addresses: {sorted(missing)!r}."
-                )
+        if missing and reconcile_directory is not None:
+            raise MetadataWriteError(
+                f"Saved images lack typed produced addresses: {sorted(missing)!r}."
+            )
         retained = type(self)(
             MappingProxyType(
                 {
                     path: projection
                     for path, projection in admitted.entries.items()
-                    if all(
-                        path in saved_set or Path(path).parent != Path(directory)
-                        for directory in reconcile_presence
-                    )
+                    if reconcile_directory is None
+                    or path in saved_set
+                    or Path(path).parent != Path(reconcile_directory)
                 }
             )
         )

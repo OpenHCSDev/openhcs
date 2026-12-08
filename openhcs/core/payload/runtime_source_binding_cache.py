@@ -7,7 +7,6 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Hashable
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.source.source_bindings import SourceBindingRuntimeMetadataNormalizer
 from openhcs.core.source.source_metadata import ResolvedSourceMetadataRecord
@@ -267,8 +266,5 @@ class RuntimeSourceBindingContextCache:
             id(plan),
             tuple(matching_files),
             source_backend,
-            next(
-                (id(p) for p in OptionalPresence.from_optional(source_projection)),
-                None,
-            ),
+            None if source_projection is None else id(source_projection),
         )

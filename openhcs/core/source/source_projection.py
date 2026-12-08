@@ -13,7 +13,6 @@ from urllib.parse import quote
 
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -804,7 +803,7 @@ class SourceArtifactProjection(SourceMediaProjectionFields, SourceProjection):
         if metadata.persists_whole_image():
             return None
         return OpenHCSPlaneAddress.from_complete_source_metadata(
-            OptionalPresence.from_optional(metadata.source_component_metadata)
+            metadata.source_component_metadata
         )
 
     @property

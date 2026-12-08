@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
-from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import MappingJsonable
 
 from openhcs.core.axes.axis_declarations import (
@@ -234,9 +233,7 @@ class PayloadAxes(MappingJsonable):
 
         Image formats and source bindings spell an absent colour axis as None.
         """
-        for resolved_position in OptionalPresence.from_optional(position):
-            return cls.of((ColourSampleAxisSpec(), resolved_position))
-        return cls()
+        return cls() if position is None else cls.of((ColourSampleAxisSpec(), position))
 
     @property
     def has_values(self) -> bool:

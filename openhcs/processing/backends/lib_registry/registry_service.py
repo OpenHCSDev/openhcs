@@ -122,9 +122,7 @@ class RegistryService:
 
         LIBRARY_REGISTRIES.discover_matching(eligible)
         registry_type = dict.get(LIBRARY_REGISTRIES, registry_name)
-        if registry_type is not None:
-            return registry_type
-        return LIBRARY_REGISTRIES.get(registry_name)
+        return LIBRARY_REGISTRIES.get(registry_name) if registry_type is None else registry_type
 
     @classmethod
     def _canonical_lookup_catalog(
@@ -426,10 +424,7 @@ class RegistryService:
                     return composite_key, metadata
 
         local_metadata = cls._metadata_from_declared_owner(func)
-        if local_metadata is not None:
-            return local_metadata.composite_key, local_metadata
-
-        return None
+        return None if local_metadata is None else local_metadata.composite_key, local_metadata
 
     @staticmethod
     def _metadata_from_declared_owner(func: Callable) -> FunctionMetadata | None:
@@ -456,10 +451,7 @@ class RegistryService:
                     return metadata.func
 
         local_metadata = cls._metadata_from_declared_owner(func)
-        if local_metadata is not None:
-            return local_metadata.func
-
-        return func
+        return func if local_metadata is None else local_metadata.func
 
     @classmethod
     def resolved_reference_for_callable(

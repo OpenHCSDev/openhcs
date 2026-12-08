@@ -219,9 +219,7 @@ def measurement_table_cell_payload(value: object) -> object:
             tuple(measurement_table_cell_payload(item) for item in value),
         )
     array_payload = semantic_array_payload(value)
-    if array_payload is not None:
-        return array_payload
-    return (type(value).__name__, repr(value))
+    return (type(value).__name__, repr(value)) if array_payload is None else array_payload
 
 
 @lru_cache(maxsize=256)

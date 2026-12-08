@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Annotated, ClassVar, Self, cast
 
 from metaclass_registry import AutoRegisterMeta
-from openhcs._presence import OptionalPresence
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from formbridge.services.window_snapshot import (
@@ -297,9 +296,7 @@ class ViewerWindowPayloadRequest(ViewerWindowControlRequest):
     def array_slices_from_fields(
         value: tuple[tuple[int, int], ...] | list[tuple[int, int]] | list[list[int]] | None,
     ) -> tuple[tuple[int, int], ...] | None:
-        for slices in OptionalPresence.from_optional(value):
-            return tuple((start, stop) for start, stop in slices)
-        return None
+        return None if value is None else tuple((start, stop) for start, stop in value)
 
     @classmethod
     def from_fields(

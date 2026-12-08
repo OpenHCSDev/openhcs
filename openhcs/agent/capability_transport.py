@@ -13,7 +13,6 @@ from types import UnionType
 from typing import TypeAlias, get_args, get_type_hints
 
 from python_introspect import JsonValue
-from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import Jsonable
 
 from openhcs.agent.dto.config import ConfigPatch
@@ -268,7 +267,8 @@ def _enum_member_title(value: Enum) -> str:
 
 
 def _contract_schema_name(contract: AgentContract | None) -> str | None:
-    for present_contract in OptionalPresence.from_optional(contract):
+    if contract is not None:
+        present_contract = contract
         if isinstance(present_contract, type):
             return present_contract.__name__
         return present_contract.schema_name

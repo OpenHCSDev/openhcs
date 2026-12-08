@@ -32,7 +32,6 @@ from formbridge.bridge.dto import (
     UiStateSurfaceRequest,
 )
 from formbridge.contracts import AgentCliRequest
-from openhcs._presence import OptionalPresence
 from openhcs.agent.capabilities import get_agent_capability
 from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
@@ -346,12 +345,12 @@ def request_field_string_default(request_type: type, field_name: str) -> str:
 
 def plate_file_stream_kind_argument(
     request_type: type,
-    requested_kind: OptionalPresence[str],
+    requested_kind: str | None,
     file_paths: Sequence[str],
 ) -> str:
     """Resolve the CLI stream-kind default through the request DTO."""
-    for kind in requested_kind:
-        return kind
+    if requested_kind is not None:
+        return requested_kind
     if file_paths:
         return ALL_PLATE_FILE_KINDS
     return request_field_string_default(request_type, "kind")
@@ -424,11 +423,11 @@ def parse_cli_json_value(argument_text: str) -> JsonValue:
 
 
 def parse_optional_json_object(
-    argument_text: OptionalPresence[str],
+    argument_text: str | None,
 ) -> dict[str, JsonValue] | None:
-    for text in argument_text:
-        return parse_json_object(text)
-    return None
+    if argument_text is None:
+        return None
+    return parse_json_object(argument_text)
 
 
 def require_json_object_payload(value: JsonValue) -> JsonObject:
@@ -457,36 +456,36 @@ def viewer_connection_arguments(
 
 
 def parse_axis_indices(
-    value: OptionalPresence[str],
+    value: str | None,
 ) -> tuple[int, ...] | dict[str, int] | None:
-    for raw in value:
-        if not raw.strip():
-            return ()
-        parts = tuple(
-            part.strip()
-            for part in raw.replace("/", ",").split(",")
-            if part.strip()
-        )
-        if any("=" in part for part in parts):
-            if not all("=" in part for part in parts):
-                raise McpDevCliUsageError(
-                    "Viewer axis indices must be all positional integers or all NAME=INDEX assignments."
-                )
-            return parse_navigation_axis_indices(parts)
-        try:
-            return tuple(int(part.strip()) for part in raw.split(",") if part.strip())
-        except ValueError as exc:
+    if value is None:
+        return None
+    if not value.strip():
+        return ()
+    parts = tuple(
+        part.strip()
+        for part in value.replace("/", ",").split(",")
+        if part.strip()
+    )
+    if any("=" in part for part in parts):
+        if not all("=" in part for part in parts):
             raise McpDevCliUsageError(
-                "Viewer axis indices must be comma-separated integers."
-            ) from exc
-    return None
+                "Viewer axis indices must be all positional integers or all NAME=INDEX assignments."
+            )
+        return parse_navigation_axis_indices(parts)
+    try:
+        return tuple(int(part.strip()) for part in value.split(",") if part.strip())
+    except ValueError as exc:
+        raise McpDevCliUsageError(
+            "Viewer axis indices must be comma-separated integers."
+        ) from exc
 
 
 def axis_indices_tool_argument(
     value: str | None,
     axis_index_values: Sequence[str] | None = None,
 ) -> list[int] | dict[str, int] | None:
-    parsed = parse_axis_indices(OptionalPresence.from_optional(value))
+    parsed = parse_axis_indices(value)
     semantic_indices = parse_navigation_axis_indices(axis_index_values)
     if isinstance(parsed, tuple) and semantic_indices:
         raise McpDevCliUsageError(
@@ -507,7 +506,7 @@ def axis_indices_wire_argument(
     value: str | None,
     axis_index_values: Sequence[str] | None = None,
 ) -> tuple[int, ...] | dict[str, int] | None:
-    parsed = parse_axis_indices(OptionalPresence.from_optional(value))
+    parsed = parse_axis_indices(value)
     semantic_indices = parse_navigation_axis_indices(axis_index_values)
     if isinstance(parsed, tuple) and semantic_indices:
         raise McpDevCliUsageError(

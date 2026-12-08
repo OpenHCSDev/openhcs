@@ -59,7 +59,6 @@ from openhcs.mcp.dev_client_commanding import (
     StdinSourceCommandSpec,
     UiBridgeCommandSpec,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.mcp.dev_client_renderers.ui_bridge import (
     PlateManagerStateSurfaceRenderer,
     UiSmokeRenderer,
@@ -424,7 +423,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
                 terminal_status = PollFailed
                 break
             results.append(poll_result)
-            if policy.can_evaluate(poll_result, OptionalPresence.from_optional(baseline)):
+            if policy.can_evaluate(poll_result, baseline):
                 terminal_status = workflow_poll_terminal_status(
                     poll_result,
                     target_scope_ids=target_scope_ids,

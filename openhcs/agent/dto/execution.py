@@ -25,7 +25,6 @@ from zmqruntime.messages import (
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto import _dto_wire_value
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import (
@@ -481,27 +480,25 @@ class RuntimeBootstrapState(AgentResultEnvelope):
             )
         )
         ready = False
-        for present_pong in OptionalPresence.from_optional(pong):
+        if pong is not None:
             if (
-                present_pong.process_identity != handle.process_identity
-                or present_pong.server_role is not ServerRole.EXECUTION
+                pong.process_identity != handle.process_identity
+                or pong.server_role is not ServerRole.EXECUTION
             ):
                 raise RuntimeError(
                     "Bootstrap endpoint has a different native owner; no takeover"
                 )
-            ready = present_pong.ready
+            ready = pong.ready
             if ready:
                 progress = EndpointStartupStatus(
                     EndpointStartupPhase.CONNECTED,
                     "Exact execution child accepts controls",
                 )
-            break
-        else:
-            if process_alive is False:
-                progress = EndpointStartupStatus(
-                    EndpointStartupPhase.FAILED,
-                    "Exact spawned child is terminal; do not replay startup",
-                )
+        elif process_alive is False:
+            progress = EndpointStartupStatus(
+                EndpointStartupPhase.FAILED,
+                "Exact spawned child is terminal; do not replay startup",
+            )
         return cls(
             schema_version=SCHEMA_VERSION,
             handle=handle,

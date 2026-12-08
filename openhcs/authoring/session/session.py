@@ -26,7 +26,6 @@ from typing import TYPE_CHECKING, TypeVar
 from objectstate import set_global_config
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from polystore.base import _create_storage_registry
-from openhcs._presence import OptionalPresence
 import openhcs.demo.basic_pipeline as example
 from formbridge.services.async_operation_executor import AsyncOperationExecutor
 from formbridge.services.scope_token_service import ScopeTokenService
@@ -826,7 +825,8 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     ) -> None:
         """Adopt the pipeline and config a prepared input workspace carries."""
 
-        for present_workspace in OptionalPresence.from_optional(workspace):
+        if workspace is not None:
+            present_workspace = workspace
             present_workspace.apply_to_session(self, scope_id)
             steps = present_workspace.pipeline_steps
             if steps is not None:

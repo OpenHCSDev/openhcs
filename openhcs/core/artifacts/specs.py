@@ -12,7 +12,6 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Self, TypeVar
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     MeasurementsArtifactType,
@@ -389,8 +388,10 @@ class ArtifactSpecAccumulator:
         name: str,
     ) -> MergedT | None:
         """Keep whichever side declares a value; two different values conflict."""
-        for present_existing in OptionalPresence.from_optional(existing):
-            for present_incoming in OptionalPresence.from_optional(incoming):
+        if existing is not None:
+            present_existing = existing
+            if incoming is not None:
+                present_incoming = incoming
                 if present_incoming != present_existing:
                     raise ValueError(f"Conflicting {self.role} artifact {what} for '{name}'.")
             return present_existing

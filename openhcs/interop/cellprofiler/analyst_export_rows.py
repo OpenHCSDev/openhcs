@@ -49,7 +49,6 @@ from openhcs.interop.cellprofiler.analyst_export_settings import (
     CellProfilerDatabaseExportSettings,
     CPAImageChannelSpec,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
     CellProfilerSourceImageProjectionField,
@@ -777,8 +776,9 @@ class CPATableRowProjection:
         )
 
     def _resolved_source_path(self, source_path: str | None) -> Path | None:
-        for raw_path in OptionalPresence.from_optional(source_path):
-            for context in OptionalPresence.from_optional(self.context):
+        if source_path is not None:
+            raw_path = source_path
+            if (context := self.context) is not None:
                 return context.resolve_virtual_source_path(raw_path)
             return Path(raw_path).resolve(strict=False)
         return None

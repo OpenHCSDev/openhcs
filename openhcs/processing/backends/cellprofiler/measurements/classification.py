@@ -7,7 +7,6 @@ from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar
 import numpy as np
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -759,17 +758,17 @@ class ClassifyObjectsSingleMeasurementModule(
             and not setting_name_matches(record.name, cls.retain_image_setting)
             and not setting_name_matches(record.name, cls.output_image_setting)
         )
-        retained_names = tuple(OptionalPresence.from_optional(retained_image_name))
         records = (
             *records,
             ModuleSetting("Hidden", "1"),
             ModuleSetting(
                 cls.retain_image_setting.canonical,
-                "Yes" if retained_names else "No",
+                "Yes" if retained_image_name is not None else "No",
             ),
             *(
-                ModuleSetting(cls.output_image_setting.canonical, name)
-                for name in retained_names
+                (ModuleSetting(cls.output_image_setting.canonical, retained_image_name),)
+                if retained_image_name is not None
+                else ()
             ),
         )
         return replace(

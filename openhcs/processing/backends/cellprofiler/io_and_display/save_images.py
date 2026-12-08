@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -202,7 +201,8 @@ class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
         """Validate and extract the relative directory for this output root."""
         directory = _optional_text(directory_literal)
         if self is SaveImagesOutputLocation.DEFAULT_OUTPUT_FOLDER:
-            for present_directory in OptionalPresence.from_optional(directory):
+            if directory is not None:
+                present_directory = directory
                 if present_directory == ".":
                     return None
                 raise ValueError(
@@ -210,7 +210,8 @@ class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
                     f"declare a relative directory: {raw_value!r}."
                 )
             return None
-        for present_directory in OptionalPresence.from_optional(directory):
+        if directory is not None:
+            present_directory = directory
             return present_directory
         raise ValueError(
             "SaveImages default output sub-folder requires a relative path."
@@ -219,8 +220,9 @@ class SaveImagesOutputLocation(CellProfilerLiteralEnumMixin, str, Enum):
     @classmethod
     def relative_directory_from_literal(cls, value: str | None) -> str | None:
         """Lower one CellProfiler output location to a relative directory."""
-        for raw_value in OptionalPresence.from_optional(value):
-            for normalized in OptionalPresence.from_optional(_optional_text(raw_value)):
+        if value is not None:
+            raw_value = value
+            if (normalized := _optional_text(raw_value)) is not None:
                 if "|" not in normalized:
                     return normalized
                 location_literal, directory_literal = normalized.split("|", 1)
@@ -304,9 +306,7 @@ def _parse_output_location_setting(value: str) -> str | None:
 def _relative_template(directory: str | None, filename: str) -> str:
     if not filename:
         raise ValueError("SaveImages filename cannot be empty.")
-    for present_directory in OptionalPresence.from_optional(directory):
-        return str(PurePosixPath(present_directory) / filename)
-    return filename
+    return filename if directory is None else str(PurePosixPath(directory) / filename)
 
 
 def _image_payload_as_uint16(payload: object) -> np.ndarray:

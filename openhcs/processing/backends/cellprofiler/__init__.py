@@ -32,9 +32,7 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
 
 
         module_type = CellProfilerModule.for_backend_function_name(name)
-        if module_type is not None:
-            return module_type.require_callable(name)
-        return value
+        return value if module_type is None else module_type.require_callable(name)
 
     @staticmethod
     def declared_function_names() -> tuple[str, ...]:

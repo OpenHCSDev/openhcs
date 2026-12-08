@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import OrchestratorState
 from openhcs.core.progress.projection import SubjectRuntimeProjection
 from openhcs.core.execution.execution_state import (
@@ -25,7 +24,8 @@ class PlateStatusPresenter:
         runtime_projection: SubjectRuntimeProjection | None,
     ) -> str:
         # Runtime projection is canonical whenever present.
-        for projection in OptionalPresence.from_optional(runtime_projection):
+        if runtime_projection is not None:
+            projection = runtime_projection
             return cls._format_runtime_plate_status(projection)
         if is_execution_active:
             return "⏳ Pending"
@@ -33,11 +33,10 @@ class PlateStatusPresenter:
             return "⏳ Init"
         if is_compile_pending:
             return "⏳ Compile"
-        for status in OptionalPresence.from_optional(terminal_status):
+        if terminal_status is not None:
+            status = terminal_status
             return status.status_prefix
-        for state in OptionalPresence.from_optional(orchestrator_state):
-            return state.status_prefix
-        return ""
+        return "" if orchestrator_state is None else orchestrator_state.status_prefix
 
     @staticmethod
     def _format_runtime_plate_status(plate: SubjectRuntimeProjection) -> str:

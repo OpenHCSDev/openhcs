@@ -22,7 +22,6 @@ from typing import (
     get_args,
     get_type_hints,
 )
-from openhcs._presence import OptionalPresence
 
 from arraybridge import MemoryContractAttribute, MemoryType
 from pycodify import PythonSourceLiteral
@@ -641,15 +640,24 @@ class CallableDeclaration:
                 return dataclasses.replace(self, processing_contract=inherited)
         return self
 
-    @property
-    def raw_processing_function_presence(self) -> OptionalPresence[Callable]:
-        """Return any wrapped raw processing function as a nominal presence value."""
-        return OptionalPresence.from_optional(self.raw_processing_function)
+    def per_plane_main_flow_call_argument(self, source_payload: Any) -> Any:
+        """Retain plane context for wrapped raw processing functions, else expose raw ABI."""
+        if self.raw_processing_function is not None:
+            return source_payload
+        return self.runtime_main_flow_call_argument(source_payload)
 
-    @property
-    def processing_contract_presence(self) -> OptionalPresence[Any]:
-        """Return any explicit processing contract as a nominal presence value."""
-        return OptionalPresence.from_optional(self.processing_contract)
+    def fallback_main_flow_artifacts(
+        self,
+        fallback_artifacts: ArtifactSpecCollection,
+        *,
+        unnamed_artifact_name: str,
+    ) -> ArtifactSpecCollection:
+        """Return unnamed main-flow output spec when this contract declares a processing contract."""
+        if self.processing_contract is None:
+            return fallback_artifacts
+        return ArtifactSpecCollection(
+            (ArtifactSpec.input(unnamed_artifact_name, ImageArtifactType),)
+        )
 
     def validated_for_registry(
         self,
@@ -849,7 +857,7 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
         output_values = canonical_output.canonical_return_output_slices(
             canonical_specs=canonical_specs,
             function_name=self.function_name,
-            plane_projection=OptionalPresence.from_optional(plane_projection),
+            plane_projection=plane_projection,
             slice_value_for_plane=RuntimeSliceProjection.value_for_slice,
         )
         if output_values is None:
@@ -1583,12 +1591,8 @@ def _rebuild_callable_contract(
         func=func,
         function_name=function_name,
         module_name=module_name,
-        runtime_batch_executors=next(
-            (
-                MappingProxyType(present_executors)
-                for present_executors in OptionalPresence.from_optional(executors)
-            ),
-            None,
+        runtime_batch_executors=(
+            None if executors is None else MappingProxyType(executors)
         ),
     )
 

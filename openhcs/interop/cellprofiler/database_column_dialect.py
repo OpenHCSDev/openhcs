@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from abc import abstractmethod
 
-from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -457,9 +456,11 @@ class CellProfilerDatabaseColumnDialect:
     ) -> dict[str, object]:
         """Project original extraction fields and the declared source path."""
         values: dict[str, object] = {}
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             values.update(SourceMetadataFields.declared_items(present_metadata))
-        for present_path in OptionalPresence.from_optional(source_path):
+        if source_path is not None:
+            present_path = source_path
             values.setdefault(
                 CellProfilerSourceMetadataField.FILE_LOCATION.field_name,
                 present_path.as_uri()
@@ -477,7 +478,8 @@ class CellProfilerDatabaseColumnDialect:
         A represented multi-value domain is not a single acquisition coordinate.
         This is distinct from the original extraction-field namespace.
         """
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             return {
                 component.name: (
                     SourceMetadataFields.canonical_component_value(
@@ -829,7 +831,8 @@ class CellProfilerDatabaseColumnDialect:
         subject: MeasurementSubject | None,
         field_name: str,
     ) -> MeasurementSubject:
-        for present in OptionalPresence.from_optional(subject):
+        if subject is not None:
+            present = subject
             return present
         raise ValueError(f"CellProfiler field projection requires {field_name}.")
 
@@ -840,7 +843,8 @@ class CellProfilerDatabaseColumnDialect:
 
     @staticmethod
     def _required(value: str | None, field_name: str) -> str:
-        for present in OptionalPresence.from_optional(value):
+        if value is not None:
+            present = value
             stripped = present.strip()
             if stripped:
                 return stripped

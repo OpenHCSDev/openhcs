@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -12,7 +12,6 @@ from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (
@@ -695,7 +694,7 @@ class PlateInspectionStatusPolicy:
     ) -> PlateInspectionConfidence:
         if errors:
             return PlateInspectionConfidence.NONE
-        for _source_format in OptionalPresence.from_optional(detected_source_format):
+        if detected_source_format is not None:
             if not image_file_count:
                 return PlateInspectionConfidence.LOW
             if parse_coverage.parsed_file_count <= 0:
@@ -1425,17 +1424,16 @@ class PlateInspectionService:
     @staticmethod
     def _handler_detection_failed_warnings(
         handler_error: Exception | None,
-    ) -> tuple[AgentWarning, ...]:
-        return tuple(
-            AgentWarning(
-                code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value,
-                message=(
-                    "Microscope handler detection failed, but OpenHCS analysis "
-                    "result artifacts were found."
-                ),
-                hint=str(error),
-            )
-            for error in OptionalPresence.from_optional(handler_error)
+    ) -> Iterator[AgentWarning]:
+        if handler_error is None:
+            return
+        yield AgentWarning(
+            code=PlateInspectionIssueCode.HANDLER_DETECTION_FAILED.value,
+            message=(
+                "Microscope handler detection failed, but OpenHCS analysis "
+                "result artifacts were found."
+            ),
+            hint=str(handler_error),
         )
 
     def _result_only_query_files(

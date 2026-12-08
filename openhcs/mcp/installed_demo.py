@@ -24,7 +24,6 @@ from typing import TYPE_CHECKING, TypeVar
 
 from zmqruntime import TcpDataControlPortPairAuthority
 
-from openhcs._presence import OptionalPresence
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ControlMessageType
 
@@ -502,7 +501,8 @@ def _shutdown_owned_viewer(endpoint: ViewerRuntimeEndpoint) -> None:
 
 def _assert_installed_import(forbidden_root: Path | None) -> str:
     package_path = Path(openhcs.__file__).resolve()
-    for root in OptionalPresence.from_optional(forbidden_root):
+    if forbidden_root is not None:
+        root = forbidden_root
         if package_path.is_relative_to(root.resolve() / "openhcs"):
             raise InstalledDemoFailure(
                 f"Portable demo imported the source checkout instead of the installed wheel: {package_path}"

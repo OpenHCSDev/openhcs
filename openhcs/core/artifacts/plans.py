@@ -19,7 +19,6 @@ from typing import ClassVar, Self, TypeVar, cast
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     SpecialArtifactType,
@@ -342,13 +341,7 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
     ) -> ComponentGroupScope:
         """Return the domain this plan carries for one relation component."""
 
-        domain = next(
-            (
-                self.component_domain(present_component)
-                for present_component in OptionalPresence.from_optional(component)
-            ),
-            None,
-        )
+        domain = None if component is None else self.component_domain(component)
         return self.group_scope if domain is None else domain
 
     def component_domain(
@@ -733,9 +726,7 @@ class ArtifactOutputPlan(ArtifactPlan, ArtifactOutputPublishing, OutputTarget):
                     return self.for_group(grouped.resolve_runtime_key(component_key))
                 return None
         single_key = output_scope.single_key()
-        if single_key is not None:
-            return self.for_group(single_key)
-        return self
+        return self if single_key is None else self.for_group(single_key)
 
     @property
     def has_materialization(self) -> bool:
@@ -824,9 +815,7 @@ class ArtifactInputPlan(SourceStepReferenceMixin, ArtifactPlan):
     def path_for_runtime_query(self, group_key: str | None) -> str:
         """Return the persisted input path addressed by a runtime query."""
         group_path = self._path_for_group(group_key)
-        if group_path is not None:
-            return group_path
-        return self.path
+        return self.path if group_path is None else group_path
 
     def for_storage_plan_invocation_input_edge(self, source_bindings, available_artifacts, owner, input_spec):
         """Handle storage_plan presence for PathPlannerArtifactStage.invocation_input_edge."""

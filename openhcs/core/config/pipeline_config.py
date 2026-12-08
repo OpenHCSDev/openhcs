@@ -20,7 +20,6 @@ from enum import Enum
 from abc import ABC, abstractmethod
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
 from polystore import config as _polystore_config
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, AxisRole, ColourAxis, GroupingDeclaration, PartitionAxis, StackAxis, TileAxis, TimeAxis
@@ -514,7 +513,8 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
     @classmethod
     def accepts_partition_filter_provenance(cls, source_type: type | None) -> bool:
         """Return whether an inherited filter belongs to this policy branch."""
-        for present_source_type in OptionalPresence.from_optional(source_type):
+        if source_type is not None:
+            present_source_type = source_type
             from objectstate import get_base_type_for_lazy
 
             config_type = get_base_type_for_lazy(cls) or cls
@@ -945,7 +945,8 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
         """Merge declarations with realized non-key source-literal fields."""
 
         declared_fields = tuple(self.metadata_fields or ())
-        for records in OptionalPresence.from_optional(realized_source_metadata):
+        if realized_source_metadata is not None:
+            records = realized_source_metadata
             return self.metadata_fields_for_literal_types(
                 SourceMetadataFields.literal_field_types(records)
             )

@@ -6,7 +6,6 @@ from enum import Enum
 from string import Formatter
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
-from openhcs._presence import AbsentPresence
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
 from openhcs.core.payload.field_spec import FieldSpec
@@ -544,7 +543,7 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
         """Derive module-owned experiment measurements from complete plate tables."""
 
         del cls, tables
-        return AbsentPresence()
+        return ()
 
     @classmethod
     def derive_experiment_measurement_tables(

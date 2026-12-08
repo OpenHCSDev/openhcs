@@ -14,7 +14,6 @@ from python_introspect import (
 )
 from openhcs.core.util.jsonable import Jsonable
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.session import DatasetRowState
 from formbridge.bridge.dto import (
     UiBridgeOperationRef,
@@ -133,12 +132,12 @@ class WorkflowStatePollPolicy:
     def can_evaluate(
         self,
         result: McpDevToolResult,
-        baseline: OptionalPresence[WorkflowPollBaseline],
+        baseline: WorkflowPollBaseline | None,
     ) -> bool:
         """Return whether this observation can prove workflow terminality."""
-        for held in baseline:
-            return held.changed_by(result) or self.operation.terminal_state_is_idempotent
-        return True
+        if baseline is None:
+            return True
+        return baseline.changed_by(result) or self.operation.terminal_state_is_idempotent
 
 
 @dataclass(frozen=True, slots=True)

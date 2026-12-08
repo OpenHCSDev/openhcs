@@ -12,7 +12,6 @@ from typing import ClassVar
 
 from python_introspect import JsonObject, JsonValue, dataclass_from_mapping
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.session import DatasetRowState
 from openhcs.agent.dto.plate import (
     PlateFileQueryRecordSummary,
@@ -59,9 +58,7 @@ def json_member(bag: JsonObject, name: str) -> JsonValue:
 
 
 def _dimensions_text(values: Sequence[object] | None) -> str:
-    for present_values in OptionalPresence.from_optional(values):
-        return "x".join(str(value) for value in present_values)
-    return "<none>"
+    return "<none>" if values is None else "x".join(str(value) for value in values)
 
 
 class PlateFileRecordPresentation:
@@ -132,9 +129,7 @@ class ResultPreviewPresentation:
 
     @classmethod
     def lines(cls, preview: PlateInspectionResultFilePreview | None) -> list[str]:
-        for present_preview in OptionalPresence.from_optional(preview):
-            return present_preview.render_preview_lines(cls)
-        return []
+        return [] if preview is None else preview.render_preview_lines(cls)
 
     @classmethod
     def _roi_lines(cls, preview: PlateInspectionResultFilePreview) -> list[str]:
