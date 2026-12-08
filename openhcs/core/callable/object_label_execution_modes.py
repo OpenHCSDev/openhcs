@@ -108,9 +108,11 @@ class SliceAlignedLabels(ObjectLabelInputExecutionMode):
     @classmethod
     def image_execution_mode(cls, labels, default, *, runtime_slice_count=None):
 
-        if labels.object_label_domain().scope.ids_span_payload:
-            return default.for_payload_scoped_labels(runtime_slice_count)
-        return default.for_plane_scoped_labels(labels.declared_plane_projection())
+        return labels.object_label_domain().scope.slice_aligned_image_execution_mode(
+            labels,
+            default,
+            runtime_slice_count=runtime_slice_count,
+        )
 
 
 class FullStackLabels(ObjectLabelInputExecutionMode):

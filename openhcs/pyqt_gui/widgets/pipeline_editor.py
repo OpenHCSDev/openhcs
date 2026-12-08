@@ -762,7 +762,7 @@ class AddPipelineStepPresenter(OperationPresenter):
     operation = AddPipelineStep
 
     def present(self, renderer: GuiRenderer, request) -> None:
-        editor_widget = renderer.pipeline_editor
+        editor_widget = renderer.main_window.pipeline_editor_widget
         session = editor_widget.session
         scope_id = request.scope_id
         new_step = FunctionStep(
@@ -803,7 +803,7 @@ class EditPipelineStepPresenter(OperationPresenter):
     operation = EditPipelineStep
 
     def present(self, renderer: GuiRenderer, request) -> None:
-        editor_widget = renderer.pipeline_editor
+        editor_widget = renderer.main_window.pipeline_editor_widget
         session = editor_widget.session
         scope_id = request.scope_id
         steps = editor_widget.displayed_steps
@@ -825,7 +825,7 @@ class ShowPipelineCodePresenter(OperationPresenter):
 
     def present(self, renderer: GuiRenderer, request) -> None:
         del request
-        editor_widget = renderer.pipeline_editor
+        editor_widget = renderer.main_window.pipeline_editor_widget
         SimpleCodeEditorService(editor_widget).edit_code(
             initial_content=editor_widget.code_document_source(clean=True),
             title=editor_widget.code_document_title(),

@@ -247,7 +247,6 @@ class DatasetSource(
     FilenameParserCapability,
     ViewerMicroscopeHandlerABC,
     FormatSpecificSource,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """One registered way to open a dataset root.

@@ -417,7 +417,7 @@ class FilenameParserCapability(ABC):
         return mapping
 
 
-class MetadataHandler(ViewerMetadataHandlerABC, ABC):
+class MetadataHandler(ViewerMetadataHandlerABC):
     """
     Abstract base class for reading a dataset's metadata.
 

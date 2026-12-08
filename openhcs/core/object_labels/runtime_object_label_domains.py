@@ -13,7 +13,10 @@ from metaclass_registry import AutoRegisterMeta
 from metaclass_registry import RegistryFamily
 from metaclass_registry import RegistryKeyAttribute
 from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from openhcs.core.payload.runtime_plane_projection import (
+    ProjectorPresence,
+    RuntimePlaneAxisValueProjection,
+)
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from typing import Any
 from typing import ClassVar
@@ -159,8 +162,6 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
     ids_per_plane: ClassVar[bool]
     """Each label plane declares its own object IDs."""
-    ids_span_payload: ClassVar[bool]
-    """One set of object IDs covers the whole label value."""
 
     @staticmethod
     def require_member(value: object) -> type[ObjectLabelDomainScope]:
@@ -376,12 +377,173 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
         return len(projected_domain.declared_object_id_domains)
 
     @classmethod
+    def require_plane_scoped(cls, message: str) -> None:
+        """Reject operations that require per-plane object-label domains."""
+        del message
+
+    @classmethod
+    def slice_aligned_image_execution_mode(
+        cls,
+        labels,
+        default,
+        *,
+        runtime_slice_count=None,
+    ):
+        """Choose image execution mode for slice-aligned label inputs."""
+        del runtime_slice_count
+        return default.for_plane_scoped_labels(labels.declared_plane_projection())
+
+    @classmethod
+    def alignment_plane_projections(cls, request):
+        """Return (declared_projection, runtime_projection) for plane-scoped labels."""
+        declared_projection = request.label_payload.declared_plane_projection()
+        if declared_projection is None:
+            raise ValueError(
+                "Plane-scoped object labels require a declared local plane projection."
+            )
+        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
+            ProjectorPresence.from_optional(request.plane_projector),
+            request.label_payload.plane_axis,
+            request.source_aliases,
+        )
+        if runtime_projection is None:
+            return None
+        return declared_projection, runtime_projection
+
+    @classmethod
+    def collapse_singleton_alignment_image(
+        cls,
+        image,
+        collapse_singleton,
+    ):
+        """Collapse singleton alignment image stacks when payload-scoped."""
+        del collapse_singleton
+        return image
+
+    @classmethod
+    def validate_absent_build_plane_projection(cls) -> None:
+        """Validate a producer omitting a plane projection against this scope."""
+        raise ValueError(
+            "Plane-scoped object-label output requires an exact plane projection."
+        )
+
+    @classmethod
+    def accept_build_plane_projection(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> RuntimePlaneAxisValueProjection:
+        """Validate a producer's declared plane projection against this scope."""
+        return plane_projection
+
+    @classmethod
+    def declared_plane_count(cls, label_value) -> int | None:
+        """Return validated plane-scoped label cardinality."""
+        declared_domains = label_value.domain.declared_object_id_domains
+        if not declared_domains:
+            raise ValueError(
+                f"{type(label_value).__name__} declares plane-scoped labels without "
+                "one object-ID domain per plane."
+            )
+        plane_count = len(declared_domains)
+        label_value.variant_data.validate_plane_count(
+            plane_count, type(label_value).__name__
+        )
+        return plane_count
+
+    @classmethod
+    def validate_source_alignment(cls, label_value, label_name: str) -> None:
+        """Validate source alignment for plane-scoped labels."""
+        label_value._validate_plane_source_alignment(label_name)
+
+    @classmethod
+    def projected_label_plane_domain(
+        cls,
+        domain: ObjectLabelDomain,
+        plane_index: int,
+    ) -> ObjectLabelDomain:
+        """Return the payload-domain object IDs carried by one selected plane."""
+        plane_domain = domain.project_planes((plane_index,))
+        return ObjectLabelDomain.declared(
+            scope=PayloadLabelScope,
+            declared_object_count=plane_domain.declared_object_count,
+            declared_object_ids=plane_domain.declared_object_ids,
+        )
+
+    @classmethod
+    def relationship_slice_count(cls, context) -> int | None:
+        """Return the plane count for plane-scoped label relationships."""
+        plane_counts = tuple(
+            labels.declared_plane_count()
+            for labels in (context.parent_labels, context.child_labels)
+        )
+        if any(plane_count is None for plane_count in plane_counts):
+            raise ValueError(
+                "Plane-scoped object relationships require both endpoints to "
+                "declare nominal label-plane stacks."
+            )
+        if len(set(plane_counts)) != 1:
+            raise ValueError(
+                "Plane-scoped object relationship endpoints must declare the same "
+                f"plane count, got {plane_counts!r}."
+            )
+        return plane_counts[0]
+
+    @classmethod
+    def location_measurement_plane_domains(
+        cls,
+        rows,
+        domain: ObjectLabelDomain,
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
+        """Return plane-domain pairs for object-location measurement rows."""
+        return rows._plane_label_plane_domains(domain)
+
+    @classmethod
+    def label_domain_axis_key(
+        cls,
+        schema,
+        label_payload,
+        *,
+        axis_key,
+    ):
+        """Return the nominal axis key for this label domain scope."""
+        return schema._plane_label_domain_axis_key(label_payload, axis_key=axis_key)
+
+    @classmethod
+    def child_object_numbers_by_label_id(
+        cls,
+        rows,
+        child_spec,
+        *,
+        slice_index: int,
+        slice_count: int,
+    ):
+        """Fetch object numbers per label ID for one slice or payload."""
+        return rows.object_numbers_by_label_id(
+            child_spec,
+            slice_index=slice_index,
+            slice_count=slice_count,
+        )
+
+    @classmethod
+    def overlay_objects_execution_mode(cls, default, full_stack_execution):
+        """Select image execution mode for OverlayObjects."""
+        del full_stack_execution
+        return default
+
+    @classmethod
+    def rebuild_domain_from_plane(cls, owner: ObjectLabelDomain) -> ObjectLabelDomain:
+        """Rebuild a plane-scoped domain under this target scope."""
+        return ObjectLabelDomain(
+            declared_object_count=owner.declared_object_count,
+            declared_object_ids=owner.declared_object_ids,
+            declared_object_id_domains=owner.declared_object_id_domains,
+            scope=cls,
+        )
+
+    @classmethod
     def for_ids_per_plane_with_scope(cls, normalized_scope, owner: ObjectLabelDomain) -> ObjectLabelDomain:
         """Answer ids_per_plane branch for ObjectLabelDomain.with_scope."""
-        if normalized_scope.ids_span_payload and owner.declared_object_id_domains:
-            declared_object_ids = tuple(sorted({object_id for domain in owner.declared_object_id_domains for object_id in domain}))
-            return ObjectLabelDomain(declared_object_count=owner.declared_object_count, declared_object_ids=declared_object_ids, scope=normalized_scope)
-        return ObjectLabelDomain(declared_object_count=owner.declared_object_count, declared_object_ids=owner.declared_object_ids, declared_object_id_domains=owner.declared_object_id_domains, scope=normalized_scope)
+        return normalized_scope.rebuild_domain_from_plane(owner)
 
 
 class PayloadLabelScope(ObjectLabelDomainScope):
@@ -389,7 +551,136 @@ class PayloadLabelScope(ObjectLabelDomainScope):
 
     name = "payload"
     ids_per_plane = False
-    ids_span_payload = True
+
+    @classmethod
+    def require_plane_scoped(cls, message: str) -> None:
+        raise ValueError(message)
+
+    @classmethod
+    def slice_aligned_image_execution_mode(
+        cls,
+        labels,
+        default,
+        *,
+        runtime_slice_count=None,
+    ):
+        del labels
+        return default.for_payload_scoped_labels(runtime_slice_count)
+
+    @classmethod
+    def alignment_plane_projections(cls, request):
+        del request
+        return None
+
+    @classmethod
+    def collapse_singleton_alignment_image(
+        cls,
+        image,
+        collapse_singleton,
+    ):
+        return collapse_singleton(image)
+
+    @classmethod
+    def validate_absent_build_plane_projection(cls) -> None:
+        return None
+
+    @classmethod
+    def accept_build_plane_projection(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> RuntimePlaneAxisValueProjection:
+        del plane_projection
+        raise ValueError(
+            "Payload-scoped object-label output cannot declare a plane projection."
+        )
+
+    @classmethod
+    def declared_plane_count(cls, label_value) -> int | None:
+        del label_value
+        return None
+
+    @classmethod
+    def validate_source_alignment(cls, label_value, label_name: str) -> None:
+        del label_value, label_name
+
+    @classmethod
+    def projected_label_plane_domain(
+        cls,
+        domain: ObjectLabelDomain,
+        plane_index: int,
+    ) -> ObjectLabelDomain:
+        del plane_index
+        return domain
+
+    @classmethod
+    def relationship_slice_count(cls, context) -> int | None:
+        del context
+        return None
+
+    @classmethod
+    def location_measurement_plane_domains(
+        cls,
+        rows,
+        domain: ObjectLabelDomain,
+    ) -> tuple[tuple[object, tuple[int, ...]], ...]:
+        object_ids = domain.explicit_id_domain()
+        if object_ids is None:
+            raise ValueError(
+                "ObjectLocationMeasurementRows requires an explicit payload "
+                "object-ID domain."
+            )
+        return ((rows.label_payload, object_ids),)
+
+    @classmethod
+    def label_domain_axis_key(
+        cls,
+        schema,
+        label_payload,
+        *,
+        axis_key,
+    ):
+        del label_payload, axis_key
+        return schema._payload_label_domain_axis_key()
+
+    @classmethod
+    def child_object_numbers_by_label_id(
+        cls,
+        rows,
+        child_spec,
+        *,
+        slice_index: int,
+        slice_count: int,
+    ):
+        del slice_index, slice_count
+        return rows.object_numbers_by_label_id(
+            child_spec,
+            slice_index=None,
+            slice_count=None,
+        )
+
+    @classmethod
+    def overlay_objects_execution_mode(cls, default, full_stack_execution):
+        del default
+        return full_stack_execution
+
+    @classmethod
+    def rebuild_domain_from_plane(cls, owner: ObjectLabelDomain) -> ObjectLabelDomain:
+        if owner.declared_object_id_domains:
+            declared_object_ids = tuple(
+                sorted(
+                    {
+                        object_id
+                        for domain in owner.declared_object_id_domains
+                        for object_id in domain
+                    }
+                )
+            )
+            return ObjectLabelDomain(
+                declared_object_count=owner.declared_object_count,
+                declared_object_ids=declared_object_ids,
+                scope=cls,
+            )
+        return super().rebuild_domain_from_plane(owner)
 
     @classmethod
     def validate_declared_ids(
@@ -520,7 +811,10 @@ class PayloadLabelScope(ObjectLabelDomainScope):
 
     @classmethod
     def for_ids_per_plane_normalize_object_label_metadata(cls, owner, value_label: str) -> None:
-        raise TypeError(f'{value_label} has unsupported object-label domain scope {cls!r}.')
+        if owner.plane_axis.leads_data:
+            raise ValueError(
+                f"{value_label} payload-scoped labels cannot declare a plane axis."
+            )
 
     @classmethod
     def for_ids_per_plane_object_label_reference_image(cls, label_payload, request, measurement_image_source_spatial_adapter):
@@ -561,7 +855,6 @@ class PlaneLabelScope(ObjectLabelDomainScope):
 
     name = "plane"
     ids_per_plane = True
-    ids_span_payload = False
 
     @classmethod
     def validate_declared_ids(
@@ -780,11 +1073,10 @@ class ObjectLabelDomain:
             raise ValueError(
                 f"Object-label slice_index {normalized_index} is outside slice_count {normalized_count}."
             )
-        if self.scope.ids_span_payload:
-            raise ValueError(
-                "Runtime-slice projection requires a plane-scoped object-label "
-                f"domain, got {self.scope.name!r}."
-            )
+        self.scope.require_plane_scoped(
+            "Runtime-slice projection requires a plane-scoped object-label "
+            f"domain, got {self.scope.name!r}."
+        )
         if not self.declared_object_id_domains:
             raise ValueError(
                 "Plane-scoped object-label projection requires one declared "
@@ -799,10 +1091,9 @@ class ObjectLabelDomain:
     def project_planes(self, plane_indices: Iterable[int]) -> ObjectLabelDomain:
         """Return the object-label domain carried by selected plane indexes."""
         normalized_indices = tuple((int(index) for index in plane_indices))
-        if self.scope.ids_span_payload:
-            raise ValueError(
-                "Object-label plane projection requires a plane-scoped domain."
-            )
+        self.scope.require_plane_scoped(
+            "Object-label plane projection requires a plane-scoped domain."
+        )
         if not self.declared_object_id_domains:
             raise ValueError(
                 "Object-label plane projection requires declared per-plane "

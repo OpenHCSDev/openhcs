@@ -392,7 +392,6 @@ class GridCycleScopeExecutionModePolicy:
 class DefineGridManualModule(
     GridCycleScopeExecutionModePolicy,
     ObjectArtifactInputModule,
-    CellProfilerModule,
 ):
     module_name = "DefineGridManual"
     function_name = "define_grid_manual"
@@ -604,12 +603,12 @@ class DefineGridManualModule(
 
 
 class IdentifyObjectsInGridModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
+    ValidatedHighConfidenceModule,
+    PlaneRuntimeArtifactModule,
     NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "IdentifyObjectsInGrid"
     function_name = "identify_objects_in_grid"

@@ -587,9 +587,17 @@ class ColumnarCsvOutput(Output):
                 # These scalar grammars round-trip at their original precision.
                 # Extended and exotic scalar grammars retain their original
                 # carrier instead of guessing an inverse from display text.
-                if values.dtype.kind not in "biufcOU" or (
-                    values.dtype.kind in "fc"
-                    and values.dtype.itemsize > (8 if values.dtype.kind == "f" else 16)
+                if not (
+                    np.issubdtype(values.dtype, np.bool_)
+                    or np.issubdtype(values.dtype, np.number)
+                    or np.issubdtype(values.dtype, np.str_)
+                    or values.dtype == np.dtype(object)
+                ) or (
+                    np.issubdtype(values.dtype, np.floating)
+                    and values.dtype.itemsize > 8
+                ) or (
+                    np.issubdtype(values.dtype, np.complexfloating)
+                    and values.dtype.itemsize > 16
                 ):
                     snapshot = (
                         copy.deepcopy(values)
@@ -598,7 +606,7 @@ class ColumnarCsvOutput(Output):
                     )
                     snapshot.flags.writeable = False
                     raw_columns[name] = snapshot
-                elif values.dtype.kind == "f":
+                elif np.issubdtype(values.dtype, np.floating):
                     if bool(np.any(~np.isfinite(values))):
                         codes = np.zeros(len(values), dtype=np.uint8)
                         for code, is_member, _value in NONFINITE_FLOAT_CODES:
@@ -877,22 +885,22 @@ class RenderedColumnarCsvOutput(
                 column, ((len(cells), np.dtype(object)),)
             ):
                 texts = cells[offset : offset + count]
-                if dtype.kind == "b":
+                if np.issubdtype(dtype, np.bool_):
                     values = np.asarray([text == "True" for text in texts], dtype=dtype)
-                elif dtype.kind in "iufcU":
+                elif np.issubdtype(dtype, np.number) or np.issubdtype(dtype, np.str_):
                     # NULL erases nonfinite floats; restore their exact original
                     # class/sign below before numerical dtype promotion occurs.
                     values = np.asarray(
                         (
                             [text if text else "nan" for text in texts]
-                            if dtype.kind == "f"
+                            if np.issubdtype(dtype, np.floating)
                             else texts
                         ),
                         dtype=dtype,
                     )
                 else:
                     values = np.asarray(texts, dtype=object)
-                if dtype.kind == "f" and codes is not None:
+                if np.issubdtype(dtype, np.floating) and codes is not None:
                     original = codes[offset : offset + count]
                     for code, _is_member, value in NONFINITE_FLOAT_CODES:
                         values[original == code] = value

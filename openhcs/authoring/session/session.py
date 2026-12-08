@@ -1282,13 +1282,14 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     ) -> None:
         """Add the computed output root as a dataset when the run asks for it."""
 
-        if completion.auto_add_output_dataset is None:
+        output_dataset = completion.output_dataset
+        if output_dataset.auto_add_output_dataset is None:
             raise RuntimeError(
                 "Missing auto-add flag in completion result; expected from compile context."
             )
-        if not completion.auto_add_output_dataset:
+        if not output_dataset.auto_add_output_dataset:
             return
-        output_root = completion.output_dataset_root
+        output_root = output_dataset.output_dataset_root
         if not output_root:
             return
         output_root = str(output_root)

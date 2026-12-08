@@ -110,9 +110,9 @@ class OutlineSourceKind(str, Enum):
 
 
 class OverlayObjectsModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
+    ValidatedHighConfidenceModule,
+    PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
-    CellProfilerModule,
 ):
     module_name = "OverlayObjects"
     function_name = "overlay_objects"
@@ -148,11 +148,10 @@ class OverlayObjectsModule(
 
         del image, variable_components
         labels = kwargs[cls.input_objects_binding.require_runtime_parameter_name()]
-        if (
-            isinstance(labels, ObjectLabelValue)
-            and labels.object_label_domain().scope.ids_span_payload
-        ):
-            return FullStackExecution
+        if isinstance(labels, ObjectLabelValue):
+            return labels.object_label_domain().scope.overlay_objects_execution_mode(
+                default, FullStackExecution
+            )
         return default
 
 
@@ -707,7 +706,8 @@ class OverlayOutlinesModule(
 
 
 class ObjectOutlineBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Object outline operations keyed by OpenHCS memory type/provider."""
 

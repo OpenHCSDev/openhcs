@@ -103,7 +103,7 @@ class ClassifiedImageSourceRelation(SourceStackLineageSourceRelation):
             raise ValueError("Classified image rule_index must be non-negative.")
 
 
-class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter, ABC):
+class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter):
     """One declaration-owned contribution to classification runtime inputs."""
 
     @classmethod
@@ -1967,7 +1967,8 @@ def classification_result_from_bins(
 
 
 class ObjectClassificationBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Object classification primitives keyed by memory type/provider."""
 

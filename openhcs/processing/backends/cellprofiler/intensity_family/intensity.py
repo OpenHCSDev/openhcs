@@ -1028,7 +1028,8 @@ class ObjectIntensityMeasurementRequest(ObjectIntensityMeasurementContext):
 
 
 class ObjectIntensityBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Object-intensity operations keyed by OpenHCS memory type/provider."""
 

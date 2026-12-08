@@ -641,11 +641,11 @@ def flag_image_intensity(
 
 
 class FlagImageModule(
-    ValidatedHighConfidenceModule, FlagImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    FlagImageInputPolicy,
     NoObjectNameMeasurementRecordMixin,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "FlagImage"
     function_name = "flag_image"

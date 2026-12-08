@@ -153,7 +153,8 @@ class SparseBooleanCubicMapCoordinatesThreshold:
 
 
 class MorphologyBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Nominal morphology operations keyed by OpenHCS memory type."""
 

@@ -1419,7 +1419,8 @@ class HeldMaskPresence5(MaskPresence5):
 
 
 class ConvexHullSmoothingBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Convex-hull illumination smoothing keyed by OpenHCS memory/provider."""
 
@@ -1439,7 +1440,8 @@ class ConvexHullSmoothingBackendStrategy(
         return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 class RankMedianSmoothingBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Rank-median illumination smoothing keyed by OpenHCS memory/provider."""
 

@@ -121,7 +121,6 @@ class DenseLabelRegionProperties:
 
 class LabelRegionPropertiesBackendStrategy(
     CellProfilerBackendStrategyMixin,
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Dense label-region properties keyed by OpenHCS memory type/provider."""

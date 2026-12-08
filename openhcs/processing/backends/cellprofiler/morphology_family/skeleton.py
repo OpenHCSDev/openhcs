@@ -440,10 +440,10 @@ class MeasureImageSkeletonModule(
 
 
 class MeasureObjectSkeletonModule(
-    ValidatedHighConfidenceModule, PlaneRuntimeArtifactModule,
+    ValidatedHighConfidenceModule,
+    PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "MeasureObjectSkeleton"
     function_name = "measure_object_skeleton"

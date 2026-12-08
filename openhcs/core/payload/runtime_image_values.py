@@ -1273,18 +1273,13 @@ class ImagePayloadMetadata(
             plane_axis=plane_axis,
         )
 
-    _INTENSITY_FIELD_NAMES: ClassVar[tuple[str, ...]] = (
-        "intensity_scale", "source_dtype", "unit_interval_intensity",
-        "source_plane_intensity_scales", "source_plane_dtypes",
-    )
-
     def _missing_intensity_fields(
         self,
         source: ImagePayloadMetadata,
     ) -> dict[str, Any]:
         return {
-            name: getattr(self, name) or getattr(source, name)
-            for name in self._INTENSITY_FIELD_NAMES
+            field_info.name: getattr(self, field_info.name) or getattr(source, field_info.name)
+            for field_info in fields(ImagePayloadIntensityFields)
         }
 
     def with_missing_intensity_from(

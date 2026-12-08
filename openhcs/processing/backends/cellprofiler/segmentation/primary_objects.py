@@ -43,7 +43,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactOutputModule,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    CurrentPayloadMeasurementRecordMixin,
+    AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.processing.backends.cellprofiler.measurements.shape import shape_measurement_backend
@@ -635,7 +635,7 @@ def _remap_object_label_variant_after_final_relabel(
 class IdentifyPrimaryObjectsModule(
     OutputObjectThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
-    CurrentPayloadMeasurementRecordMixin,
+    AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
     MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
     ThresholdSettingsModule,
@@ -812,12 +812,6 @@ class IdentifyPrimaryObjectsModule(
             unmapped_kwargs,
             bound.setting_coverage,
         )
-
-    @classmethod
-    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
-        if cls.rows_only_declare_object_name(rows):
-            source_image_name = None
-        return source_image_name
 
     @classmethod
     def answer_include_threshold_advanced_setting(cls, inherited) -> tuple[SettingToKeywordBinding, ...]:

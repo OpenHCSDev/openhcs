@@ -689,7 +689,8 @@ def granularity_image_content_key(
 
 
 class GranularityReconstructionBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Exact grayscale reconstruction backend used by MeasureGranularity."""
 

@@ -397,16 +397,13 @@ class PipelineAuthoringService:
         if not step_spec.functions:
             raise ValueError(f"FunctionStepSpec {step_spec.step_id!r} has no functions")
 
-        step_kwargs = {
-            "name": step_spec.name,
-            "description": step_spec.description,
-            "enabled": step_spec.enabled,
-            "debug_pause": step_spec.debug_pause,
-        }
-        step_kwargs.update(_step_config_kwargs(step_spec))
         return FunctionStep(
             func=self._function_spec(step_spec.functions),
-            **step_kwargs,
+            name=step_spec.name,
+            description=step_spec.description,
+            enabled=step_spec.enabled,
+            debug_pause=step_spec.debug_pause,
+            **_step_config_kwargs(step_spec),
         )
 
     def _function_spec(self, refs: tuple[FunctionSpecRef, ...]):

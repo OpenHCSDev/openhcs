@@ -354,10 +354,10 @@ def identify_dead_worms(
 
 
 class IdentifyDeadWormsModule(
-    ValidatedHighConfidenceModule, FieldDerivedMeasurementFeatureModule,
+    ValidatedHighConfidenceModule,
+    FieldDerivedMeasurementFeatureModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "IdentifyDeadWorms"
     function_name = "identify_dead_worms"

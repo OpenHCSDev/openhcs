@@ -121,21 +121,13 @@ class SourceImageObjectLabelBuildRequest:
         Saved label-image admission supplies its projection at the ingress owner.
         """
         scope = self.domain_scope
-        if scope is not None and scope.ids_span_payload:
-            if self.plane_projection is not None:
-                raise ValueError(
-                    "Payload-scoped object-label output cannot declare a plane "
-                    "projection."
-                )
-            return None
         projection = self.plane_projection
         if projection is None:
             if scope is not None:
-                raise ValueError(
-                    "Plane-scoped object-label output requires an exact plane "
-                    "projection."
-                )
+                scope.validate_absent_build_plane_projection()
             return None
+        if scope is not None:
+            projection = scope.accept_build_plane_projection(projection)
         metadata = self.metadata
         projection.validate_source_declaration(
             metadata.plane_axis, metadata.source_provenance,

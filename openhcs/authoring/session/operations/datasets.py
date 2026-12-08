@@ -46,14 +46,18 @@ class PromptedOperation(SessionOperation):
         return owner.session.renderer.prompt(cls)
 
 
-class DatasetTargetsOperation(SessionOperation):
-    """An operation on the dataset rows a request names."""
-
-    request = DatasetTargetsRequest
+class RequestForSelectionSessionOperation(SessionOperation):
+    """Shared request_for_selection override beneath SessionOperation."""
 
     @classmethod
     def request_for_selection(cls, session, scope_ids):
         return cls.request(scope_ids=tuple(scope_ids))
+
+
+class DatasetTargetsOperation(RequestForSelectionSessionOperation):
+    """An operation on the dataset rows a request names."""
+
+    request = DatasetTargetsRequest
 
     @classmethod
     def available(cls, session, request) -> AgentError | None:
@@ -487,17 +491,13 @@ class SetDatasetPipeline(HeadlessOperation):
         return cls.completed(session, (request.scope_id,))
 
 
-class ShowDatasetCode(RendererOperation):
+class ShowDatasetCode(RequestForSelectionSessionOperation, RendererOperation):
     operation_id = "show_dataset_code"
     label = "Code"
     tooltip = "Edit the selected datasets as Python code"
     description = "Opens the dataset code document."
     side_effects = ("opens_code_document_window",)
     request = DatasetTargetsRequest
-
-    @classmethod
-    def request_for_selection(cls, session, scope_ids):
-        return cls.request(scope_ids=tuple(scope_ids))
 
 
 class ShowLiveResults(RendererOperation):

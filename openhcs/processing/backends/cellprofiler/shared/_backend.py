@@ -8,6 +8,7 @@ family's registry.
 from __future__ import annotations
 
 
+import inspect
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Hashable
@@ -36,12 +37,14 @@ BackendStrategyT = TypeVar(
 
 def _selection_name(name: str, cls: type) -> str | None:
     """Derive a selection's name from its class name; family roots have none."""
-    if ABC in cls.__bases__:
+    if inspect.isabstract(cls):
         return None
     for suffix in _SELECTION_SUFFIXES:
         if name.endswith(suffix):
             name = name[: -len(suffix)]
             break
+    if not name:
+        return None
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
@@ -165,7 +168,7 @@ class DefaultBackendSelection(CellProfilerBackendSelection):
         return default_provider
 
 
-class BackendProvider(CellProfilerBackendSelection, ABC):
+class BackendProvider(CellProfilerBackendSelection):
     """One implementation provider; selecting it never falls back to another."""
 
     requires_compiler_prewarm: ClassVar[bool] = False

@@ -163,7 +163,6 @@ class HeldObjectNamePresence3(ObjectNamePresence3):
 class CellProfilerObjectMeasurementRowPolicy(
     CellProfilerModuleAuthority,
     ObjectMeasurementRowPolicyContract,
-    ABC,
 ):
     """Nominal export-row policy for object-scoped measurement modules."""
 
@@ -201,6 +200,14 @@ class CellProfilerObjectMeasurementRowPolicy(
             ),
         )
 
+    def direct_record_source_image_name(
+        self,
+        source_image_name: str | None,
+    ) -> str | None:
+        """Return table-level image ownership for direct measurement records."""
+
+        return self.table_source_image_name((), source_image_name)
+
     @classmethod
     def measurement_record_source_image_name(
         cls,
@@ -211,13 +218,10 @@ class CellProfilerObjectMeasurementRowPolicy(
 
         source_image_name = super().measurement_record_source_image_name(request, rows)
         row_policy = cls.runtime_object_measurement_row_policy()
-        return row_policy.table_source_image_name(
-            (),
-            (
-                request.source.source_image_name
-                if row_policy.requires_explicit_row_ownership()
-                else source_image_name
-            ),
+        return row_policy.direct_record_source_image_name(
+            request.source.source_image_name
+            if row_policy.requires_explicit_row_ownership()
+            else source_image_name
         )
 
     @classmethod

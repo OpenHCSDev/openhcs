@@ -657,7 +657,6 @@ class ViewerWarningCodeBase(ABC):
 class ViewerWindowValidationWarningRule(
     ViewerWarningCodeBase,
     ViewerValidationWarningRuleBase[ViewerWindowValidationWarningContext],
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Nominal warning rule family for whole-window validation facts."""
@@ -666,7 +665,6 @@ class ViewerWindowValidationWarningRule(
 class ViewerLayerValidationWarningRule(
     ViewerWarningCodeBase,
     ViewerValidationWarningRuleBase[ViewerLayerValidationWarningContext],
-    ABC,
     metaclass=AutoRegisterMeta,
 ):
     """Nominal warning rule family for per-layer validation facts."""
@@ -793,7 +791,7 @@ class ViewerRequiredComponentLabelsMissingWarningRule(ViewerLayerValidationWarni
         )
 
 
-class ViewerPayloadCountWarningRule(ViewerLayerValidationWarningRule, ABC):
+class ViewerPayloadCountWarningRule(ViewerLayerValidationWarningRule):
     """Template for nonzero-payload validation warnings driven by layer counts."""
 
     payload_count_description: ClassVar[str]

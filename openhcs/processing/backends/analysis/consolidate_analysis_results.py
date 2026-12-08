@@ -427,28 +427,7 @@ def create_metaxpress_header(
 
     Returns list of header rows to prepend to the CSV.
     """
-    if plate_metadata is None:
-        plate_metadata = {}
-
-    # Extract plate info from results directory or use defaults
-    barcode = plate_metadata.get("barcode", "OpenHCS-Plate")
-    plate_name = plate_metadata.get("plate_name", "OpenHCS Analysis Results")
-    plate_id = plate_metadata.get("plate_id", "00000")
-    description = plate_metadata.get(
-        "description", "Consolidated analysis results from OpenHCS pipeline"
-    )
-    acquisition_user = plate_metadata.get("acquisition_user", "OpenHCS")
-    z_step = plate_metadata.get("z_step", "1")
-
-    # Create header rows matching MetaXpress format
-    header_rows = [
-        ["Barcode", barcode],
-        ["Plate Name", plate_name],
-        ["Plate ID", plate_id],
-        ["Description", description],
-        ["Acquisition User", acquisition_user],
-        ["Z Step", z_step],
-    ]
+    header_rows = PlateMetadataConfig.metaxpress_header_rows(plate_metadata)
 
     # Pad header rows to match the number of columns in the data
     num_cols = len(summary_df.columns)

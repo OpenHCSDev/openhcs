@@ -225,7 +225,7 @@ class ArtifactSidecarSourceRelation(ArtifactSpecRelation):
         raise ValueError(f"{type(self).__name__} requires an artifact sidecar target.")
 
 
-class ArtifactSourceContextSourceRelation(ArtifactSpecRelation, ABC):
+class ArtifactSourceContextSourceRelation(ArtifactSpecRelation):
     """Target artifact preserves runtime source context from a declared source."""
 
     def source_context_source(self) -> ArtifactSpecRef:

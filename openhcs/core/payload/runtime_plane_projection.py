@@ -662,7 +662,7 @@ class RuntimePlaneAxisProjector(ABC):
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimePlaneProjection(RuntimePlaneAxisProjector, ABC):
+class RuntimePlaneProjection(RuntimePlaneAxisProjector):
     """Which planes of a runtime stack an execution scope works on.
 
     ``WholeStackProjection`` keeps the stack; ``StackPlaneSelection`` selects
@@ -893,7 +893,7 @@ class HeldProjectionPresence3(ProjectionPresence3):
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider, ABC):
+class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider):
     """Projection of values that explicitly carry a declared runtime plane axis.
 
     ``WholeAxisProjection`` keeps every plane of the axis;

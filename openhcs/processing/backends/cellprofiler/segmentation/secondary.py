@@ -79,6 +79,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ParentChildLineageArtifactOutputModule,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+    AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
     NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.database_column_dialect import (
@@ -106,14 +107,14 @@ from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 class IdentifyTertiaryObjectsModule(
-    ValidatedHighConfidenceModule, ObjectLabelDrivenPrimaryImageInputPolicy,
+    ValidatedHighConfidenceModule,
+    ObjectLabelDrivenPrimaryImageInputPolicy,
     PairedPrimarySecondaryObjectInputPolicy,
     NoObjectNameMeasurementRecordMixin,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,
     ParentChildLineageArtifactOutputModule,
     MeasurementArtifactOutputModule,
-    CellProfilerModule,
 ):
     module_name = "IdentifyTertiaryObjects"
     function_name = "identify_tertiary_objects"
@@ -239,6 +240,12 @@ class IdentifyTertiaryObjectsModule(
             ObjectLabelsArtifactType,
             relations=(SourceStackLineageSourceRelation(source=larger_input.ref()),),
         )
+        inherited_outputs = super().artifact_contract_outputs(
+            module,
+            invocation_key=invocation_key,
+            step_context=step_context,
+            artifact_inputs=artifact_inputs,
+        )
         outputs = [
             cls.parent_child_relationship_output_artifact(
                 module,
@@ -254,12 +261,7 @@ class IdentifyTertiaryObjectsModule(
                 child=output,
                 lineage_source=larger_input,
             ),
-            cls.measurement_output_artifact(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            ),
+            *inherited_outputs,
             output,
         ]
         return tuple(outputs)
@@ -529,7 +531,8 @@ class ImageWatershedSegmentationStrategy(SecondarySegmentationStrategy):
 
 
 class SecondaryDistanceTransformBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Distance transform operations used by secondary segmentation."""
 
@@ -609,7 +612,8 @@ class NumbaSecondaryDistanceTransformBackendStrategy(
 
 
 class SecondaryPropagationBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Regularized label propagation backend for secondary segmentation."""
 
@@ -1414,6 +1418,7 @@ set_signature_analysis_target(
 
 
 class IdentifySecondaryObjectsModule(
+    AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
     PrimaryObjectLabelInputPolicy,
     OutputObjectThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
@@ -1690,25 +1695,20 @@ class IdentifySecondaryObjectsModule(
                     ),
                 )
             )
+        inherited_outputs = super().artifact_contract_outputs(
+            module,
+            invocation_key=invocation_key,
+            step_context=step_context,
+            artifact_inputs=artifact_inputs,
+        )
         outputs = [
-            cls.measurement_output_artifact(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
-            ),
+            *inherited_outputs,
             *relationship_outputs,
             output_objects,
         ]
         if replacement_primary_objects is not None:
             outputs.append(replacement_primary_objects)
         return tuple(outputs)
-
-    @classmethod
-    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
-        if cls.rows_only_declare_object_name(rows):
-            source_image_name = None
-        return source_image_name
 
 
 @processing_prepare(identify_secondary_objects)

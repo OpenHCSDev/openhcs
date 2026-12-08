@@ -675,7 +675,18 @@ class PayloadOnlyMeasurementRecordMixin(CellProfilerMeasurementTableModule):
         return None
 
 
-class CurrentPayloadMeasurementRecordMixin(PayloadOnlyMeasurementRecordMixin):
+class AnswerClearSourceWhenRowsDeclareObjectNameCellProfilerMeasurementTableModule(CellProfilerMeasurementTableModule):
+    """Shared answer_clear_source_when_rows_declare_object_name override beneath CellProfilerMeasurementTableModule."""
+
+    @classmethod
+    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        return source_image_name
+
+
+class CurrentPayloadMeasurementRecordMixin(
+    AnswerClearSourceWhenRowsDeclareObjectNameCellProfilerMeasurementTableModule,
+    PayloadOnlyMeasurementRecordMixin,
+):
     """Uses the current runtime payload without an image-source name."""
 
     @classmethod
@@ -690,8 +701,14 @@ class CurrentPayloadMeasurementRecordMixin(PayloadOnlyMeasurementRecordMixin):
         """Current-payload measurements keep payload provenance for row-owned data."""
         return False
 
+
+class AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin(CurrentPayloadMeasurementRecordMixin):
+    """Shared answer_clear_source_when_rows_declare_object_name override beneath CurrentPayloadMeasurementRecordMixin."""
+
     @classmethod
     def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
+        if cls.rows_only_declare_object_name(rows):
+            source_image_name = None
         return source_image_name
 
 
@@ -804,7 +821,7 @@ class DeclaredImageOutputPayloadMeasurementRecordMixin(
 
 
 class SourceQualifiedInputPayloadMeasurementRecordMixin(
-    CellProfilerMeasurementTableModule
+    AnswerClearSourceWhenRowsDeclareObjectNameCellProfilerMeasurementTableModule,
 ):
     """Uses the aligned source axis of row-declared input artifacts."""
 
@@ -855,7 +872,3 @@ class SourceQualifiedInputPayloadMeasurementRecordMixin(
     def clear_source_when_rows_declare_object_name(cls) -> bool:
         """Source-qualified object rows keep their declared provenance."""
         return False
-
-    @classmethod
-    def answer_clear_source_when_rows_declare_object_name(cls, rows, source_image_name):
-        return source_image_name

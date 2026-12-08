@@ -227,7 +227,7 @@ class PerObjectMeasurementExecutionModule(
         return bool(object_inputs)
 
 
-class NonExecutableCellProfilerModule(CellProfilerModule, ABC):
+class NonExecutableCellProfilerModule(CellProfilerModule):
     """Nominal root for artifact declarations that emit no function step."""
 
     function_name = None
@@ -241,7 +241,7 @@ class NonExecutableCellProfilerModule(CellProfilerModule, ABC):
         pass
 
 
-class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule, ABC):
+class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule):
     """Nominal root for setup modules that only contribute source declarations."""
 
     @classmethod
@@ -254,7 +254,7 @@ class SourceSetupCellProfilerModule(NonExecutableCellProfilerModule, ABC):
         """Return source declarations contributed by this setup module."""
 
 
-class InteractiveCellProfilerModule(NonExecutableCellProfilerModule, ABC):
+class InteractiveCellProfilerModule(NonExecutableCellProfilerModule):
     """Nominal root for artifact modules requiring desktop interaction."""
 
     @classmethod

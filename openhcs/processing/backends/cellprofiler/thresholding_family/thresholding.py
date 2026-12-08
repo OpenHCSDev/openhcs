@@ -748,7 +748,8 @@ class ThresholdApplicationRequest:
 
 
 class ThresholdSmoothingBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Memory-backend-specific threshold smoothing."""
 
@@ -804,7 +805,8 @@ class NumbaNumpyThresholdSmoothingBackendStrategy(NumbaNumpyDefaultBackend, Thre
 
 
 class ThresholdDiagnosticsBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Memory-backend-specific threshold diagnostic measurements."""
 
@@ -1196,7 +1198,8 @@ class NumbaNumpyThresholdDiagnosticsBackendStrategy(
 
 
 class ThresholdPrimitiveBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Small threshold helper primitives supplied by an explicit provider."""
 

@@ -1217,7 +1217,8 @@ class HeldSolidityPresence(SolidityPresence):
 
 
 class ShapeMeasurementBackendStrategy(
-    CellProfilerBackendStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    CellProfilerBackendStrategyMixin,
+    metaclass=AutoRegisterMeta,
 ):
     """Shape-measurement operations keyed by OpenHCS memory type/provider."""
 

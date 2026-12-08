@@ -561,9 +561,10 @@ def calculate_statistics(
 
 
 class CalculateStatisticsModule(
-    ValidatedHighConfidenceModule, CalculateStatisticsInputPolicy,
+    ValidatedHighConfidenceModule,
+    CalculateStatisticsInputPolicy,
     MeasurementArtifactOutputModule,
-    CellProfilerModule):
+):
     module_name = "CalculateStatistics"
     function_name = "calculate_statistics"
     measurement_category_prefixes = (

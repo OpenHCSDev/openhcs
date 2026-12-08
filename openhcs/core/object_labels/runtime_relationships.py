@@ -672,9 +672,7 @@ class ObjectRelationshipPayloadRequest:
     kernel: ObjectRelationshipPayloadKernel = DEFAULT_OBJECT_RELATIONSHIP_PAYLOAD_KERNEL
 
 
-class ObjectRelationshipPayloadStrategy(
-    MostDerivedContextStrategyMixin[ObjectRelationshipPayloadRequest], ABC
-):
+class ObjectRelationshipPayloadStrategy(MostDerivedContextStrategyMixin[ObjectRelationshipPayloadRequest]):
     """Derive parent-child payloads by nominal object-label representation."""
 
     __registry_key__ = "strategy_key"
@@ -787,25 +785,9 @@ class DenseObjectRelationshipPayloadStrategy(ObjectRelationshipPayloadStrategy):
                 for labels in (context.parent_labels, context.child_labels)
             )
         )
-        if ObjectLabelDomainScope.common(
+        return ObjectLabelDomainScope.common(
             domain.scope for domain in domains
-        ).ids_span_payload:
-            return None
-        plane_counts = tuple(
-            labels.declared_plane_count()
-            for labels in (context.parent_labels, context.child_labels)
-        )
-        if any(plane_count is None for plane_count in plane_counts):
-            raise ValueError(
-                "Plane-scoped object relationships require both endpoints to "
-                "declare nominal label-plane stacks."
-            )
-        if len(set(plane_counts)) != 1:
-            raise ValueError(
-                "Plane-scoped object relationship endpoints must declare the same "
-                f"plane count, got {plane_counts!r}."
-            )
-        return plane_counts[0]
+        ).relationship_slice_count(context)
 
     def stack_payload(
         self,
