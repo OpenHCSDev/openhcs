@@ -38,7 +38,7 @@ from openhcs.agent.dto.plate import (
     PlateFileQueryResult,
     SyntheticPlateGenerationResult,
 )
-from openhcs.agent.dto.viewer import ViewerWindowValidationSummaryResult
+from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.core.config.pipeline_config import LazyNapariStreamingConfig
 from openhcs.core.execution.execution_state import ExecutionCompleted
 from openhcs.core.execution.native_threading import configure_native_thread_environment

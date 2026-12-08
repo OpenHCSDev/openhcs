@@ -15,9 +15,7 @@ import numpy as np
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
-    ObjectRemovalStats,
-)
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,

@@ -24,7 +24,7 @@ from openhcs.agent.dto.viewer import (
     ViewerEndpointDiscoveryResult,
     ViewerWindowStateRequest,
 )
-from openhcs.agent.services.viewer_window_service import ZMQViewerWindowGateway
+from openhcs.agent.services.viewer_window_gateway import ZMQViewerWindowGateway
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 _VIEWER_SOCKET_PATTERN = re.compile(r"^openhcs-zmq-(\d+)\.sock$")

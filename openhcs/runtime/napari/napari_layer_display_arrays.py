@@ -14,7 +14,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
 )
 from openhcs.runtime.napari.napari_viewer_models import NapariWireValue, ShapePayload
-from openhcs.runtime.viewer.viewer_component_system import ViewerLayerAxisProjection
+from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 
 logger = logging.getLogger(__name__)

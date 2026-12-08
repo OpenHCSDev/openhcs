@@ -12,11 +12,9 @@ from openhcs.core.object_labels.runtime_object_labels import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
-from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import (
-    ExpandShrinkOperationStrategy,
-    ObjectCountTransitionStats,
-    OpenLineStructuringElement,
-)
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_operation_strategies import OpenLineStructuringElement
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectCountTransitionStats
+from openhcs.processing.backends.cellprofiler.morphology_family.morph_strategies import ExpandShrinkOperationStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_area_numba,
     filter_labels_by_diameter_range_numba,

@@ -22,10 +22,15 @@ from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
+from openhcs.runtime.viewer.viewer_component_metadata import (
+    ViewerComponentMetadataNormalizer,
+    ViewerComponentNameMetadata,
+)
 from openhcs.runtime.viewer.viewer_control_actions import (
     ViewerControlAction,
     control_reply,
 )
+from openhcs.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
 from openhcs.runtime.viewer.viewer_lifecycle import (
     SettlementFailed,
     SettlementRunning,
@@ -40,10 +45,7 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
 from openhcs.runtime.viewer.viewer_component_system import (
     ViewerBatchPayloadFields,
     ViewerComponentAxisSemantics,
-    ViewerComponentMetadataNormalizer,
-    ViewerComponentNameMetadata,
     ViewerComponentValueDomainPayload,
-    ViewerDimensionValues,
     ViewerDisplayBatchContext,
     ViewerMappingDisplayConfigInput,
 )

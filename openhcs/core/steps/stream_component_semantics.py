@@ -37,6 +37,7 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )
+from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
 from openhcs.runtime.viewer.viewer_display import DeclaredAxes, ViewerSlotFamily
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem, RuntimeProjectionSourceIdentityRequest, RequiredSourceComponentMetadata
@@ -47,7 +48,6 @@ from openhcs.core.source.source_matching import (
     source_metadata_value,
 )
 from openhcs.runtime.viewer.viewer_component_system import (
-    ViewerComponentMetadataNormalizer,
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
     ViewerComponentLayout,

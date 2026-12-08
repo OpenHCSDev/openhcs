@@ -21,17 +21,19 @@ from openhcs.agent.dto.execution import (
 )
 from formbridge.bridge.dto import UiWindowSnapshotResult
 from openhcs.agent.dto.viewer import (
-    ViewerWindowImageSampleResult,
     ViewerWindowLayerIsolationResult,
     ViewerWindowLayerVisibilityRecord,
     ViewerWindowNavigationResult,
     ViewerWindowPayloadResult,
     ViewerWindowProbeResult,
-    ViewerWindowRoiSummaryResult,
     ViewerWindowSnapshotResult,
     ViewerWindowStateResult,
-    ViewerWindowValidationSummaryResult,
 )
+from openhcs.agent.dto.viewer_sample_roi_dto import (
+    ViewerWindowImageSampleResult,
+    ViewerWindowRoiSummaryResult,
+)
+from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.core.debug.debug_view_models import (
     DebugViewSection,
     DebugViewSectionRenderer,

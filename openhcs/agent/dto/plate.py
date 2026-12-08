@@ -54,13 +54,13 @@ from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )
-from openhcs.core.plate.plate_image_inventory import (
+from openhcs.core.plate.plate_image_records import (
     OptionalPlateVirtualPathFieldsMixin,
-    PlateFileInventory,
     PlateFileRecordIdentityMixin,
-    PlateResultFilePreview,
     PlateVirtualPathFieldsMixin,
 )
+from openhcs.core.plate.plate_result_preview import PlateResultFilePreview
+from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,

@@ -27,8 +27,6 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowImageColorResult,
     ViewerWindowImageIntensityRequest,
     ViewerWindowImageIntensityResult,
-    ViewerWindowImageSampleRequest,
-    ViewerWindowImageSampleResult,
     ViewerWindowIntensityWindowRequest,
     ViewerWindowIntensityWindowResult,
     ViewerWindowLayerIsolationRequest,
@@ -46,16 +44,22 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowProbeResult,
     ViewerWindowRegionMeasurementRequest,
     ViewerWindowRegionMeasurementResult,
-    ViewerWindowRoiSummaryRequest,
-    ViewerWindowRoiSummaryResult,
     ViewerWindowSnapshotRequest,
     ViewerWindowSnapshotResult,
     ViewerWindowStateRequest,
     ViewerWindowStateResult,
-    ViewerWindowValidationRequest,
-    ViewerWindowValidationSummaryResult,
     ViewerWindowViewportRequest,
     ViewerWindowViewportResult,
+)
+from openhcs.agent.dto.viewer_sample_roi_dto import (
+    ViewerWindowImageSampleRequest,
+    ViewerWindowImageSampleResult,
+    ViewerWindowRoiSummaryRequest,
+    ViewerWindowRoiSummaryResult,
+)
+from openhcs.agent.dto.viewer_validation_dto import (
+    ViewerWindowValidationRequest,
+    ViewerWindowValidationSummaryResult,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions

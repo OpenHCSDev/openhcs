@@ -19,7 +19,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     ShapePayloadMap,
     ShapePayloadValue,
 )
-from openhcs.runtime.viewer.viewer_component_system import ViewerLayerAxisProjection
+from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 
 class VisualMetadataField(str, Enum):
