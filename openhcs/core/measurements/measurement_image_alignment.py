@@ -138,13 +138,17 @@ class MeasurementImageLabelAlignmentRequest:
             SourceBindingPlaneAxis,
             self.source.alignment_source_aliases,
         )
-        if projection is None or projection.preserves_complete_axis:
+        if projection is None:
             return self
-        projected_image = self.image.source_projected_for_measurement(projection)
-        return replace(
-            self,
-            source=self.source.with_alignment_image(projected_image),
+        projected_request = projection.when_selected(
+            lambda selected_projection: replace(
+                self,
+                source=self.source.with_alignment_image(
+                    self.image.source_projected_for_measurement(selected_projection)
+                ),
+            )
         )
+        return self if projected_request is None else projected_request
 
     def with_source_projected_labels(self) -> MeasurementImageLabelAlignmentRequest:
         """Project labels only through their declared axis and runtime context."""
@@ -156,22 +160,11 @@ class MeasurementImageLabelAlignmentRequest:
         if projections is None:
             return self
         declared_projection, runtime_projection = projections
-        if runtime_projection.preserves_complete_axis:
-            if declared_projection.axis_size != 1:
-                return self
-            projection = declared_projection.selected_plane(0)
-        elif declared_projection.axis_size == 1:
-            projection = declared_projection.selected_plane(0)
-        elif runtime_projection.axis_size != declared_projection.axis_size:
-            raise ValueError(
-                "Object-label runtime plane-axis cardinality conflicts with its "
-                "declared local payload: "
-                f"{runtime_projection.axis_size} != {declared_projection.axis_size}."
-            )
-        else:
-            projection = declared_projection.selected_plane(
-                runtime_projection.require_plane_index()
-            )
+        projection = runtime_projection.resolve_label_alignment_projection(
+            declared_projection
+        )
+        if projection is None:
+            return self
         source_payload = self.label_payload
         if not isinstance(self.labels, ObjectLabelValue):
             source_labels = object_label_dense_array(source_payload)

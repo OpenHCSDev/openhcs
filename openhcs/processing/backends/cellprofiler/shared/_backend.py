@@ -325,7 +325,10 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
     @classmethod
     def requires_persistent_kernel_cache(cls) -> bool:
         """Require cache preparation only for declared compiler-backed providers."""
-        return cls.handle_requires_persistent_kernel_cache()
+        return any(
+            strategy.requires_explicit_prepare_backend()
+            for strategy in cls.__registry__.values()
+        )
 
     @classmethod
     def prepare_registered_family(cls) -> None:
@@ -411,11 +414,6 @@ class CellProfilerBackendStrategyMixin(PersistentNumbaKernelPreparation):
         snapshot = CellProfilerBackendRegistrySnapshot.for_family(cls, memory_type)
         selection = CellProfilerBackendSelection.from_input(backend_provider)
         return _resolve_backend_class_cached(snapshot, selection)
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        """Dispatch behavior for requires_persistent_kernel_cache."""
-        return False
 
 
 @lru_cache(maxsize=None)

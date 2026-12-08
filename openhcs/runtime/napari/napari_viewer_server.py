@@ -869,7 +869,9 @@ class NapariImagePayloadLayoutRole(str, Enum):
             return None
         metadata = stream_layer_context.image_metadata
         has_channel_axis = metadata.axis_position(ColourAxis) is not None
-        has_plane_axis = metadata.plane_axis.leads_data
+        has_plane_axis = metadata.plane_axis.choose_by_leading(
+            leading=True, unstacked=False
+        )
         if has_channel_axis:
             return cls.COLOR_STACK if has_plane_axis else cls.COLOR_PLANE
         return cls.SCALAR_STACK if has_plane_axis else cls.SCALAR_PLANE

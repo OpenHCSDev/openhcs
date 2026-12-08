@@ -226,16 +226,72 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     __registry__: ClassVar[dict[str, type[RuntimePlaneAxis]]] = {}
 
     name: ClassVar[str | None] = None
-    leads_data: ClassVar[bool] = True
-    """The data has a leading dimension that counts planes of this axis."""
-    unstacked: ClassVar[bool] = False
-    """The data has no leading plane dimension (the opposite of ``leads_data``)."""
     one_plane_per_runtime_slice: ClassVar[bool] = False
     """Each plane is one runtime slice of the invocation."""
     one_plane_per_source_binding: ClassVar[bool] = False
     """Each plane is one bound source image."""
     keeps_image_whole: ClassVar[bool] = True
     """An image with this axis can still be one whole image of its spatial domain."""
+
+    @classmethod
+    def as_leading_axis_tuple(cls) -> tuple[type[RuntimePlaneAxis], ...]:
+        """Return ``(cls,)`` for leading axes and ``()`` for ``NoPlaneAxis``."""
+        return (cls,)
+
+    @classmethod
+    def require_leading_data(
+        cls, message: str, *, error: type[Exception] = ValueError
+    ) -> None:
+        """Raise ``error(message)`` unless this axis puts a leading plane dimension on the data."""
+        del message, error
+
+    @classmethod
+    def require_unstacked(
+        cls, message: str, *, error: type[Exception] = ValueError
+    ) -> None:
+        """Raise ``error(message)`` unless the data has no leading plane dimension."""
+        raise error(message)
+
+    @classmethod
+    def require_matching_if_leading(
+        cls,
+        expected: type[RuntimePlaneAxis],
+        message: str,
+        *,
+        error: type[Exception] = ValueError,
+    ) -> None:
+        """When this axis leads data, require it to match ``expected``."""
+        if cls is not expected:
+            raise error(message)
+
+    @classmethod
+    def choose_by_leading(cls, *, leading: Any, unstacked: Any) -> Any:
+        """Return ``leading`` for leading axes or ``unstacked`` for ``NoPlaneAxis``."""
+        del unstacked
+        return leading
+
+    @classmethod
+    def when_leading(cls, fn: Any) -> Any:
+        """Invoke ``fn(cls)`` for leading axes, else return ``None``."""
+        return fn(cls)
+
+    @classmethod
+    def when_unstacked(cls, fn: Any) -> Any:
+        """Invoke ``fn(cls)`` for ``NoPlaneAxis``, else return ``None``."""
+        del fn
+        return None
+
+    @classmethod
+    def combine_plane_axis(
+        cls, fallback: type[RuntimePlaneAxis]
+    ) -> type[RuntimePlaneAxis]:
+        """Combine this plane axis with a fallback metadata plane axis."""
+        fallback.require_matching_if_leading(
+            cls,
+            "Cannot combine image metadata with conflicting plane axes: "
+            f"{cls.name!r} != {fallback.name!r}.",
+        )
+        return cls
 
     @classmethod
     def require_runtime_slices(
@@ -252,7 +308,11 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def leading_axes(cls) -> tuple[type[RuntimePlaneAxis], ...]:
         """Return every axis that puts a leading plane dimension on the data."""
-        return tuple(axis for axis in cls.__registry__.values() if axis.leads_data)
+        return tuple(
+            leading
+            for axis in cls.__registry__.values()
+            for leading in axis.as_leading_axis_tuple()
+        )
 
     @classmethod
     def require_member(cls, value: object) -> type[RuntimePlaneAxis]:
@@ -432,7 +492,10 @@ class RuntimeSlicePlaneAxis(RuntimePlaneAxis):
 
     @classmethod
     def keeps_planes_of(cls, plane_axis: type[RuntimePlaneAxis]) -> bool:
-        return plane_axis is cls or plane_axis.unstacked
+        return plane_axis.choose_by_leading(
+            leading=plane_axis is cls,
+            unstacked=True,
+        )
 
     @classmethod
     def compose_provenance(
@@ -588,8 +651,52 @@ class NoPlaneAxis(RuntimePlaneAxis):
     """The data has no leading plane dimension: it is one plane or one whole image."""
 
     name = "none"
-    leads_data = False
-    unstacked = True
+
+    @classmethod
+    def as_leading_axis_tuple(cls) -> tuple[type[RuntimePlaneAxis], ...]:
+        return ()
+
+    @classmethod
+    def require_leading_data(
+        cls, message: str, *, error: type[Exception] = ValueError
+    ) -> None:
+        raise error(message)
+
+    @classmethod
+    def require_unstacked(
+        cls, message: str, *, error: type[Exception] = ValueError
+    ) -> None:
+        del message, error
+
+    @classmethod
+    def require_matching_if_leading(
+        cls,
+        expected: type[RuntimePlaneAxis],
+        message: str,
+        *,
+        error: type[Exception] = ValueError,
+    ) -> None:
+        del expected, message, error
+
+    @classmethod
+    def choose_by_leading(cls, *, leading: Any, unstacked: Any) -> Any:
+        del leading
+        return unstacked
+
+    @classmethod
+    def when_leading(cls, fn: Any) -> Any:
+        del fn
+        return None
+
+    @classmethod
+    def when_unstacked(cls, fn: Any) -> Any:
+        return fn(cls)
+
+    @classmethod
+    def combine_plane_axis(
+        cls, fallback: type[RuntimePlaneAxis]
+    ) -> type[RuntimePlaneAxis]:
+        return fallback
 
     @classmethod
     def plane_index(
@@ -667,8 +774,6 @@ class RuntimePlaneProjection(RuntimePlaneAxisProjector):
 
     plane_count: int | None = None
 
-    selects_one_plane: ClassVar[bool]
-
     def __post_init__(self) -> None:
         if self.plane_count is None:
             return
@@ -689,11 +794,6 @@ class RuntimePlaneProjection(RuntimePlaneAxisProjector):
         """Select one runtime-slice plane from an explicit projection proof."""
         return StackPlaneSelection(plane_count=plane_count, plane_index=plane_index)
 
-    @property
-    def preserves_complete_axis(self) -> bool:
-        """Whether this projection keeps every plane instead of selecting one."""
-        return not self.selects_one_plane
-
     def runtime_slice_axis_size(self) -> int | None:
         """Return the grouped runtime-slice axis size when known."""
         return self.plane_count
@@ -707,8 +807,6 @@ class RuntimePlaneProjection(RuntimePlaneAxisProjector):
 class WholeStackProjection(RuntimePlaneProjection):
     """Keep every plane of the runtime stack."""
 
-    selects_one_plane = False
-
     def runtime_slice_plane_index(self) -> None:
         return None
 
@@ -721,8 +819,6 @@ class StackPlaneSelection(RuntimePlaneProjection):
     """Select one plane of the runtime stack."""
 
     plane_index: int
-
-    selects_one_plane = True
 
     def __post_init__(self) -> None:
         RuntimePlaneProjection.__post_init__(self)
@@ -900,15 +996,11 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     source_aliases: tuple[str, ...]
     axis_size: int
 
-    preserves_complete_axis: ClassVar[bool]
-    """Whether this projection keeps every plane instead of selecting one."""
-
     def __post_init__(self) -> None:
         axis = RuntimePlaneAxis.require_member(self.axis)
-        if axis.unstacked:
-            raise ValueError(
-                "RuntimePlaneAxisValueProjection requires an axis that leads the data."
-            )
+        axis.require_leading_data(
+            "RuntimePlaneAxisValueProjection requires an axis that leads the data."
+        )
         source_aliases = tuple(self.source_aliases)
         if any(not isinstance(alias, str) or not alias for alias in source_aliases):
             raise ValueError(
@@ -930,21 +1022,104 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     ) -> tuple[list[str], RuntimePlaneAxisValueProjection | None]:
         return [f"declared_cardinality={self.axis_size}"], self
 
-    @property
-    def selects_one_plane(self) -> bool:
-        """Whether this projection selects one plane of its axis."""
-        return not self.preserves_complete_axis
+    @abstractmethod
+    def plane_coordinate_label(self) -> str:
+        """Return the debug label for this projection's plane coordinate."""
 
     @abstractmethod
     def selected_planes(self) -> tuple[int, ...]:
         """Return the plane indices of the axis this projection keeps."""
 
+    @abstractmethod
+    def _matches_whole_axis(self, axis_size: int) -> bool:
+        """Return whether this projection keeps a whole axis of ``axis_size``."""
+
+    @abstractmethod
+    def _matches_selected_plane(self, plane_index: int) -> bool:
+        """Return whether this projection selects ``plane_index``."""
+
+    @abstractmethod
     def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
         """Whether ``other`` keeps or selects the same planes the same way."""
-        return (
-            self.preserves_complete_axis == other.preserves_complete_axis
-            and self.selected_planes() == other.selected_planes()
-        )
+
+    @abstractmethod
+    def choose(self, *, whole: Any, selected: Any) -> Any:
+        """Return ``whole`` when preserving the axis or ``selected`` when selecting one plane."""
+
+    @abstractmethod
+    def when_selected(self, build_fn: Any) -> Any:
+        """Call ``build_fn(self)`` when selecting one plane, else return ``None``."""
+
+    @abstractmethod
+    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
+        """Apply ``project_fn(value, self)`` when selecting one plane, else return ``value``."""
+
+    @abstractmethod
+    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
+        """Attach this projection's axis to an undeclared output when preserving the axis."""
+
+    @abstractmethod
+    def require_single_plane_for_payload_measurement(self) -> Self:
+        """Require that payload-scoped measurement lookup resolves to one plane."""
+
+    @abstractmethod
+    def measurement_axis_values_for_payload(self) -> tuple[int, ...]:
+        """Return the measurement row axis values for a payload-scoped label domain."""
+
+    @abstractmethod
+    def allowed_measurement_row_axis_values(
+        self, row_axis_values: tuple[int, ...]
+    ) -> tuple[int, ...]:
+        """Return allowed observed row axis values for this projection."""
+
+    @abstractmethod
+    def measurement_planes_for_labels(self, labels: Any, project_plane: Any) -> tuple[Any, ...]:
+        """Project or validate plane-scoped object labels for measurement."""
+
+    @abstractmethod
+    def resolve_label_alignment_projection(
+        self, declared_projection: RuntimePlaneAxisValueProjection
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Resolve label alignment plane selection against ``declared_projection``."""
+
+    @abstractmethod
+    def resolve_adapter_image(
+        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+    ) -> Any:
+        """Return the adapter's projected image for either whole-axis or single-plane execution."""
+
+    @abstractmethod
+    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
+        """Return the preserved payload projection when keeping the axis, else ``None``."""
+
+    @abstractmethod
+    def resolve_measurement_vector_value(self, vector: Any) -> Any:
+        """Return the runtime argument representation of a measurement vector."""
+
+    @abstractmethod
+    def validate_derived_image_metadata(
+        self,
+        *,
+        source_metadata: Any,
+        output_metadata: Any,
+        declared_output_axis: type[RuntimePlaneAxis],
+        data: Any,
+    ) -> tuple[Any, Any]:
+        """Validate and contextualize derived image metadata for this projection."""
+
+    @abstractmethod
+    def requires_multi_plane_source_identity(
+        self, plane_axis: type[RuntimePlaneAxis]
+    ) -> bool:
+        """Return whether an unstacked payload lacks required multi-plane source identity."""
+
+    @abstractmethod
+    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
+        """Contextualize an image rendered from object labels under this projection."""
+
+    @abstractmethod
+    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
+        """Return whether label-rendered image output needs undeclared plane contextualization."""
 
     @staticmethod
     def for_plane(
@@ -973,12 +1148,12 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         multiple contributors. Cardinality and aliases come from that source
         source declaration; array rank never supplies spatial meaning.
         """
-        if axis.unstacked:
-            return None
-        return cls.preserve(
-            axis=axis,
-            axis_size=source.source_plane_count,
-            source_aliases=source.source_image_names,
+        return axis.when_leading(
+            lambda leading_axis: cls.preserve(
+                axis=leading_axis,
+                axis_size=source.source_plane_count,
+                source_aliases=source.source_image_names,
+            )
         )
 
     @classmethod
@@ -995,16 +1170,17 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         self, axis: type[RuntimePlaneAxis], source: PlaneProvenance,
     ) -> None:
         """Check an explicit projection against retained acquisition declarations."""
-        if axis.unstacked:
-            return
-        declared_count = source.source_plane_count
-        if self.axis is not axis or (
-            declared_count > 0 and self.axis_size != declared_count
-        ):
-            raise ValueError(
-                "Object-label plane projection conflicts with the source-image "
-                "axis declaration."
-            )
+        def _validate(leading_axis: type[RuntimePlaneAxis]) -> None:
+            declared_count = source.source_plane_count
+            if self.axis is not leading_axis or (
+                declared_count > 0 and self.axis_size != declared_count
+            ):
+                raise ValueError(
+                    "Object-label plane projection conflicts with the source-image "
+                    "axis declaration."
+                )
+
+        axis.when_leading(_validate)
 
     @classmethod
     def require_from_projector(
@@ -1104,7 +1280,13 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         """Return the selected plane index required by a projected invocation."""
 
     @abstractmethod
-    def require_complete_axis(self, *, value_name: str) -> Self:
+    def require_complete_axis(
+        self,
+        *,
+        value_name: str = "",
+        message: str | None = None,
+        error: type[Exception] = ValueError,
+    ) -> Self:
         """Require that this declaration preserves every input plane."""
 
     @classmethod
@@ -1147,8 +1329,6 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
 class WholeAxisProjection(RuntimePlaneAxisValueProjection):
     """Keep every plane of the declared axis."""
 
-    preserves_complete_axis = True
-
     @classmethod
     def preserve(
         cls,
@@ -1159,16 +1339,168 @@ class WholeAxisProjection(RuntimePlaneAxisValueProjection):
     ) -> Self:
         return cls(axis, tuple(source_aliases), axis_size)
 
+    def plane_coordinate_label(self) -> str:
+        return "preserved"
+
     def selected_planes(self) -> tuple[int, ...]:
         return tuple(range(self.axis_size))
+
+    def _matches_whole_axis(self, axis_size: int) -> bool:
+        return self.axis_size == axis_size
+
+    def _matches_selected_plane(self, plane_index: int) -> bool:
+        del plane_index
+        return False
+
+    def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
+        return other._matches_whole_axis(self.axis_size)
+
+    def choose(self, *, whole: Any, selected: Any) -> Any:
+        del selected
+        return whole
+
+    def when_selected(self, build_fn: Any) -> Any:
+        del build_fn
+        return None
+
+    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
+        del project_fn
+        return value
+
+    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
+        return output_value.with_undeclared_plane_axis(self)
+
+    def require_single_plane_for_payload_measurement(self) -> Self:
+        if self.axis_size != 1:
+            raise ValueError(
+                "Payload-scoped object-label measurement lookup requires one "
+                "selected runtime slice, but the invocation preserves "
+                f"{self.axis_size} {self.axis.name!r} plane(s)."
+            )
+        return self
+
+    def measurement_axis_values_for_payload(self) -> tuple[int, ...]:
+        return (0,)
+
+    def allowed_measurement_row_axis_values(
+        self, row_axis_values: tuple[int, ...]
+    ) -> tuple[int, ...]:
+        return row_axis_values
+
+    def measurement_planes_for_labels(self, labels: Any, project_plane: Any) -> tuple[Any, ...]:
+        plane_count = labels.declared_plane_count()
+        if plane_count is None:
+            raise ValueError(
+                "Stack-scoped plane object labels require an explicit label-plane stack."
+            )
+        if plane_count != self.axis_size:
+            raise ValueError(
+                "Plane-scoped object-label count must equal the declared runtime axis size: "
+                f"{plane_count} != {self.axis_size}."
+            )
+        return tuple(
+            labels.with_projected_plane(
+                project_plane(labels.labels, index, plane_count=plane_count), index
+            )
+            for index in range(self.axis_size)
+        )
+
+    def resolve_label_alignment_projection(
+        self, declared_projection: RuntimePlaneAxisValueProjection
+    ) -> RuntimePlaneAxisValueProjection | None:
+        if declared_projection.axis_size != 1:
+            return None
+        return declared_projection.selected_plane(0)
+
+    def resolve_adapter_image(
+        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+    ) -> Any:
+        del slice_fn
+        return full_stack_fn(projected)
+
+    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
+        return payload_projection_fn()
+
+    def resolve_measurement_vector_value(self, vector: Any) -> Any:
+        return vector.slice_aligned_value
+
+    def validate_derived_image_metadata(
+        self,
+        *,
+        source_metadata: Any,
+        output_metadata: Any,
+        declared_output_axis: type[RuntimePlaneAxis],
+        data: Any,
+    ) -> tuple[Any, Any]:
+        for owner_name, metadata in (
+            ("source", source_metadata),
+            ("output", output_metadata),
+        ):
+            metadata.plane_axis.require_matching_if_leading(
+                self.axis,
+                f"Derived image {owner_name} metadata axis conflicts with "
+                "the invocation projection: "
+                f"{metadata.plane_axis.name!r} != {self.axis.name!r}.",
+            )
+        source_metadata = source_metadata.with_indexed_source_plane_provenance(
+            self.axis_size
+        )
+
+        def _validate_and_index_output(_axis: type[RuntimePlaneAxis]) -> Any:
+            self.validate_shape(
+                data.geometry.shape,
+                value_name="Derived image payload",
+            )
+            return output_metadata.with_indexed_source_plane_provenance(self.axis_size)
+
+        indexed_output = declared_output_axis.when_leading(_validate_and_index_output)
+        if indexed_output is not None:
+            output_metadata = indexed_output
+        return source_metadata, output_metadata
+
+    def requires_multi_plane_source_identity(
+        self, plane_axis: type[RuntimePlaneAxis]
+    ) -> bool:
+        return self.axis_size > 1 and plane_axis.choose_by_leading(
+            leading=False, unstacked=True
+        )
+
+    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
+        source_metadata = labels.metadata
+        plane_count = source_metadata.source_provenance.source_plane_count
+        if plane_count != self.axis_size:
+            raise ValueError(
+                "Object-label image output source-plane provenance must match the "
+                "declared runtime plane axis: "
+                f"{plane_count} != {self.axis_size}."
+            )
+        self.validate_shape(
+            output.geometry.shape,
+            value_name="Object-label image output payload",
+        )
+        contextualized_output = output.metadata.replace_fields(
+            plane_axis=self.axis,
+        ).attach_to(output)
+        return source_metadata.derive_payload(
+            labels, contextualized_output, plane_projection=self,
+        )
+
+    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
+        return labels.can_contextualize_output_plane()
 
     def require_plane_index(self) -> int:
         raise ValueError(
             "Runtime plane projection requires an explicitly selected plane."
         )
 
-    def require_complete_axis(self, *, value_name: str) -> Self:
-        del value_name
+    def require_complete_axis(
+        self,
+        *,
+        value_name: str = "",
+        message: str | None = None,
+        error: type[Exception] = ValueError,
+    ) -> Self:
+        del value_name, message, error
         return self
 
 
@@ -1177,8 +1509,6 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
     """Select one plane of the declared axis."""
 
     plane_index: int
-
-    preserves_complete_axis = False
 
     def __post_init__(self) -> None:
         RuntimePlaneAxisValueProjection.__post_init__(self)
@@ -1190,11 +1520,126 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
             )
         object.__setattr__(self, "plane_index", plane_index)
 
+    def plane_coordinate_label(self) -> str:
+        return str(self.plane_index)
+
     def selected_planes(self) -> tuple[int, ...]:
         return (self.plane_index,)
+
+    def _matches_whole_axis(self, axis_size: int) -> bool:
+        del axis_size
+        return False
+
+    def _matches_selected_plane(self, plane_index: int) -> bool:
+        return self.plane_index == plane_index
+
+    def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
+        return other._matches_selected_plane(self.plane_index)
+
+    def choose(self, *, whole: Any, selected: Any) -> Any:
+        del whole
+        return selected
+
+    def when_selected(self, build_fn: Any) -> Any:
+        return build_fn(self)
+
+    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
+        return project_fn(value, self)
+
+    def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
+        return output_value
+
+    def require_single_plane_for_payload_measurement(self) -> Self:
+        return self
+
+    def measurement_axis_values_for_payload(self) -> tuple[int, ...]:
+        return self.selected_planes()
+
+    def allowed_measurement_row_axis_values(
+        self, row_axis_values: tuple[int, ...]
+    ) -> tuple[int, ...]:
+        del row_axis_values
+        return tuple(range(self.axis_size))
+
+    def measurement_planes_for_labels(self, labels: Any, project_plane: Any) -> tuple[Any, ...]:
+        del project_plane
+        plane_count = labels.declared_plane_count()
+        if plane_count is not None:
+            raise ValueError(
+                "Grouped plane-scoped object labels must already be projected to one "
+                f"label value, but {type(labels).__name__} carries {plane_count} planes."
+            )
+        return (labels,)
+
+    def resolve_label_alignment_projection(
+        self, declared_projection: RuntimePlaneAxisValueProjection
+    ) -> RuntimePlaneAxisValueProjection | None:
+        if declared_projection.axis_size == 1:
+            return declared_projection.selected_plane(0)
+        if self.axis_size != declared_projection.axis_size:
+            raise ValueError(
+                "Object-label runtime plane-axis cardinality conflicts with its "
+                "declared local payload: "
+                f"{self.axis_size} != {declared_projection.axis_size}."
+            )
+        return declared_projection.selected_plane(self.plane_index)
+
+    def resolve_adapter_image(
+        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+    ) -> Any:
+        del full_stack_fn
+        return slice_fn(projected, self)
+
+    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
+        del payload_projection_fn
+        return None
+
+    def resolve_measurement_vector_value(self, vector: Any) -> Any:
+        return vector.single_slice_array()
+
+    def validate_derived_image_metadata(
+        self,
+        *,
+        source_metadata: Any,
+        output_metadata: Any,
+        declared_output_axis: type[RuntimePlaneAxis],
+        data: Any,
+    ) -> tuple[Any, Any]:
+        del declared_output_axis, data
+        for owner_name, metadata in (
+            ("source", source_metadata),
+            ("output", output_metadata),
+        ):
+            metadata.plane_axis.require_unstacked(
+                f"Derived image {owner_name} metadata retains an unconsumed "
+                f"{metadata.plane_axis.name!r} axis after the invocation "
+                "selected one plane."
+            )
+        return source_metadata, output_metadata
+
+    def requires_multi_plane_source_identity(
+        self, plane_axis: type[RuntimePlaneAxis]
+    ) -> bool:
+        del plane_axis
+        return False
+
+    def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
+        return labels.metadata.derive_payload(labels, output, plane_projection=self)
+
+    def requires_label_output_plane_contextualization(self, labels: Any) -> bool:
+        del labels
+        return False
 
     def require_plane_index(self) -> int:
         return self.plane_index
 
-    def require_complete_axis(self, *, value_name: str) -> Self:
-        raise ValueError(f"{value_name} requires a complete input stack projection.")
+    def require_complete_axis(
+        self,
+        *,
+        value_name: str = "",
+        message: str | None = None,
+        error: type[Exception] = ValueError,
+    ) -> Self:
+        if message is not None:
+            raise error(message.format(plane_index=self.plane_index))
+        raise error(f"{value_name} requires a complete input stack projection.")

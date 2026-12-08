@@ -220,14 +220,6 @@ class RuntimeValue:
             axis_id=execution_scope.axis_id,
         )
 
-    @property
-    def name(self) -> str:
-        return self.key.name
-
-    @property
-    def artifact_type(self) -> type[ArtifactType]:
-        return self.key.artifact_type
-
     def materialization_payload(self) -> object:
         """Return the payload that materializers should receive for this value."""
 

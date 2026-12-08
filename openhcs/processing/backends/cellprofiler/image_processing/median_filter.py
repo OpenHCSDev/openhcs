@@ -149,10 +149,6 @@ class MedianFilterBackendStrategy(
             normalized += 1
         return normalized
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumpyMedianFilterBackendStrategy(NativeNumpyBackend, MedianFilterBackendStrategy):
     """NumPy/SciPy median filtering with exact accelerated rank paths."""

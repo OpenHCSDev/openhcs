@@ -75,19 +75,19 @@ class CellProfilerMeasurementVector:
             tuple(np.asarray(value) for value in self.slices)
         )
 
+    def single_slice_array(self) -> np.ndarray:
+        if len(self.slices) != 1:
+            raise ValueError(
+                "A non-stacked object-measurement vector requires exactly one "
+                f"resolved vector, got {len(self.slices)}."
+            )
+        return np.asarray(self.slices[0])
+
     @property
     def runtime_value(self) -> RuntimeCallableArgument:
-        if (
-            self.plane_projection is None
-            or self.plane_projection.selects_one_plane
-        ):
-            if len(self.slices) != 1:
-                raise ValueError(
-                    "A non-stacked object-measurement vector requires exactly one "
-                    f"resolved vector, got {len(self.slices)}."
-                )
-            return np.asarray(self.slices[0])
-        return self.slice_aligned_value
+        if self.plane_projection is None:
+            return self.single_slice_array()
+        return self.plane_projection.resolve_measurement_vector_value(self)
 
 
 @dataclass(frozen=True, slots=True)

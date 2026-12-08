@@ -476,11 +476,6 @@ class Axis(GroupingDeclaration):
         return False
 
     @classmethod
-    def handle_declared_roles(cls, roles: list[type[AxisRole]]) -> None:
-        if cls not in roles:
-            roles.append(cls)
-
-    @classmethod
     def handle_validate_declaration(cls) -> None:
         """Dispatch behavior for _validate_declaration."""
         pass

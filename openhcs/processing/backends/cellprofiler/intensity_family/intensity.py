@@ -1043,10 +1043,6 @@ class ObjectIntensityBackendStrategy(
         """Measure multiple images that share one prepared label domain."""
         return tuple((self.measure_prepared(image, labels) for image in images))
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyObjectIntensityBackendStrategy(NumbaNumpyDefaultBackend, ObjectIntensityBackendStrategy):
     """Numba-accelerated NumPy object-intensity backend."""

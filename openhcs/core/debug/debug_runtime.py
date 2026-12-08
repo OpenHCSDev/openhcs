@@ -789,11 +789,7 @@ class DebugInvocationParameter:
             facts.append(f"item_count={len(value)}")
 
         if projection is not None:
-            plane_coordinate = (
-                "preserved"
-                if projection.preserves_complete_axis
-                else str(projection.plane_index)
-            )
+            plane_coordinate = projection.plane_coordinate_label()
             projection_facts = (
                 f"plane_axis={projection.axis.name!r}",
                 f"plane_index={plane_coordinate}",

@@ -10,8 +10,8 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
 )
 from openhcs.core.payload.runtime_tabular_values import (
-    FieldsColumnarRows,
     MeasurementObjectRowIdentity,
+    FieldsStoredColumnsRows,
 )
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
@@ -518,7 +518,10 @@ class ShapeObjectFeatureValueTable(ObjectFeatureValueTable):
         return super().missing_value(feature_name, object_id)
 
 
-class ShapeObjectMeasurementRows(FieldsColumnarRows, ObjectMeasurementColumnarRows):
+class ShapeObjectMeasurementRows(
+    FieldsStoredColumnsRows,
+    ObjectMeasurementColumnarRows,
+):
     """Dense AreaShape rows that already span their declared object domain."""
 
     object_row_identity = MeasurementObjectRowIdentity.LABEL_ID
@@ -578,10 +581,6 @@ class ShapeObjectMeasurementRows(FieldsColumnarRows, ObjectMeasurementColumnarRo
             for field_name in declared_field_names
         }
         return cls(MappingProxyType(columns), fields, row_tuple)
-
-    @property
-    def columns(self) -> Mapping[str, tuple[object, ...]]:
-        return self._columns
 
     def __len__(self) -> int:
         return len(self._rows)
@@ -1409,10 +1408,6 @@ class ShapeMeasurementBackendStrategy(
             euler_coefficients.setflags(write=False)
             cls._cube_euler_coefficients = euler_coefficients
             cls._unit_surface_triangles = geometry
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumbaNumpyShapeMeasurementBackendStrategy(NumbaNumpyDefaultBackend, ShapeMeasurementBackendStrategy):

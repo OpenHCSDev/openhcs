@@ -104,7 +104,7 @@ def output_relations(
     output_root_by_source: dict[str, str] = {}
     source_by_output_root: dict[str, DatasetRow] = {}
     for row in rows:
-        orchestrator = ObjectStateRegistry.get_object(row.scope_id)
+        orchestrator = ObjectStateRegistry.get_object(row.scope.scope_id)
         path_config = (
             orchestrator.get_effective_config().path_planning_config
             if isinstance(orchestrator, PipelineOrchestrator)
@@ -115,19 +115,19 @@ def output_relations(
         )
         if output_root == row.root:
             continue
-        output_root_by_source[row.scope_id] = output_root
+        output_root_by_source[row.scope.scope_id] = output_root
         if output_root in row_by_root:
             source_by_output_root[output_root] = row
 
     relations: dict[str, OutputRelation] = {}
     for row in rows:
         source = source_by_output_root.get(row.root)
-        output_root = output_root_by_source.get(row.scope_id)
+        output_root = output_root_by_source.get(row.scope.scope_id)
         output_row = None if output_root is None else row_by_root.get(output_root)
-        relations[row.scope_id] = OutputRelation(
-            output_scope_id=output_root if output_row is None else output_row.scope_id,
+        relations[row.scope.scope_id] = OutputRelation(
+            output_scope_id=output_root if output_row is None else output_row.scope.scope_id,
             output_root=output_root,
-            source_scope_id=None if source is None else source.scope_id,
+            source_scope_id=None if source is None else source.scope.scope_id,
             source_root=None if source is None else source.root,
         )
     return relations
@@ -232,7 +232,12 @@ class DatasetListView(SessionView):
         selected = set(session.selected_scope_ids)
         return DatasetListState(
             rows=tuple(
-                cls.row_state(session, row, relations[row.scope_id], row.scope_id in selected)
+                cls.row_state(
+                    session,
+                    row,
+                    relations[row.scope.scope_id],
+                    row.scope.scope_id in selected,
+                )
                 for row in rows
             ),
             selected_scope_ids=session.selected_scope_ids,
@@ -253,7 +258,7 @@ class DatasetListView(SessionView):
         relation: OutputRelation,
         selected: bool,
     ) -> DatasetRowState:
-        activity = DatasetActivity(session, row.scope_id)
+        activity = DatasetActivity(session, row.scope.scope_id)
         orchestrator_state = activity.orchestrator_state
         terminal = activity.terminal_status
         runtime = activity.runtime
@@ -264,20 +269,20 @@ class DatasetListView(SessionView):
                 for execution_id, finished in reversed(
                     session.finished_executions.items()
                 )
-                if finished.scope_id == row.scope_id
+                if finished.scope_id == row.scope.scope_id
             ),
             (None, None),
         )
         return DatasetRowState(
-            scope_id=row.scope_id,
-            name=row.name,
+            scope_id=row.scope.scope_id,
+            name=row.scope.display_name,
             root=row.root,
             pipeline_path=row.pipeline_path,
             selected=selected,
             initialized=activity.initialized,
-            compiled=row.scope_id in session.compiled,
-            init_pending=row.scope_id in session.init_pending,
-            compile_pending=row.scope_id in session.compile_pending,
+            compiled=row.scope.scope_id in session.compiled,
+            init_pending=row.scope.scope_id in session.init_pending,
+            compile_pending=row.scope.scope_id in session.compile_pending,
             execution_active=activity.execution_active,
             status_prefix=activity.status_prefix,
             orchestrator_state=(

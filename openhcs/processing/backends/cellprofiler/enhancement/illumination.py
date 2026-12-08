@@ -869,7 +869,7 @@ class IlluminationCalculationRequest:
         output_metadata = (
             metadata.collapse_leading_plane_axis()
             if self.calculation_scope.uses_all_images
-            and metadata.plane_axis.leads_data
+            and metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
             else metadata
         )
         return self.payload_result(
@@ -1429,10 +1429,6 @@ class ConvexHullSmoothingBackendStrategy(
     ) -> np.ndarray:
         """Return a smoothed illumination background plane."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 class RankMedianSmoothingBackendStrategy(
     CellProfilerBackendStrategyMixin,
     metaclass=AutoRegisterMeta,
@@ -1464,10 +1460,6 @@ class RankMedianSmoothingBackendStrategy(
         morphology: MorphologyBackendStrategy,
     ) -> np.ndarray:
         """Return a rank-median smoothed illumination background plane."""
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 @dataclass(frozen=True, slots=True)
 class RankMedianProfilerPhase:

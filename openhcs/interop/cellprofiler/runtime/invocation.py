@@ -470,7 +470,7 @@ class CellProfilerMeasurementImage(
                     )
             else:
                 image_plane_axis = image.metadata.plane_axis
-                if image_plane_axis.unstacked:
+                if image_plane_axis.choose_by_leading(leading=False, unstacked=True):
                     plane_projection = None
                 elif image_plane_axis is not plane_projection.axis:
                     raise ValueError(

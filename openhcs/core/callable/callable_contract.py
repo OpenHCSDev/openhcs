@@ -827,12 +827,14 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                     "outputs but returned a non-aligned payload without a "
                     "compiled plane projection."
                 )
-            if projection.selects_one_plane:
-                raise RuntimeSliceProjectionDeclarationError(
+            projection.require_complete_axis(
+                message=(
                     f"{function_name} declares {len(canonical_specs)} canonical "
                     "outputs after the compiled plane projection already selected "
-                    f"plane {projection.plane_index}."
-                )
+                    "plane {plane_index}."
+                ),
+                error=RuntimeSliceProjectionDeclarationError,
+            )
             if projection.axis_size != len(canonical_specs):
                 raise ValueError(
                     f"{function_name} declares {len(canonical_specs)} canonical "

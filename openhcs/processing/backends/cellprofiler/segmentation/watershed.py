@@ -1601,10 +1601,6 @@ class LegacyWatershedBackendStrategy(
             prefer_fast=self.prefer_fast,
         )
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumpyLegacyWatershedBackendStrategy(NativeNumpyBackend, LegacyWatershedBackendStrategy):
     """NumPy-memory reference legacy watershed backend."""
@@ -1644,10 +1640,6 @@ class CellProfiler4DistanceMarkerBackendStrategy(
         seed_connectivity: np.ndarray,
     ) -> tuple[np.ndarray, int, np.ndarray]:
         """Return seed markers, marker count, and the regional-maxima mask."""
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class MahotasCellProfiler4DistanceMarkerBackendStrategy(

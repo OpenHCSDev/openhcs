@@ -784,10 +784,6 @@ class ImageQualityBackendStrategy(
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return CP-style radial Fourier spectrum bins."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 @dataclass(frozen=True, slots=True)
 class ImageQualityThresholdRequest:

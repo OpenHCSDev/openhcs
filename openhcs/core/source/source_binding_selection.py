@@ -1653,16 +1653,21 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
         whole-image source retains its intrinsic spatial dimensions.
         """
         metadata = payload.metadata
-        if not metadata.persists_whole_image() and metadata.plane_axis.unstacked:
-            if member_count != 1:
-                raise ValueError(
-                    "A scalar source payload must declare exactly one cohort member."
+        if not metadata.persists_whole_image():
+            def _stack_scalar_cohort(_axis):
+                if member_count != 1:
+                    raise ValueError(
+                        "A scalar source payload must declare exactly one cohort member."
+                    )
+                return stack_image_payloads(
+                    (payload,),
+                    metadata_mode=RuntimeSlicePlaneAxis,
                 )
-            payload = stack_image_payloads(
-                (payload,),
-                metadata_mode=RuntimeSlicePlaneAxis,
-            )
-            metadata = payload.metadata
+
+            stacked = metadata.plane_axis.when_unstacked(_stack_scalar_cohort)
+            if stacked is not None:
+                payload = stacked
+                metadata = payload.metadata
         domain = source_binding_plan.source_spatial_domain.with_source_cohort(
             metadata.source_spatial_domain, depth=member_count,
         )

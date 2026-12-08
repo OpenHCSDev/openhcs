@@ -869,7 +869,7 @@ def _binary_images_from_payload(
     if not binary_image_names:
         return ()
     metadata = image.metadata
-    if metadata.plane_axis.unstacked:
+    if metadata.plane_axis.choose_by_leading(leading=False, unstacked=True):
         if len(binary_image_names) != 1:
             raise ValueError(
                 "MeasureImageAreaOccupied requires a declared source-binding "

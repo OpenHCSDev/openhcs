@@ -406,11 +406,6 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
     def publish(self, event: SessionEvent) -> SessionEventRecord:
         return self.event_log.publish(event)
 
-    def events_after(
-        self, sequence: int, *, timeout_seconds: float = 0.0
-    ) -> tuple[SessionEventRecord, ...]:
-        return self.event_log.after(sequence, timeout_seconds=timeout_seconds)
-
     def refresh(self) -> None:
         self.publish(DatasetsChanged())
         self.publish(AvailabilityChanged())
@@ -902,7 +897,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
             return
         for row in self.dataset_rows():
             if row.scope.owns_object_state_scope(scope_id):
-                self.require_definition_mutation_allowed(row.scope_id)
+                self.require_definition_mutation_allowed(row.scope.scope_id)
                 return
 
     def require_work_allowed(self, scope_id: str) -> None:

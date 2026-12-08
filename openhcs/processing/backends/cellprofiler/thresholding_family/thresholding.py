@@ -765,10 +765,6 @@ class ThresholdSmoothingBackendStrategy(
     ) -> tuple[np.ndarray, float]:
         """Return the smoothed image and effective Gaussian sigma."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyThresholdSmoothingBackendStrategy(NumbaNumpyDefaultBackend, ThresholdSmoothingBackendStrategy):
     """NumPy-memory threshold smoothing with Numba convolution."""
@@ -836,10 +832,6 @@ class ThresholdDiagnosticsBackendStrategy(
         self, image: np.ndarray, mask: np.ndarray, binary_image: np.ndarray
     ) -> float:
         """Compute foreground plus background log-histogram entropy."""
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumpyThresholdDiagnosticsBackendStrategy(NativeNumpyBackend, ThresholdDiagnosticsBackendStrategy):
@@ -1273,10 +1265,6 @@ class ThresholdPrimitiveBackendStrategy(
         proven_unit_interval_scale: int | None = None,
     ) -> float:
         """Return CP-compatible minimum cross-entropy threshold."""
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class NumpyThresholdPrimitives(ThresholdPrimitiveBackendStrategy):

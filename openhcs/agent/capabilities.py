@@ -3673,7 +3673,7 @@ class SessionEventsCapability(ProgressAcknowledgedCapability, StatusSessionCapab
                     scope_id=record.event.scope_id,
                     message=record.event.message,
                 )
-                for record in session.events_after(
+                for record in session.event_log.after(
                     request.after_sequence,
                     timeout_seconds=request.timeout_seconds,
                 )

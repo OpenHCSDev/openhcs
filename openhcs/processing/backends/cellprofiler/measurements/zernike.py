@@ -35,8 +35,8 @@ from openhcs.processing.backends.cellprofiler.shared.label_geometry import minim
 from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.runtime_tabular_values import (
-    FieldsColumnarRows,
     MeasurementObjectRowIdentity,
+    FieldsStoredColumnsRows,
 )
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -655,7 +655,7 @@ class IntensityZernikeMeasurementRowsRequest:
 
 
 @dataclass(kw_only=True)
-class SourceImageNameSliceIndexMixin(FieldsColumnarRows):
+class SourceImageNameSliceIndexMixin(FieldsStoredColumnsRows):
     """Shared source_image_name, slice_index, _fields declarations."""
 
     __slots__ = ()
@@ -767,10 +767,6 @@ class ObjectIntensityZernikeMeasurementColumnarRows(
         )
         self.validate_fields()
 
-    @property
-    def columns(self) -> Mapping[str, Sequence[object]]:
-        return self._columns
-
 
 @dataclass
 class ZernikeLabelGeometryCache(
@@ -842,10 +838,6 @@ class ShapeZernikeBackendStrategy(
         max_order: int,
     ) -> IntensityZernikeMoments:
         """Return intensity-weighted Zernike magnitudes and phases."""
-
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
 
 
 class LegacyFastNumpyShapeZernikeBackendStrategy(

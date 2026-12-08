@@ -88,9 +88,6 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
         return ["pyclesperanto", "cle"]
 
     # ===== HOOK IMPLEMENTATIONS =====
-    def _create_array(self, shape: Tuple[int, ...], dtype):
-        return np.random.rand(*shape).astype(dtype)
-
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
         return (
             first_param.name.lower() in self._IMAGE_PARAM_NAMES
@@ -149,7 +146,3 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
         """Stack 2D results using CLE."""
         results = [func(test_3d[z]) for z in range(test_3d.shape[0])]
         return self._pyclesperanto.concatenate_along_z(*results)
-
-    def _arrays_close(self, arr1, arr2):
-        """Compare arrays using CLE."""
-        return np.allclose(arr1.get(), arr2.get(), rtol=1e-5, atol=1e-8)

@@ -32,14 +32,6 @@ class DatasetRow:
         return cls(DatasetScope.parse(scope_id))
 
     @property
-    def scope_id(self) -> str:
-        return self.scope.scope_id
-
-    @property
-    def name(self) -> str:
-        return self.scope.display_name
-
-    @property
     def root(self) -> str:
         return str(self.scope.root)
 

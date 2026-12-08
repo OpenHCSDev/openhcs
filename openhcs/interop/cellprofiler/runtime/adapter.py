@@ -293,29 +293,35 @@ class CellProfilerRuntimeAdapter(RuntimePlaneAxisProjector):
                 self,
                 source_metadata.source_image_names,
             )
-            if source_projection.selects_one_plane:
-                projected = cast(
-                    RuntimeArrayData,
-                    RuntimeSliceProjection.value_for_slice(
-                        projected,
+            projected = cast(
+                RuntimeArrayData,
+                source_projection.project_selected_value(
+                    projected,
+                    lambda value, projection: RuntimeSliceProjection.value_for_slice(
+                        value,
                         replace(
-                            source_projection,
+                            projection,
                             source_aliases=source_metadata.source_image_names,
                         ),
                     ),
-                )
+                ),
+            )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
             ProjectorPresence.from_optional(self),
             RuntimeSlicePlaneAxis,
             (),
         )
-        if runtime_projection is None or runtime_projection.preserves_complete_axis:
+        if runtime_projection is None:
             return cast(
                 RuntimeArrayData, RuntimeSliceProjection.full_stack_value(projected),
             )
         return cast(
             RuntimeArrayData,
-            RuntimeSliceProjection.value_for_slice(projected, runtime_projection),
+            runtime_projection.resolve_adapter_image(
+                projected,
+                full_stack_fn=RuntimeSliceProjection.full_stack_value,
+                slice_fn=RuntimeSliceProjection.value_for_slice,
+            ),
         )
 
     def add_objects(

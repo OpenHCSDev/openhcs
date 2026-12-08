@@ -267,24 +267,15 @@ class MaterializedImageOutputWriter:
 
 
 @dataclass(frozen=True)
-class StreamOutputItem:
+class StreamOutputItem(RuntimeProjectedPayloadItem):
     """One projected image payload and its stream-visible output path."""
 
-    projected_payload: RuntimeProjectedPayloadItem
-    output_path: str
-    producer_identity: StreamProducerIdentity
-
-    @property
-    def data(self) -> StreamPayload:
-        return self.projected_payload.data
-
-    @property
-    def metadata(self) -> ImagePayloadMetadata:
-        return self.projected_payload.metadata
+    output_path: str = field(kw_only=True)
+    producer_identity: StreamProducerIdentity = field(kw_only=True)
 
     @property
     def source_component_metadata(self) -> SourceComponentMetadata:
-        return self.projected_payload.require_source_component_metadata()
+        return self.require_source_component_metadata()
 
 
 @dataclass(frozen=True)
@@ -365,7 +356,9 @@ class StreamOutputBatch:
                 )
                 items.append(
                     StreamOutputItem(
-                        projected_payload=projected_item,
+                        value=projected_item.value,
+                        source_description=projected_item.source_description,
+                        runtime_plane_metadata=projected_item.runtime_plane_metadata,
                         output_path=stream_path,
                         producer_identity=produced_output.producer_identity,
                     )

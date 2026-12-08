@@ -716,10 +716,6 @@ class ObjectOutlineBackendStrategy(
     def outline(self, labels: np.ndarray) -> np.ndarray:
         """Return a labeled inner outline image."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyObjectOutlineBackendStrategy(NumbaNumpyDefaultBackend, ObjectOutlineBackendStrategy):
     """Numba-accelerated NumPy object outline primitives."""

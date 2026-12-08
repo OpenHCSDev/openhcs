@@ -38,26 +38,33 @@ def preserved_image_plane_projection(
     from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
     plane_axis = RuntimeSliceProjection.declared_plane_axis(value)
-    if plane_axis.unstacked:
-        return RuntimeSliceProjection.preserved_context_for_value(value)
+    unstacked_projection = plane_axis.when_unstacked(
+        lambda _axis: RuntimeSliceProjection.preserved_context_for_value(value)
+    )
+    if plane_axis.choose_by_leading(leading=False, unstacked=True):
+        return unstacked_projection
     if plane_axis.one_plane_per_runtime_slice:
         invocation_projection = RuntimePlaneAxisValueProjection.from_projector(
             ProjectorPresence.from_optional(projector),
             plane_axis,
             source_aliases,
         )
-        if (
-            invocation_projection is not None
-            and invocation_projection.selects_one_plane
-        ):
-            return None
-        payload_projection = RuntimeSliceProjection.preserved_context_for_value(value)
-        if payload_projection is None:
-            raise ValueError(
-                "Runtime-slice image metadata requires a payload with the same "
-                "nominal leading axis."
+        def _require_payload_projection() -> RuntimePlaneAxisValueProjection:
+            payload_projection = RuntimeSliceProjection.preserved_context_for_value(
+                value
             )
-        return payload_projection
+            if payload_projection is None:
+                raise ValueError(
+                    "Runtime-slice image metadata requires a payload with the same "
+                    "nominal leading axis."
+                )
+            return payload_projection
+
+        if invocation_projection is not None:
+            return invocation_projection.resolve_preserved_invocation_projection(
+                _require_payload_projection
+            )
+        return _require_payload_projection()
 
     shape = value.geometry.shape
     if len(shape) <= AxisFamily.active().payload_spatial_rank:
@@ -89,16 +96,17 @@ def preserve_declared_image_payload_axis(
 
     def declared_axis(value: Any) -> type[RuntimePlaneAxis]:
         plane_axis = RuntimeSliceProjection.declared_plane_axis(value)
-        if plane_axis.leads_data:
-            return plane_axis
+        leading_axis = plane_axis.when_leading(lambda axis: axis)
+        if leading_axis is not None:
+            return leading_axis
         projection = RuntimeSliceProjection.preserved_context_for_value(value)
         return NoPlaneAxis if projection is None else projection.axis
 
-    if declared_axis(output_value).leads_data:
-        owner = output_value
-    elif declared_axis(source_payload).leads_data:
-        owner = source_payload
-    else:
+    owner = (
+        declared_axis(output_value).when_leading(lambda _axis: output_value)
+        or declared_axis(source_payload).when_leading(lambda _axis: source_payload)
+    )
+    if owner is None:
         return None
     return preserved_image_plane_projection(owner, projector)
 

@@ -171,6 +171,18 @@ class FieldsColumnarRows(ColumnarRows):
         return self._fields
 
 
+class StoredColumnsMixin:
+    """Expose a private ``_columns`` mapping through the ``columns`` property."""
+
+    @property
+    def columns(self) -> Mapping[str, Sequence[object]]:
+        return self._columns
+
+
+class FieldsStoredColumnsRows(StoredColumnsMixin, FieldsColumnarRows):
+    """Columnar rows backed by private ``_columns`` and ``_fields`` attributes."""
+
+
 def is_table_payload(data: Any) -> bool:
     """Return whether data is a nominal schema-bearing table payload."""
     return isinstance(data, ColumnarRows)

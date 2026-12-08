@@ -103,16 +103,7 @@ class HeldProjectionPresence(ProjectionPresence):
     value: RuntimePlaneAxisValueProjection
 
     def for_projection_measurement_planes(self, labels, _project_plane):
-        plane_count = labels.declared_plane_count()
-        if self.value.selects_one_plane:
-            if plane_count is not None:
-                raise ValueError(f'Grouped plane-scoped object labels must already be projected to one label value, but {type(labels).__name__} carries {plane_count} planes.')
-            return (labels,)
-        if plane_count is None:
-            raise ValueError('Stack-scoped plane object labels require an explicit label-plane stack.')
-        if plane_count != self.value.axis_size:
-            raise ValueError(f'Plane-scoped object-label count must equal the declared runtime axis size: {plane_count} != {self.value.axis_size}.')
-        return tuple((labels.with_projected_plane(_project_plane(labels.labels, index, plane_count=plane_count), index) for index in range(self.value.axis_size)))
+        return self.value.measurement_planes_for_labels(labels, _project_plane)
 
 
 class ObjectCountPresence(ABC):
@@ -332,16 +323,18 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     @classmethod
     def for_ids_per_plane_normalize_object_label_metadata(cls, owner, value_label: str) -> None:
         """Answer ids_per_plane branch for ObjectLabelValue.normalize_object_label_metadata."""
-        if owner.plane_axis.unstacked:
-            raise ValueError(f'{value_label} plane-scoped labels require a declared plane axis.')
+        owner.plane_axis.require_leading_data(
+            f"{value_label} plane-scoped labels require a declared plane axis."
+        )
         declared_domains = owner.domain.declared_object_id_domains
         owner.variant_data.validate_plane_count(len(declared_domains), value_label)
 
     @classmethod
     def for_ids_per_plane_object_label_reference_image(cls, label_payload, request, measurement_image_source_spatial_adapter):
         """Answer ids_per_plane branch for MeasurementImageLabelAlignmentRequest.object_label_reference_image."""
-        if label_payload.plane_axis.unstacked:
-            raise ValueError(f'Object-label reference alignment has no behavior declared for scope={cls!r}, plane_axis={label_payload.plane_axis!r}.')
+        label_payload.plane_axis.require_leading_data(
+            f"Object-label reference alignment has no behavior declared for scope={cls!r}, plane_axis={label_payload.plane_axis!r}."
+        )
         label_domain_adapter = SourceSpatialDomainAdapter.for_value(label_payload)
         if label_domain_adapter is None:
             raise TypeError(f'Object-label reference alignment requires a SourceSpatialDomainAdapter for {type(label_payload).__name__}.')
@@ -746,13 +739,7 @@ class PayloadLabelScope(ObjectLabelDomainScope):
             projector,
             RuntimeSlicePlaneAxis,
         )
-        if projection.preserves_complete_axis and projection.axis_size != 1:
-            raise ValueError(
-                "Payload-scoped object-label measurement lookup requires one "
-                "selected runtime slice, but the invocation preserves "
-                f"{projection.axis_size} {projection.axis.name!r} plane(s)."
-            )
-        return projection
+        return projection.require_single_plane_for_payload_measurement()
 
     @classmethod
     def measurement_axis_values(
@@ -760,9 +747,8 @@ class PayloadLabelScope(ObjectLabelDomainScope):
         labels: ObjectLabelValue,
         projection: RuntimePlaneAxisValueProjection,
     ) -> tuple[int, ...]:
-        if projection.selects_one_plane:
-            return projection.selected_planes()
-        return (0,)
+        del labels
+        return projection.measurement_axis_values_for_payload()
 
     @classmethod
     def required_measurement_axis_values(
@@ -811,10 +797,9 @@ class PayloadLabelScope(ObjectLabelDomainScope):
 
     @classmethod
     def for_ids_per_plane_normalize_object_label_metadata(cls, owner, value_label: str) -> None:
-        if owner.plane_axis.leads_data:
-            raise ValueError(
-                f"{value_label} payload-scoped labels cannot declare a plane axis."
-            )
+        owner.plane_axis.require_unstacked(
+            f"{value_label} payload-scoped labels cannot declare a plane axis."
+        )
 
     @classmethod
     def for_ids_per_plane_object_label_reference_image(cls, label_payload, request, measurement_image_source_spatial_adapter):
@@ -955,10 +940,9 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         cls,
         plane_axis: type[RuntimePlaneAxis],
     ) -> type[RuntimePlaneAxis]:
-        if plane_axis.unstacked:
-            raise ValueError(
-                "Plane-scoped object labels require a declared runtime plane axis."
-            )
+        plane_axis.require_leading_data(
+            "Plane-scoped object labels require a declared runtime plane axis."
+        )
         return plane_axis
 
     @classmethod

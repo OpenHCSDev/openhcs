@@ -37,6 +37,7 @@ from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
+from openhcs.core.artifacts.plans import SourceStepReferenceMixin
 from openhcs.core.callable.function_patterns import StepIndexStepNameMixin
 from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.config.streaming_config_declarations import ViewerType
@@ -146,9 +147,8 @@ class ArtifactStoragePlanSummary:
 
 
 @dataclass(frozen=True, slots=True)
-class ArtifactInputPlanSummary(ArtifactStoragePlanSummary):
-    source_step_id: int | str | None = None
-    source_step_scope_id: str | None = None
+class ArtifactInputPlanSummary(SourceStepReferenceMixin, ArtifactStoragePlanSummary):
+    """Summary of one consumed artifact plan."""
 
 
 @dataclass(frozen=True, slots=True)

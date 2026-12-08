@@ -507,10 +507,6 @@ class AlignmentBackendStrategy(
     ) -> tuple[int, int]:
         """Return column/row offset maximizing mutual information."""
 
-    @classmethod
-    def handle_requires_persistent_kernel_cache(cls) -> bool:
-        return any((strategy.requires_explicit_prepare_backend() for strategy in cls.__registry__.values()))
-
 
 class NumbaNumpyAlignmentBackendStrategy(NumbaNumpyDefaultBackend, AlignmentBackendStrategy):
     """Numba-accelerated NumPy alignment primitives."""
@@ -761,8 +757,9 @@ class AlignExecution:
         """Return aligned image payloads followed by shift measurements."""
         input_data = np.asarray(self.image.data)
         input_metadata = self.image.metadata
-        if input_metadata.plane_axis.unstacked:
-            raise ValueError("Align requires a declared input image plane axis.")
+        input_metadata.plane_axis.require_leading_data(
+            "Align requires a declared input image plane axis."
+        )
         plane_count = input_metadata.source_provenance.source_plane_count
         if plane_count < 2:
             raise ValueError(
