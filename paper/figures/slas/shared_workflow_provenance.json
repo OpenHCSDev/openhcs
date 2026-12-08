@@ -1,15 +1,15 @@
 {
-  "generator_sha256": "11506880b163a35e3b0f81a6992adf607d5392879c0eb940273cc6678e53fa2b",
+  "generator_sha256": "03ea452bdc6041bb1708cd44764357e56c5784258c3f44bc419ba014853035d3",
   "source_sha256": {
-    "openhcs/runtime/zmq/zmq_execution_client.py": "43b9c9ce8dedce6ccc6facc6a394e5c0e6b254379d2f8705870aa5390e4176ea",
-    "openhcs/runtime/zmq/zmq_execution_server.py": "3bddd14aa360258eb9b694fbaea42cc0698a30d156d2bb32bc013e129f6906fd",
-    "openhcs/runtime/zmq/zmq_worker_execution.py": "b652d1137b473575f5c97af5d85257e5ef02ede6e936708e5c0a4af7f63c5246",
-    "openhcs/core/orchestrator/worker_execution.py": "f6e081f04ad5b49a8a018aa645cd48ef0a188e9326ee942abe5d54616240aee4",
-    "openhcs/core/steps/function_artifact_materialization.py": "99bd9d308f43f0ae0a2363462d1c7187496be5297a76e8c198454b5bd30e5679",
-    "openhcs/runtime/napari/napari_viewer_server.py": "d04d4d40a875b99041da448c99e64ba35d10a9498fc897310355395991d216aa",
-    "openhcs/runtime/fiji/fiji_viewer_server.py": "8c651f8388932b065b8a8f234048e842a8beb16d9f1886baac947bcab6a57a24",
-    "docs/source/architecture/zmq_execution_service_extracted.rst": "dcaf4e63eb604312edadcb3442479ac6e369842231bb5caeb3e5404ecf693155",
-    "docs/source/architecture/streaming_boundary_and_wrappers.rst": "d71fe34d7bfcc7e74ffbd04b5c1f84a10636a9369f4f6857d7b19020ea1df7b1",
+    "openhcs/runtime/zmq/zmq_execution_client.py": "a85535bd58d0bcd8478098b2cbdffe04806ebf5a8aaf56a43bd3f08b9db25aa3",
+    "openhcs/runtime/zmq/zmq_execution_server.py": "c1fcc3c783eee11ca698a15932a2c6d33c979dbd322461a3aea99f78ab1bae66",
+    "openhcs/runtime/zmq/zmq_worker_execution.py": "59ae2fd5c038812fdfe116a71bad076e51333e8f6c3a8376a966d500cc87d977",
+    "openhcs/core/orchestrator/worker_execution.py": "d2c051537adeb4c1f1523277a2dd7039c9ec93646eb0da7fce8b278a1e97e6a0",
+    "openhcs/core/steps/function_artifact_materialization.py": "57bb6c96254be3df4be4062e5ce48213ddd7b192c0b59afdf6fe471f83b273af",
+    "openhcs/runtime/napari/napari_viewer_server.py": "32d87501dfed9d464058dc586ea10ee807dd5838583e0e924f95df9b043b253f",
+    "openhcs/runtime/fiji/fiji_viewer_server.py": "136d8757385bf69abd38331d172463b6d896f03b30666efbd174b7519f40bb31",
+    "docs/source/architecture/zmq_execution_service_extracted.rst": "6f2ee6c751d9a87d4c8d0706090fb7d13e348f2053b1724db64f734c21c1f32f",
+    "docs/source/architecture/streaming_boundary_and_wrappers.rst": "6a3959256ef4639a662a061572a38e41397667e41004fb77550d16550f4d35ca",
     "paper/figures/build_slas_processes.py": "57823819d55ca6080aa5481587bb4aa1f5a1ebc91edc898e788e5bfb558f43b4",
     "website/assets/logos/README.md": "b86c8373cf38552b6140e36af8db18859548ed8e5f25578df5936897ba5804df",
     "website/assets/logos/python.svg": "adca85e1d0bd6d796abea422d983fd131a432fe78efeac58af18461eb1548780",
@@ -20,7 +20,7 @@
     "website/assets/logos/pytorch.svg": "fa653a3e79a36d6c8738c9c05e10c0265e466db23fc4b2d7ef65d32ff84cc839",
     "website/assets/logos/tensorflow.svg": "5ce40657105dc138823732bc446fe8e0bee666e9348fe80b7ef1b03bd873b953",
     "website/assets/logos/jax.png": "b336e0959efcf4835f1c4ab717398b4a8fe11dccac6790f2dcff504820d9b095",
-    "website/assets/logos/pyclesperanto.png": "b551c7e270028cfc29b5d8997a49ed83c3c49029e41124c2e0ec339b533157db",
+    "website/assets/logos/pyclesperanto.png": "bfd37695d5d5cd8b53a5e3e7cfae59f5daf0ea970dab947d2efa7e11a04440c9",
     "website/assets/logos/napari.svg": "e7d39d1a8d8ddc43190e55fb09c7ac6f3653120b4afff2dd981b3a66b326623d",
     "website/assets/logos/fiji.svg": "36b2b05f93e28fb37085f8d9eedaddcdda7718732bbf3f4ed40e0bd4722babea",
     "website/assets/logos/bioformats.svg": "19cfb3bc6a2274b98c76a1e9af43f1d94c56b5b5e718e60b1fecdb633c7ddf9a",
@@ -41,9 +41,9 @@
     }
   ],
   "output_sha256": {
-    "shared_workflow.png": "fbada2d8ac1fd3b1f62abc03628410e6fed0d9ba50d96980b3a1d471923042c0",
-    "shared_workflow.pdf": "bc71ca1089c702602c28af4ee1a82da910569c8c7ef29b58837f26bb1dc64dbc",
-    "shared_workflow.svg": "b7fe8dcd9b236252db5bbc4235d40c68c7bd2676d6005f26bb8be852f166ab44"
+    "shared_workflow.png": "44dad45410660505b532debeb5c59033f9b86463b0fc75acc71ca03915a488d6",
+    "shared_workflow.pdf": "b874ecb147618b45c48d7aa945e2c6ba90997c36444b032df6ee637cd83122e2",
+    "shared_workflow.svg": "16222d76067a92b6ba72b9ce44f98c8b310ba689ebc1082bc0d7fd8d69e54824"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }
