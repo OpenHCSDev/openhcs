@@ -135,7 +135,41 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     value: ClassVar[str]
     payload_shape: ClassVar[type[PayloadShape]] = AnyPayloadShape
     participates_in_main_flow_output: ClassVar[bool] = False
+    bears_measurements: ClassVar[bool] = False
+    caches_measurement_table_query: ClassVar[bool] = False
     _runtime_value_type: ClassVar[type | None] = None
+
+    @classmethod
+    def expected_table_schema_fields(cls, record: object) -> tuple[str, ...]:
+        """Return declared measurement-table field names for export validation."""
+        del record
+        return ()
+
+    @classmethod
+    def preview_measurement_table(cls, record: object) -> object | None:
+        """Return the stored MeasurementTable payload for live preview, if any."""
+        del record
+        return None
+
+    @classmethod
+    def declared_measurement_tables(
+        cls,
+        spec: object,
+        adapter: object,
+    ) -> tuple[object, ...]:
+        """Load validated MeasurementTable inputs declared by ``spec``."""
+        del spec, adapter
+        return ()
+
+    @classmethod
+    def matches_object_measurement_source(
+        cls,
+        output: object,
+        source: object,
+    ) -> bool:
+        """Whether ``output`` produces stored object measurements for ``source``."""
+        del output, source
+        return False
 
     @classmethod
     def measurement_source_names_for_alias(cls, alias: str) -> tuple[str, ...]:
@@ -1382,6 +1416,8 @@ class DatabaseExportableInputArtifactKind:
 class MeasurementBearingArtifactType(DatabaseExportableInputArtifactKind, ArtifactType):
     """Artifact whose current payload exposes native measurement tables."""
 
+    bears_measurements = True
+
     @classmethod
     @abstractmethod
     def measurement_tables(
@@ -1401,6 +1437,42 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
 
     value = "measurements"
     payload_shape = TablePayloadShape
+    caches_measurement_table_query = True
+
+    @classmethod
+    def expected_table_schema_fields(cls, record: object) -> tuple[str, ...]:
+        return tuple(field.name for field in cast(MeasurementTable, record.data).rows.fields)
+
+    @classmethod
+    def preview_measurement_table(cls, record: object) -> MeasurementTable:
+        return cast(MeasurementTable, record.data)
+
+    @classmethod
+    def declared_measurement_tables(
+        cls,
+        spec: object,
+        adapter: object,
+    ) -> tuple[MeasurementTable, ...]:
+        tables: list[MeasurementTable] = []
+        for record in adapter.artifact_input_records(spec.name, cls):
+            table = record.data
+            if not cls.accepts_runtime_payload(table):
+                raise TypeError(
+                    f"Declared measurement input {spec.name!r} carries "
+                    f"{type(table).__name__}, not MeasurementTable."
+                )
+            tables.append(cast(MeasurementTable, table))
+        return tuple(tables)
+
+    @classmethod
+    def matches_object_measurement_source(
+        cls,
+        output: object,
+        source: object,
+    ) -> bool:
+        return output.plan_type.is_output_plan and any(
+            relation.source == source for relation in output.relations
+        )
 
     @classmethod
     def runtime_payload_type(cls) -> type:

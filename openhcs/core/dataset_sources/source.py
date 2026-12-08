@@ -45,6 +45,7 @@ class SourceSelectionRole(ABC):
 
     role_name: ClassVar[str]
     allows_declared_source_override: ClassVar[bool] = True
+    owns_declared_file_ingestion: ClassVar[bool] = False
     detection_rank: ClassVar[int] = 0
     """Detection order: metadata detectors (0), own detectors (1), broad stores (2)."""
 
@@ -113,6 +114,7 @@ class DeclaredFileSource(SourceSelectionRole):
     """Ordinary image files described by source-binding declarations."""
 
     role_name = "declared_file_fallback"
+    owns_declared_file_ingestion = True
 
 
 class RemoteServiceSource(SourceSelectionRole):

@@ -79,7 +79,10 @@ class UnitIntervalDenseRankSemantics:
         preferred_scale: int | None = None,
     ) -> tuple[np.ndarray, int] | None:
         values_array = np.asarray(values)
-        if values_array.size == 0 or values_array.dtype.kind not in {"f", "u", "i"}:
+        if values_array.size == 0 or not (
+            np.issubdtype(values_array.dtype, np.integer)
+            or np.issubdtype(values_array.dtype, np.floating)
+        ):
             return None
         minimum = np.min(values_array)
         maximum = np.max(values_array)

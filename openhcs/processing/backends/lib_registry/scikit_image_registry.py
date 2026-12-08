@@ -67,11 +67,11 @@ class SkimageRegistry(RuntimeTestingRegistryBase):
 
     # ===== HOOK IMPLEMENTATIONS =====
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
-        return first_param.annotation in [
+        return first_param.annotation in (
             np.ndarray,
             "np.ndarray",
             "ndarray",
-        ] or first_param.name.lower() in {"image", "input", "array", "img"}
+        ) or super()._check_first_parameter(first_param, func_name)
 
     # ===== LIBRARY-SPECIFIC IMPLEMENTATIONS =====
     def _generate_function_name(self, name: str, module_name: str) -> str:

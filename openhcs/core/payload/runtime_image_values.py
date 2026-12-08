@@ -890,7 +890,7 @@ class ImagePayloadMetadata(
                 return False
         if planes.has_values:
             return all(plane.addressable for plane in planes.planes)
-        return self.source_provenance.addressable
+        return self.source_provenance.source_identity.addressable
 
     @classmethod
     def compose(

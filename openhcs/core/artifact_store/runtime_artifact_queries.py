@@ -158,12 +158,12 @@ def runtime_measurement_tables(
     records = tuple(
         record
         for record in context.find()
-        if issubclass(record.key.artifact_type, MeasurementBearingArtifactType)
+        if record.key.artifact_type.bears_measurements
     )
     # Stored tables retain their carrier identity. Derived geometry views must
     # observe the current geometry rather than caching a detached row snapshot.
     stored_tables_only = all(
-        record.key.artifact_type is MeasurementsArtifactType for record in records
+        record.key.artifact_type.caches_measurement_table_query for record in records
     )
     cached = store_cache.cached_value(cache_key) if stored_tables_only else None
     if cached is not None:

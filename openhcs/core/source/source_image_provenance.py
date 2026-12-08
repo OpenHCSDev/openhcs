@@ -1157,10 +1157,6 @@ class SourceImageProvenance(PlaneProvenance, Jsonable):
         return self.source_image_provenance_planes.plane_count_sources
 
     @property
-    def addressable(self) -> bool:
-        return self.source_identity.addressable
-
-    @property
     def scalar_source_identity(self) -> SourceImageIdentity:
         """Return scalar source identity without collapsing multi-plane provenance."""
         if self.source_image_provenance_planes.count == 1:
@@ -2091,7 +2087,7 @@ class SourceImageProvenanceAddressRequirement(SourceImageProvenanceRequirement):
 
     @property
     def satisfied(self) -> bool:
-        return self.provenance.addressable
+        return self.provenance.source_identity.addressable
 
     def error(self) -> ValueError:
         return ValueError(

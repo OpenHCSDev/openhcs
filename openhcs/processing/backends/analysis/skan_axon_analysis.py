@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from enum import Enum
 from typing import Mapping, Optional, Tuple
@@ -188,7 +188,7 @@ class AxonAnalysisSummary:
 class AxonBranchResult:
     """Skan branch measurements keyed by the emitted branch label."""
 
-    object_label: int
+    object_label: int = field(metadata={"branch_dataframe_column": False})
     skeleton_id: int | str | None
     node_id_src: int | None
     node_id_dst: int | None
@@ -209,8 +209,8 @@ class AxonBranchResult:
     coord_dst_1: float | None
     coord_dst_2: float | None
     euclidean_distance: float | None
-    z_slice: int | None
-    z_coord: float | None
+    z_slice: int | None = field(metadata={"branch_2d_only": True})
+    z_coord: float | None = field(metadata={"branch_2d_only": True})
 
     @classmethod
     def from_mapping(
@@ -606,8 +606,8 @@ def _create_empty_branch_dataframe(include_2d_columns: bool = False):
     columns = [
         row_field.name
         for row_field in fields(AxonBranchResult)
-        if row_field.name != "object_label"
-        and (include_2d_columns or row_field.name not in {"z_slice", "z_coord"})
+        if row_field.metadata.get("branch_dataframe_column", True)
+        and (include_2d_columns or not row_field.metadata.get("branch_2d_only", False))
     ]
 
     return pd.DataFrame(columns=columns)

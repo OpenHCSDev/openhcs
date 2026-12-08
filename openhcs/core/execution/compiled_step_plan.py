@@ -702,3 +702,24 @@ class CompiledStepPlan:
                 analysis_results_dir=analysis_results_dir,
             )
             self.materialization_config = materialization_config
+
+    def require_write_backend(self) -> str:
+        """Return this step's compiled write backend or fail closed."""
+        if self.write_backend is None:
+            raise ValueError(
+                f"Step {self.step_index} ({self.step_name}) has no write backend."
+            )
+        return self.write_backend
+
+    def require_primary_metadata_identity(self) -> tuple[Path, str, str]:
+        """Return ``(output_dir, output_dataset_root, sub_dir)`` for primary metadata."""
+        if self.output_dir is None:
+            raise ValueError(
+                f"Step {self.step_index} ({self.step_name}) has no output directory."
+            )
+        if self.output_dataset_root is None or self.sub_dir is None:
+            raise ValueError(
+                f"Step {self.step_index} ({self.step_name}) has incomplete "
+                "OpenHCS metadata output identity."
+            )
+        return (self.output_dir, self.output_dataset_root, self.sub_dir)

@@ -59,8 +59,9 @@ class CurrentDatasetRequestMixin(SessionOperation):
     request = DatasetRequest
 
     @classmethod
-    def request_for_selection(cls, session, scope_ids):
-        return cls.request(scope_id=session.current_scope_id)
+    def selection_request_args(cls, session, scope_ids):
+        del scope_ids
+        return (session.current_scope_id,)
 
 
 class SelectedStepsOperation(EditablePipelineOperation):
@@ -68,11 +69,8 @@ class SelectedStepsOperation(EditablePipelineOperation):
     selection_mode = "selected"
 
     @classmethod
-    def request_for_selection(cls, session, scope_ids):
-        return cls.request(
-            scope_id=session.current_scope_id,
-            step_scope_ids=tuple(scope_ids),
-        )
+    def selection_request_args(cls, session, scope_ids):
+        return (session.current_scope_id, tuple(scope_ids))
 
     @classmethod
     def available(cls, session, request) -> AgentError | None:

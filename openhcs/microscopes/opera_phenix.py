@@ -166,7 +166,7 @@ class OperaPhenixFilenameParser(FilenameParser):
             f"-ch{format_filename_component(channel)}{sk_part}fk1fl1{components.extension}"
         )
 
-    def construct_acquisition_filename(
+    def _acquisition_filename_arguments(
         self,
         components: FilenameParseResult,
         *,
@@ -174,9 +174,10 @@ class OperaPhenixFilenameParser(FilenameParser):
         plate_name: str | None = None,
         include_site: bool = True,
         include_channel: bool = True,
-    ) -> str:
+    ) -> tuple[FilenameParseResult, dict[str, object]]:
         """Keep Harmony's physical field/plane spelling on the format owner."""
-        return self.construct_filename(components, site_padding=0, z_padding=2)
+        del include_all_components, plate_name, include_site, include_channel
+        return components, {"site_padding": 0, "z_padding": 2}
 
     def remap_field_in_filename(
         self, filename: str, xml_parser: Optional[OperaPhenixXmlParser] = None
@@ -494,21 +495,10 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
 
     # Uses default workspace initialization from base class
 
-    def _build_virtual_mapping(
+    def _collect_virtual_workspace_mapping(
         self, dataset_root: Path, filemanager: FileManager
-    ) -> Path:
-        """
-        Build Opera Phenix virtual workspace mapping using plate-relative paths.
-
-        Args:
-            dataset_root: Path to plate directory
-            filemanager: FileManager instance for file operations
-
-        Returns:
-            Path to image directory
-        """
-        dataset_root = Path(dataset_root)  # Ensure Path object
-
+    ) -> tuple[dict[str, object], Path]:
+        """Build Opera Phenix virtual workspace mapping using plate-relative paths."""
         logger.info(
             f"🔄 BUILDING VIRTUAL MAPPING: Opera Phenix field remapping for {dataset_root}"
         )
@@ -596,10 +586,7 @@ class OperaPhenixHandler(ImagesRootDatasetSource, VirtualMappingSource):
             f"Built {len(workspace_mapping)} virtual path mappings for Opera Phenix"
         )
 
-        # Save virtual workspace mapping and all available metadata
-        self.save_virtual_workspace_metadata(dataset_root, workspace_mapping)
-
-        return image_dir
+        return workspace_mapping, image_dir
 
     def _fill_missing_images(
         self,

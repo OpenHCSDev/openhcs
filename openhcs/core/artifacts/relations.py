@@ -364,10 +364,8 @@ class InputObjectMeasurementSourceRelation(ObjectMeasurementSubjectRelation):
     def matches_output(self, output: ArtifactSpec) -> bool:
         """Accept a measurement producer declared against this exact object source."""
 
-        return (
-            output.plan_type is ArtifactOutputPlan
-            and output.artifact_type is MeasurementsArtifactType
-            and any(relation.source == self.source for relation in output.relations)
+        return output.artifact_type.matches_object_measurement_source(
+            output, self.source
         )
 
     def input_spec_for_output(self, output: ArtifactSpec) -> ArtifactSpec:

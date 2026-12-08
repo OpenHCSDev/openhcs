@@ -445,11 +445,7 @@ def _table_schema_field_failures(
     headers_by_path: Mapping[Path, tuple[str, ...]],
     row_counts_by_path: Mapping[Path, int],
 ) -> tuple[str, ...]:
-    if record.key.artifact_type is not MeasurementsArtifactType:
-        return ()
-    expected_fields = tuple(
-        field.name for field in cast(MeasurementTable, record.data).rows.fields
-    )
+    expected_fields = record.key.artifact_type.expected_table_schema_fields(record)
     if not expected_fields:
         return ()
 

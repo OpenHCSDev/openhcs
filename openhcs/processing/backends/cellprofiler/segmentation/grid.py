@@ -20,6 +20,7 @@ from openhcs.core.payload.aligned_image_payload import (
 from metaclass_registry import AutoRegisterMeta
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology import RegistryKeySkipIfNoKeyMixin14
 from openhcs.processing.backends.cellprofiler.shared._preparation import CellProfilerCallableKernelPreparation
+from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -358,9 +359,9 @@ def _shape_choice(value: str) -> ShapeChoice:
 
 def _diameter_choice(value: str) -> DiameterChoice:
     normalized = value.strip().lower()
-    if "automatic" in normalized or normalized in {"yes", "true"}:
+    if "automatic" in normalized or normalized in SettingsBinder.GENERIC_BOOL_TRUE:
         return DiameterChoice.AUTOMATIC
-    if "manual" in normalized or normalized in {"no", "false"}:
+    if "manual" in normalized or normalized in SettingsBinder.GENERIC_BOOL_FALSE:
         return DiameterChoice.MANUAL
     raise ValueError(f"Unsupported grid diameter choice: {value!r}.")
 

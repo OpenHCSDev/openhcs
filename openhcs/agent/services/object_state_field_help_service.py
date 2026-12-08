@@ -382,26 +382,21 @@ class ObjectStateFieldHelpService:
             ),
             None,
         )
-        if parameter is None or issubclass(parameter.supplied_by, SuppliedByAgent):
+        if parameter is None:
             return None
-
-        pieces = [
-            (
-                "Function parameter contract: "
-                f"{parameter.name} is supplied by OpenHCS "
-                f"({parameter.supplied_by.name}); do not pass it as a "
-                "FunctionStep kwarg."
-            )
-        ]
-        if parameter.annotation:
-            pieces.append(f"- type: {parameter.annotation}")
         artifact = _function_artifact_for_parameter(detail, parameter.name)
-        if artifact is not None:
-            pieces.append(
-                "- artifact: "
-                f"{artifact.name}:{artifact.kind} required={artifact.required}"
+        extra_lines = (
+            ()
+            if artifact is None
+            else (
+                f"- artifact: {artifact.name}:{artifact.kind} required={artifact.required}",
             )
-        return "\n".join(pieces)
+        )
+        return parameter.supplied_by.format_runtime_contract_help(
+            parameter_name=parameter.name,
+            annotation=parameter.annotation,
+            extra_lines=extra_lines,
+        )
 
     def _callable_value_context(
         self,

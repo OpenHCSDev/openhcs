@@ -47,11 +47,12 @@ class PromptedOperation(SessionOperation):
 
 
 class RequestForSelectionSessionOperation(SessionOperation):
-    """Shared request_for_selection override beneath SessionOperation."""
+    """Shared selection_request_args override beneath SessionOperation."""
 
     @classmethod
-    def request_for_selection(cls, session, scope_ids):
-        return cls.request(scope_ids=tuple(scope_ids))
+    def selection_request_args(cls, session, scope_ids):
+        del session
+        return (tuple(scope_ids),)
 
 
 class DatasetTargetsOperation(RequestForSelectionSessionOperation):
@@ -433,10 +434,6 @@ class StopExecution(HeadlessOperation):
     )
     request = StopExecutionRequest
     side_effects = ("stops_execution_server",)
-
-    @classmethod
-    def request_for_selection(cls, session, scope_ids):
-        return cls.request()
 
     @classmethod
     def button_label(cls, session) -> str:

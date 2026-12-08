@@ -263,15 +263,15 @@ class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):
         )
         CodeDocumentRenderOptions.configure_cli_parser(parser)
 
-    async def run_session(
+    async def _execute_session(
         self,
         session: McpDevStdioSession,
         args: argparse.Namespace,
         *,
+        timeout_seconds: float,
         prepared_calls: tuple[McpDevToolCall, ...] | None = None,
     ) -> McpDevToolBatchResponse:
         del prepared_calls
-        timeout_seconds = self.timeout_seconds(args)
         create_result = await call_mcp_tool(
             session,
             McpDevToolCall(agent_capabilities.create_pipeline.name, {}),
@@ -421,15 +421,16 @@ class ExecuteSourceCommandSpec(StdinSourceCommandSpec, SessionOnlyCommandSpec):
             help="Bound for each of initialize, compile and run.",
         )
 
-    async def run_session(
+    async def _execute_session(
         self,
         session: McpDevStdioSession,
         args: argparse.Namespace,
         *,
+        timeout_seconds: float,
         prepared_calls: tuple[McpDevToolCall, ...] | None = None,
     ) -> McpDevToolBatchResponse:
         del prepared_calls
-        journey = SessionJourney(session, self.timeout_seconds(args), [])
+        journey = SessionJourney(session, timeout_seconds, [])
         await journey.run_source(
             root=args.plate_path,
             pipeline_source=pipeline_source_from_args(args),

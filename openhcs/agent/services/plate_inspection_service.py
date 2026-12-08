@@ -866,7 +866,7 @@ class PlateInspectionWorkflowAdvicePolicy:
                 "projects them, and are not a replacement vendor decoder."
                 f"{unsupported_note}"
             )
-        elif selection_role is DeclaredFileSource:
+        elif selection_role.owns_declared_file_ingestion:
             ingestion_route = PlateInspectionIngestionRoute.SOURCE_BINDINGS_HANDLER
             source_binding_role = PlateInspectionSourceBindingRole.INGESTION_OWNER
             message = (

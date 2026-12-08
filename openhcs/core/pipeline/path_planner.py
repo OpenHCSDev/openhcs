@@ -1775,24 +1775,12 @@ class PathPlannerValidationStage:
         for i in range(1, self.planner.session.step_count):
             curr = self.planner.session.pipeline.steps[i]
             dependency = self.planner.plans[i].main_input_dependency
-            if isinstance(dependency, UnresolvedStepInput):
-                raise ValueError(f"Step {curr.name} has unresolved main input dependency.")
-            if not isinstance(dependency, StepOutputInput):
-                continue
-            source_step_index = dependency.source_step_index
-            curr_in = self.planner.plans[i].input_dir
-            source_out = self.planner.plans[source_step_index].output_dir
-            if curr_in != source_out:
-                has_artifact_bridge = any(
-                    inp.source_step_id in [source_step_index, "prev"]
-                    or inp.source_step_scope_id == dependency.source_step_scope_id
-                    for inp in self.planner.plans[i].artifact_inputs.values()
-                )
-                if not has_artifact_bridge:
-                    producer_name = self.planner.session.pipeline.steps[
-                        source_step_index
-                    ].name
-                    raise ValueError(f"Disconnect: {producer_name} -> {curr.name}")
+            dependency.validate_connectivity(
+                step_name=curr.name,
+                step_plan=self.planner.plans[i],
+                plans=self.planner.plans,
+                steps=self.planner.session.pipeline.steps,
+            )
 
         self.validate_materialization_paths()
 

@@ -380,11 +380,54 @@ class FunctionParameterSource(ABC, metaclass=AutoRegisterMeta):
     runtime_description: ClassVar[str] = ""
     """Why the agent must not pass this parameter; empty when the agent passes it."""
 
+    @classmethod
+    def is_required_parameter(cls, *, has_default: bool) -> bool:
+        """Whether callers must supply this parameter when no default is declared."""
+        del has_default
+        return False
+
+    @classmethod
+    def format_runtime_contract_help(
+        cls,
+        *,
+        parameter_name: str,
+        annotation: str,
+        extra_lines: tuple[str, ...] = (),
+    ) -> str | None:
+        """Format OpenHCS-supplied parameter contract guidance, or None for agent kwargs."""
+        pieces = [
+            (
+                "Function parameter contract: "
+                f"{parameter_name} is supplied by OpenHCS "
+                f"({cls.name}); do not pass it as a "
+                "FunctionStep kwarg."
+            )
+        ]
+        if annotation:
+            pieces.append(f"- type: {annotation}")
+        pieces.extend(extra_lines)
+        return "\n".join(pieces)
+
 
 class SuppliedByAgent(FunctionParameterSource):
     """The agent passes this parameter as a FunctionStep kwarg."""
 
     name = "agent"
+
+    @classmethod
+    def is_required_parameter(cls, *, has_default: bool) -> bool:
+        return not has_default
+
+    @classmethod
+    def format_runtime_contract_help(
+        cls,
+        *,
+        parameter_name: str,
+        annotation: str,
+        extra_lines: tuple[str, ...] = (),
+    ) -> str | None:
+        del parameter_name, annotation, extra_lines
+        return None
 
 
 class SuppliedAtRuntime(FunctionParameterSource):

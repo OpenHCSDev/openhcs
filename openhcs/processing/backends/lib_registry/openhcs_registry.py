@@ -789,10 +789,11 @@ class OpenHCSRegistry(
         """Get module patterns for OpenHCS."""
         return ["openhcs"]
 
-    def discover_functions(self) -> Dict[str, FunctionMetadata]:
+    def _discover_functions_in_modules(
+        self, modules: List[tuple[str, Any]]
+    ) -> Dict[str, FunctionMetadata]:
         """Discover OpenHCS functions with memory type decorators and assign default contracts."""
         functions = {}
-        modules = self.get_modules_to_scan()
         catalog_functions = {
             module_name: module.openhcs_registry_functions()
             for module_name, module in modules
@@ -1037,6 +1038,10 @@ class OpenHCSRegistry(
 
         return original_name
 
+    _IGNORED_TAG_MODULES: ClassVar[frozenset[str]] = frozenset(
+        ("openhcs", "processing", "backends")
+    )
+
     def _generate_tags(self, module_name: str) -> List[str]:
         """Generate tags for OpenHCS functions."""
         tags = ["openhcs"]
@@ -1049,7 +1054,7 @@ class OpenHCSRegistry(
         if isinstance(module_name, str):
             module_parts = module_name.split(".")
             for part in module_parts:
-                if part not in {"openhcs", "processing", "backends"}:
+                if part not in self._IGNORED_TAG_MODULES:
                     add_tag(part)
             if "analysis" in module_parts:
                 add_tag("analysis")

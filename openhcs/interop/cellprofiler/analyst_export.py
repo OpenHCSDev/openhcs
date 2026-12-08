@@ -29,7 +29,7 @@ from numbers import Integral, Real
 from pathlib import Path
 from types import MappingProxyType
 import sqlite3
-from typing import cast, Any
+from typing import ClassVar, cast, Any
 
 import numpy as np
 
@@ -217,6 +217,88 @@ class CPAPropertiesFile:
 
 
 @dataclass(frozen=True, slots=True)
+class CPADeclaredDtype(ABC):
+    """Nominal owner for CPA declared column dtype semantics and SQLite spelling."""
+
+    python_types: ClassVar[tuple[type, ...]] = ()
+    aliases: ClassVar[tuple[str, ...]] = ()
+    sqlite_type: ClassVar[str]
+    is_numeric: ClassVar[bool] = False
+
+    @classmethod
+    def matches(cls, dtype: object) -> bool:
+        return any(dtype is py_type for py_type in cls.python_types) or (
+            dtype in cls.aliases
+        )
+
+    @classmethod
+    def match(cls, dtype: object) -> type[CPADeclaredDtype] | None:
+        for member in cls.__subclasses__():
+            if member.matches(dtype):
+                return member
+        return None
+
+
+class CPABoolDtype(CPADeclaredDtype):
+    python_types = (bool,)
+    aliases = ("bool", "boolean")
+    sqlite_type = "INTEGER"
+
+
+class CPAIntegerDtype(CPADeclaredDtype):
+    python_types = (int,)
+    aliases = (
+        "int",
+        "integer",
+        "int8",
+        "int16",
+        "int32",
+        "int64",
+        "uint8",
+        "uint16",
+        "uint32",
+        "uint64",
+    )
+    sqlite_type = "INTEGER"
+    is_numeric = True
+
+
+class CPAFloatDtype(CPADeclaredDtype):
+    python_types = (float,)
+    aliases = ("float", "float16", "float32", "float64")
+    sqlite_type = "float"
+    is_numeric = True
+
+
+class CPARealDtype(CPADeclaredDtype):
+    aliases = ("real",)
+    sqlite_type = "REAL"
+    is_numeric = True
+
+
+class CPADoubleDtype(CPADeclaredDtype):
+    aliases = ("double",)
+    sqlite_type = "double"
+    is_numeric = True
+
+
+class CPATextDtype(CPADeclaredDtype):
+    python_types = (str,)
+    aliases = ("str", "string", "text", "varchar")
+    sqlite_type = "TEXT"
+
+
+class CPABytesDtype(CPADeclaredDtype):
+    python_types = (bytes,)
+    aliases = ("bytes", "longblob")
+    sqlite_type = "longblob"
+
+
+class CPABlobDtype(CPADeclaredDtype):
+    aliases = ("blob",)
+    sqlite_type = "BLOB"
+
+
 class CellProfilerAnalystProjectionBuilder:
     """Build CPA projection records from typed OpenHCS runtime values."""
 
@@ -1065,29 +1147,8 @@ class CellProfilerAnalystProjectionBuilder:
         rows: Sequence[Mapping[str, Any]],
     ) -> bool:
         if field_spec.dtype is not None:
-            return (
-                field_spec.dtype is int
-                or field_spec.dtype is float
-                or field_spec.dtype
-                in {
-                    "int",
-                    "integer",
-                    "int8",
-                    "int16",
-                    "int32",
-                    "int64",
-                    "uint8",
-                    "uint16",
-                    "uint32",
-                    "uint64",
-                    "float",
-                    "float16",
-                    "float32",
-                    "float64",
-                    "real",
-                    "double",
-                }
-            )
+            matched = CPADeclaredDtype.match(field_spec.dtype)
+            return False if matched is None else matched.is_numeric
         if isinstance(rows, ColumnarRows):
             source = (
                 rows.column_values(field_spec.name)
@@ -2300,40 +2361,9 @@ class CPASQLiteRenderer:
 
     @staticmethod
     def _declared_sqlite_type(dtype: object) -> str:
-        if dtype is bool or dtype in {"bool", "boolean"}:
-            return "INTEGER"
-        if dtype is int or dtype in {
-            "int",
-            "integer",
-            "int8",
-            "int16",
-            "int32",
-            "int64",
-            "uint8",
-            "uint16",
-            "uint32",
-            "uint64",
-        }:
-            return "INTEGER"
-        if dtype is float or dtype in {
-            "float",
-            "float16",
-            "float32",
-            "float64",
-        }:
-            return "float"
-        if dtype == "real":
-            return "REAL"
-        if dtype == "double":
-            return "double"
-        if dtype is str or dtype in {"str", "string", "text", "varchar"}:
-            return "TEXT"
-        if dtype is bytes or dtype == "bytes":
-            return "longblob"
-        if dtype == "blob":
-            return "BLOB"
-        if dtype == "longblob":
-            return "longblob"
+        matched = CPADeclaredDtype.match(dtype)
+        if matched is not None:
+            return matched.sqlite_type
         if isinstance(dtype, str) and dtype.strip():
             return dtype
         raise TypeError(f"Unsupported declared CPA SQLite dtype {dtype!r}.")

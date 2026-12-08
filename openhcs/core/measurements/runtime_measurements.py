@@ -121,7 +121,7 @@ class MeasurementTable(
             return None
         if self.source_provenance.source_plane_count > 0:
             return self.source_provenance.source_plane_count
-        if self.source_provenance.addressable:
+        if self.source_provenance.source_identity.addressable:
             return None
 
         raise RuntimeSliceProjectionDeclarationError(

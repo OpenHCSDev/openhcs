@@ -360,10 +360,10 @@ class StepOutputManifestStore:
     def _main_input_producer_key(
         plan: CompiledStepPlan,
     ) -> StepOutputManifestKey | None:
-        dependency = plan.main_input_dependency
-        if not isinstance(dependency, StepOutputInput):
-            return None
-        return StepOutputManifestKey(dependency.source_step_scope_id, plan.axis_id)
+        return plan.main_input_dependency.when_step_output_scope(
+            lambda scope_id: StepOutputManifestKey(scope_id, plan.axis_id),
+            default=None,
+        )
 
     def producer_paths_for(
         self,
@@ -559,28 +559,21 @@ class StepOutputManifestStore:
     def _requested_producer_outputs(
         plan: CompiledStepPlan,
     ) -> frozenset[tuple[str, str, str | None]]:
-        dependency = plan.main_input_dependency
-        if not isinstance(dependency, StepOutputInput):
-            return frozenset()
-        producer_scope_id = dependency.source_step_scope_id
-        return frozenset(
-            (
-                AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
-                edge.spec.name,
-                edge.spec.artifact_type.value,
-            )
-            for invocation in plan.compiled_function_pattern.iter_invocations()
-            for edge in invocation.artifact_input_edges
-            if (
-                edge.main_flow_projection is not None
-                or (
-                    edge.spec.parameter_name is None
-                    and edge.spec.ref()
-                    in invocation.contract.output_group_scope_sources
-                    and edge.storage_plan is not None
-                    and edge.storage_plan.source_step_scope_id == producer_scope_id
+        return plan.main_input_dependency.when_step_output_scope(
+            lambda producer_scope_id: frozenset(
+                (
+                    AlignedImageSliceContext.MAIN_FLOW_OUTPUT_KIND,
+                    edge.spec.name,
+                    edge.spec.artifact_type.value,
                 )
-            )
+                for invocation in plan.compiled_function_pattern.iter_invocations()
+                for edge in invocation.artifact_input_edges
+                if edge.requests_producer_output(
+                    invocation.contract.output_group_scope_sources,
+                    producer_scope_id,
+                )
+            ),
+            default=frozenset(),
         )
 
     def records_for_key(

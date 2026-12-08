@@ -309,6 +309,8 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
     __skip_if_no_key__ = True
 
     plan_role: ClassVar[str]
+    setting_binding_verb: ClassVar[str]
+    is_output_plan: ClassVar[bool] = False
 
     name: str
     path: str
@@ -524,6 +526,8 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
     """Compiled storage plan for one produced artifact."""
 
     plan_role: ClassVar[str] = "output"
+    setting_binding_verb: ClassVar[str] = "named"
+    is_output_plan: ClassVar[bool] = True
     requires_source_slice_identity: ClassVar[bool] = True
 
     def _fallback_group_path(self) -> str | None:
@@ -730,6 +734,7 @@ class ArtifactInputPlan(SourceStepReferenceMixin, ArtifactPlan):
     """Producer-owned storage plan for one consumed artifact."""
 
     plan_role: ClassVar[str] = "input"
+    setting_binding_verb: ClassVar[str] = "selected"
 
     def for_group(self, group_key: str | None) -> ArtifactInputPlan | None:
         """Return a group-specific input plan, or None if not available."""

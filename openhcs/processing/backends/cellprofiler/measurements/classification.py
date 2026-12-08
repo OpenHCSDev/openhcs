@@ -120,12 +120,33 @@ class _ClassificationRuntimeInputParameter(KeywordRuntimeParameter):
         return True
 
     @classmethod
+    def _runtime_input_value_present(cls, request: RuntimeInputBindingRequest) -> bool:
+        del request
+        return True
+
+    @classmethod
     @abstractmethod
+    def _runtime_input_value(
+        cls,
+        request: RuntimeInputBindingRequest,
+        object_spec: ArtifactSpec,
+        labels: ObjectLabelValue,
+    ) -> RuntimeCallableArgument:
+        """Compute the bound argument value for this declaration."""
+
+    @classmethod
     def runtime_input_values(
         cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
         labels: ObjectLabelValue,
     ) -> dict[str, RuntimeCallableArgument]:
         """Bind this declaration's contribution, cooperatively where composed."""
+        if not cls._runtime_input_value_present(request):
+            return {}
+        return {
+            cls.require_parameter_name(): cls._runtime_input_value(
+                request, object_spec, labels
+            )
+        }
 
 
 class _ClassificationModeRuntimeParameter(ABC):
@@ -145,10 +166,11 @@ class _ClassifiedImageRuleIndicesRuntimeParameter(_ClassificationRuntimeInputPar
     parameter_default = ()
 
     @classmethod
-    def runtime_input_values(
+    def _runtime_input_value(
         cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
         labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
+    ) -> RuntimeCallableArgument:
+        del object_spec, labels
         image_outputs = request.adapter.request.require_callable_contract().artifact_outputs.of_artifact_type(
             ImageArtifactType
         )
@@ -166,7 +188,7 @@ class _ClassifiedImageRuleIndicesRuntimeParameter(_ClassificationRuntimeInputPar
                     f"{output.name!r}."
                 )
             indices.append(relations[0].rule_index)
-        return {cls.require_parameter_name(): tuple(indices)}
+        return tuple(indices)
 
 
 class _ClassificationMeasurementVectorRuntimeParameter(_ClassificationRuntimeInputParameter):
@@ -181,17 +203,19 @@ class _ClassificationMeasurementVectorRuntimeParameter(_ClassificationRuntimeInp
         """Return this vector's original authoring declaration."""
 
     @classmethod
-    def runtime_input_values(
+    def _runtime_input_value_present(cls, request: RuntimeInputBindingRequest) -> bool:
+        return cls.measurement_feature_binding().require_parameter_name() in request.kwargs
+
+    @classmethod
+    def _runtime_input_value(
         cls,
         request: RuntimeInputBindingRequest,
         object_spec: ArtifactSpec,
         labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
+    ) -> RuntimeCallableArgument:
         feature_name = cls.measurement_feature_binding().require_parameter_name()
-        if feature_name not in request.kwargs:
-            return {}
-        return {
-            cls.require_parameter_name(): CellProfilerObjectMeasurementVectorBinding.for_object(
+        return (
+            CellProfilerObjectMeasurementVectorBinding.for_object(
                 request,
                 object_ref=object_spec,
                 feature_name=request.require_string_kwarg(feature_name),
@@ -199,7 +223,7 @@ class _ClassificationMeasurementVectorRuntimeParameter(_ClassificationRuntimeInp
             )
             .vector()
             .runtime_value
-        }
+        )
 
 
 class _SingleClassifiedImageOutputRuntimeBinding(ABC):
@@ -311,23 +335,21 @@ class _ClassificationRuleValuesRuntimeParameter(_ClassificationRuntimeInputParam
         return bool(cls.rules_for_request(request))
 
     @classmethod
-    def runtime_input_values(
+    def _runtime_input_value(
         cls, request: RuntimeInputBindingRequest, object_spec: ArtifactSpec,
         labels: ObjectLabelValue,
-    ) -> dict[str, RuntimeCallableArgument]:
-        return {
-            cls.require_parameter_name(): tuple(
-                CellProfilerObjectMeasurementVectorBinding.for_object(
-                    request,
-                    object_ref=object_spec,
-                    feature_name=_classification_rule_measurement_feature(
-                        rule, request.adapter.request.require_callable_contract().module_name
-                    ),
-                    labels=labels,
-                ).vector().runtime_value
-                for rule in cls.rules_for_request(request)
-            )
-        }
+    ) -> RuntimeCallableArgument:
+        return tuple(
+            CellProfilerObjectMeasurementVectorBinding.for_object(
+                request,
+                object_ref=object_spec,
+                feature_name=_classification_rule_measurement_feature(
+                    rule, request.adapter.request.require_callable_contract().module_name
+                ),
+                labels=labels,
+            ).vector().runtime_value
+            for rule in cls.rules_for_request(request)
+        )
 
 
 class ClassifyObjectsMeasurementInputPolicy(

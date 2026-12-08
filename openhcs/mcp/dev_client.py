@@ -251,12 +251,12 @@ def _build_parser() -> argparse.ArgumentParser:
     for command_spec in McpDevCommandSpec.all_specs():
         command_spec.register_parser(subparsers, command_options)
     shell_parser = subparsers.add_parser(
-        "shell",
-        aliases=("session", "batch"),
+        _SHELL_COMMAND_NAME,
+        aliases=_SHELL_COMMAND_ALIASES,
         help="Run multiple dev-client commands through one persistent MCP session.",
         parents=[command_options],
     )
-    shell_parser.set_defaults(command="shell")
+    shell_parser.set_defaults(command=_SHELL_COMMAND_NAME)
     shell_parser.add_argument(
         "--command",
         dest="command_lines",
@@ -377,12 +377,17 @@ async def _run_async(
     return await McpDevCommandSpec.for_name(args.command).run(server_spec, args)
 
 
+_SHELL_COMMAND_NAME = "shell"
+_SHELL_COMMAND_ALIASES = ("session", "batch")
+_SHELL_COMMAND_NAMES = frozenset((_SHELL_COMMAND_NAME, *_SHELL_COMMAND_ALIASES))
+
+
 def _persistent_command_argv(
     command_line: str,
     args: argparse.Namespace,
 ) -> tuple[str, ...]:
     command_argv = tuple(shlex.split(command_line))
-    if command_argv[:1] and command_argv[0] in {"shell", "session", "batch"}:
+    if command_argv[:1] and command_argv[0] in _SHELL_COMMAND_NAMES:
         raise McpDevCliUsageError(
             "A persistent shell cannot start another shell session."
         )

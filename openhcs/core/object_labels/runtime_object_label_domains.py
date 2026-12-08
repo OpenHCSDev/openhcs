@@ -814,7 +814,7 @@ class PayloadLabelScope(ObjectLabelDomainScope):
     @classmethod
     def for_ids_per_plane_object_label_source_context_provenance(cls, label, image, label_provenance, image_provenance) -> SourceImageProvenance:
         merged = label_provenance.with_missing_from(image_provenance)
-        if not (label_provenance.addressable and label_provenance.source_plane_count == 0):
+        if not (label_provenance.source_identity.addressable and label_provenance.source_plane_count == 0):
             return merged
         names = merged.source_image_names
         if len(names) > 1:

@@ -384,9 +384,15 @@ class ImageFileFormat(
 
     def write(self, path: str | Path, payload: Any) -> None:
         """Write pixels through this exact registered image-file format."""
+        self._write_prepared(path, self.prepare(payload), payload)
+
+    def _write_prepared(
+        self, path: str | Path, prepared: Any, payload: Any
+    ) -> None:
+        del payload
         import imageio.v3 as iio
 
-        iio.imwrite(path, self.prepare(payload))
+        iio.imwrite(path, prepared)
 
     def source_metadata(self, path: Path) -> ImageFileSourceMetadata:
         """Read format-owned source metadata without loading pixel data."""
@@ -503,8 +509,11 @@ class NumpyImageFileFormat(PrepareHostPayloadImageFileFormat):
     def read(self, path: str | Path) -> np.ndarray:
         return np.asarray(np.load(path, allow_pickle=False))
 
-    def write(self, path: str | Path, payload: Any) -> None:
-        np.save(path, self.prepare(payload), allow_pickle=False)
+    def _write_prepared(
+        self, path: str | Path, prepared: Any, payload: Any
+    ) -> None:
+        del payload
+        np.save(path, prepared, allow_pickle=False)
 
     def source_metadata(self, path: Path) -> ImageFileSourceMetadata:
         """NumPy source reads retain their strict failure policy."""
@@ -570,13 +579,15 @@ class TiffImageFileFormat(PrepareHostPayloadImageFileFormat):
             planarconfig=planarconfig,
         )
 
-    def write(self, path: str | Path, payload: Any) -> None:
+    def _write_prepared(
+        self, path: str | Path, prepared: Any, payload: Any
+    ) -> None:
         config = self.storage_config(payload, None)
         if config is None:
-            return super().write(path, payload)
+            return super()._write_prepared(path, prepared, payload)
         import tifffile
 
-        tifffile.imwrite(path, self.prepare(payload), **config.tifffile_write_kwargs())
+        tifffile.imwrite(path, prepared, **config.tifffile_write_kwargs())
 
     def requires_plane_store_decoder(self, path: Path) -> bool:
         import tifffile
