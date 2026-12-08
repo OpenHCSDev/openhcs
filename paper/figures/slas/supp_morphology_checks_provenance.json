@@ -1,7 +1,7 @@
 {
   "generator_sha256": "03ea452bdc6041bb1708cd44764357e56c5784258c3f44bc419ba014853035d3",
   "source_sha256": {
-    "paper/figures/build_slas_supplement.py": "7f8dfc5680a9ec0baf6c4bc029d638421ec2d03bdd162aed516b625baf9717b9",
+    "paper/figures/build_slas_supplement.py": "d08f10f31148a15079d181ebf9207d27ba286c830f549c9002ef006e5d046fc6",
     "paper/figures/slas/retained_morphology/layout.json": "50ba473a9373fccf7e382c465abbb01556fc283ab802cb8f7fe8720928054f57",
     "paper/figures/slas/retained_morphology/supp_morphology_checks_provenance.json": "e466ac765c178d4c01d9fd9afa5b6f15d1b4f96871679c18dcb41b9899ed99fe",
     "paper/figures/slas/retained_morphology/supp_morphology_checks.png": "903482a3afaf393cba7ce1cd53e818772cf6c90482af560c66e429ac8cefbcbb"
@@ -167,9 +167,9 @@
   ],
   "display_transforms": [],
   "output_sha256": {
-    "supp_morphology_checks.png": "1180cd7dca515394d3a1dae882c2f2c78b5a7866b284068dd96ed21bc94068d2",
-    "supp_morphology_checks.pdf": "b621d419b23ae0227df520c0dfee5692d66564ee5026d39aa4488770512ddcdb",
-    "supp_morphology_checks.svg": "4b834ed88c0fec2e0aa4423c29daab87e13b598304c77939bcbd34344e29ba9e"
+    "supp_morphology_checks.png": "23ad062e6364a1b5adf13c0fccc401a153f1e4ead2ac0b3417b271116d819279",
+    "supp_morphology_checks.pdf": "3571f230a74d4493b6c0fab4d6588b85d4de2dbe82c3d7fe5715502ab0408121",
+    "supp_morphology_checks.svg": "c8b07bd424f747c2675f27194a390ab6607bd0f5a9e2c86388957e68438a02d1"
   },
   "interpretation": "Original explanatory layout; retained captures are not new scientific evaluations"
 }
