@@ -3,18 +3,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, List, Tuple
+from typing import List, Tuple
 
 from openhcs.core.memory import torch as torch_func  # Changed from numpy_func
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
 
 # --- Backend Imports as optional dependencies ---
 # PyTorch
-if TYPE_CHECKING:
-    import torch
-    import torch.nn as nn
-    import torch.nn.functional as F
-
 from openhcs.core.util.lazy_gpu_imports import torch
 
 nn = optional_import_or_none("torch.nn") if torch else None

@@ -6,17 +6,18 @@ All CUDA kernels for parallel MST construction using CuPy JIT.
 from __future__ import annotations
 
 
-from typing import TYPE_CHECKING
-
 from openhcs.utils.import_utils import optional_import_placeholder
 
 jit = optional_import_placeholder("cupyx.jit")
-# For type checking only
-if TYPE_CHECKING:
-    import cupy as cp
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
+
+
+def validate_cupy_array(array, name: str = "input") -> None:
+    """Validate that the input is a CuPy array."""
+    if not isinstance(array, cp.ndarray):
+        raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
 
 
 @jit.rawkernel() if jit else lambda f: f

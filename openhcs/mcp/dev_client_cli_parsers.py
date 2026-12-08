@@ -28,7 +28,7 @@ from formbridge.bridge.dto import (
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.plate.plate_file_inventory import ALL_PLATE_FILE_KINDS
-from openhcs.mcp.dev_client_cli_options import McpDevCliUsageError
+from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
 
 
 def parse_json_object(argument_text: str) -> dict[str, JsonValue]:

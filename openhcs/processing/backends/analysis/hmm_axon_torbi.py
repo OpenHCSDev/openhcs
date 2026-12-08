@@ -16,7 +16,6 @@ This version uses torbi for GPU-accelerated Viterbi decoding while maintaining
 the same API as the original CPU version.
 """
 
-from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
 import networkx as nx
@@ -45,53 +44,6 @@ alva_MCMC_torbi = optional_import_placeholder("alva_machinery.markov.aChain_torb
 alva_MCMC = optional_import_placeholder("alva_machinery.markov.aChain")
 alva_branch = optional_import_placeholder("alva_machinery.branching.aWay")
 ALVA_AVAILABLE = bool(alva_MCMC_torbi and alva_MCMC and alva_branch)
-
-
-class OutputMode(Enum):
-    """Output visualization modes."""
-
-    TRACE_ONLY = "trace_only"  # Binary mask of traced neurites only
-    OVERLAY = "overlay"  # Original image with traces overlaid
-    NONE = "none"  # Return original image unchanged
-
-
-def selected_seeding(
-    image,
-    seed_xx,
-    seed_yy,
-    chain_level=1.05,
-    total_node=8,
-    node_r=None,
-    line_length_min=32,
-):
-    """Original CPU version for reference."""
-    im_copy = np.copy(image)
-    alva_HMM = alva_MCMC.AlvaHmm(
-        im_copy,
-        total_node=total_node,
-        total_path=None,
-        node_r=node_r,
-        node_angle_max=None,
-    )
-    chain_HMM_1st, pair_chain_HMM, pair_seed_xx, pair_seed_yy = alva_HMM.pair_HMM_chain(
-        seed_xx=seed_xx,
-        seed_yy=seed_yy,
-        chain_level=chain_level,
-    )
-    for chain_i in [0, 1]:
-        chain_HMM = [chain_HMM_1st, pair_chain_HMM][chain_i]
-        real_chain_ii, real_chain_aa, real_chain_xx, real_chain_yy = chain_HMM[0:4]
-        seed_node_xx, seed_node_yy = chain_HMM[4:6]
-
-    chain_im_fine = alva_HMM.chain_image(
-        chain_HMM_1st,
-        pair_chain_HMM,
-    )
-    return alva_branch.connect_way(
-        chain_im_fine,
-        line_length_min=line_length_min,
-        free_zone_from_y0=None,
-    )
 
 
 def selected_seeding_torbi(

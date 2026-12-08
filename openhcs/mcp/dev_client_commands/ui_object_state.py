@@ -11,12 +11,12 @@ from formbridge.bridge.dto import (
     UiObjectStateScopeListRequest,
 )
 from openhcs.agent.capability_declarations import agent_capabilities
-from openhcs.mcp.dev_client_cli_options import (
+from openhcs.mcp.dev_client_cli_models import (
     McpDevCliUsageError,
     McpDevToolCall,
     add_ui_connection_options,
-    ui_request_tool_arguments,
 )
+from openhcs.mcp.dev_client_cli_options import ui_request_tool_arguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_object_state_field_filter_options,
     parse_cli_json_value,

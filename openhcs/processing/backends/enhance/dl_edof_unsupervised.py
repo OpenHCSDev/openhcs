@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Optional
+from typing import List, Optional
 
 from openhcs.core.memory import torch as torch_func
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
 
 # For type checking only
-if TYPE_CHECKING:
-    import torch
-    import torch.nn as nn
-    import torch.nn.functional as F
-
 # Import torch modules using optional_import
 from openhcs.core.util.lazy_gpu_imports import torch
 

@@ -21,6 +21,7 @@ from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
 from polystore.backend_registry import register_cleanup_callback
 
+from openhcs.runtime.viewer.viewer_control_options import ViewerPayloadControlOptions as ViewerPayloadControlOptions
 from openhcs.runtime.viewer.viewer_lifecycle import (
     _EXECUTION_OWNED_VIEWER_PROCESSES,
     ManagedViewerLifecycleMixin,
@@ -55,9 +56,6 @@ from zmqruntime.viewer_protocol import (
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerIntensityWindowControlOptions as ViewerIntensityWindowControlOptions,
-)
-from openhcs.runtime.viewer.viewer_controls import (
-    ViewerPayloadControlOptions as ViewerPayloadControlOptions,
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerPayloadProjectionOptions as ViewerPayloadProjectionOptions,

@@ -114,6 +114,10 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ViewerComponentMetadataPayload,
 )
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.runtime.viewer.viewer_control_options import (
+    ViewerNativeDimensions,
+    ViewerStateControlOptions,
+)
 from openhcs.runtime.viewer.viewer_control_protocol import (
     NapariViewerServerRequest,
     OpenHCSViewerServerABC,
@@ -177,9 +181,7 @@ from openhcs.runtime.viewer.viewer_component_system import (
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerFeatureMeasurementControlOptions,
-    ViewerNativeDimensions,
     ViewerRoutedImageControlOptions,
-    ViewerStateControlOptions,
 )
 from openhcs.runtime.viewer.viewer_measurements import (
     NativeImageMeasurement,

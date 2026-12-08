@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import product
 from pathlib import Path
-from typing import ClassVar, TYPE_CHECKING, Any, Mapping
+from typing import ClassVar, Any, Mapping
 
 import numpy as np
 from polystore.bioformats_java import (
@@ -49,11 +49,8 @@ from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.microscopes.bioformats_well_key import BIOFORMATS_WELL_KEYS
 from openhcs.domains.microscopy.axes import Microscopy
 
-_MISSING_KEY = object()
-
-if TYPE_CHECKING:
-    from ome_zarr.format import Format
-    from polystore.ome_zarr_metadata import OmeZarrLocation
+from ome_zarr.format import Format
+from polystore.ome_zarr_metadata import OmeZarrLocation
 
 BIOFORMATS_MANIFEST_FILENAME = "bioformats_spw.json"
 

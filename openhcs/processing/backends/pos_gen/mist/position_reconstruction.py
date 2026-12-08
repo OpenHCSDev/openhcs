@@ -7,26 +7,17 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from openhcs.processing.backends.pos_gen.mist.boruvka_mst import (
     MstEdge,
     MstNeighborEdge,
     build_mst_gpu_boruvka,
 )
+from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from openhcs.utils.import_utils import optional_import_placeholder
-
-if TYPE_CHECKING:
-    import cupy as cp
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
-
-
-def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
-    """Validate that the input is a CuPy array."""
-    if not isinstance(array, cp.ndarray):
-        raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
 
 
 def rebuild_positions_from_mst_gpu(
@@ -47,7 +38,7 @@ def rebuild_positions_from_mst_gpu(
     Returns:
         Reconstructed positions as (Z, 2) CuPy array
     """
-    _validate_cupy_array(initial_positions, "initial_positions")
+    validate_cupy_array(initial_positions, "initial_positions")
 
     if initial_positions.shape != (num_tiles, 2):
         raise ValueError(

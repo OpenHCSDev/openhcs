@@ -7,13 +7,10 @@ from __future__ import annotations
 
 
 from enum import Enum
-from typing import TYPE_CHECKING, List, Tuple
+from typing import List, Tuple
 
+from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from openhcs.utils.import_utils import optional_import_placeholder
-
-# For type checking only
-if TYPE_CHECKING:
-    import cupy as cp
 
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
@@ -76,12 +73,6 @@ class TileDirection(Enum):
         return interpretations
 
 
-def _validate_cupy_array(array, name: str = "input") -> None:  # type: ignore
-    """Validate that the input is a CuPy array."""
-    if not isinstance(array, cp.ndarray):
-        raise TypeError(f"{name} must be a CuPy array, got {type(array)}")
-
-
 def constrained_hill_climbing(
     correlation_surface: cp.ndarray,  # type: ignore
     initial_peak: Tuple[int, int],
@@ -98,7 +89,7 @@ def constrained_hill_climbing(
     Returns:
         Tuple of (dy, dx) refined shift values
     """
-    _validate_cupy_array(correlation_surface, "correlation_surface")
+    validate_cupy_array(correlation_surface, "correlation_surface")
 
     if correlation_surface.ndim != 2:
         raise ValueError(
@@ -179,8 +170,8 @@ def phase_correlation_gpu_only(
     Returns:
         (dy, dx) shift values
     """
-    _validate_cupy_array(image1, "image1")
-    _validate_cupy_array(image2, "image2")
+    validate_cupy_array(image1, "image1")
+    validate_cupy_array(image2, "image2")
 
     if image1.shape != image2.shape:
         raise ValueError(

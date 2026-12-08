@@ -18,12 +18,14 @@ from openhcs.agent.dto.viewer_window_control_request import (
     VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
     ViewerWindowControlRequest,
 )
-from openhcs.runtime.viewer.viewer_controls import (
+from openhcs.runtime.viewer.viewer_control_options import (
     SampleControlFields,
-    ViewerImageSpatialSampleControls,
     ViewerPayloadControlOptions,
-    ViewerPayloadProjectionOptions,
     ViewerShapePayloadProjection,
+)
+from openhcs.runtime.viewer.viewer_controls import (
+    ViewerImageSpatialSampleControls,
+    ViewerPayloadProjectionOptions,
 )
 from openhcs.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadContent,

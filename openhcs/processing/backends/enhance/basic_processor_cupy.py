@@ -19,7 +19,6 @@ from __future__ import annotations
 
 
 import logging
-from typing import TYPE_CHECKING
 
 # Import decorator directly from core.memory to avoid circular imports
 from openhcs.core.memory import cupy as cupy_func
@@ -32,9 +31,6 @@ from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMod
 from openhcs.utils.import_utils import optional_import_placeholder
 
 # For type checking only
-if TYPE_CHECKING:
-    import cupy as cp
-
 # Import CuPy as an optional dependency
 cp = optional_import_placeholder("cupy")
 cupyx_scipy = None

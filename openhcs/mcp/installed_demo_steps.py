@@ -6,7 +6,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ControlMessageType
@@ -41,8 +41,11 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
 )
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
-if TYPE_CHECKING:
-    from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import LooseOperaPhenixNeuriteInputs
+from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import (
+    LooseOperaPhenixNeuriteInputs,
+    SemanticImageSource,
+    build_loose_operaphenix_neurite_pipeline,
+)
 
 
 class InstalledDemoFailure(RuntimeError):
@@ -143,11 +146,6 @@ def _neurite_inputs(
     viewer_port: int,
     records: Sequence[PlateFileQueryRecordSummary],
 ) -> LooseOperaPhenixNeuriteInputs:
-    from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import (
-        LooseOperaPhenixNeuriteInputs,
-        SemanticImageSource,
-    )
-
     ordered = sorted(
         records,
         key=lambda record: int(_record_component(record, Microscopy.Channel)),
@@ -219,10 +217,6 @@ def build_portable_neurite_source(
     viewer: bool,
 ) -> tuple[str, ViewerRuntimeEndpoint]:
     """Render the authoritative neurite preset for exact generated inputs."""
-
-    from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth import (
-        build_loose_operaphenix_neurite_pipeline,
-    )
 
     inputs = _neurite_inputs(
         plate_path=plate_path,

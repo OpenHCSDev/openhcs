@@ -26,12 +26,14 @@ from openhcs.agent.dto.viewer_sample_roi_dto import (
 )
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-from openhcs.mcp.dev_client_cli_options import (
+from openhcs.mcp.dev_client_cli_models import (
     McpDevToolCall,
-    McpToolArguments,
     ViewerConnectionArguments,
     add_viewer_connection_options,
     add_viewer_port_argument,
+)
+from openhcs.mcp.dev_client_cli_options import (
+    McpToolArguments,
     required_viewer_route_key_argument,
     viewer_route_key_argument,
     viewer_visible_route_keys_argument,

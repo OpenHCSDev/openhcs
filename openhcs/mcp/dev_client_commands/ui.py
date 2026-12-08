@@ -22,9 +22,11 @@ from formbridge.bridge.dto import (
     UiWindowSnapshotRequest,
 )
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
-from openhcs.mcp.dev_client_cli_options import (
+from openhcs.mcp.dev_client_cli_models import (
     McpDevToolCall,
     add_ui_connection_options,
+)
+from openhcs.mcp.dev_client_cli_options import (
     state_surface_tool_arguments,
     ui_request_tool_arguments,
     ui_tool_arguments,

@@ -77,14 +77,14 @@ from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_bundle_
     _METADATA_TEMPLATE,
     prepare_spreadsheet_bundle,
 )
-from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import (
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_option_types import (
     SpreadsheetColumnSelection,
     SpreadsheetDelimiter,
-    SpreadsheetFileSelection,
     SpreadsheetNanRepresentation,
     cellprofiler_metadata_template,
     cellprofiler_output_directory,
 )
+from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_options import SpreadsheetFileSelection
 from openhcs.processing.backends.cellprofiler.io_and_display.spreadsheet_tables import (
     _cellprofiler_rows,
     _measurement_subject_name,

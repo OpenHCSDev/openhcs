@@ -9,7 +9,7 @@ from enum import Enum
 import logging
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
 
 from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
 from openhcs.agent.capability_declarations import LocalCapabilitySurfaceProfile
@@ -21,8 +21,7 @@ from openhcs.mcp.socket import (
 )
 from openhcs.mcp.stdio import McpStdioTransport
 
-if TYPE_CHECKING:
-    from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP
 
 
 MCP_BOOTSTRAP_SCHEMA_VERSION = "openhcs.mcp.bootstrap.v1"

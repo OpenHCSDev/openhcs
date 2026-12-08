@@ -29,6 +29,7 @@ from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerPersistenceMode,
     ViewerSettleProgress,
 )
+from openhcs.runtime.viewer.viewer_control_options import ViewerStateControlOptions
 from openhcs.runtime.viewer.viewer_control_protocol import (
     _VIEWER_CONTROL_TRANSPORT_ERRORS,
     OpenHCSViewerControlMessageType,
@@ -38,7 +39,6 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlPingRequest,
     ViewerRuntimeEndpoint,
 )
-from openhcs.runtime.viewer.viewer_controls import ViewerStateControlOptions
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchRequest,
     DetachedViewerPythonArguments,
