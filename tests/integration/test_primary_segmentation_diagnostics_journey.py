@@ -157,7 +157,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import (
         CellProfilerThresholdMethod,
     )
-    from openhcs.core.materialization.core import MaterializationInput
+    from openhcs.core.materialization.contracts import MaterializationInput
     from python_introspect import to_jsonable
 
     def binding(module, plan_type, artifact_type):

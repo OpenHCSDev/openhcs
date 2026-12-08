@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.progress.types import ProgressExecutionContext
 from dataclasses import dataclass, replace
 from csv import DictReader
@@ -91,7 +92,6 @@ from openhcs.processing.custom_functions.runtime_registry import (
     register_custom_function,
 )
 from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource

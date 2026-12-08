@@ -10,6 +10,7 @@ watershed infrastructure while exposing controls appropriate to each workflow.
 from abc import ABC, abstractmethod
 
 from openhcs._presence import OptionalPresence
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
 from openhcs.core.artifacts.relations import (
     ArtifactMeasurementSubjectRelation,
@@ -25,7 +26,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions
-from openhcs.core.materialization.core import MaterializationSpec
 
 from dataclasses import dataclass
 from enum import Enum

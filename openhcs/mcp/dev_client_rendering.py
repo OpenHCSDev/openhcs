@@ -22,15 +22,13 @@ from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
 from openhcs._presence import OptionalPresence
-from openhcs.agent.capabilities import (
-    AgentCapabilityDeclaration,
-    get_agent_capability,
-)
+from openhcs.agent.capabilities import get_agent_capability
+from openhcs.agent.capability_declarations import AgentCapabilityDeclaration
 from openhcs.agent.capability_transport import CapabilityWorkflowGroup
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_renderers import ensure_dev_client_renderers_registered
+from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 
 DEFAULT_CODE_DOCUMENT_MAX_CHARS = 2_000
 PresentationValue = TypeVar("PresentationValue")

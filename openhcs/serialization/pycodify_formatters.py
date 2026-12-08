@@ -22,7 +22,7 @@ from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,
 )
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
 

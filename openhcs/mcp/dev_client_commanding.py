@@ -19,12 +19,12 @@ from metaclass_registry.own_declarations import OwnDeclarations
 from openhcs._presence import OptionalPresence
 
 from openhcs.agent.capabilities import (
-    AgentCapabilityDeclaration,
     get_agent_capability,
     get_capability_registry,
 )
 from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest
 from python_introspect import JsonValue
+from openhcs.agent.capability_declarations import AgentCapabilityDeclaration
 from openhcs.agent.capability_transport import (
     CapabilityCliProjection,
     require_agent_type_contract,
@@ -33,33 +33,35 @@ from openhcs.agent.dto.execution import (
     RuntimeServerConnectionToolRequest,
 )
 from openhcs.mcp.control_timeout import McpUiBridgeTimeoutPolicy
-from openhcs.mcp.dev_client_core import (
-    DEFAULT_CALL_TIMEOUT_SECONDS,
+from openhcs.mcp.dev_client_cli_options import (
     McpDevCliUsageError,
-    McpDevClientPhase,
-    McpDevServerSpec,
-    McpDevStdioSession,
-    McpDevToolBatchResponse,
     McpDevToolCall,
-    McpDevToolListResponse,
     McpToolArguments,
-    open_mcp_dev_session,
     add_request_factory_option,
     add_runtime_connection_options,
     add_ui_connection_options,
     add_viewer_connection_options,
     add_viewer_port_argument,
-    call_mcp_session,
-    captured_server_stderr_tail,
-    list_mcp_session_tools,
     mcp_dev_command_key,
-    mcp_tool_timeout_seconds,
     ui_tool_arguments,
     viewer_connection_arguments,
 )
 from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     ToolListRenderer,
+)
+from openhcs.mcp.dev_client_transport import (
+    DEFAULT_CALL_TIMEOUT_SECONDS,
+    McpDevClientPhase,
+    McpDevServerSpec,
+    McpDevStdioSession,
+    McpDevToolBatchResponse,
+    McpDevToolListResponse,
+    call_mcp_session,
+    captured_server_stderr_tail,
+    list_mcp_session_tools,
+    mcp_tool_timeout_seconds,
+    open_mcp_dev_session,
 )
 
 

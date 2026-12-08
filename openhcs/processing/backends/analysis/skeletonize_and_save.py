@@ -14,13 +14,13 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions
-from openhcs.core.materialization.core import MaterializationSpec
 
 
 @dataclass(frozen=True)

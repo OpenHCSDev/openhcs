@@ -6,8 +6,8 @@ import argparse
 
 from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 
-from openhcs.agent.capabilities import agent_capabilities
 from python_introspect import JsonValue
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerWindowImageSampleRequest,
@@ -24,11 +24,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowValidationRequest,
 )
 from openhcs.agent.dto.viewer_window_control_request import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
-from openhcs.mcp.dev_client_commanding import (
-    CapabilityBackedCommandSpec,
-    SingleToolCommandSpec,
-)
-from openhcs.mcp.dev_client_core import (
+from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
     McpToolArguments,
     ViewerConnectionArguments,
@@ -38,8 +34,8 @@ from openhcs.mcp.dev_client_core import (
     axis_indices_tool_argument,
     axis_indices_wire_argument,
     extend_required_component_labels,
-    parse_navigation_axis_indices,
     parse_json_object,
+    parse_navigation_axis_indices,
     parse_required_axis_labels,
     request_factory_parameter,
     request_field_bool_default,
@@ -49,6 +45,10 @@ from openhcs.mcp.dev_client_core import (
     required_viewer_route_key_argument,
     viewer_route_key_argument,
     viewer_visible_route_keys_argument,
+)
+from openhcs.mcp.dev_client_commanding import (
+    CapabilityBackedCommandSpec,
+    SingleToolCommandSpec,
 )
 from openhcs.runtime.viewer.viewer_controls import ViewerNavigationControlOptions
 

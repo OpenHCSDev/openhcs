@@ -29,7 +29,10 @@ from zmqruntime.config import TransportMode
 from zmqruntime.messages import ControlMessageType
 
 import openhcs
-from openhcs.agent.capabilities import AgentCapabilityDeclaration, agent_capabilities
+from openhcs.agent.capability_declarations import (
+    AgentCapabilityDeclaration,
+    agent_capabilities,
+)
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.agent.dto.plate import (
     PlateFileQueryRecordSummary,
@@ -54,9 +57,7 @@ from openhcs.mcp.dev_client_commands.plate import (
     QueryPlateFilesCommandSpec,
 )
 from openhcs.mcp.dev_client_commands.viewer import ValidateViewerCommandSpec
-from openhcs.mcp.dev_client_core import (
-    McpDevToolBatchResponse,
-)
+from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,

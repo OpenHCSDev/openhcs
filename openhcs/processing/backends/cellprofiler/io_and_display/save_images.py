@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from openhcs._presence import OptionalPresence
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from dataclasses import dataclass
@@ -69,7 +70,6 @@ from openhcs.core.materialization.path_scopes import (
     ExecutionAxisMaterializationRelativePathScope,
 )
 from openhcs.core.materialization.options import ImageFileOptions, NameByArtifactName, NameBySourceIdentity
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 

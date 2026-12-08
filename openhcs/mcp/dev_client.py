@@ -15,38 +15,42 @@ from dataclasses import dataclass
 from typing import TextIO
 
 from python_introspect import JsonObject, to_jsonable
-from openhcs.agent.capabilities import (
+from openhcs.agent.capability_declarations import (
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
 )
-from openhcs.mcp.dev_client_core import (
-    DEFAULT_CALL_TIMEOUT_SECONDS,
-    DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS as DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
+from openhcs.mcp.dev_client_cli_options import (
     McpDevCliUsageError,
-    McpDevClientPhase as McpDevClientPhase,
-    McpDevServerSpec,
-    McpDevStdioSession,
-    McpDevToolBatchResponse,
     McpDevToolCall,
-    McpDevToolListResponse,
-    McpDevToolResult as McpDevToolResult,
-    McpDevTransportFailure as McpDevTransportFailure,
-    WorkflowPollSummaryStatus as WorkflowPollSummaryStatus,
-    WorkflowStatePollPolicy as WorkflowStatePollPolicy,
-    _command_failed,
-    captured_server_stderr_tail,
-    open_mcp_dev_session,
     parse_json_object,
     require_json_object_payload,
     state_surface_tool_arguments as state_surface_tool_arguments,
-    workflow_poll_has_reached_terminal_state as workflow_poll_has_reached_terminal_state,
-    workflow_poll_summary_result as workflow_poll_summary_result,
-    workflow_poll_terminal_status as workflow_poll_terminal_status,
 )
 from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
 from openhcs.mcp import dev_client_commands as dev_client_commands
 from openhcs.mcp.dev_client_rendering import (
     DEFAULT_CODE_DOCUMENT_MAX_CHARS as DEFAULT_CODE_DOCUMENT_MAX_CHARS,
+)
+from openhcs.mcp.dev_client_transport import (
+    DEFAULT_CALL_TIMEOUT_SECONDS,
+    DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS as DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
+    McpDevClientPhase as McpDevClientPhase,
+    McpDevServerSpec,
+    McpDevStdioSession,
+    McpDevToolBatchResponse,
+    McpDevToolListResponse,
+    McpDevToolResult as McpDevToolResult,
+    McpDevTransportFailure as McpDevTransportFailure,
+    _command_failed,
+    captured_server_stderr_tail,
+    open_mcp_dev_session,
+)
+from openhcs.mcp.dev_client_workflow_polling import (
+    WorkflowPollSummaryStatus as WorkflowPollSummaryStatus,
+    WorkflowStatePollPolicy as WorkflowStatePollPolicy,
+    workflow_poll_has_reached_terminal_state as workflow_poll_has_reached_terminal_state,
+    workflow_poll_summary_result as workflow_poll_summary_result,
+    workflow_poll_terminal_status as workflow_poll_terminal_status,
 )
 
 _DECLARATION_MODULES = (dev_client_commands,)

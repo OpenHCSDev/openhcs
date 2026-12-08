@@ -23,7 +23,7 @@ from openhcs.core.artifacts.sidecars import QaCheckpoint
 from openhcs.core.artifacts.specs import ArtifactSpec, MainFlowPlaneProjectionOutputSpec
 from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import (
     ImageFileOptions,
     NameByArtifactName,

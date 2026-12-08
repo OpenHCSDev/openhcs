@@ -5,6 +5,7 @@ record. The original source-schema parser must admit genuinely collapsed Z while
 the normal image writer preserves all four pass-through source planes.
 """
 
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.progress.types import ProgressExecutionContext
 from csv import DictReader
 from hashlib import sha256
@@ -51,7 +52,6 @@ from openhcs.processing.custom_functions.runtime_registry import (
     register_custom_function,
 )
 from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource

@@ -11,10 +11,8 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
 
-from openhcs.agent.capabilities import (
-    DesktopLocalCapabilitySurfaceProfile,
-    LocalCapabilitySurfaceProfile,
-)
+from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
+from openhcs.agent.capability_declarations import LocalCapabilitySurfaceProfile
 from openhcs.mcp.execution import McpMainThreadDispatcher
 from openhcs.mcp.socket import (
     MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT,

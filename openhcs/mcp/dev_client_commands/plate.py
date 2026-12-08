@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from openhcs.agent.capabilities import agent_capabilities
 from python_introspect import JsonValue
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.plate import (
     PlateFileQueryRequest,
     PlateFileStreamRequest,
@@ -20,9 +20,7 @@ from openhcs.agent.dto.plate import (
 )
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.plate.synthetic_plate_generation import SYNTHETIC_PLATE_GENERATION_PROFILE
-from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs._presence import OptionalPresence
-from openhcs.mcp.dev_client_core import (
+from openhcs.mcp.dev_client_cli_options import (
     McpToolArguments,
     add_component_filter_option,
     add_request_field_option,
@@ -32,6 +30,8 @@ from openhcs.mcp.dev_client_core import (
     request_field_bool_default,
     ui_connection_arguments,
 )
+from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
+from openhcs._presence import OptionalPresence
 
 
 class GenerateSyntheticPlateCommandSpec(SingleToolCommandSpec):

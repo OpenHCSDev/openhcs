@@ -13,6 +13,7 @@ from openhcs.core.callable.runtime_batch_executors import (
     runtime_batch_executor,
     runtime_callable_defaults,
 )
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.outputs import (
     ColumnarCsvOutput,
     RenderedColumnarCsvOutput,
@@ -114,7 +115,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
 )
 from openhcs.core.materialization.options import CsvOptions, FileBundleOptions
-from openhcs.core.materialization.core import MaterializationSpec
 from openhcs.core.materialization.constants import WriteMode
 
 

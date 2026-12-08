@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from inspect import getdoc
 
-from openhcs.agent.capabilities import agent_capabilities
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.services.pipeline_authoring_service import (
     MissingFunctionKwargsError,
 )
@@ -28,13 +28,13 @@ from openhcs.agent.dto.pipeline import (
     PipelineSpec,
     PipelineValidationResult,
 )
-from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_rendering import (
     CodeDocumentRenderOptions,
     McpDevOutputRenderOptions,
     McpDevOutputRenderer,
     diagnostic_lines,
 )
+from openhcs.mcp.dev_client_transport import McpDevToolBatchResponse
 
 
 def _sequence_text(values) -> str:

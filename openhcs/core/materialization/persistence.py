@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 
-from openhcs.core.materialization.core import MaterializationSpec
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 

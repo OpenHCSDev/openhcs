@@ -15,6 +15,7 @@ from typing import Iterable, Tuple, get_type_hints
 import numpy as np
 from skimage.measure import regionprops
 
+from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     CELLPROFILER_NEURITE_ENGINE_PROFILE,
     NUCLEI_OUTPUT,
@@ -69,7 +70,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.materialization.core import MaterializationSpec
 
 from openhcs.processing.backends.analysis.count_cells_simple import segment_metaxpress_round_objects
 from openhcs.processing.backends.analysis.metaxpress_utils import HiddenPixelSize, local_background_response

@@ -127,7 +127,7 @@ def run(args) -> None:
         from zmqruntime.config import TransportMode
         from zmqruntime.messages import ExecutionStatus
         from zmqruntime.transport import TransportEndpoint
-        from openhcs.agent.capabilities import agent_capabilities
+        from openhcs.agent.capability_declarations import agent_capabilities
         from openhcs.agent.dto.execution import (
             RuntimeBootstrapState, RuntimeBootstrapCloseResult,
             ExecutionJobRef, ExecutionJobStatus, OrchestratorSessionRef,
@@ -137,7 +137,7 @@ def run(args) -> None:
             FunctionCatalogPage,
         )
         from openhcs.mcp.dev_client import McpDevClient
-        from openhcs.mcp.dev_client_core import McpDevServerSpec
+        from openhcs.mcp.dev_client_transport import McpDevServerSpec
         from openhcs.pyqt_gui.config import UIConfig, save_ui_config_sync
         from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
         from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient

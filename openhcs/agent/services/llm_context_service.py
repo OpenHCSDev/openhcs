@@ -34,7 +34,7 @@ from openhcs.agent.authoring_contexts import (
     ViewerReviewAuthoringContext,
     ViewerReviewContext, FirstUseAuthoringContext,
 )
-from openhcs.agent.capabilities import agent_capabilities
+from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.config import ConfigSchema
