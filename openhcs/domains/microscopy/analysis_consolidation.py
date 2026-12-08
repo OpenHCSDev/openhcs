@@ -71,7 +71,7 @@ class RuntimeAnalysisConsolidationInputs:
         saved: MaterializedRuntimeArtifact,
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Project the writer's actual saved CSV content without rendering again."""
-        if not plan.runtime_artifact_materialization.has_persistent_target:
+        if not plan.runtime_artifact_materialization.persistent_enabled:
             return None
         backend = plan.runtime_artifact_materialization.require_persistent_backend()
         return cls._from_table_contents(
@@ -96,7 +96,7 @@ class RuntimeAnalysisConsolidationInputs:
         outputs: tuple[Output, ...],
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Read exact historical CSV text for explicitly reused debug outputs."""
-        if not plan.runtime_artifact_materialization.has_persistent_target:
+        if not plan.runtime_artifact_materialization.persistent_enabled:
             return None
         backend = plan.runtime_artifact_materialization.require_persistent_backend()
         return cls._from_table_contents(

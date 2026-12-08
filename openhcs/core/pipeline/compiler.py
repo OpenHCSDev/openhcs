@@ -29,6 +29,10 @@ from openhcs.constants.constants import (
 )
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.function_patterns import (
+    ABSOLUTE_ONLY_PATH_RESOLVER,
+    DeclaredPathResolver,
+)
 from openhcs.core.callable.function_step_transport import PipelineFunctionReferences
 from openhcs.core.execution.compiled_execution import (
     CompiledExecutionBundle,
@@ -205,7 +209,7 @@ class PipelineCompiler:
         source_workspace_projection: VirtualWorkspaceSourceProjection,
         metadata_writer: bool = False,
         dataset_root: Optional[Path] = None,
-        path_resolver: CompilationPathResolver | None = None,
+        path_resolver: DeclaredPathResolver = ABSOLUTE_ONLY_PATH_RESOLVER,
         is_zmq_execution: bool = False,
         # base_input_dir and axis_id parameters removed, will use from context
     ) -> CompilationSession:
@@ -1160,10 +1164,13 @@ class PipelineCompiler:
                     component_value,
                     source_bindings=declared_plan,
                 )
-                source_binding_plan = declared_plan.for_main_flow_scope(
-                    component=execution_scope.component,
-                    group_key=component_value,
-                    main_flow_refs=main_flow_refs,
+                source_binding_plan = (
+                    declared_plan.for_artifact_refs(main_flow_refs)
+                    if main_flow_refs is not None
+                    else declared_plan.for_main_flow_scope(
+                        component=execution_scope.component,
+                        group_key=component_value,
+                    )
                 )
         except ValueError as error:
             routed_group = group.group_key if grouped_pattern else component_value

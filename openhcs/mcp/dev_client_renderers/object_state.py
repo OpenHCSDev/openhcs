@@ -123,19 +123,20 @@ class ObjectStateScopeRenderer(ObjectStatePresentation):
             for scope in payload.scopes:
                 lines.append(cls._scope_line(scope))
                 lines.extend(f"  {cls.summary_line(field)}" for field in scope.fields)
-            next_page = next(
-                (
-                    scope.field_page
-                    for scope in payload.scopes
-                    if scope.field_page is not None
-                    and scope.field_page.next_offset is not None
-                ),
-                None,
-            )
+            next_page = None
+            for scope in payload.scopes:
+                field_page = scope.field_page
+                if field_page is None:
+                    continue
+                next_offset = field_page.next_offset
+                if next_offset is not None:
+                    next_page = (next_offset, field_page.limit)
+                    break
             if next_page is not None:
+                next_offset, page_limit = next_page
                 lines.append(
                     "Next field page: rerun with --include-fields "
-                    f"--field-offset {next_page.next_offset} --field-limit {next_page.limit}"
+                    f"--field-offset {next_offset} --field-limit {page_limit}"
                 )
         return "\n".join(lines)
 

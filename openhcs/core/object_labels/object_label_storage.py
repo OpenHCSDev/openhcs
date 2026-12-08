@@ -21,19 +21,16 @@ from openhcs.core.payload.runtime_slice_memory import (
 from openhcs.utils.numba_runtime import njit
 
 
-def normalize_source_label_data(data: object, channel_axis: int | None) -> object:
+def normalize_source_label_data(data: object, channel_axis: int) -> object:
     """Convert a source color label plane into stable positive integer IDs."""
-    if channel_axis is not None:
-        resolved_axis = channel_axis
-        rgb = np.moveaxis(np.asarray(data), resolved_axis, -1)
-        flat = rgb[..., :3].reshape(-1, 3)
-        labels = np.zeros(flat.shape[0], dtype=np.int32)
-        foreground = np.any(flat != 0, axis=1)
-        if np.any(foreground):
-            _colors, inverse = np.unique(flat[foreground], axis=0, return_inverse=True)
-            labels[foreground] = inverse.astype(np.int32, copy=False) + 1
-        return labels.reshape(rgb.shape[:-1])
-    return data
+    rgb = np.moveaxis(np.asarray(data), channel_axis, -1)
+    flat = rgb[..., :3].reshape(-1, 3)
+    labels = np.zeros(flat.shape[0], dtype=np.int32)
+    foreground = np.any(flat != 0, axis=1)
+    if np.any(foreground):
+        _colors, inverse = np.unique(flat[foreground], axis=0, return_inverse=True)
+        labels[foreground] = inverse.astype(np.int32, copy=False) + 1
+    return labels.reshape(rgb.shape[:-1])
 
 
 ObjectLabelData = np.ndarray | SparseIJVLabelRows

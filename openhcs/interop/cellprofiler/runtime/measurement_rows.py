@@ -152,16 +152,13 @@ class CellProfilerResultMeasurementRows(ABC):
     def rows(self) -> ColumnarRows:
         """Return the exact projected measurement table."""
 
-    def source_rows(self) -> ColumnarRows:
-        return self.results
-
     def source_field(self, field: Enum | str) -> FieldSpec:
         """Return one exact field declared by the producer-owned row schema."""
 
         field_name = str(field.value if isinstance(field, Enum) else field)
         matching = tuple(
             field_spec
-            for field_spec in self.source_rows().fields
+            for field_spec in self.results.fields
             if field_spec.name == field_name
         )
         if len(matching) != 1:

@@ -455,7 +455,7 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
     def normalize_source_payload(
         cls,
         data: object,
-        channel_axis: int | None,
+        channel_axis: int,
     ) -> tuple[object, int | None]:
         """Normalize source pixels according to this artifact's payload semantics."""
 
@@ -674,9 +674,9 @@ class ArtifactType(ABC, metaclass=AutoRegisterMeta):
         return (value, None)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
         """Dispatch behavior for runtime_value."""
-        del spec, parameter_name, RuntimeCallableArgument
+        del spec, for_parameter, RuntimeCallableArgument
         return owner.artifact_value(edge)
 
     @classmethod
@@ -1095,8 +1095,11 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         ] = {}
         for record in records:
             metadata = record.materialization_payload().metadata
-            address = OpenHCSPlaneAddress.from_complete_source_metadata(
-                metadata.source_component_metadata
+            source_metadata = metadata.source_component_metadata
+            address = (
+                None
+                if source_metadata is None
+                else OpenHCSPlaneAddress.from_complete_source_metadata(source_metadata)
             )
             addressed_records.append((record, address))
             if address is not None:
@@ -1202,8 +1205,8 @@ class ImageArtifactType(ImagePayloadArtifactKind):
         return False
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
-        del parameter_name
+    def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
+        del for_parameter
         value = owner.normalized_image_runtime_input_value(spec, owner.artifact_value(edge))
         return cls.handle_handle_runtime_value(value, spec, owner, RuntimeCallableArgument)
 
@@ -1364,10 +1367,9 @@ class ObjectLabelsArtifactType(
     def normalize_source_payload(
         cls,
         data: object,
-        channel_axis: int | None,
+        channel_axis: int,
     ) -> tuple[object, int | None]:
         """Convert color-coded source labels into integer label IDs."""
-
 
         return normalize_source_label_data(data, channel_axis), None
 
@@ -1424,9 +1426,10 @@ class ObjectLabelsArtifactType(
         return (None, value)
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
+    def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
+        del RuntimeCallableArgument
         payload = owner.object_label_set_for_value(spec, owner.artifact_value(edge))
-        return payload if parameter_name is None else owner.project_label_argument(payload)
+        return owner.project_label_argument(payload) if for_parameter else payload
 
 
 class DatabaseExportableInputArtifactKind:
@@ -1471,8 +1474,8 @@ class MeasurementsArtifactType(NominalPayloadKind, MeasurementBearingArtifactTyp
     )
 
     @classmethod
-    def handle_runtime_value(cls, spec, edge, owner, parameter_name: str | None, RuntimeCallableArgument):
-        del parameter_name, RuntimeCallableArgument
+    def handle_runtime_value(cls, spec, edge, owner, for_parameter: bool, RuntimeCallableArgument):
+        del for_parameter, RuntimeCallableArgument
         return owner.measurement_rows_runtime_input_value(spec, owner.artifact_value(edge))
 
     @classmethod

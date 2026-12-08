@@ -377,17 +377,14 @@ class FunctionOutputIdentity:
     @classmethod
     def _component_values_from_source_metadata(
         cls,
-        metadata: SourceComponentMetadata | None,
+        metadata: SourceComponentMetadata,
     ) -> dict[str, FunctionOutputComponentValue]:
-        if metadata is not None:
-            present_metadata = metadata
-            return {
-                component.name: SourceMetadataFields.canonical_component_value(
-                    component, value
-                )
-                for component, value in source_component_metadata_items(present_metadata)
-            }
-        return {}
+        return {
+            component.name: SourceMetadataFields.canonical_component_value(
+                component, value
+            )
+            for component, value in source_component_metadata_items(metadata)
+        }
 
     @classmethod
     def component_values_from_parsed(
@@ -506,15 +503,20 @@ class FunctionOutputIdentity:
                 )
             return None
 
-        identity = cls._identity_from_metadata(
-            metadata.source_component_metadata,
-            extension=cls._extension_from_source(
-                metadata.source_component_metadata,
-                metadata.source_path,
-                parser=parser,
-                identity_cache=identity_cache,
-            ),
-            source="payload component metadata",
+        source_metadata = metadata.source_component_metadata
+        identity = (
+            None
+            if source_metadata is None
+            else cls._identity_from_metadata(
+                source_metadata,
+                extension=cls._extension_from_source(
+                    source_metadata,
+                    metadata.source_path,
+                    parser=parser,
+                    identity_cache=identity_cache,
+                ),
+                source="payload component metadata",
+            )
         )
         if identity is not None:
             if source_plane_count == 0 and len(represented_source_identities) > 1:
@@ -563,15 +565,20 @@ class FunctionOutputIdentity:
 
         if len(represented_source_identities) == 1:
             source_identity = represented_source_identities[0]
-            identity = cls._identity_from_metadata(
-                source_identity.component_metadata,
-                extension=cls._extension_from_source(
-                    source_identity.component_metadata,
-                    source_identity.path,
-                    parser=parser,
-                    identity_cache=identity_cache,
-                ),
-                source="single represented payload source metadata",
+            source_metadata = source_identity.component_metadata
+            identity = (
+                None
+                if source_metadata is None
+                else cls._identity_from_metadata(
+                    source_metadata,
+                    extension=cls._extension_from_source(
+                        source_metadata,
+                        source_identity.path,
+                        parser=parser,
+                        identity_cache=identity_cache,
+                    ),
+                    source="single represented payload source metadata",
+                )
             )
             if identity is not None:
                 return cls._complete_identity_from_paths(
@@ -623,15 +630,20 @@ class FunctionOutputIdentity:
             if represented_source_identities
             else None
         )
-        identity = cls._identity_from_metadata(
-            metadata.source_component_metadata,
-            extension=cls._extension_from_source(
-                metadata.source_component_metadata,
-                metadata.source_path,
-                parser=parser,
-                identity_cache=identity_cache,
-            ),
-            source="payload component metadata",
+        source_metadata = metadata.source_component_metadata
+        identity = (
+            None
+            if source_metadata is None
+            else cls._identity_from_metadata(
+                source_metadata,
+                extension=cls._extension_from_source(
+                    source_metadata,
+                    metadata.source_path,
+                    parser=parser,
+                    identity_cache=identity_cache,
+                ),
+                source="payload component metadata",
+            )
         )
         if identity is not None:
             return cls._complete_identity_from_paths(
@@ -798,15 +810,20 @@ class FunctionOutputIdentity:
         identity_index: int,
         identity_cache: FunctionOutputIdentityCache,
     ) -> FunctionOutputIdentity:
-        identity = cls._identity_from_metadata(
-            source_identity.component_metadata,
-            extension=cls._extension_from_source(
-                source_identity.component_metadata,
-                source_identity.path,
-                parser=parser,
-                identity_cache=identity_cache,
-            ),
-            source=f"represented source identity {identity_index} metadata",
+        source_metadata = source_identity.component_metadata
+        identity = (
+            None
+            if source_metadata is None
+            else cls._identity_from_metadata(
+                source_metadata,
+                extension=cls._extension_from_source(
+                    source_metadata,
+                    source_identity.path,
+                    parser=parser,
+                    identity_cache=identity_cache,
+                ),
+                source=f"represented source identity {identity_index} metadata",
+            )
         )
         if identity is not None:
             return cls._complete_identity_from_paths(
@@ -929,7 +946,7 @@ class FunctionOutputIdentity:
     @classmethod
     def _identity_from_metadata(
         cls,
-        metadata: SourceComponentMetadata | None,
+        metadata: SourceComponentMetadata,
         *,
         extension: str | None,
         source: str,

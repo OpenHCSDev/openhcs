@@ -144,13 +144,10 @@ class RuntimeObjectLabelMeasurementQueryCache(
     """Store-owned label-aligned values keyed by their full nominal query."""
 
 
-def _diagnostic_value(value: object | None) -> str:
-    if value is not None:
-        present = value
-        if present == "":
-            return _DIAGNOSTIC_NONE
-        return str(present)
-    return _DIAGNOSTIC_NONE
+def _diagnostic_value(value: object) -> str:
+    if value in (None, ""):
+        return _DIAGNOSTIC_NONE
+    return str(value)
 
 
 def _first_measurement_row_mapping(

@@ -49,6 +49,45 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
+class DeclaredPathResolver(ABC):
+    """Resolve or validate callable-declared public path arguments at compile time."""
+
+    @abstractmethod
+    def resolve_contract_paths(
+        self,
+        contract: CallableContract,
+        kwargs: Mapping[str, object],
+    ) -> dict[str, object]:
+        """Return public kwargs with declared paths validated or resolved."""
+
+
+class AbsoluteOnlyPathResolver(DeclaredPathResolver):
+    """Reject relative declared paths when compilation supplies no plate root."""
+
+    def resolve_contract_paths(
+        self,
+        contract: CallableContract,
+        kwargs: Mapping[str, object],
+    ) -> dict[str, object]:
+        public_kwargs = dict(kwargs)
+        relative_parameters = tuple(
+            parameter_name
+            for parameter_name, (_declaration, value) in contract.declared_path_values(
+                public_kwargs
+            ).items()
+            if isinstance(value, (str, Path)) and not Path(value).is_absolute()
+        )
+        if relative_parameters:
+            raise ValueError(
+                f"Callable {contract.function_name!r} has relative declared paths "
+                f"{relative_parameters!r} but compilation supplied no CompilationPathResolver."
+            )
+        return public_kwargs
+
+
+ABSOLUTE_ONLY_PATH_RESOLVER = AbsoluteOnlyPathResolver()
+
+
 @dataclass(frozen=True, kw_only=True)
 class StepIndexStepNameMixin:
     """Shared step_index, step_name, axis_id declarations."""
@@ -1101,7 +1140,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
         input_plans: Mapping[ArtifactSpecRef, ArtifactInputPlan],
         output_plans: Mapping[ArtifactSpecRef, ArtifactOutputPlan],
         runtime_parameter_bindings: Sequence[RuntimeParameterBinding],
-        path_resolver: object | None,
+        path_resolver: DeclaredPathResolver,
     ) -> CompiledFunctionInvocation:
         """Compile one graph-resolved item; the graph owns its contract and declarations."""
         artifact_selector = graph.invocation_declarations[item.key]
@@ -1117,22 +1156,7 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
                 *item.contract.config_bound_parameter_names,
             ),
         )
-        public_kwargs = dict(user_kwargs)
-        if path_resolver is not None:
-            public_kwargs = item.contract.resolve_declared_paths(public_kwargs, path_resolver)
-        else:
-            relative_parameters = tuple(
-                parameter_name
-                for parameter_name, (_declaration, value) in item.contract.declared_path_values(
-                    public_kwargs
-                ).items()
-                if isinstance(value, (str, Path)) and not Path(value).is_absolute()
-            )
-            if relative_parameters:
-                raise ValueError(
-                    f"Callable {item.contract.function_name!r} has relative declared paths "
-                    f"{relative_parameters!r} but compilation supplied no CompilationPathResolver."
-                )
+        public_kwargs = path_resolver.resolve_contract_paths(item.contract, user_kwargs)
         runtime_loaded_input_refs = frozenset(plan.ref() for plan in artifact_input_plans)
         validated_kwargs = item.contract.validate_public_kwargs(
             public_kwargs,
@@ -1384,7 +1408,7 @@ class CompiledFunctionGroup:
         input_plans: Mapping[ArtifactSpecRef, ArtifactInputPlan],
         output_plans: Mapping[ArtifactSpecRef, ArtifactOutputPlan],
         runtime_parameter_bindings: Sequence[RuntimeParameterBinding],
-        path_resolver: CompilationPathResolver | None,
+        path_resolver: DeclaredPathResolver,
     ) -> CompiledFunctionGroup:
         """Compile an authored group through its graph-resolved invocations."""
         return cls(
@@ -1761,7 +1785,7 @@ def compile_function_pattern(
     output_plans: Mapping[ArtifactSpecRef, ArtifactOutputPlan],
     *,
     runtime_parameter_bindings: Sequence[RuntimeParameterBinding] = (),
-    path_resolver: CompilationPathResolver | None = None,
+    path_resolver: DeclaredPathResolver = ABSOLUTE_ONLY_PATH_RESOLVER,
 ) -> CompiledFunctionPattern:
     """Compile a step's artifact graph into the runtime source of truth."""
     pattern = graph.pattern

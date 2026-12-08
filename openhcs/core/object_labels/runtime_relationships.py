@@ -722,7 +722,7 @@ class ObjectInstanceRelationship:
         return self._domain(
             self.source_keys,
             object_count=object_count,
-            slice_count=self.slice_count,
+            slice_count=self.slice_count or 0,
             declared_keys=declared_keys,
         )
 
@@ -733,7 +733,7 @@ class ObjectInstanceRelationship:
         return self._domain(
             self.target_keys,
             object_count=object_count,
-            slice_count=self.slice_count,
+            slice_count=self.slice_count or 0,
             declared_keys=declared_keys,
         )
 
@@ -775,7 +775,7 @@ class ObjectInstanceRelationship:
         keys: tuple[ObjectInstanceKey, ...],
         *,
         object_count: int,
-        slice_count: int | None,
+        slice_count: int,
         declared_keys: Iterable[ObjectInstanceKey],
     ) -> tuple[ObjectInstanceKey, ...]:
         declared_key_tuple = tuple(declared_keys)
@@ -790,9 +790,7 @@ class ObjectInstanceRelationship:
         if max_object_id <= 0:
             return ()
         slice_indexes = (
-            tuple(range(slice_count))
-            if slice_count is not None and slice_count > 1
-            else ()
+            tuple(range(slice_count)) if slice_count > 1 else ()
         ) or ObjectInstanceKey.slice_indexes_of(keys)
         if not slice_indexes:
             return ObjectInstanceKey.domain(range(1, max_object_id + 1))

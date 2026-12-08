@@ -208,14 +208,16 @@ class PatternGroupExecutionScope:
     def main_flow_source_binding_plan(self) -> CompiledSourceBindingPlan:
         """Return bindings that anchor and load this group's main-flow stack."""
         declared_plan = self.execution_plan.source_binding_plan
+        main_flow_refs = self.compiled_group.main_flow_input_refs_for_component(
+            self.execution_plan.execution_group_scope,
+            self.component_key,
+            source_bindings=declared_plan,
+        )
+        if main_flow_refs is not None:
+            return declared_plan.for_artifact_refs(main_flow_refs)
         return declared_plan.for_main_flow_scope(
             component=self.execution_plan.execution_group_scope.component,
             group_key=self.component_key,
-            main_flow_refs=self.compiled_group.main_flow_input_refs_for_component(
-                self.execution_plan.execution_group_scope,
-                self.component_key,
-                source_bindings=declared_plan,
-            ),
         )
 
     def active_main_flow_source_binding_plan(
@@ -273,15 +275,11 @@ class PatternGroupExecutionScope:
         return self.execution_plan.execution_group_scope.component
 
     @property
-    def axis_component_value(self) -> str | None:
-        return self.component_key
-
-    @property
     def axis_scope(self) -> RuntimeExecutionAxisScope:
         return RuntimeExecutionAxisScope.from_raw(
             self.execution_plan.axis_id,
             component=self.axis_component,
-            value=self.axis_component_value,
+            value=self.component_key,
             fixed_component_values=self.fixed_component_values,
         )
 

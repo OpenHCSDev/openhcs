@@ -337,11 +337,11 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
 
     def relation_scope(
         self,
-        component: type[Axis] | None,
+        component: type[Axis],
     ) -> ComponentGroupScope:
         """Return the domain this plan carries for one relation component."""
 
-        domain = None if component is None else self.component_domain(component)
+        domain = self.component_domain(component)
         return self.group_scope if domain is None else domain
 
     def component_domain(

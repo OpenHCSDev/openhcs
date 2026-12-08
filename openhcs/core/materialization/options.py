@@ -330,10 +330,6 @@ class ImageFileOptions(SourceOptions):
         default_factory=SharedMaterializationRelativePathScope
     )
 
-    def configured_relative_path_template(self) -> str | None:
-        """Return any explicit relative path template declared on these options."""
-        return self.relative_path_template
-
     def has_variable_component_plane_template(self) -> bool:
         """Return whether an explicit relative path template fans out per plane."""
         template = self.relative_path_template

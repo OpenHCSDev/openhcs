@@ -475,7 +475,11 @@ class RuntimeServerService:
         timeout_ms = (
             self._config.server_scan_timeout_ms if timeout_ms is None else timeout_ms
         )
-        scanned_ports = self._scan_ports(ports)
+        scanned_ports = (
+            (self._config.default_port,)
+            if ports is None
+            else tuple(dict.fromkeys(int(port) for port in ports))
+        )
         responses = self._gateway.scan(
             host=host,
             ports=scanned_ports,
@@ -768,9 +772,3 @@ class RuntimeServerService:
             persistent=request.connection.persistent,
             timeout_ms=request.timeout_ms,
         )
-
-    def _scan_ports(self, ports: tuple[int, ...] | None) -> tuple[int, ...]:
-        if ports is not None:
-            present_ports = ports
-            return tuple(dict.fromkeys(int(port) for port in present_ports))
-        return (self._config.default_port,)

@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from hashlib import md5
 from pathlib import Path
-from typing import Any, Callable, ClassVar, Sequence
+from typing import Any, Callable, ClassVar, Iterable, Sequence
 
 import numpy as np
 from arraybridge import MemoryType, detect_memory_type
@@ -317,22 +317,19 @@ class ImageFileFormat(
         return None
 
     @classmethod
-    def storage_write_batches(
+    def _batch_storage_configs(
         cls,
         payloads: Sequence[Any],
         paths: Sequence[str | Path],
-        configured: TiffConfig | None,
+        applicable_configs: Iterable[TiffConfig | None],
     ) -> tuple[tuple[tuple[int, ...], TiffConfig | None], ...]:
         """Batch compatible declared image codecs without changing output order."""
         if len(payloads) != len(paths):
             raise ValueError("Image storage payload/path cardinality mismatch.")
         batches = []
-        for index, (payload, path) in enumerate(zip(payloads, paths, strict=True)):
-            applicable_config = (
-                configured
-                if configured is not None and configured.applies_to_path(path)
-                else None
-            )
+        for index, (payload, path, applicable_config) in enumerate(
+            zip(payloads, paths, applicable_configs, strict=True)
+        ):
             config = (
                 cls.require_path(path).storage_config(
                     payload,
@@ -346,6 +343,36 @@ class ImageFileFormat(
             else:
                 batches.append(([index], config))
         return tuple((tuple(indices), config) for indices, config in batches)
+
+    @classmethod
+    def storage_write_batches(
+        cls,
+        payloads: Sequence[Any],
+        paths: Sequence[str | Path],
+    ) -> tuple[tuple[tuple[int, ...], TiffConfig | None], ...]:
+        """Batch compatible declared image codecs without explicit TIFF overrides."""
+        return cls._batch_storage_configs(
+            payloads,
+            paths,
+            (None for _ in paths),
+        )
+
+    @classmethod
+    def storage_write_batches_with_config(
+        cls,
+        payloads: Sequence[Any],
+        paths: Sequence[str | Path],
+        configured: TiffConfig,
+    ) -> tuple[tuple[tuple[int, ...], TiffConfig | None], ...]:
+        """Batch compatible declared image codecs with an explicit TIFF config."""
+        return cls._batch_storage_configs(
+            payloads,
+            paths,
+            (
+                configured if configured.applies_to_path(path) else None
+                for path in paths
+            ),
+        )
 
     def read(self, path: str | Path) -> np.ndarray:
         """Read pixels through this exact registered image-file format."""

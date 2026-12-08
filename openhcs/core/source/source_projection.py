@@ -111,10 +111,6 @@ class SourcePlaneStoreIdentity:
                 )
             object.__setattr__(self, field_name, value)
 
-    @property
-    def container_key(self) -> tuple[Path, ...]:
-        return self.container_paths
-
     def is_strictly_subsumed_by(
         self,
         other: SourcePlaneStoreIdentity,
@@ -802,9 +798,10 @@ class SourceArtifactProjection(SourceMediaProjectionFields, SourceProjection):
 
         if metadata.persists_whole_image():
             return None
-        return OpenHCSPlaneAddress.from_complete_source_metadata(
-            metadata.source_component_metadata
-        )
+        source_metadata = metadata.source_component_metadata
+        if source_metadata is None:
+            return None
+        return OpenHCSPlaneAddress.from_complete_source_metadata(source_metadata)
 
     @property
     def identity_key(self) -> tuple[object, ...]:

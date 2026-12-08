@@ -44,17 +44,13 @@ class DebugProgressRecord:
         return self.event.identity
 
     @property
-    def boundary(self) -> DebugBoundaryState | None:
-        return self.snapshot
-
-    @property
     def step_name(self) -> str:
-        boundary = self.boundary
+        boundary = self.snapshot
         return self.event.step_name if boundary is None else boundary.step_name
 
     @property
     def callable_name(self) -> str | None:
-        boundary = self.boundary
+        boundary = self.snapshot
         if boundary is None:
             return None
         return boundary.callable_name

@@ -366,7 +366,7 @@ class MeasureImageQualityModule(
             )
 
         def rows(self) -> ColumnarRows:
-            source_rows = self.source_rows()
+            source_rows = self.results
             if not source_rows.fields:
                 return MeasurementSparseColumnarRows.from_rows((), fields=())
 

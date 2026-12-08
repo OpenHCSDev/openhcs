@@ -75,7 +75,7 @@ class ArtifactMaterializationTargetPlan(ABC, metaclass=AutoRegisterMeta):
         if not plan.artifact_outputs:
             return ()
         materialization_plan = plan.runtime_artifact_materialization
-        has_persistent_target = materialization_plan.has_persistent_target
+        has_persistent_target = materialization_plan.persistent_enabled
         has_streaming_target = bool(plan.streaming_configs)
         if not has_persistent_target and not has_streaming_target:
             logger.info("Skipping runtime artifact materialization and streaming")
@@ -99,7 +99,7 @@ class ArtifactMaterializationTargetPlan(ABC, metaclass=AutoRegisterMeta):
         PersistentArtifactMaterializationTargetPlan
         | StreamingOnlyArtifactMaterializationTargetPlan
     ):
-        if not materialization_plan.has_persistent_target:
+        if not materialization_plan.persistent_enabled:
             logger.info("Skipping persistent runtime artifact materialization")
             return StreamingOnlyArtifactMaterializationTargetPlan()
 
@@ -859,7 +859,7 @@ class RuntimeArtifactMaterialization:
     ) -> StepExecutionObservation:
         """Report historical debug destinations and read their retained CSV text."""
         target = plan.runtime_artifact_materialization
-        if not target.has_persistent_target:
+        if not target.persistent_enabled:
             return StepExecutionObservation.empty()
         backend = target.require_persistent_backend()
         outputs = self.outputs(plan, context)
@@ -973,7 +973,7 @@ def preview_reused_step_outputs(
 ) -> StepExecutionObservation:
     """Project explicitly reused historical outputs once, independently of new saves."""
 
-    if not plan.runtime_artifact_materialization.has_persistent_target:
+    if not plan.runtime_artifact_materialization.persistent_enabled:
         return StepExecutionObservation.empty()
     return StepExecutionObservation.combine(
         item.reused_observation(plan, context)
@@ -1046,7 +1046,7 @@ class MaterializedRuntimeArtifact(SavedMaterializationOutputs):
         context: ExecutingContext,
     ) -> StepExecutionObservation:
         target = plan.runtime_artifact_materialization
-        if not target.has_persistent_target:
+        if not target.persistent_enabled:
             return StepExecutionObservation.empty()
         backend = target.require_persistent_backend()
         outputs = self.outputs_for_backend(backend)

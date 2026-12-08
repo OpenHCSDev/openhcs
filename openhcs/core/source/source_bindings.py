@@ -910,10 +910,14 @@ class NamedSourceBinding(SourceAssignmentBase):
         )
         metadata.axis_index(ColourAxis, payload)
 
-        data, colour_axis_position = self.artifact_kind.normalize_source_payload(
-            payload.data,
-            metadata.axis_position(ColourAxis),
-        )
+        channel_axis = metadata.axis_position(ColourAxis)
+        if channel_axis is None:
+            data, colour_axis_position = payload.data, None
+        else:
+            data, colour_axis_position = self.artifact_kind.normalize_source_payload(
+                payload.data,
+                channel_axis,
+            )
         if self.load_as_monochrome and colour_axis_position is not None:
             data = self._monochrome_source_data(data, colour_axis_position, metadata)
             colour_axis_position = None
@@ -1693,19 +1697,9 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         *,
         component: type[Axis] | None,
         group_key: str | None,
-        main_flow_refs: tuple[ArtifactSpecRef, ...] | None,
     ) -> CompiledSourceBindingPlan:
-        """Project the image argument separately from invocation dispatch.
+        """Project implicit main-flow image bindings onto one component group."""
 
-        Explicit input refs declare every image consumed by the invocation.
-        A grouped object cohort does not reduce that image roster to the cohort's
-        channel. Implicit image arguments still follow component dispatch. A
-        projection that keeps no binding has empty ``binding_declarations``.
-        """
-
-        if main_flow_refs is not None:
-            refs = main_flow_refs
-            return self.for_artifact_refs(refs)
         if not self.has_primary_content:
             return self
         return self if group_key is None else self.for_component_group(component, group_key)

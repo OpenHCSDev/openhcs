@@ -36,7 +36,7 @@ class GenericValidator:
     def validate_step(
         self,
         variable_components: Sequence[type[Axis]],
-        group_by: type[GroupingDeclaration] | None,
+        group_by: type[GroupingDeclaration],
         is_grouped: bool,
         step_name: str,
     ) -> ValidationResult:
@@ -48,7 +48,7 @@ class GenericValidator:
             is_grouped: Whether the admitted function pattern dispatches by group
             step_name: Name of the step for error reporting
         """
-        grouping_axes = () if group_by is None else group_by.grouping_axes()
+        grouping_axes = group_by.grouping_axes()
         overlap = [axis for axis in grouping_axes if axis in variable_components]
         if overlap:
             return ValidationResult(

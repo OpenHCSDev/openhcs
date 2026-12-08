@@ -14,7 +14,11 @@ from openhcs.core.callable.callable_declarations import FunctionStepExecutionSco
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.callable.function_patterns import normalize_prepared_function_pattern
+from openhcs.core.callable.function_patterns import (
+    ABSOLUTE_ONLY_PATH_RESOLVER,
+    DeclaredPathResolver,
+    normalize_prepared_function_pattern,
+)
 from openhcs.core.callable.invocation_artifacts import InvocationContractProvider, ArtifactDeclarationStepContext, callable_contract_artifact_declarations, PipelineInvocationContractProviderAuthority
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
 from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
@@ -47,11 +51,8 @@ class CompilationDatasetScope:
         return context.for_context_from_context(cls)
 
     @classmethod
-    def from_path(cls, dataset_root: Path | str | None) -> CompilationDatasetScope:
-        if dataset_root is not None:
-            resolved_root = dataset_root
-            return cls(Path(resolved_root))
-        raise ValueError("Compilation plate scope requires a plate path.")
+    def from_path(cls, dataset_root: Path | str) -> CompilationDatasetScope:
+        return cls(Path(dataset_root))
 
     @property
     def object_state_scope_id(self) -> str:
@@ -82,12 +83,19 @@ class CompilationDatasetScope:
 
 
 @dataclass(frozen=True)
-class CompilationPathResolver:
+class CompilationPathResolver(DeclaredPathResolver):
     """Resolve declaration-owned paths for one compilation plate."""
 
     dataset_scope: CompilationDatasetScope
     filemanager: FileManagerLike
     backend: str
+
+    def resolve_contract_paths(
+        self,
+        contract: Any,
+        kwargs: Mapping[str, object],
+    ) -> dict[str, object]:
+        return contract.resolve_declared_paths(kwargs, self)
 
     def resolve(
         self,
@@ -356,7 +364,7 @@ class CompilationSession:
     global_config: GlobalPipelineConfig
     plans: MutableMapping[int, CompiledStepPlan]
     source_workspace_projection: VirtualWorkspaceSourceProjection
-    path_resolver: CompilationPathResolver | None = None
+    path_resolver: DeclaredPathResolver = ABSOLUTE_ONLY_PATH_RESOLVER
     metadata_writer: bool = False
     dataset_scope: CompilationDatasetScope | None = None
     is_zmq_execution: bool = False
@@ -374,7 +382,7 @@ class CompilationSession:
         orchestrator: PipelineOrchestrator,
         global_config: GlobalPipelineConfig,
         source_workspace_projection: VirtualWorkspaceSourceProjection | None = None,
-        path_resolver: CompilationPathResolver | None = None,
+        path_resolver: DeclaredPathResolver = ABSOLUTE_ONLY_PATH_RESOLVER,
         metadata_writer: bool = False,
         dataset_root: Path | None = None,
         is_zmq_execution: bool = False,
