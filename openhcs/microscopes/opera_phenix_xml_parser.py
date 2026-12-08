@@ -390,13 +390,6 @@ class OperaPhenixXmlParser:
         elem = parent_elem.find(f"{self.namespace}{tag_name}")
         return elem.text if elem is not None else None
 
-    def _get_element_attribute(
-        self, parent_elem, tag_name: str, attr_name: str
-    ) -> Optional[str]:
-        """Helper method to get element attribute with namespace."""
-        elem = parent_elem.find(f"{self.namespace}{tag_name}")
-        return elem.get(attr_name) if elem is not None else None
-
     def _get_field_position(
         self, image: ET.Element
     ) -> Optional[Tuple[int, Tuple[float, float]]]:

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from openhcs.core.equivalence.measurement_features import (
-    RuntimeMeasurementRowIdentity,
-)
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
 import math
 from abc import ABC, abstractmethod
@@ -29,9 +27,11 @@ from openhcs.core.equivalence.cells import (
 )
 from openhcs.core.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
-    RuntimeMeasurementFeatureKeyProjection,
     RuntimeMeasurementFeatureKeySourceContext,
     RuntimeMeasurementSubjectKey,
+)
+from openhcs.core.equivalence.measurement_key_projections import (
+    RuntimeMeasurementFeatureKeyProjection,
     canonical_measurement_feature_name,
 )
 from benchmark.equivalence.measurement_facts import (
@@ -49,7 +49,7 @@ from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
-from openhcs.core.measurements.measurement_row_materialization import (
+from openhcs.core.measurements.measurement_row_values import (
     MeasurementRowDeclaredValue,
     MeasurementRowObjectIdentityRole,
     MeasurementRowObjectLabel,
@@ -71,9 +71,7 @@ from openhcs.core.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
     measurement_row_mapping,
 )
-from openhcs.core.object_labels.runtime_relationships import (
-    ObjectInstanceKey,
-)
+from openhcs.core.object_labels.object_instance_relationships import ObjectInstanceKey
 
 @lru_cache(maxsize=64)
 def measurement_identity_fields(

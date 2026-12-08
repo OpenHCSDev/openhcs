@@ -42,25 +42,25 @@ from openhcs.agent.capabilities import (
     RegisterCustomFunctionCapability,
     RenderPipelineSourceCapability,
     SessionDatasetsCapability,
-    UiApplyCodeDocumentCapability,
-    UiGetCodeDocumentCapability,
     ValidatePipelineCapability,
     get_agent_capability,
 )
-from openhcs.agent.dto.common import RenderedSource
-from openhcs.agent.dto.execution import ArtifactPlanInspection
-from openhcs.agent.dto.session import DatasetListState
-from openhcs.agent.dto.functions import (
-    CustomFunctionRegistrationResult,
-    FunctionDetail,
+from openhcs.agent.ui_bridge_capabilities import (
+    UiApplyCodeDocumentCapability,
+    UiGetCodeDocumentCapability,
 )
+from openhcs.agent.dto.common import RenderedSource
+from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
+from openhcs.agent.dto.session import DatasetListState
+from openhcs.agent.dto.functions import FunctionDetail
+from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
 from formbridge.bridge.dto import UiCodeDocument
-from openhcs.core.callable.function_patterns import normalize_function_pattern
+from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.mcp.dev_client import McpDevClient, McpDevCommandExecution
-from openhcs.mcp.dev_client_core import (
+from openhcs.mcp.dev_client_models import (
     McpDevToolBatchResponse,
     McpDevToolResult,
 )

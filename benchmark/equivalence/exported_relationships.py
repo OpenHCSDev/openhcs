@@ -64,8 +64,8 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.measurements.measurement_row_materialization import (
     columnar_row_values,
     iter_measurement_rows,
-    measurement_object_label,
 )
+from openhcs.core.measurements.measurement_row_values import measurement_object_label
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -76,10 +76,12 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
-    ObjectInstanceKey,
-    ObjectInstanceRelationship,
     ObjectRelationship,
     ObjectRelationshipDeclaration,
+)
+from openhcs.core.object_labels.object_instance_relationships import (
+    ObjectInstanceKey,
+    ObjectInstanceRelationship,
 )
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,

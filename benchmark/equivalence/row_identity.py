@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from openhcs.core.equivalence.measurement_features import (
-    RuntimeMeasurementRowIdentity,
-)
+from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
 from dataclasses import dataclass
 
@@ -24,9 +22,7 @@ from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
 )
-from openhcs.core.object_labels.runtime_relationships import (
-    ObjectInstanceKey,
-)
+from openhcs.core.object_labels.object_instance_relationships import ObjectInstanceKey
 
 OBJECT_LABEL_ROW_IDENTITY_FIELD = "object_label"
 

@@ -25,7 +25,7 @@ from benchmark.datasets.cache import (
 )
 from benchmark.datasets.cppipe_case_catalog import official_cp3_case_category
 from benchmark.runtime_env import configure_headless_cpu_benchmark_runtime
-from openhcs.core.source.source_bindings import PathIsImage
+from openhcs.core.source.source_matchers import PathIsImage
 
 
 class BenchmarkCliCommand(ABC, metaclass=AutoRegisterMeta):
