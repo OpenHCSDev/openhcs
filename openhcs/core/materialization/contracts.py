@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import logging
-from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import _MISSING_TYPE, MISSING, dataclass, field, replace
-from functools import lru_cache
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, TypeAlias
+from typing import TypeAlias
 
-import numpy as np
-from metaclass_registry import AutoRegisterMeta
 from polystore.filemanager import FileManager
 
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
@@ -19,115 +15,31 @@ from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.interfaces import FilenameParser
+from openhcs.core.materialization.backend_saver import (
+    BackendSaver,
+    NormalizedBackendKwargs,
+    PathHelper,
+)
 from openhcs.core.materialization.constants import WriteMode
-from openhcs.core.materialization.options import FileOutputOptions, SourceOptions
+from openhcs.core.materialization.input_projections import MaterializationInput
+from openhcs.core.materialization.options import FileOutputOptions
 from openhcs.core.materialization.path_scopes import MaterializationRelativePathScope
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
     Output,
-    RawBackendKwargs,
-    _materialization_sequence,
 )
-from openhcs.core.payload.runtime_array_values import runtime_array_operand
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-    as_runtime_value,
-)
-from openhcs.core.payload.runtime_slice_projection import (
-    OptionalSourceIdentity,
-    RuntimeProjectedPayloadItem,
-    RuntimeProjectionSourceIdentityRequest,
-)
+from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import SourceImageIdentity
-from openhcs.core.source.source_path_identity import source_path_identity
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 logger = logging.getLogger(__name__)
 
 
-NormalizedBackendKwargs: TypeAlias = dict[str, "BackendCallKwargs"]
-
-
 PrimaryPathSelector = Callable[[list["Output"]], str]
 
 
 CandidatePathSelector = Callable[[FileOutputOptions, str], tuple[str, ...]]
-
-
-class MaterializationSourceProjection(ABC, metaclass=AutoRegisterMeta):
-    """Projection strategy for writer source options."""
-
-    __registry_key__ = "source_type"
-    __skip_if_no_key__ = True
-    source_type: ClassVar[type | None] = None
-    __registry__: ClassVar[dict[type, type[MaterializationSourceProjection]]] = {}
-
-    @classmethod
-    def from_source(cls, source) -> MaterializationSourceProjection:
-        source_type = source.__class__
-        try:
-            projection_type = cls.__registry__[source_type]
-        except KeyError as exc:
-            raise TypeError(
-                "Unsupported materialization source selector type: "
-                f"{source_type.__name__}"
-            ) from exc
-        return projection_type.build(source)
-
-    @classmethod
-    @abstractmethod
-    def build(cls, source) -> MaterializationSourceProjection:
-        """Build a projection from the declared source selector."""
-
-    @abstractmethod
-    def project(self, value: MaterializationValue) -> MaterializationValue:
-        """Return the payload seen by materialization writers."""
-
-
-def _materialization_sequence_type(value: MaterializationValue) -> type | None:
-    if isinstance(value, (list, tuple)):
-        return value.__class__
-    return None
-
-
-@dataclass(frozen=True)
-class MaterializationInputItem(RuntimeProjectedPayloadItem):
-    """One materialization payload item with semantic metadata preserved."""
-
-    @property
-    def data(self) -> MaterializationValue:
-        return runtime_array_operand(as_runtime_value(self.value).array_data)
-
-    def has_leading_plane_axis(self) -> bool:
-        """Whether the payload's first dimension is a declared plane axis."""
-        return self.metadata.plane_axis.leading_plane_dimensions > 0
-
-
-@dataclass(frozen=True)
-class SourcePlaneProjectionContract:
-    """Source-plane provenance declared by the payload before slice projection."""
-
-    plane_count_sources: tuple[int, ...] = ()
-
-    @classmethod
-    def from_payloads(
-        cls,
-        payloads: tuple[MaterializationValue, ...],
-    ) -> SourcePlaneProjectionContract:
-        return cls(
-            tuple(
-                plane_count_source
-                for payload in payloads
-                for plane_count_source in (
-                    as_runtime_value(payload).image_metadata.source_provenance.plane_count_sources
-                )
-            )
-        )
-
-    @property
-    def requires_source_identity(self) -> bool:
-        return bool(self.plane_count_sources)
 
 
 @dataclass(frozen=True)
@@ -166,366 +78,6 @@ class MaterializationTargetIdentityFields:
     artifact_filename_identity: SourceImageIdentity | None = None
     pipeline_position: int | None = None
     output_plan: ArtifactOutputPlan
-
-
-@dataclass(frozen=True)
-class MaterializationInput:
-    """Normalized writer input with data and metadata from one authority."""
-
-    items: tuple[MaterializationInputItem, ...]
-    unprojected_items: tuple[MaterializationInputItem, ...] = ()
-    sequence_type: type | None = None
-    source_plane_projection: SourcePlaneProjectionContract = field(
-        default_factory=SourcePlaneProjectionContract
-    )
-
-    @classmethod
-    def from_value(
-        cls,
-        value: MaterializationValue,
-        options: SourceOptions,
-    ) -> MaterializationInput:
-        projected = MaterializationSourceProjection.from_source(options.source).project(
-            value
-        )
-        source_payloads = _materialization_sequence(projected)
-        items = tuple(
-            MaterializationInputItem(
-                value=item,
-                source_description="materialization payload",
-            )
-            for item in source_payloads
-        )
-        return cls.classified(
-            items=items,
-            unprojected_items=items,
-            sequence_type=_materialization_sequence_type(projected),
-        )
-
-    @classmethod
-    def _projected_items_for_payload(
-        cls,
-        value: MaterializationValue,
-        *,
-        source_description: str,
-    ) -> tuple[MaterializationInputItem, ...]:
-        return tuple(
-            MaterializationInputItem(
-                value=item.value,
-                source_description=item.source_description,
-                runtime_plane_metadata=item.runtime_plane_metadata,
-            )
-            for item in OptionalSourceIdentity.project_payload_items(
-                RuntimeProjectionSourceIdentityRequest(
-                    value=value,
-                    source_description=source_description,
-                    plane_projection=as_runtime_value(
-                        value
-                    ).materialization_plane_projection(),
-                )
-            )
-        )
-
-    @classmethod
-    def from_runtime_slice_projected_value(
-        cls,
-        value: MaterializationValue,
-        options: SourceOptions,
-    ) -> MaterializationInput:
-        projected = MaterializationSourceProjection.from_source(options.source).project(
-            value
-        )
-        source_payloads = _materialization_sequence(projected)
-        return cls.classified(
-            items=tuple(
-                item
-                for source_payload in source_payloads
-                for item in cls._projected_items_for_payload(
-                    source_payload,
-                    source_description="materialization payload",
-                )
-            ),
-            unprojected_items=tuple(
-                MaterializationInputItem(
-                    value=source_payload,
-                    source_description="materialization payload",
-                )
-                for source_payload in source_payloads
-            ),
-            sequence_type=_materialization_sequence_type(projected),
-            source_plane_projection=SourcePlaneProjectionContract.from_payloads(
-                source_payloads
-            ),
-        )
-
-    @classmethod
-    def from_image_value(
-        cls,
-        value: MaterializationValue,
-        options: SourceOptions,
-    ) -> MaterializationInput:
-        """Preserve intrinsic images while projecting ordinary runtime planes."""
-        unprojected = cls.from_value(value, options)
-        items = []
-        for image in unprojected.items:
-            if image.metadata.persists_whole_image():
-                items.append(image)
-            else:
-                items.extend(
-                    cls._projected_items_for_payload(
-                        image.value,
-                        source_description=image.source_description,
-                    )
-                )
-        return replace(
-            unprojected,
-            items=tuple(items),
-            source_plane_projection=SourcePlaneProjectionContract.from_payloads(
-                tuple(item.value for item in unprojected.items)
-            ),
-        )
-
-    def is_sequence(self) -> bool:
-        """Whether the writer received an explicit sequence of payloads."""
-        return False
-
-    @property
-    def data(self) -> MaterializationValue:
-        data_items = [item.data for item in self.items]
-        if self.sequence_type is None:
-            if not data_items:
-                return None
-            return data_items[0]
-        return self.sequence_type(data_items)
-
-    @classmethod
-    def classified(cls, items: tuple[MaterializationInputItem, ...], unprojected_items: tuple[MaterializationInputItem, ...] = (), sequence_type: type | None = None, source_plane_projection: SourcePlaneProjectionContract | _MISSING_TYPE = MISSING) -> MaterializationInput:
-        if isinstance(source_plane_projection, _MISSING_TYPE):
-            source_plane_projection = SourcePlaneProjectionContract()
-        return (
-            IsSequenceMaterializationInput(items=items, unprojected_items=unprojected_items, sequence_type=sequence_type, source_plane_projection=source_plane_projection)
-            if sequence_type is not None
-            else cls(items=items, unprojected_items=unprojected_items, sequence_type=sequence_type, source_plane_projection=source_plane_projection)
-        )
-
-    def slices(self) -> tuple[MaterializationValue, ...]:
-        if len(self.items) != 1:
-            raise ValueError('TIFF stack materialization requires exactly one payload or an explicit payload sequence.')
-        item = self.items[0]
-        if not item.has_leading_plane_axis():
-            return (item.data,)
-        data = np.asarray(item.data)
-        if data.ndim < 3 or data.shape[0] <= 0:
-            raise ValueError(f'TIFF stack payload storage does not match its declared leading plane axis: shape {data.shape!r}.')
-        return tuple((data[index] for index in range(data.shape[0])))
-
-
-@dataclass(frozen=True)
-class IsSequenceMaterializationInput(MaterializationInput):
-    """MaterializationInput subtype where is_sequence holds."""
-
-    def is_sequence(self) -> bool:
-        return True
-
-    def slices(self) -> tuple[MaterializationValue, ...]:
-        return tuple((item.data for item in self.items))
-
-
-class PathSuffixes:
-    """Filename suffixes recognized by materialization path normalization."""
-
-    ROI_ZIP: ClassVar[str] = ".roi.zip"
-    ROI: ClassVar[str] = ".roi"
-    PKL: ClassVar[str] = ".pkl"
-
-
-class PathHelper:
-    """Path helper parameterized by output options."""
-
-    def __init__(self, base_path: str, options: FileOutputOptions):
-        self.base_path = self._strip_path(base_path, options)
-        self.parent = self.base_path.parent
-        self.name = self.base_path.name
-
-    @staticmethod
-    def _strip_path(path: str, options: FileOutputOptions) -> Path:
-        return Path(
-            _cached_stripped_materialization_path(
-                path,
-                options.strip_pkl,
-                options.strip_roi_suffix,
-            )
-        )
-
-    def with_suffix(self, suffix: str) -> str:
-        return str(self.parent / f"{self.name}{suffix}")
-
-    def source_identity_base_path(self, options: FileOutputOptions) -> Path | None:
-        """Return the source-identity base path when it already names this output."""
-        suffix = options.primary_output_suffix
-        return options.filename_identity.handle_source_identity_base_path(suffix, self)
-
-    def primary_output_path(self, options: FileOutputOptions) -> str:
-        """Return a writer output path, preserving matching source-identity paths."""
-        source_path = self.source_identity_base_path(options)
-        if source_path is not None:
-            return str(source_path)
-        return self.with_suffix(options.primary_output_suffix)
-
-    def primary_output_basename(self, options: FileOutputOptions) -> str:
-        """Return basename for derived outputs from the same writer."""
-        source_path = self.source_identity_base_path(options)
-        if source_path is None:
-            return self.name
-        return source_path.name[: -len(options.primary_output_suffix)]
-
-    def related_output_path(
-        self,
-        options: FileOutputOptions,
-        related_suffix: str,
-    ) -> str:
-        """Return a side output path sharing the primary output basename."""
-        return str(
-            self.parent / f"{self.primary_output_basename(options)}{related_suffix}"
-        )
-
-    def patterned_output_path(
-        self,
-        options: FileOutputOptions,
-        pattern: str,
-        *,
-        index: int,
-        preserve_single_source_output: bool = False,
-    ) -> str:
-        """Return an indexed output path using this writer's primary basename."""
-        source_path = self.source_identity_base_path(options)
-        if preserve_single_source_output and source_path is not None:
-            return str(source_path)
-        return str(
-            self.parent
-            / f"{self.primary_output_basename(options)}{pattern.format(index=index)}"
-        )
-
-
-@lru_cache(maxsize=65536)
-def _cached_stripped_materialization_path(
-    path: str,
-    strip_pkl: bool,
-    strip_roi_suffix: bool,
-) -> str:
-    """Return a materialization base path stripped according to writer flags."""
-    p = Path(path)
-    name = p.name
-
-    name = name.removesuffix(PathSuffixes.ROI_ZIP)
-
-    if strip_pkl and name.endswith(PathSuffixes.PKL):
-        name = name[: -len(PathSuffixes.PKL)]
-    if strip_roi_suffix and name.endswith(PathSuffixes.ROI):
-        name = name[: -len(PathSuffixes.ROI)]
-
-    return str(p.with_name(name))
-
-
-class WriteModePathPolicy(ABC, metaclass=AutoRegisterMeta):
-    """Apply existing-path policy for one write mode."""
-
-    __registry_key__ = "write_mode"
-    __skip_if_no_key__ = True
-
-    write_mode: ClassVar[WriteMode | None] = None
-
-    @abstractmethod
-    def prepare_existing_path(
-        self, saver: BackendSaver, backend: str, path: str
-    ) -> None:
-        """Prepare an already-existing backend path before saving."""
-
-
-EMPTY_BACKEND_CALL_KWARGS = RawBackendKwargs()
-
-
-class BackendSaver:
-    """Centralized multi-backend saving."""
-
-    def __init__(
-        self,
-        backends: list[str],
-        filemanager: FileManager,
-        backend_kwargs: NormalizedBackendKwargs,
-        *,
-        write_mode: WriteMode,
-    ):
-        self.backends = backends
-        self.filemanager = filemanager
-        self.backend_kwargs = backend_kwargs
-        self.write_mode = write_mode
-
-    def save_all(
-        self,
-        outputs: Sequence[Output],
-    ) -> Mapping[str, tuple[Output, ...]]:
-        saved_outputs: dict[str, tuple[Output, ...]] = {}
-        for backend in self.backends:
-            backend_instance = self.filemanager._get_backend(backend)
-            output_acceptance = tuple(
-                (
-                    output,
-                    backend_instance.accepts_payload(output.content, output.path),
-                )
-                for output in outputs
-            )
-            supported_outputs = tuple(
-                output for output, accepted in output_acceptance if accepted
-            )
-            skipped_outputs = tuple(
-                output for output, accepted in output_acceptance if not accepted
-            )
-            for output in skipped_outputs:
-                logger.info(
-                    "Skipping backend %s for unsupported materialization path %s",
-                    backend,
-                    output.path,
-                )
-            for output in supported_outputs:
-                self._prepare_path(backend, backend_instance, output.path)
-            if not supported_outputs:
-                continue
-            if backend in self.backend_kwargs:
-                kwargs_payload = self.backend_kwargs[backend]
-            else:
-                kwargs_payload = EMPTY_BACKEND_CALL_KWARGS
-            written_outputs: list[Output] = []
-            for batch_outputs, kwargs in kwargs_payload.filemanager_batches(
-                supported_outputs
-            ):
-                self.filemanager.save_batch(
-                    [output.content for output in batch_outputs],
-                    [output.path for output in batch_outputs],
-                    backend,
-                    **kwargs,
-                )
-                written_outputs.extend(batch_outputs)
-            saved_outputs[backend] = tuple(written_outputs)
-        return saved_outputs
-
-    def _prepare_path(self, backend: str, backend_instance, path: str) -> None:
-        if backend_instance.requires_filesystem_validation:
-            self._prepare_filesystem_path(backend, path)
-
-    def _prepare_filesystem_path(self, backend: str, path: str) -> None:
-        self.filemanager.ensure_directory(
-            str(source_path_identity(path).parent), backend
-        )
-
-        if not self.filemanager.exists(path, backend):
-            return
-
-        WriteModePathPolicy.__registry__[self.write_mode]().prepare_existing_path(
-            self,
-            backend,
-            path,
-        )
 
 
 @dataclass(frozen=True)

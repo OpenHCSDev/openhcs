@@ -32,6 +32,7 @@ from openhcs.agent.services.config_service import ConfigService
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.artifact_declarations import MissingArtifactInputError
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
@@ -41,7 +42,6 @@ from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.function_artifact_materialization import (
     planned_materialization_preview,
 )
-from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
 from openhcs.core.dataset_sources.exceptions import PixelSizeUnavailableError
 
 MAX_INSPECTION_AXES = 8

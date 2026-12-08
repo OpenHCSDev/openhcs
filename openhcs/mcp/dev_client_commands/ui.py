@@ -24,14 +24,16 @@ from formbridge.bridge.dto import (
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
-    add_code_document_source_options,
-    add_request_field_option,
     add_ui_connection_options,
-    code_document_source_from_args,
-    parse_json_object,
     state_surface_tool_arguments,
     ui_request_tool_arguments,
     ui_tool_arguments,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
+    add_code_document_source_options,
+    add_request_field_option,
+    code_document_source_from_args,
+    parse_json_object,
 )
 from openhcs.mcp.dev_client_commanding import (
     CapabilityBackedCommandSpec,

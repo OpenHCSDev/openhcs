@@ -4,6 +4,15 @@ from __future__ import annotations
 
 
 
+from openhcs.core.io.virtual_workspace_metadata_schema import (
+    OpenHCSMetadataPayload,
+    OpenHCSMetadataSubdirectories,
+    VirtualWorkspaceMapping,
+)
+from openhcs.core.io.virtual_workspace_source_entries import (
+    VirtualWorkspaceSourceMetadataEntries,
+    VirtualWorkspaceSourceProjectionEntries,
+)
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from collections.abc import Mapping, Sequence
@@ -25,7 +34,6 @@ from openhcs.core.source.source_matching import (
 )
 from openhcs.core.source.source_path_identity import source_path_identity_key
 from openhcs.core.source.source_projection import require_source_pixel_ref
-from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataSubdirectories, VirtualWorkspaceMapping, VirtualWorkspaceSourceProjectionEntries, VirtualWorkspaceSourceMetadataEntries
 from polystore.virtual_workspace import SourcePixelRef
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.payload.runtime_image_values import ImagePayload
@@ -34,7 +42,6 @@ from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadat
 
 
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
-from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataPayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import SourceProjection

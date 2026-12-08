@@ -37,15 +37,13 @@ from openhcs.core.source.source_matching import (
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
+from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
     IncompleteFunctionOutputFilenameIdentityError,
 )
-from openhcs.core.steps.stream_component_semantics import (
-    StreamComponentMessageExtraAuthority,
-    StreamSourceComponentMetadataItems,
-)
+from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 from openhcs.core.materialization.core import (
     BackendKwargsAuthority,
     materialization_outputs,

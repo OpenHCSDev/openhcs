@@ -26,16 +26,16 @@ from openhcs.core.dataset_sources.interfaces import (
     MetadataViewEntry,
 )
 from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
-from openhcs.core.io.virtual_workspace_metadata import (
+from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
+from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     METADATA_CONFIG,
-    AtomicMetadataWriter,
     MetadataWriteError,
     OpenHCSMetadataSubdirectories,
     VirtualWorkspaceMapping,
-    VirtualWorkspaceSourceProjectionEntries,
     get_metadata_path,
 )
+from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,

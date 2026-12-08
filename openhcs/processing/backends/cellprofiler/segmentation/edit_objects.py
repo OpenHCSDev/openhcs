@@ -15,16 +15,14 @@ import numpy as np
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
+from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectLineageTransformContractModule
 from openhcs.processing.backends.cellprofiler.morphology_family.morph_stats import ObjectRemovalStats
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
 )
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    object_label_parent_child_payload,
-)
+from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.object_labels.runtime_object_label_domains import (
     PresentObjectLabelIdsDomainDeclaration,
 )

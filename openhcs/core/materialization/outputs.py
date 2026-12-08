@@ -42,9 +42,9 @@ from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from openhcs.core.steps.stream_component_semantics import (
+from openhcs.core.steps.stream_component_semantics import StreamScopedDisplayConfig
+from openhcs.core.steps.stream_payload_metadata_projector import (
     StreamImagePayloadMetadataProjector,
-    StreamScopedDisplayConfig,
     StreamSourceComponentMetadataItems,
 )
 

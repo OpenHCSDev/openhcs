@@ -16,6 +16,10 @@ from openhcs.core.object_labels.object_label_storage import object_label_dense_a
 
 from collections.abc import Callable
 import numpy as np
+from openhcs.core.object_labels.relationship_payload_strategies import (
+    object_label_identity_lineage_payload,
+    object_label_parent_child_payload,
+)
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
@@ -93,11 +97,7 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelIdDomainStrategy,
     PresentObjectLabelIdsDomainDeclaration,
 )
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    object_label_identity_lineage_payload,
-    object_label_parent_child_payload,
-)
+from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,

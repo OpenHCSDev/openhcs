@@ -21,8 +21,7 @@ from formbridge.services.parameter_help_service import (
     dataclass_type_from_annotation,
     docstring_info_for_target,
 )
-from openhcs.agent.dto.functions import (
-    FunctionCatalogEntry,
+from openhcs.agent.dto.function_parameter_dto import (
     FunctionParameterSource,
     FunctionParameterSpec,
     SuppliedAsRuntimeAdapter,
@@ -31,6 +30,7 @@ from openhcs.agent.dto.functions import (
     SuppliedFromArtifactInput,
     SuppliedFromPrimaryInput,
 )
+from openhcs.agent.dto.functions import FunctionCatalogEntry
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.invocation_artifacts import PipelineInvocationContractProviderAuthority
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata

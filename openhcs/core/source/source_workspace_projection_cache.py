@@ -9,9 +9,11 @@ from polystore.filemanager import FileManager
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
-from openhcs.core.io.virtual_workspace_metadata import (
+from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataPayload,
     VirtualWorkspaceMapping,
+)
+from openhcs.core.io.virtual_workspace_source_entries import (
     VirtualWorkspaceSourceMetadataEntries,
     VirtualWorkspaceSourceProjectionEntries,
 )

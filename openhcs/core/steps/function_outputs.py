@@ -33,13 +33,13 @@ from openhcs.core.steps.function_output_identity import (
 )
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
-from openhcs.core.steps.stream_component_semantics import (
-    StreamComponentMessageExtraAuthority,
+from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
+from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
+from openhcs.core.steps.stream_payload_metadata_projector import (
     StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
     StreamViewerComponentMetadataProjector,
 )
-from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
 
 
 logger = logging.getLogger(__name__)

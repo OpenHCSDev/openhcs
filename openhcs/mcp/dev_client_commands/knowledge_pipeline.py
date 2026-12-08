@@ -13,9 +13,9 @@ from openhcs.agent.authoring_contexts import (
 from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from python_introspect import JsonValue, to_jsonable
+from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationRequest
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.functions import (
-    CustomFunctionRegistrationRequest,
     FunctionDetailRequest,
     FunctionSearchRequest,
 )
@@ -27,6 +27,8 @@ from openhcs.mcp.dev_client_cli_options import (
     McpDevToolCall,
     McpToolArguments,
     PositionalOptionAlias,
+)
+from openhcs.mcp.dev_client_cli_parsers import (
     add_pipeline_source_options,
     add_request_factory_option,
     parse_json_object,

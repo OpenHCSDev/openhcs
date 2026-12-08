@@ -6,25 +6,29 @@ from __future__ import annotations
 
 from polystore.filemanager import FileManager
 
+from openhcs.core.materialization.backend_saver import (
+    BackendSaver,
+    NormalizedBackendKwargs,
+    PathHelper,
+    WriteModePathPolicy,
+)
 from openhcs.core.materialization.contracts import (
     _WRITERS_BY_OPTIONS,
-    BackendSaver,
     CandidatePathSelector,
     MaterializationContext,
-    MaterializationInput,
-    MaterializationInputItem,
-    MaterializationSourceProjection,
     MaterializationSpec,
-    NormalizedBackendKwargs,
     OutputPathProjection,
-    PathHelper,
     PrimaryPathSelector,
-    WriteModePathPolicy,
     WriterFunction,
     WriterSpec,
     materialization_emits_variable_component_planes,
 )
 from openhcs.core.materialization.csv_outputs import csv_render
+from openhcs.core.materialization.input_projections import (
+    MaterializationInput,
+    MaterializationInputItem,
+    MaterializationSourceProjection,
+)
 from openhcs.core.materialization.outputs import (
     BackendCallKwargs,
     MaterializationValue,

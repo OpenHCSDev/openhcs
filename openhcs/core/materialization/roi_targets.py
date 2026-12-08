@@ -18,9 +18,11 @@ from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.materialization.contracts import (
     MaterializationContext,
+    MaterializationTargetIdentityFields,
+)
+from openhcs.core.materialization.input_projections import (
     MaterializationInput,
     MaterializationInputItem,
-    MaterializationTargetIdentityFields,
 )
 from openhcs.core.materialization.options import ROIOptions
 from openhcs.core.materialization.outputs import MaterializationValue

@@ -10,13 +10,13 @@ from polystore.filemanager import FileManager
 from openhcs.constants.constants import Backend
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
-from openhcs.core.io.virtual_workspace_metadata import FIELDS, METADATA_CONFIG
 from openhcs.core.dataset_sources.source import (
     DeclaredFileSource,
     DiskOnlyDatasetSource,
     ProjectsDeclaredSourceBindingsDatasetSource,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
+from openhcs.core.io.virtual_workspace_metadata_schema import FIELDS, METADATA_CONFIG
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector, materialize_source_binding_workspace
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 

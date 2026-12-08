@@ -121,7 +121,7 @@ from openhcs.core.execution.input_workspace import (
     derived_workspace_root,
     mirror_input_workspace,
 )
-from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
+from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.io.pipeline_import import PipelineImporter
