@@ -21,11 +21,11 @@ from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
 import numpy as np
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
+from openhcs.core.callable.preparation_cache_batch import PersistentNumbaKernelPreparation
 from openhcs.core.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
 from openhcs.constants.constants import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.processing_preparation import PersistentNumbaKernelPreparation
 
 _BACKEND_KEY_SEPARATOR = ":"
 _SELECTION_SUFFIXES = ("BackendProvider", "BackendSelection")

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, cast
 import numpy as np
 
 from openhcs.constants.constants import Backend
+from openhcs.core.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from openhcs.core.util.artifact_key_selection import AdapterRecordedArtifactOutputPolicy
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
@@ -44,10 +45,7 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-from openhcs.core.payload.runtime_slice_projection import (
-    RuntimeSliceProjection,
-    preserved_image_plane_projection,
-)
+from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_spatial_grid import (
     SpatialGrid,
 )

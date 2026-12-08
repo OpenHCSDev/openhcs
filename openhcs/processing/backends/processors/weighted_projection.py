@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.callable.processing_preparation import RegisteredNumbaKernelPreparation
+from openhcs.core.callable.preparation_cache_batch import RegisteredNumbaKernelPreparation
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
 

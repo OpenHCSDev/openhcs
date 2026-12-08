@@ -30,7 +30,7 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import ImageOutputBundle
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.measurements.runtime_measurements import MeasurementTable

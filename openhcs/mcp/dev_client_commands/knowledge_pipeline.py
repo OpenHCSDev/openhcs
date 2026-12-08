@@ -41,10 +41,7 @@ from openhcs.mcp.dev_client_commanding import (
     SingleToolCommandSpec,
     StdinSourceCommandSpec,
 )
-from openhcs.mcp.dev_client_models import (
-    DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS,
-    McpDevToolBatchResponse,
-)
+from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 from openhcs.mcp.dev_client_renderers.pipeline import (
     ExecuteSourceRenderer,
     PipelineDraftStepRenderer,
@@ -55,6 +52,7 @@ from openhcs.mcp.dev_client_transport import (
     McpDevStdioSession,
     call_mcp_tool,
 )
+from openhcs.mcp.dev_client_wire_models import DEFAULT_REGISTRY_DISCOVERY_TIMEOUT_SECONDS
 
 
 class FunctionsCommandSpec(SingleToolCommandSpec):

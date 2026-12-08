@@ -14,11 +14,11 @@ from openhcs.core.materialization.outputs import (
 )
 from openhcs.core.payload.runtime_array_values import runtime_array_operand
 from openhcs.core.payload.runtime_image_values import as_runtime_value
-from openhcs.core.payload.runtime_slice_projection import (
+from openhcs.core.payload.runtime_projection_source_identity import (
     OptionalSourceIdentity,
-    RuntimeProjectedPayloadItem,
     RuntimeProjectionSourceIdentityRequest,
 )
+from openhcs.core.payload.runtime_slice_projection import RuntimeProjectedPayloadItem
 
 
 class MaterializationSourceProjection(ABC, metaclass=AutoRegisterMeta):

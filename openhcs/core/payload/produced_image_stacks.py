@@ -12,9 +12,11 @@ from arraybridge.devices import HOST, Device
 
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.payload.aligned_image_contexts import (
-    AlignedImageSliceContext,
     ImagePayloadBundleContext,
     ImagePayloadStackComposition,
+)
+from openhcs.core.payload.aligned_image_slice_context import (
+    AlignedImageSliceContext,
     PlaneSliceStackFields,
 )
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData, array_geometry

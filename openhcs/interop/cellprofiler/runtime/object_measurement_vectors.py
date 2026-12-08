@@ -10,11 +10,11 @@ from typing import cast, TYPE_CHECKING
 
 import numpy as np
 
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifact_store.runtime_artifact_queries import (
-    MeasurementLabelSliceFeatureQuery,
+from openhcs.core.artifact_store.measurement_slice_feature_queries import (
     MeasurementLabelSliceFeatureBatchQuery,
+    MeasurementLabelSliceFeatureQuery,
 )
+from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.measurements.measurement_feature_queries import (
     MeasurementFeatureQuery,
     RuntimeObjectLabelMeasurementQueryCache,

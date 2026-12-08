@@ -12,11 +12,13 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
+from openhcs.core.equivalence.cell_numeric_equivalence import (
+    finite_signature_number,
+    runtime_cell_signature_counters_equivalent,
+)
 from openhcs.core.equivalence.cells import (
     RuntimeCellSignature,
     RuntimeCellValueKind,
-    finite_signature_number,
-    runtime_cell_signature_counters_equivalent,
 )
 from openhcs.core.equivalence.keys import (
     RuntimeMeasurementFeatureKey,

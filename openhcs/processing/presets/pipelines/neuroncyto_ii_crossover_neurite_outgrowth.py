@@ -28,7 +28,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
-from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
@@ -37,6 +36,7 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     LazySourceBindingsConfig,
 )
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.source.source_matchers import (

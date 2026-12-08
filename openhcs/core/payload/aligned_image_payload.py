@@ -4,10 +4,8 @@ from __future__ import annotations
 
 
 
-from openhcs.core.payload.aligned_image_contexts import (
-    AlignedImageSliceContext,
-    ImagePayloadBundleContext,
-)
+from openhcs.core.payload.aligned_image_contexts import ImagePayloadBundleContext
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     ImageOutputBundle,
