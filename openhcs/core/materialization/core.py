@@ -248,7 +248,7 @@ class MaterializationInputItem(RuntimeProjectedPayloadItem):
 
     def has_leading_plane_axis(self) -> bool:
         """Whether the payload's first dimension is a declared plane axis."""
-        return self.metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
+        return self.metadata.plane_axis.leading_plane_dimensions > 0
 
     @property
     def runtime_plane(self) -> RuntimeProjectionPlaneMetadata | None:

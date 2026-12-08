@@ -1615,30 +1615,8 @@ def gray_to_color(
     output = GrayToColorSchemeRunner.for_scheme(scheme).run(request)
     metadata = image.metadata
 
-    def _project_source_binding_parent(leading_axis):
-        leading_axis.require_source_bindings(
-            "GrayToColor image metadata requires a source-binding plane "
-            f"axis, got {leading_axis!r}."
-        )
-        source_plane_count = metadata.source_provenance.source_plane_count
-        if source_plane_count < 1:
-            raise ValueError(
-                "GrayToColor source-binding payload has no declared source planes."
-            )
-        projected = RuntimeSliceProjection.value_for_slice(
-            image,
-            RuntimePlaneAxisValueProjection.from_selected_plane(
-                axis=SourceBindingPlaneAxis,
-                plane_index=0,
-                axis_size=source_plane_count,
-                source_aliases=metadata.source_image_names,
-            ),
-        )
-        return projected, metadata.without_leading_plane_axis()
-
-    projected_pair = metadata.plane_axis.when_leading(_project_source_binding_parent)
-    parent_image, output_metadata = (
-        (image, metadata) if projected_pair is None else projected_pair
+    parent_image, output_metadata = metadata.plane_axis.gray_to_color_parent_image(
+        image, metadata, RuntimeSliceProjection
     )
     return output_metadata.with_axis(ColourSampleAxisSpec(), -1).payload_with(
         output,

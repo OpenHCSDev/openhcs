@@ -92,17 +92,14 @@ class HeldMetadataPresence8(MetadataPresence8):
         colour_axis_position = self.value.axis_position(ColourAxis)
         if colour_axis_position is not None:
             item_fields[ViewerWireField.SOURCE_CHANNEL_AXIS.value] = colour_axis_position
-        if self.value.plane_axis.choose_by_leading(leading=False, unstacked=True):
-            return item_fields
-        item_fields[ViewerWireField.PLANE_AXIS.value] = self.value.plane_axis.name
-        plane_component_values = self.value.retained_plane_component_values()
-        if not plane_component_values and self.value.source_provenance.source_plane_count == 1 and project_singleton:
-            plane_component_values = owner._singleton_plane_component_values(self.value, plane_components)
-        if len(plane_component_values) > 1:
-            raise ValueError(f'Viewer stream image plane axis declares multiple varying OpenHCS components; one leading plane axis requires exactly one component projection, got {tuple(plane_component_values)!r}.')
-        if plane_component_values:
-            item_fields[ViewerWireField.PLANE_COMPONENT_VALUES.value] = plane_component_values
-        return item_fields
+        return self.value.plane_axis.populate_stream_plane_fields(
+            self.value,
+            item_fields,
+            project_singleton=project_singleton,
+            plane_components=plane_components,
+            owner=owner,
+            wire_field=ViewerWireField,
+        )
 
 
 class StreamImagePayloadMetadataProjector:
@@ -440,17 +437,7 @@ class StreamSourceComponentMetadataItems:
         A collapsed image's contributor provenance must not recreate a pixel axis.
         """
         provenance = metadata.source_provenance
-        identities = (
-            tuple(
-                provenance.for_source_plane(index).scalar_source_identity
-                for index in range(provenance.source_plane_count)
-            )
-            if (
-                metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
-                and provenance.source_plane_count
-            )
-            else (provenance.scalar_source_identity,)
-        )
+        identities = metadata.plane_axis.stream_source_identities(provenance)
         return cls.from_source_identities(
             identities,
             fallback_source_identity=fallback_source_identity,

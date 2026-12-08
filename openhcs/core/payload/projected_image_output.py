@@ -9,7 +9,6 @@ from typing import Self
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.payload.runtime_array_values import DataBackedRuntimeArrayPayload
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectionPresence4,
     RuntimePlaneAxisValueProjection,
     RuntimeSliceInvariantValue,
 )
@@ -70,7 +69,7 @@ class SourcePlaneSelectionImageOutput(SourceProjectedImageOutput):
     ) -> ImagePayload:
         """Attach selected provenance, consuming an explicitly singleton axis."""
         projection = RuntimePlaneAxisValueProjection.require_complete_projection(
-            ProjectionPresence4.from_optional(projection), value_name="Selecting source planes"
+            projection, value_name="Selecting source planes"
         )
         indices = self.selected_source_plane_indices()
         if any(index >= projection.axis_size for index in indices):

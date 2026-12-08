@@ -17,6 +17,7 @@ from openhcs.agent.dto.architecture import (
     ArchitectureTopicPage,
     ArchitectureTopicSummary,
     InternalApiSymbol,
+    InternalApiSymbolIdentity,
 )
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
@@ -47,10 +48,7 @@ InspectableSymbol: TypeAlias = Callable | type
 
 
 @dataclass(frozen=True)
-class InternalApiSymbolSpec:
-    symbol_id: str
-    title: str
-    role: str
+class InternalApiSymbolSpec(InternalApiSymbolIdentity):
     symbol: InspectableSymbol
     source_symbol: InspectableSymbol | None = None
 

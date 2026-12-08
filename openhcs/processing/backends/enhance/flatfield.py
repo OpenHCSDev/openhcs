@@ -10,7 +10,6 @@ from openhcs.core.payload.projected_image_output import SourceProjectedImageOutp
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectionPresence4,
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.axes.axis_declarations import AxisFamily, AxisRole, TileAxis
@@ -63,7 +62,7 @@ class FittedIlluminationFieldOutput(SourceProjectedImageOutput):
         projection: RuntimePlaneAxisValueProjection | None,
     ) -> RuntimeArrayData:
         projection = RuntimePlaneAxisValueProjection.require_complete_projection(
-            ProjectionPresence4.from_optional(projection), value_name="A fitted field"
+            projection, value_name="A fitted field"
         )
         if projection.axis_size != self.observation_count:
             raise ValueError("Fitted field observation count differs from its source.")

@@ -54,6 +54,7 @@ from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,
     get_metadata_path,
 )
+from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, PartitionAxis
 from openhcs.core.dataset_sources.plane_stores import (
     PhysicalPathPresence,
@@ -155,13 +156,9 @@ class _ImportedMetadataIndex:
 
 
 class SourceSetAssembler(
-    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Assemble matched source members by the declared source-set pairing."""
-
-    value_type: ClassVar[type[SourceSetPairing] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @classmethod
     def assemble(

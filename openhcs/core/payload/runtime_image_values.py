@@ -4,7 +4,7 @@ from __future__ import annotations
 from openhcs._presence import OptionalPresence
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.payload.plane_provenance import PlaneMetadata
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, ProjectorPresence
+from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from abc import ABC, abstractmethod
@@ -450,12 +450,7 @@ class ImagePayloadAxisFields(ABC):
         """Return one declared dimension per axis of ``data``."""
         ndim = array_geometry(data).ndim
         resolved: dict[int, AxisSpec] = dict(self.axes.indices(ndim))
-        def _attach_leading_plane(leading_axis: type[RuntimePlaneAxis]) -> None:
-            if 0 in resolved:
-                raise ValueError("Image metadata declares its leading plane axis twice.")
-            resolved[0] = RuntimePlaneAxisSpec(leading_axis.name)
-
-        self.plane_axis.when_leading(_attach_leading_plane)
+        self.plane_axis.attach_leading_plane_spec(resolved, RuntimePlaneAxisSpec)
         candidates = tuple(axis for axis in range(ndim) if axis not in resolved)
         names = self.source_spatial_domain.axis_names
         spatial = candidates[len(candidates) - len(names):] if names else ()
@@ -466,14 +461,14 @@ class ImagePayloadAxisFields(ABC):
 
     def declares_colour_samples_plane(self, data: Any) -> bool:
         """Return whether this payload declares one colour-sampled image plane."""
-        return self.axis_index(ColourAxis, data) is not None and self.plane_axis.choose_by_leading(
-            leading=False, unstacked=True
+        return self.plane_axis.declares_unstacked_colour_plane(
+            self.axis_index(ColourAxis, data) is not None
         )
 
     def declares_colour_samples_stack(self, data: Any) -> bool:
         """Return whether this payload declares a plane stack of colour-sampled images."""
-        return self.axis_index(ColourAxis, data) is not None and self.plane_axis.choose_by_leading(
-            leading=True, unstacked=False
+        return self.plane_axis.declares_stacked_colour_planes(
+            self.axis_index(ColourAxis, data) is not None
         )
 
     def spatial_shape_yx(self, data: Any) -> tuple[int, int] | None:
@@ -487,7 +482,7 @@ class ImagePayloadAxisFields(ABC):
     @property
     def has_leading_intensity_axis(self) -> bool:
         """Bind intensity projection to the existing image-axis declaration."""
-        return self.plane_axis.choose_by_leading(leading=True, unstacked=False)
+        return self.plane_axis.leading_plane_dimensions > 0
 
     def require_leading_intensity_axis(self) -> None:
         """Keep numerical normalization inside the existing image-axis domain."""
@@ -588,13 +583,8 @@ class ImagePayloadMetadata(
         plane_count = self.source_provenance.source_plane_count
         if plane_count != 1:
             return None
-        return self.plane_axis.when_leading(
-            lambda leading_axis: RuntimePlaneAxisValueProjection.from_selected_plane(
-                axis=leading_axis,
-                axis_size=plane_count,
-                plane_index=0,
-                source_aliases=self.source_image_names,
-            )
+        return self.plane_axis.singleton_plane_projection(
+            plane_count, self.source_image_names
         )
 
     def to_viewer_image_metadata(self) -> ViewerWireMapping:
@@ -644,11 +634,9 @@ class ImagePayloadMetadata(
         axis; artifact storage/grouping axes do not declare that image domain.
         """
 
-        return self.plane_axis.when_leading(
-            lambda _axis: self.source_provenance.varying_plane_component_values(
-                AxisFamily.active().axes
-            )
-        ) or {}
+        return self.plane_axis.retained_plane_component_values(
+            self.source_provenance, AxisFamily.active().axes
+        )
 
     @classmethod
     def for_array(
@@ -720,7 +708,7 @@ class ImagePayloadMetadata(
                 self.mask_defines_border is not None,
                 bool(self.source_image_names),
                 self.axes.has_values,
-                self.plane_axis.choose_by_leading(leading=True, unstacked=False),
+                self.plane_axis.leading_plane_dimensions > 0,
             )
         )
 
@@ -779,14 +767,10 @@ class ImagePayloadMetadata(
             else source_metadata.plane_axis
         )
         if plane_projection is None:
-            declared_axis = declared_output_axis.when_leading(
-                lambda axis: axis
-            ) or source_metadata.plane_axis.when_leading(lambda axis: axis)
-            if declared_axis is not None:
-                raise ValueError(
+            for axis in (declared_output_axis, source_metadata.plane_axis):
+                axis.require_unstacked(
                     "Derived image payload carries a declared plane axis but the "
-                    "invocation supplied no plane projection: "
-                    f"{declared_axis.name!r}."
+                    f"invocation supplied no plane projection: {axis.name!r}."
                 )
         if plane_projection is not None:
             source_metadata, output_metadata = (
@@ -874,22 +858,10 @@ class ImagePayloadMetadata(
             and plane_projection.requires_multi_plane_source_identity(self.plane_axis)
         ):
             return False
-        if plane_projection is not None:
-            def _validate_leading(leading_axis: type[RuntimePlaneAxis]) -> bool:
-                if leading_axis is not plane_projection.axis:
-                    raise ValueError(
-                        "Image payload plane declaration conflicts with the execution "
-                        f"projection: {leading_axis!r} != {plane_projection.axis!r}."
-                    )
-                plane_projection.validate_shape(
-                    payload.geometry.shape,
-                    value_name="Source-identified image payload",
-                )
-                return planes.count == plane_projection.axis_size
-
-            leading_ok = self.plane_axis.when_leading(_validate_leading)
-            if leading_ok is False:
-                return False
+        if plane_projection is not None and not self.plane_axis.validate_source_identity_projection(
+            payload, planes, plane_projection
+        ):
+            return False
         if planes.has_values:
             return all(plane.addressable for plane in planes.planes)
         return self.source_provenance.source_identity.addressable
@@ -1083,6 +1055,15 @@ class ImagePayloadMetadata(
             )
         return self.project_source_planes(payload, source_plane_selection)
 
+    def _stack_projected_planes(
+        self,
+        projected_planes: tuple[ImagePayload, ...],
+        metadata_mode: type[RuntimePlaneAxis],
+    ) -> ImagePayload:
+        from openhcs.core.payload.aligned_image_payload import stack_image_payloads
+
+        return stack_image_payloads(projected_planes, metadata_mode=metadata_mode)
+
     def project_source_planes(
         self,
         payload: ImagePayload,
@@ -1092,54 +1073,8 @@ class ImagePayloadMetadata(
         if not source_plane_selection:
             return self.attach_to(payload)
         complete_source_axis = tuple(range(self.source_provenance.source_plane_count))
-        def _project_unstacked(_axis: type[RuntimePlaneAxis]) -> ImagePayload:
-            if source_plane_selection == complete_source_axis:
-                return self.attach_to(payload)
-            channel_axis = self.axis_index(ColourAxis, payload)
-            if channel_axis is not None:
-                if len(source_plane_selection) != 1:
-                    raise ValueError(
-                        "Declared source-image channel projection requires exactly "
-                        f"one channel; got source planes {source_plane_selection!r} "
-                        "for the requested source selection."
-                    )
-                return self.project_channel_payload(
-                    payload,
-                    payload.data,
-                    source_plane_selection[0],
-                    channel_axis=channel_axis,
-                )
-            raise ValueError(
-                "Declared source-image payload projection requires a declared "
-                "plane or channel axis."
-            )
-
-        unstacked_result = self.plane_axis.when_unstacked(_project_unstacked)
-        if unstacked_result is not None:
-            return unstacked_result
-        axis_projection = RuntimePlaneAxisValueProjection.preserve(
-            axis=self.plane_axis,
-            axis_size=self.source_provenance.source_plane_count,
-            source_aliases=self.source_image_names,
-        )
-        axis_projection.validate_shape(
-            payload.geometry.shape,
-            value_name="Declared source-image payload",
-        )
-        if source_plane_selection == complete_source_axis:
-            return self.attach_to(payload)
-
-        projected_planes = tuple(
-            payload.value_for_slice(axis_projection.selected_plane(plane_index))
-            for plane_index in source_plane_selection
-        )
-        if len(projected_planes) == 1:
-            return projected_planes[0]
-        from openhcs.core.payload.aligned_image_payload import stack_image_payloads
-
-        return stack_image_payloads(
-            projected_planes,
-            metadata_mode=self.plane_axis,
+        return self.plane_axis.project_source_planes(
+            self, payload, source_plane_selection, complete_source_axis
         )
 
     def with_indexed_source_plane_provenance(
@@ -1432,22 +1367,10 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
                     f"source_image_name_count={len(metadata.source_image_names)}",
                 )
             )
-        def _leading_debug_facts(leading_axis: type[RuntimePlaneAxis]) -> int:
-            nonlocal projection
-            payload_shape = tuple(int(axis_size) for axis_size in self.shape)
-            if plane_projector is not None and (
-                leading_axis.for_one_plane_per_runtime_slice_debug_value_facts(plane_projector)
-            ):
-                projection = RuntimePlaneAxisValueProjection.from_projector(
-                    ProjectorPresence.from_optional(plane_projector),
-                    leading_axis,
-                    metadata.source_image_names,
-                )
-            if projection is None:
-                facts.append(f"plane_axis={leading_axis.name!r}")
-            return payload_shape[0]
-
-        declared_cardinality = metadata.plane_axis.when_leading(_leading_debug_facts)
+        payload_shape = tuple(int(axis_size) for axis_size in self.shape)
+        projection, declared_cardinality = metadata.plane_axis.append_leading_debug_facts(
+            metadata, payload_shape, plane_projector, facts
+        )
         facts.extend(
             (
                 f"declared_plane_axis={metadata.plane_axis.name!r}",
@@ -1530,21 +1453,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         plane_axis: type[RuntimePlaneAxis] = NoPlaneAxis,
     ) -> ImagePayload:
         """Attach one source plane of this payload's context to slice pixels."""
-        metadata = self.metadata
-
-        def _align_leading(leading_axis: type[RuntimePlaneAxis]) -> ImagePayloadMetadata:
-            metadata.plane_axis.require_matching_if_leading(
-                leading_axis,
-                "Image slice projection axis conflicts with payload metadata: "
-                f"{leading_axis.name!r} != {metadata.plane_axis.name!r}.",
-            )
-            if metadata.plane_axis is not leading_axis:
-                return metadata.replace_fields(plane_axis=leading_axis)
-            return metadata
-
-        aligned_metadata = plane_axis.when_leading(_align_leading)
-        if aligned_metadata is not None:
-            metadata = aligned_metadata
+        metadata = plane_axis.align_slice_metadata(self.metadata)
         return ImagePayloadSliceProjector(
             mask=self.mask,
             metadata=metadata,
@@ -1574,10 +1483,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     @property
     def declares_whole_image_output(self) -> bool:
         """Whether a main-flow output publishes this payload as one whole image."""
-        return (
-            self.metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
-            or self.metadata.persists_whole_image()
-        )
+        return self.metadata.plane_axis.declares_whole_image_output(self.metadata)
 
     def keeps_whole_as_single_member(
         self, *, declared_plane_axis: type[RuntimePlaneAxis],
@@ -1591,10 +1497,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         rank a callable receives never depends on how many files matched.
         """
         return self.metadata.persists_whole_image() or (
-            declared_plane_axis.choose_by_leading(
-                leading=declared_plane_axis is self.metadata.plane_axis,
-                unstacked=False,
-            )
+            declared_plane_axis.matches_leading_plane_axis(self.metadata.plane_axis)
         )
 
     def attach_main_output_contexts(
@@ -1707,14 +1610,9 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         self, plane_projection: RuntimePlaneAxisValueProjection,
     ) -> ImagePayload:
         """Declare ``plane_projection``'s axis when this dense stack carries it undeclared."""
-        metadata = self.metadata
-        if (
-            self.declared_plane_axis.choose_by_leading(leading=False, unstacked=True)
-            and metadata.source_provenance.source_plane_count == plane_projection.axis_size
-            and plane_projection.dense_shape_carries_axis(self.geometry.shape)
-        ):
-            return metadata.replace_fields(plane_axis=plane_projection.axis).attach_to(self)
-        return self
+        return self.declared_plane_axis.with_undeclared_plane_axis_on(
+            self, self.metadata, plane_projection
+        )
 
     def requires_output_plane_contextualization(
         self,
@@ -1772,8 +1670,8 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
 
     # -- RuntimeSliceProjectableValue -------------------------------------
 
-    def runtime_slice_count(self) -> int | None:
-        return self.metadata.plane_axis.for_one_plane_per_runtime_slice_runtime_slice_count_3(self)
+    def _slice_axis_runtime_slice_count(self) -> int | None:
+        return self._leading_plane_count()
 
     def _leading_plane_count(self) -> int:
         geometry = self.geometry
@@ -1895,11 +1793,9 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def projected_label_output(
         self,
         projected_payload: Any,
-        *,
-        dense_array_fn: Callable[[Any], Any],
     ) -> Any:
         """Return dense or nominal projected labels matching this receiver's kind."""
-        return dense_array_fn(projected_payload)
+        return projected_payload.dense_label_array()
 
     def variant_data_for_source_context(
         self,
@@ -1930,10 +1826,10 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         *,
         image_data: Any,
         slice_index: int | None,
-        factory: Callable[..., Any],
+        prepared_labels_cls: Any,
     ) -> Any:
         """Prepare batch-shared intensity labels when this payload is an ObjectLabelValue."""
-        del image_data, slice_index, factory
+        del image_data, slice_index, prepared_labels_cls
         return None
 
     def prepared_measurement_row_identity(self, identity_value: Any) -> Any:
@@ -2011,20 +1907,9 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         plane_projection: RuntimePlaneAxisValueProjection,
     ) -> RuntimePlaneAxisValueProjection | None:
         """Validate measurement plane projection against this payload's plane axis."""
-        image_plane_axis = self.metadata.plane_axis
-        if image_plane_axis.choose_by_leading(leading=False, unstacked=True):
-            return None
-        if image_plane_axis is not plane_projection.axis:
-            raise ValueError(
-                "Aligned measurement image plane axis conflicts with its "
-                f"execution projection: {image_plane_axis.name!r} != "
-                f"{plane_projection.axis.name!r}."
-            )
-        plane_projection.validate_shape(
-            self.geometry.shape,
-            value_name="Aligned measurement image",
+        return self.metadata.plane_axis.validate_measurement_plane_projection(
+            plane_projection, self.geometry.shape
         )
-        return plane_projection
 
     def retained_primary_input_payloads(
         self,
@@ -2615,17 +2500,12 @@ class ImagePayloadSliceProjector:
         slices: Sequence[RuntimeArrayData],
     ) -> list[RuntimeArrayData]:
         """Project each child once, keeping strict batch-mask cardinality."""
-        def _unstacked_payloads(_axis: type[RuntimePlaneAxis]) -> list[RuntimeArrayData]:
-            if len(slices) != 1:
-                raise ValueError(
-                    "Image payload produced multiple slices without a declared "
-                    "plane axis."
-                )
-            return [self.metadata.payload_with(slices[0], self.mask)]
+        return self.metadata.plane_axis.payloads_for_slices(self, slices)
 
-        unstacked_payloads = self.metadata.plane_axis.when_unstacked(_unstacked_payloads)
-        if unstacked_payloads is not None:
-            return unstacked_payloads
+    def _stacked_payloads_for_slices(
+        self,
+        slices: Sequence[RuntimeArrayData],
+    ) -> list[RuntimeArrayData]:
         metadata = self.metadata.with_indexed_source_plane_provenance(len(slices))
         masks = self._masks_for_slices(slices) if self.mask is not None else None
         payloads: list[RuntimeArrayData] = []
@@ -2711,11 +2591,10 @@ def unstack_image_payload_context(
     metadata = payload.metadata
     if mask is None and not metadata.has_values:
         return [metadata.payload_with(image_slice) for image_slice in slices]
-    if (
-        metadata.plane_axis.choose_by_leading(leading=False, unstacked=True)
-        and default_plane_axis.choose_by_leading(leading=True, unstacked=False)
-    ):
-        metadata = replace(metadata, plane_axis=default_plane_axis)
+    metadata = replace(
+        metadata,
+        plane_axis=metadata.plane_axis.with_default_plane_axis(default_plane_axis),
+    )
     projector = ImagePayloadSliceProjector(mask=mask, metadata=metadata)
     return projector.payloads_for_slices(slices)
 
@@ -2752,14 +2631,7 @@ class _ImagePayloadMetadataComposer:
         metadata: ImagePayloadMetadata,
     ) -> ImagePayloadMetadata:
         """Return metadata for one payload on the newly composed leading axis."""
-        return metadata.plane_axis.choose_by_leading(
-            leading=metadata,
-            unstacked=(
-                metadata.for_source_plane(0)
-                if metadata.source_provenance.source_plane_count == 1
-                else metadata
-            ),
-        )
+        return metadata.plane_axis.composed_source_plane_metadata(metadata)
 
     def compose(self) -> ImagePayloadMetadata:
         metadata_by_payload = self.source_metadata

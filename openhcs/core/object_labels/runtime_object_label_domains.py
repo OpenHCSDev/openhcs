@@ -10,11 +10,8 @@ from abc import abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass
 from metaclass_registry import AutoRegisterMeta
-from metaclass_registry import RegistryFamily
-from metaclass_registry import RegistryKeyAttribute
-from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
+from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.core.payload.runtime_plane_projection import (
-    ProjectorPresence,
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
@@ -395,7 +392,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
                 "Plane-scoped object labels require a declared local plane projection."
             )
         runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(request.plane_projector),
+            request.plane_projector,
             request.label_payload.plane_axis,
             request.source_aliases,
         )
@@ -407,10 +404,10 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
     def collapse_singleton_alignment_image(
         cls,
         image,
-        collapse_singleton,
+        slice_projector,
     ):
         """Collapse singleton alignment image stacks when payload-scoped."""
-        del collapse_singleton
+        del slice_projector
         return image
 
     @classmethod
@@ -568,9 +565,12 @@ class PayloadLabelScope(ObjectLabelDomainScope):
     def collapse_singleton_alignment_image(
         cls,
         image,
-        collapse_singleton,
+        slice_projector,
     ):
-        return collapse_singleton(image)
+        return slice_projector.value_for_singleton_slice(
+            image,
+            source_description="Payload-scoped object-label measurement image",
+        )
 
     @classmethod
     def validate_absent_build_plane_projection(cls) -> None:
@@ -1128,13 +1128,9 @@ class ObjectLabelDomainMetadata(ABC):
 
 
 class ObjectLabelDomainMetadataStrategy(
-    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Registered extractor for nominal object-label domain metadata."""
-
-    value_type: ClassVar[type[object] | tuple[type[object], ...] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @classmethod
     def for_value(cls, value: object) -> ObjectLabelDomainMetadataStrategy:
@@ -1162,13 +1158,9 @@ class NominalObjectLabelDomainMetadataStrategy(ObjectLabelDomainMetadataStrategy
 
 
 class ObjectLabelIdDomainStrategy(
-    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Registered extractor for materially present positive object-label IDs."""
-
-    value_type: ClassVar[type[object] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @classmethod
     def for_value(cls, labels: Any) -> ObjectLabelIdDomainStrategy:
@@ -1321,13 +1313,9 @@ class ConsecutiveObjectLabelIdProjection:
 
 
 class DenseObjectLabelConsecutiveRelabelingStrategy(
-    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Registered backend strategy for consecutive dense object-label IDs."""
-
-    value_type: ClassVar[type[object] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @classmethod
     def for_labels(

@@ -7,11 +7,17 @@ from dataclasses import dataclass
 from openhcs.agent.dto.functions import ImportPathRef
 
 
-@dataclass(frozen=True, slots=True)
-class InternalApiSymbol(ImportPathRef):
+@dataclass(frozen=True)
+class InternalApiSymbolIdentity:
+    """Shared nominal identity for an internal OpenHCS API symbol."""
+
     symbol_id: str
     title: str
     role: str
+
+
+@dataclass(frozen=True, slots=True)
+class InternalApiSymbol(ImportPathRef, InternalApiSymbolIdentity):
     symbol_kind: str
     signature: str | None
     doc_summary: str | None

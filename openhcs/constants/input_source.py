@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
+from dataclasses import replace
 from typing import ClassVar, TypeVar
 
 from metaclass_registry import AutoRegisterMeta
@@ -64,7 +65,7 @@ class InputSource(ABC, metaclass=AutoRegisterMeta):
     def public_step_source_bindings(
         cls,
         source_bindings: _ResultT,
-        project_direct: Callable[[], _ResultT],
+        artifact_inputs: Iterable[object],
     ) -> _ResultT:
         """Project source bindings loaded beside this input source."""
 
@@ -136,10 +137,19 @@ class ReadPreviousStep(InputSource):
     def public_step_source_bindings(
         cls,
         source_bindings: _ResultT,
-        project_direct: Callable[[], _ResultT],
+        artifact_inputs: Iterable[object],
     ) -> _ResultT:
-        del source_bindings
-        return project_direct()
+        direct_source_refs = tuple(
+            spec.ref()
+            for spec in artifact_inputs
+            if source_bindings.binding_for_artifact_ref(spec.ref()) is not None
+        )
+        if not direct_source_refs:
+            return source_bindings
+        return replace(
+            source_bindings.for_artifact_refs(direct_source_refs),
+            enabled=True,
+        )
 
     @classmethod
     def source_component_keys(
@@ -206,9 +216,9 @@ class ReadPipelineStart(InputSource):
     def public_step_source_bindings(
         cls,
         source_bindings: _ResultT,
-        project_direct: Callable[[], _ResultT],
+        artifact_inputs: Iterable[object],
     ) -> _ResultT:
-        del project_direct
+        del artifact_inputs
         return source_bindings
 
     @classmethod

@@ -868,46 +868,8 @@ def _binary_images_from_payload(
 ) -> tuple[np.ndarray, ...]:
     if not binary_image_names:
         return ()
-    metadata = image.metadata
-    if metadata.plane_axis.choose_by_leading(leading=False, unstacked=True):
-        if len(binary_image_names) != 1:
-            raise ValueError(
-                "MeasureImageAreaOccupied requires a declared source-binding "
-                "axis for multiple binary-image rows."
-            )
-        return (np.asarray(image.data),)
-    metadata.plane_axis.require_source_bindings(
-        "MeasureImageAreaOccupied binary-image composition requires a "
-        f"source-binding image axis, got {metadata.plane_axis.name!r}."
-    )
-    source_aliases = metadata.source_image_names
-    if source_aliases != binary_image_names:
-        raise ValueError(
-            "MeasureImageAreaOccupied binary-image rows must exactly match the "
-            f"declared source aliases: {binary_image_names!r} != {source_aliases!r}."
-        )
-    projection = RuntimePlaneAxisValueProjection.preserve(
-        axis=SourceBindingPlaneAxis,
-        axis_size=len(source_aliases),
-        source_aliases=source_aliases,
-    )
-    projection.validate_shape(
-        array_geometry(image).shape,
-        value_name="MeasureImageAreaOccupied binary image payload",
-    )
-    return tuple(
-        np.asarray(
-            (RuntimeSliceProjection.value_for_slice(
-                    image,
-                    RuntimePlaneAxisValueProjection.from_selected_plane(
-                        axis=SourceBindingPlaneAxis,
-                        plane_index=index,
-                        axis_size=projection.axis_size,
-                        source_aliases=projection.source_aliases,
-                    ),
-                )).data
-        )
-        for index in range(projection.axis_size)
+    return image.metadata.plane_axis.binary_images_from_payload(
+        image, binary_image_names, RuntimeSliceProjection
     )
 
 

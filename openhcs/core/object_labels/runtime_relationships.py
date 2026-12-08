@@ -339,8 +339,15 @@ class ObjectRelationship(
     def handle_distance_rows(self):
         return self.payload
 
-    def handle_from_value_2(self, owner, label_plane_count: int, relationship_name: str, RuntimeRelationshipPlaneRecord):
-        return owner(records=(RuntimeRelationshipPlaneRecord(self),))
+    def relationship_plane_records(
+        self,
+        owner: Any,
+        label_plane_count: int,
+        relationship_name: str,
+        record_cls: Any,
+    ) -> Any:
+        del label_plane_count, relationship_name
+        return owner(records=(record_cls(self),))
 
 
 class SliceCountPresence(ABC):

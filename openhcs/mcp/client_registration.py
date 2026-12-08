@@ -44,7 +44,7 @@ OPENHCS_MCP_SERVER_NAME = "openhcs"
 _CONFIG_MODE = 0o600
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs._registry import KeyedAutoRegistry, NominalTypeKeyedRegistry
 
 
 class ClientRegistrationStatus(KeyedAutoRegistry, registry_key="name"):
@@ -169,15 +169,9 @@ class ClientRegistrationEnvironment:
 
 
 class ClaudeDesktopPlatformSemanticsABC(
-    NominalTypeKeyedStrategyMixin,
-    ABC,
-    metaclass=AutoRegisterMeta,
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Registered owner of Claude Desktop paths for one supported platform."""
-
-    value_type: ClassVar[type[AgentRuntimePlatform] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     @abstractmethod
     def config_path(self, environment: ClientRegistrationEnvironment) -> Path:

@@ -74,14 +74,33 @@ class RuntimeSliceAlignedValueSet(
     def stored_slices(self) -> tuple[SliceValueT, ...]:
         return self.values
 
-    def match_alignment(
-        self,
-        *,
-        scalar: Callable[[Any], Any],
-        aligned: Callable[[Any], Any],
-    ) -> Any:
-        del scalar
-        return aligned(self)
+    def unwrap_aligned_runtime_values(self, artifact_type: Any) -> object:
+        return self.map_slices(artifact_type.unwrap_runtime_value)
+
+    def normalize_output_plan_payload(
+        self, kind: Any, plan: Any, *, axis_id: str
+    ) -> object:
+        return kind.normalize_slice_aligned_value(self, plan, axis_id=axis_id)
+
+    def bind_compiled_object_label_name(self, kind: Any, name: str) -> object:
+        del kind, name
+        return self
+
+    def spatial_grid_measurement_tables(self, dialect: Any) -> tuple[Any, ...]:
+        return self.map_indexed_slices(
+            lambda slice_index, grid: grid.measurement_table(dialect, (slice_index,))
+        ).values
+
+    def spatial_grid_composition_layout(self) -> tuple[object, ...]:
+        return (
+            "runtime-slice-aligned",
+            tuple(grid.as_mapping() for grid in self.values),
+        )
+
+    def spatial_grid_materialization_payload(self) -> tuple[dict[str, object], ...]:
+        return tuple(
+            grid.spatial_grid_materialization_payload() for grid in self.values
+        )
 
     def contextualized_output(
         self,
@@ -117,8 +136,12 @@ class RuntimeSliceAlignedValueSet(
     # -- RuntimeSliceProjectableValue -------------------------------------
 
 
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> Any:
-        return context.axis.for_one_plane_per_runtime_slice_value_for_slice_3(self, context)
+    def _value_for_runtime_slice_axis(
+        self, context: RuntimePlaneAxisValueProjection
+    ) -> Any:
+        return self.value_for_aligned_slice(
+            context.require_plane_index(), context.axis_size
+        )
 
     def aligned_value(self, resolver: AlignedImageStackKwargResolver) -> Any:
         return self.value_for_aligned_slice(

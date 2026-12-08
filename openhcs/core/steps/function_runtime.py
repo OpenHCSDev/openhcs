@@ -47,7 +47,6 @@ from openhcs.core.payload.aligned_image_payload import (
     AlignedImageSliceContext,
     ImageOutputBundle,
     ImagePayloadStackComposition,
-    SourceProjectionPresence,
 )
 from openhcs.core.memory import (
     unstack_runtime_slices,
@@ -785,7 +784,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 raw_slices,
                 producer_records=producer_records,
                 execution_plan=plan,
-                source_projection=SourceProjectionPresence.from_optional(source_projection),
+                source_projection=source_projection,
                 workspace_source_lookups=workspace_source_lookups,
             )
             if not producer_records:

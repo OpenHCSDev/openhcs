@@ -1280,12 +1280,7 @@ def tile(
     )
     for image_index in range(num_images):
         put_tile(image_data[image_index], output_pixels, image_index, geometry)
-    metadata = image.metadata
-    collapsed = metadata.plane_axis.when_leading(
-        lambda _axis: metadata.collapse_leading_plane_axis()
-    )
-    if collapsed is not None:
-        metadata = collapsed
+    metadata = image.metadata.plane_axis.collapse_leading_axis_on(image.metadata)
     return (
         metadata.replace_fields(
             axes=PayloadAxes.colour_samples(PositionPresence.from_optional(-1 if image_data.ndim == 4 else None))

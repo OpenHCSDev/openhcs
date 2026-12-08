@@ -126,7 +126,9 @@ class RelationshipPlaneProjectionResolution:
         label_plane_count: int,
     ) -> RelationshipPlaneProjectionResolution:
         """Project an explicitly composed relationship value onto label planes."""
-        return value.handle_from_value_2(cls, label_plane_count, relationship_name, RuntimeRelationshipPlaneRecord)
+        return value.relationship_plane_records(
+            cls, label_plane_count, relationship_name, RuntimeRelationshipPlaneRecord
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

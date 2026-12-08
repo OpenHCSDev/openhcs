@@ -21,9 +21,9 @@ from openhcs.agent.dto.plate import (
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.plate.synthetic_plate_generation import SYNTHETIC_PLATE_GENERATION_PROFILE
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
+from openhcs._presence import OptionalPresence
 from openhcs.mcp.dev_client_core import (
     McpToolArguments,
-    RequestedKindPresence,
     add_component_filter_option,
     add_request_field_option,
     add_ui_connection_options,
@@ -566,7 +566,7 @@ class StreamPlateFilesCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 PlateFileStreamRequest,
-                RequestedKindPresence.from_optional(args.kind),
+                OptionalPresence.from_optional(args.kind),
                 args.file_paths,
             ),
             path_contains=args.path_contains,
@@ -905,7 +905,7 @@ class SelectedPlateStreamCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 SelectedPlateFileStreamRequest,
-                RequestedKindPresence.from_optional(args.kind),
+                OptionalPresence.from_optional(args.kind),
                 args.file_paths,
             ),
             target=args.target,

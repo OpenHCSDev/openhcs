@@ -3021,21 +3021,9 @@ def _colocalization_source_plane_output(
 ) -> RuntimeArrayData:
     """Attach one declared composed-image source plane to a derived output."""
 
-    metadata = image.metadata
-    if metadata.plane_axis.choose_by_leading(leading=False, unstacked=True):
-        return metadata.project_channel_payload(
-            image,
-            image_data,
-            source_channel_index,
-            channel_data=output_data,
-        )
-    metadata.plane_axis.require_source_bindings(
-        "MeasureColocalization source channels require the declared "
-        f"source-binding plane axis, got {metadata.plane_axis.name!r}."
+    return image.metadata.plane_axis.colocalization_source_plane_output(
+        image, image_data, source_channel_index, output_data
     )
-    source_plane = image.slice_payload(image_data[source_channel_index],
-        source_channel_index,)
-    return source_plane.with_pixels(output_data)
 
 
 @dataclass(frozen=True)

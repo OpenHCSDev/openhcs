@@ -21,7 +21,6 @@ from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
-    SidecarRolePresence,
     SpecialArtifactType,
 )
 from openhcs.core.artifacts.streaming import AutomaticStreaming
@@ -102,11 +101,24 @@ class ArtifactSpecRef:
 class DeclaredRelations:
     """Answers a declaration or plan derives from its declared relations.
 
-    Members declare ``relations``, ``artifact_type`` and ``ref()``.
+    Members declare ``relations``, ``artifact_type``, ``sidecar_role`` and ``ref()``.
     """
 
     relations: tuple[ArtifactSpecRelation, ...]
     artifact_type: type[ArtifactType]
+    sidecar_role: type[ArtifactSidecarRole] | None
+
+    def declares_sidecar(self) -> bool:
+        """Whether this declaration is a sidecar of a primary artifact."""
+        return self.sidecar_role is not None
+
+    @property
+    def participates_in_main_flow(self) -> bool:
+        """Return whether this artifact publishes to the main image flow."""
+        return (
+            self.artifact_type.participates_in_main_flow_output
+            and not self.declares_sidecar()
+        )
 
     def relation_answers(
         self,
@@ -350,12 +362,6 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
                     "variable component."
                 )
 
-    @property
-    def participates_in_main_flow(self) -> bool:
-        """Return whether this compiled artifact publishes to the main image flow."""
-
-        return self.artifact_type.publishes_to_main_flow(SidecarRolePresence.from_optional(self.sidecar_role))
-
     def relation_scope(
         self,
         component: ComponentPresence,
@@ -521,8 +527,23 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
         return None
 
 
+@dataclass(frozen=True, kw_only=True)
+class ArtifactOutputPublishing:
+    """Shared materialization and viewer-streaming behavior for output declarations."""
+
+    materialization: ArtifactMaterializationPayload | None = None
+    viewer_streaming: type[ViewerStreaming] = AutomaticStreaming
+
+    def materialization_uses_source_identity_filename(self) -> bool:
+        """Return whether this output's materialized files require source identity."""
+        return (
+            self.materialization is not None
+            and self.materialization.uses_source_identity_filename()
+        )
+
+
 @dataclass(frozen=True)
-class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
+class ArtifactOutputPlan(ArtifactPlan, ArtifactOutputPublishing, OutputTarget):
     """Compiled storage plan for one produced artifact."""
 
     plan_role: ClassVar[str] = "output"
@@ -533,8 +554,6 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
     def _fallback_group_path(self) -> str | None:
         return self.path
 
-    materialization: ArtifactMaterializationPayload | None = None
-    viewer_streaming: type[ViewerStreaming] = AutomaticStreaming
     group_scope_sources_by_group: Mapping[
         str | None,
         tuple[ArtifactSpecRef, ...],
@@ -589,28 +608,18 @@ class ArtifactOutputPlan(ArtifactPlan, OutputTarget):
         """Normalize a produced payload through this compiled storage scope."""
 
         kind = self.artifact_type
-        returned = RuntimeSliceProjection.match_alignment(
-            value,
-            scalar=lambda scalar: scalar,
-            aligned=lambda aligned: aligned.map_slices(ArtifactType.unwrap_runtime_value),
+        returned = RuntimeSliceProjection.unwrap_aligned_runtime_values(
+            value, ArtifactType
         )
-        normalized = RuntimeSliceProjection.match_alignment(
+        normalized = RuntimeSliceProjection.normalize_output_plan_payload(
             kind.normalize_runtime_payload(self.name, returned),
-            scalar=lambda scalar: scalar,
-            aligned=lambda aligned: kind.normalize_slice_aligned_value(
-                aligned, self, axis_id=axis_id
-            ),
+            kind,
+            self,
+            axis_id=axis_id,
         )
         if not self.group_scope.as_grouped() or self.variable_components:
             return normalized
         return kind.normalize_group_scoped_payload(self, normalized)
-
-    def materialization_uses_source_identity_filename(self) -> bool:
-        """Return whether this output's materialized files require source identity."""
-        return (
-            self.materialization is not None
-            and self.materialization.uses_source_identity_filename()
-        )
 
     def retained_filename_qualifier(self) -> str | None:
         """Return the role this output's kind adds to retained source filenames."""

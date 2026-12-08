@@ -542,7 +542,7 @@ class TiffImageFileFormat(PrepareHostPayloadImageFileFormat):
         else:
             # Q is a container frame, not a guessed physical Z/channel axis.
             # Its exact OpenHCS component domain remains in source projection.
-            axes = metadata.plane_axis.when_leading(lambda _axis: list("QYX"))
+            axes = metadata.plane_axis.tiff_container_axes()
             if axes is None:
                 return configured
         data = payload.data

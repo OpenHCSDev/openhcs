@@ -868,9 +868,8 @@ class IlluminationCalculationRequest:
     ) -> IlluminationCalculationResult:
         illumination, average, dilated = self.calculate()
         output_metadata = (
-            metadata.collapse_leading_plane_axis()
+            metadata.plane_axis.collapse_leading_axis_on(metadata)
             if self.calculation_scope.uses_all_images
-            and metadata.plane_axis.choose_by_leading(leading=True, unstacked=False)
             else metadata
         )
         return self.payload_result(

@@ -5,7 +5,8 @@ from __future__ import annotations
 from abc import ABC
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
+from metaclass_registry import AutoRegisterMeta, RegistryKeyAttribute
+from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
 
 
 class KeyedAutoRegistry(ABC, metaclass=AutoRegisterMeta):
@@ -28,3 +29,24 @@ class KeyedAutoRegistry(ABC, metaclass=AutoRegisterMeta):
                 cls.__registry__ = {}
             if registry_key not in cls.__dict__:
                 setattr(cls, registry_key, None)
+
+
+class NominalTypeKeyedRegistry(
+    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+):
+    """Auto-registered nominal-type-keyed strategy family."""
+
+    __slots__ = ()
+
+    def __init_subclass__(
+        cls,
+        *,
+        registry_family: bool = False,
+        **kwargs: object,
+    ) -> None:
+        super().__init_subclass__(**kwargs)
+        if registry_family:
+            cls.__registry_key__ = RegistryKeyAttribute.VALUE_TYPE_LABEL.value
+            cls.__skip_if_no_key__ = True
+            if "__registry__" not in cls.__dict__:
+                cls.__registry__ = {}

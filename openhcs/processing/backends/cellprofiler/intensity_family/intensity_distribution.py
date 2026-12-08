@@ -35,6 +35,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
 )
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
+    ArrayContentIdentity,
     BackendProviderInput,
     CellProfilerBackendProvider,
     CellProfilerBackendStrategyMixin,
@@ -1185,22 +1186,12 @@ def _radial_unobstructed_center_fields(
 
 
 @dataclass(frozen=True)
-class RadialLabelGeometryCacheKey:
+class RadialLabelGeometryCacheKey(ArrayContentIdentity):
     """Content identity for radial geometry derived only from object labels."""
-
-    dtype: str
-    shape: tuple[int, ...]
-    digest: bytes
 
     @classmethod
     def from_labels(cls, labels: np.ndarray) -> RadialLabelGeometryCacheKey:
-        label_array = np.ascontiguousarray(labels, dtype=np.int32)
-        digest = hashlib.sha1(label_array.view(np.uint8)).digest()
-        return cls(
-            dtype=str(label_array.dtype),
-            shape=tuple((int(value) for value in label_array.shape)),
-            digest=digest,
-        )
+        return cls.from_array(labels, dtype=np.int32)
 
 
 @dataclass(frozen=True)

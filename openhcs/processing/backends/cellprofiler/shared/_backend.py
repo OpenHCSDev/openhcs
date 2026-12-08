@@ -8,6 +8,7 @@ family's registry.
 from __future__ import annotations
 
 
+import hashlib
 import inspect
 import re
 from abc import ABC, abstractmethod
@@ -15,8 +16,9 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
-from typing import Annotated, Any, ClassVar, TypeAlias, TypeVar, cast
+from typing import Annotated, Any, ClassVar, Self, TypeAlias, TypeVar, cast
 
+import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.processing.backends._strategy import MethodKeyedStrategy
@@ -28,6 +30,33 @@ from openhcs.core.object_labels.runtime_object_labels import DenseArrayObjectLab
 _BACKEND_KEY_SEPARATOR = ":"
 _SELECTION_SUFFIXES = ("BackendProvider", "BackendSelection")
 BackendProviderSelectionIdentity: TypeAlias = tuple[tuple[str, Hashable], ...]
+
+
+@dataclass(frozen=True)
+class ArrayContentIdentity:
+    """Content identity (dtype, shape, SHA-1 digest) for one NumPy array."""
+
+    dtype: str
+    shape: tuple[int, ...]
+    digest: bytes
+
+    @classmethod
+    def from_array(
+        cls,
+        array: np.ndarray,
+        *,
+        dtype: Any = None,
+    ) -> Self:
+        contiguous = (
+            np.ascontiguousarray(array)
+            if dtype is None
+            else np.ascontiguousarray(array, dtype=dtype)
+        )
+        return cls(
+            dtype=str(contiguous.dtype),
+            shape=tuple(int(value) for value in contiguous.shape),
+            digest=hashlib.sha1(contiguous.view(np.uint8)).digest(),
+        )
 
 BackendStrategyT = TypeVar(
     "BackendStrategyT",

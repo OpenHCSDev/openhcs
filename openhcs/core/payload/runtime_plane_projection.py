@@ -3,13 +3,15 @@
 from __future__ import annotations
 from abc import ABC
 from abc import abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import numpy as np
 from arraybridge.devices import Device
 from metaclass_registry import AutoRegisterMeta
 from collections.abc import Callable, Sequence
 from typing import Any, ClassVar, cast
 from typing import Self
 
+from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.payload.plane_provenance import PlaneProvenance
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
@@ -26,7 +28,29 @@ class RuntimeSliceProjectableValue(ABC):
 
     def runtime_slice_count(self) -> int | None:
         """Return the declared runtime-slice count, or None without that axis."""
+        return self.declared_plane_axis.runtime_slice_count_for(self)
+
+    def _non_slice_axis_runtime_slice_count(self) -> int | None:
+        """Return the runtime-slice count when this value's axis is not runtime_slice."""
         return None
+
+    def _slice_axis_runtime_slice_count(self) -> int | None:
+        """Return the runtime-slice count when this value's axis is runtime_slice."""
+        return None
+
+    def _value_for_non_slice_axis(
+        self, context: RuntimePlaneAxisValueProjection
+    ) -> Any:
+        """Project this value for a non-runtime-slice axis context."""
+        del context
+        return self
+
+    def _value_for_runtime_slice_axis(
+        self, context: RuntimePlaneAxisValueProjection
+    ) -> Any:
+        """Project this value for a runtime-slice axis context."""
+        del context
+        return self
 
     def materialization_plane_projection(
         self,
@@ -70,11 +94,11 @@ class RuntimeSliceProjectableValue(ABC):
             )
         return tuple(provenance.for_source_plane(index) for index in range(count))
 
-    @abstractmethod
     def value_for_slice(
         self, context: RuntimePlaneAxisValueProjection
     ) -> object:
         """Return the value for one selected plane of ``context``'s axis."""
+        return context.axis.project_value_for_slice(self, context)
 
     def identity_projected_value(
         self, context: RuntimePlaneAxisValueProjection
@@ -120,15 +144,21 @@ class RuntimeSliceProjectableValue(ABC):
         """
         return raw_data
 
-    def match_alignment(
-        self,
-        *,
-        scalar: Callable[[Any], Any],
-        aligned: Callable[[Any], Any],
-    ) -> Any:
-        """Answer through ``scalar``; values carried one per slice use ``aligned``."""
-        del aligned
-        return scalar(self)
+    def unwrap_aligned_runtime_values(self, artifact_type: Any) -> object:
+        """Unwrap slice-aligned RuntimeValues; scalar values stay as-is."""
+        del artifact_type
+        return self
+
+    def normalize_output_plan_payload(
+        self, kind: Any, plan: Any, *, axis_id: str
+    ) -> object:
+        """Normalize slice-aligned payloads for ``plan``; scalar values stay as-is."""
+        del kind, plan, axis_id
+        return self
+
+    def bind_compiled_object_label_name(self, kind: Any, name: str) -> object:
+        """Bind compiled artifact identity for scalar object labels."""
+        return kind._bind_compiled_name(name, self)
 
     def contextualized_output(
         self,
@@ -144,17 +174,33 @@ class RuntimeSliceProjectableValue(ABC):
         """Dispatch behavior for current_plane_relationship_for."""
         return self.project_runtime_slice(plane_index)
 
-    def handle_from_value_2(self, owner, label_plane_count: int, relationship_name: str, RuntimeRelationshipPlaneRecord):
-        """Dispatch behavior for from_value."""
+    def relationship_plane_records(
+        self,
+        owner: Any,
+        label_plane_count: int,
+        relationship_name: str,
+        record_cls: Any,
+    ) -> Any:
+        """Project this aligned relationship value onto label planes."""
         if self.slice_count != label_plane_count:
-            raise ValueError(f'Relationship input {relationship_name!r} carries {self.slice_count} runtime slices for {label_plane_count} label planes.')
+            raise ValueError(
+                f"Relationship input {relationship_name!r} carries {self.slice_count} "
+                f"runtime slices for {label_plane_count} label planes."
+            )
         projected_records = []
         for plane_index, relationship in enumerate(self.slices):
             if relationship.payload.slice_count not in (None, 1):
-                raise ValueError(f'Slice-aligned relationship records must be payload-local, got slice_count={relationship.payload.slice_count!r}.')
-            if relationship.payload.slice_indices and any((slice_index != 0 for slice_index in relationship.payload.slice_indices)):
-                raise ValueError('Slice-aligned relationship records must use payload-local slice_index 0.')
-            projected_records.append(RuntimeRelationshipPlaneRecord(relationship, plane_index=plane_index))
+                raise ValueError(
+                    "Slice-aligned relationship records must be payload-local, "
+                    f"got slice_count={relationship.payload.slice_count!r}."
+                )
+            if relationship.payload.slice_indices and any(
+                slice_index != 0 for slice_index in relationship.payload.slice_indices
+            ):
+                raise ValueError(
+                    "Slice-aligned relationship records must use payload-local slice_index 0."
+                )
+            projected_records.append(record_cls(relationship, plane_index=plane_index))
         return owner(records=tuple(projected_records))
 
     def handle_relationship_pairs_by_slice(self) -> tuple[dict[int | None, tuple[tuple[int, int], ...]], int | None]:
@@ -229,8 +275,10 @@ class RuntimeSliceIndexedValue(RuntimeSliceProjectableValue):
     def project_runtime_slice(self, slice_index: int) -> object:
         """Return the value represented by one runtime-slice index."""
 
-    def value_for_slice(self, context: RuntimePlaneAxisValueProjection) -> object:
-        return context.axis.for_one_plane_per_runtime_slice_value_for_slice_2(self, context)
+    def _value_for_runtime_slice_axis(
+        self, context: RuntimePlaneAxisValueProjection
+    ) -> object:
+        return self.project_runtime_slice(context.require_plane_index())
 
     def aligned_value(self, resolver: AlignedImageStackKwargResolver) -> object:
         return self.value_for_slice(resolver.projection_axis)
@@ -275,6 +323,8 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
     __registry__: ClassVar[dict[str, type[RuntimePlaneAxis]]] = {}
 
     name: ClassVar[str | None] = None
+    leading_plane_dimensions: ClassVar[int] = 1
+    """Number of leading plane dimensions this axis adds to array rank."""
     one_plane_per_runtime_slice: ClassVar[bool] = False
     """Each plane is one runtime slice of the invocation."""
     one_plane_per_source_binding: ClassVar[bool] = False
@@ -308,10 +358,12 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         labels: Any,
         image_data: Any,
         slice_index: int | None,
-        factory: Any,
+        prepared_labels_cls: Any,
     ) -> Any:
         """Prepare batch object-intensity labels unless this axis binds one plane per source."""
-        return factory(image=image_data, labels=labels, slice_index=slice_index)
+        return prepared_labels_cls.from_measurement(
+            image=image_data, labels=labels, slice_index=slice_index
+        )
 
     @classmethod
     def require_matching_if_leading(
@@ -326,21 +378,514 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
             raise error(message)
 
     @classmethod
-    def choose_by_leading(cls, *, leading: Any, unstacked: Any) -> Any:
-        """Return ``leading`` for leading axes or ``unstacked`` for ``NoPlaneAxis``."""
-        del unstacked
-        return leading
+    def with_default_plane_axis(
+        cls, default_plane_axis: type[RuntimePlaneAxis]
+    ) -> type[RuntimePlaneAxis]:
+        """Keep a declared leading axis; unstacked payloads adopt ``default_plane_axis``."""
+        del default_plane_axis
+        return cls
 
     @classmethod
-    def when_leading(cls, fn: Any) -> Any:
-        """Invoke ``fn(cls)`` for leading axes, else return ``None``."""
-        return fn(cls)
+    def attach_leading_plane_spec(
+        cls, resolved: dict[int, Any], axis_spec_cls: Any
+    ) -> None:
+        """Record this leading plane axis at dimension 0 of ``resolved``."""
+        if 0 in resolved:
+            raise ValueError("Image metadata declares its leading plane axis twice.")
+        resolved[0] = axis_spec_cls(cls.name)
 
     @classmethod
-    def when_unstacked(cls, fn: Any) -> Any:
-        """Invoke ``fn(cls)`` for ``NoPlaneAxis``, else return ``None``."""
-        del fn
-        return None
+    def declares_unstacked_colour_plane(cls, has_colour_axis: bool) -> bool:
+        del has_colour_axis
+        return False
+
+    @classmethod
+    def declares_stacked_colour_planes(cls, has_colour_axis: bool) -> bool:
+        return has_colour_axis
+
+    @classmethod
+    def singleton_plane_projection(
+        cls, plane_count: int, source_aliases: tuple[str, ...]
+    ) -> RuntimePlaneAxisValueProjection | None:
+        return RuntimePlaneAxisValueProjection.from_selected_plane(
+            axis=cls,
+            axis_size=plane_count,
+            plane_index=0,
+            source_aliases=source_aliases,
+        )
+
+    @classmethod
+    def retained_plane_component_values(
+        cls, source_provenance: Any, axes: Any
+    ) -> dict[str, Any]:
+        return source_provenance.varying_plane_component_values(axes)
+
+    @classmethod
+    def validate_source_identity_projection(
+        cls, payload: Any, planes: Any, plane_projection: RuntimePlaneAxisValueProjection
+    ) -> bool:
+        if cls is not plane_projection.axis:
+            raise ValueError(
+                "Image payload plane declaration conflicts with the execution "
+                f"projection: {cls!r} != {plane_projection.axis!r}."
+            )
+        plane_projection.validate_shape(
+            payload.geometry.shape,
+            value_name="Source-identified image payload",
+        )
+        return planes.count == plane_projection.axis_size
+
+    @classmethod
+    def project_source_planes(
+        cls,
+        metadata: Any,
+        payload: Any,
+        source_plane_selection: tuple[int, ...],
+        complete_source_axis: tuple[int, ...],
+    ) -> Any:
+        axis_projection = RuntimePlaneAxisValueProjection.preserve(
+            axis=cls,
+            axis_size=metadata.source_provenance.source_plane_count,
+            source_aliases=metadata.source_image_names,
+        )
+        axis_projection.validate_shape(
+            payload.geometry.shape,
+            value_name="Declared source-image payload",
+        )
+        if source_plane_selection == complete_source_axis:
+            return metadata.attach_to(payload)
+        projected_planes = tuple(
+            payload.value_for_slice(axis_projection.selected_plane(plane_index))
+            for plane_index in source_plane_selection
+        )
+        if len(projected_planes) == 1:
+            return projected_planes[0]
+        return metadata._stack_projected_planes(projected_planes, cls)
+
+    @classmethod
+    def append_leading_debug_facts(
+        cls,
+        metadata: Any,
+        payload_shape: tuple[int, ...],
+        plane_projector: RuntimePlaneAxisProjector | None,
+        facts: list[str],
+    ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
+        projection = None
+        for active_projector in OptionalPresence.from_optional(plane_projector):
+            if cls.for_one_plane_per_runtime_slice_debug_value_facts(active_projector):
+                projection = RuntimePlaneAxisValueProjection.from_projector(
+                    active_projector,
+                    cls,
+                    metadata.source_image_names,
+                )
+        if projection is None:
+            facts.append(f"plane_axis={cls.name!r}")
+        return projection, payload_shape[0]
+
+    @classmethod
+    def align_slice_metadata(cls, metadata: Any) -> Any:
+        metadata.plane_axis.require_matching_if_leading(
+            cls,
+            "Image slice projection axis conflicts with payload metadata: "
+            f"{cls.name!r} != {metadata.plane_axis.name!r}.",
+        )
+        if metadata.plane_axis is not cls:
+            return metadata.replace_fields(plane_axis=cls)
+        return metadata
+
+    @classmethod
+    def declares_whole_image_output(cls, metadata: Any) -> bool:
+        return metadata.persists_whole_image()
+
+    @classmethod
+    def matches_leading_plane_axis(cls, other: type[RuntimePlaneAxis]) -> bool:
+        return cls is other
+
+    @classmethod
+    def with_undeclared_plane_axis_on(
+        cls,
+        payload: Any,
+        metadata: Any,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> Any:
+        del metadata, plane_projection
+        return payload
+
+    @classmethod
+    def validate_measurement_plane_projection(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection,
+        shape: tuple[int, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        if cls is not plane_projection.axis:
+            raise ValueError(
+                "Aligned measurement image plane axis conflicts with its "
+                f"execution projection: {cls.name!r} != "
+                f"{plane_projection.axis.name!r}."
+            )
+        plane_projection.validate_shape(
+            shape,
+            value_name="Aligned measurement image",
+        )
+        return plane_projection
+
+    @classmethod
+    def payloads_for_slices(cls, projector: Any, slices: Sequence[Any]) -> list[Any]:
+        return projector._stacked_payloads_for_slices(slices)
+
+    @classmethod
+    def composed_source_plane_metadata(cls, metadata: Any) -> Any:
+        return metadata
+
+    @classmethod
+    def composed_source_provenance(cls, provenance: Any) -> Any:
+        return provenance
+
+    @classmethod
+    def is_kept_along_runtime_slice_axis(cls) -> bool:
+        return cls.one_plane_per_runtime_slice
+
+    @classmethod
+    def requires_multi_plane_source_identity(cls, axis_size: int) -> bool:
+        del axis_size
+        return False
+
+    @classmethod
+    def from_source_declaration(
+        cls, source: PlaneProvenance
+    ) -> RuntimePlaneAxisValueProjection | None:
+        return RuntimePlaneAxisValueProjection.preserve(
+            axis=cls,
+            axis_size=source.source_plane_count,
+            source_aliases=source.source_image_names,
+        )
+
+    @classmethod
+    def validate_source_declaration(
+        cls, projection: RuntimePlaneAxisValueProjection, source: PlaneProvenance
+    ) -> None:
+        declared_count = source.source_plane_count
+        if projection.axis is not cls or (
+            declared_count > 0 and projection.axis_size != declared_count
+        ):
+            raise ValueError(
+                "Object-label plane projection conflicts with the source-image "
+                "axis declaration."
+            )
+
+    @classmethod
+    def index_derived_output_metadata(
+        cls,
+        projection: RuntimePlaneAxisValueProjection,
+        data: Any,
+        output_metadata: Any,
+    ) -> Any:
+        projection.validate_shape(
+            data.geometry.shape,
+            value_name="Derived image payload",
+        )
+        return output_metadata.with_indexed_source_plane_provenance(
+            projection.axis_size
+        )
+
+    @classmethod
+    def resolve_preserved_image_projection(
+        cls,
+        value: Any,
+        projector: RuntimePlaneAxisProjector,
+        source_aliases: tuple[str, ...],
+        slice_projection: Any,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del projector, slice_projection
+        shape = value.geometry.shape
+        if len(shape) <= AxisFamily.active().payload_spatial_rank:
+            raise ValueError(
+                "Source-binding image metadata requires its declared plane axis as "
+                f"the leading dimension, got shape {shape!r}."
+            )
+        axis_size = shape[0]
+        return RuntimePlaneAxisValueProjection.for_plane(
+            axis=SourceBindingPlaneAxis,
+            source_aliases=source_aliases,
+            plane_index=value.metadata.source_provenance.source_alias_plane_index(
+                source_aliases,
+                axis_size,
+            ),
+            axis_size=axis_size,
+        )
+
+    @classmethod
+    def preserved_leading_image_projection(
+        cls,
+        value: Any,
+        projector: RuntimePlaneAxisProjector,
+        source_aliases: tuple[str, ...],
+        slice_projection: Any,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        return cls.resolve_preserved_image_projection(
+            value, projector, source_aliases, slice_projection
+        )
+
+    @classmethod
+    def resolve_declared_axis(
+        cls, value: Any, slice_projection: Any
+    ) -> type[RuntimePlaneAxis]:
+        del value, slice_projection
+        return cls
+
+    @classmethod
+    def leading_owner_value(cls, value: Any) -> Any | None:
+        return value
+
+    @classmethod
+    def stacked_axis_for_loaded_images(
+        cls, output_context_count: int
+    ) -> type[RuntimePlaneAxis]:
+        del output_context_count
+        return cls.axis_when_stacked()
+
+    @classmethod
+    def tiff_container_axes(cls) -> list[str] | None:
+        return list("QYX")
+
+    @classmethod
+    def can_contextualize_label_output_plane(cls, labels: Any) -> bool:
+        del labels
+        return False
+
+    @classmethod
+    def project_object_labels_for_runtime_slice(
+        cls, labels: Any, **kwargs: Any
+    ) -> Any:
+        return labels._project_leading_runtime_slice(**kwargs)
+
+    @classmethod
+    def project_current_plane_labels(
+        cls, binding_request: Any, payload: Any
+    ) -> Any:
+        return binding_request._project_leading_plane_labels(payload)
+
+    @classmethod
+    def admit_scalar_cohort_payload(
+        cls, payload: Any, member_count: int, stack_fn: Any
+    ) -> Any:
+        del member_count, stack_fn
+        return payload
+
+    @classmethod
+    def require_projected_image_window(
+        cls, metadata: Any, shape: tuple[int, ...]
+    ) -> None:
+        if (
+            len(shape) != 3
+            or shape[0] != metadata.source_plane_metadata_count
+            or not metadata.source_spatial_domain.is_full_source_window(shape[-2:])
+        ):
+            raise ValueError(
+                "Loaded image window conflicts with its explicit source binding."
+            )
+
+    @classmethod
+    def populate_stream_plane_fields(
+        cls,
+        metadata: Any,
+        item_fields: dict[str, Any],
+        *,
+        project_singleton: bool,
+        plane_components: Any,
+        owner: Any,
+        wire_field: Any,
+    ) -> dict[str, Any]:
+        item_fields[wire_field.PLANE_AXIS.value] = cls.name
+        plane_component_values = metadata.retained_plane_component_values()
+        if (
+            not plane_component_values
+            and metadata.source_provenance.source_plane_count == 1
+            and project_singleton
+        ):
+            plane_component_values = owner._singleton_plane_component_values(
+                metadata, plane_components
+            )
+        if len(plane_component_values) > 1:
+            raise ValueError(
+                "Viewer stream image plane axis declares multiple varying OpenHCS "
+                "components; one leading plane axis requires exactly one component "
+                f"projection, got {tuple(plane_component_values)!r}."
+            )
+        if plane_component_values:
+            item_fields[wire_field.PLANE_COMPONENT_VALUES.value] = (
+                plane_component_values
+            )
+        return item_fields
+
+    @classmethod
+    def stream_source_identities(cls, provenance: Any) -> tuple[Any, ...]:
+        if provenance.source_plane_count:
+            return tuple(
+                provenance.for_source_plane(index).scalar_source_identity
+                for index in range(provenance.source_plane_count)
+            )
+        return (provenance.scalar_source_identity,)
+
+    @classmethod
+    def viewer_stream_metadata_items(
+        cls,
+        metadata: Any,
+        fallback_metadata: Any,
+        *,
+        items_cls: Any,
+        identity_cls: Any,
+    ) -> Sequence[Any]:
+        return items_cls.from_image_metadata(
+            metadata,
+            fallback_source_identity=identity_cls(
+                component_metadata=fallback_metadata,
+            ),
+        ).values
+
+    @classmethod
+    def validate_main_flow_input(
+        cls,
+        projection: RuntimePlaneAxisValueProjection,
+        input_shape: tuple[int, ...],
+    ) -> None:
+        if cls is not projection.axis:
+            raise ValueError(
+                "CellProfiler main-flow input axis conflicts with the output "
+                f"projection: {cls.name!r} != {projection.axis.name!r}."
+            )
+        projection.validate_shape(
+            input_shape, value_name="CellProfiler input image"
+        )
+
+    @classmethod
+    def project_cellprofiler_main_flow_output(
+        cls,
+        output_image: Any,
+        plane_projection: Any,
+        input_image: Any,
+    ) -> Any:
+        return plane_projection.for_plane_projection_cellprofiler_main_flow_output(
+            cls, output_image, input_image
+        )
+
+    @classmethod
+    def collapse_leading_axis_on(cls, metadata: Any) -> Any:
+        return metadata.collapse_leading_plane_axis()
+
+    @classmethod
+    def source_plane_metadata_at(cls, metadata: Any, slice_index: int) -> Any:
+        return metadata.for_leading_source_plane(slice_index)
+
+    @classmethod
+    def napari_layout_role(cls, role_enum: Any, *, has_channel_axis: bool) -> Any:
+        return role_enum.COLOR_STACK if has_channel_axis else role_enum.SCALAR_STACK
+
+    @classmethod
+    def colocalization_source_plane_output(
+        cls,
+        image: Any,
+        image_data: Any,
+        source_channel_index: int,
+        output_data: Any,
+    ) -> Any:
+        cls.require_source_bindings(
+            "MeasureColocalization source channels require the declared "
+            f"source-binding plane axis, got {cls.name!r}."
+        )
+        source_plane = image.slice_payload(
+            image_data[source_channel_index],
+            source_channel_index,
+        )
+        return source_plane.with_pixels(output_data)
+
+    @classmethod
+    def binary_images_from_payload(
+        cls,
+        image: Any,
+        binary_image_names: tuple[str, ...],
+        slice_projection: Any,
+    ) -> tuple[np.ndarray, ...]:
+        cls.require_source_bindings(
+            "MeasureImageAreaOccupied binary-image composition requires a "
+            f"source-binding image axis, got {cls.name!r}."
+        )
+        metadata = image.metadata
+        source_aliases = metadata.source_image_names
+        if source_aliases != binary_image_names:
+            raise ValueError(
+                "MeasureImageAreaOccupied binary-image rows must exactly match the "
+                f"declared source aliases: {binary_image_names!r} != {source_aliases!r}."
+            )
+        projection = RuntimePlaneAxisValueProjection.preserve(
+            axis=SourceBindingPlaneAxis,
+            axis_size=len(source_aliases),
+            source_aliases=source_aliases,
+        )
+        projection.validate_shape(
+            image.geometry.shape,
+            value_name="MeasureImageAreaOccupied binary image payload",
+        )
+        return tuple(
+            np.asarray(
+                slice_projection.value_for_slice(
+                    image,
+                    RuntimePlaneAxisValueProjection.from_selected_plane(
+                        axis=SourceBindingPlaneAxis,
+                        plane_index=index,
+                        axis_size=projection.axis_size,
+                        source_aliases=projection.source_aliases,
+                    ),
+                ).data
+            )
+            for index in range(projection.axis_size)
+        )
+
+    @classmethod
+    def gray_to_color_parent_image(
+        cls, image: Any, metadata: Any, slice_projection: Any
+    ) -> tuple[Any, Any]:
+        cls.require_source_bindings(
+            "GrayToColor image metadata requires a source-binding plane "
+            f"axis, got {cls!r}."
+        )
+        source_plane_count = metadata.source_provenance.source_plane_count
+        if source_plane_count < 1:
+            raise ValueError(
+                "GrayToColor source-binding payload has no declared source planes."
+            )
+        projected = slice_projection.value_for_slice(
+            image,
+            RuntimePlaneAxisValueProjection.from_selected_plane(
+                axis=SourceBindingPlaneAxis,
+                plane_index=0,
+                axis_size=source_plane_count,
+                source_aliases=metadata.source_image_names,
+            ),
+        )
+        return projected, metadata.without_leading_plane_axis()
+
+    @classmethod
+    def copy_projected_output_stack(
+        cls,
+        owner: Any,
+        projected_outputs: Sequence[tuple[Any, Any]],
+        payloads: tuple[Any, ...],
+        memory_type: str,
+        device: Device,
+        bundle_context_cls: Any,
+        stack_image_payloads_fn: Any,
+    ) -> RuntimeArrayData | None:
+        data = tuple(payload.data for payload in payloads)
+        declared_axes = {
+            owner.plane_axis_for_output_context(context)
+            for _payload, context in projected_outputs
+        }
+        if len(declared_axes) != 1 or len({tuple(np.shape(item)) for item in data}) != 1:
+            return None
+        return cls.for_one_plane_per_source_binding_copy_projected_output_stack(
+            payloads, memory_type, device, bundle_context_cls, stack_image_payloads_fn
+        )
 
     @classmethod
     def combine_plane_axis(
@@ -444,19 +989,11 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         return not isinstance(plane_projector, RuntimePlaneProjection)
 
     @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count(cls, owner) -> int | None:
-        """Answer one_plane_per_runtime_slice branch for ObjectLabelValue.runtime_slice_count."""
-        return None
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count_2(cls, owner, RuntimeSliceProjection) -> int | None:
-        """Answer one_plane_per_runtime_slice branch for ProducedImageStack.runtime_slice_count."""
-        return RuntimeSliceProjection.slice_count_from_values(owner.slices)
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count_3(cls, owner) -> int | None:
-        """Answer one_plane_per_runtime_slice branch for ImagePayload.runtime_slice_count."""
-        return None
+    def runtime_slice_count_for(
+        cls, owner: RuntimeSliceProjectableValue
+    ) -> int | None:
+        """Return ``owner``'s runtime-slice count along this axis."""
+        return owner._non_slice_axis_runtime_slice_count()
 
     @classmethod
     def for_one_plane_per_runtime_slice_runtime_slice_projection(cls, projection) -> RuntimePlaneAxisValueProjection | None:
@@ -464,22 +1001,13 @@ class RuntimePlaneAxis(ABC, metaclass=AutoRegisterMeta):
         return None
 
     @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice(cls, context: RuntimePlaneAxisValueProjection, owner, RuntimeSliceProjection) -> Any:
-        """Answer one_plane_per_runtime_slice branch for ImageOutputBundle.value_for_slice."""
-        projected_outputs = tuple((RuntimeSliceProjection.value_for_slice(output, context) for output in owner.slices))
-        if all((projected is output for projected, output in zip(projected_outputs, owner.slices, strict=True))):
-            return owner
-        return owner.with_slices(projected_outputs)
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice_2(cls, owner: RuntimeSliceIndexedValue, context) -> object:
-        """Answer one_plane_per_runtime_slice branch for RuntimeSliceIndexedValue.value_for_slice."""
-        return owner
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice_3(cls, owner, context: RuntimePlaneAxisValueProjection) -> Any:
-        """Answer one_plane_per_runtime_slice branch for RuntimeSliceAlignedValueSet.value_for_slice."""
-        return owner
+    def project_value_for_slice(
+        cls,
+        owner: RuntimeSliceProjectableValue,
+        context: RuntimePlaneAxisValueProjection,
+    ) -> Any:
+        """Project ``owner`` through ``context`` along this axis."""
+        return owner._value_for_non_slice_axis(context)
 
     @classmethod
     def for_one_plane_per_runtime_slice_without_leading_plane_axis(cls, projected) -> None:
@@ -553,10 +1081,26 @@ class RuntimeSlicePlaneAxis(RuntimePlaneAxis):
 
     @classmethod
     def keeps_planes_of(cls, plane_axis: type[RuntimePlaneAxis]) -> bool:
-        return plane_axis.choose_by_leading(
-            leading=plane_axis is cls,
-            unstacked=True,
+        return plane_axis.is_kept_along_runtime_slice_axis()
+
+    @classmethod
+    def resolve_preserved_image_projection(
+        cls,
+        value: Any,
+        projector: RuntimePlaneAxisProjector,
+        source_aliases: tuple[str, ...],
+        slice_projection: Any,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        invocation_projection = RuntimePlaneAxisValueProjection.from_projector(
+            projector,
+            cls,
+            source_aliases,
         )
+        if invocation_projection is not None:
+            return invocation_projection.resolve_preserved_invocation_projection(
+                value, slice_projection
+            )
+        return slice_projection.require_preserved_context_for_value(value)
 
     @classmethod
     def compose_provenance(
@@ -576,37 +1120,22 @@ class RuntimeSlicePlaneAxis(RuntimePlaneAxis):
         return True
 
     @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count(cls, owner) -> int | None:
-        return owner._declared_runtime_slice_count()
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count_2(cls, owner, RuntimeSliceProjection) -> int | None:
-        return len(owner.slices)
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_runtime_slice_count_3(cls, owner) -> int | None:
-        return owner._leading_plane_count()
+    def runtime_slice_count_for(
+        cls, owner: RuntimeSliceProjectableValue
+    ) -> int | None:
+        return owner._slice_axis_runtime_slice_count()
 
     @classmethod
     def for_one_plane_per_runtime_slice_runtime_slice_projection(cls, projection) -> RuntimePlaneAxisValueProjection | None:
         return projection
 
     @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice(cls, context: RuntimePlaneAxisValueProjection, owner, RuntimeSliceProjection) -> Any:
-        if owner.inner_runtime_slice_count() is None:
-            return owner.aligned_slice(context.require_plane_index(), context.axis_size)
-        projected_outputs = tuple((RuntimeSliceProjection.value_for_slice(output, context) for output in owner.slices))
-        if all((projected is output for projected, output in zip(projected_outputs, owner.slices, strict=True))):
-            return owner
-        return owner.with_slices(projected_outputs)
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice_2(cls, owner: RuntimeSliceIndexedValue, context) -> object:
-        return owner.project_runtime_slice(context.require_plane_index())
-
-    @classmethod
-    def for_one_plane_per_runtime_slice_value_for_slice_3(cls, owner, context: RuntimePlaneAxisValueProjection) -> Any:
-        return owner.value_for_aligned_slice(context.require_plane_index(), context.axis_size)
+    def project_value_for_slice(
+        cls,
+        owner: RuntimeSliceProjectableValue,
+        context: RuntimePlaneAxisValueProjection,
+    ) -> Any:
+        return owner._value_for_runtime_slice_axis(context)
 
     @classmethod
     def for_one_plane_per_runtime_slice_without_leading_plane_axis(cls, projected) -> None:
@@ -653,9 +1182,9 @@ class SourceBindingPlaneAxis(RuntimePlaneAxis):
         labels: Any,
         image_data: Any,
         slice_index: int | None,
-        factory: Any,
+        prepared_labels_cls: Any,
     ) -> Any:
-        del labels, image_data, slice_index, factory
+        del labels, image_data, slice_index, prepared_labels_cls
         return None
 
     @classmethod
@@ -712,7 +1241,7 @@ class SourceBindingPlaneAxis(RuntimePlaneAxis):
     @classmethod
     def shared_spatial_mask_shape(cls, owner) -> tuple[int, ...] | None:
         if owner.placement_axes is not None:
-            return tuple((owner.data_shape[axis] for axis in owner.placement_axes))
+            return tuple(owner.data_shape[axis] for axis in owner.placement_axes)
         return None
 
     @classmethod
@@ -724,6 +1253,7 @@ class NoPlaneAxis(RuntimePlaneAxis):
     """The data has no leading plane dimension: it is one plane or one whole image."""
 
     name = "none"
+    leading_plane_dimensions = 0
 
     @classmethod
     def as_leading_axis_tuple(cls) -> tuple[type[RuntimePlaneAxis], ...]:
@@ -752,18 +1282,375 @@ class NoPlaneAxis(RuntimePlaneAxis):
         del expected, message, error
 
     @classmethod
-    def choose_by_leading(cls, *, leading: Any, unstacked: Any) -> Any:
-        del leading
-        return unstacked
+    def with_default_plane_axis(
+        cls, default_plane_axis: type[RuntimePlaneAxis]
+    ) -> type[RuntimePlaneAxis]:
+        return default_plane_axis
 
     @classmethod
-    def when_leading(cls, fn: Any) -> Any:
-        del fn
+    def attach_leading_plane_spec(
+        cls, resolved: dict[int, Any], axis_spec_cls: Any
+    ) -> None:
+        del resolved, axis_spec_cls
+
+    @classmethod
+    def declares_unstacked_colour_plane(cls, has_colour_axis: bool) -> bool:
+        return has_colour_axis
+
+    @classmethod
+    def declares_stacked_colour_planes(cls, has_colour_axis: bool) -> bool:
+        del has_colour_axis
+        return False
+
+    @classmethod
+    def singleton_plane_projection(
+        cls, plane_count: int, source_aliases: tuple[str, ...]
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del plane_count, source_aliases
         return None
 
     @classmethod
-    def when_unstacked(cls, fn: Any) -> Any:
-        return fn(cls)
+    def retained_plane_component_values(
+        cls, source_provenance: Any, axes: Any
+    ) -> dict[str, Any]:
+        del source_provenance, axes
+        return {}
+
+    @classmethod
+    def validate_source_identity_projection(
+        cls, payload: Any, planes: Any, plane_projection: RuntimePlaneAxisValueProjection
+    ) -> bool:
+        del payload, planes, plane_projection
+        return True
+
+    @classmethod
+    def project_source_planes(
+        cls,
+        metadata: Any,
+        payload: Any,
+        source_plane_selection: tuple[int, ...],
+        complete_source_axis: tuple[int, ...],
+    ) -> Any:
+        if source_plane_selection == complete_source_axis:
+            return metadata.attach_to(payload)
+        channel_axis = metadata.axis_index(ColourAxis, payload)
+        if channel_axis is not None:
+            if len(source_plane_selection) != 1:
+                raise ValueError(
+                    "Declared source-image channel projection requires exactly "
+                    f"one channel; got source planes {source_plane_selection!r} "
+                    "for the requested source selection."
+                )
+            return metadata.project_channel_payload(
+                payload,
+                payload.data,
+                source_plane_selection[0],
+                channel_axis=channel_axis,
+            )
+        raise ValueError(
+            "Declared source-image payload projection requires a declared "
+            "plane or channel axis."
+        )
+
+    @classmethod
+    def append_leading_debug_facts(
+        cls,
+        metadata: Any,
+        payload_shape: tuple[int, ...],
+        plane_projector: RuntimePlaneAxisProjector | None,
+        facts: list[str],
+    ) -> tuple[RuntimePlaneAxisValueProjection | None, int | None]:
+        del metadata, payload_shape, plane_projector, facts
+        return None, None
+
+    @classmethod
+    def align_slice_metadata(cls, metadata: Any) -> Any:
+        return metadata
+
+    @classmethod
+    def declares_whole_image_output(cls, metadata: Any) -> bool:
+        del metadata
+        return True
+
+    @classmethod
+    def matches_leading_plane_axis(cls, other: type[RuntimePlaneAxis]) -> bool:
+        del other
+        return False
+
+    @classmethod
+    def with_undeclared_plane_axis_on(
+        cls,
+        payload: Any,
+        metadata: Any,
+        plane_projection: RuntimePlaneAxisValueProjection,
+    ) -> Any:
+        if (
+            metadata.source_provenance.source_plane_count == plane_projection.axis_size
+            and plane_projection.dense_shape_carries_axis(payload.geometry.shape)
+        ):
+            return metadata.replace_fields(plane_axis=plane_projection.axis).attach_to(
+                payload
+            )
+        return payload
+
+    @classmethod
+    def validate_measurement_plane_projection(
+        cls,
+        plane_projection: RuntimePlaneAxisValueProjection,
+        shape: tuple[int, ...],
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del plane_projection, shape
+        return None
+
+    @classmethod
+    def payloads_for_slices(cls, projector: Any, slices: Sequence[Any]) -> list[Any]:
+        if len(slices) != 1:
+            raise ValueError(
+                "Image payload produced multiple slices without a declared "
+                "plane axis."
+            )
+        return [projector.metadata.payload_with(slices[0], projector.mask)]
+
+    @classmethod
+    def composed_source_plane_metadata(cls, metadata: Any) -> Any:
+        if metadata.source_provenance.source_plane_count == 1:
+            return metadata.for_source_plane(0)
+        return metadata
+
+    @classmethod
+    def composed_source_provenance(cls, provenance: Any) -> Any:
+        if provenance.source_plane_count == 1:
+            return provenance.for_source_plane(0)
+        return provenance
+
+    @classmethod
+    def is_kept_along_runtime_slice_axis(cls) -> bool:
+        return True
+
+    @classmethod
+    def requires_multi_plane_source_identity(cls, axis_size: int) -> bool:
+        return axis_size > 1
+
+    @classmethod
+    def from_source_declaration(
+        cls, source: PlaneProvenance
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del source
+        return None
+
+    @classmethod
+    def validate_source_declaration(
+        cls, projection: RuntimePlaneAxisValueProjection, source: PlaneProvenance
+    ) -> None:
+        del projection, source
+
+    @classmethod
+    def index_derived_output_metadata(
+        cls,
+        projection: RuntimePlaneAxisValueProjection,
+        data: Any,
+        output_metadata: Any,
+    ) -> Any:
+        del projection, data
+        return output_metadata
+
+    @classmethod
+    def resolve_preserved_image_projection(
+        cls,
+        value: Any,
+        projector: RuntimePlaneAxisProjector,
+        source_aliases: tuple[str, ...],
+        slice_projection: Any,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del projector, source_aliases
+        return slice_projection.preserved_context_for_value(value)
+
+    @classmethod
+    def preserved_leading_image_projection(
+        cls,
+        value: Any,
+        projector: RuntimePlaneAxisProjector,
+        source_aliases: tuple[str, ...],
+        slice_projection: Any,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        del value, projector, source_aliases, slice_projection
+        return None
+
+    @classmethod
+    def resolve_declared_axis(
+        cls, value: Any, slice_projection: Any
+    ) -> type[RuntimePlaneAxis]:
+        projection = slice_projection.preserved_context_for_value(value)
+        return NoPlaneAxis if projection is None else projection.axis
+
+    @classmethod
+    def leading_owner_value(cls, value: Any) -> Any | None:
+        del value
+        return None
+
+    @classmethod
+    def stacked_axis_for_loaded_images(
+        cls, output_context_count: int
+    ) -> type[RuntimePlaneAxis]:
+        if output_context_count > 1:
+            return SourceBindingPlaneAxis
+        return cls.axis_when_stacked()
+
+    @classmethod
+    def tiff_container_axes(cls) -> list[str] | None:
+        return None
+
+    @classmethod
+    def can_contextualize_label_output_plane(cls, labels: Any) -> bool:
+        return (
+            not labels.metadata.persists_whole_image()
+            and np.ndim(labels.dense_label_array()) >= 3
+        )
+
+    @classmethod
+    def project_object_labels_for_runtime_slice(
+        cls, labels: Any, **kwargs: Any
+    ) -> Any:
+        del kwargs
+        return labels
+
+    @classmethod
+    def project_current_plane_labels(
+        cls, binding_request: Any, payload: Any
+    ) -> Any:
+        del binding_request
+        return payload
+
+    @classmethod
+    def admit_scalar_cohort_payload(
+        cls, payload: Any, member_count: int, stack_fn: Any
+    ) -> Any:
+        if member_count != 1:
+            raise ValueError(
+                "A scalar source payload must declare exactly one cohort member."
+            )
+        return stack_fn((payload,), metadata_mode=RuntimeSlicePlaneAxis)
+
+    @classmethod
+    def require_projected_image_window(
+        cls, metadata: Any, shape: tuple[int, ...]
+    ) -> None:
+        del metadata, shape
+        raise ValueError(
+            "Loaded image window conflicts with its explicit source binding."
+        )
+
+    @classmethod
+    def populate_stream_plane_fields(
+        cls,
+        metadata: Any,
+        item_fields: dict[str, Any],
+        *,
+        project_singleton: bool,
+        plane_components: Any,
+        owner: Any,
+        wire_field: Any,
+    ) -> dict[str, Any]:
+        del metadata, project_singleton, plane_components, owner, wire_field
+        return item_fields
+
+    @classmethod
+    def stream_source_identities(cls, provenance: Any) -> tuple[Any, ...]:
+        return (provenance.scalar_source_identity,)
+
+    @classmethod
+    def viewer_stream_metadata_items(
+        cls,
+        metadata: Any,
+        fallback_metadata: Any,
+        *,
+        items_cls: Any,
+        identity_cls: Any,
+    ) -> Sequence[Any]:
+        del metadata, items_cls, identity_cls
+        return (fallback_metadata,)
+
+    @classmethod
+    def validate_main_flow_input(
+        cls,
+        projection: RuntimePlaneAxisValueProjection,
+        input_shape: tuple[int, ...],
+    ) -> None:
+        del projection, input_shape
+
+    @classmethod
+    def project_cellprofiler_main_flow_output(
+        cls,
+        output_image: Any,
+        plane_projection: Any,
+        input_image: Any,
+    ) -> Any:
+        del plane_projection, input_image
+        return output_image
+
+    @classmethod
+    def collapse_leading_axis_on(cls, metadata: Any) -> Any:
+        return metadata
+
+    @classmethod
+    def source_plane_metadata_at(cls, metadata: Any, slice_index: int) -> Any:
+        del slice_index
+        return metadata
+
+    @classmethod
+    def napari_layout_role(cls, role_enum: Any, *, has_channel_axis: bool) -> Any:
+        return role_enum.COLOR_PLANE if has_channel_axis else role_enum.SCALAR_PLANE
+
+    @classmethod
+    def colocalization_source_plane_output(
+        cls,
+        image: Any,
+        image_data: Any,
+        source_channel_index: int,
+        output_data: Any,
+    ) -> Any:
+        return image.metadata.project_channel_payload(
+            image,
+            image_data,
+            source_channel_index,
+            channel_data=output_data,
+        )
+
+    @classmethod
+    def binary_images_from_payload(
+        cls,
+        image: Any,
+        binary_image_names: tuple[str, ...],
+        slice_projection: Any,
+    ) -> tuple[np.ndarray, ...]:
+        del slice_projection
+        if len(binary_image_names) != 1:
+            raise ValueError(
+                "MeasureImageAreaOccupied requires a declared source-binding "
+                "axis for multiple binary-image rows."
+            )
+        return (np.asarray(image.data),)
+
+    @classmethod
+    def gray_to_color_parent_image(
+        cls, image: Any, metadata: Any, slice_projection: Any
+    ) -> tuple[Any, Any]:
+        del slice_projection
+        return image, metadata
+
+    @classmethod
+    def copy_projected_output_stack(
+        cls,
+        owner: Any,
+        projected_outputs: Sequence[tuple[Any, Any]],
+        payloads: tuple[Any, ...],
+        memory_type: str,
+        device: Device,
+        bundle_context_cls: Any,
+        stack_image_payloads_fn: Any,
+    ) -> RuntimeArrayData | None:
+        del owner, projected_outputs, bundle_context_cls, stack_image_payloads_fn
+        return payloads[0].copied(memory_type=memory_type, device=device)
 
     @classmethod
     def combine_plane_axis(
@@ -920,143 +1807,6 @@ class DebugValueFactProvider(ABC):
         """Return summary facts and optional plane projection for debug inspection."""
 
 
-class ProjectorPresence(ABC):
-    """Presence family for projector in RuntimePlaneAxisValueProjection.from_projector."""
-
-    def for_projector_from_projector(
-        self,
-        axis: type[RuntimePlaneAxis],
-        source_aliases: tuple[str, ...],
-        owner: type[RuntimePlaneAxisValueProjection],
-    ) -> RuntimePlaneAxisValueProjection | None:
-        """Apply projector presence in RuntimePlaneAxisValueProjection.from_projector."""
-        pass
-
-    @classmethod
-    def from_optional(cls, value: RuntimePlaneAxisProjector | None) -> ProjectorPresence:
-        return AbsentProjectorPresence() if value is None else HeldProjectorPresence(value)
-
-
-@dataclass(frozen=True)
-class AbsentProjectorPresence(ProjectorPresence):
-    """Absent `ProjectorPresence` carrying no value."""
-
-
-@dataclass(frozen=True)
-class HeldProjectorPresence(ProjectorPresence):
-    """Held `ProjectorPresence` carrying its present value."""
-
-    value: RuntimePlaneAxisProjector
-
-    def for_projector_from_projector(
-        self,
-        axis: type[RuntimePlaneAxis],
-        source_aliases: tuple[str, ...],
-        owner: type[RuntimePlaneAxisValueProjection],
-    ) -> RuntimePlaneAxisValueProjection | None:
-        source_aliases = tuple(source_aliases)
-        axis_size = axis.axis_size(self.value, source_aliases)
-        if axis_size is None:
-            return None
-        return owner.for_plane(axis=axis, source_aliases=source_aliases, plane_index=axis.plane_index(self.value, source_aliases), axis_size=axis_size)
-
-
-class ProjectionPresence2(ABC):
-    """Presence family for projection in RuntimePlaneAxisValueProjection.require_axis_size."""
-
-    @abstractmethod
-    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
-        """Apply projection presence in RuntimePlaneAxisValueProjection.require_axis_size."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence2:
-        return AbsentProjectionPresence2() if value is None else HeldProjectionPresence2(value)
-
-
-@dataclass(frozen=True)
-class AbsentProjectionPresence2(ProjectionPresence2):
-    """Absent `ProjectionPresence2` carrying no value."""
-
-    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
-        raise ValueError(f'{value_name} require an exact source plane projection of {slice_count} plane(s).')
-
-
-@dataclass(frozen=True)
-class HeldProjectionPresence2(ProjectionPresence2):
-    """Held `ProjectionPresence2` carrying its present value."""
-
-    value: RuntimePlaneAxisValueProjection
-
-    def for_projection_require_axis_size(self, value_name: str, slice_count: int) -> RuntimePlaneAxisValueProjection:
-        if self.value.axis_size != slice_count:
-            raise ValueError(f'{value_name} require an exact source plane projection of {slice_count} plane(s).')
-        return self.value
-
-
-class ProjectionPresence4(ABC):
-    """Presence family for projection in RuntimePlaneAxisValueProjection.require_complete_projection."""
-
-    @abstractmethod
-    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
-        """Apply projection presence in RuntimePlaneAxisValueProjection.require_complete_projection."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence4:
-        return AbsentProjectionPresence4() if value is None else HeldProjectionPresence4(value)
-
-
-@dataclass(frozen=True)
-class AbsentProjectionPresence4(ProjectionPresence4):
-    """Absent `ProjectionPresence4` carrying no value."""
-
-    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
-        raise ValueError(f'{value_name} requires a complete input stack projection.')
-
-
-@dataclass(frozen=True)
-class HeldProjectionPresence4(ProjectionPresence4):
-    """Held `ProjectionPresence4` carrying its present value."""
-
-    value: RuntimePlaneAxisValueProjection
-
-    def for_projection_require_complete_projection(self, value_name: str) -> RuntimePlaneAxisValueProjection:
-        return self.value.require_complete_axis(value_name=value_name)
-
-
-class ProjectionPresence3(ABC):
-    """Presence family for projection in RuntimePlaneAxisValueProjection.require_runtime_slice_projection."""
-
-    @abstractmethod
-    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
-        """Apply projection presence in RuntimePlaneAxisValueProjection.require_runtime_slice_projection."""
-        ...
-
-    @classmethod
-    def from_optional(cls, value: RuntimePlaneAxisValueProjection | None) -> ProjectionPresence3:
-        return AbsentProjectionPresence3() if value is None else HeldProjectionPresence3(value)
-
-
-@dataclass(frozen=True)
-class AbsentProjectionPresence3(ProjectionPresence3):
-    """Absent `ProjectionPresence3` carrying no value."""
-
-    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
-        raise ValueError(message)
-
-
-@dataclass(frozen=True)
-class HeldProjectionPresence3(ProjectionPresence3):
-    """Held `ProjectionPresence3` carrying its present value."""
-
-    value: RuntimePlaneAxisValueProjection
-
-    def for_projection_require_runtime_slice_projection(self, message: str) -> RuntimePlaneAxisValueProjection:
-        self.value.axis.require_runtime_slices(message)
-        return self.value
-
-
 @dataclass(frozen=True, slots=True)
 class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactProvider):
     """Projection of values that explicitly carry a declared runtime plane axis.
@@ -1126,16 +1876,41 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         )
 
     @abstractmethod
-    def choose(self, *, whole: Any, selected: Any) -> Any:
-        """Return ``whole`` when preserving the axis or ``selected`` when selecting one plane."""
+    def allows_natural_pure2d_batch(self) -> bool:
+        """Return whether a pure-2D callable can execute naturally under this projection."""
 
     @abstractmethod
-    def when_selected(self, build_fn: Any) -> Any:
-        """Call ``build_fn(self)`` when selecting one plane, else return ``None``."""
+    def project_value(
+        self,
+        value: Any,
+        slice_projector: Any,
+        *,
+        source_aliases: tuple[str, ...] | None = None,
+    ) -> Any:
+        """Project ``value`` through ``slice_projector`` when selecting one plane."""
 
     @abstractmethod
-    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
-        """Apply ``project_fn(value, self)`` when selecting one plane, else return ``value``."""
+    def project_kwargs(self, kwargs: Any, slice_projector: Any) -> Any:
+        """Project keyword arguments through ``slice_projector`` when selecting one plane."""
+
+    @abstractmethod
+    def project_slice_if_selected(self, value: Any, slice_projector: Any) -> Any | None:
+        """Return the projected slice when selecting one plane, else ``None``."""
+
+    @abstractmethod
+    def source_project_measurement_request(self, request: Any) -> Any:
+        """Project a measurement alignment request when selecting one source plane."""
+
+    @abstractmethod
+    def runtime_input_binding_if_selected(
+        self,
+        *,
+        adapter: Any,
+        current_image: Any,
+        slice_projector: Any,
+        binding_request_cls: Any,
+    ) -> Any | None:
+        """Build a projected runtime input binding when selecting one plane, else ``None``."""
 
     @abstractmethod
     def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
@@ -1167,12 +1942,14 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
 
     @abstractmethod
     def resolve_adapter_image(
-        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+        self, projected: Any, slice_projector: Any
     ) -> Any:
         """Return the adapter's projected image for either whole-axis or single-plane execution."""
 
     @abstractmethod
-    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
+    def resolve_preserved_invocation_projection(
+        self, value: Any, slice_projector: Any
+    ) -> Any:
         """Return the preserved payload projection when keeping the axis, else ``None``."""
 
     @abstractmethod
@@ -1231,39 +2008,34 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         multiple contributors. Cardinality and aliases come from that source
         source declaration; array rank never supplies spatial meaning.
         """
-        return axis.when_leading(
-            lambda leading_axis: cls.preserve(
-                axis=leading_axis,
-                axis_size=source.source_plane_count,
-                source_aliases=source.source_image_names,
-            )
-        )
+        return axis.from_source_declaration(source)
 
     @classmethod
     def from_projector(
         cls,
-        projector: ProjectorPresence,
+        projector: RuntimePlaneAxisProjector | None,
         axis: type[RuntimePlaneAxis],
         source_aliases: tuple[str, ...],
     ) -> RuntimePlaneAxisValueProjection | None:
         """Return the runtime-axis projection declared by a runtime projector."""
-        return projector.for_projector_from_projector(axis, source_aliases, cls)
+        for active_projector in OptionalPresence.from_optional(projector):
+            normalized_aliases = tuple(source_aliases)
+            axis_size = axis.axis_size(active_projector, normalized_aliases)
+            if axis_size is None:
+                return None
+            return cls.for_plane(
+                axis=axis,
+                source_aliases=normalized_aliases,
+                plane_index=axis.plane_index(active_projector, normalized_aliases),
+                axis_size=axis_size,
+            )
+        return None
 
     def validate_source_declaration(
         self, axis: type[RuntimePlaneAxis], source: PlaneProvenance,
     ) -> None:
         """Check an explicit projection against retained acquisition declarations."""
-        def _validate(leading_axis: type[RuntimePlaneAxis]) -> None:
-            declared_count = source.source_plane_count
-            if self.axis is not leading_axis or (
-                declared_count > 0 and self.axis_size != declared_count
-            ):
-                raise ValueError(
-                    "Object-label plane projection conflicts with the source-image "
-                    "axis declaration."
-                )
-
-        axis.when_leading(_validate)
+        axis.validate_source_declaration(self, source)
 
     @classmethod
     def require_from_projector(
@@ -1274,7 +2046,7 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     ) -> RuntimePlaneAxisValueProjection:
         """Return the complete projection declared for one runtime image axis."""
 
-        projection = cls.from_projector(ProjectorPresence.from_optional(projector), axis, source_aliases)
+        projection = cls.from_projector(projector, axis, source_aliases)
         if projection is None:
             raise ValueError(
                 f"Declared {axis.name!r} image axis has no runtime cardinality."
@@ -1324,21 +2096,39 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
         return self.selected_plane(slice_index)
 
     @staticmethod
+    def _require_present(
+        projection: RuntimePlaneAxisValueProjection | None,
+        message: str,
+    ) -> RuntimePlaneAxisValueProjection:
+        for resolved in OptionalPresence.from_optional(projection):
+            return resolved
+        raise ValueError(message)
+
+    @staticmethod
     def require_axis_size(
-        projection: ProjectionPresence2,
+        projection: RuntimePlaneAxisValueProjection | None,
         slice_count: int,
         *,
         value_name: str,
     ) -> RuntimePlaneAxisValueProjection:
         """Require a declared projection whose axis carries ``slice_count`` planes."""
-        return projection.for_projection_require_axis_size(value_name, slice_count)
+        message = (
+            f"{value_name} require an exact source plane projection of "
+            f"{slice_count} plane(s)."
+        )
+        resolved = RuntimePlaneAxisValueProjection._require_present(projection, message)
+        if resolved.axis_size != slice_count:
+            raise ValueError(message)
+        return resolved
 
     @staticmethod
     def require_runtime_slice_projection(
-        projection: ProjectionPresence3, message: str
+        projection: RuntimePlaneAxisValueProjection | None, message: str
     ) -> RuntimePlaneAxisValueProjection:
         """Return ``projection`` when it is declared on the runtime-slice axis."""
-        return projection.for_projection_require_runtime_slice_projection(message)
+        resolved = RuntimePlaneAxisValueProjection._require_present(projection, message)
+        resolved.axis.require_runtime_slices(message)
+        return resolved
 
     @staticmethod
     def require_runtime_slice_axis(
@@ -1349,7 +2139,7 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     ) -> RuntimePlaneAxisValueProjection:
         """Require the runtime-slice axis, declared with ``slice_count`` planes."""
         projection = RuntimePlaneAxisValueProjection.require_runtime_slice_projection(
-            ProjectionPresence3.from_optional(projection), f"{value_name} requires an exact runtime slice projection."
+            projection, f"{value_name} requires an exact runtime slice projection."
         )
         if projection.axis_size != slice_count:
             raise ValueError(
@@ -1375,13 +2165,16 @@ class RuntimePlaneAxisValueProjection(RuntimeSliceIndexedValue, DebugValueFactPr
     @classmethod
     def require_complete_projection(
         cls,
-        projection: ProjectionPresence4,
+        projection: RuntimePlaneAxisValueProjection | None,
         *,
         value_name: str,
     ) -> RuntimePlaneAxisValueProjection:
         """Require an optional invocation projection to be a complete input axis."""
-
-        return projection.for_projection_require_complete_projection(value_name)
+        resolved = cls._require_present(
+            projection,
+            f"{value_name} requires a complete input stack projection.",
+        )
+        return resolved.require_complete_axis(value_name=value_name)
 
     def dense_shape_carries_axis(self, shape: Sequence[int]) -> bool:
         """Return whether a dense shape carries this declared leading axis."""
@@ -1438,17 +2231,40 @@ class WholeAxisProjection(RuntimePlaneAxisValueProjection):
     def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
         return other._matches_whole_axis(self.axis_size)
 
-    def choose(self, *, whole: Any, selected: Any) -> Any:
-        del selected
-        return whole
+    def allows_natural_pure2d_batch(self) -> bool:
+        return False
 
-    def when_selected(self, build_fn: Any) -> Any:
-        del build_fn
+    def project_value(
+        self,
+        value: Any,
+        slice_projector: Any,
+        *,
+        source_aliases: tuple[str, ...] | None = None,
+    ) -> Any:
+        del slice_projector, source_aliases
+        return value
+
+    def project_kwargs(self, kwargs: Any, slice_projector: Any) -> Any:
+        del slice_projector
+        return kwargs
+
+    def project_slice_if_selected(self, value: Any, slice_projector: Any) -> Any | None:
+        del value, slice_projector
         return None
 
-    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
-        del project_fn
-        return value
+    def source_project_measurement_request(self, request: Any) -> Any:
+        return request
+
+    def runtime_input_binding_if_selected(
+        self,
+        *,
+        adapter: Any,
+        current_image: Any,
+        slice_projector: Any,
+        binding_request_cls: Any,
+    ) -> Any | None:
+        del adapter, current_image, slice_projector, binding_request_cls
+        return None
 
     def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
         return output_value.with_undeclared_plane_axis(self)
@@ -1496,13 +2312,14 @@ class WholeAxisProjection(RuntimePlaneAxisValueProjection):
         return declared_projection.selected_plane(0)
 
     def resolve_adapter_image(
-        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+        self, projected: Any, slice_projector: Any
     ) -> Any:
-        del slice_fn
-        return full_stack_fn(projected)
+        return slice_projector.full_stack_value(projected)
 
-    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
-        return payload_projection_fn()
+    def resolve_preserved_invocation_projection(
+        self, value: Any, slice_projector: Any
+    ) -> Any:
+        return slice_projector.require_preserved_context_for_value(value)
 
     def resolve_measurement_vector_value(self, vector: Any) -> Any:
         return vector.slice_aligned_value
@@ -1529,24 +2346,15 @@ class WholeAxisProjection(RuntimePlaneAxisValueProjection):
             self.axis_size
         )
 
-        def _validate_and_index_output(_axis: type[RuntimePlaneAxis]) -> Any:
-            self.validate_shape(
-                data.geometry.shape,
-                value_name="Derived image payload",
-            )
-            return output_metadata.with_indexed_source_plane_provenance(self.axis_size)
-
-        indexed_output = declared_output_axis.when_leading(_validate_and_index_output)
-        if indexed_output is not None:
-            output_metadata = indexed_output
+        output_metadata = declared_output_axis.index_derived_output_metadata(
+            self, data, output_metadata
+        )
         return source_metadata, output_metadata
 
     def requires_multi_plane_source_identity(
         self, plane_axis: type[RuntimePlaneAxis]
     ) -> bool:
-        return self.axis_size > 1 and plane_axis.choose_by_leading(
-            leading=False, unstacked=True
-        )
+        return plane_axis.requires_multi_plane_source_identity(self.axis_size)
 
     def contextualize_label_image_output(self, labels: Any, output: Any) -> Any:
         source_metadata = labels.metadata
@@ -1619,15 +2427,50 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
     def selects_same_planes(self, other: RuntimePlaneAxisValueProjection) -> bool:
         return other._matches_selected_plane(self.plane_index)
 
-    def choose(self, *, whole: Any, selected: Any) -> Any:
-        del whole
-        return selected
+    def allows_natural_pure2d_batch(self) -> bool:
+        return True
 
-    def when_selected(self, build_fn: Any) -> Any:
-        return build_fn(self)
+    def project_value(
+        self,
+        value: Any,
+        slice_projector: Any,
+        *,
+        source_aliases: tuple[str, ...] | None = None,
+    ) -> Any:
+        projection = (
+            self
+            if source_aliases is None
+            else replace(self, source_aliases=source_aliases)
+        )
+        return slice_projector.value_for_slice(value, projection)
 
-    def project_selected_value(self, value: Any, project_fn: Any) -> Any:
-        return project_fn(value, self)
+    def project_kwargs(self, kwargs: Any, slice_projector: Any) -> Any:
+        return slice_projector.kwargs_for_slice(kwargs, self)
+
+    def project_slice_if_selected(self, value: Any, slice_projector: Any) -> Any | None:
+        return slice_projector.value_for_slice(value, self)
+
+    def source_project_measurement_request(self, request: Any) -> Any:
+        return replace(
+            request,
+            source=request.source.with_alignment_image(
+                request.image.source_projected_for_measurement(self)
+            ),
+        )
+
+    def runtime_input_binding_if_selected(
+        self,
+        *,
+        adapter: Any,
+        current_image: Any,
+        slice_projector: Any,
+        binding_request_cls: Any,
+    ) -> Any | None:
+        return binding_request_cls(
+            adapter=adapter,
+            kwargs={},
+            current_image=slice_projector.value_for_slice(current_image, self),
+        )
 
     def apply_undeclared_plane_axis(self, output_value: Any) -> Any:
         return output_value
@@ -1668,13 +2511,14 @@ class SelectedPlaneProjection(RuntimePlaneAxisValueProjection):
         return declared_projection.selected_plane(self.plane_index)
 
     def resolve_adapter_image(
-        self, projected: Any, *, full_stack_fn: Any, slice_fn: Any
+        self, projected: Any, slice_projector: Any
     ) -> Any:
-        del full_stack_fn
-        return slice_fn(projected, self)
+        return slice_projector.value_for_slice(projected, self)
 
-    def resolve_preserved_invocation_projection(self, payload_projection_fn: Any) -> Any:
-        del payload_projection_fn
+    def resolve_preserved_invocation_projection(
+        self, value: Any, slice_projector: Any
+    ) -> Any:
+        del value, slice_projector
         return None
 
     def resolve_measurement_vector_value(self, vector: Any) -> Any:

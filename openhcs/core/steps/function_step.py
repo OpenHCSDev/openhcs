@@ -249,9 +249,11 @@ class FunctionStep(AbstractStep):
         step_index: int,
         pipeline_context,
         plate_scope_started: bool,
-        validate_step_fn,
+        validator,
     ) -> bool:
-        return validate_step_fn(self, step_index, pipeline_context, plate_scope_started)
+        return validator._validate_function_step_in_pipeline(
+            self, step_index, pipeline_context, plate_scope_started
+        )
 
     def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):
         return compiled_pattern.for_compiled_pattern_output_after(

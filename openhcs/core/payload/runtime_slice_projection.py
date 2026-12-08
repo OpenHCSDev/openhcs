@@ -3,7 +3,6 @@
 from __future__ import annotations
 from openhcs.core.payload.runtime_plane_projection import (
     NoPlaneAxis,
-    ProjectorPresence,
     SourceBindingPlaneAxis,
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -38,49 +37,8 @@ def preserved_image_plane_projection(
     from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
     plane_axis = RuntimeSliceProjection.declared_plane_axis(value)
-    unstacked_projection = plane_axis.when_unstacked(
-        lambda _axis: RuntimeSliceProjection.preserved_context_for_value(value)
-    )
-    if plane_axis.choose_by_leading(leading=False, unstacked=True):
-        return unstacked_projection
-    if plane_axis.one_plane_per_runtime_slice:
-        invocation_projection = RuntimePlaneAxisValueProjection.from_projector(
-            ProjectorPresence.from_optional(projector),
-            plane_axis,
-            source_aliases,
-        )
-        def _require_payload_projection() -> RuntimePlaneAxisValueProjection:
-            payload_projection = RuntimeSliceProjection.preserved_context_for_value(
-                value
-            )
-            if payload_projection is None:
-                raise ValueError(
-                    "Runtime-slice image metadata requires a payload with the same "
-                    "nominal leading axis."
-                )
-            return payload_projection
-
-        if invocation_projection is not None:
-            return invocation_projection.resolve_preserved_invocation_projection(
-                _require_payload_projection
-            )
-        return _require_payload_projection()
-
-    shape = value.geometry.shape
-    if len(shape) <= AxisFamily.active().payload_spatial_rank:
-        raise ValueError(
-            "Source-binding image metadata requires its declared plane axis as "
-            f"the leading dimension, got shape {shape!r}."
-        )
-    axis_size = shape[0]
-    return RuntimePlaneAxisValueProjection.for_plane(
-        axis=SourceBindingPlaneAxis,
-        source_aliases=source_aliases,
-        plane_index=value.metadata.source_provenance.source_alias_plane_index(
-            source_aliases,
-            axis_size,
-        ),
-        axis_size=axis_size,
+    return plane_axis.resolve_preserved_image_projection(
+        value, projector, source_aliases, RuntimeSliceProjection
     )
 
 
@@ -95,16 +53,13 @@ def preserve_declared_image_payload_axis(
     from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 
     def declared_axis(value: Any) -> type[RuntimePlaneAxis]:
-        plane_axis = RuntimeSliceProjection.declared_plane_axis(value)
-        leading_axis = plane_axis.when_leading(lambda axis: axis)
-        if leading_axis is not None:
-            return leading_axis
-        projection = RuntimeSliceProjection.preserved_context_for_value(value)
-        return NoPlaneAxis if projection is None else projection.axis
+        return RuntimeSliceProjection.declared_plane_axis(value).resolve_declared_axis(
+            value, RuntimeSliceProjection
+        )
 
     owner = (
-        declared_axis(output_value).when_leading(lambda _axis: output_value)
-        or declared_axis(source_payload).when_leading(lambda _axis: source_payload)
+        declared_axis(output_value).leading_owner_value(output_value)
+        or declared_axis(source_payload).leading_owner_value(source_payload)
     )
     if owner is None:
         return None
@@ -453,17 +408,41 @@ class RuntimeSliceProjection:
         return (value,)
 
     @classmethod
-    def match_alignment(
+    def unwrap_aligned_runtime_values(
+        cls, value: RuntimeProjectionData, artifact_type: Any
+    ) -> Any:
+        if isinstance(value, RuntimeSliceProjectableValue):
+            return value.unwrap_aligned_runtime_values(artifact_type)
+        return value
+
+    @classmethod
+    def normalize_output_plan_payload(
+        cls, value: RuntimeProjectionData, kind: Any, plan: Any, *, axis_id: str
+    ) -> Any:
+        if isinstance(value, RuntimeSliceProjectableValue):
+            return value.normalize_output_plan_payload(kind, plan, axis_id=axis_id)
+        return value
+
+    @classmethod
+    def bind_compiled_object_label_name(
+        cls, value: RuntimeProjectionData, kind: Any, name: str
+    ) -> Any:
+        if isinstance(value, RuntimeSliceProjectableValue):
+            return value.bind_compiled_object_label_name(kind, name)
+        return kind._bind_compiled_name(name, value)
+
+    @classmethod
+    def require_preserved_context_for_value(
         cls,
         value: RuntimeProjectionData,
-        *,
-        scalar: Callable[[Any], Any],
-        aligned: Callable[[Any], Any],
-    ) -> Any:
-        """Answer for one value, or for one value per runtime slice."""
-        if isinstance(value, RuntimeSliceProjectableValue):
-            return value.match_alignment(scalar=scalar, aligned=aligned)
-        return scalar(value)
+    ) -> RuntimePlaneAxisValueProjection:
+        payload_projection = cls.preserved_context_for_value(value)
+        if payload_projection is None:
+            raise ValueError(
+                "Runtime-slice image metadata requires a payload with the same "
+                "nominal leading axis."
+            )
+        return payload_projection
 
     @classmethod
     def contextualized_output(

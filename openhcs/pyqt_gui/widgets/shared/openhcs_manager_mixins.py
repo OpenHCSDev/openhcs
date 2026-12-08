@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from PySide6.QtCore import Signal
+
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from openhcs.authoring.session.events import (
     AvailabilityChanged,
@@ -24,7 +26,12 @@ class OpenHCSSingleRowActionManagerMixin(SessionOperationButtons, SessionEventOb
 
     BUTTON_GRID_COLUMNS = 0
     ACTION_REGISTRY = {}
+    ENABLE_STATUS_SCROLLING = True
     HELP_KNOWLEDGE_TARGET: ClassVar[KnowledgeBaseDocumentTarget | None] = None
+    status_message = Signal(str)
+
+    def _on_session_record(self, record) -> None:
+        self.on_session_event(record.event)
 
     def on_availability_changed(self, event: AvailabilityChanged) -> None:
         del event

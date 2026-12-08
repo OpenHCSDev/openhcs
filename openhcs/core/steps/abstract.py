@@ -322,10 +322,10 @@ class AbstractStep(abc.ABC):
         step_index: int,
         pipeline_context,
         plate_scope_started: bool,
-        validate_step_fn,
+        validator,
     ) -> bool:
         """Validate this step's function contract and return updated plate-scope state."""
-        del step_index, pipeline_context, validate_step_fn
+        del step_index, pipeline_context, validator
         return plate_scope_started
 
     def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):

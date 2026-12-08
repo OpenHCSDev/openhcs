@@ -10,8 +10,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar, Mapping, Sequence
 
-from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
-from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
+from metaclass_registry import AutoRegisterMeta
+from openhcs._registry import NominalTypeKeyedRegistry
 
 from openhcs.constants.constants import Backend
 from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
@@ -652,13 +652,9 @@ class SourceBindingMatchResolution:
 
 
 class SourceBoundAnchorPatternPolicy(
-    NominalTypeKeyedStrategyMixin, ABC, metaclass=AutoRegisterMeta
+    NominalTypeKeyedRegistry, registry_family=True
 ):
     """Choose execution anchors from source-bound inputs by the declared pairing."""
-
-    value_type: ClassVar[type[SourceSetPairing] | None] = None
-    value_type_label: ClassVar[str | None] = None
-    __registry_family__ = RegistryFamily(RegistryKeyAttribute.VALUE_TYPE_LABEL)
 
     def __init__(self, match_plan: SourceSetPairing) -> None:
         self._match_plan = match_plan
@@ -1656,20 +1652,10 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
         """
         metadata = payload.metadata
         if not metadata.persists_whole_image():
-            def _stack_scalar_cohort(_axis):
-                if member_count != 1:
-                    raise ValueError(
-                        "A scalar source payload must declare exactly one cohort member."
-                    )
-                return stack_image_payloads(
-                    (payload,),
-                    metadata_mode=RuntimeSlicePlaneAxis,
-                )
-
-            stacked = metadata.plane_axis.when_unstacked(_stack_scalar_cohort)
-            if stacked is not None:
-                payload = stacked
-                metadata = payload.metadata
+            payload = metadata.plane_axis.admit_scalar_cohort_payload(
+                payload, member_count, stack_image_payloads
+            )
+            metadata = payload.metadata
         domain = source_binding_plan.source_spatial_domain.with_source_cohort(
             metadata.source_spatial_domain, depth=member_count,
         )

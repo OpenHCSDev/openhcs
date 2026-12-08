@@ -152,6 +152,10 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
             )
         return declared
 
+    def is_full_source_window(self, shape_yx: tuple[int, ...]) -> bool:
+        """Return whether ``shape_yx`` covers the uncropped source domain at origin (0, 0)."""
+        return self.origin_yx == (0, 0) and tuple(shape_yx) == self.source_shape_yx
+
     def with_undeclared_shape_from(
         self, local_shape_yx: Callable[[], tuple[int, int] | None]
     ) -> SourceSpatialDomain:

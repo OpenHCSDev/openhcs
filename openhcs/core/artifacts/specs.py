@@ -15,9 +15,16 @@ from typing import Self, TypeVar
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     MeasurementsArtifactType,
-    SidecarRolePresence,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan, ArtifactSpecRef, DeclaredRelations, require_plan_type, require_registered_plan_type
+from openhcs.core.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactOutputPublishing,
+    ArtifactSpecRef,
+    DeclaredRelations,
+    require_plan_type,
+    require_registered_plan_type,
+)
 from openhcs.core.artifacts.relations import AssembledStackGroupLineageSourceRelation, GroupLineageSourceRelation, SourceStackLineageSourceRelation
 from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureOwner
@@ -32,14 +39,12 @@ MergedT = TypeVar("MergedT")
 
 
 @dataclass(frozen=True)
-class ArtifactSpec(DeclaredRelations):
+class ArtifactSpec(DeclaredRelations, ArtifactOutputPublishing):
     """Artifact term whose enclosing declaration may bind its plan role."""
 
     name: str
     artifact_type: type[ArtifactType]
     parameter_name: str | None = field(default=None, compare=False)
-    materialization: ArtifactMaterializationPayload | None = None
-    viewer_streaming: type[ViewerStreaming] = AutomaticStreaming
     required: bool = True
     sidecar_role: type[ArtifactSidecarRole] | None = None
     relations: tuple[ArtifactSpecRelation, ...] = ()
@@ -52,10 +57,6 @@ class ArtifactSpec(DeclaredRelations):
     def as_parameter_binding_tuple(self) -> tuple[str, ...]:
         """Return ``(parameter_name,)`` for callable arguments, else ``()``."""
         return () if self.parameter_name is None else (self.parameter_name,)
-
-    def declares_sidecar(self) -> bool:
-        """Whether this declaration is a sidecar of a primary artifact."""
-        return self.sidecar_role is not None
 
     def is_inspection_only(self) -> bool:
         """Whether this is a QA sidecar rather than a processing result."""
@@ -136,11 +137,6 @@ class ArtifactSpec(DeclaredRelations):
             artifact_type=self.artifact_type,
             name=self.name,
         )
-
-    @property
-    def participates_in_main_flow(self) -> bool:
-        """Return whether this declaration is part of the main image flow."""
-        return self.artifact_type.publishes_to_main_flow(SidecarRolePresence.from_optional(self.sidecar_role))
 
     def with_group_scope_relation(
         self,
@@ -253,13 +249,6 @@ class ArtifactSpec(DeclaredRelations):
             artifact_type,
             relations=(*relations, relation),
             **kwargs,
-        )
-
-    def materialization_uses_source_identity_filename(self) -> bool:
-        """Return whether this spec's materialized files require source identity."""
-        return (
-            self.materialization is not None
-            and self.materialization.uses_source_identity_filename()
         )
 
     def participates_in_group_scope_sources(
