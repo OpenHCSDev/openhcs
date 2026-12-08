@@ -18,7 +18,6 @@ from functools import cached_property
 from pathlib import Path
 from typing import ClassVar
 
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
 from objectstate import ScopeKey, spawn_thread_with_context
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -182,16 +181,14 @@ class BrowsedFile(Mapping[str, RecordValue], ABC):
     record: PlateFileRecord
 
     @classmethod
-    def of(cls, record: PlateFileRecord) -> OptionalPresence[BrowsedFile]:
+    def of(cls, record: PlateFileRecord) -> BrowsedFile | None:
         """The row a record gives; a record that is neither kind gives none."""
 
         image_path = record.streamable_image_path
         if image_path is not None:
-            return HeldPresence(ImageFile(record, image_path))
+            return ImageFile(record, image_path)
         result_target = record.result_file_target()
-        if result_target is not None:
-            return HeldPresence(ResultFile(record, result_target[0], result_target[1]))
-        return AbsentPresence()
+        return None if result_target is None else ResultFile(record, result_target[0], result_target[1])
 
     @property
     def key(self) -> str:
@@ -620,7 +617,11 @@ class ImageBrowserWidget(QWidget):
         kinds = BrowsedFile.__subclasses__()
         try:
             rows = sorted(
-                (row for record in self.dataset.records() for row in BrowsedFile.of(record)),
+                (
+                    row
+                    for record in self.dataset.records()
+                    if (row := BrowsedFile.of(record)) is not None
+                ),
                 key=lambda row: kinds.index(type(row)),
             )
         except Exception as error:

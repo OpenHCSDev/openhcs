@@ -17,7 +17,6 @@ from typing import ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_matching import merge_source_metadata
@@ -174,7 +173,8 @@ class SourceMetadataEnricher(ABC, metaclass=AutoRegisterMeta):
         physical_path: Path | None,
     ) -> SourceCandidate:
         """Merge every registered enricher's metadata into ``candidate``."""
-        for present_path in OptionalPresence.from_optional(physical_path):
+        if physical_path is not None:
+            present_path = physical_path
             metadata = dict(candidate.metadata)
             for enricher_type in cls.__registry__.values():
                 merge_source_metadata(

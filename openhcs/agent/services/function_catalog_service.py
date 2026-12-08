@@ -28,7 +28,6 @@ from python_introspect import (
 from zmqruntime import OperationCancellation
 
 import openhcs.processing.custom_functions.manager as custom_function_manager
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.functions import (
     CellProfilerArtifactBindingSummary,
@@ -233,9 +232,7 @@ class CatalogFilterText:
 
     @classmethod
     def from_request(cls, value: str | None) -> CatalogFilterText:
-        for text in OptionalPresence.from_optional(value):
-            return cls.from_text(text)
-        return cls.all_pass()
+        return cls.all_pass() if value is None else cls.from_text(value)
 
     @classmethod
     def all_pass(cls) -> CatalogFilterText:
@@ -429,7 +426,8 @@ class ParameterDocumentationPolicy:
         doc = inspect.getdoc(callable_contract.resolve_raw_runtime_callable())
         if doc is not None:
             return doc
-        for text in OptionalPresence.from_optional(metadata_doc):
+        if metadata_doc is not None:
+            text = metadata_doc
             if text.strip():
                 return text
         return None
@@ -1483,8 +1481,10 @@ def _pattern_compatibility_rule(
 def _bounded_detail_doc(
     doc: str | None, *, max_doc_chars: int | None
 ) -> tuple[str | None, bool, int | None]:
-    for text in OptionalPresence.from_optional(doc):
-        for limit in OptionalPresence.from_optional(max_doc_chars):
+    if doc is not None:
+        text = doc
+        if max_doc_chars is not None:
+            limit = max_doc_chars
             effective_max_doc_chars = max(0, min(limit, MAX_FUNCTION_DETAIL_DOC_CHARS))
             if len(text) <= effective_max_doc_chars:
                 return (text, False, effective_max_doc_chars)

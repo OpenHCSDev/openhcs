@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from openhcs._presence import OptionalPresence
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -180,7 +179,8 @@ class StepProcessingTooltipSection:
         return f"Variable Components: [{', '.join(comp_names)}]"
 
     def group_by_line(self, group_by: type[GroupingDeclaration] | None) -> str:
-        for declaration in OptionalPresence.from_optional(group_by):
+        if group_by is not None:
+            declaration = group_by
             if not declaration.grouping_axes():
                 return "Group By: None"
             return f"Group By: {declaration.name}"
@@ -446,7 +446,8 @@ class PipelineEditorWidget(
             step_name = FieldDisplayText.from_field_name(step_name).display_name
         if step.debug_pause:
             step_name = f"Pause | {step_name}"
-        for index in OptionalPresence.from_optional(step_index):
+        if step_index is not None:
+            index = step_index
             return (f"{index + 1}. {step_name}", step_name)
         return (step_name, step_name)
 

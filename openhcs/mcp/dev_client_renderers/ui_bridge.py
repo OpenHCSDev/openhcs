@@ -8,7 +8,6 @@ from typing import ClassVar
 
 from python_introspect import dataclass_from_mapping
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.session import DatasetRowState, PipelineStepState
@@ -752,7 +751,8 @@ class CodeDocumentApplyRenderer(UiMutationRenderer):
 
     @staticmethod
     def _snapshot_text(snapshot: UiSnapshotRef | None) -> str:
-        for present in OptionalPresence.from_optional(snapshot):
+        if snapshot is not None:
+            present = snapshot
             return f"{present.branch}@{present.index}:{present.snapshot_id}"
         return "<none>"
 

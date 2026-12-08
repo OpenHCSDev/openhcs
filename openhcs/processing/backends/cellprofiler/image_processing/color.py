@@ -1,7 +1,6 @@
 """Shared CellProfiler color literal semantics."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
@@ -2136,7 +2135,8 @@ def _normalized_absorbance(absorbance: Sequence[float]) -> np.ndarray:
 def _coerce_custom_absorbance(
     absorbance: Sequence[float] | None,
 ) -> tuple[float, float, float] | None:
-    for values in OptionalPresence.from_optional(absorbance):
+    if absorbance is not None:
+        values = absorbance
         red, green, blue = values
         return (float(red), float(green), float(blue))
     return None

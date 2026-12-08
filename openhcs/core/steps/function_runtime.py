@@ -8,7 +8,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.debug.debug_types import DebugCursor, DebugInvocationParameter
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
@@ -833,7 +832,8 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         workspace_source_lookups: Sequence[VirtualWorkspacePathLookup],
         source_projection: VirtualWorkspaceSourceProjection | None,
     ) -> list[RuntimeArrayData]:
-        for projection in OptionalPresence.from_optional(source_projection):
+        if source_projection is not None:
+            projection = source_projection
             source_lookups = frozenset(workspace_source_lookups)
             return [
                 self._apply_workspace_source_binding_payload(

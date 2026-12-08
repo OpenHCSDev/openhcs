@@ -8,7 +8,6 @@ from collections.abc import (
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
@@ -786,12 +785,10 @@ class ObjectInstanceRelationship:
         max_object_id = max(max_object_id, int(object_count))
         if max_object_id <= 0:
             return ()
-        slice_indexes = next(
-            (
-                tuple(range(count)) if count > 1 else ()
-                for count in OptionalPresence.from_optional(slice_count)
-            ),
-            (),
+        slice_indexes = (
+            tuple(range(slice_count))
+            if slice_count is not None and slice_count > 1
+            else ()
         ) or ObjectInstanceKey.slice_indexes_of(keys)
         if not slice_indexes:
             return ObjectInstanceKey.domain(range(1, max_object_id + 1))

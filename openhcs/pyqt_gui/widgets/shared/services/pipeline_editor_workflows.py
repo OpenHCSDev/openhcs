@@ -13,7 +13,6 @@ from objectstate.object_state import ObjectState
 from PySide6.QtWidgets import QFileDialog
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.core.debug.debug_types import DebugCursor
@@ -181,9 +180,7 @@ class PipelineEditorFunctionPresentation:
 
     @staticmethod
     def _cursor_matches_step_index(cursor: DebugCursor, step_index: int | None) -> bool:
-        for index in OptionalPresence.from_optional(step_index):
-            return cursor.step_index == index
-        return False
+        return False if step_index is None else cursor.step_index == step_index
 
     def func_name(self, func_entry) -> str:
         if isinstance(func_entry, tuple) and len(func_entry) >= 1:

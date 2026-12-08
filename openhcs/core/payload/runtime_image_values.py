@@ -1,7 +1,6 @@
 """Nominal runtime image payload values and metadata."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.payload.plane_provenance import PlaneMetadata
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
@@ -189,7 +188,8 @@ class ImagePayloadIntensityFields(ABC):
         """Select a plane's proof, or retain only the proof for the whole image."""
         if self.unit_interval_intensity is None:
             return None
-        for index in OptionalPresence.from_optional(plane_index):
+        if plane_index is not None:
+            index = plane_index
             return self.unit_interval_intensity.for_source_plane(index)
         return self.unit_interval_intensity.without_source_planes()
 
@@ -1024,7 +1024,8 @@ class ImagePayloadMetadata(
     ) -> ImagePayloadMetadata:
         """Return metadata for a runtime plane that may group source planes."""
         metadata = self.with_indexed_source_plane_provenance(runtime_plane_count)
-        for indices in OptionalPresence.from_optional(source_plane_indices):
+        if source_plane_indices is not None:
+            indices = source_plane_indices
             if len(indices) == 1:
                 return metadata.for_source_plane(indices[0])
             if not indices:
@@ -1927,18 +1928,18 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         *,
         canonical_specs: tuple[Any, ...],
         function_name: str,
-        plane_projection: OptionalPresence[RuntimePlaneAxisValueProjection],
+        plane_projection: RuntimePlaneAxisValueProjection | None,
         slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
     ) -> tuple[Any, ...] | None:
         """Extract canonical return output slices, or None if already contextualized."""
-        def _missing_projection() -> RuntimePlaneAxisValueProjection:
+        if plane_projection is None:
             raise RuntimeSliceProjectionDeclarationError(
                 f"{function_name} declares {len(canonical_specs)} canonical "
                 "outputs but returned a non-aligned payload without a "
                 "compiled plane projection."
             )
 
-        resolved_projection = plane_projection.or_else(_missing_projection)
+        resolved_projection = plane_projection
         resolved_projection.require_complete_axis(
             message=(
                 f"{function_name} declares {len(canonical_specs)} canonical "
@@ -2987,7 +2988,8 @@ def _complete_image_payload_mask(
     mask: RuntimeArrayData | None,
 ) -> RuntimeArrayData:
     mask_domain = payload.metadata.mask_domain(payload_data)
-    for present_mask in OptionalPresence.from_optional(mask):
+    if mask is not None:
+        present_mask = mask
         if not mask_domain.accepts(tuple(np.shape(present_mask))):
             raise ValueError(
                 "Image payload mask must match the selected output slice domain; "

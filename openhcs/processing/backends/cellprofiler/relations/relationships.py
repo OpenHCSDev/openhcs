@@ -1,7 +1,6 @@
 """Relationship backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum

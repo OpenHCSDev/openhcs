@@ -24,7 +24,6 @@ import tomlkit
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 from tomlkit.items import InlineTable
 
-from openhcs._presence import OptionalPresence
 
 from formbridge.runtime_platform import (
     AgentRuntimePlatform,
@@ -817,7 +816,8 @@ def _atomic_config_write(
     """Back up an existing config, then atomically publish its replacement."""
     mode = _CONFIG_MODE
     backup_path: Path | None = None
-    for existing_bytes in OptionalPresence.from_optional(original):
+    if original is not None:
+        existing_bytes = original
         mode = path.stat().st_mode & 511
         backup_path = path.with_name(f"{path.name}.openhcs.bak")
         _atomic_write_bytes(backup_path, existing_bytes, mode=mode)

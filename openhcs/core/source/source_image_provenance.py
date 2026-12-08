@@ -15,7 +15,6 @@ from typing import Any, ClassVar, Generic, Self, TypeVar, get_type_hints
 from metaclass_registry import AutoRegisterMeta
 from python_introspect.validation import validate_annotation_value
 from python_introspect import to_jsonable
-from openhcs._presence import OptionalPresence
 from openhcs.core.util.jsonable import Jsonable, MappingJsonable
 
 from openhcs.core.dataset_sources.interfaces import FilenameParser
@@ -65,17 +64,13 @@ SourceImageProvenancePlaneValueT = TypeVar("SourceImageProvenancePlaneValueT")
 
 def normalize_source_path(source_path: str | None) -> str | None:
     """Normalize path-like source identities to their stored scalar value."""
-    for path in OptionalPresence.from_optional(source_path):
-        return str(path)
-    return None
+    return None if source_path is None else str(source_path)
 
 
 def _component_metadata_identity(
     metadata: SourceComponentMetadata | None,
 ) -> tuple[tuple[str, str], ...] | None:
-    for present_metadata in OptionalPresence.from_optional(metadata):
-        return SourceMetadataFields.provenance_identity_items(present_metadata)
-    return None
+    return None if metadata is None else SourceMetadataFields.provenance_identity_items(metadata)
 
 
 def _tuple_value(values: tuple[Any, ...], index: int) -> Any | None:
@@ -114,12 +109,6 @@ class SourceImageIdentity:
             return None
         return source_metadata_value(self.component_metadata, key)
 
-    @property
-    def component_metadata_presence(
-        self,
-    ) -> OptionalPresence[SourceComponentMetadata]:
-        """Return zero-or-one presence of this identity's parsed component metadata."""
-        return OptionalPresence.from_optional(self.component_metadata)
 
     def __post_init__(self) -> None:
         self.path = normalize_source_path(self.path)

@@ -14,7 +14,6 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.source.common_runtime_value import CommonRuntimeValue
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily
@@ -293,7 +292,8 @@ class SourceSpatialDomain(MappingJsonable, metaclass=AutoRegisterMeta):
     ) -> Self:
         """Retain compatible authored crops, otherwise use validated native pixels."""
         candidate = self.with_missing_from(native_domain)
-        for shape_yx in OptionalPresence.from_optional(image_shape_yx):
+        if image_shape_yx is not None:
+            shape_yx = image_shape_yx
             try:
                 candidate.require_image_window(shape_yx)
             except ValueError:
@@ -859,9 +859,7 @@ class SourceSpatialDomainAdapter(ABC):
         if source_shape is None:
             return False
         common_payload_domain = cls.common_payload_domain(adapters)
-        if common_payload_domain is not None:
-            return False
-        return True
+        return True if common_payload_domain is None else False
 
     def materialize(self) -> Any:
         """Return the payload array in source-image XY coordinates."""

@@ -12,7 +12,6 @@ from types import MappingProxyType
 from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifact_store.runtime_exports import (
@@ -345,10 +344,9 @@ def _runtime_output_roots(
 
     if roots:
         return tuple(dict.fromkeys(roots))
-    return tuple(
-        Path(root)
-        for root in OptionalPresence.from_optional(explicit_output_root)
-    )
+    if explicit_output_root is None:
+        return ()
+    return (Path(explicit_output_root),)
 
 
 def runtime_artifact_execution_failures(

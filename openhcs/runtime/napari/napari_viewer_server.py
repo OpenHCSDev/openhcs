@@ -6,7 +6,6 @@ visualization of tensors during pipeline execution.
 """
 from __future__ import annotations
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
@@ -1092,7 +1091,8 @@ class NapariDimensionLabelRouteResolver:
         viewer_ndim: int,
         current_step: tuple[int, ...],
     ) -> bool:
-        for resolved_route_key in OptionalPresence.from_optional(route_key):
+        if route_key is not None:
+            resolved_route_key = route_key
             route_state = self.server.layer_route_state
             if (
                 resolved_route_key not in route_state.layers
@@ -2036,7 +2036,8 @@ class NapariLayerDisplayPipeline:
             if not items:
                 continue
 
-            for current_presentation in state.presentation_presence:
+            current_presentation = state.presentation
+            if current_presentation is not None:
                 layout = self.server.layer_route_state.shared_display_layout(
                     current_presentation.layout
                 )
@@ -3363,34 +3364,28 @@ class NapariViewerProjectionABC(ABC, Generic[NapariViewerProjectionRequestT]):
             return None
         return layer
 
-    @staticmethod
-    def _present_layer(
-        layer: NapariLayerHandle | None,
-    ) -> OptionalPresence[NapariLayerHandle]:
-        return OptionalPresence.from_optional(layer)
-
     @classmethod
     def layer_data_shape(cls, layer: NapariLayerHandle | None) -> tuple[int, ...]:
-        for present_layer in cls._present_layer(layer):
-            data = present_layer.data
-            if isinstance(data, np.ndarray):
-                return tuple(int(axis) for axis in data.shape)
-            if isinstance(data, list):
-                return (len(data),)
-            raise TypeError(
-                "Napari layer data must be an ndarray or vector-shape list, "
-                f"got {type(data).__name__}."
-            )
-        return ()
+        if layer is None:
+            return ()
+        data = layer.data
+        if isinstance(data, np.ndarray):
+            return tuple(int(axis) for axis in data.shape)
+        if isinstance(data, list):
+            return (len(data),)
+        raise TypeError(
+            "Napari layer data must be an ndarray or vector-shape list, "
+            f"got {type(data).__name__}."
+        )
 
     @classmethod
     def layer_native_transform(
         cls,
         layer: NapariLayerHandle | None,
     ) -> ViewerNativeLayerTransform:
-        for present_layer in cls._present_layer(layer):
-            return NapariNativeLayerTransformInspection(present_layer).snapshot()
-        return ViewerNativeLayerTransform()
+        if layer is None:
+            return ViewerNativeLayerTransform()
+        return NapariNativeLayerTransformInspection(layer).snapshot()
 
     @staticmethod
     def axis_component_values(
@@ -3720,7 +3715,8 @@ class NapariViewerPayloadProjection(
         payload_budget: _NapariShapePayloadBudget,
     ) -> tuple[dict[str, NapariWireValue], ...]:
         records: list[dict[str, NapariWireValue]] = []
-        for presentation in dimension_state.presentation_presence:
+        presentation = dimension_state.presentation
+        if presentation is not None:
             aggregate_axis_bindings = presentation.aggregate_axis_bindings
             aggregate_index_tuples = self.aggregate_index_tuples(aggregate_axis_bindings)
             for aggregate_indices in aggregate_index_tuples:
@@ -3806,7 +3802,8 @@ class NapariViewerPayloadProjection(
     ) -> dict[str, NapariWireValue]:
         components = dict(item.address.components)
         data = item.data
-        for bindings in OptionalPresence.from_optional(aggregate_axis_bindings):
+        if aggregate_axis_bindings is not None:
+            bindings = aggregate_axis_bindings
             components = dict(bindings.item_component_values(item, aggregate_indices))
             data = self.aggregate_data_slice(item.data, aggregate_indices)
 
@@ -4613,23 +4610,19 @@ class NapariNavigationControlAction(
         request: ViewerNavigationControlOptions,
     ) -> NapariPreparedNavigation:
         layer = self._mounted_layer(server, request.route_key)
-        viewer_order: tuple[int, ...] | None = None
-        for display_axes in request.display_axes_presence:
-            dimension_state = server.layer_route_state.dimension_state_for(
-                request.route_key
+        dimension_state = server.layer_route_state.dimension_state_for(
+            request.route_key
+        )
+        viewer_order = request.requested_display_order(
+            dimension_state, tuple(server.viewer.dims.order)
+        )
+        if viewer_order is not None:
+            self._require_display_compatibility(
+                server, layer, request, viewer_order[-2:]
             )
-            presentation = dimension_state.presentation
-            if presentation is None:
-                raise ValueError(
-                    "Orthogonal review requires a mounted semantic route presentation."
-                )
-            order = presentation.display_order(
-                display_axes, tuple(server.viewer.dims.order)
-            )
-            self._require_display_compatibility(server, layer, request, order[-2:])
-            viewer_order = order
 
-        for data_index in request.data_index_presence:
+        data_index = request.requested_data_index()
+        if data_index is not None:
             NapariResultElementSelections.require_data_index(layer, data_index)
             result_axis_indices = self.result_element_axis_indices(
                 server,

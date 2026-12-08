@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from polystore.filemanager import FileManager
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.materialization.contracts import (
     _WRITERS_BY_OPTIONS,
     BackendSaver,
@@ -546,20 +545,21 @@ def _image_template_candidate_path(template: str) -> PurePosixPath:
 def _image_template_uses_source_metadata(template: str | None) -> bool:
     """Return whether one image path template requires per-item source metadata."""
 
-    return any(
-        _NAMED_PATH_BACKREFERENCE.search(present_template) is not None
-        for present_template in OptionalPresence.from_optional(template)
+    return (
+        template is not None
+        and _NAMED_PATH_BACKREFERENCE.search(template) is not None
     )
 
 
 def _image_template_uses_sequence_index(template: str | None) -> bool:
     """Return whether one image path template declares per-item numbering."""
 
+    if template is None:
+        return False
     return any(
         field_name == "index"
-        for present_template in OptionalPresence.from_optional(template)
         for _literal, field_name, _format_spec, _conversion in _PATH_TEMPLATE_FORMATTER.parse(
-            present_template
+            template
         )
         if field_name is not None
     )
@@ -592,45 +592,43 @@ def _image_relative_output_path(
     context: MaterializationContext,
     *,
     sequence_index: int,
-) -> str:
-    def _expand_template(template: str) -> str:
-        metadata = data.metadata
-        source_identity = metadata.source_provenance.scalar_source_identity
-        component_metadata = source_identity.component_metadata
+) -> str | None:
+    template = options.configured_relative_path_template()
+    if template is None:
+        return None
+    metadata = data.metadata
+    source_identity = metadata.source_provenance.scalar_source_identity
+    component_metadata = source_identity.component_metadata
 
-        def replace_backreference(match: re.Match[str]) -> str:
-            if component_metadata is None:
-                raise ValueError(
-                    "Image materialization path template requires source component "
-                    f"metadata for {match.group('name')!r}."
-                )
-            value = source_metadata_value(component_metadata, match.group("name"))
-            if value is None:
-                raise ValueError(
-                    "Image materialization path template references undeclared source "
-                    f"metadata {match.group('name')!r}; available fields are "
-                    f"{tuple(component_metadata)!r}."
-                )
-            return value
+    def replace_backreference(match: re.Match[str]) -> str:
+        if component_metadata is None:
+            raise ValueError(
+                "Image materialization path template requires source component "
+                f"metadata for {match.group('name')!r}."
+            )
+        value = source_metadata_value(component_metadata, match.group("name"))
+        if value is None:
+            raise ValueError(
+                "Image materialization path template references undeclared source "
+                f"metadata {match.group('name')!r}; available fields are "
+                f"{tuple(component_metadata)!r}."
+            )
+        return value
 
-        expanded = _NAMED_PATH_BACKREFERENCE.sub(
-            replace_backreference,
-            template,
-        )
-        expanded = _format_image_sequence_index(expanded, sequence_index)
-        relative_path = _normalized_relative_materialization_path(expanded)
-        scoped_relative_path = options.relative_path_scope.scoped_path(
-            relative_path,
-            context.context,
-        )
-        return _relative_materialization_output_path(
-            context.base_path,
-            _normalized_relative_materialization_path(str(scoped_relative_path)),
-        )
-
-    for template in options.relative_path_template_presence:
-        return _expand_template(template)
-    return context.paths(options).primary_output_path(options)
+    expanded = _NAMED_PATH_BACKREFERENCE.sub(
+        replace_backreference,
+        template,
+    )
+    expanded = _format_image_sequence_index(expanded, sequence_index)
+    relative_path = _normalized_relative_materialization_path(expanded)
+    scoped_relative_path = options.relative_path_scope.scoped_path(
+        relative_path,
+        context.context,
+    )
+    return _relative_materialization_output_path(
+        context.base_path,
+        _normalized_relative_materialization_path(str(scoped_relative_path)),
+    )
 
 
 class ImageFileCandidatePathAuthority:
@@ -642,17 +640,13 @@ class ImageFileCandidatePathAuthority:
             raise TypeError(
                 "ImageFileCandidatePathAuthority requires ImageFileOptions."
             )
-        candidate = next(
-            (
-                _relative_materialization_output_path(
-                    base_path,
-                    _image_template_candidate_path(template),
-                )
-                for template in options.relative_path_template_presence
-            ),
-            None,
-        )
-        if candidate is None:
+        template = options.configured_relative_path_template()
+        if template is not None:
+            candidate = _relative_materialization_output_path(
+                base_path,
+                _image_template_candidate_path(template),
+            )
+        else:
             candidate = PathHelper(base_path, options).primary_output_path(options)
         ImageFileFormat.require_path(candidate)
         return (candidate,)
@@ -725,14 +719,8 @@ def write_image_file(
     )
     outputs = []
     for sequence_index, item in enumerate(projected_items, start=1):
-        path = next(
-            (
-                _image_relative_output_path(
-                    item.value, options, context, sequence_index=sequence_index,
-                )
-                for _template in options.relative_path_template_presence
-            ),
-            None,
+        path = _image_relative_output_path(
+            item.value, options, context, sequence_index=sequence_index,
         )
         if path is None:
             if preserves_planned_path:

@@ -16,7 +16,6 @@ from zmqruntime.progress import (
     build_execution_projection,
 )
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.progress.types import (
     CompileProgressStream,
     PipelineProgressStream,
@@ -345,13 +344,13 @@ class SubjectRuntimeProjection(SubjectRuntimeIdentity):
 
     def with_queue_position_suffix(self, text: str) -> str:
         """Append the queue position suffix when this subject is queued."""
-        for queue_position in OptionalPresence.from_optional(self.queue_position):
+        if (queue_position := self.queue_position) is not None:
             return f"{text} (q#{queue_position})"
         return text
 
     def queued_percent_info(self, percent: float, fallback: str) -> str:
         """Return percent text with queue suffix when this subject is queued."""
-        for queue_position in OptionalPresence.from_optional(self.queue_position):
+        if (queue_position := self.queue_position) is not None:
             return f"{percent:.1f}% (q#{queue_position})"
         return fallback
 

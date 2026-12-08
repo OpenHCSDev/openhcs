@@ -24,7 +24,6 @@ from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import Enableable
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
@@ -1119,9 +1118,8 @@ class CompiledFunctionInvocation(NormalizedFunctionItem):
             ),
         )
         public_kwargs = dict(user_kwargs)
-        for resolver in OptionalPresence.from_optional(path_resolver):
-            public_kwargs = item.contract.resolve_declared_paths(public_kwargs, resolver)
-            break
+        if path_resolver is not None:
+            public_kwargs = item.contract.resolve_declared_paths(public_kwargs, path_resolver)
         else:
             relative_parameters = tuple(
                 parameter_name

@@ -8,7 +8,6 @@ from dataclasses import dataclass, replace
 import zmq
 
 from formbridge.contracts import AgentError
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject, registered_class_from_key, to_jsonable
 from openhcs.agent.dto.execution import (
@@ -767,6 +766,7 @@ class RuntimeServerService:
         )
 
     def _scan_ports(self, ports: tuple[int, ...] | None) -> tuple[int, ...]:
-        for present_ports in OptionalPresence.from_optional(ports):
+        if ports is not None:
+            present_ports = ports
             return tuple(dict.fromkeys(int(port) for port in present_ports))
         return (self._config.default_port,)

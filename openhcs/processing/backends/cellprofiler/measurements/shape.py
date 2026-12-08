@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 from typing import Annotated, ClassVar, TYPE_CHECKING, TypeAlias
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.core.payload.field_spec import FieldSpec
@@ -1335,7 +1334,8 @@ class ShapeMeasurementBackendStrategy(
                 MeasureObjectSizeShapeModule.MeasurementFeature.EQUIVALENT_DIAMETER
             ): equivalent_diameter,
         }
-        for solidity_values in OptionalPresence.from_optional(solidity):
+        if solidity is not None:
+            solidity_values = solidity
             features[
                 _shape_feature(MeasureObjectSizeShapeModule.MeasurementFeature.SOLIDITY)
             ] = solidity_values

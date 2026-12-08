@@ -18,7 +18,6 @@ from formbridge.bridge.dto import (
     UiObjectStateScopeSummary,
     UiObjectStateValuePreview,
 )
-from openhcs._presence import OptionalPresence
 from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     McpDevOutputRenderOptions,
@@ -88,7 +87,8 @@ class ObjectStatePresentation(McpDevOutputRenderer):
 
     @classmethod
     def _provenance_text(cls, provenance: UiObjectStateFieldProvenance | None) -> str:
-        for present in OptionalPresence.from_optional(provenance):
+        if provenance is not None:
+            present = provenance
             return (
                 f"{cls.text(present.source_scope_id)}:"
                 f"{cls.text(present.source_field_path)} "

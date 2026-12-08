@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 from typing import ClassVar, Mapping, Sequence, TypeAlias
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_path_identity import source_path_identity
@@ -334,7 +333,8 @@ class FunctionOutputIdentity:
         parser: FilenameParser,
         identity_cache: FunctionOutputIdentityCache,
     ) -> str | None:
-        for present_path in OptionalPresence.from_optional(path):
+        if path is not None:
+            present_path = path
             identity = cls._parsed_path_identity_with_cache(
                 parser,
                 present_path,
@@ -377,7 +377,8 @@ class FunctionOutputIdentity:
         cls,
         metadata: SourceComponentMetadata | None,
     ) -> dict[str, FunctionOutputComponentValue]:
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             return {
                 component.name: SourceMetadataFields.canonical_component_value(
                     component, value

@@ -285,9 +285,9 @@ class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):
                 "pipeline_id": pipeline_id,
                 "function_id": args.function_id,
                 "name": args.name,
-                "kwargs": parse_optional_json_object(OptionalPresence.from_optional(args.kwargs)),
+                "kwargs": parse_optional_json_object(args.kwargs),
                 "step_config_overrides": parse_optional_json_object(
-                    OptionalPresence.from_optional(args.step_config_overrides)
+                    args.step_config_overrides
                 ),
                 "step_id": args.step_id,
                 "description": args.description,

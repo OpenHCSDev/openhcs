@@ -1,7 +1,6 @@
 """Threshold diagnostic backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 
 import logging
 import time
@@ -180,7 +179,8 @@ def unit_interval_scale_for_threshold_selection(
 
 def _threshold_selection_scale_is_supported(scale: int | None) -> bool:
     """Return whether dense unit-interval threshold selection supports ``scale``."""
-    for value in OptionalPresence.from_optional(scale):
+    if scale is not None:
+        value = scale
         return value > 1 and value <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
     return False
 

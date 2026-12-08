@@ -21,7 +21,6 @@ from metaclass_registry.own_declarations import OwnDeclarations
 from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiActionCatalog, UiActionSummary
-from openhcs._presence import OptionalPresence
 from openhcs.agent.capabilities import get_agent_capability
 from openhcs.agent.capability_declarations import AgentCapabilityDeclaration
 from openhcs.agent.capability_transport import CapabilityWorkflowGroup
@@ -356,7 +355,8 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
         cls,
         output_contract: type | None,
     ) -> type[McpDevOutputRenderer] | None:
-        for contract in OptionalPresence.from_optional(output_contract):
+        if output_contract is not None:
+            contract = output_contract
             ensure_dev_client_renderers_registered()
             return next(
                 (cls.__registry__[owner] for owner in contract.__mro__ if owner in cls.__registry__),
@@ -436,10 +436,7 @@ class McpDevOutputRenderer(OwnDeclarations, metaclass=AutoRegisterMeta):
 
     @staticmethod
     def sequence_text(values: Iterable[object] | None) -> str:
-        items = next(
-            (tuple(present) for present in OptionalPresence.from_optional(values)),
-            (),
-        )
+        items = () if values is None else tuple(values)
         if not items:
             return "<none>"
         return ",".join(McpDevOutputRenderer.text(item) for item in items)

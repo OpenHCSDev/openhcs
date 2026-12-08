@@ -20,7 +20,7 @@ from threading import Lock
 from types import ModuleType
 from typing import Any, ClassVar
 
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
+from collections.abc import Iterator
 from openhcs.core.callable.callable_contract import DeclaredCallable, CallableProjection
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.util.stated_types import is_auto_register_family
@@ -305,9 +305,7 @@ class DeclaredHookPreparation(PreparationOperation):
     def cache_operations(self) -> tuple[PreparationOperation, ...]:
         """A hook bound to a declared operation is that operation's cache work."""
         operation = PreparationOperation.from_bound_hook(self.hook)
-        if operation is not None:
-            return operation.cache_operations()
-        return (self,)
+        return (self,) if operation is None else operation.cache_operations()
 
     def can_prepare_in_child(self) -> bool:
         """A hook's kernels reach the server through the persistent Numba cache."""
@@ -410,11 +408,10 @@ class CallablePreparation:
             if module_name is not None
         )
 
-    def cache_sources(self) -> OptionalPresence[PreparationOperation]:
+    def cache_sources(self) -> Iterator[PreparationOperation]:
         module_name = self.projection.module_name
-        if module_name is None:
-            return AbsentPresence()
-        return HeldPresence(ModuleRegistryPreparation(module_name))
+        if module_name is not None:
+            yield ModuleRegistryPreparation(module_name)
 
     def hooks(self) -> tuple[DeclaredHookPreparation, ...]:
         """The declared hooks, which load the kernels the registries cached."""
@@ -618,7 +615,8 @@ class PreparationCacheBatch:
                 for worker in tuple(workers):
                     if worker.result_connection in ready:
                         worker.wait()
-                        for callback in OptionalPresence.from_optional(status_callback):
+                        if status_callback is not None:
+                            callback = status_callback
                             callback(f"Prepared kernel cache worker {worker.process.pid}")
                         worker.close()
                         workers.remove(worker)

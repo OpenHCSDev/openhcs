@@ -31,7 +31,6 @@ from polystore.streaming.viewer_transport import (
 from zmqruntime.config import ZMQConfig
 from zmqruntime.viewer_protocol import ViewerWireMapping
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.io.roi_source_metadata import (
@@ -359,7 +358,8 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
         self, metadata: ImagePayloadMetadata | None
     ) -> ImagePayloadMetadata:
         """Fill absent spacing from the acquisition without replacing native facts."""
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             if present_metadata.source_voxel_spacing.has_values:
                 return present_metadata
             return present_metadata.with_source_spatial_context_from(

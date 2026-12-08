@@ -14,7 +14,6 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from polystore.filemanager import FileManager
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.axes.axis_declarations import Axis
@@ -147,7 +146,8 @@ class SourceStemAuthoritySelection:
         cls,
         context: ExecutingContext | None,
     ) -> SourceStemAuthoritySelection:
-        for present_context in OptionalPresence.from_optional(context):
+        if context is not None:
+            present_context = context
             microscope_handler = present_context.microscope_handler
             if microscope_handler is None:
                 return cls(parser=None)

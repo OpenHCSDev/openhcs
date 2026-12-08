@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 from types import ModuleType
 
-from openhcs._presence import AbsentPresence, HeldPresence, OptionalPresence
+from collections.abc import Iterator
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _EXTERNAL_ROOT = _REPO_ROOT / "external"
@@ -102,13 +102,13 @@ def _setup_cfg_import_roots(repo_dir: Path) -> tuple[Path, ...]:
     return tuple(candidates)
 
 
-def _heuristic_import_roots(repo_dir: Path) -> OptionalPresence[Path]:
+def _heuristic_import_roots(repo_dir: Path) -> Iterator[Path]:
     src_dir = repo_dir / "src"
     if _has_package_dir(src_dir):
-        return HeldPresence(src_dir)
+        yield src_dir
+        return
     if _has_package_dir(repo_dir):
-        return HeldPresence(repo_dir)
-    return AbsentPresence()
+        yield repo_dir
 
 
 def _has_package_dir(root: Path) -> bool:

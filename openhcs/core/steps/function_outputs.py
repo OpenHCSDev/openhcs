@@ -23,7 +23,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import ViewerStreamProducer, ViewerStreamSourceMetadata
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.axis_filter import step_axis_allows_config
@@ -831,7 +830,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
                 None
                 if metadata.persists_whole_image()
                 else OpenHCSPlaneAddress.from_complete_source_metadata(
-                    OptionalPresence.from_optional(source_metadata)
+                    source_metadata
                 )
             )
             if address is None:

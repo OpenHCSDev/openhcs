@@ -19,7 +19,6 @@ from typing import (
     Optional,
 )
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend, OrchestratorCompleted, OrchestratorExecFailed, OrchestratorExecuting, OrchestratorReady
 from openhcs.core.artifacts.kinds import SpecialArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
@@ -922,7 +921,7 @@ def bootstrap_execution_visualizers(
 ) -> list[ExecutionVisualizerABC]:
     """Create and readiness-check streaming visualizers for one execution."""
 
-    for _ in OptionalPresence.from_optional(visualizer):
+    if visualizer is not None:
         return []
     visualizers: list[ExecutionVisualizerABC] = []
     try:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from PySide6.QtCore import QSignalBlocker, Qt
 
-from openhcs._presence import OptionalPresence
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -561,10 +560,7 @@ class HelpWindow(QDialog):
     ) -> str:
         if knowledge.errors:
             return knowledge.errors[0].message
-        function_count = next(
-            (page.total for page in OptionalPresence.from_optional(functions)),
-            0,
-        )
+        function_count = 0 if functions is None else functions.total
         return (
             f"{len(knowledge.hits)} guide results and "
             f"{function_count} function results for {knowledge.query!r}"

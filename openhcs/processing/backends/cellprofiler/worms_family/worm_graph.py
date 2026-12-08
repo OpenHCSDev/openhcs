@@ -8,7 +8,6 @@ import numpy as np
 import scipy.ndimage
 from scipy.ndimage import label
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -447,7 +446,8 @@ class WormClusterPathSelectionPolicy:
 def _cluster_max_worms(
     component_area: int, *, median_worm_area: float | None
 ) -> int:
-    for area in OptionalPresence.from_optional(median_worm_area):
+    if median_worm_area is not None:
+        area = median_worm_area
         if area <= 0:
             return 1
         return max(1, int(np.ceil(component_area / area)))

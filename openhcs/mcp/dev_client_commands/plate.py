@@ -31,7 +31,6 @@ from openhcs.mcp.dev_client_cli_options import (
     ui_connection_arguments,
 )
 from openhcs.mcp.dev_client_commanding import SingleToolCommandSpec
-from openhcs._presence import OptionalPresence
 
 
 class GenerateSyntheticPlateCommandSpec(SingleToolCommandSpec):
@@ -566,7 +565,7 @@ class StreamPlateFilesCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 PlateFileStreamRequest,
-                OptionalPresence.from_optional(args.kind),
+                args.kind,
                 args.file_paths,
             ),
             path_contains=args.path_contains,
@@ -905,7 +904,7 @@ class SelectedPlateStreamCommandSpec(SingleToolCommandSpec):
             pattern_format=args.pattern_format,
             kind=plate_file_stream_kind_argument(
                 SelectedPlateFileStreamRequest,
-                OptionalPresence.from_optional(args.kind),
+                args.kind,
                 args.file_paths,
             ),
             target=args.target,

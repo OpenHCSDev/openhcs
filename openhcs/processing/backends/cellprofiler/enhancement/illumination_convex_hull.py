@@ -6,7 +6,6 @@ import numpy as np
 from arraybridge.types import MemoryType
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
@@ -74,7 +73,8 @@ class LegacyFastNumpyConvexHullSmoothingBackendStrategy(
             maximum_filter(grey_erosion(image, size=3), size=max(1, int(filter_size))),
             size=3,
         )
-        for present_mask in OptionalPresence.from_optional(mask):
+        if mask is not None:
+            present_mask = mask
             result = np.asarray(result, dtype=np.float32)
             result[~np.asarray(present_mask, dtype=bool)] = 0
         return result.astype(np.float32, copy=False)
@@ -119,9 +119,8 @@ def _native_exact_level_set_convex_hull_smoothing(
         raise NotImplementedError(
             f"Native exact convex-hull smoothing currently supports 2-D NumPy planes, got shape {image.shape!r}."
         )
-    for present_mask in OptionalPresence.from_optional(mask):
-        valid_mask = np.asarray(present_mask, dtype=bool)
-        break
+    if mask is not None:
+        valid_mask = np.asarray(mask, dtype=bool)
     else:
         valid_mask = np.ones(image.shape, dtype=bool)
     if valid_mask.shape != image.shape:

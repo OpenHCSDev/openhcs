@@ -15,7 +15,6 @@ from metaclass_registry.strategies import (
     MostDerivedContextStrategyMixin,
 )
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.context.processing_context import ExecutingContext
@@ -417,12 +416,10 @@ class ROIMaterializationArchiveIdentity:
         path: str,
         metadata: ImagePayloadMetadata | None,
     ) -> ROIMaterializationArchiveIdentity:
-        source_identity = next(
-            (
-                present_metadata.source_provenance.scalar_source_identity
-                for present_metadata in OptionalPresence.from_optional(metadata)
-            ),
-            None,
+        source_identity = (
+            None
+            if metadata is None
+            else metadata.source_provenance.scalar_source_identity
         )
         return cls(path=path, source_identity=source_identity)
 

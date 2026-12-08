@@ -11,7 +11,6 @@ from typing import Annotated, Any, ClassVar, Self
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
@@ -246,9 +245,7 @@ class SourceArtifactRole(SourceProjectionRole):
 
 
 def _normalized_optional_source_text(value: str | None) -> str | None:
-    for text in OptionalPresence.from_optional(value):
-        return str(text).strip() or None
-    return None
+    return None if value is None else str(value).strip() or None
 
 
 @dataclass(frozen=True)
@@ -1276,17 +1273,15 @@ class SourceBindingDeclarationsMixin:
         group_key: str | None,
     ) -> tuple[NamedSourceBinding, ...]:
         """Return bindings compatible with one typed execution group."""
-        component_values = tuple(OptionalPresence.from_optional(component))
-        group_values = tuple(OptionalPresence.from_optional(group_key))
-        if not component_values and not group_values:
+        if component is None and group_key is None:
             return self.binding_declarations
-        if not component_values or not group_values:
+        if component is None or group_key is None:
             raise ValueError(
                 "Source binding component grouping requires both component and group_key, or neither."
             )
-        normalized_group_key = str(group_values[0])
+        normalized_group_key = str(group_key)
         normalized_component = _coerce_component(
-            component_values[0],
+            component,
             "SourceBindingDeclarationsMixin.bindings_for_component_group.component",
         )
         matching_bindings = tuple(
@@ -1717,13 +1712,12 @@ class CompiledSourceBindingPlan(SourceBindingDeclarationsMixin, _SourceBindingPl
         projection that keeps no binding has empty ``binding_declarations``.
         """
 
-        for refs in OptionalPresence.from_optional(main_flow_refs):
+        if main_flow_refs is not None:
+            refs = main_flow_refs
             return self.for_artifact_refs(refs)
         if not self.has_primary_content:
             return self
-        for key in OptionalPresence.from_optional(group_key):
-            return self.for_component_group(component, key)
-        return self
+        return self if group_key is None else self.for_component_group(component, group_key)
 
     def select_anchors(
         self,

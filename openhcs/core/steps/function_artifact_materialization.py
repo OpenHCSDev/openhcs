@@ -15,7 +15,6 @@ from polystore.filemanager import FileManager
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.axes.component_set import ComponentSet
@@ -563,7 +562,8 @@ class RuntimeArtifactMaterialization:
     def record_payload_metadata(
         record: StoredRuntimeValue | None,
     ) -> ImagePayloadMetadata | None:
-        for present_record in OptionalPresence.from_optional(record):
+        if record is not None:
+            present_record = record
             provenance_fields = SourceImageProvenanceFields.coerce_optional(
                 present_record.data
             )
@@ -591,7 +591,8 @@ class RuntimeArtifactMaterialization:
             source_identity = (
                 provenance.scalar_source_identity.with_parsed_path_components(parser)
             )
-            for raw_metadata in source_identity.component_metadata_presence:
+            raw_metadata = source_identity.component_metadata
+            if raw_metadata is not None:
                 component_metadata = SourceMetadataFields.with_fields(
                     raw_metadata,
                     {},

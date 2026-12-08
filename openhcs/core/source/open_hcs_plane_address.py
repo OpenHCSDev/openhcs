@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.components.component_values import AxisValues
 from openhcs.core.source.source_matching import source_component_metadata_raw_value
@@ -112,22 +111,22 @@ class OpenHCSPlaneAddress:
     @classmethod
     def from_complete_source_metadata(
         cls,
-        metadata: OptionalPresence[SourceMetadataMapping],
+        metadata: SourceMetadataMapping | None,
     ) -> OpenHCSPlaneAddress | None:
         """Return one address only when every declared component is scalar."""
 
-        for resolved in metadata:
-            component_values = tuple(
-                (
-                    component,
-                    source_component_metadata_raw_value(resolved, component),
-                )
-                for component in AxisFamily.active().axes
+        if metadata is None:
+            return None
+        component_values = tuple(
+            (
+                component,
+                source_component_metadata_raw_value(metadata, component),
             )
-            if any(value is None for _component, value in component_values):
-                return None
-            return cls(component_values)
-        return None
+            for component in AxisFamily.active().axes
+        )
+        if any(value is None for _component, value in component_values):
+            return None
+        return cls(component_values)
 
     def filename(self, extension: str = ".tif") -> str:
         """Spell this address as an OpenHCS plane filename.

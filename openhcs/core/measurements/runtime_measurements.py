@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -317,10 +316,12 @@ class ObjectLabelMeasurementValues:
             return ()
         hits = np.isfinite(self.values)
         if use_minimum:
-            for lower in OptionalPresence.from_optional(min_value):
+            if min_value is not None:
+                lower = min_value
                 hits[self.values < lower] = False
         if use_maximum:
-            for upper in OptionalPresence.from_optional(max_value):
+            if max_value is not None:
+                upper = max_value
                 hits[self.values > upper] = False
         return tuple(
             (

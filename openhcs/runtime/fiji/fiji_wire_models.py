@@ -11,7 +11,6 @@ from polystore.streaming.receivers.core import WindowProjectionPayloadProvider
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.viewer.viewer_component_coordinates import (
@@ -466,7 +465,8 @@ class FijiPayloadLocalPlaneExpander:
         payload[ViewerWireField.METADATA.value] = metadata
         payload.pop(ViewerWireField.PLANE_AXIS.value, None)
         payload.pop(ViewerWireField.PLANE_COMPONENT_VALUES.value, None)
-        for plane_data in OptionalPresence.from_optional(data):
+        if data is not None:
+            plane_data = data
             payload[ViewerWireField.DATA.value] = plane_data
         return FijiWireItem(payload)
 

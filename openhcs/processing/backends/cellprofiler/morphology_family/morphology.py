@@ -6,7 +6,6 @@ the optional Centrosome provider is allowed for matching legacy morphology
 behavior when explicitly requested.
 """
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import (
     FullStackLabels,
     MatchImageStackLabels,
@@ -1659,7 +1658,8 @@ def filter_border_objects(
     )
     if removed_physical:
         return output
-    for present_mask in OptionalPresence.from_optional(image_mask):
+    if image_mask is not None:
+        present_mask = image_mask
         if image_metadata.mask_defines_border is False:
             return output
         from scipy import ndimage as ndi

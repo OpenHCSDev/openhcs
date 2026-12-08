@@ -11,7 +11,6 @@ from typing import TypeAlias
 
 from objectstate import get_base_type_for_lazy
 
-from openhcs._presence import OptionalPresence
 from openhcs.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from formbridge.contracts import AgentError, AgentWarning
 from python_introspect import JsonObject, JsonValue
@@ -330,7 +329,8 @@ class PipelineAuthoringService:
         self,
         pipeline_config_id: str | None,
     ) -> str:
-        for resolved_id in OptionalPresence.from_optional(pipeline_config_id):
+        if pipeline_config_id is not None:
+            resolved_id = pipeline_config_id
             pipeline_config = self._config_service.resolve_ref(resolved_id)
             if not isinstance(pipeline_config, PipelineConfig):
                 raise TypeError(
@@ -432,7 +432,8 @@ def _step_config_kwargs(step_spec: FunctionStepSpec) -> dict[str, StepConfig]:
 def _step_config_patches(
     values_by_field_name: Mapping[str, JsonObject] | None,
 ) -> dict[str, ConfigPatch]:
-    for overrides in OptionalPresence.from_optional(values_by_field_name):
+    if values_by_field_name is not None:
+        overrides = values_by_field_name
         class_by_field_name = AbstractStep.config_classes_by_field_name()
         unknown = tuple(
             field_name

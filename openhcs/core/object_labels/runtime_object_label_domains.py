@@ -11,7 +11,6 @@ from abc import abstractmethod
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from metaclass_registry import AutoRegisterMeta
-from openhcs._presence import OptionalPresence
 from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
@@ -621,7 +620,7 @@ class PayloadLabelScope(ObjectLabelDomainScope):
         *,
         plane_projection: RuntimePlaneAxisValueProjection | None,
     ) -> ObjectLabelDomain:
-        for _projection in OptionalPresence.from_optional(plane_projection):
+        if plane_projection is not None:
             raise ValueError(
                 "Payload-scoped object-label declaration cannot consume a plane projection."
             )
@@ -757,7 +756,7 @@ class PlaneLabelScope(ObjectLabelDomainScope):
                 "Plane-scoped object-label domains require one explicit object-ID "
                 "domain per plane."
             )
-        for _count in OptionalPresence.from_optional(object_count):
+        if object_count is not None:
             raise ValueError(
                 "Plane-scoped object-label domains cannot also declare a payload-wide "
                 "object count or object-ID domain."
@@ -817,7 +816,8 @@ class PlaneLabelScope(ObjectLabelDomainScope):
         _project_plane = cls._project_plane_fn
         _validate_plane_count = cls._validate_plane_count_fn
 
-        for projection in OptionalPresence.from_optional(plane_projection):
+        if plane_projection is not None:
+            projection = plane_projection
             _validate_plane_count(
                 labels,
                 plane_count=projection.axis_size,
@@ -867,7 +867,8 @@ class PlaneLabelScope(ObjectLabelDomainScope):
             raise RuntimeError("PlaneLabelScope plane operations not registered.")
         _project_plane = cls._project_plane_fn
 
-        for present_projection in OptionalPresence.from_optional(projection):
+        if projection is not None:
+            present_projection = projection
             return present_projection.measurement_planes_for_labels(labels, _project_plane)
         raise ValueError(
             "Plane-scoped object-label measurement requires an exact runtime plane projection."

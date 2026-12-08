@@ -16,7 +16,6 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta, register_once
 from metaclass_registry.own_declarations import OwnDeclarations
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.agent.capabilities import (
     get_agent_capability,

@@ -9,7 +9,6 @@ from typing import Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.progress.projection import SubjectRuntimeIdentity, QueuedSubjectRuntimeState, CompilingSubjectRuntimeState, CompiledSubjectRuntimeState, ExecutingSubjectRuntimeState, CompleteSubjectRuntimeState, FailedSubjectRuntimeState, build_execution_runtime_projection
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
@@ -618,15 +617,14 @@ class RuntimeTreeStatusProjector:
         subject_projection: SubjectRuntimeProjection | None,
     ) -> None:
         self.aggregate_percent_recursive(node)
-        projection_values = tuple(OptionalPresence.from_optional(subject_projection))
-        if projection_values and projection_values[0].status_label:
-            node.status = projection_values[0].status_label
-            node.percent = projection_values[0].percent
+        if subject_projection is not None and subject_projection.status_label:
+            node.status = subject_projection.status_label
+            node.percent = subject_projection.percent
         elif self.all_leaves_queued(node):
             node.status = "⏳ Queued"
         self.apply_node_info_text(node)
-        for projection in projection_values:
-            node.info = projection.queued_percent_info(node.percent, node.info)
+        if subject_projection is not None:
+            node.info = subject_projection.queued_percent_info(node.percent, node.info)
 
     def aggregate_percent_recursive(self, node: RuntimeTreeNode) -> float:
         if not node.children:

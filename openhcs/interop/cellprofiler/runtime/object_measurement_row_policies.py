@@ -5,7 +5,6 @@ from abc import ABC, abstractmethod
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
-from openhcs._presence import OptionalPresence
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import (
@@ -308,17 +307,15 @@ class CellProfilerObjectMeasurementRowPolicy(
         contains_image_measurement_rows: bool,
     ) -> MeasurementRowOwnership:
         """Return row-level object/source ownership for one measurement table."""
-        row_object_name = next(
-            (
-                self.row_object_owner(
-                    present_name,
-                    object_inputs=object_inputs,
-                    measurement_images=measurement_images,
-                    contains_image_measurement_rows=contains_image_measurement_rows,
-                )
-                for present_name in OptionalPresence.from_optional(object_name)
-            ),
-            None,
+        row_object_name = (
+            None
+            if object_name is None
+            else self.row_object_owner(
+                object_name,
+                object_inputs=object_inputs,
+                measurement_images=measurement_images,
+                contains_image_measurement_rows=contains_image_measurement_rows,
+            )
         )
         return MeasurementRowOwnership(
             object_name=row_object_name,
@@ -437,7 +434,8 @@ class CellProfilerObjectMeasurementRowPolicy(
     ) -> RuntimeCallableArgument:
         """Return one row with the semantic owner required by this policy."""
         if self.row_is_object_scoped(row):
-            for present_name in OptionalPresence.from_optional(object_name):
+            if object_name is not None:
+                present_name = object_name
                 return MeasurementRowOwnership(object_name=present_name).annotate_row(row)
             raise ValueError(f"{type(self).__name__} requires an object name for object rows.")
         resolved_source_image_name = self.image_row_source_image_name(source_image_name)

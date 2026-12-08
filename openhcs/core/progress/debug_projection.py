@@ -7,7 +7,6 @@ from typing import Mapping, Sequence
 
 from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.debug.debug_runtime import DebugProgressContext
 
@@ -51,9 +50,7 @@ class DebugProgressRecord:
     @property
     def step_name(self) -> str:
         boundary = self.boundary
-        if boundary is not None:
-            return boundary.step_name
-        return self.event.step_name
+        return self.event.step_name if boundary is None else boundary.step_name
 
     @property
     def callable_name(self) -> str | None:
@@ -144,7 +141,8 @@ class DebugProjectionSource(
     """Core inputs required to build a debug runtime projection."""
 
     def snapshot_for_id(self, snapshot_id: str | None) -> DebugSnapshot | None:
-        for target_id in OptionalPresence.from_optional(snapshot_id):
+        if snapshot_id is not None:
+            target_id = snapshot_id
             for snapshot in self.snapshots:
                 if snapshot.snapshot_id == target_id:
                     return snapshot

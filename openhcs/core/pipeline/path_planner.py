@@ -15,7 +15,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Mapping, Optional
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.axes.axis_filter import StepAxisFilterSet
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.plans import (
@@ -110,7 +109,8 @@ class PathPlannerComponentScopes:
         execution_scope: ComponentGroupScope,
         compiled_pattern: CompiledFunctionPattern | None,
     ) -> PathPlannerComponentScopes:
-        for pattern in OptionalPresence.from_optional(compiled_pattern):
+        if compiled_pattern is not None:
+            pattern = compiled_pattern
             if pattern.preserves_input_main_flow():
                 return self
             scopes = dict(self.scopes)
@@ -136,7 +136,8 @@ class PathPlannerComponentScopes:
     def component_from_group_by(
         group_by: type[GroupingDeclaration] | None,
     ) -> type[Axis] | None:
-        for declaration in OptionalPresence.from_optional(group_by):
+        if group_by is not None:
+            declaration = group_by
             grouping_axes = declaration.grouping_axes()
             return grouping_axes[0] if grouping_axes else None
         return None
@@ -456,13 +457,7 @@ class PathPlannerExecutionGroups:
         step_name: str | None,
     ) -> type[Axis]:
         """Return the declared component for dict-pattern runtime dispatch."""
-        grouping_axes = next(
-            (
-                declaration.grouping_axes()
-                for declaration in OptionalPresence.from_optional(group_by)
-            ),
-            (),
-        )
+        grouping_axes = () if group_by is None else group_by.grouping_axes()
         if not grouping_axes:
             raise ValueError(
                 f"Step '{step_name}' uses a dict function pattern without a "
@@ -1542,7 +1537,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
         step_name: str | None,
         sid: int,
     ) -> PathPlannerStepDisplayName:
-        return next(iter(OptionalPresence.from_optional(step_name)), sid)
+        return sid if step_name is None else step_name
 
     @staticmethod
     def _producer_artifact_paths_by_group(
@@ -1648,7 +1643,8 @@ class PathPlannerMaterializationStage:
         input_conversion_plan: InputConversionPlan | None,
     ) -> None:
         """Attach optional input conversion path fields to a step plan."""
-        for plan in OptionalPresence.from_optional(input_conversion_plan):
+        if input_conversion_plan is not None:
+            plan = input_conversion_plan
             self.planner.plans[step_index].input_conversion = plan
 
 
@@ -1805,9 +1801,7 @@ class PathPlannerPathAuthority:
     def input_conversion_output_path(self, step_index: int) -> Optional[Path]:
         """Get input conversion output path if config exists."""
         config = self.planner.plans[step_index].input_conversion_config
-        if config is not None:
-            return self.build_output_path(config)
-        return None
+        return None if config is None else self.build_output_path(config)
 
     def results_path(self) -> Path:
         """Get analysis results path from global pipeline configuration."""

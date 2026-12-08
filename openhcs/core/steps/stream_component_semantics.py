@@ -28,7 +28,6 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
@@ -168,7 +167,8 @@ class StreamImagePayloadMetadataProjector:
         *,
         project_singleton: bool,
     ) -> dict[str, ViewerWireValue]:
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             item_fields = present_metadata.source_spatial_domain.to_viewer_wire_mapping()
             item_fields[ViewerWireField.IMAGE_METADATA.value] = (
                 present_metadata.to_viewer_image_metadata()

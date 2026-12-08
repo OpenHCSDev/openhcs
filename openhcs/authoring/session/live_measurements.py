@@ -6,7 +6,6 @@ from abc import ABC
 from dataclasses import astuple, dataclass
 from typing import Any
 
-from openhcs._presence import OptionalPresence
 from openhcs.authoring.session.progress_notifications import (
     LiveMeasurementAvailableNotification,
 )
@@ -96,7 +95,8 @@ class LiveMeasurementTable:
         self,
         sequence_id: int | None,
     ) -> LiveMeasurementTableEntry | None:
-        for target_id in OptionalPresence.from_optional(sequence_id):
+        if sequence_id is not None:
+            target_id = sequence_id
             for entry in self._entries:
                 if entry.sequence_id == target_id:
                     return entry

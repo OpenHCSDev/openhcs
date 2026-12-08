@@ -32,13 +32,14 @@ class DebugSnapshotAvailableNotification:
         record = DebugProgressRecord.from_progress_event(event)
         if record is None:
             return None
-        for _snapshot_id in record.context.snapshot_id_presence:
-            return cls(
-                progress_event=event,
-                debug_context=record.context,
-                snapshot=_read_debug_snapshot(record.context, zmq_client=zmq_client),
-            )
-        return None
+        debug_context = record.context.with_snapshot_id_present()
+        if debug_context is None:
+            return None
+        return cls(
+            progress_event=event,
+            debug_context=debug_context,
+            snapshot=_read_debug_snapshot(debug_context, zmq_client=zmq_client),
+        )
 
     def for_notification_record_debug_snapshot(self, scope_id, owner) -> None:
         """Handle notification presence for Session.record_debug_snapshot."""

@@ -6,7 +6,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 
 
@@ -44,7 +43,8 @@ class ExecutionAxisMaterializationRelativePathScope(MaterializationRelativePathS
         relative_path: PurePosixPath,
         context: object | None,
     ) -> PurePosixPath:
-        for present_context in OptionalPresence.from_optional(context):
+        if context is not None:
+            present_context = context
             if present_context.execution_axis_count() <= 1:
                 return relative_path
             axis_token = OpenHCSPlaneAddress.component_token(

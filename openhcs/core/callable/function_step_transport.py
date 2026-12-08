@@ -10,7 +10,6 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 import openhcs.serialization.pycodify_formatters
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_patterns import (
     AuthoredFunctionPattern,
@@ -185,7 +184,8 @@ class FunctionStepTransportAuthority:
         *,
         contracts: dict[int, CallableContract] | None = None,
     ) -> CompiledFunctionPattern | None:
-        for present_pattern in OptionalPresence.from_optional(pattern):
+        if pattern is not None:
+            present_pattern = pattern
             if contracts is None:
                 contracts = {}
             groups = tuple(

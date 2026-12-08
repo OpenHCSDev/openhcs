@@ -14,7 +14,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Sequence
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.debug.debug_runtime import NoOpDebugExecutionPolicy
@@ -534,7 +533,8 @@ def _configure_worker_process(
         os.environ.pop("POLYSTORE_SUBPROCESS_NO_GPU", None)
 
     configured_log_file = False
-    for resolved_log_file_base in OptionalPresence.from_optional(log_file_base):
+    if log_file_base is not None:
+        resolved_log_file_base = log_file_base
         _configure_worker_logging(resolved_log_file_base)
         configured_log_file = True
     if not configured_log_file:

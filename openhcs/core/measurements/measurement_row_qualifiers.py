@@ -221,9 +221,7 @@ DEFAULT_MEASUREMENT_ROW_QUALIFIER_SEQUENCES = (
 
 def _qualifier_identifier(value: object) -> str:
     integer_value = _optional_qualifier_integer(value)
-    if integer_value is not None:
-        return str(integer_value)
-    return normalize_runtime_identifier(value)
+    return normalize_runtime_identifier(value) if integer_value is None else str(integer_value)
 
 
 def _is_missing_qualifier_value(value: object) -> bool:

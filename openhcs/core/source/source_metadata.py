@@ -24,7 +24,6 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect import RegisteredClassChoices
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs._presence import OptionalPresence
 from openhcs.core.source.source_path_identity import source_path_identity_key
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis, StackAxis
 from openhcs.core.source.common_runtime_value import CommonRuntimeValue
@@ -265,9 +264,7 @@ class SourceMetadataFields(Mapping[str, SourceMetadataValue]):
         value: SourceMetadataScalar,
     ) -> str | int:
         """Canonicalize numeric variable coordinates while retaining labels."""
-        for axis_cls in OptionalPresence.from_optional(component):
-            return axis_cls.handle_canonical_component_value(value)
-        return str(value)
+        return str(value) if component is None else component.handle_canonical_component_value(value)
 
     @classmethod
     def from_mapping(cls, metadata: SourceMetadataMapping) -> Self:
@@ -1161,7 +1158,8 @@ class SourceVoxelSpacing:
         cls,
         metadata: SourceMetadataMapping | None,
     ) -> SourceVoxelSpacing:
-        for present_metadata in OptionalPresence.from_optional(metadata):
+        if metadata is not None:
+            present_metadata = metadata
             value = present_metadata.get(SOURCE_VOXEL_SPACING_FIELD)
             if value is None:
                 return cls()

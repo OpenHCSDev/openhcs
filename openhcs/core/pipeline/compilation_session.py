@@ -9,7 +9,6 @@ from typing import Any, Mapping, MutableMapping, Sequence, get_type_hints
 
 from objectstate import DataclassFieldAccess
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
@@ -49,7 +48,8 @@ class CompilationDatasetScope:
 
     @classmethod
     def from_path(cls, dataset_root: Path | str | None) -> CompilationDatasetScope:
-        for resolved_root in OptionalPresence.from_optional(dataset_root):
+        if dataset_root is not None:
+            resolved_root = dataset_root
             return cls(Path(resolved_root))
         raise ValueError("Compilation plate scope requires a plate path.")
 

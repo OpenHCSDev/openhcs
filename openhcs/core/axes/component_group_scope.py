@@ -8,7 +8,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openhcs._presence import OptionalPresence
 from openhcs.constants.constants import Backend
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_matching import SourceAxisMetadataScope, SourceImageSetIdentity
@@ -616,9 +615,8 @@ class RuntimeExecutionAxisScope:
     ) -> RuntimeExecutionAxisScope:
         if not axis_id:
             raise ValueError("RuntimeExecutionAxisScope.axis_id cannot be empty.")
-        resolved_component = next(
-            (AxisFamily.active().require(comp) for comp in OptionalPresence.from_optional(component)),
-            None,
+        resolved_component = (
+            None if component is None else AxisFamily.active().require(component)
         )
         canonical_value = None if value is None else str(value)
         canonical_fixed_values = cls._canonical_fixed_component_values(
@@ -834,9 +832,8 @@ class RuntimeExecutionAxisScope:
     ) -> RuntimeExecutionAxisScope:
         """Project this execution identity onto one artifact group coordinate."""
 
-        resolved_component = next(
-            (AxisFamily.active().require(comp) for comp in OptionalPresence.from_optional(component)),
-            None,
+        resolved_component = (
+            None if component is None else AxisFamily.active().require(component)
         )
         if (resolved_component is None) != (value is None):
             raise ValueError(

@@ -1,7 +1,6 @@
 """Tracking backends for CellProfiler-compatible TrackObjects."""
 
 from __future__ import annotations
-from openhcs._presence import OptionalPresence
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_row_values import measurement_row_has_object_identity
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -1564,7 +1563,8 @@ def _tracking_transition_counts(
     previous_counts = _positive_value_counts(previous_track_labels)
     current_counts = _positive_value_counts(current_track_labels)
     split_count = sum(1 for count in current_counts.values() if count > 1)
-    for prev in OptionalPresence.from_optional(previous_labels):
+    if previous_labels is not None:
+        prev = previous_labels
         lost_count, overlap_merge_count = (
             ObjectTrackingBackendStrategy.for_memory_type(
                 backend_provider=tracking_backend_provider

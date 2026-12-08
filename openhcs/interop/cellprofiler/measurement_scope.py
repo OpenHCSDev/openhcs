@@ -5,7 +5,6 @@ from __future__ import annotations
 from enum import Enum
 from types import MappingProxyType
 
-from openhcs._presence import OptionalPresence
 
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
@@ -50,6 +49,4 @@ def coerce_cellprofiler_measurement_target_scope(
     default: CellProfilerMeasurementTargetScope,
 ) -> CellProfilerMeasurementTargetScope:
     """Coerce an invocation value into a closed measurement target scope."""
-    for present_value in OptionalPresence.from_optional(value):
-        return CellProfilerMeasurementTargetScope(present_value)
-    return default
+    return default if value is None else CellProfilerMeasurementTargetScope(value)

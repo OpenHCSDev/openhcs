@@ -5,7 +5,6 @@ from __future__ import annotations
 from objectstate import ScopeKey
 from typing import Any
 
-from openhcs._presence import OptionalPresence
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -406,7 +405,8 @@ def _row_for_sequence_id(
     list_widget: QListWidget,
     sequence_id: int | None,
 ) -> int | None:
-    for target_id in OptionalPresence.from_optional(sequence_id):
+    if sequence_id is not None:
+        target_id = sequence_id
         for row in range(list_widget.count()):
             item = list_widget.item(row)
             if item.data(Qt.ItemDataRole.UserRole) == target_id:
