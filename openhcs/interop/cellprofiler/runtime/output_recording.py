@@ -57,9 +57,6 @@ from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdap
 from openhcs.interop.cellprofiler.runtime.invocation import (
     CellProfilerImageRequest,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    measurement_table_for_module,
-)
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     cellprofiler_profile_payload_fields,
@@ -481,7 +478,7 @@ class MeasurementsOutputRecorder(CellProfilerOutputRecorder):
         profile_enabled = CellProfilerRuntimeProfileLogger.enabled()
         if profile_enabled:
             build_started_at = time.perf_counter()
-        measurement_table = measurement_table_for_module(request)
+        measurement_table = CellProfilerModule.measurement_table_for_request(request)
         if profile_enabled:
             CellProfilerRuntimeProfileLogger.log_module_profile(
                 "cp_measurement_record_build",

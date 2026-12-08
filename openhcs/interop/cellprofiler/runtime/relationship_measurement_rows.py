@@ -50,22 +50,6 @@ class RelationshipMeasurementRows:
         dict[int, int],
     ] = field(default_factory=dict, init=False, repr=False, compare=False)
 
-    @classmethod
-    def for_request(
-        cls, request: CellProfilerOutputRecordRequest
-    ) -> RelationshipMeasurementRows:
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
-        module_type = CellProfilerModule.require_callable_contract_owner(
-            request.callable_contract
-        )
-        rows = module_type.relationship_measurement_rows(request)
-        if not isinstance(rows, RelationshipMeasurementRows):
-            raise TypeError(
-                f"{module_type.__name__}.relationship_measurement_rows must return RelationshipMeasurementRows."
-            )
-        return rows
-
     def rows(self) -> ColumnarRows:
         rows_started_at = time.perf_counter()
         callable_contract = self.request.callable_contract

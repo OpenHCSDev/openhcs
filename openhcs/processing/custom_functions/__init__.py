@@ -27,9 +27,14 @@ Example (Analysis with special outputs):
     >>> template = get_analysis_template()  # Shows @artifact_outputs pattern
 """
 
+import sys
 import threading
+from contextvars import ContextVar
 
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
+from openhcs.processing.custom_functions.runtime_registry import (
+    CustomFunctionRuntimeRegistry,
+)
 from openhcs.processing.custom_functions.templates import (
     AVAILABLE_MEMORY_TYPES,
     AVAILABLE_TEMPLATE_CATEGORIES,
@@ -39,8 +44,6 @@ from openhcs.processing.custom_functions.templates import (
     get_template_for_memory_type,
 )
 from openhcs.processing.custom_functions.validation import ValidationError
-
-from contextvars import ContextVar
 
 _CUSTOM_FUNCTION_LOADING_NAMES: ContextVar[frozenset[str]] = ContextVar(
     "_CUSTOM_FUNCTION_LOADING_NAMES",
@@ -90,3 +93,6 @@ def _load_custom_function_export(name: str) -> None:
         manager.load_custom_function(name, publish_only_if_missing=True)
     finally:
         _CUSTOM_FUNCTION_LOADING_NAMES.reset(token)
+
+
+CustomFunctionRuntimeRegistry.bind_export_module(sys.modules[__name__])

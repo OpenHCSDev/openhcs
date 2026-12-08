@@ -808,3 +808,6 @@ class CustomFunctionManager:
 
         # Custom functions are process-local projections and are intentionally
         # not stored in the OpenHCSRegistry disk cache.
+
+
+CustomFunctionRuntimeRegistry.bind_source_manager(CustomFunctionManager)

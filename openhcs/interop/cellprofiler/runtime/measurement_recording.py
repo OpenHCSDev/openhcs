@@ -63,21 +63,6 @@ from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
     RelationshipMeasurementRows,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
-def measurement_table_for_module(
-    request: CellProfilerOutputRecordRequest,
-) -> MeasurementTable:
-    """Return the native measurement table declared by the backend module."""
-    from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
-    module_type = CellProfilerModule.require_callable_contract_owner(
-        request.callable_contract
-    )
-    table = module_type.measurement_table(request)
-    if not isinstance(table, MeasurementTable):
-        raise TypeError(
-            f"{module_type.__name__}.measurement_table() must return MeasurementTable."
-        )
-    return table
 
 
 class CellProfilerMeasurementTableModule(ABC):
@@ -238,13 +223,8 @@ class CellProfilerMeasurementTableModule(ABC):
     def measurement_record_source_image_name(
         cls, request: CellProfilerOutputRecordRequest, rows: ColumnarRows
     ) -> str | None:
-        from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-
         del rows
-        module_type = CellProfilerModule.require_callable_contract_owner(
-            request.callable_contract
-        )
-        primary_image_inputs = module_type.primary_image_inputs(
+        primary_image_inputs = cls.primary_image_inputs(
             request.callable_contract,
             request.callable_contract.artifact_inputs.specs,
         )
@@ -617,7 +597,7 @@ class RelationshipMeasurementRecordRowsMixin(CellProfilerMeasurementTableModule)
     ) -> ColumnarRows:
         return ConcatenatedColumnarRows(
             (
-                RelationshipMeasurementRows.for_request(request).rows(),
+                cls.relationship_measurement_rows(request).rows(),
                 super().measurement_record_rows(request),
             )
         )

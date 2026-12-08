@@ -23,6 +23,7 @@ from openhcs.core.callable.callable_declarations import (
 )
 from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.constants.input_source import InputSource, ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactSpecRef
@@ -1006,6 +1007,17 @@ class CellProfilerModule(
     @classmethod
     def handle_measurement_projections(cls):
         return cls.database_measurement_field_projection()
+
+    @classmethod
+    def measurement_table_for_request(cls, request):
+        """Return the native measurement table declared by the backend module."""
+        module_type = cls.require_callable_contract_owner(request.callable_contract)
+        table = module_type.measurement_table(request)
+        if not isinstance(table, MeasurementTable):
+            raise TypeError(
+                f"{module_type.__name__}.measurement_table() must return MeasurementTable."
+            )
+        return table
 
 
 class ValidatedHighConfidenceModule:

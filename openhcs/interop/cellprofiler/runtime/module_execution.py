@@ -101,9 +101,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
     object_measurement_batch_group_key,
     object_measurement_runtime_inputs,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    measurement_table_for_module,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_source_name_for_specs,
     single_source_name,
@@ -1116,7 +1113,9 @@ class CellProfilerModuleExecutor:
                     returned_values=returned_values,
                 ),
             )
-            measurement_table = measurement_table_for_module(measurement_record_request)
+            measurement_table = CellProfilerModule.measurement_table_for_request(
+                measurement_record_request
+            )
             combined_tables.append(measurement_table)
             combined_rows.append(
                 cast(
