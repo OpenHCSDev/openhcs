@@ -163,7 +163,7 @@ class McpDevCommandSpec(ABC, metaclass=AutoRegisterMeta):
                     server_spec,
                     server_stderr,
                     initialize_timeout_seconds=self.timeout_seconds(args),
-                    use_resident_server=getattr(args, "resident_server", None),
+                    use_resident_server=args.resident_server,
                 ) as session:
                     phase = self.execution_phase
                     payload = await self.run_session(

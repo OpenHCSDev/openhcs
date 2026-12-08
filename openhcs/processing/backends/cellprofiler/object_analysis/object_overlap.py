@@ -1,6 +1,7 @@
 """Overlap measurement semantics for CellProfiler-compatible backends."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -50,9 +51,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     cellprofiler_enum_setting_parser,
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
-)
-from openhcs.core.pipeline.function_contracts import (
-    MatchImageStackLabels,
 )
 
 from openhcs.core.callable.callable_contract import CallableContract

@@ -142,11 +142,13 @@ class _DisplayMeasurementTablesRuntimeParameter(KeywordRuntimeParameter):
     parameter_default = ()
 
 
-class DisplayMeasurementInputPolicy(CellProfilerObjectInputPolicyMixin):
+class DisplayMeasurementInputPolicy(
+    ValidatedHighConfidenceModule,
+    CellProfilerObjectInputPolicyMixin,
+):
     """Bind only declaration-selected prior measurements to display callables."""
 
     binds_without_declared_inputs = True
-    supported_non_object_input_kinds = frozenset({MeasurementsArtifactType})
 
     @classmethod
     def prior_measurement_artifact_inputs(
@@ -1504,7 +1506,7 @@ class DisplayDataOnImageModule(
 
 
 class DisplayDensityPlotModule(
-    ValidatedHighConfidenceModule, DisplayMeasurementInputPolicy,
+    DisplayMeasurementInputPolicy,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
     DisplayModule,
@@ -1567,7 +1569,7 @@ class DisplayDensityPlotModule(
 
 
 class DisplayHistogramModule(
-    ValidatedHighConfidenceModule, DisplayMeasurementInputPolicy,
+    DisplayMeasurementInputPolicy,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
     DisplayModule,
@@ -1618,7 +1620,7 @@ class DisplayHistogramModule(
 
 
 class DisplayPlatemapModule(
-    ValidatedHighConfidenceModule, DisplayMeasurementInputPolicy,
+    DisplayMeasurementInputPolicy,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
     DisplayModule,
@@ -1689,7 +1691,7 @@ class DisplayPlatemapModule(
 
 
 class DisplayScatterPlotModule(
-    ValidatedHighConfidenceModule, DisplayMeasurementInputPolicy,
+    DisplayMeasurementInputPolicy,
     PriorMeasurementArtifactInputModule,
     MeasurementArtifactOutputModule,
     DisplayModule,

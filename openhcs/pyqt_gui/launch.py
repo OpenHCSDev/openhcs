@@ -20,19 +20,12 @@ from typing import Callable, Optional
 
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.desktop.update import UPDATE_SESSION_ARGUMENT, DesktopRestartSession
+from openhcs.pyqt_gui import apply_early_silent_log_level
 from openhcs.pyqt_gui.config import GuiLogLevel
 from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
-# CRITICAL: Check for SILENT mode BEFORE any OpenHCS imports
-# This prevents logger output during module imports
-if "--log-level" in sys.argv:
-    log_level_idx = sys.argv.index("--log-level")
-    if log_level_idx + 1 < len(sys.argv) and sys.argv[log_level_idx + 1] == "SILENT":
-        # Disable ALL logging before any imports
-        logging.disable(logging.CRITICAL)
-        root_logger = logging.getLogger()
-        root_logger.setLevel(logging.CRITICAL + 1)
+apply_early_silent_log_level()
 
 from openhcs.gui_startup import GuiStartupProgressReporterABC
 from openhcs import __version__ as OPENHCS_VERSION

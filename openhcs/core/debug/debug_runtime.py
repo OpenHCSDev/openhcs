@@ -287,7 +287,7 @@ class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBou
             while owner._state.handle_handle_wait_at_boundary():
                 owner._condition.wait()
             if owner._state is StoppedDebugWorker:
-                raise DebugWorkerStopped('Persistent debug worker was stopped.')
+                raise RuntimeError('Persistent debug worker was stopped.')
 
 
 class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary):
@@ -1522,10 +1522,6 @@ class DebugPausedWorkerController:
 
     def wait_at_boundary(self, event: DebugEvent) -> None:
         event.event_type.handle_wait_at_boundary(self, event)
-
-
-class DebugWorkerStopped(RuntimeError):
-    """Raised inside a persistent worker when the controller receives STOP."""
 
 
 class DebugPausedWorkerRegistry:

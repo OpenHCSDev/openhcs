@@ -10,10 +10,11 @@ ResponsiveGroupBoxTitle,
 )
 
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.pyqt_gui.session_rendering import SessionOperationButtons
 from openhcs.pyqt_gui.windows.help_window import HelpWindow
 
 
-class OpenHCSSingleRowActionManagerMixin:
+class OpenHCSSingleRowActionManagerMixin(SessionOperationButtons):
     """Manager widgets whose button bar is rendered as one row."""
 
     BUTTON_GRID_COLUMNS = 0

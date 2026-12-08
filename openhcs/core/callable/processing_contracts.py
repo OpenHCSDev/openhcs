@@ -22,6 +22,7 @@ from arraybridge import SliceBySliceRuntimeParameter
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import RuntimeParameterDeclarationABC
 
+from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.payload.aligned_image_payload import (
     AlignedImageStack,
     ImagePayloadSliceStack,
@@ -1343,7 +1344,7 @@ class LibraryContractCall(CallableContractContractCall):
         except TypeError:
             return False
         declared = namespace.get(FunctionContractAttribute.object_label_input_execution_mode)
-        if declared is None or not hasattr(declared, "preserves_full_stack"):
+        if not (isinstance(declared, type) and issubclass(declared, ObjectLabelInputExecutionMode)):
             return False
         if not declared.preserves_full_stack(image_stack_required=False):
             return False

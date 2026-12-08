@@ -24,6 +24,9 @@ PACKAGED_KNOWLEDGE_PATH_BUDGET = 120
 _PORTABLE_CASE_NAME = re.compile(r"[A-Za-z0-9_](?:[A-Za-z0-9_ .-]*[A-Za-z0-9_])?")
 
 
+from metaclass_registry import AutoRegisterMeta
+
+
 class KnowledgeBaseManifestField(str, Enum):
     """JSON field names for the source-backed knowledge-base manifest."""
 
@@ -47,16 +50,16 @@ class RegistryKeySkipIfNoKeyMixin:
 class ComparisonManifestPathResolverRootPathDispatchCase(
     RegistryKeySkipIfNoKeyMixin,
     ABC,
+    metaclass=AutoRegisterMeta,
 ):
+    __registry__: ClassVar[dict[object, type[ComparisonManifestPathResolverRootPathDispatchCase]]] = {}
+
     @classmethod
     def for_default_kind(
         cls,
         default_kind: object,
     ) -> type[ComparisonManifestPathResolverRootPathDispatchCase] | None:
-        for subclass in cls.__subclasses__():
-            if subclass.case == default_kind:
-                return subclass
-        return None
+        return cls.__registry__.get(default_kind)
 
     @abstractmethod
     def apply(_dispatch_strategy, name, value, source_root):

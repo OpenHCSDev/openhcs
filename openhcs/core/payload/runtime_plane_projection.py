@@ -28,6 +28,12 @@ class RuntimeSliceProjectableValue(ABC):
         """Return the declared runtime-slice count, or None without that axis."""
         return None
 
+    def materialization_plane_projection(
+        self,
+    ) -> RuntimePlaneAxisValueProjection | None:
+        """Return an explicit plane projection carried for materialization, if any."""
+        return None
+
     @property
     def declared_plane_axis(self) -> type[RuntimePlaneAxis]:
         """Return the leading plane axis this value declares."""

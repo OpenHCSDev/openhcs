@@ -66,9 +66,15 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     ObjectCountFeatureName,
 )
+from openhcs.interop.cellprofiler.module_declarations import (
+    ValidatedHighConfidenceModule,
+)
 from openhcs.interop.cellprofiler.runtime.measurement_recording import (
     CurrentPayloadMeasurementRecordMixin,
     RelationshipMeasurementRecordRowsMixin,
+)
+from openhcs.interop.cellprofiler.runtime.object_input_policies import (
+    LabelsObjectInputPolicy,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -144,7 +150,11 @@ class ArtifactExportModule(CellProfilerModule):
         )
 
 
-class PerObjectMeasurementExecutionModule(PlaneRuntimeArtifactModule):
+class PerObjectMeasurementExecutionModule(
+    ValidatedHighConfidenceModule,
+    LabelsObjectInputPolicy,
+    PlaneRuntimeArtifactModule,
+):
     """Parent for modules invoked once per measured object set."""
 
     @classmethod

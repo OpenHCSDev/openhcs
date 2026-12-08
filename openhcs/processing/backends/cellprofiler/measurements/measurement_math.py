@@ -188,7 +188,6 @@ class CalculateMathInputPolicy(CellProfilerObjectInputPolicyMixin):
     """Bind CalculateMath operands from runtime measurement/object state."""
 
     binds_without_declared_inputs = True
-    supported_non_object_input_kinds = frozenset({MeasurementsArtifactType})
 
     @classmethod
     def invocation_domain_inputs(

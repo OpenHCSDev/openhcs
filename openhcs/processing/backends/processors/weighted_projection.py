@@ -6,7 +6,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.callable.processing_preparation import RegisteredNumbaKernelPreparation
-from openhcs.utils.numba_runtime import njit
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
 
 @njit(cache=True)
@@ -88,9 +88,9 @@ class NumpyWeightedProjectionKernelPreparation(
 
     def execute(self) -> None:
         indices = np.arange(3, dtype=np.int64)
-        for dtype in (np.float32, np.float64):
+        for dtype in NUMBA_FLOAT_DTYPES:
             weights = np.full(3, 1 / 3, dtype=dtype)
-            for source_dtype in (np.float32, np.float64):
+            for source_dtype in NUMBA_FLOAT_DTYPES:
                 for shape in ((3, 2, 2), (3, 2, 2, 2)):
                     values = np.ones(shape, dtype=source_dtype)
                     strided = np.moveaxis(

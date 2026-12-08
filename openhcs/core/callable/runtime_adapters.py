@@ -34,6 +34,10 @@ from openhcs.core.source.source_binding_selection import (
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneProjection
 from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
+from openhcs.core.callable.object_label_execution_modes import (
+    NoSingletonRuntimeSlice,
+    SingletonRuntimeSlice,
+)
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
@@ -49,6 +53,17 @@ class RuntimeImageExecutionContext:
     source_image_name: str | None
     execution_mode: type[ImagePayloadExecutionMode] = NaturalExecution
     plane_projection: RuntimePlaneAxisValueProjection | None = None
+
+    def singleton_runtime_slice(
+        self,
+        *,
+        execution_mode: type[ImagePayloadExecutionMode],
+        candidate: SingletonRuntimeSlice,
+    ) -> SingletonRuntimeSlice:
+        """Select a singleton runtime slice only when per-plane execution has no image projection."""
+        if execution_mode.per_plane and self.plane_projection is None:
+            return candidate
+        return NoSingletonRuntimeSlice()
 
 
 @dataclass(frozen=True, kw_only=True)

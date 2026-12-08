@@ -43,6 +43,7 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     ColocalizationAnalysis,
     ColocalizationAnalyzer,
     ColocalizationMethod,
+    CpuCellDetectionParams,
     DetectionMethod,
     MultiChannelResult,
     analyze_colocalization,
@@ -53,19 +54,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     colocalization_analyzer_catalog,
     detection_method_catalog,
 )
-from openhcs.processing.backends.analysis.cell_counting_cupy import (
-    _MISSING_KEY,
-    _MISSING_KEY_2,
-    MinCellAreaRemoveBorderCellsMixin,
-    WatershedThresholdMethodWatershedMinDistanceMixin,
-    _DetectCellsBlobDogParamsRecord,
-    _DetectCellsBlobLogParamsRecord,
-    _DetectCellsThresholdParamsRecord,
-)
 
 _LABEL_CENTROID_AREA_MEAN_INTENSITY_ROSTER: tuple[str, ...] = ('label', 'centroid', 'area', 'mean_intensity')
-
-_MISSING_KEY = object()
 
 logger = logging.getLogger(__name__)
 
@@ -168,23 +158,23 @@ def count_cells_single_channel(
     segmentation_masks = []
 
     # Store parameters for reproducibility (convert enums to values)
-    parameters = {
-        "detection_method": detection_method.value,
-        "min_sigma": min_sigma,
-        "max_sigma": max_sigma,
-        "num_sigma": num_sigma,
-        "threshold": threshold,
-        "overlap": overlap,
-        "watershed_footprint_size": watershed_footprint_size,
-        "watershed_min_distance": watershed_min_distance,
-        "watershed_threshold_method": watershed_threshold_method.value,
-        "watershed_max_eccentricity": watershed_max_eccentricity,
-        "gaussian_sigma": gaussian_sigma,
-        "median_disk_size": median_disk_size,
-        "min_cell_area": min_cell_area,
-        "max_cell_area": max_cell_area,
-        "remove_border_cells": remove_border_cells,
-    }
+    parameters = CpuCellDetectionParams(
+        detection_method=detection_method.value,
+        min_sigma=min_sigma,
+        max_sigma=max_sigma,
+        num_sigma=num_sigma,
+        threshold=threshold,
+        overlap=overlap,
+        watershed_footprint_size=watershed_footprint_size,
+        watershed_min_distance=watershed_min_distance,
+        watershed_threshold_method=watershed_threshold_method.value,
+        watershed_max_eccentricity=watershed_max_eccentricity,
+        gaussian_sigma=gaussian_sigma,
+        median_disk_size=median_disk_size,
+        min_cell_area=min_cell_area,
+        max_cell_area=max_cell_area,
+        remove_border_cells=remove_border_cells,
+    )
 
     logging.info(
         f"Processing {image_stack.shape[0]} slices with {detection_method.value} method"
@@ -476,7 +466,10 @@ def _preprocess_image(
 
 
 def _detect_cells_single_method(
-    image: np.ndarray, slice_idx: int, method: DetectionMethod, params: Dict[str, Any]
+    image: np.ndarray,
+    slice_idx: int,
+    method: DetectionMethod,
+    params: CpuCellDetectionParams,
 ) -> CellCountResult:
     return detect_cells_single_method(
         image, slice_idx, method, params, methods=DETECTION_METHODS,
@@ -484,25 +477,16 @@ def _detect_cells_single_method(
 
 
 def _detect_cells_blob_log(
-    image: np.ndarray, slice_idx: int, params: Dict[str, Any]
+    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
 ) -> CellCountResult:
     """Detect cells using Laplacian of Gaussian blob detection."""
-    _decoded_params = _DetectCellsBlobLogParamsRecord(
-        min_sigma=params['min_sigma'],
-        max_sigma=params['max_sigma'],
-        num_sigma=params['num_sigma'],
-        threshold=params['threshold'],
-        overlap=params['overlap'],
-        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
-        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
-    )
     blobs = blob_log(
         image,
-        min_sigma=_decoded_params.min_sigma,
-        max_sigma=_decoded_params.max_sigma,
-        num_sigma=_decoded_params.num_sigma,
-        threshold=_decoded_params.threshold,
-        overlap=_decoded_params.overlap,
+        min_sigma=params.min_sigma,
+        max_sigma=params.max_sigma,
+        num_sigma=params.num_sigma,
+        threshold=params.threshold,
+        overlap=params.overlap,
     )
 
     # Extract positions, areas, and intensities
@@ -525,7 +509,7 @@ def _detect_cells_blob_log(
         intensities.append(intensity)
 
         # Use sigma as confidence measure (larger blobs = higher confidence)
-        confidence = float(sigma / _decoded_params.max_sigma)
+        confidence = float(sigma / params.max_sigma)
         confidences.append(confidence)
 
     # Filter by area constraints
@@ -537,36 +521,28 @@ def _detect_cells_blob_log(
                 areas,
                 intensities,
                 confidences,
-                min_area=_decoded_params.require_min_cell_area(),
-                max_area=_decoded_params.require_max_cell_area(),
+                min_area=params.min_cell_area,
+                max_area=params.max_cell_area,
             )
         )
         .as_measurement_args()
     )
 
     return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_LOG.value, *filtered_data, params
+        slice_idx, DetectionMethod.BLOB_LOG.value, *filtered_data, params.as_mapping()
     )
 
 
 def _detect_cells_blob_dog(
-    image: np.ndarray, slice_idx: int, params: Dict[str, Any]
+    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
 ) -> CellCountResult:
     """Detect cells using Difference of Gaussian blob detection."""
-    _decoded_params = _DetectCellsBlobDogParamsRecord(
-        min_sigma=params['min_sigma'],
-        max_sigma=params['max_sigma'],
-        threshold=params['threshold'],
-        overlap=params['overlap'],
-        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
-        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
-    )
     blobs = blob_dog(
         image,
-        min_sigma=_decoded_params.min_sigma,
-        max_sigma=_decoded_params.max_sigma,
-        threshold=_decoded_params.threshold,
-        overlap=_decoded_params.overlap,
+        min_sigma=params.min_sigma,
+        max_sigma=params.max_sigma,
+        threshold=params.threshold,
+        overlap=params.overlap,
     )
 
     # Process similar to blob_log
@@ -586,7 +562,7 @@ def _detect_cells_blob_dog(
         intensity = float(image[int(y), int(x)])
         intensities.append(intensity)
 
-        confidence = float(sigma / _decoded_params.max_sigma)
+        confidence = float(sigma / params.max_sigma)
         confidences.append(confidence)
 
     filtered_data = (
@@ -597,38 +573,29 @@ def _detect_cells_blob_dog(
                 areas,
                 intensities,
                 confidences,
-                min_area=_decoded_params.require_min_cell_area(),
-                max_area=_decoded_params.require_max_cell_area(),
+                min_area=params.min_cell_area,
+                max_area=params.max_cell_area,
             )
         )
         .as_measurement_args()
     )
 
     return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOG.value, *filtered_data, params
+        slice_idx, DetectionMethod.BLOB_DOG.value, *filtered_data, params.as_mapping()
     )
 
 
 def _detect_cells_blob_doh(
-    image: np.ndarray, slice_idx: int, params: Dict[str, Any]
+    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
 ) -> CellCountResult:
     """Detect cells using Determinant of Hessian blob detection."""
-    _decoded_params = _DetectCellsBlobLogParamsRecord(
-        min_sigma=params['min_sigma'],
-        max_sigma=params['max_sigma'],
-        num_sigma=params['num_sigma'],
-        threshold=params['threshold'],
-        overlap=params['overlap'],
-        min_cell_area=params.get('min_cell_area', _MISSING_KEY),
-        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
-    )
     blobs = blob_doh(
         image,
-        min_sigma=_decoded_params.min_sigma,
-        max_sigma=_decoded_params.max_sigma,
-        num_sigma=_decoded_params.num_sigma,
-        threshold=_decoded_params.threshold,
-        overlap=_decoded_params.overlap,
+        min_sigma=params.min_sigma,
+        max_sigma=params.max_sigma,
+        num_sigma=params.num_sigma,
+        threshold=params.threshold,
+        overlap=params.overlap,
     )
 
     # Process similar to other blob methods
@@ -648,7 +615,7 @@ def _detect_cells_blob_doh(
         intensity = float(image[int(y), int(x)])
         intensities.append(intensity)
 
-        confidence = float(sigma / _decoded_params.max_sigma)
+        confidence = float(sigma / params.max_sigma)
         confidences.append(confidence)
 
     filtered_data = (
@@ -659,93 +626,40 @@ def _detect_cells_blob_doh(
                 areas,
                 intensities,
                 confidences,
-                min_area=_decoded_params.require_min_cell_area(),
-                max_area=_decoded_params.require_max_cell_area(),
+                min_area=params.min_cell_area,
+                max_area=params.max_cell_area,
             )
         )
         .as_measurement_args()
     )
 
     return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOH.value, *filtered_data, params
+        slice_idx, DetectionMethod.BLOB_DOH.value, *filtered_data, params.as_mapping()
     )
 
 
-@dataclass(frozen=True)
-class _DetectCellsWatershedParamsRecord:
-    detect_cells_watershed_params_record2: _DetectCellsWatershedParamsRecord2
-    watershed_max_eccentricity: object = _MISSING_KEY
-    watershed_min_distance: object = _MISSING_KEY
-    watershed_footprint_size: object = _MISSING_KEY
-    max_cell_area: object = _MISSING_KEY
-
-    def require_watershed_max_eccentricity(self) -> object:
-        if self.watershed_max_eccentricity is _MISSING_KEY:
-            raise KeyError('watershed_max_eccentricity')
-        return self.watershed_max_eccentricity
-
-    def require_watershed_min_distance(self) -> object:
-        if self.watershed_min_distance is _MISSING_KEY:
-            raise KeyError('watershed_min_distance')
-        return self.watershed_min_distance
-
-    def require_watershed_footprint_size(self) -> object:
-        if self.watershed_footprint_size is _MISSING_KEY:
-            raise KeyError('watershed_footprint_size')
-        return self.watershed_footprint_size
-
-    def require_max_cell_area(self) -> object:
-        if self.max_cell_area is _MISSING_KEY:
-            raise KeyError('max_cell_area')
-        return self.max_cell_area
-
-
-@dataclass(frozen=True, kw_only=True)
-class _DetectCellsWatershedParamsRecord2(
-    WatershedThresholdMethodWatershedMinDistanceMixin,
-    MinCellAreaRemoveBorderCellsMixin,
-):
-    watershed_max_eccentricity: object
-
-
 def _detect_cells_watershed(
-    image: np.ndarray, slice_idx: int, params: Dict[str, Any]
+    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
 ) -> CellCountResult:
     """Detect cells using shape-aware watershed segmentation.
 
     Only applies watershed splitting to round objects (low eccentricity).
     Elongated objects (high eccentricity) are kept as single cells.
     """
-    _decoded_params_2 = _DetectCellsWatershedParamsRecord2(
-        watershed_threshold_method=params['watershed_threshold_method'],
-        min_cell_area=params['min_cell_area'],
-        remove_border_cells=params['remove_border_cells'],
-        watershed_max_eccentricity=params.get('watershed_max_eccentricity', _MISSING_KEY),
-        watershed_min_distance=params.get('watershed_min_distance', _MISSING_KEY),
-        watershed_footprint_size=params.get('watershed_footprint_size', _MISSING_KEY),
-        max_cell_area=params.get('max_cell_area', _MISSING_KEY),
-    )
-    _decoded_params = _DetectCellsWatershedParamsRecord(
-        detect_cells_watershed_params_record2=_decoded_params_2,
-        watershed_max_eccentricity=_decoded_params_2.watershed_max_eccentricity,
-        watershed_min_distance=_decoded_params_2.watershed_min_distance,
-        watershed_footprint_size=_decoded_params_2.watershed_footprint_size,
-        max_cell_area=_decoded_params_2.max_cell_area,
-    )
     threshold_val = WatershedThresholdMethodStrategy.for_method_value(
-        _decoded_params.detect_cells_watershed_params_record2.watershed_threshold_method,
+        params.watershed_threshold_method,
     ).threshold(
         WATERSHED_THRESHOLD_BACKEND,
         image,
-        _decoded_params.detect_cells_watershed_params_record2.watershed_threshold_method,
+        params.watershed_threshold_method,
     )
 
     # Create binary mask
     binary = image > threshold_val
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=_decoded_params.detect_cells_watershed_params_record2.min_cell_area)
-    if _decoded_params.detect_cells_watershed_params_record2.remove_border_cells:
+    binary = remove_small_objects(binary, min_size=params.min_cell_area)
+    if params.remove_border_cells:
         binary = clear_border(binary)
 
     # First pass: get connected components to check eccentricity
@@ -764,7 +678,7 @@ def _detect_cells_watershed(
     else:
         # Sparse culture: use shape-aware watershed
         initial_regions = regionprops(initial_labels)
-        max_eccentricity = _decoded_params.require_watershed_max_eccentricity()
+        max_eccentricity = params.watershed_max_eccentricity
 
         # Separate round objects (need watershed) from elongated objects (keep as-is)
         round_mask = np.zeros_like(binary, dtype=bool)
@@ -785,7 +699,7 @@ def _detect_cells_watershed(
     # Apply watershed only to round objects
     if np.any(round_mask):
         # Auto-calculate min_distance if None
-        min_distance = _decoded_params.require_watershed_min_distance()
+        min_distance = params.watershed_min_distance
         if min_distance is None:
             # For dense cultures, we don't have initial_regions, so calculate from binary mask
             if num_objects > 500:
@@ -813,7 +727,7 @@ def _detect_cells_watershed(
             distance,
             min_distance=min_distance,
             footprint=np.ones(
-                (_decoded_params.require_watershed_footprint_size(), _decoded_params.require_watershed_footprint_size())
+                (params.watershed_footprint_size, params.watershed_footprint_size)
             ),
         )
 
@@ -859,13 +773,13 @@ def _detect_cells_watershed(
     for i in range(len(props["label"])):
         area = props["area"][i]
         # Filter by area
-        if _decoded_params.detect_cells_watershed_params_record2.min_cell_area <= area <= _decoded_params.require_max_cell_area():
+        if params.min_cell_area <= area <= params.max_cell_area:
             x = float(props["centroid-1"][i])  # centroid-1 is x (column)
             y = float(props["centroid-0"][i])  # centroid-0 is y (row)
             positions.append((x, y))
             areas.append(float(area))
             intensities.append(float(props["mean_intensity"][i]))
-            confidence = min(1.0, area / _decoded_params.require_max_cell_area())
+            confidence = min(1.0, area / params.max_cell_area)
             confidences.append(confidence)
             valid_labels.append(props["label"][i])
 
@@ -881,27 +795,21 @@ def _detect_cells_watershed(
         areas,
         intensities,
         confidences,
-        params,
+        params.as_mapping(),
         binary_mask=filtered_labeled_mask,
     )
 
 
 def _detect_cells_threshold(
-    image: np.ndarray, slice_idx: int, params: Dict[str, Any]
+    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
 ) -> CellCountResult:
     """Detect cells using simple thresholding and connected components."""
     # Apply threshold
-    _decoded_params = _DetectCellsThresholdParamsRecord(
-        threshold=params['threshold'],
-        min_cell_area=params['min_cell_area'],
-        remove_border_cells=params['remove_border_cells'],
-        max_cell_area=params.get('max_cell_area', _MISSING_KEY_2),
-    )
-    binary = image > _decoded_params.threshold * image.max()
+    binary = image > params.threshold * image.max()
 
     # Remove small objects and border objects
-    binary = remove_small_objects(binary, min_size=_decoded_params.min_cell_area)
-    if _decoded_params.remove_border_cells:
+    binary = remove_small_objects(binary, min_size=params.min_cell_area)
+    if params.remove_border_cells:
         binary = clear_border(binary)
 
     # Label connected components
@@ -923,7 +831,7 @@ def _detect_cells_threshold(
     for i in range(len(props["label"])):
         area = props["area"][i]
         # Filter by area
-        if _decoded_params.min_cell_area <= area <= _decoded_params.require_max_cell_area():
+        if params.min_cell_area <= area <= params.max_cell_area:
             x = float(props["centroid-1"][i])  # centroid-1 is x (column)
             y = float(props["centroid-0"][i])  # centroid-0 is y (row)
             positions.append((x, y))
@@ -948,13 +856,13 @@ def _detect_cells_threshold(
         areas,
         intensities,
         confidences,
-        params,
+        params.as_mapping(),
         binary_mask=filtered_labeled_mask,  # Labeled mask with only cells that passed all filters
     )
 
 
 DetectionMethodHandler = Callable[
-    [np.ndarray, int, Dict[str, Any]],
+    [np.ndarray, int, CpuCellDetectionParams],
     CellCountResult,
 ]
 

@@ -969,8 +969,6 @@ class MetaXpressOutgrowthSettings:
             or self.minimum_branch_length < 0
         ):
             raise ValueError("outgrowth.minimum_branch_length must be finite and >= 0")
-        if type(self.enhance_neurites) is not bool:
-            raise ValueError("outgrowth.enhance_neurites must be a boolean")
         if not np.isfinite(self.maximum_width) or self.maximum_width <= 0:
             raise ValueError("outgrowth.maximum_width must be > 0")
         if (

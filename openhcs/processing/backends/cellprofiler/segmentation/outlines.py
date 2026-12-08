@@ -1,6 +1,7 @@
 """Object outline backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
 from openhcs.core.payload.aligned_image_payload import (
     FullStackExecution,
     ImagePayloadExecutionMode,
@@ -73,9 +74,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.pipeline.function_contracts import (
-    MatchImageStackLabels,
-)
 
 from openhcs.core.callable.function_patterns import (
 FunctionInvocationKey,
@@ -1069,7 +1067,7 @@ def _image_sources_from_payload(
         return (image,)
     if image.ndim < 3 or image.shape[0] != expected_count:
         raise ValueError(
-            f"OverlayOutlines expected a stack whose first axis contains the base image plus outline images; expected {expected_count} planes, got shape {getattr(image, 'shape', None)}."
+            f"OverlayOutlines expected a stack whose first axis contains the base image plus outline images; expected {expected_count} planes, got shape {image.shape}."
         )
     return tuple((image[index] for index in range(expected_count)))
 

@@ -1,6 +1,7 @@
 """Intensity-measurement backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from collections.abc import Mapping
@@ -70,9 +71,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
-from openhcs.core.pipeline.function_contracts import (
-    SliceAlignedLabels,
-)
 
 from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.interop.cellprofiler.parser import ModuleBlock
@@ -89,7 +87,6 @@ def _parse_image_intensity_percentiles(value: str) -> tuple[int, ...]:
 
 
 class MeasureImageIntensityModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     PerObjectMeasurementExecutionModule,
     FieldDerivedMeasurementFeatureModule,
     SourceQualifiedMeasurementFeatureModule,
@@ -1904,7 +1901,6 @@ class MeasureObjectIntensityObjectMeasurementRowPolicy(
 
 
 class MeasureObjectIntensityModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     MeasureObjectIntensityObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ImageMeasurementInputModule,

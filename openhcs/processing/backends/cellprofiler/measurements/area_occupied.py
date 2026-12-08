@@ -5,6 +5,7 @@ Measures the total area in an image that is occupied by objects or foreground.
 from __future__ import annotations
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
+from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
@@ -95,9 +96,6 @@ from openhcs.core.callable.processing_contracts import (
 )
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.pipeline.function_contracts import (
-    FullStackLabels,
-)
 
 from openhcs.core.callable.function_patterns import (
 FunctionInvocationKey,

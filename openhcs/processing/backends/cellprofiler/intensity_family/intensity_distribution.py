@@ -1,6 +1,8 @@
 """Intensity-distribution backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
@@ -146,9 +148,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.pipeline.function_contracts import (
-    SliceAlignedLabels,
-)
 
 
 class IntensityDistributionHeatmapMeasurement(Enum):
@@ -446,7 +445,6 @@ class RadialDistributionFeatureDeclaration(
 
 
 class MeasureObjectIntensityDistributionModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     MeasureObjectIntensityDistributionObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ImageMeasurementInputModule,
@@ -1996,7 +1994,7 @@ class NumbaNumpyRadialDistributionBackendStrategy(NumbaNumpyDefaultBackend, Radi
         labels = np.zeros((8, 8), dtype=np.int32)
         labels[2:6, 2:6] = 1
         geometry = self.label_geometry(labels)
-        for dtype in (np.float32, np.float64):
+        for dtype in NUMBA_FLOAT_DTYPES:
             image = np.zeros(labels.shape, dtype=dtype)
             self.measure_self_centered_with_geometry(
                 image,

@@ -37,16 +37,12 @@ cp = optional_import_placeholder("cupy")
 
 import warnings
 
-if TYPE_CHECKING:
-    pass
-
 logger = logging.getLogger(__name__)
 
 
 def _is_cupy_array(value) -> bool:
     """Return whether value is a CuPy array for real and optional-import modules."""
-    ndarray_type = getattr(cp, "ndarray", None) if cp else None
-    return isinstance(ndarray_type, type) and isinstance(value, ndarray_type)
+    return bool(cp) and isinstance(cp.ndarray, type) and isinstance(value, cp.ndarray)
 
 
 class DataWarning(Warning):

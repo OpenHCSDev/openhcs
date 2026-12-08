@@ -82,16 +82,25 @@ def save_library_metadata(
         logger.warning(f"Failed to save {library_name} metadata cache: {e}")
 
 
-@dataclass(frozen=True)
-class _LoadLibraryMetadataCacheDataRecord:
-    functions: object
-    library_version: object = _MISSING_KEY
-    timestamp: object = 0
+@dataclass(frozen=True, slots=True)
+class _LibraryMetadataCachePayload:
+    functions: dict[str, dict[str, Any]]
+    library_version: str | None = None
+    timestamp: float = 0.0
 
-    def require_library_version(self) -> object:
-        if self.library_version is _MISSING_KEY:
-            raise KeyError('library_version')
-        return self.library_version
+
+@dataclass(frozen=True, slots=True)
+class LibraryCacheStatus:
+    """Typed status summary for a cached external library function registry."""
+
+    library: str
+    cache_file: str
+    exists: bool
+    size: int | None = None
+    modified: float | None = None
+    function_count: int | None = None
+    library_version: str | None = None
+    cache_age_days: float | None = None
 
 
 def load_library_metadata(
@@ -129,8 +138,8 @@ def load_library_metadata(
         except (ImportError, OSError, RuntimeError, ValueError):
             current_version = "unknown"
 
-        _decoded_cache_data = _LoadLibraryMetadataCacheDataRecord(
-            functions=cache_data.get('functions'),
+        _decoded_cache_data = _LibraryMetadataCachePayload(
+            functions=cache_data['functions'],
             library_version=cache_data.get('library_version', 'unknown'),
             timestamp=cache_data.get('timestamp', 0),
         )
@@ -262,7 +271,7 @@ def should_use_cache_for_library(library_name: str) -> bool:
     return True
 
 
-def get_cache_status(library_name: str) -> Dict[str, Any]:
+def get_cache_status(library_name: str) -> LibraryCacheStatus:
     """
     Get status information about a library's cache.
 
@@ -270,50 +279,54 @@ def get_cache_status(library_name: str) -> Dict[str, Any]:
         library_name: Name of the library
 
     Returns:
-        Dictionary with cache status information
+        Typed cache status summary
     """
     cache_path = get_library_cache_path(library_name)
+    exists = cache_path.exists()
+    size: int | None = None
+    modified: float | None = None
+    function_count: int | None = None
+    library_version: str | None = None
+    cache_age_days: float | None = None
 
-    status = {
-        "library": library_name,
-        "cache_file": str(cache_path),
-        "exists": cache_path.exists(),
-        "size": None,
-        "modified": None,
-        "function_count": None,
-        "library_version": None,
-        "cache_age_days": None,
-    }
-
-    if status["exists"]:
+    if exists:
         try:
             stat = cache_path.stat()
-            status["size"] = stat.st_size
-            status["modified"] = stat.st_mtime
+            size = stat.st_size
+            modified = stat.st_mtime
 
             # Try to read cache data
             with open(cache_path, "r") as f:
                 cache_data = json.load(f)
 
             if "functions" in cache_data:
-                _decoded_cache_data = _LoadLibraryMetadataCacheDataRecord(
+                _decoded_cache_data = _LibraryMetadataCachePayload(
                     functions=cache_data['functions'],
                     library_version=cache_data.get('library_version'),
                     timestamp=cache_data.get('timestamp', 0),
                 )
-                status["function_count"] = len(_decoded_cache_data.functions)
-                status["library_version"] = _decoded_cache_data.library_version
+                function_count = len(_decoded_cache_data.functions)
+                library_version = _decoded_cache_data.library_version
 
                 cache_timestamp = _decoded_cache_data.timestamp
                 if cache_timestamp:
-                    status["cache_age_days"] = (time.time() - cache_timestamp) / (
+                    cache_age_days = (time.time() - cache_timestamp) / (
                         24 * 3600
                     )
 
         except Exception as e:
             logger.debug(f"Could not read cache status for {library_name}: {e}")
 
-    return status
+    return LibraryCacheStatus(
+        library=library_name,
+        cache_file=str(cache_path),
+        exists=exists,
+        size=size,
+        modified=modified,
+        function_count=function_count,
+        library_version=library_version,
+        cache_age_days=cache_age_days,
+    )
 
 
 def run_cached_registration(library_name: str, register_from_cache_fn) -> bool:

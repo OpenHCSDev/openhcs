@@ -123,7 +123,6 @@ def _measure_texture_scope(value: str) -> CellProfilerMeasurementTargetScope:
 
 
 class MeasureTextureModule(
-    ValidatedHighConfidenceModule, LabelsObjectInputPolicy,
     MeasureTextureObjectMeasurementRowPolicy,
     PerObjectMeasurementExecutionModule,
     ScopedMeasurementModule,

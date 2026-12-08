@@ -8,46 +8,6 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 
-def capture_names(
-    node: ast.ExceptHandler | ast.MatchAs | ast.MatchStar | ast.MatchMapping,
-) -> tuple[str, ...]:
-    """The name a handler or capture pattern binds itself: none for `_` or bare."""
-
-    match node:
-        case (
-            ast.ExceptHandler(name=str() as name)
-            | ast.MatchAs(name=str() as name)
-            | ast.MatchStar(name=str() as name)
-            | ast.MatchMapping(rest=str() as name)
-        ):
-            return (name,)
-    return ()
-
-
-def alias_names(node: ast.alias) -> tuple[str, ...]:
-    """The explicit alias name an import alias declares: none when unaliased."""
-
-    match node:
-        case ast.alias(asname=str() as asname):
-            return (asname,)
-    return ()
-
-
-def optional_values(
-    node: ast.Return | ast.AnnAssign | ast.Yield,
-) -> tuple[ast.expr, ...]:
-    """The expression a return, annotated assignment, or yield carries: none when bare."""
-
-    match node:
-        case (
-            ast.Return(value=ast.expr() as value)
-            | ast.AnnAssign(value=ast.expr() as value)
-            | ast.Yield(value=ast.expr() as value)
-        ):
-            return (value,)
-    return ()
-
-
 class ImportModulesResult(ABC):
     """Presence family returned by import_modules."""
 
@@ -77,12 +37,3 @@ def import_modules(node: ast.ImportFrom) -> ImportModulesResult:
         case ast.ImportFrom(module=str() as module):
             return HeldImportModulesResult(module)
     return AbsentImportModulesResult()
-
-
-def match_patterns(node: ast.MatchAs) -> tuple[ast.pattern, ...]:
-    """The inner pattern a `MatchAs` wraps: none for a bare capture or `_`."""
-
-    match node:
-        case ast.MatchAs(pattern=ast.pattern() as pattern):
-            return (pattern,)
-    return ()

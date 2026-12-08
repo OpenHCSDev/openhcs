@@ -315,12 +315,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         if os.getenv(MCP_VERBOSE_ENVIRONMENT_VARIABLE) is None:
             logging.disable(logging.INFO)
         args = _build_parser().parse_args(argv)
-        idle_exit_seconds = getattr(args, "idle_exit_seconds", None)
         run_bootstrapped_server(
             LocalCapabilitySurfaceProfile.for_name(args.surface),
             serve_transport=args.serve,
-            socket_path=getattr(args, "socket_path", None),
-            idle_exit_seconds=idle_exit_seconds,
+            socket_path=args.socket_path,
+            idle_exit_seconds=args.idle_exit_seconds,
         )
     finally:
         logging.disable(disabled_level)

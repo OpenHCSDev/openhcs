@@ -120,8 +120,6 @@ class ViewerWindowCloseRequest(ViewerWindowControlRequest):
     confirmed: bool
 
     def __post_init__(self) -> None:
-        if type(self.confirmed) is not bool:
-            raise TypeError("Viewer close confirmation must be a boolean.")
         if not self.confirmed:
             raise ValueError("Viewer close requires confirmed=true.")
 
@@ -156,11 +154,7 @@ class ViewerWindowSnapshotRequest(
     observation_timeout_s: float | None = None
 
     def __post_init__(self) -> None:
-        if (
-            isinstance(self.timeout_ms, bool)
-            or not isinstance(self.timeout_ms, int)
-            or self.timeout_ms <= 0
-        ):
+        if isinstance(self.timeout_ms, bool) or self.timeout_ms <= 0:
             raise ValueError(
                 "Snapshot transport timeout_ms must be a positive integer."
             )

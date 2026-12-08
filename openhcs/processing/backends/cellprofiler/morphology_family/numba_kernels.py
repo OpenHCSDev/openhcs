@@ -21,7 +21,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NativeNumpyBackend,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.utils.numba_runtime import njit
+from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
 HolePredicate = Callable[[int, bool], bool]
 
@@ -580,7 +580,7 @@ class NumbaNumpyMorphologyBackendStrategy(NumbaNumpyDefaultBackend, NumpyMorphol
             np.stack((labels, labels)), np.ones((3, 3, 3), dtype=np.bool_)
         )
         self.local_maxima_by_label(image, labels, footprint)
-        for dtype in (np.float32, np.float64):
+        for dtype in NUMBA_FLOAT_DTYPES:
             for writable_image in (False, True):
                 image = np.arange(9, dtype=dtype).reshape((3, 3))
                 image.flags.writeable = writable_image

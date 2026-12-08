@@ -493,7 +493,11 @@ class SourcePlaneIndicesPresence(ABC):
     """Presence family for source_plane_indices in ImagePayloadMetadata.for_grouped_source_plane_projection."""
 
     @abstractmethod
-    def for_source_plane_indices_for_grouped_source_plane_projection(self, runtime_plane_index: int, metadata) -> ImagePayloadMetadata:
+    def for_source_plane_indices_for_grouped_source_plane_projection(
+        self,
+        runtime_plane_index: int,
+        metadata: ImagePayloadMetadata,
+    ) -> ImagePayloadMetadata:
         """Apply source_plane_indices presence in ImagePayloadMetadata.for_grouped_source_plane_projection."""
         ...
 
@@ -506,7 +510,11 @@ class SourcePlaneIndicesPresence(ABC):
 class AbsentSourcePlaneIndicesPresence(SourcePlaneIndicesPresence):
     """Absent `SourcePlaneIndicesPresence` carrying no value."""
 
-    def for_source_plane_indices_for_grouped_source_plane_projection(self, runtime_plane_index: int, metadata) -> ImagePayloadMetadata:
+    def for_source_plane_indices_for_grouped_source_plane_projection(
+        self,
+        runtime_plane_index: int,
+        metadata: ImagePayloadMetadata,
+    ) -> ImagePayloadMetadata:
         return metadata.for_source_plane(runtime_plane_index)
 
 
@@ -516,7 +524,11 @@ class HeldSourcePlaneIndicesPresence(SourcePlaneIndicesPresence):
 
     value: tuple[int, ...]
 
-    def for_source_plane_indices_for_grouped_source_plane_projection(self, runtime_plane_index: int, metadata) -> ImagePayloadMetadata:
+    def for_source_plane_indices_for_grouped_source_plane_projection(
+        self,
+        runtime_plane_index: int,
+        metadata: ImagePayloadMetadata,
+    ) -> ImagePayloadMetadata:
         if len(self.value) == 1:
             return metadata.for_source_plane(self.value[0])
         if not self.value:

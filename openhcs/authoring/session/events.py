@@ -57,7 +57,9 @@ class DatasetScopedEvent(SessionEvent):
 
 
 @dataclass(frozen=True, slots=True)
-class StatusReported(SessionEvent):
+class ReportedSessionEvent(SessionEvent):
+    """A session event carrying one human-readable text message."""
+
     text: str
 
     @property
@@ -66,12 +68,13 @@ class StatusReported(SessionEvent):
 
 
 @dataclass(frozen=True, slots=True)
-class ErrorReported(SessionEvent):
-    text: str
+class StatusReported(ReportedSessionEvent):
+    """A status update reported to subscribed clients."""
 
-    @property
-    def message(self) -> str:
-        return self.text
+
+@dataclass(frozen=True, slots=True)
+class ErrorReported(ReportedSessionEvent):
+    """An error message reported to subscribed clients."""
 
 
 @dataclass(frozen=True, slots=True)

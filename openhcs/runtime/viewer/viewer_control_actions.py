@@ -183,16 +183,12 @@ class LifecycleControlAction(ABC):
     """A control action every viewer family inherits."""
 
     message_type: ClassVar[str]
-    _declared: ClassVar[list[type[LifecycleControlAction]]] = []
 
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if LifecycleControlAction in cls.__bases__ and "message_type" in cls.__dict__:
-            LifecycleControlAction._declared.append(cls)
-
-    @staticmethod
-    def declared() -> tuple[type[LifecycleControlAction], ...]:
-        return tuple(LifecycleControlAction._declared)
+    @classmethod
+    def declared(cls) -> tuple[type[LifecycleControlAction], ...]:
+        return tuple(
+            sub for sub in cls.__subclasses__() if "message_type" in sub.__dict__
+        )
 
 
 class ShutdownControlAction(LifecycleControlAction):

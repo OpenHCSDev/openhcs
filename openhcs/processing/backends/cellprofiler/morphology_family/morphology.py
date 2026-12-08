@@ -6,6 +6,10 @@ the optional Centrosome provider is allowed for matching legacy morphology
 behavior when explicitly requested.
 """
 from __future__ import annotations
+from openhcs.core.callable.object_label_execution_modes import (
+    FullStackLabels,
+    MatchImageStackLabels,
+)
 from openhcs.interop.cellprofiler.module_declarations import ValidatedHighConfidenceModule
 
 from collections.abc import Callable
@@ -73,10 +77,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
-)
-from openhcs.core.pipeline.function_contracts import (
-    FullStackLabels,
-    MatchImageStackLabels,
 )
 
 from openhcs.core.callable.callable_contract import CallableContract

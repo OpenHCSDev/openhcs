@@ -1056,6 +1056,30 @@ class MaterializationInput:
         )
 
     @classmethod
+    def _projected_items_for_payload(
+        cls,
+        value: MaterializationValue,
+        *,
+        source_description: str,
+    ) -> tuple[MaterializationInputItem, ...]:
+        return tuple(
+            MaterializationInputItem(
+                value=item.value,
+                source_description=item.source_description,
+                runtime_plane_metadata=item.runtime_plane_metadata,
+            )
+            for item in OptionalSourceIdentity.project_payload_items(
+                RuntimeProjectionSourceIdentityRequest(
+                    value=value,
+                    source_description=source_description,
+                    plane_projection=as_runtime_value(
+                        value
+                    ).materialization_plane_projection(),
+                )
+            )
+        )
+
+    @classmethod
     def from_runtime_slice_projected_value(
         cls,
         value: MaterializationValue,
@@ -1067,24 +1091,11 @@ class MaterializationInput:
         source_payloads = _materialization_sequence(projected)
         return cls.classified(
             items=tuple(
-                MaterializationInputItem(
-                    value=item.value,
-                    source_description=item.source_description,
-                    runtime_plane_metadata=item.runtime_plane_metadata,
-                )
+                item
                 for source_payload in source_payloads
-                for item in (
-                    OptionalSourceIdentity
-                ).project_payload_items(
-                    RuntimeProjectionSourceIdentityRequest(
-                        value=source_payload,
-                        source_description="materialization payload",
-                        plane_projection=(
-                            source_payload.declared_plane_projection()
-                            if isinstance(source_payload, ObjectLabelValue)
-                            else None
-                        ),
-                    )
+                for item in cls._projected_items_for_payload(
+                    source_payload,
+                    source_description="materialization payload",
                 )
             ),
             unprojected_items=tuple(
@@ -1114,23 +1125,9 @@ class MaterializationInput:
                 items.append(image)
             else:
                 items.extend(
-                    MaterializationInputItem(
-                        value=item.value,
-                        source_description=item.source_description,
-                        runtime_plane_metadata=item.runtime_plane_metadata,
-                    )
-                    for item in (
-                        OptionalSourceIdentity
-                    ).project_payload_items(
-                        RuntimeProjectionSourceIdentityRequest(
-                            value=image.value,
-                            source_description=image.source_description,
-                            plane_projection=(
-                                image.value.declared_plane_projection()
-                                if isinstance(image.value, ObjectLabelValue)
-                                else None
-                            ),
-                        )
+                    cls._projected_items_for_payload(
+                        image.value,
+                        source_description=image.source_description,
                     )
                 )
         return replace(
@@ -1674,13 +1671,16 @@ def columnar_rows_tabular_rows(
 @singledispatch
 def _mapping_column_length(value: MaterializationValue) -> int | None:
     """Return row count for a mapping value that behaves like a table column."""
-    shape = getattr(value, "shape", None)
-    if shape:
-        return int(shape[0])
     try:
         return len(value)  # type: ignore[arg-type]
     except TypeError:
         return None
+
+
+@_mapping_column_length.register(np.ndarray)
+def _ndarray_column_length(value: np.ndarray) -> int | None:
+    """Return leading row count for an array column, or None for 0-D scalars."""
+    return int(value.shape[0]) if value.shape else None
 
 
 @_mapping_column_length.register(Mapping)

@@ -633,7 +633,7 @@ def _remap_object_label_variant_after_final_relabel(
 
 
 class IdentifyPrimaryObjectsModule(
-    ValidatedHighConfidenceModule, OutputObjectThresholdMeasurementRecordRowsMixin,
+    OutputObjectThresholdMeasurementRecordRowsMixin,
     NoObjectNameMeasurementRecordMixin,
     CurrentPayloadMeasurementRecordMixin,
     MeasurementArtifactOutputModule,

@@ -281,7 +281,6 @@ class HeldStepIndexPresence3(StepIndexPresence3):
 
 
 class PipelineEditorWidget(
-    SessionOperationButtons,
     OpenHCSSingleRowActionManagerMixin,
     AbstractManagerWidget,
 ):

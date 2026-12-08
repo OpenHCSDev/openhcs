@@ -9,19 +9,11 @@ This is a convenience wrapper around the launch script.
 """
 
 import sys
-import logging
 
 from openhcs.gui_startup import main as startup_main
+from openhcs.pyqt_gui import apply_early_silent_log_level
 
-# CRITICAL: Check for SILENT mode BEFORE any other imports
-# This must be at MODULE LEVEL to run before launch.py is imported
-if "--log-level" in sys.argv:
-    log_level_idx = sys.argv.index("--log-level")
-    if log_level_idx + 1 < len(sys.argv) and sys.argv[log_level_idx + 1] == "SILENT":
-        # Disable ALL logging before any imports
-        logging.disable(logging.CRITICAL)
-        root_logger = logging.getLogger()
-        root_logger.setLevel(logging.CRITICAL + 1)
+apply_early_silent_log_level()
 
 
 def main():
