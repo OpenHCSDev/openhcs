@@ -245,32 +245,42 @@ class PlateStreamingService:
         return builder.projection(), ViewerStreamProducer.from_identities(producers)
 
     @staticmethod
-    def _stream_error(
+    def interactive_viewer_unavailable_error(
+        exception: ViewerGraphicalSessionUnavailableError,
+        *,
+        plate_path: str,
+    ) -> AgentError:
+        return AgentError.from_exception(
+            "interactive_viewer_unavailable",
+            exception,
+            hint=(
+                "Start the OpenHCS GUI in an interactive desktop session and "
+                "retry. The standalone tool will use its validated UI bridge "
+                "descriptor automatically."
+            ),
+            path=plate_path,
+        )
+
+    @staticmethod
+    def detached_viewer_launch_error(
+        exception: DetachedViewerLaunchFailure,
+    ) -> AgentError:
+        return AgentError.from_exception(
+            "plate_file_stream_failed",
+            exception,
+            hint=(
+                "The bounded tail of the detached viewer launch log is included "
+                "in this error. Inspect the structured path for the complete log."
+            ),
+            path=str(exception.log_file),
+        )
+
+    @staticmethod
+    def stream_failed_error(
         exception: Exception,
         *,
         plate_path: str,
     ) -> AgentError:
-        if isinstance(exception, ViewerGraphicalSessionUnavailableError):
-            return AgentError.from_exception(
-                "interactive_viewer_unavailable",
-                exception,
-                hint=(
-                    "Start the OpenHCS GUI in an interactive desktop session and "
-                    "retry. The standalone tool will use its validated UI bridge "
-                    "descriptor automatically."
-                ),
-                path=plate_path,
-            )
-        if isinstance(exception, DetachedViewerLaunchFailure):
-            return AgentError.from_exception(
-                "plate_file_stream_failed",
-                exception,
-                hint=(
-                    "The bounded tail of the detached viewer launch log is included "
-                    "in this error. Inspect the structured path for the complete log."
-                ),
-                path=str(exception.log_file),
-            )
         return AgentError.from_exception(
             "plate_file_stream_failed",
             exception,

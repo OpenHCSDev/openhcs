@@ -1532,14 +1532,12 @@ def _execute_single_axis_static(
             ):
                 break
             del observed_records
-            if release_consumed and step_plan.future_artifact_inputs is not None:
-                runtime_value_store.release_unconsumed(
-                    step_plan.future_artifact_inputs | checkpoint_refs,
-                    runtime_observation_mode.retain_records(
-                        runtime_value_store.observed_values,
-                        context,
-                    ),
-                    filemanager=context.filemanager,
+            if release_consumed:
+                step_plan.release_unconsumed_values(
+                    runtime_value_store,
+                    checkpoint_refs,
+                    runtime_observation_mode,
+                    context,
                 )
 
     except ExecutionCancelledError as exc:

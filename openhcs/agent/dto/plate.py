@@ -50,6 +50,10 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileQueryPaginationFields,
 )
 from openhcs.core.config.streaming_config_declarations import NapariViewer, ViewerType
+from openhcs.runtime.viewer.viewer_protocol import (
+    DetachedViewerLaunchFailure,
+    ViewerGraphicalSessionUnavailableError,
+)
 from openhcs.core.plate.plate_image_inventory import (
     OptionalPlateVirtualPathFieldsMixin,
     PlateFileInventory,
@@ -761,8 +765,27 @@ class PlateFileStreamRequest(
                 roi_streaming_service = StreamingService(filemanager=context.filemanager, microscope_handler=context.handler, plate_path=context.plate_path)
                 roi_streaming_service.stream_rois(RoiStreamingRequest(viewer=viewer, config=config, status_callback=record_status, error_callback=record_status, roi_filenames=roi_paths, component_metadata_by_path=roi_component_metadata_by_path, producer=roi_producer, require_source_metadata=self.result_directory is not None))
             owner._report_progress('Selected artifacts published and viewer settlement completed')
+        except ViewerGraphicalSessionUnavailableError as exc:
+            return replace(
+                result,
+                viewer_type=None if config is None else config.viewer_family.viewer_type(),
+                connection=connection,
+                errors=(owner.interactive_viewer_unavailable_error(exc, plate_path=self.plate_path),),
+            )
+        except DetachedViewerLaunchFailure as exc:
+            return replace(
+                result,
+                viewer_type=None if config is None else config.viewer_family.viewer_type(),
+                connection=connection,
+                errors=(owner.detached_viewer_launch_error(exc),),
+            )
         except (LookupError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return replace(result, viewer_type=None if config is None else config.viewer_family.viewer_type(), connection=connection, errors=(owner._stream_error(exc, plate_path=self.plate_path),))
+            return replace(
+                result,
+                viewer_type=None if config is None else config.viewer_family.viewer_type(),
+                connection=connection,
+                errors=(owner.stream_failed_error(exc, plate_path=self.plate_path),),
+            )
         return replace(result, resolved_records=owner._record_summaries(resolved_records), streamed_image_paths=image_paths, streamed_roi_paths=roi_paths, skipped_records=owner._record_summaries(skipped_records), status_messages=tuple(status_messages), warnings=all_warnings)
 
 

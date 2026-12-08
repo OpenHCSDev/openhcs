@@ -55,6 +55,10 @@ class RuntimeMeasurementSourceQualifiedFeature:
             normalize_runtime_source_name(self.source_name),
         )
 
+    def has_source_name(self) -> bool:
+        """Whether this qualified feature carries a source-image name."""
+        return self.source_name is not None
+
 
 class SourceNameEncoding(ABC):
     """How a dialect carries source-image identity in a feature for one scope."""

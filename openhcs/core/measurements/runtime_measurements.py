@@ -1235,7 +1235,7 @@ class MeasurementSubject:
         """Handle table.subject presence for ColumnarMeasurementTableSchema.object_names."""
         if self.object_name is not None:
             return (self.object_name,)
-        return tuple(dict.fromkeys((name for value in (() if owner.object_name_values is None else owner.object_name_values) for name in (str(value).strip(),) if name)))
+        return owner.distinct_object_names()
 
     def for_subject_required_table_subject_name(self, table) -> str:
         """Handle subject presence for _required_table_subject_name."""

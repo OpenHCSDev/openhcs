@@ -736,12 +736,30 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
         return aliases
 
     @classmethod
+    def declared_pair_correlation_feature_names(cls) -> tuple[str, ...]:
+        """Return this owner's declared pair correlation feature name, if any."""
+        return (
+            ()
+            if cls.pair_correlation_feature_name is None
+            else (cls.pair_correlation_feature_name,)
+        )
+
+    @classmethod
+    def declared_pair_regression_slope_feature_names(cls) -> tuple[str, ...]:
+        """Return this owner's declared pair regression-slope feature name, if any."""
+        return (
+            ()
+            if cls.pair_regression_slope_feature_name is None
+            else (cls.pair_regression_slope_feature_name,)
+        )
+
+    @classmethod
     def pair_correlation_feature_name_declaration(cls) -> str | None:
         """Return the module-owned pair correlation feature name."""
         names = tuple(
-            module_type.pair_correlation_feature_name
+            name
             for module_type in cls.__registry__.values()
-            if module_type.pair_correlation_feature_name is not None
+            for name in module_type.declared_pair_correlation_feature_names()
         )
         if len(set(names)) > 1:
             raise ValueError(f"Conflicting pair correlation feature names: {names!r}.")
@@ -751,9 +769,9 @@ class CellProfilerMeasurementFeatureOwner(RuntimeMeasurementFeatureOwner):
     def pair_regression_slope_feature_name_declaration(cls) -> str | None:
         """Return the module-owned pair regression-slope feature name."""
         names = tuple(
-            module_type.pair_regression_slope_feature_name
+            name
             for module_type in cls.__registry__.values()
-            if module_type.pair_regression_slope_feature_name is not None
+            for name in module_type.declared_pair_regression_slope_feature_names()
         )
         if len(set(names)) > 1:
             raise ValueError(f"Conflicting pair regression feature names: {names!r}.")

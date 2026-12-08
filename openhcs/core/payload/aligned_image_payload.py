@@ -197,7 +197,7 @@ class FullStackExecution(ImagePayloadExecutionMode):
 
     @classmethod
     def _object_intensity_batch_key(cls, request, ObjectIntensityMeasurementContext, PreparedObjectMeasurementInvocation) -> tuple[tuple[str, Hashable], ...] | None:
-        if request.image.mask is not None:
+        if request.image.has_mask:
             return None
         semantic_group_key = request.semantic_group_key
         if semantic_group_key is None:

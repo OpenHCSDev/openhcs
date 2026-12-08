@@ -1767,11 +1767,7 @@ class PathPlannerPathAuthority:
         return Path(
             _cached_output_dataset_root(
                 str(dataset_root),
-                (
-                    None
-                    if path_config.global_output_folder is None
-                    else str(path_config.global_output_folder)
-                ),
+                path_config.global_output_folder_str(),
                 path_config.output_dir_suffix,
             )
         )

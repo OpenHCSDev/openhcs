@@ -548,13 +548,10 @@ def _artifact_materialization_summary(
 
 
 def _source_workspace_summary(
-    projection,
+    projection: VirtualWorkspaceSourceProjection,
     *,
     axes: tuple[str, ...],
 ) -> SourceWorkspaceSummary:
-    if not isinstance(projection, VirtualWorkspaceSourceProjection):
-        return SourceWorkspaceSummary()
-
     full_virtual_paths = projection.pipeline_start_files()
     records = tuple(
         _source_workspace_record(projection, full_virtual_path)

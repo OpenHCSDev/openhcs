@@ -1822,9 +1822,9 @@ class StepInputSourceUniverseRequest(SourceUniverseRequest):
         """Resolve primary planes from current pixels; companions from source."""
         if not binding.requires_current_pixels:
             return SourceUniverseRequest.source_artifact_payload(request, binding)
-        if request.source_payload is None:
-            raise ValueError(f"STEP_INPUT binding {binding.alias!r} requires current pixels.")
-        return binding.project_step_input_payload(request.source_payload)
+        return binding.project_step_input_payload(
+            request.require_source_payload(binding.alias)
+        )
 
     def source_universe(self) -> SourceFileUniverse:
         """Expand source selectors; otherwise retain the selected pattern files."""

@@ -1499,6 +1499,66 @@ class CallableContract(CallableDeclaration, ArtifactPlanKeySelector):
                     f"{tuple(spec.ref() for spec in bound_specs)!r}."
                 )
 
+    def validate_plate_scoped_abi(self, step_name: str, batch_type) -> None:
+        """Require the exact generic ABI for a plate-scoped callable."""
+        if any(
+            value is not None
+            for value in (
+                self.input_memory_type,
+                self.output_memory_type,
+                self.execution_memory_type,
+                self.processing_contract,
+            )
+        ):
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} cannot declare axis-local memory or processing "
+                "contracts."
+            )
+        if not self.artifact_outputs:
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} must declare artifact outputs."
+            )
+        if self.runtime_adapter is not None:
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} cannot declare a runtime image adapter."
+            )
+        if self.runtime_bound_parameter_types != (batch_type,):
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} must declare {batch_type.__name__} as its "
+                "only runtime-bound parameter."
+            )
+        if self.runtime_image_execution_mode is not None:
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} cannot declare an image execution mode."
+            )
+
+        runtime_callable = self.resolve_runtime_callable()
+        parameter_name = batch_type.require_parameter_name()
+        parameter = inspect.signature(runtime_callable).parameters.get(
+            parameter_name
+        )
+        if parameter is None:
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} must declare keyword-only parameter "
+                f"{parameter_name!r}."
+            )
+        if (
+            parameter.kind is not inspect.Parameter.KEYWORD_ONLY
+            or parameter.default is not inspect.Parameter.empty
+        ):
+            raise ValueError(
+                f"Plate-scoped callable {self.function_name!r} in step "
+                f"{step_name!r} parameter {parameter_name!r} must be required "
+                "and keyword-only."
+            )
+        return runtime_callable, parameter_name
+
     def for_contract_contract_of(self):
         """Handle contract presence for CallableProjection.contract_of."""
         if self.prepared_canonical_signature is None:

@@ -317,7 +317,7 @@ class RuntimeMeasurementFeatureKey:
             measurement_dialect,
             feature_families,
         )
-        if feature_family is not None and feature_family.source_name is not None:
+        if feature_family is not None and feature_family.has_source_name():
             return feature_family.source_name
         if self.source_name is not None:
             return self.source_name

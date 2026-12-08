@@ -516,6 +516,29 @@ class DirectedObjectRelationshipPayload(
             slice_count=1,
         )
 
+    def slice_indices_for_label_planes(self, label_plane_count: int) -> tuple[int, ...]:
+        """Resolve per-pair label plane indices validated against ``label_plane_count``."""
+        relationship_slice_indices = tuple(self.slice_indices)
+        if self.slice_count is None:
+            if label_plane_count != 1 or relationship_slice_indices:
+                raise ValueError(
+                    "Relationship records aligned to multiple label planes must declare "
+                    "slice_count and slice_indices."
+                )
+            return tuple(0 for _source_id in self.source_ids)
+        if self.slice_count != label_plane_count:
+            raise ValueError(
+                f"Relationship declares {self.slice_count} slices for "
+                f"{label_plane_count} label planes."
+            )
+        if relationship_slice_indices:
+            return relationship_slice_indices
+        if self.source_ids and self.slice_count != 1:
+            raise ValueError(
+                "Non-empty multi-slice relationships require one slice_index per pair."
+            )
+        return tuple(0 for _source_id in self.source_ids)
+
 
 class DirectedRelationshipPure2DOutputAggregator(Pure2DAuxiliaryOutputAggregator):
     """Aggregate directed relationships over one declared PURE_2D plane axis."""

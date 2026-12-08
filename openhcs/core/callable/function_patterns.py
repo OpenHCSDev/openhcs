@@ -508,6 +508,15 @@ class InvocationArtifactInputEdgePlan:
         """Handle edge presence for CompiledFunctionGroup.stored_primary_input_edges_for_component."""
         return self.storage_plan is None
 
+    def validate_scope_availability(self, *, is_plate: bool) -> None:
+        """Validate this edge's projection against its storage plan when both exist."""
+        if self.storage_plan is None or self.projection is None:
+            return
+        if is_plate:
+            self.projection.validate_complete_producer_projection(self.storage_plan)
+        else:
+            self.projection.validate_axis_projection(self.storage_plan)
+
     def for_edge_answer_uses_pipeline_start_anchors(self, binding, ref, owner, SourceUniverseRequest, request):
         """Handle edge presence for PipelineStartInput.answer_uses_pipeline_start_anchors."""
         if self.storage_plan is not None or self.main_flow_projection is None or owner.group_data.main_flow_source_binding_plan.binding_for_artifact_ref(ref) != binding:

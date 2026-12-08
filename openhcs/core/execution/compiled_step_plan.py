@@ -349,6 +349,34 @@ class CompiledStepPlan:
             return None
         return edges
 
+    def require_materialization_backends(self) -> None:
+        """Verify materialization planning populated read and write backends."""
+        if self.read_backend is None or self.write_backend is None:
+            raise AssertionError(
+                "Clause 101 Violation: Materialization planner must run before "
+                "FuncStepContractValidator. Step plans missing "
+                "read_backend/write_backend fields."
+            )
+
+    def release_unconsumed_values(
+        self,
+        runtime_value_store,
+        checkpoint_refs,
+        runtime_observation_mode,
+        context,
+    ) -> None:
+        """Release runtime values no longer needed by downstream steps."""
+        if self.future_artifact_inputs is None:
+            return
+        runtime_value_store.release_unconsumed(
+            self.future_artifact_inputs | checkpoint_refs,
+            runtime_observation_mode.retain_records(
+                runtime_value_store.observed_values,
+                context,
+            ),
+            filemanager=context.filemanager,
+        )
+
     def iter_runtime_output_roots(self):
         """Yield declared dataset output roots for this compiled step plan."""
         if self.output_dataset_root is not None:

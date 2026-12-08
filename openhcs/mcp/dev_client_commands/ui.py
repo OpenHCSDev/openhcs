@@ -463,8 +463,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         ]
         if summary.target_scope_ids:
             lines.append(f"Targets: {', '.join(summary.target_scope_ids)}")
-        if summary.skip_reason is not None:
-            lines.append(f"Skip reason: {summary.skip_reason.value}")
+        summary.append_skip_reason_line(lines)
         lines.extend(McpDevOutputRenderer.diagnostic_lines(response.diagnostic_errors()))
         final_rows = self._final_state_rows(response)
         if final_rows:

@@ -212,6 +212,8 @@ class ImagePayloadIntensityFields(ABC):
 
     def without_unit_interval_intensity_scale(self) -> ImagePayloadMetadata:
         """Invalidate quantization without changing the current intensity domain."""
+        if self.unit_interval_intensity is None:
+            return self
         return self.replace_fields(
             unit_interval_intensity=(
                 ImageUnitIntervalIntensityMetadata() if self.has_normalized_intensity
@@ -1222,6 +1224,24 @@ class ImagePayloadMetadata(
         """Handle metadata presence for _ImagePayloadMetadataComposer.composed_unit_interval_intensity."""
         return self.unit_interval_intensity is not None
 
+    def parsed_source_path_identity(
+        self,
+        parser,
+        owner,
+        *,
+        source: str,
+        identity_cache,
+    ):
+        """Parse this metadata's source_path into a FunctionOutputIdentity when present."""
+        if self.source_path is None:
+            return None
+        return owner._parsed_path_identity_with_cache(
+            parser,
+            self.source_path,
+            source=source,
+            identity_cache=identity_cache,
+        )
+
 
 class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyPlacedValue, DebugValueFactProvider):
     """A tensor payload: pixels with their metadata, mask and declared axes.
@@ -1253,6 +1273,11 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
     def mask(self) -> Any | None:
         """Return the validity mask this payload carries, if any."""
         return None
+
+    @property
+    def has_mask(self) -> bool:
+        """Whether this image payload carries a per-pixel validity mask."""
+        return self.mask is not None
 
     @property
     def geometry(self) -> ArrayGeometry:
@@ -2712,6 +2737,12 @@ class ImageMaskDomain:
                 "Image mask placement axes must be distinct data axes; "
                 f"got {placement_axes!r} for shape {data_shape!r}."
             )
+
+    def placement_shape(self) -> tuple[int, ...] | None:
+        """Return the shared spatial mask shape along declared placement axes, if any."""
+        if self.placement_axes is None:
+            return None
+        return tuple(self.data_shape[axis] for axis in self.placement_axes)
 
     @staticmethod
     def channel_axis_slice(

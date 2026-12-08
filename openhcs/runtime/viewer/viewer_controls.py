@@ -944,6 +944,11 @@ class ViewerNavigationControlOptions(ViewerNavigationSelectionFields):
             display_axes=display_axes,
         )
 
+    def apply_visibility(self, layer) -> None:
+        """Apply this request's explicit layer visibility when set."""
+        if self.visible is not None:
+            layer.visible = self.visible
+
     def for_request_apply_prepared(self, layer, server, refresh_overlay: bool) -> None:
         """Handle request presence for NapariNavigationControlAction.apply_prepared."""
         if self.data_index is not None:

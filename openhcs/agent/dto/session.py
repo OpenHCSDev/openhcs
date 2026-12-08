@@ -45,6 +45,14 @@ class DatasetRootsRequest(AgentDataclassCliRequest):
     """A separately prepared execution root for a single source root: the row
     keeps the source root as its identity and executes on the prepared root."""
 
+    def declared_roots(self) -> tuple[str, ...]:
+        """Return every root directory declared on this request."""
+        return (*self.roots, *filter(None, (self.execution_root,)))
+
+    def has_conflicting_execution_root(self) -> bool:
+        """Whether an explicit execution_root is paired with a non-singleton root list."""
+        return self.execution_root is not None and len(self.roots) != 1
+
 
 @dataclass(frozen=True, slots=True)
 class DatasetTargetsRequest(AgentDataclassCliRequest):

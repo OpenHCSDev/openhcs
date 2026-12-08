@@ -105,7 +105,7 @@ class StepDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
 
     @classmethod
     def handle_handle_replay_cursor(cls, displayed, scope_id, owner):
-        if displayed is not None and displayed.cursor is not None:
+        if displayed is not None and displayed.has_cursor():
             return displayed.cursor
         summary = owner.editor.session.debug_terminal_summaries.get(scope_id)
         if summary is not None:
@@ -130,7 +130,7 @@ class RestartDebugCommand(AdvancesOneDebugBoundary, DebugCommandType):
 
     @classmethod
     def handle_replay_cursor(cls, displayed, scope_id, owner) -> DebugCursor | None:
-        if displayed is not None and displayed.dirty_from_cursor is not None:
+        if displayed is not None and displayed.has_dirty_from_cursor():
             return displayed.dirty_from_cursor
         return super().handle_replay_cursor(displayed, scope_id, owner)
 
@@ -1361,6 +1361,28 @@ class DebugProgressContext(
         """Return the referenced snapshot id as a nominal presence value."""
         return OptionalPresence.from_optional(self.snapshot_id)
 
+    def has_snapshot_location(self) -> bool:
+        """Whether this debug context identifies a persisted snapshot location."""
+        return self.snapshot_store_ref is not None and self.snapshot_id is not None
+
+    def load_snapshot_for_inspector(self, inspector, service_adapter):
+        """Load the snapshot referenced by this context into ``inspector``."""
+        if self.snapshot_store_backend is None:
+            return inspector.load_snapshot(
+                root_path=self.snapshot_store_ref,
+                debug_session_id=self.debug_session_id,
+                snapshot_id=self.snapshot_id,
+            )
+        return inspector.load_snapshot_from_store(
+            store=FileManagerDebugSnapshotStore(
+                filemanager=service_adapter.get_file_manager(),
+                backend=self.snapshot_store_backend,
+                root_path=self.snapshot_store_ref,
+                debug_session_id=self.debug_session_id,
+            ),
+            snapshot_id=self.snapshot_id,
+        )
+
     def read_snapshot(self, zmq_client: object) -> DebugSnapshot | None:
         """Fetch the server-side debug snapshot referenced by this context, if readable."""
         if self.snapshot_store_ref is None or self.snapshot_id is None:
@@ -1607,6 +1629,12 @@ class DebugSession(
     def with_cursor(self, cursor: DebugCursor) -> DebugSession:
         return replace(self, cursor=cursor)
 
+    def has_cursor(self) -> bool:
+        return self.cursor is not None
+
+    def has_dirty_from_cursor(self) -> bool:
+        return self.dirty_from_cursor is not None
+
     def mark_dirty_from_cursor(self) -> DebugSession:
         if self.cursor is None:
             return self
@@ -1633,6 +1661,11 @@ class DebugTerminalSummary(DebugSessionIdAxisIdMixin, SnapshotIdSnapshotStoreRef
     step_name: str | None = None
     callable_name: str | None = None
     completed_at_unix: float | None = None
+
+    @property
+    def command_type_name(self) -> str | None:
+        """Return the command type's serialized name when recorded."""
+        return None if self.command_type is None else self.command_type.name
 
     @classmethod
     def from_session(

@@ -32,7 +32,10 @@ from openhcs.core.source.source_matching import (
 )
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.payload.plane_provenance import PlaneProvenance
-from openhcs.core.source.source_path_identity import source_paths_equal
+from openhcs.core.source.source_path_identity import (
+    source_path_identity_key,
+    source_paths_equal,
+)
 
 SourceComponentMetadata = SourceMetadataMapping
 SourceImageProvenancePlanePathValues = tuple[str | None, ...]
@@ -248,6 +251,39 @@ class SourceImageIdentity:
             if parsed_identity is not None:
                 return parsed_identity
         raise ValueError(f'FunctionStep output represented source has no parser-resolved identity at index {identity_index}.')
+
+    def parsed_path_identity(
+        self,
+        parser: FilenameParser,
+        owner,
+        *,
+        source: str,
+        identity_cache,
+    ):
+        """Parse this identity's source path into a FunctionOutputIdentity when present."""
+        if self.path is None:
+            return None
+        return owner._parsed_path_identity_with_cache(
+            parser,
+            self.path,
+            source=source,
+            identity_cache=identity_cache,
+        )
+
+    def matching_positions(
+        self,
+        candidate_positions: tuple[str, ...],
+        *,
+        positions_by_path: Mapping[str, set[str]],
+        has_components: bool,
+    ) -> tuple[str, ...]:
+        """Return candidate positions matching this identity's path."""
+        if self.path is None:
+            return candidate_positions if has_components else ()
+        path_positions = positions_by_path.get(source_path_identity_key(self.path), set())
+        return tuple(
+            position for position in candidate_positions if position in path_positions
+        )
 
 
 @dataclass(frozen=True)
@@ -883,6 +919,15 @@ class SourceImageProvenance(SourceImageIdentity, PlaneProvenance, Jsonable):
             self.source_image_provenance_planes.identity,
             self.source_image_names,
         )
+
+    def projected_component_metadata_rows(self) -> tuple[SourceComponentMetadata, ...]:
+        """Return per-plane component metadata rows, falling back to scalar provenance."""
+        plane_metadata = self.source_image_provenance_planes.runtime_component_metadata
+        if plane_metadata:
+            return plane_metadata
+        if self.source_component_metadata is not None:
+            return (self.source_component_metadata,)
+        return ()
 
     def as_runtime_plane(self) -> RuntimeSourceImageProvenancePlane:
         """Compose one scalar source, retaining its non-projectable contributors."""

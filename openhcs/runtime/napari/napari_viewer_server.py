@@ -5408,8 +5408,7 @@ class NapariPreparedNavigation:
         if self.viewer_order is not None:
             server.viewer.dims.ndisplay = 2
             server.viewer.dims.order = self.viewer_order
-        if request.visible is not None:
-            layer.visible = request.visible
+        request.apply_visibility(layer)
         if self.viewer_step is not None:
             server.viewer.dims.current_step = self.viewer_step
 
