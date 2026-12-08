@@ -1461,7 +1461,7 @@ def _save_artifact_value(
     *,
     execution_scope: RuntimeExecutionAxisScope,
     group_key: str | None,
-    plane_projector: RuntimePlaneAxisProjector | None,
+    plane_projector: RuntimePlaneAxisProjector,
     materialization_source_metadata: ImagePayloadMetadata | None = None,
 ) -> RuntimePayload:
     """Validate and save one planned artifact value to the memory VFS."""

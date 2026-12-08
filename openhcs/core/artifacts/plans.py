@@ -451,7 +451,7 @@ class ArtifactPlan(DeclaredRelations, ABC, metaclass=AutoRegisterMeta):
             return self.paths_by_group[group_key]
         if None in self.paths_by_group:
             component = self.group_scope.component
-            if group_key is None or component is None:
+            if component is None:
                 return self.paths_by_group[None]
             return grouped_artifact_path(
                 self.paths_by_group[None], component, group_key

@@ -1083,13 +1083,23 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
     def submit_prepared_pipeline(
         self,
         request: ZMQExecutionRequestBuilder,
-        *,
-        timeout_ms: int | None = None,
     ):
         """Submit the exact declaration already admitted for a compiled run."""
         return self._submit_submission(
             lambda: self.serialize_prepared_request(request),
-            timeout_ms=self._submission_timeout_ms(timeout_ms),
+            timeout_ms=self.config.execution_submission_timeout_ms,
+        )
+
+    def submit_prepared_pipeline_with_timeout(
+        self,
+        request: ZMQExecutionRequestBuilder,
+        *,
+        timeout_ms: int,
+    ):
+        """Submit the exact declaration already admitted for a compiled run with an explicit timeout."""
+        return self._submit_submission(
+            lambda: self.serialize_prepared_request(request),
+            timeout_ms=timeout_ms,
         )
 
     def submit_debug_pipeline(
@@ -1148,13 +1158,6 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         return self._send_control_request(
             request.to_dict(),
             timeout_ms=self.config.control_timeout_ms,
-        )
-
-    def _submission_timeout_ms(self, timeout_ms: int | None) -> int:
-        return (
-            self.config.execution_submission_timeout_ms
-            if timeout_ms is None
-            else timeout_ms
         )
 
     def _submit_submission(
