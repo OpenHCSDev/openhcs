@@ -30,7 +30,7 @@ from openhcs.processing.backends.cellprofiler.enhancement.illumination_rank_medi
     _rank_median_uint16_2d_sliding_histogram_numba,
     _rank_median_zero_exact_mask_fft,
 )
-from openhcs.processing.backends.cellprofiler.image_processing.smoothing import MaskedLinearFilterRequest
+from openhcs.processing.backends.cellprofiler.image_processing.smoothing_kernels import MaskedLinearFilterRequest
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

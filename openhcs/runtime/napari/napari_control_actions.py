@@ -46,15 +46,15 @@ from openhcs.runtime.napari.napari_viewer_server import (
     NapariViewerServer,
     NapariViewerStateProjection,
 )
+from openhcs.runtime.viewer.viewer_control_protocol import (
+    OpenHCSViewerControlMessageType,
+    ViewerControlField,
+)
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerIntensityWindowControlOptions,
     ViewerPolylineControlOptions,
     ViewerRegionControlOptions,
     ViewerStateControlOptions,
-)
-from openhcs.runtime.viewer.viewer_lifecycle import (
-    OpenHCSViewerControlMessageType,
-    ViewerControlField,
 )
 from openhcs.runtime.viewer.viewer_measurements import NativeImageMeasurement
 from openhcs.runtime.viewer.viewer_protocol import (

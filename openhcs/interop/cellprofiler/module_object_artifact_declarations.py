@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, ClassVar
@@ -55,13 +54,8 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import CellProfi
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-class PlaneRuntimeArtifactModule(ABC):
-    """Parent for modules that consume source-aligned runtime artifacts by plane."""
-
-
 class PerObjectMeasurementExecutionModule(
     LabelsObjectInputPolicy,
-    PlaneRuntimeArtifactModule,
 ):
     """Parent for modules invoked once per measured object set."""
 
@@ -451,7 +445,6 @@ class ParentChildLineageArtifactOutputModule(
 
 
 class ObjectLineageTransformContractModule(
-    PlaneRuntimeArtifactModule,
     ParentChildLineageArtifactOutputModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

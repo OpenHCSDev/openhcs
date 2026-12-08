@@ -31,7 +31,7 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
-from openhcs.runtime.viewer.viewer_lifecycle import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     OpenHCSViewerControlMessageType,
     ViewerControlField,
 )

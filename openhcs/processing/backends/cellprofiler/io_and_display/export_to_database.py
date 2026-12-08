@@ -76,7 +76,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.materialization.options import FileBundleOptions
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-_MISSING_KEY = object()
+
 
 def _parse_sqlite_database_type(value: str) -> Literal["sqlite"]:
     if value.strip().casefold() != "sqlite":

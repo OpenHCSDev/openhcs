@@ -46,7 +46,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     PreservesMainFlowOutputModule,
 )
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PlaneRuntimeArtifactModule
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -153,7 +152,6 @@ class SaveImagesRecordedMeasurementRow:
 
 class SaveImagesModule(
     DirectCallableCellProfilerModule,
-    PlaneRuntimeArtifactModule,
     PreservesMainFlowOutputModule,
 ):
     """Axis-scoped image conversion and generic file materialization."""

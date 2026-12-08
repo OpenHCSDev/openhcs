@@ -52,9 +52,9 @@ from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GridAddressed,
 from openhcs.core.config.pipeline_config import StreamingConfig, get_all_streaming_ports
 from openhcs.core.io.viewer_streaming_service import (
     ImageStreamingRequest,
-    RoiStreamingRequest,
     StreamingService,
 )
+from openhcs.core.io.viewer_streaming_sources import RoiStreamingRequest
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener

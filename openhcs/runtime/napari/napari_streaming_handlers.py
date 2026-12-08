@@ -21,6 +21,7 @@ from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
+from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_display import NapariDisplaySettings, NapariSlots
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import (
@@ -34,7 +35,6 @@ from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentValueDomainPayload,
 )
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
-from openhcs.runtime.viewer.viewer_lifecycle import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerComponentValueOrdering,
     ViewerNativeWindowGeometry,

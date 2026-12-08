@@ -38,12 +38,12 @@ from openhcs.runtime.viewer.viewer_control_actions import (
     ViewerControlAction,
     control_reply,
 )
-from openhcs.runtime.viewer.viewer_display import DeclaredAxes, FijiDisplaySettings
-from openhcs.runtime.viewer.viewer_lifecycle import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
     SettlementRunning,
     ViewerServerLaunchRequest,
 )
+from openhcs.runtime.viewer.viewer_display import DeclaredAxes, FijiDisplaySettings
 from openhcs.runtime.viewer.viewer_protocol import (
     FijiPayloadKind,
     ViewerBatchContextWireField,

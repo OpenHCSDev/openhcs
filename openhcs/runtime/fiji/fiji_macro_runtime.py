@@ -11,7 +11,7 @@ from typing import ClassVar
 import numpy as np
 from openhcs.core.config.pipeline_config import FijiStreamingConfig
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.runtime.viewer.viewer_lifecycle import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )

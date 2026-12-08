@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from openhcs.agent.dto.execution import ArtifactPlanInspection
+from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.image_file_serialization import ImageFileFormat

@@ -128,9 +128,14 @@ def run(args) -> None:
         from zmqruntime.messages import ExecutionStatus
         from zmqruntime.transport import TransportEndpoint
         from openhcs.agent.capability_declarations import agent_capabilities
+        from openhcs.agent.dto.runtime_bootstrap_dto import (
+            RuntimeBootstrapState,
+            RuntimeBootstrapCloseResult,
+        )
         from openhcs.agent.dto.execution import (
-            RuntimeBootstrapState, RuntimeBootstrapCloseResult,
-            ExecutionJobRef, ExecutionJobStatus, OrchestratorSessionRef,
+            ExecutionJobRef,
+            ExecutionJobStatus,
+            OrchestratorSessionRef,
         )
         from openhcs.agent.dto.functions import (
             FunctionCatalogPreparationState, CustomFunctionRegistrationResult,
@@ -340,7 +345,7 @@ def run(args) -> None:
             )
             source = PipelineDocumentCodec.render(document)
             (root/'pipeline.py').write_text(source)
-            from openhcs.agent.dto.execution import ArtifactPlanInspection
+            from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
             inspected = call('openhcs_inspect_pipeline_source_artifact_plan',
                  dict(plate_path=str(image_path.parent), pipeline_source=source), ArtifactPlanInspection)
             receipt['artifact_plan'] = to_jsonable(inspected)

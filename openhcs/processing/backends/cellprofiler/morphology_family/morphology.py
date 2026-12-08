@@ -31,7 +31,6 @@ from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
     ObjectArtifactOutputModule,
     ObjectLineageTransformContractModule,
-    PlaneRuntimeArtifactModule,
 )
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -395,7 +394,6 @@ class ClosingModule(ImageStructuringElementModule):
 class ObjectTransformContractModule(
     ObjectLabelDrivenPrimaryImageInputPolicy,
     LabelsObjectInputPolicy,
-    PlaneRuntimeArtifactModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     ObjectArtifactOutputModule,
@@ -448,7 +446,6 @@ class ObjectLineageTransformModule(ObjectLineageTransformContractModule):
 class CombineobjectsModule(
     ObjectLabelsInputBindingMixin,
     ObjectLabelDrivenPrimaryImageInputPolicy,
-    PlaneRuntimeArtifactModule,
     ObjectArtifactInputModule,
     MeasurementArtifactOutputModule,
     LabelDimensionObjectArtifactOutputModule,
@@ -1808,7 +1805,6 @@ class ShrinkToObjectCentersModule(
 
 
 class SplitOrMergeObjectsModule(
-    PlaneRuntimeArtifactModule,
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
     LabelDimensionObjectArtifactOutputModule,

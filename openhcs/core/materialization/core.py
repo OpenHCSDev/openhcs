@@ -40,15 +40,17 @@ from openhcs.core.materialization.outputs import (
     Utf8TextOutput,
     tabular_rows_from_payload,
 )
-from openhcs.core.materialization.roi_targets import (
-    _ROI_MATERIALIZATION_TARGETS,
+from openhcs.core.materialization.roi_path_authorities import (
     PrimaryPathAuthority,
     ROICandidatePathAuthority,
+    ROIPrimaryPathAuthority,
+)
+from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
+from openhcs.core.materialization.roi_targets import (
+    _ROI_MATERIALIZATION_TARGETS,
     ROIMaterializationPlaneMetadataAuthority,
     ROIMaterializationSourceSpatialDomain,
     ROIMaterializationTargetRequest,
-    ROIPrimaryPathAuthority,
-    SourceStemAuthority,
     roi_emits_variable_component_planes,
 )
 from openhcs.core.materialization.tiff_stack_metadata import (
