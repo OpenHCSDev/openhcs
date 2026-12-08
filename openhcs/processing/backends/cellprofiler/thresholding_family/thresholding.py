@@ -206,12 +206,9 @@ def unit_interval_scale_for_threshold_selection(
     return candidates.pop()
 
 
-def _threshold_selection_scale_is_supported(scale: int | None) -> bool:
+def _threshold_selection_scale_is_supported(scale: int) -> bool:
     """Return whether dense unit-interval threshold selection supports ``scale``."""
-    if scale is not None:
-        value = scale
-        return value > 1 and value <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
-    return False
+    return 1 < scale <= MAX_THRESHOLD_SELECTION_UNIT_INTERVAL_SCALE
 
 
 @dataclass(frozen=True)

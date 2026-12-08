@@ -26,7 +26,7 @@ from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 from zmqruntime.client import EndpointShutdownMode, EndpointShutdownResult
 
 from openhcs.agent.dto import _dto_wire_value
-from openhcs.agent.dto.common import SCHEMA_VERSION
+from openhcs.agent.dto.common import FromCliFieldsAgentCliRequest, SCHEMA_VERSION
 from formbridge.contracts import (
     AgentCliArgumentSpec,
     AgentCliRequest,
@@ -291,7 +291,7 @@ class RuntimeServerScanResult(ExecutionConnectionFields):
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimeServerScanRequest(AgentCliRequest):
+class RuntimeServerScanRequest(FromCliFieldsAgentCliRequest):
     """Scan candidate ports for running OpenHCS execution servers."""
 
     ports: tuple[int, ...] | None = None
@@ -301,10 +301,6 @@ class RuntimeServerScanRequest(AgentCliRequest):
 
     def __post_init__(self) -> None:
         validate_annotated_dataclass(self)
-
-    @classmethod
-    def agent_cli_factory(cls):
-        return cls.from_cli_fields
 
     @classmethod
     def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:

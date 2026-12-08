@@ -9,10 +9,15 @@ from __future__ import annotations
 
 import csv
 import io
+import re
+import string
 from dataclasses import dataclass, field
 from abc import ABC
 from pathlib import Path
 from typing import Any, Callable, ClassVar, Dict, List, Optional
+
+_NAMED_PATH_BACKREFERENCE = re.compile(r"\\g<(?P<name>[^>]+)>")
+_PATH_TEMPLATE_FORMATTER = string.Formatter()
 
 from metaclass_registry import AutoRegisterMeta
 
@@ -31,9 +36,9 @@ class MaterializedFilenameIdentity(ABC, metaclass=AutoRegisterMeta):
     name: ClassVar[str | None] = None
 
     @classmethod
-    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions, _image_template_uses_sequence_index, _image_template_uses_source_metadata):
+    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions) -> bool:
         """Dispatch behavior for image_file_emits_variable_component_planes."""
-        return _image_template_uses_source_metadata(options.relative_path_template) or _image_template_uses_sequence_index(options.relative_path_template)
+        return options.has_variable_component_plane_template()
 
     @classmethod
     def handle_image_file_uses_filename_source_identity(cls) -> bool:
@@ -62,7 +67,7 @@ class NameBySourceIdentity(MaterializedFilenameIdentity):
     name = "source_identity"
 
     @classmethod
-    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions, _image_template_uses_sequence_index, _image_template_uses_source_metadata):
+    def handle_image_file_emits_variable_component_planes(cls, options: ImageFileOptions) -> bool:
         return True
 
     @classmethod
@@ -191,6 +196,23 @@ class CsvOptions(TabularFileOutputOptions):
         columns = tuple(field.name for field in rows.fields)
         return columns, (columns,)
 
+    def resolved_fieldnames(
+        self,
+        rows: Any,
+    ) -> tuple[str, ...]:
+        """Return declared CSV fields or derive field order from ``rows``."""
+        if self.fields is not None:
+            return tuple(self.fields)
+        fieldnames: list[str] = []
+        seen: set[str] = set()
+        for row in rows:
+            for fieldname in row:
+                if fieldname in seen:
+                    continue
+                seen.add(fieldname)
+                fieldnames.append(fieldname)
+        return tuple(fieldnames)
+
     def header_rows(self, rows: ColumnarRows) -> tuple[tuple[str, ...], ...]:
         return self.csv_schema(rows)[1]
 
@@ -315,6 +337,21 @@ class ImageFileOptions(FileOutputOptions, SourceOptions):
     def configured_relative_path_template(self) -> str | None:
         """Return any explicit relative path template declared on these options."""
         return self.relative_path_template
+
+    def has_variable_component_plane_template(self) -> bool:
+        """Return whether an explicit relative path template fans out per plane."""
+        template = self.relative_path_template
+        if template is None:
+            return False
+        if _NAMED_PATH_BACKREFERENCE.search(template) is not None:
+            return True
+        return any(
+            field_name == "index"
+            for _literal, field_name, _format_spec, _conversion in _PATH_TEMPLATE_FORMATTER.parse(
+                template
+            )
+            if field_name is not None
+        )
 
 
 

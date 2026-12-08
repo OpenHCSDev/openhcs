@@ -67,7 +67,11 @@ class ImagePayloadSourceMetadataContext:
         image = ImagePayload.of(image)
         existing_metadata = image.metadata
         resolved_source_path = self.resolved_source_path()
-        source_metadata = image_file_source_metadata(resolved_source_path)
+        source_metadata = (
+            ImageFileSourceMetadata()
+            if resolved_source_path is None
+            else image_file_source_metadata(resolved_source_path)
+        )
         source_dtype = source_metadata.source_dtype
         source_voxel_spacing = SourceVoxelSpacing.from_source_metadata(
             self.source_identity.component_metadata

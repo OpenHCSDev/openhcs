@@ -363,9 +363,9 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
         events_after: int,
         workflow: str,
         target_scope_ids: tuple[str, ...],
-        baseline: WorkflowPollBaseline | None,
         results: list[McpDevToolResult],
         transient_poll_error_count: int,
+        baseline: WorkflowPollBaseline | None = None,
     ) -> tuple[type[WorkflowPollSummaryStatus], bool, int, int]:
         """Re-read the workflow's state each time the session publishes events.
 
@@ -423,7 +423,7 @@ class SelectedWorkflowCommandSpec(CapabilityBackedCommandSpec):
                 terminal_status = PollFailed
                 break
             results.append(poll_result)
-            if policy.can_evaluate(poll_result, baseline):
+            if baseline is None or policy.can_evaluate(poll_result, baseline):
                 terminal_status = workflow_poll_terminal_status(
                     poll_result,
                     target_scope_ids=target_scope_ids,

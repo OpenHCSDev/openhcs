@@ -778,14 +778,11 @@ class Float64ImagePayloadUint8Strategy(CompiledFloatImagePayloadUint8Strategy):
     value_type = np.float64
 
 
-def image_file_source_metadata(path: Path | None) -> ImageFileSourceMetadata:
+def image_file_source_metadata(path: Path) -> ImageFileSourceMetadata:
     """Return source metadata through the exact registered file format."""
-    if path is not None:
-        present_path = path
-        if not present_path.exists() or not ImageFileFormat.is_image_path(present_path):
-            return ImageFileSourceMetadata()
-        return ImageFileFormat.require_path(present_path).source_metadata(present_path)
-    return ImageFileSourceMetadata()
+    if not path.exists() or not ImageFileFormat.is_image_path(path):
+        return ImageFileSourceMetadata()
+    return ImageFileFormat.require_path(path).source_metadata(path)
 
 
 def require_image_file_source_metadata(path: Path) -> ImageFileSourceMetadata:

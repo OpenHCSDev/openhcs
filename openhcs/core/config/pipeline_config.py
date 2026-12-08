@@ -511,21 +511,18 @@ class PartitionFilterConfig(AnnotatedDataclassValidationMixin):
         return cls
 
     @classmethod
-    def accepts_partition_filter_provenance(cls, source_type: type | None) -> bool:
+    def accepts_partition_filter_provenance(cls, source_type: type) -> bool:
         """Return whether an inherited filter belongs to this policy branch."""
-        if source_type is not None:
-            present_source_type = source_type
-            from objectstate import get_base_type_for_lazy
+        from objectstate import get_base_type_for_lazy
 
-            config_type = get_base_type_for_lazy(cls) or cls
-            source_base = get_base_type_for_lazy(present_source_type) or present_source_type
-            branch_type = cls.partition_filter_inheritance_branch()
-            branch_base = get_base_type_for_lazy(branch_type) or branch_type
-            return (
-                issubclass(source_base, config_type)
-                or source_base in branch_base.mro()
-            )
-        return True
+        config_type = get_base_type_for_lazy(cls) or cls
+        source_base = get_base_type_for_lazy(source_type) or source_type
+        branch_type = cls.partition_filter_inheritance_branch()
+        branch_base = get_base_type_for_lazy(branch_type) or branch_type
+        return (
+            issubclass(source_base, config_type)
+            or source_base in branch_base.mro()
+        )
 
 
 @abbreviation("zarr")
@@ -946,17 +943,13 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
 
     def metadata_fields_for_realized_source_metadata(
         self,
-        realized_source_metadata: Iterable[SourceMetadataMapping] | None,
+        realized_source_metadata: Iterable[SourceMetadataMapping],
     ) -> tuple[FieldSpec, ...]:
         """Merge declarations with realized non-key source-literal fields."""
 
-        declared_fields = tuple(self.metadata_fields or ())
-        if realized_source_metadata is not None:
-            records = realized_source_metadata
-            return self.metadata_fields_for_literal_types(
-                SourceMetadataFields.literal_field_types(records)
-            )
-        return declared_fields
+        return self.metadata_fields_for_literal_types(
+            SourceMetadataFields.literal_field_types(realized_source_metadata)
+        )
 
     def metadata_fields_for_literal_types(
         self, field_types: Mapping[str, type[object] | None]
@@ -1015,8 +1008,12 @@ class SourceBindingsConfig(SourceBindingDeclarationsMixin, _SourceBindingPlanBas
             ),
             metadata_rules=self.metadata_rule_declarations,
             match_plan=self.match_plan,
-            metadata_fields=self.metadata_fields_for_realized_source_metadata(
-                realized_source_metadata
+            metadata_fields=(
+                tuple(self.metadata_fields or ())
+                if realized_source_metadata is None
+                else self.metadata_fields_for_realized_source_metadata(
+                    realized_source_metadata
+                )
             ),
             source_stack_components=self.source_stack_components,
             source_spatial_domain=self.source_spatial_domain,

@@ -329,6 +329,8 @@ class Output:
         )
 
     def viewer_item_fields(self) -> dict[str, ViewerWireValue]:
+        if self.metadata is None:
+            return {}
         return StreamImagePayloadMetadataProjector.item_fields_for_plane_components(
             self.metadata, self.variable_components,
         )
@@ -360,19 +362,16 @@ class Output:
 
     def with_source_identity_fallback(
         self,
-        fallback: SourceImageIdentity | None,
+        fallback: SourceImageIdentity,
     ) -> Output:
-        if fallback is not None:
-            identity = fallback
-            fallback_metadata = ImagePayloadMetadata(
-                source_path=identity.path,
-                source_component_metadata=identity.component_metadata,
-            )
-            metadata = self.for_owner_for_fallback_with_source_identity_fallback(
-                fallback_metadata
-            )
-            return replace(self, metadata=metadata)
-        return self
+        fallback_metadata = ImagePayloadMetadata(
+            source_path=fallback.path,
+            source_component_metadata=fallback.component_metadata,
+        )
+        metadata = self.for_owner_for_fallback_with_source_identity_fallback(
+            fallback_metadata
+        )
+        return replace(self, metadata=metadata)
 
     def with_variable_components(
         self,
@@ -1192,10 +1191,7 @@ def _render_csv(data: MaterializationValue, options: CsvOptions) -> str:
         return _render_csv_rows((), tuple(options.fields))
     if not rows:
         return pd.DataFrame(rows).to_csv(index=False)
-    return _render_csv_rows(
-        rows,
-        CsvFieldnamesAuthority.fieldnames(rows, options.fields),
-    )
+    return _render_csv_rows(rows, options.resolved_fieldnames(rows))
 
 
 def _direct_csv_mapping_rows(
@@ -1214,7 +1210,7 @@ def _direct_csv_mapping_rows(
     if not isinstance(first_row, Mapping):
         return None
 
-    fieldnames = CsvFieldnamesAuthority.fieldnames(data, options.fields)
+    fieldnames = options.resolved_fieldnames(data)
     if (
         TabularRowsAuthority.SLICE_INDEX_FIELD in fieldnames
         and TabularRowsAuthority.SLICE_INDEX_FIELD not in first_row
@@ -1294,28 +1290,6 @@ class CsvObjectRowAuthority:
         if fieldname in fields:
             return fields[fieldname]
         return None
-
-
-class CsvFieldnamesAuthority:
-    """Own CSV field order for direct and extracted row materialization."""
-
-    @staticmethod
-    def fieldnames(
-        rows: Sequence[Mapping],
-        declared_fields: Sequence[str] | None,
-    ) -> tuple[str, ...]:
-        if declared_fields is not None:
-            fields = declared_fields
-            return tuple(fields)
-        fieldnames: list[str] = []
-        seen: set[str] = set()
-        for row in rows:
-            for fieldname in row:
-                if fieldname in seen:
-                    continue
-                seen.add(fieldname)
-                fieldnames.append(fieldname)
-        return tuple(fieldnames)
 
 
 @dataclass(frozen=True)

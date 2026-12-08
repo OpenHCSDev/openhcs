@@ -575,6 +575,14 @@ class MaterializationContext(MaterializationTargetIdentityFields):
         )
         return identity.filename(parser)
 
+    def apply_output_context(self, output: Output) -> Output:
+        """Apply this batch's source identity fallback and variable components."""
+        if self.artifact_source_identity is not None:
+            output = output.with_source_identity_fallback(
+                self.artifact_source_identity
+            )
+        return output.with_variable_components(self.variable_components)
+
     def paths(self, options: FileOutputOptions) -> PathHelper:
         return PathHelper(self.base_path, options)
 

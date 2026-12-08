@@ -297,28 +297,37 @@ class CellProfilerObjectMeasurementRowPolicy(
             return measurement_image.source_image_name
         return None
 
+    def row_ownership_for_image(
+        self,
+        *,
+        measurement_image: CellProfilerMeasurementImage,
+        measurement_images: tuple[CellProfilerMeasurementImage, ...],
+    ) -> MeasurementRowOwnership:
+        """Return row-level source ownership for a non-object measurement table."""
+        return MeasurementRowOwnership(
+            object_name=None,
+            source_image_name=self.row_source_owner(
+                measurement_image, measurement_images
+            ),
+        )
+
     def row_ownership(
         self,
         *,
         measurement_image: CellProfilerMeasurementImage,
         measurement_images: tuple[CellProfilerMeasurementImage, ...],
-        object_name: str | None,
+        object_name: str,
         object_inputs: tuple[ArtifactSpec, ...],
         contains_image_measurement_rows: bool,
     ) -> MeasurementRowOwnership:
-        """Return row-level object/source ownership for one measurement table."""
-        row_object_name = (
-            None
-            if object_name is None
-            else self.row_object_owner(
+        """Return row-level object/source ownership for one object measurement table."""
+        return MeasurementRowOwnership(
+            object_name=self.row_object_owner(
                 object_name,
                 object_inputs=object_inputs,
                 measurement_images=measurement_images,
                 contains_image_measurement_rows=contains_image_measurement_rows,
-            )
-        )
-        return MeasurementRowOwnership(
-            object_name=row_object_name,
+            ),
             source_image_name=self.row_source_owner(
                 measurement_image, measurement_images
             ),
@@ -390,20 +399,29 @@ class CellProfilerObjectMeasurementRowPolicy(
         self,
         rows: ColumnarRows,
         *,
-        object_name: str | None,
-        source_image_name: str | None,
+        object_name: str,
+        source_image_name: str | None = None,
     ) -> ColumnarRows:
         """Return rows with row-level ownership declared when policy requires it."""
         if not self.requires_explicit_row_ownership():
             return rows
-        annotated_rows = tuple(
-            self.annotate_record_row(
-                row_mapping,
-                object_name=object_name,
-                source_image_name=source_image_name,
-            )
-            for row_mapping in rows.iter_row_mappings()
+        object_ownership = MeasurementRowOwnership(object_name=object_name)
+        resolved_source_image_name = self.image_row_source_image_name(source_image_name)
+        image_ownership = (
+            None
+            if resolved_source_image_name is None
+            else MeasurementRowOwnership(source_image_name=resolved_source_image_name)
         )
+        annotated_rows = []
+        for row_mapping in rows.iter_row_mappings():
+            if self.row_is_object_scoped(row_mapping):
+                annotated_rows.append(object_ownership.annotate_row(row_mapping))
+            else:
+                if image_ownership is None:
+                    raise ValueError(
+                        f"{type(self).__name__} requires a source image name for image rows."
+                    )
+                annotated_rows.append(image_ownership.annotate_row(row_mapping))
         ownership_fields = tuple(
             FieldSpec(field_name, str)
             for field_name, value in (
@@ -414,7 +432,7 @@ class CellProfilerObjectMeasurementRowPolicy(
             and field_name not in {field.name for field in rows.fields}
         )
         return MeasurementSparseColumnarRows.from_rows(
-            annotated_rows,
+            tuple(annotated_rows),
             fields=FieldSpec.merge_exact(
                 (rows.fields, ownership_fields),
                 context="owned object measurement fields",
@@ -424,28 +442,6 @@ class CellProfilerObjectMeasurementRowPolicy(
             ),
             object_row_identity=rows.object_row_identity,
         )
-
-    def annotate_record_row(
-        self,
-        row: RuntimeCallableArgument,
-        *,
-        object_name: str | None,
-        source_image_name: str | None,
-    ) -> RuntimeCallableArgument:
-        """Return one row with the semantic owner required by this policy."""
-        if self.row_is_object_scoped(row):
-            if object_name is not None:
-                present_name = object_name
-                return MeasurementRowOwnership(object_name=present_name).annotate_row(row)
-            raise ValueError(f"{type(self).__name__} requires an object name for object rows.")
-        resolved_source_image_name = self.image_row_source_image_name(source_image_name)
-        if resolved_source_image_name is None:
-            raise ValueError(
-                f"{type(self).__name__} requires a source image name for image rows."
-            )
-        return MeasurementRowOwnership(
-            source_image_name=resolved_source_image_name
-        ).annotate_row(row)
 
     def image_row_source_image_name(self, source_image_name: str | None) -> str | None:
         """Return the source owner for image-scoped rows emitted by this module."""

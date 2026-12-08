@@ -658,8 +658,12 @@ class CropRequest:
         removal_method = self.removal_method
         cropping = CropShapeMaskStrategy.for_shape(request.crop_shape).mask(request)
         cropped_mask = cropped_mask_for(cropping, removal_method)
-        output_image_mask = cropped_image_mask(
-            cropping, cropped_mask, orig_image_mask, removal_method
+        output_image_mask = (
+            cropped_mask
+            if orig_image_mask is None
+            else cropped_image_mask(
+                cropping, cropped_mask, orig_image_mask, removal_method
+            )
         )
         cropped_pixel_data = cropped_image_pixels(
             orig_image_pixels, cropping, cropped_mask, removal_method
@@ -779,22 +783,19 @@ def cropped_image_pixels(
 def cropped_image_mask(
     cropping: np.ndarray,
     crop_mask: np.ndarray,
-    orig_image_mask: np.ndarray | None,
+    orig_image_mask: np.ndarray,
     removal_method: CropModule.RemovalMethod,
 ) -> np.ndarray:
     """Return the output image mask using CellProfiler Crop semantics."""
-    if orig_image_mask is not None:
-        parent_mask = orig_image_mask
-        if not removal_method.removes_empty_rows_or_columns:
-            return np.asarray(parent_mask, dtype=bool) & crop_mask
-        crop_internal = removal_method.removes_internal_empty_rows_or_columns
-        cropped_parent_mask = CropImageRequest(
-            image=np.asarray(parent_mask, dtype=bool),
-            crop_mask=cropping,
-            crop_internal=crop_internal,
-        ).cropped_pixels()
-        return np.asarray(cropped_parent_mask, dtype=bool) & crop_mask
-    return crop_mask
+    if not removal_method.removes_empty_rows_or_columns:
+        return np.asarray(orig_image_mask, dtype=bool) & crop_mask
+    crop_internal = removal_method.removes_internal_empty_rows_or_columns
+    cropped_parent_mask = CropImageRequest(
+        image=np.asarray(orig_image_mask, dtype=bool),
+        crop_mask=cropping,
+        crop_internal=crop_internal,
+    ).cropped_pixels()
+    return np.asarray(cropped_parent_mask, dtype=bool) & crop_mask
 
 
 def crop_spatial_bounds(

@@ -494,9 +494,9 @@ def _mcp_server_health() -> McpServerHealthResult:
         restart_required=recovery.restart_required,
         restart_command=recovery.restart_command,
         restart_command_is_stable=recovery.restart_command_is_stable,
-        reconnect_required=recovery.reconnect_required,
+        reconnect_required=recovery.restart_required,
         reconnect_owner=recovery.reconnect_owner,
-        retry_after_reconnect=recovery.retry_after_reconnect,
+        retry_after_reconnect=recovery.restart_required,
         automatic_recovery_on_reconnect=recovery.automatic_recovery_on_reconnect,
         restart_hint=recovery.hint,
     )
@@ -931,9 +931,9 @@ def _mcp_server_stale_error(tool_name: str) -> JsonValue:
             restart_required=recovery.restart_required,
             restart_command=recovery.restart_command,
             restart_command_is_stable=recovery.restart_command_is_stable,
-            reconnect_required=recovery.reconnect_required,
+            reconnect_required=recovery.restart_required,
             reconnect_owner=recovery.reconnect_owner,
-            retry_after_reconnect=recovery.retry_after_reconnect,
+            retry_after_reconnect=recovery.restart_required,
             automatic_recovery_on_reconnect=(recovery.automatic_recovery_on_reconnect),
             restart_hint=recovery.hint or "",
         )
