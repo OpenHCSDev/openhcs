@@ -10,13 +10,13 @@ from objectstate import DataclassFieldAccess
 
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.pipeline.artifact_planning import ArtifactGraph
-from openhcs.core.source.source_metadata import SourceMetadataFields
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     ABSOLUTE_ONLY_PATH_RESOLVER,
     DeclaredPathResolver,
 )
+from openhcs.core.pipeline.artifact_planning import ArtifactGraph
+from openhcs.core.source.source_metadata import SourceMetadataFields
+from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.callable.invocation_artifacts import InvocationContractProvider, ArtifactDeclarationStepContext, callable_contract_artifact_declarations, PipelineInvocationContractProviderAuthority
 from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
 from openhcs.core.axes.axis_declarations import AxisFamily

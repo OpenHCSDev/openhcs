@@ -32,11 +32,11 @@ from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     agent_capabilities,
 )
+from openhcs.agent.dto.plate_synthetic_dto import SyntheticPlateGenerationResult
 from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.agent.dto.plate import (
     PlateFileQueryRecordSummary,
     PlateFileQueryResult,
-    SyntheticPlateGenerationResult,
 )
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
 from openhcs.core.config.pipeline_config import LazyNapariStreamingConfig

@@ -6,6 +6,10 @@ from __future__ import annotations
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -91,10 +95,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_patterns import (
-FunctionInvocationKey,
-NormalizedFunctionItem,
-)
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,

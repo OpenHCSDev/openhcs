@@ -22,7 +22,7 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )

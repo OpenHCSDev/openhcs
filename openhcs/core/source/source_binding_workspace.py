@@ -18,7 +18,13 @@ from openhcs.core.payload.runtime_array_values import array_geometry
 from metaclass_registry.strategies import NominalTypeKeyedStrategyMixin
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_bindings import PairByMetadata, PairByOrder, BroadcastSource, PrimaryPlaneRole, SourceArtifactRole, SourceProjectionRole
+from openhcs.core.source.source_binding_plans import PairByMetadata, PairByOrder
+from openhcs.core.source.source_bindings import (
+    BroadcastSource,
+    PrimaryPlaneRole,
+    SourceArtifactRole,
+    SourceProjectionRole,
+)
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_matching import (
@@ -38,7 +44,6 @@ from openhcs.core.source.source_metadata import (
     SourceAxisProjection,
     SourceFilterPathMetadata,
     SourceMetadataFields,
-    SourceVoxelSpacing,
 )
 from openhcs.core.source.source_projection import (
     SourceCandidate,
@@ -48,6 +53,7 @@ from openhcs.core.source.source_projection import (
     SourceProjectionSet,
 )
 from openhcs.core.source.source_tile_geometry import SourceTileLayout
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (
     AtomicMetadataWriter,

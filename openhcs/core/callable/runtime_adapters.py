@@ -10,7 +10,10 @@ from typing import Any, TypeVar
 from python_introspect import add_parameter_exclusions
 
 from openhcs.core.callable.callable_declaration_values import RuntimeAdapterSpecContract
+from openhcs.core.callable.function_pattern_syntax import InvocationArtifactInputProjectionKey
 from openhcs.core.payload.aligned_image_payload import NaturalExecution
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
+from openhcs.core.source.source_universe_requests import SourceUniverseRequest
 from openhcs.core.util.artifact_key_selection import (
     ArtifactOutputPolicy,
     NativeReturnArtifactOutputPolicy,
@@ -23,15 +26,8 @@ from openhcs.core.artifacts.plans import (
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.core.callable.function_patterns import (
-    InvocationArtifactInputEdgePlan,
-    InvocationArtifactInputProjectionKey,
-)
+from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactInput
-from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
-from openhcs.core.source.source_binding_selection import (
-    SourceUniverseRequest,
-)
 from openhcs.core.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneOutputProjection,

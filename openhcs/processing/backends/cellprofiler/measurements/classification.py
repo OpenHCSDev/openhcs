@@ -8,6 +8,7 @@ from typing import Annotated, Any, ClassVar
 import numpy as np
 
 
+from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifactType
@@ -55,7 +56,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
 
-from openhcs.core.callable.function_patterns import NormalizedFunctionItem
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 from abc import ABC, abstractmethod

@@ -72,7 +72,7 @@ from openhcs.core.axes.axis_declarations import (
 _CELLPROFILER_BACKEND_PACKAGE = "openhcs.processing.backends.cellprofiler"
 _CELLPROFILER_MODULE_REGISTRY = LazyDiscoveryDict(enable_cache=False)
 
-from openhcs.core.callable.function_patterns import NormalizedFunctionItem
+from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 
 

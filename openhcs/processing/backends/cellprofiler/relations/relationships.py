@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.runtime_batch_executors import runtime_callable_defaults
 from openhcs.core.object_labels.runtime_relationships import (
     DirectParentReferenceFeatureMarker,
@@ -68,7 +69,6 @@ from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
 )
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.parser import ModuleBlock

@@ -22,7 +22,11 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
 )
 from openhcs.core.callable.callable_contract import CallableContract, CallableProjection
-from openhcs.core.callable.function_patterns import DEFAULT_GROUP_KEY, FunctionInvocationKey, NormalizedFunctionItem
+from openhcs.core.callable.function_pattern_syntax import (
+    DEFAULT_GROUP_KEY,
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.pipeline.artifact_planning import (
     ArtifactGraph,

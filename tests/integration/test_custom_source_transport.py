@@ -214,11 +214,13 @@ def _inspection(func):
     from openhcs.core.util.artifact_inspection import CompiledArtifactInvocationInspection
     from openhcs.core.artifacts.plans import ArtifactOutputPlan
     from openhcs.core.callable.callable_contract import CallableContract
+    from openhcs.core.callable.function_pattern_syntax import (
+        FunctionInvocationKey,
+        InvocationArtifactInputProjectionKey,
+    )
     from openhcs.core.callable.function_patterns import (
         CompiledFunctionInvocation,
-        FunctionInvocationKey,
         InvocationArtifactInputEdgePlan,
-        InvocationArtifactInputProjectionKey,
     )
 
     contract = CallableContract.from_callable(func)
@@ -454,9 +456,8 @@ def _compiled_custom_contexts(payload, runtime):
     from openhcs.constants.constants import Backend
     from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
     from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-    from openhcs.core.callable.function_patterns import (
-        compile_function_pattern, normalize_function_pattern,
-    )
+    from openhcs.core.callable.function_pattern_syntax import normalize_function_pattern
+    from openhcs.core.callable.function_patterns import compile_function_pattern
     from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 
     contexts = {}

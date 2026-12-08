@@ -14,13 +14,13 @@ from PySide6.QtWidgets import QFileDialog
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.debug.debug_runtime import DebugCommandType
-from openhcs.core.debug.debug_types import DebugCursor
-from openhcs.core.debug.debug_view_models import DebugViewModel
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     FunctionNameGroupKeyMixin,
     normalize_function_pattern,
 )
+from openhcs.core.debug.debug_runtime import DebugCommandType
+from openhcs.core.debug.debug_types import DebugCursor
+from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (

@@ -12,6 +12,10 @@ from contextlib import contextmanager
 from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
+from openhcs.core.callable.function_pattern_syntax import (
+    DEFAULT_GROUP_KEY,
+    FunctionInvocationKey,
+)
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from openhcs.runtime.zmq.zmq_execution_signature import OpenHCSExecutionConfigBundle
 from openhcs.core.util.artifact_inspection import (
@@ -26,11 +30,9 @@ from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.callable.function_patterns import (
-    DEFAULT_GROUP_KEY,
     CompiledFunctionGroup,
     CompiledFunctionInvocation,
     CompiledFunctionPattern,
-    FunctionInvocationKey,
 )
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.progress.types import ProgressEvent

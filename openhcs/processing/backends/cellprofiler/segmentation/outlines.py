@@ -1,6 +1,10 @@
 """Object outline backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+from openhcs.core.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
 from openhcs.core.object_labels.object_label_storage import (
     ObjectLabelStorageStrategy,
@@ -74,10 +78,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.core.axes.axis_declarations import Axis
 
-from openhcs.core.callable.function_patterns import (
-FunctionInvocationKey,
-NormalizedFunctionItem,
-)
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 class OutlineSourceKind(str, Enum):
     """Nominal source kind for one OverlayOutlines row."""

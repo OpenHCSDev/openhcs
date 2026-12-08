@@ -12,6 +12,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
+from openhcs.core.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
 from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
@@ -28,7 +29,6 @@ from openhcs.core.artifacts.kinds import (
 )
 
 
-from openhcs.core.callable.processing_contracts import Pure2DAuxiliaryOutputAggregator
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxis,
     RuntimeSliceCountRuntimeSliceProjectableValue,

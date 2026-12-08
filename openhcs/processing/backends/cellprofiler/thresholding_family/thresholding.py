@@ -15,6 +15,7 @@ from typing import (
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
@@ -30,7 +31,6 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.payload.aligned_image_payload import (
     ImagePayloadExecutionMode,

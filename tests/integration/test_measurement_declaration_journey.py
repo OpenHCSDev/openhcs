@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openhcs.core.callable.function_pattern_syntax import normalize_function_pattern
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.progress.types import ProgressExecutionContext
@@ -34,7 +35,6 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     StepSourceBindingsConfig,
 )
-from openhcs.core.callable.function_patterns import normalize_function_pattern
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     MainFlowArtifactContractProvider,
@@ -53,17 +53,17 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementFeatureOwner,
 )
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    PairByOrder,
-    SourceSelector,
-)
+from openhcs.core.source.source_binding_plans import PairByOrder
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,

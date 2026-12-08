@@ -23,6 +23,7 @@ from pathlib import Path
 
 from polystore.streaming.identity import StreamProducerIdentity
 
+from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.constants.input_source import ReadPipelineStart
 from openhcs.core.payload.aligned_image_contexts import AlignedImageSliceContext
@@ -37,19 +38,19 @@ from openhcs.core.config.pipeline_config import (
     LazySourceBindingsConfig,
     LazyStepSourceBindingsConfig,
 )
-from openhcs.core.callable.function_patterns import AuthoredFunctionPattern
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    SourceSelector,
-)
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause, SourceVoxelSpacing
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import CELLPROFILER_NEURITE_ENGINE_PROFILE
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import enhance_or_suppress_features

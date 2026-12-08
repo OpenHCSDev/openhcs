@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import TypeVar
 
 from openhcs.core.source.source_image_identity import SourceImageIdentity
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_path_identity import source_path_identity, source_path_join
 from openhcs.constants import Backend
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
@@ -41,7 +42,7 @@ from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.io.virtual_workspace_metadata import OpenHCSMetadataPayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_metadata import SourceFilterClause, SourceMetadataMapping
+from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import SourceProjection
 from polystore.filemanager import FileManager
 

@@ -29,7 +29,7 @@ from openhcs.constants.constants import (
 )
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
-from openhcs.core.callable.function_patterns import (
+from openhcs.core.callable.function_pattern_syntax import (
     ABSOLUTE_ONLY_PATH_RESOLVER,
     DeclaredPathResolver,
 )
@@ -55,6 +55,7 @@ from openhcs.core.pipeline.compilation_session import (
     ResolvedPipelineDefinition,
     resolve_declared_dataclass_paths,
 )
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_workspace_projection import (
     DEFAULT_SOURCE_PROJECTION_CACHE,
 )
@@ -80,10 +81,7 @@ from openhcs.core.pipeline.step_attribute_stripper import StepAttributeStripper
 from openhcs.core.payload.image_file_serialization import (
     require_image_file_source_metadata,
 )
-from openhcs.core.source.source_bindings import (
-    CompiledSourceBindingPlan,
-    PrimaryPlaneRole,
-)
+from openhcs.core.source.source_bindings import PrimaryPlaneRole
 from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from objectstate import ObjectState, ObjectStateRegistry, get_base_type_for_lazy
 from openhcs.core.steps.function_step import FunctionStep  # Used for isinstance check

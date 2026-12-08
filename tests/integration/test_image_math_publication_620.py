@@ -23,7 +23,8 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_matchers import FromFileName
-from openhcs.core.source.source_metadata import MetadataExtractionRule, SourceVoxelSpacing
+from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import (
     OpenHCSMetadataSubdirectories, VirtualWorkspaceSourceProjectionEntries,

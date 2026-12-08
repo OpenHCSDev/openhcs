@@ -15,20 +15,22 @@ from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (
     PlateFileQueryRequest,
     PlateFileQueryResult,
+    PlateImageSampleRequest,
+    PlateImageSampleResult,
+    PlatePathInspectionRequest,
+    PlatePathInspectionResult,
+)
+from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionBounds,
     PlateInspectionConfidence,
     PlateInspectionDefaults,
     PlateInspectionImageFileSummary,
     PlateInspectionImageRecordSummary,
     PlateInspectionIssueCode,
-    PlateInspectionResultFileRecordSummary,
     PlateInspectionResultFilePreview,
+    PlateInspectionResultFileRecordSummary,
     PlateInspectionResultFileSummary,
     PlateInspectionStatus,
-    PlateImageSampleRequest,
-    PlateImageSampleResult,
-    PlatePathInspectionRequest,
-    PlatePathInspectionResult,
 )
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.plate_inspection_components import (

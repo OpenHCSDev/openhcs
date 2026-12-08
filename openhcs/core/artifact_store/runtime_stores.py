@@ -27,12 +27,12 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_matching import (
     SourceAxisMetadataScope,
     SourceImageSetIdentityCompatibility,
     SourceImageSetIdentityPolicy,
 )
-from openhcs.core.source.source_bindings import CompiledSourceBindingPlan
 from openhcs.core.axes.axis_declarations import PartitionAxis
 from openhcs.core.artifact_store.runtime_artifact_values import ArtifactKey
 from openhcs.core.artifacts.kinds import ArtifactType

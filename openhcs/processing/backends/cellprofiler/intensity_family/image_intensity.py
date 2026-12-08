@@ -9,7 +9,7 @@ import numpy as np
 
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,

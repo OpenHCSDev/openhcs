@@ -19,10 +19,11 @@ from openhcs.core.axes.component_group_scope import (
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactInput
+from openhcs.core.callable.function_pattern_syntax import FunctionGroupKey
 from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger, RuntimeProfileFieldValue
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.callable.function_patterns import FunctionGroupKey, RuntimeInvocationDomain
+from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCacheKey
 from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy, SourceCandidatePath
 from openhcs.core.steps.function_io import (

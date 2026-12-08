@@ -10,22 +10,24 @@ from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonValue
 from openhcs.agent.dto.plate import (
-    PlateInspectionDefaults,
     PlatePathInspectionRequest,
+    SelectedPlateFileQueryTarget,
+)
+from formbridge.bridge.dto import (
+    UiBridgeConnectionSpec,
+    UiStateSurfaceDocument,
+    UiStateSurfaceRequest,
+)
+from openhcs.agent.dto.plate_inspection_summary_dto import PlateInspectionDefaults
+from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryRequest,
     SelectedPlateFileQueryResult,
-    SelectedPlateFileQueryTarget,
     SelectedPlateFileStreamRequest,
     SelectedPlateFileStreamResult,
     SelectedPlateImageInspectionRequest,
     SelectedPlateImageInspectionResult,
     SelectedPlateImageSampleRequest,
     SelectedPlateImageSampleResult,
-)
-from formbridge.bridge.dto import (
-    UiBridgeConnectionSpec,
-    UiStateSurfaceDocument,
-    UiStateSurfaceRequest,
 )
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService

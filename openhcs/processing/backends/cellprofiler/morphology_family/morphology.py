@@ -26,6 +26,7 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -100,7 +101,6 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomainAdapter
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_structuring_elements import (

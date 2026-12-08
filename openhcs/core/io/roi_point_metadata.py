@@ -10,7 +10,7 @@ from polystore.roi import ROI
 
 from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
 from openhcs.core.source.source_matching import source_component_metadata_items
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 @dataclass(frozen=True, slots=True)

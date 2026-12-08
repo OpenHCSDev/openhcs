@@ -30,16 +30,16 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.artifact_store.runtime_stores import RuntimeArtifactQuery
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    NamedSourceBinding,
-    SourceSelector,
-)
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,

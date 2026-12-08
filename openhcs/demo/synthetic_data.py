@@ -42,12 +42,13 @@ from openhcs.core.source.source_projection import (
     SourceProjectionMetadataSerializer,
 )
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter, get_metadata_path
-from openhcs.core.source.source_metadata import SourceVoxelSpacing, source_metadata_dict
+from openhcs.core.source.source_metadata import source_metadata_dict
 from openhcs.core.dataset_sources.source import DatasetSource
 from polystore.constants import Backend
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.axes import Microscopy
 
 

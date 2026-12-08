@@ -61,7 +61,11 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from openhcs.core.source.source_metadata import SourceFilterClause
+from openhcs.core.source.source_metadata_filters import SourceFilterClause
+from openhcs.core.source.source_selectors import (
+    ComponentSelector,
+    SourceSelector,
+)
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
@@ -76,10 +80,8 @@ from openhcs.core.source.source_binding_workspace import (
     materialize_source_binding_workspace,
 )
 from openhcs.core.source.source_bindings import (
-    ComponentSelector,
     FromPipelineStart,
     NamedSourceBinding,
-    SourceSelector,
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline

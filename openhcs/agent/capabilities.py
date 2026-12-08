@@ -88,6 +88,10 @@ from openhcs.agent.dto.execution import (
     RuntimeBootstrapCloseResult,
     SourceWorkspaceSummary,
 )
+from openhcs.agent.dto.plate_synthetic_dto import (
+    SyntheticPlateGenerationRequest,
+    SyntheticPlateGenerationResult,
+)
 from openhcs.agent.dto.session import (
     DatasetListState,
     DatasetRequest,
@@ -136,8 +140,6 @@ from openhcs.agent.dto.plate import (
     PlateImageSampleResult,
     PlatePathInspectionRequest,
     PlatePathInspectionResult,
-    SyntheticPlateGenerationRequest,
-    SyntheticPlateGenerationResult,
 )
 from openhcs.agent.dto.viewer import ViewerEndpointDiscoveryResult
 from python_introspect import to_jsonable

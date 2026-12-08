@@ -12,9 +12,12 @@ import numpy as np
 
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from openhcs.core.source.source_metadata import SourceVoxelSpacing, SourceVoxelSpacingFields
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenanceFields,
+)
+from openhcs.core.source.source_voxel_spacing import (
+    SourceVoxelSpacing,
+    SourceVoxelSpacingFields,
 )
 
 

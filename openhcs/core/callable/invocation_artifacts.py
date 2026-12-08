@@ -10,13 +10,13 @@ from typing import TypeVar
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.input_source import InputSource, ReadPreviousStep
+from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
 from openhcs.core.axes.axis_declarations import Ungrouped, is_grouping_declaration
-from openhcs.core.callable.function_patterns import FunctionInvocationKey
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 from openhcs.core.axes.axis_declarations import GroupingDeclaration
 from openhcs.core.callable.callable_contract import CallableContract

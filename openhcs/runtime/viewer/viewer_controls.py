@@ -11,6 +11,7 @@ from numbers import Real
 from typing import Any, ClassVar, Self, TypeAlias, TypeVar
 
 import numpy as np
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import (
     StreamProducerIdentity,
@@ -22,7 +23,6 @@ from zmqruntime.viewer_protocol import (
     ViewerWireField,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 
 ViewerScalar: TypeAlias = str | int | float | bool | None
 VerticesYX: TypeAlias = tuple[tuple[float, float], ...]

@@ -10,6 +10,8 @@ from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.plate import (
     PlatePathInspectionRequest,
     PlatePathInspectionResult,
+)
+from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )

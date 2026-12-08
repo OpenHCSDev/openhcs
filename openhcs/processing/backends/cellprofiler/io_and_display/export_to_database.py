@@ -4,6 +4,10 @@ from __future__ import annotations
 
 
 
+from openhcs.core.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimeBatchExecutionDomain,
     runtime_batch_executor,
@@ -71,10 +75,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.core.materialization.options import FileBundleOptions
 
-from openhcs.core.callable.function_patterns import (
-FunctionInvocationKey,
-NormalizedFunctionItem,
-)
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 _MISSING_KEY = object()
 

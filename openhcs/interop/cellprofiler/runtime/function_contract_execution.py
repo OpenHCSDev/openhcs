@@ -6,6 +6,14 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
+from openhcs.core.callable.pure2d_strategies import (
+    Pure2DAuxiliaryOutputAggregator,
+    Pure2DInputSlicer,
+)
+from openhcs.core.callable.runtime_callable_policy import (
+    RuntimeCallablePolicy,
+    SignatureFilteredKwargs,
+)
 from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_dialect import executing_measurement_dialect
@@ -14,11 +22,7 @@ from openhcs.core.callable.processing_contracts import (
     CallableContractContractCall,
     PlaneSplit,
     ProcessingContract,
-    Pure2DAuxiliaryOutputAggregator,
-    Pure2DInputSlicer,
     Pure2DSliceResultBatch,
-    RuntimeCallablePolicy,
-    SignatureFilteredKwargs,
 )
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.callable.runtime_batch_contracts import (

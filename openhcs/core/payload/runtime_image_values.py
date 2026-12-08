@@ -48,10 +48,6 @@ from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenanceFields,
 )
-from openhcs.core.source.source_metadata import (
-    SourceVoxelSpacing,
-    SourceVoxelSpacingFields,
-)
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_spatial_domain import (
     FillValue,
@@ -68,6 +64,11 @@ from openhcs.core.source.source_spatial_domain import (
 from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from typing import ClassVar
+
+from openhcs.core.source.source_voxel_spacing import (
+    SourceVoxelSpacing,
+    SourceVoxelSpacingFields,
+)
 
 
 

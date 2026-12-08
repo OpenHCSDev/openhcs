@@ -19,6 +19,7 @@ from python_introspect import (
     dataclass_from_mapping,
     to_jsonable,
 )
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.util.jsonable import Jsonable
 from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
@@ -58,7 +59,6 @@ from zmqruntime.viewer_protocol import (
     ViewerTransportEndpoint,
 )
 
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerIntensityWindowControlOptions as ViewerIntensityWindowControlOptions,

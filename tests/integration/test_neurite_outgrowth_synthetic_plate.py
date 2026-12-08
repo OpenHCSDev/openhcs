@@ -51,6 +51,7 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     VFSConfig,
 )
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
@@ -58,7 +59,6 @@ from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.progress.types import set_progress_queue
 from openhcs.core.progress.live_measurements import LiveMeasurementProgressPayload
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspacePathLookup,
     VirtualWorkspaceSourceProjection,

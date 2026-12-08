@@ -61,7 +61,7 @@ from openhcs.agent.capability_transport import (
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
 )
-from openhcs.agent.dto.plate import (
+from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryRequest,
     SelectedPlateFileQueryResult,
     SelectedPlateFileStreamRequest,

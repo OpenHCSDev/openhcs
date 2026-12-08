@@ -17,6 +17,7 @@ from skimage.measure import regionprops
 
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
     NeuriteAdmissionPlanes,
@@ -70,7 +71,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 from openhcs.core.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.materialization.options import CsvOptions
 
 from openhcs.processing.backends.analysis.count_cells_simple import segment_metaxpress_round_objects

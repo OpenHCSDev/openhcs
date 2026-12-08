@@ -7,6 +7,7 @@ from openhcs.core.object_labels.object_label_storage import (
     object_label_dense_array,
     object_label_sparse_ijv_rows,
 )
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.processing.backends.cellprofiler.measurements import shape_numba_backend as shape_numba_backend
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,
@@ -46,7 +47,6 @@ from openhcs.core.payload.runtime_tabular_values import (
     FieldsStoredColumnsRows,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.source.source_metadata import SourceVoxelSpacing
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )

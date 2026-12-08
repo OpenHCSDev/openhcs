@@ -11,9 +11,9 @@ from polystore.tiff_header import TiffImageHeader
 from openhcs.core.source.source_metadata import (
     DeclaredSourceMetadata,
     SourceMetadataMapping,
-    SourceVoxelSpacing,
 )
 from openhcs.core.dataset_sources.plane_stores import SourceMetadataEnricher
+from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 
 class ImageXpressTiffMetadataEnricher(SourceMetadataEnricher):
