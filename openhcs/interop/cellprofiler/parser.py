@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
+from typing import Self
 
 
 from openhcs.constants import Backend
@@ -122,6 +123,29 @@ class _ImagePlaneDetailsRow:
     Series: str | None = None
     Index: str | None = None
     Channel: str | None = None
+
+    @classmethod
+    def from_row(cls, header: list[str], row: list[str]) -> Self:
+        values = {
+            name: (value.strip() or None)
+            for name, value in zip(header, row, strict=False)
+        }
+        return cls(
+            URL=values.get("URL"),
+            Series=values.get("Series"),
+            Index=values.get("Index"),
+            Channel=values.get("Channel"),
+        )
+
+    def to_plane_source(self) -> ImagePlaneSource | None:
+        if not self.URL:
+            return None
+        return ImagePlaneSource(
+            uri=self.URL,
+            series=self.Series,
+            index=self.Index,
+            colour_sample=self.Channel,
+        )
 
 
 class CPPipeParser:
@@ -367,27 +391,10 @@ class CPPipeParser:
                 row = self._csv_image_plane_row(row_line)
                 if not row:
                     continue
-                values = {
-                    name: (value.strip() or None)
-                    for name, value in zip(header, row, strict=False)
-                }
-                decoded_values = _ImagePlaneDetailsRow(
-                    URL=values.get("URL"),
-                    Series=values.get("Series"),
-                    Index=values.get("Index"),
-                    Channel=values.get("Channel"),
-                )
-                uri = decoded_values.URL
-                if not uri:
+                source = _ImagePlaneDetailsRow.from_row(header, row).to_plane_source()
+                if source is None:
                     continue
-                plane_sources.append(
-                    ImagePlaneSource(
-                        uri=uri,
-                        series=decoded_values.Series,
-                        index=decoded_values.Index,
-                        colour_sample=decoded_values.Channel,
-                    )
-                )
+                plane_sources.append(source)
                 if len(plane_sources) == expected_count:
                     break
             return _ImagePlaneDetailsTable(

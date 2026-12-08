@@ -123,6 +123,15 @@ class _ExportToDatabaseBoundArguments:
     wants_group_fields: bool
     group_fields: tuple[str, ...] | None = None
 
+    @classmethod
+    def from_mapping(cls, arguments: Mapping[str, Any]) -> _ExportToDatabaseBoundArguments:
+        return cls(
+            selected_objects=arguments["selected_objects"],
+            image_channels=arguments["image_channels"],
+            wants_group_fields=arguments["wants_group_fields"],
+            group_fields=arguments.get("group_fields"),
+        )
+
     def resolved_group_fields(self) -> tuple[str, ...]:
         if not self.wants_group_fields:
             return ()
@@ -515,12 +524,7 @@ class ExportToDatabaseModule(ArtifactExportModule):
         signature = inspect.signature(cls.require_callable())
         arguments = signature.bind_partial(**invocation.kwargs_dict)
         arguments.apply_defaults()
-        decoded = _ExportToDatabaseBoundArguments(
-            selected_objects=arguments.arguments["selected_objects"],
-            image_channels=arguments.arguments["image_channels"],
-            wants_group_fields=arguments.arguments["wants_group_fields"],
-            group_fields=arguments.arguments.get("group_fields"),
-        )
+        decoded = _ExportToDatabaseBoundArguments.from_mapping(arguments.arguments)
         selected_objects = decoded.selected_objects
         image_channels = decoded.image_channels
         group_fields = decoded.resolved_group_fields()

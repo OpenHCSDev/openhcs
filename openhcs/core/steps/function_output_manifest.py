@@ -131,17 +131,23 @@ class ProducedOutputSemantics(FunctionOutputIdentity):
             if group_component is None
             else self.component_values.get(group_component.name)
         )
+        fixed_values = tuple(
+            (component, str(value))
+            for component in AxisFamily.active().axes
+            if not issubclass(component, PartitionAxis)
+            and component is not group_component
+            and (value := self.component_values.get(component.name)) is not None
+        )
+        if group_component is None or group_value is None:
+            return RuntimeExecutionAxisScope.unscoped(
+                plan.axis_id,
+                fixed_component_values=fixed_values,
+            )
         return RuntimeExecutionAxisScope.from_raw(
             plan.axis_id,
-            component=group_component if group_value is not None else None,
+            component=group_component,
             value=group_value,
-            fixed_component_values=tuple(
-                (component, str(value))
-                for component in AxisFamily.active().axes
-                if not issubclass(component, PartitionAxis)
-                and component is not group_component
-                and (value := self.component_values.get(component.name)) is not None
-            ),
+            fixed_component_values=fixed_values,
         )
 
     def owns_persisted_artifact(
@@ -401,7 +407,11 @@ class StepOutputManifestStore:
                 if component is None
                 else record.component_values.get(component.name)
             )
-            key = plan.execution_group_scope.normalize_key(value)
+            key = (
+                None
+                if value is None
+                else plan.execution_group_scope.normalize_key(value)
+            )
             if plan.execution_group_scope.contains_runtime_key(key):
                 records_by_group.setdefault(key, []).append(record)
         patterns = tuple(dict.fromkeys(patterns))

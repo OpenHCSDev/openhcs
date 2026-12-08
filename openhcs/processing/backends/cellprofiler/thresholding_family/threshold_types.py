@@ -3,7 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Annotated, ClassVar, Self, TypedDict, Unpack, get_type_hints
+from typing import Annotated, ClassVar, Self, TypedDict
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
@@ -187,18 +187,6 @@ class RobustBackgroundThresholdSettings:
 
 
 @dataclass(frozen=True)
-class _GlobalThresholdKwargs:
-    lower_outlier_fraction: float | None = None
-    upper_outlier_fraction: float | None = None
-    averaging_method: CellProfilerAveragingMethod | str | None = None
-    variance_method: CellProfilerVarianceMethod | str | None = None
-    number_of_deviations: float | None = None
-    nbins: int | None = None
-    window_size: int | None = None
-    fraction: float | None = None
-
-
-@dataclass(frozen=True)
 class GlobalThresholdMethodParameters:
     """Method-specific parameters for CellProfiler global thresholding."""
 
@@ -210,61 +198,30 @@ class GlobalThresholdMethodParameters:
     max_intensity_fraction: float = 0.75
 
     @classmethod
-    def from_kwargs(cls, **kwargs: Unpack[GlobalThresholdKeywordArguments]) -> Self:
+    def from_kwargs(
+        cls,
+        *,
+        lower_outlier_fraction: float = 0.05,
+        upper_outlier_fraction: float = 0.05,
+        averaging_method: CellProfilerAveragingMethod | str = CellProfilerAveragingMethod.MEAN,
+        variance_method: CellProfilerVarianceMethod | str = CellProfilerVarianceMethod.STANDARD_DEVIATION,
+        number_of_deviations: float = 2.0,
+        nbins: int = CELLPROFILER_MULTI_OTSU_BINS,
+        window_size: int = 15,
+        fraction: float = 0.75,
+    ) -> Self:
         """Return canonical method parameters from public threshold kwargs."""
-        unknown = set(kwargs) - get_type_hints(GlobalThresholdKeywordArguments).keys()
-        if unknown:
-            raise TypeError(
-                "Unknown CellProfiler global threshold parameter(s): "
-                + ", ".join(sorted(unknown))
-            )
-        decoded = _GlobalThresholdKwargs(
-            lower_outlier_fraction=kwargs.get("lower_outlier_fraction"),
-            upper_outlier_fraction=kwargs.get("upper_outlier_fraction"),
-            averaging_method=kwargs.get("averaging_method"),
-            variance_method=kwargs.get("variance_method"),
-            number_of_deviations=kwargs.get("number_of_deviations"),
-            nbins=kwargs.get("nbins"),
-            window_size=kwargs.get("window_size"),
-            fraction=kwargs.get("fraction"),
-        )
         return cls(
             robust_background=RobustBackgroundThresholdSettings.from_values(
-                lower_outlier_fraction=(
-                    decoded.lower_outlier_fraction
-                    if "lower_outlier_fraction" in kwargs
-                    else 0.05
-                ),
-                upper_outlier_fraction=(
-                    decoded.upper_outlier_fraction
-                    if "upper_outlier_fraction" in kwargs
-                    else 0.05
-                ),
-                averaging_method=(
-                    decoded.averaging_method
-                    if "averaging_method" in kwargs
-                    else CellProfilerAveragingMethod.MEAN
-                ),
-                variance_method=(
-                    decoded.variance_method
-                    if "variance_method" in kwargs
-                    else CellProfilerVarianceMethod.STANDARD_DEVIATION
-                ),
-                number_of_deviations=(
-                    decoded.number_of_deviations
-                    if "number_of_deviations" in kwargs
-                    else 2.0
-                ),
+                lower_outlier_fraction=lower_outlier_fraction,
+                upper_outlier_fraction=upper_outlier_fraction,
+                averaging_method=averaging_method,
+                variance_method=variance_method,
+                number_of_deviations=number_of_deviations,
             ),
-            multiotsu_nbins=int(
-                decoded.nbins if "nbins" in kwargs else CELLPROFILER_MULTI_OTSU_BINS
-            ),
-            sauvola_window_size=int(
-                decoded.window_size if "window_size" in kwargs else 15
-            ),
-            max_intensity_fraction=float(
-                decoded.fraction if "fraction" in kwargs else 0.75
-            ),
+            multiotsu_nbins=int(nbins),
+            sauvola_window_size=int(window_size),
+            max_intensity_fraction=float(fraction),
         )
 
     def with_multiotsu_nbins(self, nbins: int) -> Self:
@@ -281,20 +238,17 @@ class GlobalThresholdSourceSelection:
 
 
 def threshold_mask_for_image_domain(
-    mask: np.ndarray | None, image_shape: tuple[int, ...], *, context: str
+    mask: np.ndarray, image_shape: tuple[int, ...], *, context: str
 ) -> np.ndarray | None:
     """Return the semantic threshold mask, dropping explicit all-true masks."""
-    if mask is not None:
-        present_mask = mask
-        mask_array = np.asarray(present_mask, dtype=np.bool_)
-        if mask_array.shape != image_shape:
-            raise ValueError(
-                f"{context} mask must match the image shape; got mask {mask_array.shape!r} for image {image_shape!r}."
-            )
-        if bool(np.all(mask_array)):
-            return None
-        return mask_array
-    return None
+    mask_array = np.asarray(mask, dtype=np.bool_)
+    if mask_array.shape != image_shape:
+        raise ValueError(
+            f"{context} mask must match the image shape; got mask {mask_array.shape!r} for image {image_shape!r}."
+        )
+    if bool(np.all(mask_array)):
+        return None
+    return mask_array
 
 
 @dataclass(frozen=True)

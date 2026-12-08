@@ -801,6 +801,17 @@ class _PartitionedSpreadsheetKwargs:
     export_all_measurement_types: bool | None = None
     delimiter: str | None = None
 
+    @classmethod
+    def from_mapping(cls, kwargs: Mapping[str, object]) -> _PartitionedSpreadsheetKwargs:
+        return cls(
+            output_directory=kwargs["output_directory"],
+            add_filename_prefix=kwargs["add_filename_prefix"],
+            file_selections=kwargs["file_selections"],
+            filename_prefix=kwargs.get("filename_prefix"),
+            export_all_measurement_types=kwargs.get("export_all_measurement_types"),
+            delimiter=kwargs.get("delimiter"),
+        )
+
     def require_filename_prefix(self) -> str:
         if self.filename_prefix is None:
             raise KeyError("filename_prefix")
@@ -824,14 +835,7 @@ def _partitioned_spreadsheet_export(
     batch = request.artifact_batch
     kwargs = {**runtime_callable_defaults(request.func), **request.kwargs}
     kwargs.pop(ExecutingContext.require_parameter_name(), None)
-    _decoded_kwargs = _PartitionedSpreadsheetKwargs(
-        output_directory=kwargs["output_directory"],
-        add_filename_prefix=kwargs["add_filename_prefix"],
-        file_selections=kwargs["file_selections"],
-        filename_prefix=kwargs.get("filename_prefix"),
-        export_all_measurement_types=kwargs.get("export_all_measurement_types"),
-        delimiter=kwargs.get("delimiter"),
-    )
+    _decoded_kwargs = _PartitionedSpreadsheetKwargs.from_mapping(kwargs)
     path_templates = (
         str(_decoded_kwargs.output_directory),
         str(_decoded_kwargs.require_filename_prefix()) if _decoded_kwargs.add_filename_prefix else "",

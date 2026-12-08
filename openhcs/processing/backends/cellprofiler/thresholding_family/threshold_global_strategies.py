@@ -210,8 +210,12 @@ def cellprofiler_get_global_threshold(
         threshold_image, conversion = primitives.log_transform(threshold_image)
     else:
         conversion = None
-    threshold_mask = threshold_mask_for_image_domain(
-        mask, threshold_image.shape, context="Global threshold"
+    threshold_mask = (
+        None
+        if mask is None
+        else threshold_mask_for_image_domain(
+            mask, threshold_image.shape, context="Global threshold"
+        )
     )
     values = (
         threshold_image[threshold_mask]

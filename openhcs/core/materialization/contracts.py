@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import _MISSING_TYPE, MISSING, dataclass, field, replace
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import ClassVar, TypeAlias
 
 import numpy as np
@@ -21,6 +21,7 @@ from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.interfaces import FilenameParser
 from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.options import FileOutputOptions, SourceOptions
+from openhcs.core.materialization.path_scopes import MaterializationRelativePathScope
 from openhcs.core.materialization.outputs import (
     MaterializationValue,
     Output,
@@ -539,6 +540,16 @@ class MaterializationContext(MaterializationTargetIdentityFields):
     write_mode: WriteMode = WriteMode.OVERWRITE
     source_paths: tuple[str, ...] = ()
     materialization_spec: MaterializationSpec | None = None
+
+    def scoped_relative_path(
+        self,
+        relative_path: PurePosixPath,
+        scope: MaterializationRelativePathScope,
+    ) -> PurePosixPath:
+        """Apply ``scope`` when an executing context owns this materialization."""
+        if self.context is None:
+            return relative_path
+        return scope.scoped_path(relative_path, self.context)
 
     def sample_numbers_for_export(
         self, relative_path: Path

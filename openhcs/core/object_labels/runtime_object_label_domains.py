@@ -271,11 +271,7 @@ class ObjectLabelDomainScope(ABC, metaclass=AutoRegisterMeta):
             raise ValueError(
                 "Plane-scoped object labels require a declared local plane projection."
             )
-        runtime_projection = RuntimePlaneAxisValueProjection.from_projector(
-            request.plane_projector,
-            request.label_payload.plane_axis,
-            request.source_aliases,
-        )
+        runtime_projection = request.alignment_runtime_projection()
         if runtime_projection is None:
             return None
         return declared_projection, runtime_projection

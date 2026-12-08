@@ -49,10 +49,18 @@ class _ManifestRootPathSpec:
     default_kind: object = None
     default: object = None
 
-    def resolve_raw_path(
-        self, name: str, value: Mapping[object, object], source_root: Path
-    ) -> str:
-        del value, source_root
+    @classmethod
+    def from_mapping(cls, raw: Mapping[object, object]) -> _ManifestRootPathSpec:
+        env_value = raw.get("env")
+        path_value = raw.get("path")
+        return cls(
+            env=env_value if isinstance(env_value, str) else None,
+            path=path_value if isinstance(path_value, str) else None,
+            default_kind=raw.get("default_kind"),
+            default=raw.get("default"),
+        )
+
+    def resolve_raw_path(self, name: str) -> str:
         env_path = os.environ.get(self.env) if self.env is not None else None
         if env_path is not None:
             return env_path
@@ -93,15 +101,7 @@ class ComparisonManifestPathResolver:
         if isinstance(value, str):
             raw_path = value
         elif isinstance(value, Mapping):
-            env_value = value.get("env")
-            path_value = value.get("path")
-            spec = _ManifestRootPathSpec(
-                env=env_value if isinstance(env_value, str) else None,
-                path=path_value if isinstance(path_value, str) else None,
-                default_kind=value.get("default_kind"),
-                default=value.get("default"),
-            )
-            raw_path = spec.resolve_raw_path(name, value, source_root)
+            raw_path = _ManifestRootPathSpec.from_mapping(value).resolve_raw_path(name)
         else:
             raise ValueError(f"Comparison manifest root {name!r} is invalid.")
         path = Path(os.path.expandvars(raw_path)).expanduser()

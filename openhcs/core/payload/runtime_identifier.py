@@ -18,23 +18,22 @@ def normalize_runtime_identifier(value: object) -> str:
     return _normalize_identifier_text(str(value).strip())
 
 
-def normalize_runtime_source_name(source_name: str | None) -> str | None:
+def normalize_runtime_source_name(source_name: str) -> str | None:
     """Return canonical source-image identity for runtime comparison."""
-    if source_name is not None:
-        raw_name = source_name
-        normalized = "__".join(
-            part
-            for part in (
-                normalize_runtime_identifier(part) for part in str(raw_name).split("__")
-            )
-            if part
+    normalized = "__".join(
+        part
+        for part in (
+            normalize_runtime_identifier(part) for part in str(source_name).split("__")
         )
-        return normalized or None
-    return None
+        if part
+    )
+    return normalized or None
 
 
-def runtime_source_name_tokens(source_name: str | None) -> tuple[str, ...]:
+def runtime_source_name_tokens(source_name: str | None = None) -> tuple[str, ...]:
     """Return canonical source-name tokens used by measurement dialects."""
+    if source_name is None:
+        return ()
     normalized = normalize_runtime_source_name(source_name)
     if normalized is None:
         return ()

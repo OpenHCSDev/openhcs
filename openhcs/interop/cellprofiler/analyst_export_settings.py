@@ -137,6 +137,19 @@ class _DatabaseExportParameterMapping:
     group_fields: tuple[str, ...] | None = None
     thumbnail_image_names: tuple[str, ...] | None = None
 
+    @classmethod
+    def from_mapping(cls, parameters: Mapping[str, Any]) -> _DatabaseExportParameterMapping:
+        return cls(
+            add_table_prefix=parameters["add_table_prefix"],
+            access_images_via_url=parameters["access_images_via_url"],
+            wants_group_fields=parameters["wants_group_fields"],
+            write_image_thumbnails=parameters["write_image_thumbnails"],
+            table_prefix=parameters.get("table_prefix"),
+            image_url_prepend=parameters.get("image_url_prepend"),
+            group_fields=parameters.get("group_fields"),
+            thumbnail_image_names=parameters.get("thumbnail_image_names"),
+        )
+
     def apply_conditional_defaults(self, values: dict[str, Any]) -> None:
         if self.add_table_prefix:
             if self.table_prefix is None:
@@ -203,17 +216,7 @@ class CellProfilerDatabaseExportSettings:
             for field in fields(cls)
             if field.name in parameters
         }
-        decoded = _DatabaseExportParameterMapping(
-            add_table_prefix=parameters["add_table_prefix"],
-            access_images_via_url=parameters["access_images_via_url"],
-            wants_group_fields=parameters["wants_group_fields"],
-            write_image_thumbnails=parameters["write_image_thumbnails"],
-            table_prefix=parameters.get("table_prefix"),
-            image_url_prepend=parameters.get("image_url_prepend"),
-            group_fields=parameters.get("group_fields"),
-            thumbnail_image_names=parameters.get("thumbnail_image_names"),
-        )
-        decoded.apply_conditional_defaults(values)
+        _DatabaseExportParameterMapping.from_mapping(parameters).apply_conditional_defaults(values)
         return cls(**values)
 
     def __post_init__(self) -> None:

@@ -44,7 +44,10 @@ class ComponentGroupScope(ABC):
         """Read a scope from its raw spelling: group keys plus a component."""
 
         keys = tuple(
-            dict.fromkeys(ComponentGroupScope.normalize_key(key) for key in group_keys)
+            dict.fromkeys(
+                None if key is None else ComponentGroupScope.normalize_key(key)
+                for key in group_keys
+            )
         )
         if component is None:
             if keys not in ((), (None,)):
@@ -65,9 +68,7 @@ class ComponentGroupScope(ABC):
         return StaticGroupScope(axis, keys)
 
     @staticmethod
-    def normalize_key(key: Hashable | None) -> ComponentGroupKey:
-        if key is None:
-            return None
+    def normalize_key(key: Hashable) -> str:
         return str(key)
 
     @classmethod
@@ -156,9 +157,11 @@ class ComponentGroupScope(ABC):
     ) -> tuple[ComponentGroupKey, ...]:
         """Return the keys one observed coordinate can execute under."""
 
-    def contains_runtime_key(self, key: Hashable | None) -> bool:
+    def contains_runtime_key(self, key: Hashable | None = None) -> bool:
         """Return whether one concrete invocation belongs to this scope."""
-        return self._contains_normalized_key(self.normalize_key(key))
+        return self._contains_normalized_key(
+            None if key is None else self.normalize_key(key)
+        )
 
     @abstractmethod
     def _contains_normalized_key(self, normalized_key: str | None) -> bool:
@@ -394,13 +397,12 @@ class DynamicGroupScope(GroupedScope):
         return True
 
     def resolve_runtime_key(self, runtime_key):
-        normalized_key = self.normalize_key(runtime_key)
-        if normalized_key is None:
+        if runtime_key is None:
             raise ValueError(
                 f"Dynamic {self.component.name} component scope requires a "
                 "concrete runtime key."
             )
-        return normalized_key
+        return self.normalize_key(runtime_key)
 
     def selectable_from(self, producer_scope):
         return producer_scope.groups_by(self.component)
@@ -516,7 +518,9 @@ class StaticGroupScope(GroupedScope):
         return set(self.keys).issubset(keys)
 
     def resolve_runtime_key(self, runtime_key):
-        normalized_key = self.normalize_key(runtime_key)
+        normalized_key = (
+            None if runtime_key is None else self.normalize_key(runtime_key)
+        )
         if normalized_key in self.keys:
             return normalized_key
         raise ValueError(
@@ -584,22 +588,25 @@ class RuntimeExecutionAxisScope:
     fixed_component_values: RuntimeFixedComponentValues = ()
 
     @classmethod
-    def from_context(
+    def unscoped(
         cls,
-        context: ProcessingContext,
+        axis_id: str,
         *,
-        component: type[Axis] | str | None = None,
-        value: SourceMetadataScalar = None,
+        fixed_component_values: Iterable[
+            tuple[type[Axis], SourceMetadataScalar]
+        ] = (),
     ) -> RuntimeExecutionAxisScope:
-        axis_id = context.axis_id
         if not axis_id:
-            raise RuntimeError(
-                "ProcessingContext.axis_id is required for runtime execution."
-            )
-        return cls.from_raw(
-            str(axis_id),
-            component=component,
-            value=value,
+            raise ValueError("RuntimeExecutionAxisScope.axis_id cannot be empty.")
+        canonical_fixed_values = cls._canonical_fixed_component_values(
+            fixed_component_values,
+            group_component=None,
+        )
+        return cls.classified(
+            axis_id=str(axis_id),
+            component=None,
+            value=None,
+            fixed_component_values=canonical_fixed_values,
         )
 
     @classmethod
@@ -607,7 +614,7 @@ class RuntimeExecutionAxisScope:
         cls,
         axis_id: str,
         *,
-        component: type[Axis] | str | None,
+        component: type[Axis] | str,
         value: SourceMetadataScalar,
         fixed_component_values: Iterable[
             tuple[type[Axis], SourceMetadataScalar]
@@ -615,9 +622,7 @@ class RuntimeExecutionAxisScope:
     ) -> RuntimeExecutionAxisScope:
         if not axis_id:
             raise ValueError("RuntimeExecutionAxisScope.axis_id cannot be empty.")
-        resolved_component = (
-            None if component is None else AxisFamily.active().require(component)
-        )
+        resolved_component = AxisFamily.active().require(component)
         canonical_value = None if value is None else str(value)
         canonical_fixed_values = cls._canonical_fixed_component_values(
             fixed_component_values,
@@ -778,11 +783,17 @@ class RuntimeExecutionAxisScope:
             for component in own_fixed.keys() & other_fixed.keys()
         ):
             return None
-        return type(self).from_raw(
+        merged_fixed = tuple((own_fixed | other_fixed).items())
+        if self.component is None:
+            return self.__class__.unscoped(
+                self.axis_id,
+                fixed_component_values=merged_fixed,
+            )
+        return self.__class__.from_raw(
             self.axis_id,
             component=self.component,
             value=self.value_text,
-            fixed_component_values=tuple((own_fixed | other_fixed).items()),
+            fixed_component_values=merged_fixed,
         )
 
     @property
@@ -843,10 +854,8 @@ class RuntimeExecutionAxisScope:
     def without_group_coordinate(self) -> RuntimeExecutionAxisScope:
         """Drop the active group coordinate while retaining fixed runtime identity."""
         fixed_values = self._fixed_values_for_retargeting(None)
-        return type(self).from_raw(
+        return self.__class__.unscoped(
             self.axis_id,
-            component=None,
-            value=None,
             fixed_component_values=tuple(fixed_values.items()),
         )
 

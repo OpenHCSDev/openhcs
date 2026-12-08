@@ -1323,7 +1323,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
 
     def debug_value_facts(
         self,
-        plane_projector: RuntimePlaneAxisProjector | None,
+        plane_projector: RuntimePlaneAxisProjector | None = None,
     ) -> tuple[list[str], RuntimePlaneAxisValueProjection | None]:
         array_facts, _ = self.debug_array_facts()
         facts = list(array_facts)
@@ -1340,7 +1340,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
             )
         payload_shape = tuple(int(axis_size) for axis_size in self.shape)
         projection, declared_cardinality = metadata.plane_axis.append_leading_debug_facts(
-            metadata, payload_shape, plane_projector, facts
+            metadata, payload_shape, facts, plane_projector=plane_projector
         )
         facts.extend(
             (
@@ -1912,7 +1912,7 @@ class ImagePayload(RuntimeArrayPayload, RuntimeSliceProjectableValue, SpatiallyP
         *,
         canonical_specs: tuple[Any, ...],
         function_name: str,
-        plane_projection: RuntimePlaneAxisValueProjection | None,
+        plane_projection: RuntimePlaneAxisValueProjection | None = None,
         slice_value_for_plane: Callable[[Any, RuntimePlaneAxisValueProjection], Any],
     ) -> tuple[Any, ...] | None:
         """Extract canonical return output slices, or None if already contextualized."""

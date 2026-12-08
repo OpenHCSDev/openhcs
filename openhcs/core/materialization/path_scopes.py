@@ -16,7 +16,7 @@ class MaterializationRelativePathScope(ABC):
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: object | None,
+        context: object,
     ) -> PurePosixPath:
         """Return the relative path owned by one runtime execution context."""
 
@@ -28,7 +28,7 @@ class SharedMaterializationRelativePathScope(MaterializationRelativePathScope):
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: object | None,
+        context: object,
     ) -> PurePosixPath:
         del context
         return relative_path
@@ -41,14 +41,9 @@ class ExecutionAxisMaterializationRelativePathScope(MaterializationRelativePathS
     def scoped_path(
         self,
         relative_path: PurePosixPath,
-        context: object | None,
+        context: object,
     ) -> PurePosixPath:
-        if context is not None:
-            present_context = context
-            if present_context.execution_axis_count() <= 1:
-                return relative_path
-            axis_token = OpenHCSPlaneAddress.component_token(
-                present_context.require_axis_id()
-            )
-            return PurePosixPath(axis_token) / relative_path
-        return relative_path
+        if context.execution_axis_count() <= 1:
+            return relative_path
+        axis_token = OpenHCSPlaneAddress.component_token(context.require_axis_id())
+        return PurePosixPath(axis_token) / relative_path

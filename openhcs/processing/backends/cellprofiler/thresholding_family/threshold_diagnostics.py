@@ -95,7 +95,7 @@ class ThresholdDiagnosticRequest:
         *,
         backend: NumbaNumpyThresholdDiagnosticsBackendStrategy,
         image: np.ndarray,
-        mask: np.ndarray | None,
+        mask: np.ndarray | None = None,
         binary_image: np.ndarray,
         proven_unit_interval_scale: int | None,
     ) -> ThresholdDiagnosticRequest:
@@ -106,10 +106,14 @@ class ThresholdDiagnosticRequest:
                 "Threshold diagnostics binary image must match the image shape; "
                 f"got binary {binary_array.shape!r} for image {image_array.shape!r}."
             )
-        mask_array = threshold_mask_for_image_domain(
-            mask,
-            image_array.shape,
-            context="Threshold diagnostics",
+        mask_array = (
+            None
+            if mask is None
+            else threshold_mask_for_image_domain(
+                mask,
+                image_array.shape,
+                context="Threshold diagnostics",
+            )
         )
         return cls(
             backend=backend,

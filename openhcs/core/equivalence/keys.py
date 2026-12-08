@@ -104,7 +104,9 @@ class RuntimeMeasurementSourceQualification:
         object.__setattr__(
             self,
             "row_source_name",
-            normalize_runtime_source_name(self.row_source_name),
+            None
+            if self.row_source_name is None
+            else normalize_runtime_source_name(self.row_source_name),
         )
 
     @property
@@ -135,9 +137,11 @@ class RuntimeMeasurementSourcePair:
     @classmethod
     def from_source_name(
         cls,
-        source_name: str | None,
+        source_name: str | None = None,
     ) -> RuntimeMeasurementSourcePair | None:
         """Decode the canonical ordered source-pair identity."""
+        if source_name is None:
+            return None
         normalized = normalize_runtime_source_name(source_name)
         if normalized is None:
             return None
@@ -233,8 +237,8 @@ class RuntimeMeasurementFeatureKey:
         """Build a key through the dialect's declared source-name encoding."""
         source_qualified_feature = measurement_dialect.encode_source_qualified_feature(
             feature_name,
-            source_name,
             subject.scope,
+            source_name=source_name,
             qualifiers=qualifiers,
         )
         resolved_subject = subject
@@ -288,9 +292,9 @@ class RuntimeMeasurementFeatureKey:
         """Bind this key to a source-qualified semantic feature family."""
         return measurement_dialect.source_qualified_feature_family(
             self.feature_name,
-            self.source_name,
             self.subject.scope,
             feature_families,
+            source_name=self.source_name,
         )
 
     def belongs_to_source_qualified_feature_family(
@@ -745,7 +749,11 @@ class RuntimeMeasurementFeatureNameProjection:
 
     def project(self) -> tuple[str, str | None]:
         normalized = self.semantic_projection.feature_name
-        normalized_source_name = normalize_runtime_source_name(self.source_name)
+        normalized_source_name = (
+            None
+            if self.source_name is None
+            else normalize_runtime_source_name(self.source_name)
+        )
         if (
             self.policy.measurement_feature_name_mode
             is RuntimeMeasurementFeatureNameMode.FULL
