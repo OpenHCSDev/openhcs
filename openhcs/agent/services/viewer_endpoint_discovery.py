@@ -23,6 +23,7 @@ from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerEndpointDiscoveryResult,
     ViewerWindowStateRequest,
+    ViewerWindowStateResult,
 )
 from openhcs.agent.services.viewer_window_gateway import ZMQViewerWindowGateway
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
@@ -152,7 +153,6 @@ def _projection_from_response(
     if not isinstance(response, dict):
         return None, None, None
     try:
-        from openhcs.agent.dto.viewer import ViewerWindowStateResult
         result = ViewerWindowStateResult.from_mapping(response)
         viewer = result.viewer
         viewer_type = viewer.type if viewer is not None else None

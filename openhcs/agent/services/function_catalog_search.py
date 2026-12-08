@@ -32,7 +32,7 @@ from openhcs.agent.dto.function_parameter_dto import (
 )
 from openhcs.agent.dto.functions import FunctionCatalogEntry
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.invocation_artifacts import PipelineInvocationContractProviderAuthority
+from openhcs.core.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
 from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
 

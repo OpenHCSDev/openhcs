@@ -22,6 +22,7 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_output_matching import RuntimeOutputBundle
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
@@ -32,7 +33,6 @@ from openhcs.core.pipeline.annotation_checks import (
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.axes.axis_declarations import Axis
 
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,

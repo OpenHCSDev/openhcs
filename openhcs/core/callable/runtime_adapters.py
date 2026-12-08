@@ -12,7 +12,10 @@ from python_introspect import add_parameter_exclusions
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.callable.callable_declaration_values import RuntimeAdapterSpecContract
 from openhcs.core.callable.function_pattern_syntax import InvocationArtifactInputProjectionKey
-from openhcs.core.payload.aligned_image_payload import NaturalExecution
+from openhcs.core.payload.aligned_image_execution_modes import (
+    ImagePayloadExecutionMode,
+    NaturalExecution,
+)
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_universe_requests import SourceUniverseRequest
 from openhcs.core.util.artifact_key_selection import (
@@ -40,7 +43,6 @@ from openhcs.core.callable.object_label_execution_modes import (
     SingletonRuntimeSlice,
 )
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.payload.aligned_image_payload import ImagePayloadExecutionMode
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 
 

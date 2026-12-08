@@ -20,7 +20,7 @@ from openhcs.core.object_labels.relationship_payload_strategies import (
     object_label_identity_lineage_payload,
     object_label_parent_child_payload,
 )
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection

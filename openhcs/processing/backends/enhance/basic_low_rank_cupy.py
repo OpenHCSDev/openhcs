@@ -3,6 +3,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from openhcs.processing.backends.enhance.basic_processor_numpy import (
+    basic_flatfield_correction_numpy,
+)
 from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMode
 from openhcs.utils.import_utils import optional_import_placeholder
 
@@ -439,10 +442,6 @@ def _cpu_fallback_flatfield_correction(
     """CPU fallback for flatfield correction when GPU runs out of memory."""
 
     try:
-        from openhcs.processing.backends.enhance.basic_processor_numpy import (
-            basic_flatfield_correction_numpy,
-        )
-
         # 🔧 AGGRESSIVE GPU CLEANUP: Free as much GPU memory as possible before CPU conversion
         logger.info("🔧 CPU FALLBACK: Clearing GPU memory before CPU conversion...")
         try:

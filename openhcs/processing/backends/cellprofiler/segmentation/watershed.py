@@ -8,7 +8,7 @@ from openhcs.core.callable.callable_decorators import (
     callable_request,
 )
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
+from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation

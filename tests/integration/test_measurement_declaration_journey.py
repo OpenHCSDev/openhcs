@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from openhcs.core.callable.function_pattern_syntax import normalize_function_pattern
+from openhcs.core.callable.invocation_contract_providers import MainFlowArtifactContractProvider
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.progress.types import ProgressExecutionContext
@@ -35,10 +36,7 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     StepSourceBindingsConfig,
 )
-from openhcs.core.callable.invocation_artifacts import (
-    ArtifactDeclarationStepContext,
-    MainFlowArtifactContractProvider,
-)
+from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.function_step_document import FunctionStepDocumentCodec
 from openhcs.core.measurements.measurement_feature_queries import measurement_values_for_feature
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -83,7 +81,7 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
     identify_secondary_objects,
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdMethod
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
 )

@@ -30,6 +30,12 @@ from openhcs.pyqt_gui.widgets.image_browser import (
     ImageBrowserWidget,
     OrchestratorDataset,
 )
+from openhcs.core.dataset_sources.openhcs_metadata_document import (
+    build_metadata_view_document,
+)
+from openhcs.processing.backends.analysis.consolidate_analysis_results import (
+    consolidate_results_directories,
+)
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
@@ -314,7 +320,6 @@ class PlateViewerWindow(BaseFormDialog):
         try:
             metadata_handler = self.orchestrator.microscope_handler.metadata_handler
             plate_path = self.orchestrator.dataset_root
-            from openhcs.core.dataset_sources.openhcs_metadata_document import build_metadata_view_document
             document = build_metadata_view_document(metadata_handler,
                 plate_path,
                 self.orchestrator.microscope_handler,
@@ -379,10 +384,6 @@ class PlateViewerWindow(BaseFormDialog):
             plate_metadata_config = effective_config.plate_metadata_config
 
             # Use consolidated function that handles both per-directory and global consolidation
-            from openhcs.processing.backends.analysis.consolidate_analysis_results import (
-                consolidate_results_directories,
-            )
-
             successful_dirs, failed_dirs = consolidate_results_directories(
                 results_dirs=results_dirs,
                 plate_path=plate_path,

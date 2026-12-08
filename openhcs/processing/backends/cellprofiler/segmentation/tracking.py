@@ -113,7 +113,6 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
-_MISSING_KEY = object()
 
 class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPolicy):
     """TrackObjects emits object rows and image-level tracking counts together."""

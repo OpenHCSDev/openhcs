@@ -6,11 +6,12 @@ from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedCol
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.measurement_table_joins import joined_measurement_source_provenance
 from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.payload.aligned_image_stacks import (
-    AlignedImageStack,
-    ImageOutputBundle,
+from openhcs.core.payload.aligned_image_execution_modes import (
+    ImagePayloadExecutionMode,
+    NaturalExecution,
 )
+from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
+from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimeSlicePlaneAxis,
 )
@@ -24,10 +25,6 @@ from dataclasses import (
 )
 from typing import cast
 
-from openhcs.core.payload.aligned_image_payload import (
-    ImagePayloadExecutionMode,
-    NaturalExecution,
-)
 from openhcs.core.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (

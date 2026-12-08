@@ -12,7 +12,7 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
-from openhcs.core.payload.aligned_image_payload import (
+from openhcs.core.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )

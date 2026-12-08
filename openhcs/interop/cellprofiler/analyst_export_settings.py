@@ -21,8 +21,6 @@ from openhcs.interop.cellprofiler.workspace_export import (
 )
 
 
-_MISSING_KEY = object()
-
 class CellProfilerObjectTableMode(str, Enum):
     """ExportToDatabase object-table layout requested by a CP pipeline."""
 

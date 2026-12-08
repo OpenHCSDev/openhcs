@@ -14,6 +14,10 @@ from openhcs.core.callable.function_pattern_syntax import (
     NormalizedFunctionPattern,
     normalize_function_pattern,
 )
+from openhcs.core.callable.invocation_contract_providers import (
+    CompositeInvocationContractProvider,
+    callable_contract_artifact_declarations,
+)
 from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
@@ -45,8 +49,6 @@ from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.util.step_dependencies import NoMainFlowInput, PipelineStartInput, StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.invocation_artifacts import CompositeInvocationContractProvider
-from openhcs.core.callable.invocation_artifacts import callable_contract_artifact_declarations
 from openhcs.core.callable.invocation_artifacts import InvocationContractPlan
 from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 from openhcs.core.util.step_dependencies import StepInputDependency

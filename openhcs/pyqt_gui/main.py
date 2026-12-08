@@ -90,7 +90,12 @@ from openhcs.pyqt_gui.session_rendering import (
     OperationPresenter,
     QtSessionEventRelay,
 )
+from openhcs.processing.backends.analysis.consolidate_analysis_results import (
+    consolidate_analysis_results,
+    consolidate_multi_plate_summaries,
+)
 from openhcs.pyqt_gui.config import PyQtGuiRuntimeContext, ShortcutConfig, UIConfig
+from openhcs.pyqt_gui.services.logging_config import configure_gui_logging
 from openhcs.desktop.restart import DesktopSessionRestart
 from openhcs.desktop.update import (
     DesktopRestartSession,
@@ -315,19 +320,11 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
         previous_config = self.runtime_context.ui_config
         try:
             if new_config.logging != previous_config.logging:
-                from openhcs.pyqt_gui.services.logging_config import (
-                    configure_gui_logging,
-                )
-
                 configure_gui_logging(new_config.logging)
             self._apply_ui_config_consumers(new_config)
         except Exception:
             try:
                 if new_config.logging != previous_config.logging:
-                    from openhcs.pyqt_gui.services.logging_config import (
-                        configure_gui_logging,
-                    )
-
                     configure_gui_logging(previous_config.logging)
                 self._apply_ui_config_consumers(previous_config)
             except Exception:
@@ -1169,11 +1166,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
         try:
             from objectstate import get_live_global_config
 
-            from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-            from openhcs.processing.backends.analysis.consolidate_analysis_results import (
-                consolidate_analysis_results,
-            )
-
             # Get global config
             global_config = get_live_global_config(GlobalPipelineConfig)
 
@@ -1235,10 +1227,6 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
             return
 
         try:
-            from openhcs.processing.backends.analysis.consolidate_analysis_results import (
-                consolidate_multi_plate_summaries,
-            )
-
             # Extract plate names from file paths (parent directory name)
             plate_names = [Path(f).parent.name for f in selected_files]
 

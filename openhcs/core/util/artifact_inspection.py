@@ -16,8 +16,6 @@ from openhcs.core.callable.function_patterns import (
 )
 
 
-_MISSING_KEY = object()
-
 @dataclass(frozen=True)
 class CompiledArtifactInvocationInspection:
     """Exact artifact contracts and plans for one compiled invocation."""

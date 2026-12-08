@@ -90,11 +90,11 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerVarianceMethod,
     normalize_cellprofiler_image,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.callable_contract import CallableProjection

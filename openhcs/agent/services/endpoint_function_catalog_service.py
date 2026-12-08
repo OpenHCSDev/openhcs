@@ -51,6 +51,7 @@ from openhcs.runtime.zmq.function_catalog_execution_client import (
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 from openhcs.core.callable.function_reference import FunctionReference
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 logger = logging.getLogger(__name__)
 
@@ -313,10 +314,6 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             return CustomFunctionRegistrationResult.uncertain(request, error)
         if not request.persist:
             try:
-                from openhcs.processing.custom_functions.manager import (
-                    CustomFunctionManager,
-                )
-
                 CustomFunctionManager(create_storage=False).register_from_code(
                     request.source_code,
                     persist=False,

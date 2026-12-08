@@ -34,6 +34,7 @@ from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
 from objectstate.object_state import ObjectState
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
+from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.steps.function_step import FunctionStep
 
 logger = logging.getLogger(__name__)
@@ -159,7 +160,6 @@ class OpenHCSWindowCreationAuthority:
         """Create PipelineConfig editor window for a plate."""
         from objectstate import ObjectStateRegistry
 
-        from openhcs.core.config.pipeline_config import PipelineConfig
         from pyqt_reactive.windows.config_window import ConfigWindowTabSpec
 
 

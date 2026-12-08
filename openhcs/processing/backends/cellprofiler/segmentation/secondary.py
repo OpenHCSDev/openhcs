@@ -84,11 +84,11 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
     CellProfilerVarianceMethod,
     normalize_cellprofiler_image,
 )
-from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import (
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import (
     CellProfilerThresholdMethod,
-    CellProfilerThresholdScope,
     CellProfilerThresholdSettings,
 )
+from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modules import (
     OutputObjectThresholdMeasurementRecordRowsMixin,
     ThresholdSettingsModule,

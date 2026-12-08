@@ -74,16 +74,18 @@ from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
-from openhcs.processing.backends.cellprofiler.io_and_display.display_renderers import (
-    AggregationMethod,
+from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import (
     ColorMapScale,
-    DensityPlotData,
     DisplayDataOnImageRenderer,
     DisplayDataOnImageRequest,
     DisplayMode,
+    ObjectsOrImage,
+)
+from openhcs.processing.backends.cellprofiler.io_and_display.display_renderers import (
+    AggregationMethod,
+    DensityPlotData,
     HistogramResult,
     ObjectOrImage,
-    ObjectsOrImage,
     PlatemapData,
     PlatemapSummary,
     PlateType,

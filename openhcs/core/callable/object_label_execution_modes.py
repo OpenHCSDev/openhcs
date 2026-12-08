@@ -10,7 +10,7 @@ from typing import Any
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs._registry import KeyedAutoRegistry
-from openhcs.core.payload.aligned_image_payload import (
+from openhcs.core.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )

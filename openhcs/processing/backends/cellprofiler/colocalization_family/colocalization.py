@@ -6,6 +6,7 @@ from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabel
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
+from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.field_spec import FieldSpec
 
@@ -22,7 +23,6 @@ import numpy as np
 
 from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.payload.aligned_image_payload import FullStackExecution
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
