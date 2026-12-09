@@ -148,7 +148,7 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
             )
         plan.require_function_execution_ready()
         source_backend = Backend(
-            context.microscope_handler.get_primary_backend(
+            context.source_handler.get_primary_backend(
                 context.input_dir,
                 context.filemanager,
             )
@@ -189,7 +189,7 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
             )
         source_context = (
             request.context.runtime_source_binding_context_cache.source_pattern_context(
-                parser=request.context.microscope_handler.parser,
+                parser=request.context.source_handler.parser,
                 projection=projection,
                 metadata_rules=request.source_binding_plan.metadata_rules,
             )
@@ -370,12 +370,12 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
         metadata_rules = self.plan.source_binding_plan.metadata_rules
         if self.source_projection is not None:
             return self.context.runtime_source_binding_context_cache.source_pattern_context(
-                parser=self.context.microscope_handler.parser,
+                parser=self.context.source_handler.parser,
                 projection=self.source_projection,
                 metadata_rules=metadata_rules,
             )
         return SourcePatternResolutionContext.from_sources(
-            parser=self.context.microscope_handler.parser,
+            parser=self.context.source_handler.parser,
             source_paths_by_virtual_path={},
             metadata_rules=metadata_rules,
         )
@@ -403,7 +403,7 @@ class SourceUniverseRequest(metaclass=AutoRegisterMeta):
                 axis_id=self.plan.axis_id,
                 backend=self.source_backend.value,
                 filemanager=self.context.filemanager,
-                microscope_handler=self.context.microscope_handler,
+                source_handler=self.context.source_handler,
             )
         )
 

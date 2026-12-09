@@ -198,7 +198,7 @@ class StreamingConfigBehaviorMixin:
         context,
     ) -> StreamingViewerSurface:
         source = ViewerStreamSourceIdentity(
-            microscope_handler=context.microscope_handler,
+            source_handler=context.source_handler,
             plate_path=context.dataset_root,
         )
         return self.viewer_surface(source, context.transport_config)

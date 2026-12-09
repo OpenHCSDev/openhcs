@@ -26,7 +26,7 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from metaclass_registry import AutoRegisterMeta
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
-from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
+from polystore.streaming.viewer_transport import ViewerSourceHandlerABC
 
 from polystore.constants import Backend
 from openhcs.core.context.processing_context import ExecutingContext
@@ -214,7 +214,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
     def build_metadata_view_document(
         self,
         dataset_root: Union[str, Path],
-        microscope_handler: ViewerMicroscopeHandlerABC,
+        source_handler: ViewerSourceHandlerABC,
     ) -> MetadataViewDocument:
         """Project subdirectory-keyed OpenHCS metadata into the standard UI document."""
         metadata_document = self.load_metadata_document(dataset_root)
@@ -1029,7 +1029,7 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
         For example, if processing filters to only channels 1-2, the metadata will show only those channels.
         """
         context = request.context
-        handler = context.microscope_handler
+        handler = context.source_handler
 
         context.require_metadata_cache()
 

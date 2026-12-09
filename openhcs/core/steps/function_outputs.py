@@ -121,7 +121,7 @@ class MemoryOutputWriter:
         output_paths = [
             record.path_under(plan.output_dir) for record in produced_outputs
         ]
-        handler = context.microscope_handler
+        handler = context.source_handler
         parser = handler.parser
         microscope_type = handler.source_name
         row, col = parser.extract_component_coordinates(plan.axis_id)

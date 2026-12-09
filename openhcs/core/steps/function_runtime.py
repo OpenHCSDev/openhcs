@@ -209,7 +209,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         return step_output_manifest(self.context).producer_output_records_for_paths(
             self.execution_plan,
             matching_files,
-            self.context.microscope_handler.parser,
+            self.context.source_handler.parser,
         )
 
     @property
@@ -352,7 +352,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         plan = self.execution_plan
         if not plan.requires_main_flow_checkpoint(self.context.step_plans):
             return
-        parser = self.context.microscope_handler.parser
+        parser = self.context.source_handler.parser
         manifest = step_output_manifest(self.context)
         producer_records = self.passthrough_producer_records(matching_files)
         if producer_records is None:
@@ -377,7 +377,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         return step_output_manifest(self.context).producer_output_contexts_for_paths(
             self.execution_plan,
             matching_files,
-            self.context.microscope_handler.parser,
+            self.context.source_handler.parser,
         )
 
     def _resolve_matching_files(
@@ -391,11 +391,11 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
     ]:
         context = self.context
         plan = self.execution_plan
-        if not context.microscope_handler:
+        if not context.source_handler:
             raise RuntimeError("DatasetSource not available in context.")
         output_manifest = step_output_manifest(context)
         producer_index = output_manifest.producer_record_index_for(
-            plan, context.microscope_handler.parser,
+            plan, context.source_handler.parser,
         )
         producer_records = (
             None if producer_index is None
@@ -410,7 +410,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             self.source_workspace_projection_authority().projection_if_available()
         )
         if not matching_files:
-            matching_files = context.microscope_handler.path_list_from_pattern(
+            matching_files = context.source_handler.path_list_from_pattern(
                 str(plan.input_dir),
                 self.pattern_group_info,
                 context.filemanager,
@@ -430,7 +430,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
                 matching_files,
                 source_bindings=self.main_flow_source_binding_plan,
                 identity_policy=context.source_image_set_identity_policy,
-                parser=context.microscope_handler.parser,
+                parser=context.source_handler.parser,
             )
             matching_files = [record.output_path for record in producer_records]
             producer_matching_files = tuple(matching_files)
@@ -614,7 +614,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             axis_id=self.execution_plan.axis_id,
         )
         return self.context.runtime_source_binding_context_cache.source_pattern_context(
-            parser=self.context.microscope_handler.parser,
+            parser=self.context.source_handler.parser,
             projection=projection,
             metadata_rules=self.source_binding_plan.metadata_rules,
         )
@@ -654,7 +654,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
             universe_state.source_metadata_by_path
         )
         source_context = SourcePatternResolutionContext.from_sources(
-            parser=self.context.microscope_handler.parser,
+            parser=self.context.source_handler.parser,
             source_paths_by_virtual_path={},
             source_metadata_by_path=source_metadata,
             metadata_rules=self.source_binding_plan.metadata_rules,
@@ -831,7 +831,7 @@ class PatternGroupExecutionRequest(PatternGroupExecutionScope):
         context = self.context
         input_filename = matching_files[index] if index < len(matching_files) else None
         output_path_request = FunctionOutputPathRequest(
-            parser=context.microscope_handler.parser,
+            parser=context.source_handler.parser,
             output_dir=self.execution_plan.output_dir,
             output_payload=img_slice,
             input_path=input_filename,

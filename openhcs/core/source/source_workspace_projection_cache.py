@@ -49,11 +49,11 @@ class WorkspaceSourceProjections:
     ) -> WorkspaceSourceProjections:
         return RuntimeWorkspaceSourceProjections(
             dataset_root=Path(context.dataset_root),
-            metadata_handler=context.microscope_handler.metadata_handler,
+            metadata_handler=context.source_handler.metadata_handler,
             filemanager=context.filemanager,
             cache=DEFAULT_SOURCE_PROJECTION_CACHE if cache is None else cache,
             context=context,
-            source_bindings=context.microscope_handler.source_bindings_still_required(),
+            source_bindings=context.source_handler.source_bindings_still_required(),
         )
 
     @classmethod
@@ -80,11 +80,11 @@ class WorkspaceSourceProjections:
         """Compare actual owners, never identities of already-released objects."""
         if not (
             self.dataset_root == Path(context.dataset_root)
-            and self.metadata_handler is context.microscope_handler.metadata_handler
+            and self.metadata_handler is context.source_handler.metadata_handler
             and self.filemanager is context.filemanager
         ):
             return False
-        return self.source_bindings == context.microscope_handler.source_bindings_still_required()
+        return self.source_bindings == context.source_handler.source_bindings_still_required()
 
     def metadata_handlers(self) -> tuple[MetadataHandler, ...]:
         """Observe workspace eligibility live while retaining admitted providers."""

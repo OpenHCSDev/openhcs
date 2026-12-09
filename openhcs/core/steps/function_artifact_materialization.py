@@ -632,7 +632,7 @@ class RuntimeArtifactMaterialization:
             return None
         if output_plan.names_files_from_independent_source():
             metadata = output_plan.materialization_metadata(record)
-        handler = context.microscope_handler
+        handler = context.source_handler
         parser = handler.parser
         metadata = cls.record_metadata_with_runtime_scope(
             record,
@@ -701,7 +701,7 @@ class RuntimeArtifactMaterialization:
         path: str | Path,
     ) -> SourceImageIdentity | None:
         """Return microscope source identity for a source path when available."""
-        handler = context.microscope_handler
+        handler = context.source_handler
         parser = handler.parser
         parsed = parser.parse_filename(Path(path).name)
         if parsed is None:
@@ -818,7 +818,7 @@ class RuntimeArtifactMaterialization:
             metadata = cls.record_metadata_with_runtime_scope(
                 record,
                 cls.record_payload_metadata(record),
-                context.microscope_handler.parser,
+                context.source_handler.parser,
             )
             source_identity = metadata.source_provenance.scalar_source_identity
             if not source_identity.addressable:

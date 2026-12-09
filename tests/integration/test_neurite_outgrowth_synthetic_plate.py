@@ -375,7 +375,7 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
                     display_config=NapariDisplayConfig(),
                     source=ViewerStreamSource(
                         identity=ViewerStreamSourceIdentity(
-                            microscope_handler=compiled_context.microscope_handler,
+                            source_handler=compiled_context.source_handler,
                             plate_path=str(plate_dir),
                         ),
                         metadata=BatchViewerStreamSourceMetadata({}),

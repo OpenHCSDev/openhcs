@@ -316,11 +316,11 @@ class PlateViewerWindow(BaseFormDialog):
         layout.setContentsMargins(5, 5, 5, 5)
 
         try:
-            metadata_handler = self.orchestrator.microscope_handler.metadata_handler
+            metadata_handler = self.orchestrator.source_handler.metadata_handler
             plate_path = self.orchestrator.dataset_root
             document = build_metadata_view_document(metadata_handler,
                 plate_path,
-                self.orchestrator.microscope_handler,
+                self.orchestrator.source_handler,
             )
             ObjectFormDocumentRenderer(
                 ObjectFormRenderContext(
@@ -351,7 +351,7 @@ class PlateViewerWindow(BaseFormDialog):
         try:
             # Find results directories from the metadata handler's format contract.
             plate_path = self.orchestrator.dataset_root
-            metadata_handler = self.orchestrator.microscope_handler.metadata_handler
+            metadata_handler = self.orchestrator.source_handler.metadata_handler
             results_dirs = [
                 result_directory.path
                 for result_directory in metadata_handler.analysis_result_directories(
@@ -387,7 +387,7 @@ class PlateViewerWindow(BaseFormDialog):
                 plate_path=plate_path,
                 analysis_consolidation_config=analysis_consolidation_config,
                 plate_metadata_config=plate_metadata_config,
-                filename_parser=self.orchestrator.microscope_handler.parser,
+                filename_parser=self.orchestrator.source_handler.parser,
             )
 
             # Show results

@@ -27,7 +27,7 @@ class MaterializationFlagPlanner:
     """Admit source backend and persistence policy for one compilation submission."""
 
     pipeline_config: GlobalPipelineConfig
-    microscope_handler: DatasetSource
+    source_handler: DatasetSource
     filemanager: FileManagerLike
     input_dir: Path
     available_axis_values: Sequence[str]
@@ -63,7 +63,7 @@ class MaterializationFlagPlanner:
             object.__setattr__(
                 self,
                 "_primary_backend",
-                self.microscope_handler.get_primary_backend(
+                self.source_handler.get_primary_backend(
                     self.input_dir, self.filemanager
                 ),
             )

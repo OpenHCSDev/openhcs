@@ -74,7 +74,7 @@ class StepInputDependency(ABC):
         component_value = owner.component_value
         if group_component is None or component_value is None:
             return matching_files
-        parser = owner.context.microscope_handler.parser
+        parser = owner.context.source_handler.parser
         filtered = owner.context.runtime_pattern_discovery_cache.files_for_component(parser, matching_files, group_component, component_value)
         if not filtered:
             raise ValueError(f'Pattern group {owner.pattern_repr} for {group_component}={component_value!r} matched files, but none carried the expected grouped component. Matched files: {matching_files}')

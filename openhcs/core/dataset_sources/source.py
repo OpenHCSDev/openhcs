@@ -24,7 +24,7 @@ from metaclass_registry import AutoRegisterMeta
 from objectstate.lazy_factory import replace_raw
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
-from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
+from polystore.streaming.viewer_transport import ViewerSourceHandlerABC
 from polystore.virtual_workspace import SourcePixelRef, VirtualWorkspaceBackend
 from python_introspect import AnnotationChoices
 
@@ -305,7 +305,7 @@ class DatasetSourceChoice(ABC):
 class DatasetSource(
     DatasetSourceChoice,
     FilenameParserCapability,
-    ViewerMicroscopeHandlerABC,
+    ViewerSourceHandlerABC,
     FormatSpecificSource,
     metaclass=AutoRegisterMeta,
 ):
@@ -496,13 +496,13 @@ class DatasetSource(
         registered = filemanager.registry.get(Backend.VIRTUAL_WORKSPACE.value)
         if (
             isinstance(registered, VirtualWorkspaceBackend)
-            and absolute_source_path(registered.plate_root) == root
+            and absolute_source_path(registered.dataset_root) == root
             and registered.metadata_config == METADATA_CONFIG
         ):
             return
 
         backend = VirtualWorkspaceBackend(
-            plate_root=root, metadata_config=METADATA_CONFIG
+            dataset_root=root, metadata_config=METADATA_CONFIG
         )
         filemanager.register_backend(Backend.VIRTUAL_WORKSPACE.value, backend)
         logger.info(f"Registered virtual workspace backend for {dataset_root}")

@@ -349,10 +349,10 @@ class SyntheticMicroscopyGenerator:
         )
         if handler_type is None:
             raise ValueError(f"No declared microscope handler for format {format!r}")
-        self.microscope_handler = handler_type(
+        self.source_handler = handler_type(
             FileManager({Backend.DISK.value: DiskStorageBackend()})
         )
-        self.parser = self.microscope_handler.parser
+        self.parser = self.source_handler.parser
         self._source_planes: list[SourcePlaneProjection] = []
 
         # Always auto-calculate image size from grid and tile parameters
@@ -1178,7 +1178,7 @@ class SyntheticMicroscopyGenerator:
         print("\nGenerating OpenHCS metadata...")
 
         # Serialize one typed authority: only planes actually written by this run.
-        spacing = self.microscope_handler.metadata_handler.source_voxel_spacing(self.output_dir)
+        spacing = self.source_handler.metadata_handler.source_voxel_spacing(self.output_dir)
         pixel_size = SourceVoxelSpacing.require_physical_pixel_size((spacing,))
         calibrated_planes = []
         for plane in self._source_planes:
@@ -1190,7 +1190,7 @@ class SyntheticMicroscopyGenerator:
             self.parser, image_extension=self.parser.DEFAULT_EXTENSION, path_prefix=sub_dir
         ).metadata_dict(
             projections,
-            microscope_handler_name=self.microscope_handler.source_name,
+            microscope_handler_name=self.source_handler.source_name,
             source_filename_parser_name=type(self.parser).__name__,
             grid_dimensions=list(self.grid_size),
             pixel_size=pixel_size,

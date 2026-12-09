@@ -490,14 +490,14 @@ class PlateFileStreamRequest(
             owner._report_progress('Checking managed viewer lifecycle and readiness')
             viewer = StreamingViewerLifecycle.get_or_create_visualizer(filemanager=stream_context.filemanager, config=config, fresh=self.fresh_viewer, ready_timeout=30.0, launch_context=launch_context)
             owner._report_progress('Managed viewer ready; preparing selected artifacts')
-            streaming_service = StreamingService(filemanager=stream_context.filemanager, microscope_handler=stream_context.handler, plate_path=stream_context.plate_path)
+            streaming_service = StreamingService(filemanager=stream_context.filemanager, source_handler=stream_context.handler, plate_path=stream_context.plate_path)
             status_messages: list[str] = []
             record_status = partial(owner._record_stream_status, status_messages)
             if image_paths:
                 streaming_service.stream_images(image_request_type(viewer=viewer, config=config, status_callback=record_status, error_callback=record_status, filenames=image_paths, read_backend=read_backend, source_projection=source_projection, producer=producer))
             if roi_paths:
                 roi_producer = ViewerStreamProducer.from_identities((StreamProducerIdentity.fixed_output(FixedStreamProducerIdentityKind.MANUAL, record.key) for record in resolved_records if record.for_record_stream_files()))
-                roi_streaming_service = StreamingService(filemanager=context.filemanager, microscope_handler=context.handler, plate_path=context.plate_path)
+                roi_streaming_service = StreamingService(filemanager=context.filemanager, source_handler=context.handler, plate_path=context.plate_path)
                 roi_streaming_service.stream_rois(RoiStreamingRequest(viewer=viewer, config=config, status_callback=record_status, error_callback=record_status, roi_filenames=roi_paths, component_metadata_by_path=roi_component_metadata_by_path, producer=roi_producer, require_source_metadata=self.result_directory is not None))
             owner._report_progress('Selected artifacts published and viewer settlement completed')
         except ViewerGraphicalSessionUnavailableError as exc:

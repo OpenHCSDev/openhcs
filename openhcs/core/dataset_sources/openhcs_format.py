@@ -541,13 +541,13 @@ def update_metadata_for_zarr_conversion(
                     f"Zarr conversion produced no image planes in {zarr_dir}."
                 )
             zarr_metadata = SourceProjectionMetadataSerializer(
-                parser=context.microscope_handler.parser,
+                parser=context.source_handler.parser,
                 path_prefix=zarr_subdir,
             ).metadata_dict(
                 SourceProjectionSet(tuple(materialized_projections)),
-                microscope_handler_name=context.microscope_handler.source_name,
+                microscope_handler_name=context.source_handler.source_name,
                 source_filename_parser_name=type(
-                    context.microscope_handler.parser
+                    context.source_handler.parser
                 ).__name__,
                 grid_dimensions=list(grid_dimensions),
                 pixel_size=pixel_size,

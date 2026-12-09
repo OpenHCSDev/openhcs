@@ -54,10 +54,10 @@ class SourceStemAuthoritySelection:
     ) -> SourceStemAuthoritySelection:
         if context is not None:
             present_context = context
-            microscope_handler = present_context.microscope_handler
-            if microscope_handler is None:
+            source_handler = present_context.source_handler
+            if source_handler is None:
                 return cls(parser=None)
-            return cls(parser=microscope_handler.parser)
+            return cls(parser=source_handler.parser)
         return cls(parser=None)
 
     def has_parser(self) -> bool:

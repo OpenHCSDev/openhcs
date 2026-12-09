@@ -90,10 +90,10 @@ class PlateImageInventory:
         *,
         all_subdirs: bool = True,
     ) -> PlateImageInventory:
-        handler = orchestrator.microscope_handler
+        handler = orchestrator.source_handler
         if handler is None:
-            orchestrator.initialize_microscope_handler()
-            handler = orchestrator.microscope_handler
+            orchestrator.initialize_source_handler()
+            handler = orchestrator.source_handler
         if handler is None:
             return cls(plate_path=Path(orchestrator.dataset_root), records=())
         plate_path = Path(orchestrator.dataset_root)

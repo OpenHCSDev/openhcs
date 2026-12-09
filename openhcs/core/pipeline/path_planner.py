@@ -350,7 +350,7 @@ class PathPlannerExecutionGroups:
                 is not None
             )
             if not has_source_lineage:
-                if self.planner.ctx.microscope_handler.can_resolve_metadata_artifact(
+                if self.planner.ctx.source_handler.can_resolve_metadata_artifact(
                     spec.name
                 ):
                     continue
@@ -495,7 +495,7 @@ class PathPlannerMetadataArtifactInjection:
 
     def metadata_artifact_available(self, artifact_name: str) -> bool:
         """Derive availability from the original microscope provider owner."""
-        return self.planner.ctx.microscope_handler.can_resolve_metadata_artifact(
+        return self.planner.ctx.source_handler.can_resolve_metadata_artifact(
             artifact_name
         )
 
@@ -507,7 +507,7 @@ class PathPlannerMetadataArtifactInjection:
                 spec.ref().for_plan_type(ArtifactOutputPlan) not in self.planner.declared
                 and self.metadata_artifact_available(spec.name)
             ):
-                value = self.planner.ctx.microscope_handler.resolve_metadata_artifact(
+                value = self.planner.ctx.source_handler.resolve_metadata_artifact(
                     spec.name,
                     self.planner.ctx.dataset_root,
                 )
@@ -1481,7 +1481,7 @@ class PathPlannerArtifactStage(PathPlannerMetadataArtifactInjection):
                 is not None
             ):
                 continue
-            elif not self.planner.ctx.microscope_handler.can_resolve_metadata_artifact(
+            elif not self.planner.ctx.source_handler.can_resolve_metadata_artifact(
                 key
             ):
                 raise MissingArtifactInputError(

@@ -218,8 +218,8 @@ class PipelineOrchestrator:
         self, progress_callback: Optional[Callable[[Dict[str, Any]], None]]
     ) -> None:
         self.input_dir: Optional[Path] = None
-        self.microscope_handler: Optional[DatasetSource] = None
-        self._microscope_handler_rebuild_type: type[DatasetSource] | None = None
+        self.source_handler: Optional[DatasetSource] = None
+        self._source_handler_rebuild_type: type[DatasetSource] | None = None
         self.default_pipeline_definition: Optional[List[AbstractStep]] = None
         self._initialized: bool = False
         self._state: type[OrchestratorState] = OrchestratorCreated
@@ -300,11 +300,11 @@ class PipelineOrchestrator:
         self._visualizers[key] = viewer
         return viewer
 
-    def initialize_microscope_handler(
+    def initialize_source_handler(
         self, resolved_config: GlobalPipelineConfig | None = None
     ):
         """Initializes the microscope handler."""
-        if self.microscope_handler is not None:
+        if self.source_handler is not None:
             logger.debug("Microscope handler already initialized.")
             return
         #        if self.input_dir is None:
@@ -319,21 +319,21 @@ class PipelineOrchestrator:
                 if resolved_config is None
                 else resolved_config
             )
-            if self._microscope_handler_rebuild_type is None:
-                self.microscope_handler = shared_context.dataset_source.open(
+            if self._source_handler_rebuild_type is None:
+                self.source_handler = shared_context.dataset_source.open(
                     self.dataset_root,
                     filemanager=self.filemanager,
                     source_bindings_config=shared_context.source_bindings_config,
                 )
             else:
-                self.microscope_handler = self._microscope_handler_rebuild_type.create(
+                self.source_handler = self._source_handler_rebuild_type.create(
                     filemanager=self.filemanager,
                     source_bindings_config=shared_context.source_bindings_config,
                 )
-                self.microscope_handler.dataset_root = Path(self.dataset_root)
-                self._microscope_handler_rebuild_type = None
+                self.source_handler.dataset_root = Path(self.dataset_root)
+                self._source_handler_rebuild_type = None
             logger.info(
-                f"Initialized microscope handler: {type(self.microscope_handler).__name__}"
+                f"Initialized source handler: {type(self.source_handler).__name__}"
             )
         except Exception as e:
             error_msg = f"Failed to create microscope handler: {e}"
@@ -421,14 +421,14 @@ class PipelineOrchestrator:
                 if resolved_config is None
                 else resolved_config
             )
-            self.initialize_microscope_handler(effective_config)
-            self.microscope_handler.source_selection_role().require_available_source(
+            self.initialize_source_handler(effective_config)
+            self.source_handler.source_selection_role().require_available_source(
                 self.dataset_root
             )
 
             # Delegate workspace initialization to microscope handler
             logger.info("Initializing workspace with microscope handler...")
-            actual_image_dir = self.microscope_handler.initialize_workspace(
+            actual_image_dir = self.source_handler.initialize_workspace(
                 self.dataset_root, self.filemanager
             )
 
@@ -469,7 +469,7 @@ class PipelineOrchestrator:
             logger.info("Caching component keys and metadata...")
             self.cache_component_keys()
             self.metadata_cache.cache_metadata(
-                self.microscope_handler, self.dataset_root, self._component_keys_cache
+                self.source_handler, self.dataset_root, self._component_keys_cache
             )
 
             # Ensure complete OpenHCS metadata exists
@@ -506,12 +506,12 @@ class PipelineOrchestrator:
             raise ValueError(
                 "Compiled execution memory backend does not match this runtime."
             )
-        source.microscope_handler.source_selection_role().require_available_source(
+        source.source_handler.source_selection_role().require_available_source(
             self.dataset_root
         )
         self.registry = dict(source_registry)
         self.filemanager = FileManager(self.registry)
-        self.microscope_handler = source.microscope_handler
+        self.source_handler = source.source_handler
         self.input_dir = source.input_dir
         self.workspace_path = source.workspace_path
         self.default_pipeline_definition = list(execution_bundle.pipeline_definition)
@@ -553,7 +553,7 @@ class PipelineOrchestrator:
         from polystore.metadata_writer import get_subdirectory_name
 
 
-        source_role = self.microscope_handler.source_selection_role()
+        source_role = self.source_handler.source_selection_role()
         if not source_role.should_create_local_metadata():
             logger.debug("Skipping local metadata creation for %s", source_role.role_name)
             return
@@ -568,7 +568,7 @@ class PipelineOrchestrator:
         )
 
         # Determine correct backend using handler's logic (virtual_workspace for ImageXpress/Opera, disk for others)
-        backend = self.microscope_handler.get_primary_backend(
+        backend = self.source_handler.get_primary_backend(
             self.dataset_root, self.filemanager
         )
         logger.debug(f"Using backend '{backend}' for metadata extraction")
@@ -636,7 +636,7 @@ class PipelineOrchestrator:
             transport_config=self.transport_config,
         )
         # Orchestrator reference removed - was orphaned and unpickleable
-        context.microscope_handler = self.microscope_handler
+        context.source_handler = self.source_handler
         context.input_dir = self.input_dir
         context.workspace_path = self.workspace_path
         context.dataset_root = self.dataset_root  # Add dataset_root for path planner
@@ -670,14 +670,14 @@ class PipelineOrchestrator:
             raise RuntimeError(
                 "Orchestrator must be initialized before source workspace inspection."
             )
-        if self.dataset_root is None or self.microscope_handler is None:
+        if self.dataset_root is None or self.source_handler is None:
             raise RuntimeError("Orchestrator source workspace is not available.")
 
         dataset_root = Path(self.dataset_root)
 
         projection = WorkspaceSourceProjections.from_dataset_metadata(
             dataset_root=dataset_root,
-            metadata_handler=self.microscope_handler.metadata_handler,
+            metadata_handler=self.source_handler.metadata_handler,
             filemanager=self.filemanager,
             source_bindings=source_bindings_defaults_to_base(
                 (
@@ -879,7 +879,7 @@ class PipelineOrchestrator:
         )
 
         try:
-            axis_values = self.microscope_handler.axis_values(
+            axis_values = self.source_handler.axis_values(
                 self.input_dir, self.filemanager, components
             )
         except Exception as e:
@@ -994,11 +994,11 @@ class PipelineOrchestrator:
         """Require normal initialization to rebuild source-owned dataset state."""
 
         if (
-            self.microscope_handler is not None
-            and type(self.microscope_handler).projects_declared_source_bindings()
+            self.source_handler is not None
+            and type(self.source_handler).projects_declared_source_bindings()
         ):
-            self._microscope_handler_rebuild_type = type(self.microscope_handler)
-        self.microscope_handler = None
+            self._source_handler_rebuild_type = type(self.source_handler)
+        self.source_handler = None
         self.input_dir = None
         self._initialized = False
         self._state = OrchestratorCreated
