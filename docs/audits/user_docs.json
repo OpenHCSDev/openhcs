@@ -1034,7 +1034,7 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "3665a1312b9c1da27288d0f854c35b806f96d79e2a8997d0c0488b3c4e256fe1"
+        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
       },
       {
         "path": "openhcs/interop/cellprofiler/pipeline_import.py",
@@ -1478,7 +1478,7 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "3665a1312b9c1da27288d0f854c35b806f96d79e2a8997d0c0488b3c4e256fe1"
+        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
@@ -1517,7 +1517,7 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "3665a1312b9c1da27288d0f854c35b806f96d79e2a8997d0c0488b3c4e256fe1"
+        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
       },
       {
         "path": "openhcs/processing/presets/mfd_specs.py",
@@ -2300,7 +2300,7 @@
       {
         "path": "openhcs/agent/services/knowledge_base_service.py",
         "role": "Discovers and serves the maintained knowledge and example corpus used by MCP clients.",
-        "sha256": "3665a1312b9c1da27288d0f854c35b806f96d79e2a8997d0c0488b3c4e256fe1"
+        "sha256": "b192e4aef9cd7e49c1e651ff29923896689e341c44c8f3c9596bd6594c05c3d0"
       },
       {
         "path": "openhcs/core/artifacts/kinds.py",

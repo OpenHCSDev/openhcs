@@ -9,6 +9,7 @@ from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import UIConfig
 
 import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
+import openhcs.agent.cellprofiler_recipe_knowledge  # noqa: F401  its CellProfiler recipe knowledge projection too
 
 
 class OpenHCSAgentProfile(AgentProfile):
