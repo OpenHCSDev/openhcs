@@ -16,6 +16,8 @@ from openhcs.processing.backends.analysis.cell_counting_common import (
     detection_method_catalog,
 )
 
+REQUIRED_DISTRIBUTIONS = ("pyclesperanto",)
+
 
 def _detect_cells_single_method(
     image: np.ndarray, slice_idx: int, method: DetectionMethod, params: CellDetectionParams
