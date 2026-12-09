@@ -35,15 +35,6 @@ class HomeJsonMcpClientRegistrationMixin(ConfigPathDiagnosticMixin):
         return environment.home / cls.config_relative_path
 
     @classmethod
-    def detected(cls, environment: ClientRegistrationEnvironment) -> bool:
-        config_path = cls.config_path(environment)
-        return (
-            config_path.exists()
-            or config_path.parent.exists()
-            or environment.executable(cls.executable_candidates) is not None
-        )
-
-    @classmethod
     def register(
         cls,
         launcher: McpLauncherSpec,

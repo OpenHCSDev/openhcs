@@ -223,14 +223,14 @@ def self_supervised_stitcher_func(
             loss_total_batch = loss_bt + loss_geom + loss_photo
             loss_total_batch.backward()
             optimizer.step()
-            total_loss_iter += loss_total_batch.item()
+            total_loss_iter = total_loss_iter + loss_total_batch.detach()
 
             if (
                 num_pairs_in_batch > 0
                 and (iter_idx + 1) % max(1, (num_train_iterations // 10)) == 0
             ):
                 print(
-                    f"Iter {iter_idx+1}/{num_train_iterations}, Loss: {total_loss_iter / num_pairs_in_batch:.4f}"
+                    f"Iter {iter_idx+1}/{num_train_iterations}, Loss: {total_loss_iter.item() / num_pairs_in_batch:.4f}"
                 )
 
         print("Learning phase finished.")

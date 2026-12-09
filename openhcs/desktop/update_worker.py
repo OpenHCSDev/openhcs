@@ -11,9 +11,9 @@ import subprocess
 import sys
 import time
 from collections import deque
+from importlib.util import find_spec
 from pathlib import Path, PureWindowsPath
 
-from openhcs import desktop_deployment_cli
 from openhcs.desktop.update_plan import (
     DesktopUpdateExecution,
     DesktopUpdatePlan,
@@ -28,6 +28,14 @@ from openhcs.desktop.update_progress_contracts import (
     _write_update_error,
 )
 from openhcs.desktop.update_progress_window import DesktopUpdateProgressWindow
+
+
+def _verified_module_name(module_name: str) -> str:
+    """Return a verified dotted module name without eagerly importing it."""
+    spec = find_spec(module_name)
+    if spec is None:
+        raise ModuleNotFoundError(module_name)
+    return spec.name
 
 
 def _deployment_restart_executable(output: str) -> str:
@@ -192,7 +200,7 @@ def _run_update(
                 plan.candidate_python_executable,
                 "-I",
                 "-m",
-                desktop_deployment_cli.__name__,
+                _verified_module_name("openhcs.desktop_deployment_cli"),
                 f"--installation-pointer={plan.installation_pointer}",
                 "--json",
             ],

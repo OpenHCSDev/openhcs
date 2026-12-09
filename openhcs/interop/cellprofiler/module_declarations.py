@@ -170,6 +170,7 @@ class CellProfilerModule(
     module_name: ClassVar[str | None] = None
     function_name: ClassVar[str | None] = None
     aliases: ClassVar[tuple[str, ...]] = ()
+    _MODULE_LOOKUP_ATTRIBUTES: ClassVar[tuple[str, ...]] = ("module_name", "aliases")
     function_variants: ClassVar[tuple[str, ...]] = ()
     registry_catalog_module: ClassVar[str] = _CELLPROFILER_BACKEND_PACKAGE
     validated: ClassVar[bool] = True
@@ -425,7 +426,7 @@ class CellProfilerModule(
         modules = tuple(modules)
         cls.discover_source_declarations(
             frozenset(_module_lookup_key(module.name) for module in modules if module.enabled),
-            ("module_name", "aliases"), _module_lookup_key, _declared_lookup_keys,
+            cls._MODULE_LOOKUP_ATTRIBUTES, _module_lookup_key, _declared_lookup_keys,
         )
         for module in modules:
             if not module.enabled:
@@ -643,7 +644,7 @@ class CellProfilerModule(
         """Return the registered module class for a canonical name or alias."""
         lookup_key = _module_lookup_key(module_name)
         matches = cls.discover_source_declarations(
-            frozenset((lookup_key,)), ("module_name", "aliases"), _module_lookup_key,
+            frozenset((lookup_key,)), cls._MODULE_LOOKUP_ATTRIBUTES, _module_lookup_key,
             _declared_lookup_keys,
         )
         return matches[0] if matches else None

@@ -176,6 +176,20 @@ class UiSelectedPlateCapability(UiBridgeCapability):
     )
 
 
+class UiSelectedPlateReadCapability(UiSelectedPlateCapability):
+    """Read-only selected-plate capability guarded by the UI bridge auth token and path policy."""
+
+    runtime_requirements = ("running_openhcs_ui_bridge",)
+    security_requirements = ("ui_bridge_auth_token", "AgentPathPolicy readable root")
+
+
+class UiWorkflowMutationCapabilityMixin:
+    """Shared mutation metadata for capabilities that may trigger UI workflows."""
+
+    mutating = True
+    side_effects = ("may_mutate_running_ui_state", "may_start_ui_workflow")
+
+
 class UiWindowCapability(UiBridgeCapability):
     """Capability that targets a visible or focusable PyQt UI window."""
 
@@ -229,7 +243,14 @@ class UiSnapshotCapability(UiObjectStateCapability):
     )
 
 
-class UiInspectSelectedPlateImagesCapability(UiSelectedPlateCapability):
+class UiMutatingSnapshotCapability(UiSnapshotCapability):
+    """Snapshot or branch capability that mutates and time-travels UI state."""
+
+    mutating = True
+    side_effects = ("mutates_running_ui_state", "time_travels_ui_state")
+
+
+class UiInspectSelectedPlateImagesCapability(UiSelectedPlateReadCapability):
     name = "openhcs_ui_inspect_selected_plate_images"
     cli_command = "selected-plate-images"
     title = "Inspect selected plate images"
@@ -247,8 +268,6 @@ class UiInspectSelectedPlateImagesCapability(UiSelectedPlateCapability):
         "result_artifact_names",
         "filename_parse_summaries",
     )
-    runtime_requirements = ("running_openhcs_ui_bridge",)
-    security_requirements = ("ui_bridge_auth_token", "AgentPathPolicy readable root")
     input_contract = SelectedPlateImageInspectionRequest
     output_contract = SelectedPlateImageInspectionResult
     invocation = AgentConnectionRequestServiceInvocation(
@@ -260,7 +279,7 @@ class UiInspectSelectedPlateImagesCapability(UiSelectedPlateCapability):
     )
 
 
-class UiQuerySelectedPlateFilesCapability(UiSelectedPlateCapability):
+class UiQuerySelectedPlateFilesCapability(UiSelectedPlateReadCapability):
     name = "openhcs_ui_query_selected_plate_files"
     cli_command = "selected-plate-files"
     title = "Query selected plate files"
@@ -277,8 +296,6 @@ class UiQuerySelectedPlateFilesCapability(UiSelectedPlateCapability):
         "result_artifact_names",
         "file_metadata",
     )
-    runtime_requirements = ("running_openhcs_ui_bridge",)
-    security_requirements = ("ui_bridge_auth_token", "AgentPathPolicy readable root")
     input_contract = SelectedPlateFileQueryRequest
     output_contract = SelectedPlateFileQueryResult
     invocation = AgentConnectionRequestServiceInvocation(
@@ -290,7 +307,7 @@ class UiQuerySelectedPlateFilesCapability(UiSelectedPlateCapability):
     )
 
 
-class UiSampleSelectedPlateImageCapability(UiSelectedPlateCapability):
+class UiSampleSelectedPlateImageCapability(UiSelectedPlateReadCapability):
     name = "openhcs_ui_sample_selected_plate_image"
     cli_command = "selected-plate-sample"
     title = "Sample selected plate image"
@@ -310,8 +327,6 @@ class UiSampleSelectedPlateImageCapability(UiSelectedPlateCapability):
         "plate_source_image_path",
         "bounded_image_pixels",
     )
-    runtime_requirements = ("running_openhcs_ui_bridge",)
-    security_requirements = ("ui_bridge_auth_token", "AgentPathPolicy readable root")
     input_contract = SelectedPlateImageSampleRequest
     output_contract = SelectedPlateImageSampleResult
     invocation = AgentConnectionRequestServiceInvocation(
@@ -323,7 +338,7 @@ class UiSampleSelectedPlateImageCapability(UiSelectedPlateCapability):
     )
 
 
-class UiStreamSelectedPlateFilesToViewerCapability(MainThreadProgressCapability, UiSelectedPlateCapability):
+class UiStreamSelectedPlateFilesToViewerCapability(MainThreadProgressCapability, UiSelectedPlateReadCapability):
     name = "openhcs_ui_stream_selected_plate_files_to_viewer"
     cli_command = "selected-plate-stream"
     title = "Stream selected plate files to viewer"
@@ -346,7 +361,6 @@ class UiStreamSelectedPlateFilesToViewerCapability(MainThreadProgressCapability,
         "napari_or_fiji_viewer_runtime",
     )
     required_extras = ("viz",)
-    security_requirements = ("ui_bridge_auth_token", "AgentPathPolicy readable root")
     input_contract = SelectedPlateFileStreamRequest
     output_contract = SelectedPlateFileStreamResult
     invocation = AgentConnectionRequestServiceInvocation(
@@ -438,7 +452,7 @@ class UiListActionsCapability(UiSemanticActionCapability):
     operation = UiBridgeListActionsOperation
 
 
-class UiInvokeActionCapability(UiSemanticActionCapability):
+class UiInvokeActionCapability(UiWorkflowMutationCapabilityMixin, UiSemanticActionCapability):
     name = "openhcs_ui_invoke_action"
     cli_command = "invoke-action"
     title = "Invoke UI action"
@@ -448,11 +462,9 @@ class UiInvokeActionCapability(UiSemanticActionCapability):
         "openhcs_ui_session_events from the returned event_sequence."
     )
     operation = UiBridgeInvokeActionOperation
-    mutating = True
-    side_effects = ("may_mutate_running_ui_state", "may_start_ui_workflow")
 
 
-class UiSelectedPlateWorkflowCapability(UiSelectedPlateCapability):
+class UiSelectedPlateWorkflowCapability(UiWorkflowMutationCapabilityMixin, UiSelectedPlateCapability):
     name = "openhcs_ui_selected_plate_workflow"
     cli_command = "selected-workflow"
     title = "Selected plate workflow"
@@ -466,8 +478,6 @@ class UiSelectedPlateWorkflowCapability(UiSelectedPlateCapability):
         workflow_stage=CapabilityWorkflowStage.EXECUTION,
         role=CapabilityRole.PRIMARY,
     )
-    mutating = True
-    side_effects = ("may_mutate_running_ui_state", "may_start_ui_workflow")
 
 
 class UiListWindowsCapability(UiWindowCapability):
@@ -707,7 +717,7 @@ class UiListSnapshotsCapability(UiSnapshotCapability):
     operation = UiBridgeListSnapshotsOperation
 
 
-class UiRestoreSnapshotCapability(UiSnapshotCapability):
+class UiRestoreSnapshotCapability(UiMutatingSnapshotCapability):
     name = "openhcs_ui_restore_snapshot"
     title = "Restore UI snapshot"
     description = (
@@ -715,17 +725,13 @@ class UiRestoreSnapshotCapability(UiSnapshotCapability):
         "ObjectState snapshot through the bridge."
     )
     operation = UiBridgeRestoreSnapshotOperation
-    mutating = True
-    side_effects = ("mutates_running_ui_state", "time_travels_ui_state")
 
 
-class UiTimeTravelHeadCapability(UiSnapshotCapability):
+class UiTimeTravelHeadCapability(UiMutatingSnapshotCapability):
     name = "openhcs_ui_time_travel_head"
     title = "Return UI to current head"
     description = "Returns the running UI from ObjectState time travel to the current branch head."
     operation = UiBridgeTimeTravelHeadOperation
-    mutating = True
-    side_effects = ("mutates_running_ui_state", "time_travels_ui_state")
 
 
 class UiListBranchesCapability(UiSnapshotCapability):
@@ -735,15 +741,13 @@ class UiListBranchesCapability(UiSnapshotCapability):
     operation = UiBridgeListBranchesOperation
 
 
-class UiSwitchBranchCapability(UiSnapshotCapability):
+class UiSwitchBranchCapability(UiMutatingSnapshotCapability):
     name = "openhcs_ui_switch_branch"
     title = "Switch UI snapshot branch"
     description = (
         "Switches the running UI to another ObjectState branch through the bridge."
     )
     operation = UiBridgeSwitchBranchOperation
-    mutating = True
-    side_effects = ("mutates_running_ui_state", "time_travels_ui_state")
 
 
 class UiGetOperationStatusCapability(UiBridgeCapability):

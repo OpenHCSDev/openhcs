@@ -48,6 +48,11 @@ from openhcs.core.util.artifact_key_selection import NativeReturnArtifactOutputP
 
 CallableNamespace = Mapping[str, Any]
 
+POSITIONAL_PARAMETER_KINDS = (
+    inspect.Parameter.POSITIONAL_ONLY,
+    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+)
+
 
 class RuntimeAdapterSpecContract(ABC):
     """Nominal contract base implemented by RuntimeAdapterSpec."""
@@ -276,10 +281,7 @@ class CallableDeclaration:
     @staticmethod
     def primary_input_name(parameters: Mapping[str, inspect.Parameter]) -> str | None:
         for parameter in parameters.values():
-            if parameter.kind in (
-                inspect.Parameter.POSITIONAL_ONLY,
-                inspect.Parameter.POSITIONAL_OR_KEYWORD,
-            ):
+            if parameter.kind in POSITIONAL_PARAMETER_KINDS:
                 return parameter.name
         return None
 

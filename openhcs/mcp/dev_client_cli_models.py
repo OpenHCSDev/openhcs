@@ -89,7 +89,7 @@ class McpToolArgumentRecord(ABC):
         """Return the sparse JSON object passed to an MCP tool."""
 
 
-class McpTimeoutValidatedArguments:
+class McpTimeoutValidatedArguments(McpToolArgumentRecord):
     """Shared CLI-side timeout validation for MCP control argument records."""
 
     timeout_policy: ClassVar[type[McpControlTimeoutPolicy]]
@@ -106,7 +106,7 @@ class McpTimeoutValidatedArguments:
 
 
 @dataclass(frozen=True, slots=True)
-class ViewerConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRecord):
+class ViewerConnectionArguments(McpTimeoutValidatedArguments):
     """Typed connection arguments for viewer control tools."""
 
     timeout_policy = McpViewerTimeoutPolicy
@@ -158,7 +158,7 @@ class ViewerConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRec
 
 
 @dataclass(frozen=True, slots=True)
-class UiConnectionArguments(McpTimeoutValidatedArguments, McpToolArgumentRecord):
+class UiConnectionArguments(McpTimeoutValidatedArguments):
     """Typed connection arguments for UI bridge tools."""
 
     timeout_policy = McpUiBridgeTimeoutPolicy

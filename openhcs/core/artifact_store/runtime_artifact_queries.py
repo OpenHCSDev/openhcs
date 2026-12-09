@@ -167,8 +167,3 @@ def runtime_spatial_grid(
     return cast(SpatialGrid, record.data)
 
 
-def _measurement_table_may_declare_object_name(table: MeasurementTable) -> bool:
-    """Return whether table or row schema declares object ownership."""
-    return table.subject.for_subject_measurement_table_may_declare_object_name(table)
-
-

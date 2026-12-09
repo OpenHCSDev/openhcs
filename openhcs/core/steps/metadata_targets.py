@@ -505,7 +505,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             )
 
 
-class ProducedImageMetadataCapability:
+class ProducedImageMetadataCapability(OpenHCSMetadataTarget):
     """Main-flow and checkpoint targets share the typed image-record projection."""
 
     def produced_records(
@@ -514,9 +514,7 @@ class ProducedImageMetadataCapability:
         return step_output_manifest(context).image_records_for(plan)
 
 
-class PrimaryImageMetadataTarget(
-    ProducedImageMetadataCapability, OpenHCSMetadataTarget
-):
+class PrimaryImageMetadataTarget(ProducedImageMetadataCapability):
     """The persistent main-flow image directory owns primary plate identity."""
 
     is_main = True
@@ -549,9 +547,7 @@ class PrimaryImageMetadataTarget(
         )
 
 
-class MaterializedImageMetadataTarget(
-    ProducedImageMetadataCapability, OpenHCSMetadataTarget
-):
+class MaterializedImageMetadataTarget(ProducedImageMetadataCapability):
     """Explicit main-flow checkpoints retain their own compiled storage identity."""
 
     @classmethod

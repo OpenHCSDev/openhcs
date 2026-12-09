@@ -736,7 +736,7 @@ class ArtifactTypeStrategyMatchMixin:
         )
 
 
-class NominalPayloadKind:
+class NominalPayloadKind(ArtifactType):
     """Capability of a kind whose payloads are instances of one nominal type."""
 
     @classmethod

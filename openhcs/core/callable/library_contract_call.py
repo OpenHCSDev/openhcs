@@ -7,7 +7,10 @@ from typing import Any
 from arraybridge import MemoryContractAttribute
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.callable_declaration_values import CallableDeclaration
+from openhcs.core.callable.callable_declaration_values import (
+    CallableDeclaration,
+    POSITIONAL_PARAMETER_KINDS,
+)
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.callable.processing_contracts import (
@@ -77,11 +80,7 @@ class LibraryContractCall(CallableContractContractCall):
         return tuple(
             parameter
             for parameter in tuple(inspect.signature(self.func).parameters.values())[1:]
-            if parameter.kind
-            in {
-                inspect.Parameter.POSITIONAL_ONLY,
-                inspect.Parameter.POSITIONAL_OR_KEYWORD,
-            }
+            if parameter.kind in POSITIONAL_PARAMETER_KINDS
         )
 
     def _consumes_full_label_stack(self, kwargs: Mapping[str, Any]) -> bool:

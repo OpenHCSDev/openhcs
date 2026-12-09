@@ -219,7 +219,7 @@ class DatasetTarget:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileFilterOptionsMixin:
+class PlateFileFilterOptionsMixin(DatasetTarget):
     """Shared kind, substring, and component filters for plate file requests."""
 
     kind: PlateFileKind | None = PlateFileKind.IMAGE
@@ -231,7 +231,10 @@ class PlateFileFilterOptionsMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileQueryOptionsMixin(PlateFileQueryPaginationFields):
+class PlateFileQueryOptionsMixin(
+    PlateFileQueryPaginationFields,
+    PlateFileFilterOptionsMixin,
+):
     """Shared pagination and preview bounds for plate file query requests."""
 
     include_previews: bool = True
@@ -239,9 +242,14 @@ class PlateFileQueryOptionsMixin(PlateFileQueryPaginationFields):
     max_preview_bytes: int = 64 * 1024
 
     def _query_option_tool_arguments(self) -> dict[str, JsonValue]:
+        excluded = {
+            field_info.name
+            for field_info in dataclasses.fields(PlateFileFilterOptionsMixin)
+        }
         return {
             field_info.name: getattr(self, field_info.name)
             for field_info in dataclasses.fields(PlateFileQueryOptionsMixin)
+            if field_info.name not in excluded
         }
 
 
@@ -255,7 +263,7 @@ class PlateFileTargetFieldsMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class PlateFileStreamOptionsMixin:
+class PlateFileStreamOptionsMixin(PlateFileFilterOptionsMixin):
     """Shared viewer streaming options for explicit and selected-plate stream requests."""
 
     file_paths: tuple[str, ...] = ()
@@ -385,9 +393,7 @@ class PlateImageSampleRequest(PlateImageSampleOptionsMixin, DatasetTarget):
 @dataclass(frozen=True)
 class PlateFileQueryRequest(
     PlateFileQueryOptionsMixin,
-    PlateFileFilterOptionsMixin,
     PlateFileTargetFieldsMixin,
-    DatasetTarget,
 ):
     """Query image/result files exposed by a local plate inventory."""
 
@@ -457,9 +463,7 @@ class PlateFileQueryRequest(
 @dataclass(frozen=True)
 class PlateFileStreamRequest(
     PlateFileStreamOptionsMixin,
-    PlateFileFilterOptionsMixin,
     PlateFileTargetFieldsMixin,
-    DatasetTarget,
 ):
     """Stream image or ROI files exposed by a local plate inventory to a viewer."""
 
