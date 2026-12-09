@@ -16,8 +16,16 @@ import tempfile
 import time
 from pathlib import Path
 
-import pytest
-from arraypipe.progress.types import (
+WORKTREE = Path(__file__).resolve().parents[2]
+# A child runs this file directly. Checkout tests come after the installed packages, as in
+# scripts/run_installed_tests.py, so an installed run's child imports installed OpenHCS. OpenHCS
+# loads before arraypipe: from a source checkout, importing it activates external/*/src.
+if str(WORKTREE) not in sys.path:
+    sys.path.append(str(WORKTREE))
+import openhcs  # noqa: E402, F401
+
+import pytest  # noqa: E402
+from arraypipe.progress.types import (  # noqa: E402
     StepCompletedProgressPhase,
     SuccessProgressStatus,
 )
@@ -27,19 +35,11 @@ from tests.context_support import (
     compiled_context,
 )
 
-WORKTREE = Path(__file__).resolve().parents[2]
 PYTHON = Path(sys.executable)
 NAMES = ("transport_synthetic_alpha", "transport_synthetic_beta")
 TOKENS = ("alpha_units", "beta_units")
 OUTPUT_LIMIT = 16_384
 
-# Apply explicit source backing before spawn unpickles its product initializer,
-# not only in the producer's __main__ path. Ordinary installed runs omit this.
-dependency_root = os.environ.get("OPENHCS_SOURCE_VALIDATION_EXTERNAL_ROOT")
-if dependency_root:
-    sys.path.insert(0, str(WORKTREE))
-    from openhcs._source_dependencies import ensure_source_checkout_external_paths
-    ensure_source_checkout_external_paths(Path(dependency_root))
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +58,6 @@ def transport_environment(tmp_path):
             directory
         )
     env.update(
-        PYTHONPATH=str(WORKTREE),
         PYTHONDONTWRITEBYTECODE="1",
         OPENHCS_CPU_ONLY="true",
         OPENHCS_HEADLESS="true",
