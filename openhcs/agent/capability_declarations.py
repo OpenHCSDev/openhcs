@@ -361,7 +361,7 @@ class AgentFromFieldsInputMixin(AgentRequestInputMixin):
     def tool_parameters(self, declaration, binder):
         request_type = self.request_type(declaration)
         factory = request_type.from_fields
-        type_hints = get_type_hints(factory)
+        type_hints = get_type_hints(factory, include_extras=True)
         return (
             *(
                 _keyword_parameter(

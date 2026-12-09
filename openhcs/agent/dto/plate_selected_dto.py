@@ -4,10 +4,12 @@ import dataclasses
 from dataclasses import dataclass, field
 
 from arraypipe.axes.component_filters import ComponentFilters
-from python_introspect import JsonObject, JsonValue, to_jsonable
+from typing import Annotated
+
+from python_introspect import JsonObject, JsonValue, RegisteredClassChoices, to_jsonable
 from zmqruntime.config import TransportMode
 
-from formbridge.contracts import AgentResultEnvelope
+from formbridge.contracts import AgentDataclassCliRequest, AgentResultEnvelope
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.plate import (
     DatasetTarget,
@@ -28,7 +30,6 @@ from openhcs.agent.dto.plate import (
 )
 from openhcs.agent.dto.plate_inspection_summary_dto import (
     MaxSampleFilesMaxComponentValuesMixin,
-    PlateInspectionDefaults,
 )
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.core.dataset_sources.source import AutoDetectedSource
@@ -44,7 +45,10 @@ class SelectedPlateTargetOptions(DatasetTarget):
     """Shared target controls for PlateManager-selected plate operations."""
 
     pattern_format: str | None = None
-    target: type[SelectedPlateFileQueryTarget] = SelectedRowRoot
+    target: Annotated[
+        type[SelectedPlateFileQueryTarget],
+        RegisteredClassChoices(SelectedPlateFileQueryTarget),
+    ] = SelectedRowRoot
 
     @staticmethod
     def target_from_value(value: str) -> type[SelectedPlateFileQueryTarget]:
@@ -82,46 +86,9 @@ class SelectedPlateFileFilterOptions(
 class SelectedPlateImageInspectionRequest(
     MaxSampleFilesMaxComponentValuesMixin,
     SelectedPlateTargetOptions,
+    AgentDataclassCliRequest,
 ):
     """Inspect images for the plate currently selected in the UI."""
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        target: str = SelectedRowRoot.name,
-        max_sample_files: int = PlateInspectionDefaults.DEFAULT_MAX_SAMPLE_FILES,
-        max_component_values: int = PlateInspectionDefaults.DEFAULT_MAX_COMPONENT_VALUES,
-        max_parse_failure_samples: int = (
-            PlateInspectionDefaults.DEFAULT_MAX_PARSE_FAILURE_SAMPLES
-        ),
-        max_files_to_parse: int = PlateInspectionDefaults.DEFAULT_MAX_FILES_TO_PARSE,
-    ) -> SelectedPlateImageInspectionRequest:
-        return cls(
-            source_format=source_format,
-            pattern_format=pattern_format,
-            target=cls.target_from_value(target),
-            max_sample_files=max_sample_files,
-            max_component_values=max_component_values,
-            max_parse_failure_samples=max_parse_failure_samples,
-            max_files_to_parse=max_files_to_parse,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            **self._target_tool_arguments(),
-            **{
-                field.name: getattr(
-                    self,
-                    field.name,
-                )
-                for field in dataclasses.fields(
-                    MaxSampleFilesMaxComponentValuesMixin
-                )
-            },
-        }
 
     def to_plate_path_inspection_request(
         self,
@@ -169,7 +136,7 @@ class SelectedPlateFileQueryRequest(
             kind=PlateFileInventoryQuery.kind_from_value(kind),
             target=cls.target_from_value(target),
             path_contains=path_contains,
-            component_filters=ComponentFilters.from_mapping(component_filters),
+            component_filters=ComponentFilters.from_jsonable(component_filters),
             offset=offset,
             limit=limit,
             include_previews=include_previews,
@@ -208,50 +175,11 @@ class SelectedPlateFileQueryRequest(
 class SelectedPlateImageSampleRequest(
     PlateImageSampleOptionsMixin,
     SelectedPlateTargetOptions,
+    AgentDataclassCliRequest,
 ):
     """Sample one image from the plate currently selected in the UI."""
 
     image_path: str | None = None
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        image_path: str | None = None,
-        source_format: str = AutoDetectedSource.source_name,
-        pattern_format: str | None = None,
-        target: str = SelectedRowRoot.name,
-        y: int = 0,
-        x: int = 0,
-        height: int = 32,
-        width: int = 32,
-        resolution_index: int | None = None,
-        max_auto_resolution_size: int = (
-            PlateInspectionDefaults.DEFAULT_MAX_AUTO_RESOLUTION_SIZE
-        ),
-        include_array_values: bool = True,
-        max_array_elements: int = 4096,
-    ) -> SelectedPlateImageSampleRequest:
-        return cls(
-            image_path=image_path,
-            source_format=source_format,
-            pattern_format=pattern_format,
-            target=cls.target_from_value(target),
-            y=y,
-            x=x,
-            height=height,
-            width=width,
-            resolution_index=resolution_index,
-            max_auto_resolution_size=max_auto_resolution_size,
-            include_array_values=include_array_values,
-            max_array_elements=max_array_elements,
-        )
-
-    def as_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            field_info.name: to_jsonable(getattr(self, field_info.name))
-            for field_info in dataclasses.fields(self)
-        }
 
     def to_plate_image_sample_request(
         self,
@@ -309,7 +237,7 @@ class SelectedPlateFileStreamRequest(
             kind=PlateFileInventoryQuery.kind_from_value(kind),
             target=cls.target_from_value(target),
             path_contains=path_contains,
-            component_filters=ComponentFilters.from_mapping(component_filters),
+            component_filters=ComponentFilters.from_jsonable(component_filters),
             limit=limit,
             viewer_config_key=viewer_config_key,
             connection=ExecutionConnectionSpec(
