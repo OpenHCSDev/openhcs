@@ -7,12 +7,13 @@ Nothing is downloaded on the user's machine, and the package signature (the Stor
 or ours) covers every file, so Smart App Control has no unsigned file to block.
 #>
 param(
-    [Parameter(Mandatory = $true)][string]$OpenhcsVersion,
+    # The installer contract (scripts/render_installer_contract.py) owns what gets
+    # installed: the pinned requirement and the packages that must come prebuilt.
+    [Parameter(Mandatory = $true)][string]$ContractPath,
     [Parameter(Mandatory = $true)][string]$OutputPath,
     [Parameter(Mandatory = $true)][string]$IdentityName,
     [Parameter(Mandatory = $true)][string]$Publisher,
     [Parameter(Mandatory = $true)][string]$PublisherDisplayName,
-    [string]$Extras = "bioformats,cellprofiler-compat,gui,mcp,viz",
     [string]$PythonNugetVersion = "3.12.10",
     [string]$PythonNugetSha256 = "0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8"
 )
@@ -21,6 +22,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $source = $PSScriptRoot
 $repository = (Resolve-Path (Join-Path $source "..\..")).Path
+$contract = Get-Content -LiteralPath $ContractPath -Raw | ConvertFrom-Json
 $stage = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-$([Guid]::NewGuid().ToString('N'))"
 $python = Join-Path $stage "python"
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -42,9 +44,9 @@ Remove-Item -LiteralPath $extracted, $nupkg -Recurse -Force
 $pythonExe = Join-Path $python "python.exe"
 & $pythonExe -m ensurepip --upgrade
 if ($LASTEXITCODE -ne 0) { throw "ensurepip failed." }
-& $pythonExe -m pip install --no-warn-script-location --only-binary ":all:" `
-    "openhcs[$Extras]==$OpenhcsVersion"
-if ($LASTEXITCODE -ne 0) { throw "Installing openhcs $OpenhcsVersion into the package failed." }
+& $pythonExe -m pip install --no-warn-script-location `
+    --only-binary $contract.binary_only_packages $contract.package_requirement
+if ($LASTEXITCODE -ne 0) { throw "Installing $($contract.package_requirement) into the package failed." }
 & $pythonExe -m pip check
 if ($LASTEXITCODE -ne 0) { throw "The packaged environment has broken requirements." }
 # Fail the build, not the user's first launch, when the GUI cannot import.
@@ -80,7 +82,8 @@ finally {
 }
 
 # MSIX versions have four numeric parts.
-$packageVersion = (($OpenhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @("0", "0", "0", "0"))[0..3] -join "."
+$openhcsVersion = & $pythonExe -c "import openhcs; print(openhcs.__version__)"
+$packageVersion = (($openhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @("0", "0", "0", "0"))[0..3] -join "."
 (Get-Content -LiteralPath (Join-Path $source "AppxManifest.xml.in") -Raw).
     Replace("@IDENTITY_NAME@", $IdentityName).
     Replace("@PUBLISHER@", [Security.SecurityElement]::Escape($Publisher)).

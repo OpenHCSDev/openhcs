@@ -31,11 +31,25 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Render the installer contract for this version
+        shell: pwsh
+        run: |
+          python -m pip install annotated-types packaging
+          python -m scripts.render_installer_contract `
+            --version $env:OPENHCS_VERSION `
+            --output (Join-Path $env:RUNNER_TEMP "installer_contract.json")
+          Get-Content (Join-Path $env:RUNNER_TEMP "installer_contract.json")
+
       - name: Build the package
         shell: pwsh
         run: |
           & packaging/msix/Build-Msix.ps1 `
-            -OpenhcsVersion $env:OPENHCS_VERSION `
+            -ContractPath (Join-Path $env:RUNNER_TEMP "installer_contract.json") `
             -OutputPath (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") `
             -IdentityName "OpenHCS.PackageTest" `
             -Publisher $env:TEST_PUBLISHER `
