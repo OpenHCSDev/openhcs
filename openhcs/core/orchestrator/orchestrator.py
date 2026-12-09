@@ -42,7 +42,7 @@ from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerat
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
 
-from openhcs.core.context.processing_context import CompilingContext
+from openhcs.core.context.processing_context import CompiledContext, CompilingContext
 from openhcs.core.source.source_binding_context import SourceBindingContext
 from openhcs.core.pipeline.compiler import PipelineCompiler
 
@@ -525,8 +525,8 @@ class PipelineOrchestrator:
 
     def _validate_context_matches_source(
         self,
-        context: ExecutingContext,
-        source: ExecutingContext,
+        context: CompiledContext,
+        source: CompiledContext,
         source_registry: Mapping,
     ) -> None:
         if not context.matches_source_workspace(
