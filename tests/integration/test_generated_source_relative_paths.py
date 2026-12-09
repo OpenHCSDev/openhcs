@@ -6,18 +6,17 @@ import ast
 from collections.abc import Sequence
 from pathlib import Path
 
+from arraypipe.callable.compiled_function_pattern import compile_function_pattern
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.pipeline.compilation_session import (
+    CompilationDatasetScope,
+    CompilationPathResolver,
+)
+from arraypipe.steps.function_step import FunctionStep
 
-from openhcs.core.callable.compiled_function_pattern import compile_function_pattern
 from openhcs.processing.backends.cellprofiler.image_processing.imagej_macro import run_imagej_macro
 from tests.artifact_graphs import admitted_graph
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.pipeline.compilation_session import (
-    CompilationPathResolver,
-    CompilationDatasetScope,
-    DatasetRootPresence,
-)
-from openhcs.core.steps.function_step import FunctionStep
 
 
 class FilesystemFileManager(FileManagerLike):
@@ -81,9 +80,7 @@ def _compiled_template_path(
     dataset_root: Path,
 ) -> Path:
     resolver = CompilationPathResolver(
-        dataset_scope=CompilationDatasetScope.from_path(
-            DatasetRootPresence.from_optional(dataset_root)
-        ),
+        dataset_scope=CompilationDatasetScope.from_path(dataset_root),
         filemanager=FilesystemFileManager(),
         backend="disk",
     )

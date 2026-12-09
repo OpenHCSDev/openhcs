@@ -7,25 +7,30 @@ from enum import Enum
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.processing_contracts import (
+    FlexibleContract,
+    Pure2DContract,
+)
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.pipeline.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -45,7 +50,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import (
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     normalized_symbol_name,
@@ -61,10 +65,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
-)
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-    Pure2DContract,
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,

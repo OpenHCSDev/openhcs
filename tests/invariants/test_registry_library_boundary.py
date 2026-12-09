@@ -5,7 +5,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MOVED_MODULES = frozenset(
-    {"openhcs.core.registry_strategies", "openhcs.core.process_local_cache"}
+    {"arraypipe.registry_strategies", "arraypipe.process_local_cache"}
 )
 DEAD_CLASS_ATTRIBUTES = frozenset({"__enum_label_attr__", "stable_key_axis"})
 

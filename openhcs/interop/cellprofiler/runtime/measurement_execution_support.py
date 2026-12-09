@@ -9,22 +9,22 @@ import time
 
 from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
+from arraypipe.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeFunctionOutput,
+)
 
-from openhcs.core.callable.runtime_batch_executors import RuntimeBatchExecutionDomain
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.runtime.function_contract_execution import (
     _execute_runtime_batch_invocation,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (
     measurement_table_rows,
-)
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeFunctionOutput,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import CellProfilerRuntimeProfileLogger
 

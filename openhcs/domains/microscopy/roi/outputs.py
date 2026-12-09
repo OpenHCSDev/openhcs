@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.materialization.outputs import Output
 from arraypipe.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
@@ -11,7 +12,6 @@ from arraypipe.source.source_image_identity import (
 from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from zmqruntime.viewer_protocol import ViewerWireValue
 
-from openhcs.core.materialization.outputs import Output
 from openhcs.domains.microscopy.roi.point_metadata import ROIFractionalZ
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 

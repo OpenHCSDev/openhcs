@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+    SpatialGridArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_spatial_grid import SpatialGrid
 from arraypipe.measurements.spatial_grid_schema import (
     SpatialGridOrdering,
     SpatialGridOrigin,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import (
@@ -21,9 +32,9 @@ from arraypipe.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
 from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.registry import KeyedAutoRegistry
 
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 
 import re
 from collections.abc import Callable
@@ -32,6 +43,10 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+)
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
@@ -51,23 +66,12 @@ from openhcs.processing.backends.cellprofiler.shared._preparation import CellPro
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-    SpatialGridArtifactType,
-)
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
-)
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeCallableKwargs,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -79,13 +83,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 class DefineGridCycleScope(str, Enum):
     """Closed DefineGrid execution scopes from CellProfiler."""
 

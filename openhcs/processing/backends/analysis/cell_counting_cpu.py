@@ -14,21 +14,21 @@ from typing import List, Optional, Tuple
 
 # Core scientific computing imports
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import ArtifactMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions, JsonOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.memory import numpy as numpy_func
+from arraypipe.pipeline.function_contracts import artifact_outputs
 from skimage.filters import gaussian, median
 from skimage.morphology import disk
 
 # OpenHCS imports
-from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, JsonOptions
 from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.processing.backends.analysis.cell_counting_colocalization import (
     analyze_colocalization,

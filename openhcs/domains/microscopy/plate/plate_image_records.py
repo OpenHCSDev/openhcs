@@ -5,14 +5,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from arraypipe.io.result_file_formats import ResultFileFormat
+from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_projection import SourceProjection
 from polystore.base import ImageSamplingRequest, ImageSamplingResult
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import JsonValue
 
-from openhcs.core.io.result_file_formats import ResultFileFormat
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.domains.microscopy.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileKind,

@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import replace
 from typing import ClassVar
 
+from arraypipe.dataset_sources.source import DatasetSource
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.authoring_contexts import (
@@ -57,7 +58,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
-from openhcs.core.dataset_sources.source import DatasetSource, DeclaredFileSource
 from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerDocumentAssignments,
 )
@@ -407,7 +407,7 @@ class CustomFunctionTemplateSection(
     section_id = "custom_function_template"
     content = '''=== MINIMAL NUMPY CUSTOM FUNCTION ===
 ```python
-from openhcs.core.memory import numpy
+from arraypipe.memory import numpy
 import numpy as np
 
 @numpy

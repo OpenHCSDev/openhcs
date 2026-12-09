@@ -10,11 +10,12 @@ from __future__ import annotations
 from abc import abstractmethod
 from pathlib import Path
 
-from openhcs.core.io.result_file_formats import (
+from arraypipe.io.result_file_formats import (
     ResultFileFormat,
     ResultFileOpener,
     ResultFilePreviewReader,
 )
+
 
 
 class RoiPreviewReader(ResultFilePreviewReader):

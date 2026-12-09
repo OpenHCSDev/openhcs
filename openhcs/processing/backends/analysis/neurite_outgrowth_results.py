@@ -6,13 +6,13 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.materialization.contracts import MaterializationSpec
 from arraypipe.source.source_voxel_spacing import (
     SourceVoxelSpacing,
     SourceVoxelSpacingUnit,
 )
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.domains.microscopy.roi.options import SpatialGraphROIOptions
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import NeuriteDiagnosticPlanes
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import _TopologyResult

@@ -6,10 +6,10 @@ from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
+from arraypipe.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.processing.backends.cellprofiler.segmentation.neighbors_numba_kernels import (
     _closest_neighbors_numba,
     _footprint_offsets,

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from arraypipe.dataset_sources.dataset_scopes import DatasetScope
+from arraypipe.steps.function_step import FunctionEntry, FunctionSpec, FunctionStep
 from objectstate import ScopeKey
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -11,12 +13,10 @@ from typing import Self
 
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from objectstate.construction_binding import StateScopeOwner
-from openhcs.core.steps.function_step import FunctionEntry, FunctionSpec, FunctionStep
 from openhcs.authoring.session.datasets import (
     DATASET_LIST_SCOPE_ID,
     dataset_scope_ids,
 )
-from openhcs.core.dataset_sources.dataset_scopes import DatasetScope
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from openhcs.authoring.session.step_scopes import FunctionStepScopeToken
 from formbridge.services.function_pattern_code_document import (

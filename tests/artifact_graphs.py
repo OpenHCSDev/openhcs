@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from openhcs.core.pipeline.artifact_planning import (
+from arraypipe.pipeline.artifact_planning import (
     ArtifactGraph,
     extract_artifact_declarations,
 )
+
 
 
 def admitted_graph(pattern, **providers) -> ArtifactGraph:

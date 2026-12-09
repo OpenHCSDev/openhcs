@@ -9,13 +9,13 @@ import numpy as np
 from arraypipe.measurements.measurement_feature_queries import measurement_values_for_feature
 from arraypipe.measurements.object_label_measurement_values import ObjectLabelMeasurementValues
 from arraypipe.measurements.runtime_measurements import MeasurementTable
-from arraypipe.util.numba_runtime import njit
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.object_labels.runtime_relationships import (
+from arraypipe.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
 )
+from arraypipe.util.numba_runtime import njit
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,

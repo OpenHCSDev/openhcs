@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import Enum
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
@@ -12,7 +13,6 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
 
 
 class OutputMode(Enum):

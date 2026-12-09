@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import replace
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+)
 from arraypipe.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
@@ -18,18 +22,19 @@ from arraypipe.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType, MeasurementsArtifactType
-from openhcs.core.callable.callable_contract import CallableContract, CallableProjection
-from openhcs.core.callable.function_pattern_syntax import (
+from arraypipe.callable.callable_contract import CallableContract, CallableProjection
+from arraypipe.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
     NormalizedFunctionItem,
 )
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.pipeline.artifact_planning import (
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.pipeline.artifact_declarations import ArtifactProducer
+from arraypipe.pipeline.artifact_planning import (
     ArtifactGraph,
     artifact_producers_for_outputs,
 )
+
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.interop.cellprofiler_setting_normalization import (
@@ -40,7 +45,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
     split_symbol_names,
 )
-from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 
 
 class UniqueReturnSlots:

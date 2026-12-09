@@ -122,19 +122,19 @@ def _source(name, token):
     return f"""
 from dataclasses import dataclass
 from enum import Enum
-from openhcs.core.memory import numpy
+from arraypipe.memory import numpy
 from arraypipe.artifacts.specs import ArtifactSpec; from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.payload_relations import (
     GroupLineageSourceRelation,
     ObjectMeasurementSubjectRelation,
 )
-from openhcs.core.artifacts.kinds import (
+from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 from arraypipe.measurements.runtime_measurements import (
     ObjectMeasurementValueRow, RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner,
 )
@@ -212,14 +212,14 @@ def _manager():
 
 
 def _inspection(func):
-    from openhcs.core.util.artifact_inspection import CompiledArtifactInvocationInspection
+    from arraypipe.util.artifact_inspection import CompiledArtifactInvocationInspection
     from arraypipe.artifacts.plans import ArtifactOutputPlan
-    from openhcs.core.callable.callable_contract import CallableContract
-    from openhcs.core.callable.function_pattern_syntax import (
+    from arraypipe.callable.callable_contract import CallableContract
+    from arraypipe.callable.function_pattern_syntax import (
         FunctionInvocationKey,
         InvocationArtifactInputProjectionKey,
     )
-    from openhcs.core.callable.function_patterns import (
+    from arraypipe.callable.function_patterns import (
         CompiledFunctionInvocation,
         InvocationArtifactInputEdgePlan,
     )
@@ -284,9 +284,9 @@ def _assert_specs(actual, expected):
 
 
 def _assert_payload(payload, kind):
-    from openhcs.core.util.artifact_inspection import CompiledArtifactInvocationInspection
-    from openhcs.core.callable.callable_contract import CallableContract
-    from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
+    from arraypipe.util.artifact_inspection import CompiledArtifactInvocationInspection
+    from arraypipe.callable.callable_contract import CallableContract
+    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
     from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
     from openhcs.processing import custom_functions
 
@@ -361,8 +361,8 @@ def _assert_payload(payload, kind):
 
 
 def _produce(path, kind):
-    from openhcs.core.callable.callable_contract import CallableContract
-    from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
+    from arraypipe.callable.callable_contract import CallableContract
+    from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
 
     manager = _manager()
     payload = []
@@ -438,7 +438,7 @@ def _spawned_custom_task(payload, execution_id, subject_id):
 def _spawned_compiled_custom_task(context, helpers):
     """Exercise queue transport of the captured contract, not just its reference."""
     import numpy as np
-    from openhcs.core.callable.function_reference import FunctionReference
+    from arraypipe.callable.function_reference import FunctionReference
 
     plan = context.step_plans[0]
     (invocation,) = tuple(plan.compiled_function_pattern.iter_invocations())
@@ -455,11 +455,11 @@ def _compiled_custom_contexts(payload, runtime):
     from polystore.filemanager import FileManager
     from polystore.memory import MemoryStorageBackend
     from openhcs.constants.constants import Backend
-    from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-    from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-    from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-    from openhcs.core.callable.compiled_function_pattern import compile_function_pattern
-    from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
+    from arraypipe.execution.compiled_execution import CompiledExecutionBundle
+    from arraypipe.execution.compiled_step_plan import CompiledStepPlan
+    from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
+    from arraypipe.callable.compiled_function_pattern import compile_function_pattern
+    from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 
     contexts = {}
     for index, (reference, _helpers) in enumerate(payload):
@@ -504,12 +504,13 @@ def _compiled_custom_contexts(payload, runtime):
 
 def _spawn(path):
     import multiprocessing
-    from openhcs.core.execution.compiled_execution import (
-        CompiledRuntimeEnvironmentPlan, CompiledWorkerStartPlan,
+    from arraypipe.execution.compiled_execution import (
+        CompiledRuntimeEnvironmentPlan,
+        CompiledWorkerStartPlan,
     )
-    from openhcs.core.config.pipeline_config import MultiprocessingStartMethod
+    from arraypipe.config.pipeline_config import MultiprocessingStartMethod
     from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
-    from openhcs.core.orchestrator.worker_execution import WorkerExecutorFactory
+    from arraypipe.orchestrator.worker_execution import WorkerExecutorFactory
     from arraypipe.progress.types import ProgressExecutionContext, ProgressStatus
 
     # A future derived context can carry nontransportable local runtime state;
@@ -603,7 +604,7 @@ def _child_main():
             _require_stale_rejection(old_reference.resolve)
             _require_stale_rejection(lambda: _load(path)[0][0].resolve())
             # Alpha's lifecycle must leave beta's nominal helper identity intact.
-            from openhcs.core.callable.callable_contract import CallableContract
+            from arraypipe.callable.callable_contract import CallableContract
 
             beta = CallableContract.from_callable(payload[1][0].resolve())
             beta_owner = beta.artifact_outputs[0].measurement_feature_owner
@@ -612,7 +613,7 @@ def _child_main():
     elif role == "reject":
         _require_stale_rejection(lambda: _load(path)[0][0].resolve())
         # A change to alpha must not prevent beta's independent source loading.
-        from openhcs.core.callable.callable_contract import CallableContract
+        from arraypipe.callable.callable_contract import CallableContract
         from openhcs.processing import custom_functions
 
         beta = CallableContract.from_callable(getattr(custom_functions, NAMES[1]))

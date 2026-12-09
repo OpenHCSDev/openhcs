@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from arraypipe.source.source_image_provenance import SourceImageProvenance
-
-from openhcs.core.materialization.contracts import MaterializationContext
-from openhcs.core.materialization.core import materialization_is_empty, writer_for
-from openhcs.core.materialization.input_projections import MaterializationInput
-from openhcs.core.materialization.outputs import (
+from arraypipe.materialization.contracts import MaterializationContext
+from arraypipe.materialization.core import materialization_is_empty, writer_for
+from arraypipe.materialization.input_projections import MaterializationInput
+from arraypipe.materialization.outputs import (
     MaterializationValue,
     Output,
     TextOutput,
 )
+from arraypipe.source.source_image_provenance import SourceImageProvenance
+
 from openhcs.domains.microscopy.roi.options import (
     PointROIOptions,
     ROIOptions,

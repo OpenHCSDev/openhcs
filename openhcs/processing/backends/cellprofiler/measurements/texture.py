@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -9,6 +10,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementScope,
     RuntimeMeasurementFeature,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import ObjectLabelDomain
 from arraypipe.object_labels.runtime_object_labels import (
@@ -29,6 +31,9 @@ from dataclasses import dataclass, fields
 from types import MappingProxyType
 from typing import Annotated, ClassVar
 
+from arraypipe.pipeline.function_contracts import special_inputs
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -43,8 +48,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 import numpy as np
 
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_enum_from_literal,
@@ -57,16 +60,12 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import ScopedMeas
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily, setting_values
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingsBinder,
     SettingToKeywordBinding,
     normalize_cellprofiler_setting_name,
     parse_cellprofiler_int,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 
 

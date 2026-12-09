@@ -10,6 +10,8 @@ from numbers import Real
 from typing import ClassVar, TypeVar
 
 import numpy as np
+from arraypipe.materialization.csv_outputs import ColumnarCsvOutput
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
     MeasurementSparseCell,
@@ -20,9 +22,7 @@ from arraypipe.measurements.runtime_measurements import MeasurementScope
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core._tabular_native import render_csv as _render_native_csv
-from openhcs.core.materialization.csv_outputs import ColumnarCsvOutput
-from openhcs.core.materialization.options import CsvOptions
+from openhcs.processing.backends.cellprofiler._tabular_native import render_csv as _render_native_csv
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
     CellProfilerMeasurementDialect,

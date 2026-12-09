@@ -6,11 +6,24 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelValue,
@@ -21,28 +34,15 @@ from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
-
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
-)
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.pipeline.function_contracts import (
     object_label_input_execution_mode,
     required_axis_roles,
     runtime_bound_parameters,
     special_inputs,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
+from arraypipe.artifacts.relations import ArtifactSpecRelation, SourceStackLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from xml.etree import ElementTree
 
+from arraypipe.dataset_sources.plane_stores import SourceMetadataEnricher
 from arraypipe.source.source_metadata import (
     DeclaredSourceMetadata,
     SourceMetadataMapping,
@@ -13,7 +14,6 @@ from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.source_tile_geometry import SourceTileGeometry
 from polystore.tiff_header import TiffImageHeader
 
-from openhcs.core.dataset_sources.plane_stores import SourceMetadataEnricher
 
 
 class ImageXpressTiffMetadataEnricher(SourceMetadataEnricher):

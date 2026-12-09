@@ -240,8 +240,8 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
         from openhcs.agent.session_access import AgentPathDatasetAccess
         from openhcs.authoring.session.session_policies import CallerThread
         from openhcs.authoring.session.session import Session
-        from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-        from openhcs.core.execution.input_workspace import (
+        from arraypipe.config.pipeline_config import GlobalPipelineConfig
+        from arraypipe.execution.input_workspace import (
             derived_workspace_root,
             mirror_input_workspace,
         )
@@ -383,7 +383,7 @@ class RunWellThroughputCommand(BenchmarkCliCommand):
         subparsers: argparse._SubParsersAction,
     ) -> argparse.ArgumentParser:
         from benchmark.well_throughput_scaling import WellThroughputPreset
-        from openhcs.core.config.pipeline_config import MultiprocessingStartMethod
+        from arraypipe.config.pipeline_config import MultiprocessingStartMethod
 
         parser = self._parser(subparsers)
         parser.add_argument("--manifest", type=Path, required=True)
@@ -449,7 +449,7 @@ class RunWellThroughputCommand(BenchmarkCliCommand):
             run_well_throughput_suite,
             well_throughput_start_method_from_manifest,
         )
-        from openhcs.core.config.pipeline_config import MultiprocessingStartMethod
+        from arraypipe.config.pipeline_config import MultiprocessingStartMethod
         from python_introspect import to_jsonable
 
         if args.max_memory_mb is not None and (

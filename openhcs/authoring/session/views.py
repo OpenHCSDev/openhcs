@@ -10,6 +10,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import ClassVar
 
+from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
 from metaclass_registry import AutoRegisterMeta
 from formbridge.bridge.identities import UiStableWidgetIdentityDeclaration
 from objectstate.object_state import ObjectStateRegistry
@@ -42,7 +43,6 @@ from openhcs.authoring.session.operations.datasets import (
 from openhcs.authoring.session.operations.pipelines import (
     InitializedDatasetOperation,
 )
-from openhcs.core.callable.function_reference import FunctionReferenceTransportAuthority
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 
 from openhcs.authoring.session.session import Session

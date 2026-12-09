@@ -11,13 +11,14 @@ import sys
 from pathlib import Path
 
 import pytest
-from openhcs.core.callable.catalog_eligibility import (
+from arraypipe.callable.catalog_eligibility import (
     _dotted_expression_name,
     _memory_type_from_decorator,
     _module_import_bindings,
     _module_source,
     _parsed_source,
 )
+
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 

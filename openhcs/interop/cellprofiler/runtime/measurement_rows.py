@@ -15,6 +15,7 @@ from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 
 
@@ -22,7 +23,6 @@ from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerMeasurementFeatureOwner,
     FormattingMeasurementFeatureTemplate,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 NestedDeclarationT = TypeVar("NestedDeclarationT")
 FieldAnnotationT = TypeVar("FieldAnnotationT")

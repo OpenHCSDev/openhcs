@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
@@ -26,8 +27,11 @@ from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+)
 
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
@@ -45,10 +49,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion impo
     ObjectMeasurementRowIdentityProjectionResult,
     ObjectMeasurementRowOrdinalProjectionState,
     ObjectMeasurementRowPolicyContract,
-)
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeCallableKwargs,
 )
 from collections.abc import Mapping
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (

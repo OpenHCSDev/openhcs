@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.callable.processing_contracts import VolumetricToSliceContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.memory.decorators import numpy
 
-from openhcs.core.callable.processing_contracts import (
-    VolumetricToSliceContract,
-)
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -20,7 +20,6 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -29,7 +28,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
     parse_cellprofiler_float,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
 
 
 class ProjectionType(Enum):

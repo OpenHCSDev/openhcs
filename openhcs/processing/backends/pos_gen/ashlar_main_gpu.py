@@ -13,9 +13,9 @@ from typing import List, Tuple
 
 import numpy as np
 import pandas as pd
+from arraypipe.memory import cupy as cupy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 
-from openhcs.core.memory import cupy as cupy_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
 from openhcs.processing.backends.pos_gen.ashlar_config import (
     AshlarAlignmentConfig,
     AshlarPositionRequest,

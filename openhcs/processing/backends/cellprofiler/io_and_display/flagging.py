@@ -5,23 +5,19 @@ from __future__ import annotations
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementTable
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.pipeline.function_contracts import runtime_bound_parameters
 
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
-    runtime_bound_parameters,
-)
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import setting_values
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 from openhcs.processing.backends.cellprofiler.io_and_display.flagging_criteria import (
     CombinationChoice,
     FlagDefinition,

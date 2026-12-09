@@ -11,6 +11,7 @@ from types import MappingProxyType
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -20,7 +21,6 @@ from arraypipe.measurements.runtime_measurements import (
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import (
     CPAImageChannelSpec,
     CPAPropertyName,

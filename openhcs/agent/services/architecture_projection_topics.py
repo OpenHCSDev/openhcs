@@ -2,23 +2,23 @@
 
 from __future__ import annotations
 
-from arraypipe.source.source_metadata_filters import MetadataExtractionRule
-
-from openhcs.agent.services.architecture_projection_service import (
-    ArchitectureTopicProjection,
-    InternalApiSymbolSpec,
-)
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.config.pipeline_config import (
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     PipelineConfig,
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
-from openhcs.core.io.pycodify_formatters import FunctionStepFormatter
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.io.pycodify_formatters import FunctionStepFormatter
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.source.source_binding_workspace import SourceBindingWorkspaceProjector
+from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+from arraypipe.steps.function_step import FunctionStep
+
+from openhcs.agent.services.architecture_projection_service import (
+    ArchitectureTopicProjection,
+    InternalApiSymbolSpec,
+)
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock

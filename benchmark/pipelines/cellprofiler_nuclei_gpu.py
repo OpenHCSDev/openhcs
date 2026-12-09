@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from typing import List, Tuple, Optional
 import numpy as np
 import pyclesperanto as cle
+from arraypipe.materialization.core import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
+from arraypipe.memory.decorators import pyclesperanto as pyclesperanto_func
+from arraypipe.pipeline.function_contracts import artifact_outputs
 
-from openhcs.core.memory.decorators import pyclesperanto as pyclesperanto_func
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.core import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions
 from openhcs.domains.microscopy.roi.options import ROIOptions
 
 

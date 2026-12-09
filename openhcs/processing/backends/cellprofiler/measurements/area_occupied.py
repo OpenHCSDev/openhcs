@@ -4,42 +4,47 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.callable.processing_contracts import (
+    FlexibleContract,
+    Pure3DContract,
+)
+from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_image_values import ImagePayload
-
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
+from arraypipe.pipeline.function_contracts import (
+    composed_image_payload,
+    object_label_input_execution_mode,
+    runtime_bound_parameters,
+    special_inputs,
 )
+
 
 from dataclasses import dataclass, replace
 from typing import ClassVar, Sequence, Tuple
 
 import numpy as np
 
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
-    composed_image_payload,
-    object_label_input_execution_mode,
-    runtime_bound_parameters,
-    special_inputs,
-)
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
@@ -66,12 +71,7 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-    Pure3DContract,
-)
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.processing.backends.cellprofiler.measurements.area_occupied_requests import (
     AreaOccupiedMeasurement,
     AreaOccupiedRow,

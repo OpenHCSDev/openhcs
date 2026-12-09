@@ -8,13 +8,13 @@ from typing import ClassVar
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.runtime_measurements import MeasurementScalarLiteral
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock

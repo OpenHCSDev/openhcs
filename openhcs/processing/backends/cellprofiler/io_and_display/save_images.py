@@ -2,24 +2,38 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import (
+    MaterializationSourceIdentityRelation,
+    MeasurementSubjectArtifactSpecRelation,
+)
 from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.artifacts.sidecars import MaterializedImageCopy
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
+from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.materialization.constants import WriteMode
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import ImageFileOptions
 from arraypipe.materialization.path_scopes import ExecutionAxisMaterializationRelativePathScope
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
 )
+from arraypipe.memory import numpy
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
-)
-from openhcs.core.materialization.contracts import MaterializationSpec
 
 from dataclasses import dataclass
 from enum import Enum
@@ -27,22 +41,14 @@ from pathlib import PurePosixPath
 from typing import Annotated, ClassVar
 from urllib.parse import quote
 
-from python_introspect import set_signature_analysis_target
-
-from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from openhcs.core.artifacts.relations import (
-    MaterializationSourceIdentityRelation,
-    MeasurementSubjectArtifactSpecRelation,
-)
-from openhcs.core.artifacts.kinds import ImageArtifactType, MeasurementsArtifactType
-from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.pipeline.function_contracts import (
     runtime_bound_parameters,
     runtime_context_parameter,
     special_inputs,
 )
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from python_introspect import set_signature_analysis_target
+
+from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     PreservesMainFlowOutputModule,
@@ -60,12 +66,7 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
-)
-from openhcs.core.materialization.options import ImageFileOptions
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.processing.backends.cellprofiler.io_and_display.save_images_settings import (
     SaveImagesBitDepth,
     SaveImagesFileFormat,

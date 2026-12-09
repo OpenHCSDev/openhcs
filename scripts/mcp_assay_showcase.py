@@ -10,6 +10,12 @@ the registered live-measurements state surface, and inspect materialized results
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.execution.compiled_step_plan import CompiledStepPlan
 from arraypipe.payload.aligned_image_payload import AlignedImageSliceContext
 
 from openhcs.authoring.session.operations.datasets import ShowLiveResults
@@ -34,12 +40,6 @@ from openhcs.agent.ui_bridge_identities import (
     DatasetListStateSurfaceIdentity,
     DatasetListWidgetIdentity,
 )
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.mcp.dev_client import McpDevClient
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -393,7 +393,7 @@ def _common_source_header(
 from pathlib import Path
 
 from openhcs.constants.input_source import ReadPipelineStart
-from openhcs.core.config.pipeline_config import (
+from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
     LazyNapariStreamingConfig,
@@ -401,7 +401,7 @@ from openhcs.core.config.pipeline_config import (
     LazyPartitionFilterConfig,
     PipelineConfig,
 )
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 {processing_imports.rstrip()}
 {extra_imports.rstrip()}
 

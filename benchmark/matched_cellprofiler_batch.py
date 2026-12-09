@@ -6,7 +6,24 @@ boundary, not an alternative pipeline engine or a paper speedup generator.
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_exports import RuntimeExportObservation
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    MaterializeToDisk,
+    MultiprocessingStartMethod,
+    PathPlanningConfig,
+    PipelineConfig,
+    VFSConfig,
+)
+from arraypipe.config.streaming_config_base import (
+    LazyPartitionFilterConfig,
+    PartitionFilterConfig,
+)
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.io.virtual_workspace_metadata import METADATA_CONFIG
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
@@ -19,7 +36,6 @@ from arraypipe.source.source_matching import (
 )
 from arraypipe.source.source_projection import PlaneAddress
 
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -39,6 +55,7 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
+import arraypipe
 import openhcs
 from objectstate import set_global_config
 from zmqruntime.messages import ExecutionStatusSnapshot
@@ -84,16 +101,6 @@ from benchmark.well_throughput_scaling import (
     _write_progress_diagnostics,
     well_throughput_start_method_from_manifest,
 )
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    MaterializeToDisk,
-    MultiprocessingStartMethod,
-    PathPlanningConfig,
-    PipelineConfig,
-    VFSConfig,
-)
-from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from benchmark.equivalence.comparison import runtime_image_differences
 from benchmark.equivalence.outputs import ExportedTableAxis
@@ -105,15 +112,11 @@ from benchmark.equivalence.report import (
     RuntimeEquivalenceDifference,
     RuntimeEquivalenceReport,
 )
-from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from benchmark.equivalence.runtime import (
     RuntimeMeasurementSnapshot,
     RuntimeMeasurementSnapshotCachePayload,
     runtime_measurement_equivalence,
 )
-from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )
@@ -1231,7 +1234,7 @@ def _harness_source_inventory(project_root: Path) -> dict[str, str]:
     """Seal benchmark sources and the actual qualifier core search roots."""
     roots = (
         project_root / "benchmark",
-        *(Path(root) for root in openhcs.core.__path__),
+        *(Path(root) for root in arraypipe.__path__),
     )
     return {
         str(path.resolve()): sha256_file(path)
@@ -1366,7 +1369,7 @@ def _run_case(args: argparse.Namespace, client: ZMQExecutionClient | None) -> in
                 ).strip()
             ),
             "file_sha256": harness_inventory,
-            "core_source_roots": list(openhcs.core.__path__),
+            "core_source_roots": list(arraypipe.__path__),
         },
         "native_job_count": args.native_jobs,
         "candidate_worker_count": args.openhcs_workers,

@@ -10,6 +10,16 @@ from typing import TypeAlias
 import numpy as np
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.materialization.contracts import (
+    MaterializationContext,
+    MaterializationTargetIdentityFields,
+)
+from arraypipe.materialization.input_projections import (
+    MaterializationInput,
+    MaterializationInputItem,
+)
+from arraypipe.materialization.outputs import MaterializationValue
+from arraypipe.materialization.source_stems import SourceStemAuthority
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.source.source_image_identity import (
@@ -19,16 +29,6 @@ from arraypipe.source.source_image_identity import (
 from arraypipe.source.source_path_identity import source_path_identity
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
-from openhcs.core.materialization.contracts import (
-    MaterializationContext,
-    MaterializationTargetIdentityFields,
-)
-from openhcs.core.materialization.input_projections import (
-    MaterializationInput,
-    MaterializationInputItem,
-)
-from openhcs.core.materialization.outputs import MaterializationValue
-from openhcs.core.materialization.source_stems import SourceStemAuthority
 from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.domains.microscopy.roi.path_authorities import ROIRequestBase
 

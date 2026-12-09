@@ -14,8 +14,8 @@ Three backends with IDENTICAL output:
 
 from typing import Tuple
 import numpy as np
+from arraypipe.memory.decorators import numpy as numpy_func
 
-from openhcs.core.memory.decorators import numpy as numpy_func
 
 # =============================================================================
 # CPU Backend (numpy/scipy)
@@ -62,7 +62,7 @@ def preprocess_cpu(
 
 try:
     import pyclesperanto as cle
-    from openhcs.core.memory.decorators import pyclesperanto as pyclesperanto_func
+    from arraypipe.memory.decorators import pyclesperanto as pyclesperanto_func
 
     @pyclesperanto_func
     def preprocess_gpu(
@@ -103,7 +103,7 @@ except ImportError:
 try:
     import cupy as cp
     from cucim.skimage.filters import gaussian, median
-    from openhcs.core.memory.decorators import cupy as cupy_func
+    from arraypipe.memory.decorators import cupy as cupy_func
 
     @cupy_func
     def preprocess_cupy(

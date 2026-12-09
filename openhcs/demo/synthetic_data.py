@@ -30,6 +30,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
+from arraypipe.dataset_sources.source import DatasetSource
+from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
+from arraypipe.io.virtual_workspace_metadata_schema import get_metadata_path
 from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_metadata_records import source_metadata_dict
 from arraypipe.source.source_projection import SourcePlaneProjection
@@ -43,9 +46,6 @@ import numpy as np
 import tifffile
 from skimage import draw, filters
 
-from openhcs.core.io.virtual_workspace_metadata_schema import get_metadata_path
-from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
-from openhcs.core.dataset_sources.source import DatasetSource
 from polystore.constants import Backend
 from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager

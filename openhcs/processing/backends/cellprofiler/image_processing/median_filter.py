@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
-from arraypipe.payload.runtime_image_values import ImagePayload
-
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.callable.runtime_batch_executors import (
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,
     pure_2d_batch_executor,
 )
+from arraypipe.memory.decorators import numpy
+from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
+from arraypipe.payload.runtime_image_values import ImagePayload
+
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -19,8 +22,6 @@ from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import (
@@ -37,9 +38,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_array_fixture
 from openhcs.processing.backends.processors.method_axes import ScipyBoundaryMode
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-)
 
 
 class MedianFilterModule(CellProfilerModule):

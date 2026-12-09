@@ -1,8 +1,9 @@
+from arraypipe.steps.function_step import FunctionStep
+
 # Edit this pipeline and save to apply changes
 
 # Automatically collected imports
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.processors.numpy_processor import (
     stack_percentile_normalize,
 )

@@ -6,11 +6,11 @@ from abc import ABC
 from dataclasses import dataclass, replace
 
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 
 @dataclass(frozen=True, slots=True)

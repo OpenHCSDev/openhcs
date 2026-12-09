@@ -15,23 +15,19 @@ from arraypipe.artifacts.plans import (
 )
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
-from arraypipe.config.input_source import InputSource, ReadPipelineStart
-from arraypipe.payload.vfs_protocol import FileManagerLike
-from arraypipe.source.source_binding_declarations import source_binding_group_keys_for_group_by
-from objectstate import config_context
-from objectstate.lazy_factory import (
-    resolve_lazy_configurations_for_serialization,
-)
-
-from openhcs.constants import Backend
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-from openhcs.core.callable.function_pattern_syntax import (
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
+from arraypipe.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
     FunctionPatternSyntax,
 )
-from openhcs.core.config.pipeline_config import (
+from arraypipe.callable.invocation_artifacts import (
+    ArtifactDeclarationStepContext,
+    InvocationContractPlan,
+)
+from arraypipe.config.input_source import InputSource, ReadPipelineStart
+from arraypipe.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepSourceBindingsConfig,
     PipelineConfig,
@@ -39,13 +35,17 @@ from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
-from openhcs.core.callable.invocation_artifacts import (
-    ArtifactDeclarationStepContext,
-    InvocationContractPlan,
+from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.pipeline.artifact_declarations import ArtifactProducer
+from arraypipe.pipeline.artifact_planning import extract_artifact_declarations
+from arraypipe.source.source_binding_declarations import source_binding_group_keys_for_group_by
+from arraypipe.steps.function_step import FunctionStep
+from objectstate import config_context
+from objectstate.lazy_factory import (
+    resolve_lazy_configurations_for_serialization,
 )
-from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
-from openhcs.core.pipeline.artifact_planning import extract_artifact_declarations
-from openhcs.core.steps.function_step import FunctionStep
+
+from openhcs.constants import Backend
 from openhcs.interop.cellprofiler.compile_time_contracts import (
     CellProfilerInvocationContractProvider,
 )

@@ -7,6 +7,14 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError
 from pathlib import Path
 
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from arraypipe.callable.function_reference import (
+    FunctionReference,
+    FunctionReferenceTransportAuthority,
+)
+from arraypipe.callable.registry_service import RegistryService
+from arraypipe.callable.unified_registry import FunctionMetadata
 from zmqruntime import OperationCancellation
 
 import openhcs.processing.custom_functions.manager as custom_function_manager
@@ -55,15 +63,7 @@ from openhcs.agent.services.parameter_documentation_policy import (
     PARAMETER_DOCUMENTATION_POLICY,
     SummaryView,
 )
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
-from openhcs.core.callable.registry_service import RegistryService
-from openhcs.core.callable.unified_registry import FunctionMetadata
 
-from openhcs.core.callable.function_reference import (
-    FunctionReference,
-    FunctionReferenceTransportAuthority,
-)
 from openhcs.processing.func_registry import synchronize_custom_function_sources
 
 

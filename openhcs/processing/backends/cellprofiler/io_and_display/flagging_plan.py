@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Self
 
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -12,10 +13,9 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_input_policies import CellProfilerObjectInputPolicyMixin
 from openhcs.interop.cellprofiler.setting_names import setting_values

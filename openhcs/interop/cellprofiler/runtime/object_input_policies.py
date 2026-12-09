@@ -5,21 +5,21 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.object_labels.object_label_variants import ObjectLabelSet
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
-
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.pipeline.function_contracts import resolved_callable_parameter
-from openhcs.interop.cellprofiler.module_measurement_features import (
-    CellProfilerModuleAuthority,
-)
-from collections.abc import Callable
-from openhcs.core.steps.function_runtime import (
+from arraypipe.pipeline.function_contracts import resolved_callable_parameter
+from arraypipe.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,
 )
+
+from openhcs.interop.cellprofiler.module_measurement_features import (
+    CellProfilerModuleAuthority,
+)
+from collections.abc import Callable
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )

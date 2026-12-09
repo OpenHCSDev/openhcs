@@ -6,7 +6,15 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from typing import Annotated, Any, ClassVar
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.function_pattern_syntax import NormalizedFunctionItem
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
@@ -14,14 +22,10 @@ from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
 
-from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ImageArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
@@ -37,9 +41,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_setting_literal,
     parse_cellprofiler_bool,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectMeasurementArtifactOutputModule,
@@ -1053,13 +1054,13 @@ class ClassifyObjectsSingleMeasurementModule(
 from enum import Enum
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 import json
-from openhcs.core.memory.decorators import numpy
+from arraypipe.memory.decorators import numpy
 from metaclass_registry.strategies import enum_member_with_payload
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.pipeline.function_contracts import (
     runtime_bound_parameters,
     special_inputs,
 )
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
+from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.processing.backends.cellprofiler.shared._backend import (

@@ -8,9 +8,15 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.callable.object_label_execution_modes import SliceAlignedLabels
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from arraypipe.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     ObjectMeasurementColumnarRows,
@@ -20,6 +26,7 @@ from arraypipe.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
@@ -45,8 +52,12 @@ from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,
 )
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    runtime_bound_parameters,
+    special_inputs,
+)
 
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
@@ -124,12 +135,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 import numpy as np
 
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, runtime_bound_parameters, special_inputs)
-from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 
 
 class RadialDistributionFeatureDeclaration(

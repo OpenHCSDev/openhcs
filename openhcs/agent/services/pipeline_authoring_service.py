@@ -6,6 +6,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import count
 
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
+from arraypipe.config.pipeline_config import PipelineConfig
+from arraypipe.io.pipeline_document import (
+    PipelineDocument,
+    PipelineDocumentCodec,
+)
+from arraypipe.steps.function_step import FunctionStep
+
 
 from openhcs.agent.dto.common import SCHEMA_VERSION, RenderedSource
 from formbridge.contracts import AgentError
@@ -32,15 +42,6 @@ from openhcs.agent.services.pipeline_authoring_validation import (
     _step_config_patches,
     _validate_callable_kwargs,
 )
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
-from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.io.pipeline_document import (
-    PipelineDocument,
-    PipelineDocumentCodec,
-)
-from openhcs.core.steps.function_step import FunctionStep
 
 
 class PipelineAuthoringService:

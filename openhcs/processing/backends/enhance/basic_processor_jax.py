@@ -7,27 +7,25 @@ from arraypipe.artifacts.main_flow_specs import (
     MainFlowPlaneProjectionOutputSpec,
     MainFlowStackOutputSpec,
 )
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.sidecars import QaCheckpoint
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
 from arraypipe.axes.axis_declarations import ColourAxis
-from basicpy import BaSiC
-from basicpy.basicpy import FittingMode
-
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.config.pipeline_config import DtypeConfig
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.pipeline.function_contracts import (
+from arraypipe.callable.processing_contracts import Pure3DContract
+from arraypipe.config.pipeline_config import DtypeConfig
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import ImageFileOptions, NameByArtifactName
+from arraypipe.memory import numpy as numpy_func
+from arraypipe.pipeline.function_contracts import (
     allowed_group_by_roles,
     artifact_outputs,
     required_axis_roles,
 )
+from basicpy import BaSiC
+from basicpy.basicpy import FittingMode
+
 from openhcs.processing.backends.enhance.flatfield import FittedIlluminationFieldOutput
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
-)
-from openhcs.core.materialization.options import ImageFileOptions, NameByArtifactName
 
 # The OpenHCS requirement markers decide where this distribution is installed;
 # the function catalog leaves this module out wherever they exclude it.

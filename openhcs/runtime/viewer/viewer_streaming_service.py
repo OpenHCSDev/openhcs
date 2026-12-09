@@ -12,8 +12,12 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.config.streaming_config_base import StreamingConfig
+from arraypipe.dataset_sources.source import DatasetSource
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
+from arraypipe.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 from arraypipe.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
 from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from objectstate import spawn_thread_with_context
@@ -26,8 +30,6 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
@@ -39,8 +41,6 @@ from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     ViewerStreamingResult,
 )
 from openhcs.runtime.viewer.viewer_streaming_sources import ViewerStreamingSource
-from openhcs.core.dataset_sources.source import DatasetSource
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 
 logger = logging.getLogger(__name__)
 

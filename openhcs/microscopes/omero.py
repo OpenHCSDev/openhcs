@@ -9,14 +9,14 @@ import logging
 from pathlib import Path
 
 from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
-from polystore.filemanager import FileManager
-
-from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.source import (
+from arraypipe.dataset_sources.source import (
     DatasetSource,
     ImagesRootDatasetSource,
     RemoteServiceSource,
 )
+from polystore.filemanager import FileManager
+
+from openhcs.constants.constants import Backend
 from openhcs.microscopes.omero_metadata import OMEROFilenameParser, OMEROMetadataHandler
 from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
 

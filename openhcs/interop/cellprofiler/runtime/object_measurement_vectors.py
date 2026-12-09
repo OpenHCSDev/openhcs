@@ -21,6 +21,7 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
@@ -35,7 +36,6 @@ from openhcs.interop.cellprofiler.runtime.object_label_measurements import (
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 @dataclass(slots=True)

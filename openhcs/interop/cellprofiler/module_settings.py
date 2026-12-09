@@ -15,6 +15,7 @@ from typing import (
     get_type_hints,
 )
 
+from arraypipe.callable.callable_contract import CallableContract
 from metaclass_registry.own_declarations import OwnDeclarations
 
 from openhcs.interop.cellprofiler.module_setting_coverage import (
@@ -40,7 +41,6 @@ from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 

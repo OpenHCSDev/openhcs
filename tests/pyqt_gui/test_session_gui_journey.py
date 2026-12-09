@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from objectstate.object_state import ObjectStateRegistry
 from PySide6.QtWidgets import QApplication
 from pyqt_reactive.services.ui_thread_dispatch import UiThreadDispatcher
@@ -25,7 +26,6 @@ from openhcs.authoring.session.operations.datasets import (
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.session_policies import DispatcherThread
 from openhcs.authoring.session.views import DatasetListView
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.config import get_default_ui_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
 from tests.integration.test_session_journey import (

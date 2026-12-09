@@ -4,6 +4,9 @@ from abc import ABC
 from collections.abc import Callable
 from typing import ClassVar, TypeAlias
 
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.steps.abstract import AbstractStep
+from arraypipe.steps.function_step import FunctionStep
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.dto.config import ConfigFieldSchema
@@ -12,9 +15,6 @@ from openhcs.agent.services.config_schema_inspection import (
     _function_step_config_field_schema,
 )
 from openhcs.agent.services.config_schema_types import _dataclass_schema_types
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.steps.abstract import AbstractStep
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.pyqt_gui.config import UIConfig
 
 AgentConfig: TypeAlias = GlobalPipelineConfig | PipelineConfig

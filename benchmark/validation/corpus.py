@@ -13,6 +13,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arraypipe.config.pipeline_config import (
+    LazySourceBindingsConfig,
+    PipelineConfig,
+    SourceBindingsConfig,
+)
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
 from arraypipe.source.imported_metadata_table import (
     ImportedMetadataJoin,
     ImportedMetadataTable,
@@ -58,13 +64,7 @@ from benchmark.datasets.acquire import (
 from benchmark.datasets.registry import get_dataset_spec
 from benchmark.validation.layouts import ValidationCorpusLayoutStrategy
 from benchmark.validation.references import ValidationReferenceStrategy
-from openhcs.core.config.pipeline_config import (
-    LazySourceBindingsConfig,
-    PipelineConfig,
-    SourceBindingsConfig,
-)
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 class ValidationCorpusPreparationError(RuntimeError):
@@ -418,7 +418,7 @@ class ValidationCorpusPreparer:
     def _write_source_bindings(path: Path, config: SourceBindingsConfig) -> None:
         from pycodify import Assignment, generate_python_source
 
-        import openhcs.core.io.pycodify_formatters  # noqa: F401
+        import arraypipe.io.pycodify_formatters  # noqa: F401
 
         path.write_text(
             generate_python_source(
@@ -438,7 +438,7 @@ class ValidationCorpusPreparer:
 
         from pycodify import Assignment, BlankLine, CodeBlock, generate_python_source
 
-        import openhcs.core.io.pycodify_formatters  # noqa: F401
+        import arraypipe.io.pycodify_formatters  # noqa: F401
 
         lazy_config = LazySourceBindingsConfig(
             metadata_rules=config.metadata_rules,

@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
+from arraypipe.callable.processing_contracts import (
+    FlexibleContract,
+    Pure3DContract,
+)
+from arraypipe.config.pipeline_config import StepSourceBindingsConfig
 from arraypipe.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
@@ -11,6 +21,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.field_spec import FieldSpec
@@ -20,14 +31,13 @@ from collections.abc import Callable
 import numpy as np
 from typing import Annotated, ClassVar
 from dataclasses import dataclass
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
-from python_introspect import public_names_from_objects
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-    Pure3DContract,
+
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    special_inputs,
 )
+
+from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
@@ -46,8 +56,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )

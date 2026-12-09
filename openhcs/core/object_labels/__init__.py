@@ -1,1 +1,0 @@
-"""object_labels package."""

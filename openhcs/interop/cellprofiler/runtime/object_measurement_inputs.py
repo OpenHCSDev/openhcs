@@ -9,8 +9,8 @@ from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutio
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfileTimer
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.profile_fields import (

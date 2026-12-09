@@ -2,28 +2,33 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
-
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.callable.processing_contracts import (
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+
+from arraypipe.memory.decorators import numpy
+
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from typing import Annotated, ClassVar, TYPE_CHECKING
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import scipy.ndimage
 from skimage.feature import peak_local_max
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

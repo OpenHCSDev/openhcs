@@ -13,22 +13,22 @@ from typing import Annotated, List, Optional, Tuple
 from arraybridge import MemoryType
 from arraybridge.libraries import ArrayLibrary
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.processing_contracts import (
+    Pure2DContract,
+    VolumetricToSliceContract,
+)
+from arraypipe.memory import numpy as numpy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs
 from skimage import exposure, filters
 from skimage import morphology as morph
 from skimage import transform as trans
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs
 from openhcs.processing.backends.processors import image_stack_operations as operations
 from openhcs.processing.backends.processors.method_axes import (
     OrthogonalProjectionPlane,
     SpatialBinMethod,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-    VolumetricToSliceContract,
 )
 
 OPERATIONS = MemoryType.NUMPY.library

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.materialization.options import SourceOptions
 from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeature
 
-from openhcs.core.materialization.options import SourceOptions
 
 
 @dataclass(frozen=True)

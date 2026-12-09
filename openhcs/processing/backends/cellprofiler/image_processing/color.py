@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.callable.callable_decorators import requires_payload_axis
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_image_values import ImagePayload
@@ -11,7 +15,6 @@ import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing_ops
 import openhcs.processing.backends.cellprofiler.image_processing.unmix_colors
-from openhcs.core.callable.callable_decorators import requires_payload_axis
 
 import re
 from dataclasses import dataclass
@@ -19,8 +22,6 @@ from typing import ClassVar
 
 import numpy as np
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.processing.backends.cellprofiler.image_processing.color_projections import (
@@ -46,7 +47,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     coerce_cellprofiler_enum,
     normalize_cellprofiler_setting_name,
 )
-from openhcs.core.callable.processing_contracts import FlexibleContract
 
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 

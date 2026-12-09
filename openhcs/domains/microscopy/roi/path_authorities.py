@@ -2,15 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.context.processing_context import ExecutingContext
+from arraypipe.materialization.backend_saver import PathHelper
+from arraypipe.materialization.materialization_path_authorities import PrimaryPathAuthority
+from arraypipe.materialization.options import FileOutputOptions
+from arraypipe.materialization.outputs import Output
+from arraypipe.materialization.source_stems import SourceStemAuthority
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_image_identity import SourceImageIdentity
 
-from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.materialization.backend_saver import PathHelper
-from openhcs.core.materialization.materialization_path_authorities import PrimaryPathAuthority
-from openhcs.core.materialization.options import FileOutputOptions
-from openhcs.core.materialization.outputs import Output
-from openhcs.core.materialization.source_stems import SourceStemAuthority
 from openhcs.domains.microscopy.roi.options import ROIOptions
 
 ROI_ARCHIVE_SUFFIX = ".roi.zip"

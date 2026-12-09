@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from arraypipe.callable.function_step_document import FunctionStepDocumentCodec
+from arraypipe.steps.function_step import FunctionStep
 from formbridge.services.window_code_document import (
     PYTHON_MIME_TYPE,
     WindowCodeDocument,
     WindowCodeDocumentDriver,
 )
 
-from openhcs.core.callable.function_step_document import FunctionStepDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
 from objectstate import patch_lazy_constructors
 
 

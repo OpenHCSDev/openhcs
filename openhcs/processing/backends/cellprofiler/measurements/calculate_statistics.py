@@ -7,8 +7,12 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import MeasurementsArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
+from arraypipe.callable.callable_decorators import runtime_image_execution_mode
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import (
@@ -16,17 +20,13 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementSubject,
     MeasurementTable,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_execution_modes import FullStackExecution
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.pipeline.function_contracts import runtime_bound_parameters
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
-from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
-from openhcs.core.artifacts.kinds import MeasurementsArtifactType
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (
-    runtime_bound_parameters,
-)
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -34,14 +34,10 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_bool,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,

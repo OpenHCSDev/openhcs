@@ -13,11 +13,11 @@ from enum import Enum
 from typing import Annotated, Optional
 
 from arraypipe.config.config_sections import GlobalConfigSection
+from arraypipe.config.pipeline_config import MaterializationBackend
 from objectstate import abbreviation
 from python_introspect import AnnotatedDataclassValidationMixin, Enableable
 from zmqruntime.config import PositiveFloat
 
-from openhcs.core.config.pipeline_config import MaterializationBackend
 from polystore.constants import Backend
 
 

@@ -6,8 +6,24 @@ the normal image writer preserves all four pass-through source planes.
 """
 
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyProcessingConfig,
+    LazySourceBindingsConfig,
+    PipelineConfig,
+)
+from arraypipe.dataset_sources.source_bindings_source import SourceBindingsSource
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
+from arraypipe.memory import numpy as numpy_function
+from arraypipe.orchestrator.execution_result import MergeAllRuntimeRecords
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
+from arraypipe.pipeline.function_contracts import artifact_outputs
 from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import FromFileName
@@ -17,7 +33,6 @@ from arraypipe.source.source_selectors import (
     SourceSelector,
 )
 
-from openhcs.core.materialization.contracts import MaterializationSpec
 from csv import DictReader
 from hashlib import sha256
 from pathlib import Path
@@ -25,6 +40,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import tifffile
+from arraypipe.steps.function_step import FunctionStep
 
 from openhcs.agent.services.artifact_plan_inspection_service import (
     AgentProgressQueue,
@@ -32,31 +48,11 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     InProcessCompileInspectionGateway,
 )
 from arraypipe.artifacts.kinds import SpecialArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyProcessingConfig,
-    LazySourceBindingsConfig,
-    PipelineConfig,
-)
-from openhcs.core.memory import numpy as numpy_function
-from openhcs.core.orchestrator.execution_result import (
-    MergeAllRuntimeRecords,
-)
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
-)
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,
     register_custom_function,
 )
-from openhcs.core.materialization.options import CsvOptions
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
 
 @numpy_function(contract=Pure3DContract)

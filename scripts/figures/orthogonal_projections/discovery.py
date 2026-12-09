@@ -45,7 +45,7 @@ def get_source_handler(plate_path: Path):
     Returns:
         DatasetSource instance
     """
-    from openhcs.core.dataset_sources.workspace_format import WorkspaceDatasetSource
+    from arraypipe.dataset_sources.workspace_format import WorkspaceDatasetSource
     from polystore.filemanager import FileManager
     from polystore.base import storage_registry, ensure_storage_registry
 

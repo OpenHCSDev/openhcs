@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import is_dataclass
 from itertools import count
 
+from arraypipe.config.config_document import ConfigDocumentCodec
+
 from openhcs.agent.services.config_declarations import (
     AgentConfig,
     agent_config_class_from_request,
@@ -33,7 +35,6 @@ from openhcs.agent.services.config_schema_types import (
     _config_registry_schemas,
     _type_repr,
 )
-from openhcs.core.config.config_document import ConfigDocumentCodec
 
 
 class ConfigService:

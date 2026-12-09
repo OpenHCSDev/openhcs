@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
+from arraypipe.callable.runtime_batch_executors import measurement_image_batch_executor
 from arraypipe.measurements.runtime_measurements import RuntimeMeasurementFeature
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.pipeline.function_contracts import special_inputs
 from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 
 
 from collections.abc import Callable
@@ -31,9 +35,6 @@ from openhcs.processing.backends.cellprofiler.measurements.granularity_descripto
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import GranularityReconstructionBackendStrategy
 import numpy as np
 
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import special_inputs
-from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,
@@ -52,9 +53,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingsBinder,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 
 

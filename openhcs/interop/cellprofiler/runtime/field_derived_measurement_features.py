@@ -16,8 +16,8 @@ from arraypipe.measurements.runtime_measurements import (
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import RuntimeSliceIdentityProjectableValue
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.runtime.measurement_recording import CellProfilerMeasurementTableModule
 
 

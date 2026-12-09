@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.callable_declarations import ImagePayloadConsumption
 from arraypipe.callable.object_label_execution_modes import (
     NoSingletonRuntimeSlice,
     SelectedSingletonRuntimeSlice,
     SingletonRuntimeSlice,
 )
+from arraypipe.callable.processing_contracts import ProcessingContract
+from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
+from arraypipe.callable.runtime_adapters import RuntimeAdapterSpec
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_image_alignment import (
     MeasurementImageReferenceDomain,
@@ -42,8 +52,6 @@ from arraypipe.payload.runtime_projection_source_identity import preserved_image
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
-from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 
 import logging
 import time
@@ -54,17 +62,14 @@ from dataclasses import (
 )
 from typing import cast
 
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
+from arraypipe.pipeline.function_contracts import object_label_input_execution_mode_from_callable
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+    RuntimeFunctionOutput,
 )
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.pipeline.function_contracts import (
-    object_label_input_execution_mode_from_callable,
-)
+
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_SCOPE_NAMES
-from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
@@ -102,20 +107,12 @@ from openhcs.interop.cellprofiler.runtime.output_record_request import (
 from openhcs.interop.cellprofiler.runtime.output_recording import (
     CellProfilerOutputRecorder,
 )
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableArgument,
-    RuntimeCallableKwargs,
-    RuntimeFunctionOutput,
-)
 from openhcs.interop.cellprofiler.runtime.profile_fields import (
     cellprofiler_profile_payload_fields,
 )
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileEvent,
     CellProfilerRuntimeProfileLogger,
-)
-from openhcs.core.callable.processing_contracts import (
-    ProcessingContract,
 )
 
 logger = logging.getLogger(__name__)

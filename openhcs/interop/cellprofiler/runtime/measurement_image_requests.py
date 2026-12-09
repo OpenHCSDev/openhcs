@@ -5,6 +5,8 @@ from dataclasses import dataclass, field, replace
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.callable.function_patterns import InvocationArtifactInputEdgePlan
+from arraypipe.callable.runtime_adapter_request import RuntimeAdapterRequest
 from arraypipe.measurements.measurement_image_alignment import (
     MeasurementImageAlignmentSource,
     MeasurementImageReferenceDomain,
@@ -24,10 +26,8 @@ from arraypipe.payload.runtime_plane_projection import (
     SourceBindingPlaneAxis,
 )
 from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceIdentityMixin
 
 

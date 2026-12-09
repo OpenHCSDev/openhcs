@@ -13,18 +13,29 @@ from dataclasses import dataclass
 from typing import Iterable, Tuple, get_type_hints
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import (
+    ArtifactMeasurementSubjectRelation,
+    ObjectMeasurementSubjectRelation,
+)
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_spatial_graph import SpatialGraph
+from arraypipe.memory import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_domains import PresentObjectLabelIdsDomainDeclaration
 from arraypipe.object_labels.runtime_object_labels import object_label_value_with_dense_labels
 from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from skimage.measure import regionprops
 
-from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.processing.backends.analysis.metaxpress_round_objects import segment_metaxpress_round_objects
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
@@ -58,17 +69,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
 from openhcs.processing.backends.cellprofiler.segmentation.primary_object_diagnostics import SelectedDiagnosticPlaneImageOutput
 from openhcs.processing.backends.cellprofiler.segmentation.secondary import identify_secondary_objects
 
-from openhcs.core.artifacts.relations import (
-    ArtifactMeasurementSubjectRelation,
-    ObjectMeasurementSubjectRelation,
-)
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
-from openhcs.core.materialization.options import CsvOptions
 
 from openhcs.processing.backends.analysis.metaxpress_utils import HiddenPixelSize, local_background_response
 

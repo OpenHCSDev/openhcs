@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.callable.processing_contracts import (
+    Pure2DContract,
+    Pure3DContract,
+)
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory import numpy as numpy_decorator
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    special_inputs,
+)
 from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -24,9 +37,6 @@ import numpy as np
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.memory import numpy as numpy_decorator
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
@@ -50,10 +60,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.processing.backends.analysis.region_properties import (
     LabelRegionPropertiesBackendStrategy,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-    Pure3DContract,
 )
 
 

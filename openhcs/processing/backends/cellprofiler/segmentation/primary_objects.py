@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import logging
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.callable_contract import CallableProjection
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory import numpy
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_profile import RuntimeProfiler
@@ -18,7 +25,6 @@ from openhcs.interop.cellprofiler.object_label_variants import (
 import time
 from typing import TYPE_CHECKING
 from enum import Enum
-from openhcs.core.memory import numpy
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
@@ -34,9 +40,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import shape_measurement_backend
@@ -91,8 +94,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
-from openhcs.core.callable.callable_contract import CallableProjection
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

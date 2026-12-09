@@ -1,4 +1,4 @@
-CUPY_TEMPLATE = """from openhcs.core.memory import cupy
+CUPY_TEMPLATE = """from arraypipe.memory import cupy
 import cupy as cp
 
 @cupy
@@ -29,7 +29,7 @@ def my_custom_function(image, sigma: float = 1.0):
 """
 
 
-TORCH_TEMPLATE = """from openhcs.core.memory import torch
+TORCH_TEMPLATE = """from arraypipe.memory import torch
 import torch
 
 @torch
@@ -68,7 +68,7 @@ def my_custom_function(image, kernel_size: int = 3):
 """
 
 
-TENSORFLOW_TEMPLATE = """from openhcs.core.memory import tensorflow
+TENSORFLOW_TEMPLATE = """from arraypipe.memory import tensorflow
 import tensorflow as tf
 
 @tensorflow
@@ -98,7 +98,7 @@ def my_custom_function(image, strength: float = 0.5):
 """
 
 
-JAX_TEMPLATE = """from openhcs.core.memory import jax
+JAX_TEMPLATE = """from arraypipe.memory import jax
 import jax.numpy as jnp
 
 @jax
@@ -137,7 +137,7 @@ def my_custom_function(image, power: float = 2.0):
 """
 
 
-PYCLESPERANTO_TEMPLATE = """from openhcs.core.memory import pyclesperanto
+PYCLESPERANTO_TEMPLATE = """from arraypipe.memory import pyclesperanto
 import pyclesperanto_prototype as cle
 
 @pyclesperanto
@@ -167,10 +167,10 @@ def my_custom_function(image, radius: float = 2.0):
 """
 
 
-NUMPY_ANALYSIS_TEMPLATE = """from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.materialization.contracts import MaterializationSpec
+NUMPY_ANALYSIS_TEMPLATE = """from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.materialization.options import CsvOptions
+from arraypipe.materialization.contracts import MaterializationSpec
 from dataclasses import dataclass
 from typing import List, Tuple
 import numpy as np
@@ -229,10 +229,10 @@ def my_analysis_function(image, threshold: float = 0.5) -> Tuple[np.ndarray, Lis
 """
 
 
-NUMPY_DUAL_OUTPUT_TEMPLATE = """from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions, JsonOptions
-from openhcs.core.materialization.contracts import MaterializationSpec
+NUMPY_DUAL_OUTPUT_TEMPLATE = """from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.materialization.options import CsvOptions, JsonOptions
+from arraypipe.materialization.contracts import MaterializationSpec
 from dataclasses import dataclass
 from typing import List, Tuple, Dict, Any
 import numpy as np

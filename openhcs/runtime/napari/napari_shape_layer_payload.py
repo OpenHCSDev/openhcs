@@ -7,10 +7,10 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
 from napari.layers.shapes._shapes_constants import ShapeType
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.napari.napari_axis_presentation import (
     NapariAggregateAxisBindingSet,

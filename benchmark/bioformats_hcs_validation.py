@@ -12,6 +12,7 @@ from typing import Any
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.components.component_values import AxisValues
+from arraypipe.dataset_sources.source import DatasetSourceChoice
 
 from benchmark.contracts.dataset import (
     AcquiredDataset,
@@ -20,7 +21,6 @@ from benchmark.contracts.dataset import (
 )
 from benchmark.datasets.acquire import acquire_dataset
 from benchmark.datasets.registry import DATASET_REGISTRY
-from openhcs.core.dataset_sources.source import DatasetSourceChoice
 from openhcs.microscopes.bioformats import BioFormatsHandler
 from openhcs.domains.microscopy.axes import Microscopy
 

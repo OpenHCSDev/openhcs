@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 
 import numpy as np
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.core import materialize
 from arraypipe.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
@@ -15,8 +17,6 @@ from polystore.disk import DiskStorageBackend
 from polystore.filemanager import FileManager
 from polystore.roi import ROI, PointShape, load_rois_from_zip
 
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.core import materialize
 from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from tests.materialization_plans import output_plan as materialization_output_plan

@@ -1,11 +1,13 @@
 """CellProfiler-compatible edge enhancement backend semantics."""
 
 from __future__ import annotations
+
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
+
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.processing.backends.cellprofiler.enhancement.edge_kernels import (
     _native_kirsch,
     _native_laplacian_of_gaussian,
@@ -51,12 +53,12 @@ class EnhanceEdgesModule(CellProfilerModule):
 
 
 from abc import abstractmethod
-from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
+from arraypipe.callable.callable_preparation import PersistentNumbaKernelPreparation
 from dataclasses import replace
 from typing import ClassVar
 import warnings
 import numpy as np
-from openhcs.core.memory.decorators import numpy as numpy_decorator
+from arraypipe.memory.decorators import numpy as numpy_decorator
 from python_introspect import public_names_from_objects
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     BackendProvider,
@@ -68,9 +70,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.processing.backends.cellprofiler.image_processing.image_geometry import (
     CellProfilerPlaneGeometry,
 )
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.payload.runtime_image_values import ImagePayload
 
 

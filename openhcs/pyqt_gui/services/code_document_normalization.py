@@ -6,18 +6,18 @@ from abc import ABC, abstractmethod
 from types import FunctionType
 from typing import TypeVar
 
+from arraypipe.callable.function_step_document import (
+    FunctionStepDocument,
+    FunctionStepDocumentCodec,
+)
+from arraypipe.config.config_document import ConfigDocumentCodec
+from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
+from arraypipe.steps.function_step import FunctionStep
 from metaclass_registry import AutoRegisterMeta
 from formbridge.services.function_pattern_code_document import FunctionPatternValue
 from python_introspect import AnnotatedDataclassValidationMixin
 
-from openhcs.core.config.config_document import ConfigDocumentCodec
-from openhcs.core.callable.function_step_document import (
-    FunctionStepDocument,
-    FunctionStepDocumentCodec,
-)
-from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerCodeDocumentAuthority,
     PlateManagerOrchestratorCodePayload,

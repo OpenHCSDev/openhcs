@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import logging
 
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from arraypipe.dataset_sources.dataset_scopes import DatasetScope
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from objectstate.object_state import ObjectStateRegistry
 
 from openhcs.authoring.session.compilation import (
@@ -11,10 +15,6 @@ from openhcs.authoring.session.compilation import (
     pipeline_fingerprint,
 )
 from openhcs.authoring.session.pipelines import PipelineObjectStateBinding
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.dataset_sources.dataset_scopes import DatasetScope
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
 logger = logging.getLogger(__name__)
 

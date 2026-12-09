@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from arraypipe.config.streaming_config_base import StreamingConfig
 from arraypipe.debug.debug_runtime import (
     DebugArtifactRef,
     DebugSnapshot,
@@ -34,10 +35,9 @@ from arraypipe.debug.debug_view_models import (
     TableDebugViewSection,
     TextDebugViewSection,
 )
+from arraypipe.debug.debug_views import snapshot_view_model
 from pyqt_reactive.widgets.shared import ActionTabbedWindowBody, ActionTabSpec
 
-from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.debug.debug_views import snapshot_view_model
 from openhcs.runtime.viewer.viewer_families import ViewerType
 
 

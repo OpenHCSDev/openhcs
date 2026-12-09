@@ -16,9 +16,29 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import psutil
+from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    LazyVFSConfig,
+    MaterializeToDisk,
+    MultiprocessingStartMethod,
+)
+from arraypipe.config.streaming_config_base import (
+    LazyPartitionFilterConfig,
+    PartitionFilterConfig,
+)
 from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.execution.input_workspace import InputWorkspacePreparationRequest
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.io.virtual_workspace_metadata import (
+    FIELDS,
+    AtomicMetadataWriter,
+    VirtualWorkspaceSourceProjectionEntries,
+)
+from arraypipe.io.virtual_workspace_metadata_schema import VirtualWorkspaceMapping
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
     AxisStartedProgressPhase,
@@ -50,25 +70,7 @@ from benchmark.openhcs_measured_run import (
     measured_execution_client,
 )
 from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    LazyVFSConfig,
-    MaterializeToDisk,
-    MultiprocessingStartMethod,
-)
-from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
-from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
-from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.io.virtual_workspace_metadata import (
-    FIELDS,
-    AtomicMetadataWriter,
-    VirtualWorkspaceSourceProjectionEntries,
-)
-from openhcs.core.io.virtual_workspace_metadata_schema import VirtualWorkspaceMapping
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )

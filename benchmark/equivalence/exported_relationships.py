@@ -37,6 +37,11 @@ from arraypipe.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
 )
+from arraypipe.object_labels.runtime_relationships import (
+    DirectedObjectRelationshipPayload,
+    ObjectRelationship,
+    ObjectRelationshipDeclaration,
+)
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from arraypipe.payload.runtime_tabular_values import (
     ColumnarRows,
@@ -85,11 +90,6 @@ from benchmark.equivalence.measurement_rows import (
     RuntimeMeasurementWideFeaturePlanCache,
     RuntimeRowProjectionContext,
     runtime_measurement_row_schema_for_header,
-)
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    ObjectRelationship,
-    ObjectRelationshipDeclaration,
 )
 
 RuntimeMeasurementKeySet = frozenset[RuntimeMeasurementFeatureKey]

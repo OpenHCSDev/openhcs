@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+    RelationshipsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import TimeAxis
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.callable.object_label_execution_modes import FullStackLabels
+from arraypipe.callable.processing_contracts import Pure3DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from arraypipe.measurements.measurement_row_values import measurement_row_has_object_identity
@@ -14,8 +22,13 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementRowValueField,
     MeasurementScope,
 )
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import object_label_dense_array
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_relationships import (
+    DirectedObjectRelationshipPayload,
+    ObjectRelationshipDeclaration,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -26,12 +39,14 @@ from arraypipe.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
     measurement_row_mapping,
 )
-
-
-from openhcs.core.object_labels.runtime_relationships import (
-    DirectedObjectRelationshipPayload,
-    ObjectRelationshipDeclaration,
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    required_axis_roles,
+    special_inputs,
 )
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
+
+
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
 from dataclasses import dataclass, field
@@ -68,15 +83,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 
 
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-    RelationshipsArtifactType,
-)
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, required_axis_roles, special_inputs)
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
@@ -90,9 +97,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
-)
-from openhcs.core.callable.processing_contracts import (
-    Pure3DContract,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
@@ -110,11 +114,9 @@ from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
 )
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 
 class TrackObjectsObjectMeasurementRowPolicy(CellProfilerObjectMeasurementRowPolicy):
     """TrackObjects emits object rows and image-level tracking counts together."""

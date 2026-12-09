@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 from typing import Tuple
 
-from openhcs.core.memory import cupy as cupy_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.memory import cupy as cupy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+
 from openhcs.processing.backends.pos_gen.mist.gpu_kernels import validate_cupy_array
 from openhcs.processing.backends.pos_gen.mist.mist_global_optimization import (
     _convert_overlap_to_tile_coordinates,

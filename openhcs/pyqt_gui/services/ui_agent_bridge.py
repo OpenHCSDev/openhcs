@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, replace
 
+from arraypipe.callable.function_reference import FunctionReference
 from formbridge.bridge.dto import UiActionInvokeRequest
 from formbridge.bridge.in_process import UiAgentBridgeService
 from formbridge.bridge.service import serves
@@ -27,7 +28,6 @@ from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,
 )
-from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.agent.ui_bridge_identities import (
     DatasetListCodeDocumentIdentity,
     DatasetListStateSurfaceIdentity,

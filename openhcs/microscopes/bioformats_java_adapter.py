@@ -5,6 +5,13 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from arraypipe.dataset_sources.plane_stores import (
+    PlaneStoreAmbiguityError,
+    PlaneStoreUnavailableError,
+    SourcePlaneStoreAdapter,
+    candidate_source_paths,
+)
+from arraypipe.payload.image_file_serialization import ImageFileFormat
 from arraypipe.source.source_path_identity import absolute_source_path
 from arraypipe.source.source_plane_dataset import (
     SourceDatasetConflictError,
@@ -15,13 +22,6 @@ from polystore.bioformats_java import (
     BioFormatsJavaUnavailableError,
 )
 
-from openhcs.core.dataset_sources.plane_stores import (
-    PlaneStoreAmbiguityError,
-    PlaneStoreUnavailableError,
-    SourcePlaneStoreAdapter,
-    candidate_source_paths,
-)
-from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.microscopes.bioformats_java_extractors import (
     _images_from_java,
     _plates_from_java,

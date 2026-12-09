@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.callable.processing_contracts import Pure2DContract
+from arraypipe.memory import numpy
 from skimage.segmentation import expand_labels
 
-from openhcs.core.memory import numpy
-from openhcs.core.callable.processing_contracts import (
-    Pure2DContract,
-)
 
 
 @numpy(contract=Pure2DContract)

@@ -5,6 +5,7 @@ from dataclasses import fields, is_dataclass
 from types import UnionType
 from typing import Annotated, Union, get_args, get_origin, get_type_hints
 
+from arraypipe.config.streaming_config_base import StreamingConfig
 from objectstate import get_base_type_for_lazy
 
 from openhcs.agent.dto.config import (
@@ -13,7 +14,6 @@ from openhcs.agent.dto.config import (
     ConfigRegistrySchema,
 )
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.config.streaming_config_base import StreamingConfig
 
 
 def _unwrap_annotated(field_type):

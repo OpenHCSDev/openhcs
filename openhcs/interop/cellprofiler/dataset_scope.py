@@ -5,15 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from openhcs.core.dataset_sources.dataset_scopes import (
+from arraypipe.dataset_sources.dataset_scopes import (
     DatasetScope,
     DatasetScopeKind,
     DatasetScopeOffer,
 )
-from openhcs.core.execution.input_workspace import (
+from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,
 )
+
 from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,
     prepare_cellprofiler_input_workspace,

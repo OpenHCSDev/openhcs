@@ -49,7 +49,7 @@ from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
 from arraypipe.axes.component_filters import ComponentFilters
 from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
-from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
+from arraypipe.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     RoiStreamingRequest,
     StreamingViewerLifecycle,
@@ -205,7 +205,7 @@ class DatasetTarget:
     """How a request opens its dataset: one registered source format, or detection.
 
     ``source_format`` is the boundary spelling of a
-    :class:`~openhcs.core.dataset_sources.source.DatasetSourceChoice`
+    :class:`~arraypipe.dataset_sources.source.DatasetSourceChoice`
     (``"auto"`` detects the format).
     """
 

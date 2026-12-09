@@ -5,7 +5,15 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 """
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
+from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    MeasurementBearingArtifactType,
+    RelationshipsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.context.processing_context import ExecutingContext
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
@@ -18,6 +26,7 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementTable,
     RuntimeScopedMeasurementTable,
 )
+from arraypipe.object_labels.runtime_relationships import ObjectRelationship
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
@@ -26,9 +35,6 @@ from arraypipe.source.source_metadata import SourceMetadataScalar
 
 
 
-from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
-from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
     CPATableRowProjection,
@@ -45,12 +51,6 @@ from typing import cast, Any
 
 import numpy as np
 
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    MeasurementBearingArtifactType,
-    RelationshipsArtifactType,
-)
-from openhcs.core.context.processing_context import ExecutingContext
 
 from openhcs.interop.cellprofiler.analyst_projection import (
     CellProfilerAnalystProjection,

@@ -4,23 +4,23 @@ from dataclasses import dataclass, fields
 
 import numpy as np
 from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
-from arraypipe.artifacts.sidecars import QaCheckpoint
-from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.artifacts.streaming import OnDemandStreaming
-
-from openhcs.core.artifacts.kinds import (
+from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
     SpatialGraphArtifactType,
 )
-from openhcs.core.artifacts.relations import ObjectArtifactMemberSubjectRelation
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import (
+from arraypipe.artifacts.payload_relations import ObjectArtifactMemberSubjectRelation
+from arraypipe.artifacts.sidecars import QaCheckpoint
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import (
     ImageFileOptions,
     NameByArtifactName,
 )
-from openhcs.core.memory.decorators import image_payload_boundary
+from arraypipe.memory.decorators import image_payload_boundary
+
 from openhcs.domains.microscopy.roi.options import (
     ROIOptions,
     SpatialGraphROIOptions,

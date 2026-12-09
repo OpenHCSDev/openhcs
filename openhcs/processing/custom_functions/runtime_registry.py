@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
-
-from openhcs.core.callable.custom_function_runtime import (
+from arraypipe.callable.custom_function_runtime import (
     CustomFunctionMetadata,
     CustomFunctionRuntimeRegistry,
     EphemeralLifetime,
 )
-from openhcs.core.callable.unified_registry import FunctionMetadata
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.unified_registry import FunctionMetadata
+
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
 
 

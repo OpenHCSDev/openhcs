@@ -18,8 +18,18 @@ from typing import Any, ClassVar, Mapping
 from urllib.parse import quote
 
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    SourceBindingsConfig,
+    source_bindings_defaults_to_base,
+)
+from arraypipe.config.streaming_config_base import PartitionFilterConfig
 from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 from arraypipe.source.imported_metadata_table import ImportedMetadataTable
+from arraypipe.source.source_binding_workspace import (
+    SourceBindingWorkspaceMaterialization,
+    materialize_source_binding_workspace,
+)
 from metaclass_registry import AutoRegisterMeta
 from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
@@ -40,16 +50,6 @@ from benchmark.contracts.tool_adapter import (
 )
 from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
 from openhcs.constants import Backend
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    SourceBindingsConfig,
-    source_bindings_defaults_to_base,
-)
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
-from openhcs.core.source.source_binding_workspace import (
-    SourceBindingWorkspaceMaterialization,
-    materialize_source_binding_workspace,
-)
 from benchmark.equivalence.runtime import RuntimeOutputSnapshot
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import (

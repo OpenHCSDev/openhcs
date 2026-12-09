@@ -20,8 +20,9 @@ from __future__ import annotations
 
 import logging
 
+from arraypipe.memory import cupy as cupy_func
+
 # Import decorator directly from core.memory to avoid circular imports
-from openhcs.core.memory import cupy as cupy_func
 from openhcs.processing.backends.enhance.basic_low_rank_cupy import (
     _cpu_fallback_flatfield_correction,
     _gpu_flatfield_correction,

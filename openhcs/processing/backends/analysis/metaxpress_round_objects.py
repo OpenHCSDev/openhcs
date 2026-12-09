@@ -5,23 +5,23 @@ from dataclasses import dataclass
 from enum import Enum
 
 import numpy as np
-from arraypipe.artifacts.specs import ArtifactSpec
-from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
-from scipy import ndimage as ndi
-from skimage.segmentation import expand_labels
-
-from openhcs.core.artifacts.kinds import (
+from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.payload_relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
+from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from scipy import ndimage as ndi
+from skimage.segmentation import expand_labels
+
 from openhcs.domains.microscopy.roi.options import ROIOptions
 from openhcs.processing.backends.analysis.binary_component_segmentation import (
     _label_binary_component_stages,

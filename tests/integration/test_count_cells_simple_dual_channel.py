@@ -1,4 +1,21 @@
-from openhcs.core.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    LazyProcessingConfig,
+    LazyVFSConfig,
+    MaterializeToDisk,
+    PathPlanningConfig,
+    PipelineConfig,
+    VFSConfig,
+)
+from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.pipeline.path_planner import PathPlannerPathAuthority
+from arraypipe.steps.function_step import FunctionStep
+
 import csv
 import io
 import logging
@@ -17,20 +34,7 @@ from zmqruntime.execution.responses import (
 
 from objectstate import set_global_config
 from arraypipe.artifacts.kinds import SpecialArtifactType
-from openhcs.core.artifacts.kinds import MeasurementsArtifactType, ObjectLabelsArtifactType
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    LazyProcessingConfig,
-    LazyVFSConfig,
-    MaterializeToDisk,
-    PathPlanningConfig,
-    PipelineConfig,
-    VFSConfig,
-)
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
-from openhcs.core.pipeline.path_planner import PathPlannerPathAuthority
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.count_cells_simple import (
     SimpleCellSegmentationConfig,
     ThresholdMethod,
@@ -179,10 +183,10 @@ def test_dual_channel_count_runs_on_synthetic_plate_with_channel_stack(
     custom_function_manager = CustomFunctionManager()
     [persisted_special_output_probe] = custom_function_manager.register_from_code(
         """
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.materialization.options import CsvOptions; from openhcs.domains.microscopy.roi.options import ROIOptions
+from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_outputs
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions; from openhcs.domains.microscopy.roi.options import ROIOptions
 
 import numpy as np
 

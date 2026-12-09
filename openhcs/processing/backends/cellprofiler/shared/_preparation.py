@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.callable.callable_preparation import RegisteredNumbaKernelPreparation
 from arraypipe.object_labels.object_label_storage import DenseArrayObjectLabelStorageStrategy
 
-from openhcs.core.callable.callable_preparation import RegisteredNumbaKernelPreparation
 from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import capture_enabled
 
 

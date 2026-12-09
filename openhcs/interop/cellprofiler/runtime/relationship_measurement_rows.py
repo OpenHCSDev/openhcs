@@ -10,15 +10,16 @@ from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumn
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.object_labels.runtime_relationships import (
+    ObjectRelationship,
+    ObjectRelationshipDeclaration,
+)
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.object_labels.runtime_relationships import (
-    ObjectRelationship,
-    ObjectRelationshipDeclaration,
-)
 from openhcs.interop.cellprofiler.measurement_lookup import (
     DirectParentReferenceFeatureDeclaration,
     DirectParentReferenceMeasurementFeature,
@@ -26,7 +27,6 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
 from openhcs.interop.cellprofiler.measurement_lookup import (
     ChildCountFeatureName,
 )
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.runtime_profile import (
     CellProfilerRuntimeProfileLogger,
 )

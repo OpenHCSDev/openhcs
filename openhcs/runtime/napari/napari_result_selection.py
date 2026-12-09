@@ -8,9 +8,9 @@ from types import MappingProxyType
 from typing import Sequence, cast
 
 import numpy as np
+from arraypipe.artifacts.payload_relations import ObjectArtifactSubjectBinding
 from qtpy.QtWidgets import QDockWidget
 
-from openhcs.core.artifacts.relations import ObjectArtifactSubjectBinding
 from openhcs.napari_roi_manager import QRoiManager
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariLayerHandle,

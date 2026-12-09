@@ -6,9 +6,9 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
+from arraypipe.steps.function_step import FunctionStep
 from objectstate import ScopeKey
 
-from openhcs.core.steps.function_step import FunctionStep
 from formbridge.services.function_navigation import (
     FUNCTION_FIELD_ROOT,
     build_function_token_field_path,

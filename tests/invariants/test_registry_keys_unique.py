@@ -10,8 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from arraypipe.config.streaming_config_base import StreamingConfig
+
 import openhcs
-from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
     ExcludeMode,
     MaximaInputStrategy,

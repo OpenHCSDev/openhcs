@@ -20,10 +20,10 @@ import logging
 from typing import Any
 
 import numpy as np
+from arraypipe.memory import numpy as numpy_func
 from scipy import linalg
 
 # Import decorator directly from core.memory.decorators to avoid circular imports
-from openhcs.core.memory import numpy as numpy_func
 from openhcs.processing.backends.enhance.flatfield import FlatfieldCorrectionMode
 
 logger = logging.getLogger(__name__)

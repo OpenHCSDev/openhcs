@@ -5,12 +5,10 @@ from __future__ import annotations
 from dataclasses import replace
 
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.steps.function_runtime import (
-    RuntimeCallableKwargs,
-)
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 
 

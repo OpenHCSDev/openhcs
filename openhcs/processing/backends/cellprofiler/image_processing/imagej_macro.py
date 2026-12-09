@@ -7,17 +7,19 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.callable.processing_contracts import FlexibleContract
+from arraypipe.memory.decorators import numpy
 from arraypipe.payload.aligned_image_payload import pack_aligned_image_outputs
 from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.vfs_protocol import DatasetInputFile
 
 from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.memory.decorators import numpy
+from arraypipe.pipeline.function_contracts import composed_image_payload
+
 from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
-from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
@@ -25,9 +27,6 @@ from openhcs.interop.cellprofiler.module_declarations import (
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-)
 from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
 
 @composed_image_payload

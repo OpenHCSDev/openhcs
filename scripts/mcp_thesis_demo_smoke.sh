@@ -30,7 +30,7 @@ mkdir -p "$DEMO_ROOT"
   --json
 
 cat > "$PIPELINE_SOURCE" <<'PY'
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
 pipeline_steps = [

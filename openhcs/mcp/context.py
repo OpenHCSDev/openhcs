@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.config.pipeline_config import GlobalPipelineConfig
+
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.architecture_projection_service import (
     ArchitectureProjectionService,
@@ -38,7 +40,6 @@ from openhcs.agent.session_access import AgentPathDatasetAccess
 from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.session_policies import CallerThread, MainThread
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
 
 from formbridge.bridge.service import UiBridgeService

@@ -6,21 +6,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.config.pipeline_config import source_bindings_defaults_to_base
 from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
-from polystore.base import _create_storage_registry
-from polystore.filemanager import FileManager
-
-from openhcs.constants import Backend
-from openhcs.core.execution.input_workspace import (
+from arraypipe.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,
     PipelineImportDiagnostic,
 )
-from openhcs.core.source.source_binding_workspace import (
+from arraypipe.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,
 )
-from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
+from polystore.base import _create_storage_registry
+from polystore.filemanager import FileManager
+
+from openhcs.constants import Backend
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.pipeline_importer import CppipeImporter
 from arraypipe.registry import KeyedAutoRegistry

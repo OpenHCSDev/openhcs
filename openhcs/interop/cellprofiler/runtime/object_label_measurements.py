@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, cast
 
 import numpy as np
 from arraypipe.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
+from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.measurements.measurement_feature_queries import (
     ColumnarMeasurementTableSchema,
@@ -21,13 +22,12 @@ from arraypipe.measurements.runtime_measurements import (
     MeasurementTable,
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
-from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
-
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.object_labels.runtime_relationships import (
+from arraypipe.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
+
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )

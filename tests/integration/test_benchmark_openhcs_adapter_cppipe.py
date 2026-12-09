@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from arraypipe.config.config_document import ConfigDocumentCodec
+from arraypipe.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
 
 from benchmark.adapters.openhcs import OpenHCSAdapter
 from benchmark.contracts.dataset import AcquiredDataset
@@ -18,8 +20,6 @@ from benchmark.datasets.registry import BBBC021_SINGLE_PLATE
 from benchmark.metrics.time import TimeMetric
 from benchmark.pipelines.registry import NUCLEI_SEGMENTATION
 from benchmark.runner import run_benchmark
-from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig
-from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )

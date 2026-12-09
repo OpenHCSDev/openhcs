@@ -9,7 +9,12 @@ from dataclasses import replace
 from enum import Enum
 from typing import Callable, ClassVar
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
+from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.source.source_binding_plans import (
     PairByOrder,
     SourceBindingMatchDimension,
@@ -55,8 +60,6 @@ from arraypipe.source.source_voxel_spacing import (
 
 
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     decode_cellprofiler_setting_literal,
 )

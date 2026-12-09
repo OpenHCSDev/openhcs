@@ -5,6 +5,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from enum import Enum
 
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
 from python_introspect import (
     UnifiedParameterAnalyzer,
     enum_import_path,
@@ -27,8 +29,6 @@ from openhcs.agent.dto.function_parameter_dto import (
     SuppliedFromArtifactInput,
     SuppliedFromPrimaryInput,
 )
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
 
 
 class SummaryView(ABC):

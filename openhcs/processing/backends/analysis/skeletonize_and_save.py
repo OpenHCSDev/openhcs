@@ -4,21 +4,21 @@ from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import (
+    MeasurementsArtifactType,
+    ObjectLabelsArtifactType,
+)
+from arraypipe.artifacts.payload_relations import ArtifactMeasurementSubjectRelation
 from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.materialization.contracts import MaterializationSpec
+from arraypipe.materialization.options import CsvOptions
 from arraypipe.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
+from arraypipe.memory import numpy
+from arraypipe.pipeline.function_contracts import artifact_outputs
 from skimage.filters import threshold_otsu
 from skimage.measure import label
 from skimage.morphology import remove_small_objects, skeletonize
 
-from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
-from openhcs.core.artifacts.kinds import (
-    MeasurementsArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.core.memory import numpy
-from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.materialization.options import CsvOptions
 from openhcs.domains.microscopy.roi.options import ROIOptions
 
 

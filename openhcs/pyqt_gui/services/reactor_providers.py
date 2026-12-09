@@ -15,6 +15,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, TypeVar
 
+from arraypipe.config.pipeline_config import get_all_streaming_ports
+from arraypipe.config.streaming_config_base import PartitionFilterConfig
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from formbridge.core.log_utils import LogFileInfo
 from formbridge.protocols.codegen_provider import CodegenProviderABC, register_codegen_provider
 from formbridge.protocols.component_selection import (
@@ -32,7 +35,7 @@ from formbridge.protocols.log_providers import (
 )
 from formbridge.protocols.preview_formatter import register_preview_formatter
 
-import openhcs.core.io.pycodify_formatters  # noqa: F401
+import arraypipe.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
@@ -42,15 +45,12 @@ from openhcs.application.log_files import (
     get_current_log_file_path,
 )
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.core.config.pipeline_config import get_all_streaming_ports
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
 from openhcs.pyqt_gui.services.code_document_normalization import CodeDocumentNormalizationStrategy
 from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
 DeclarationT = TypeVar("DeclarationT")
 

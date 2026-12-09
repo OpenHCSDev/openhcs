@@ -7,11 +7,10 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, List, Tuple, Union
 
-from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.pipeline.function_contracts import artifact_inputs
-from openhcs.core.callable.processing_contracts import (
-    VolumetricToSliceContract,
-)
+from arraypipe.callable.processing_contracts import VolumetricToSliceContract
+from arraypipe.memory import numpy as numpy_func
+from arraypipe.pipeline.function_contracts import artifact_inputs
+
 from openhcs.processing.backends.assemblers.blending import (
     TileBlendMethod,
     SubpixelTilePlacement,

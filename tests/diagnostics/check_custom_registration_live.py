@@ -104,13 +104,13 @@ def fixture(root: Path) -> tuple[Path, object]:
     import numpy as np
     from polystore.virtual_workspace import SourcePixelRef
 
-    from openhcs.core.payload.image_file_serialization import ImageFileFormat
+    from arraypipe.payload.image_file_serialization import ImageFileFormat
     from arraypipe.source.source_projection_set import SourceProjectionSet
     from arraypipe.source.source_projection import (
         PlaneAddress,
         SourcePlaneProjection,
     )
-    from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
+    from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
     from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 
     root.mkdir()
@@ -637,15 +637,15 @@ def run(args) -> None:
             detail.entry.import_path
             == "openhcs.processing.custom_functions.registration_live_probe"
         )
-        from openhcs.core.config.pipeline_config import (
+        from arraypipe.config.pipeline_config import (
             LazyPathPlanningConfig,
             LazyStepMaterializationConfig,
             LazyVFSConfig,
             MaterializeToDisk,
             PipelineConfig,
         )
-        from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-        from openhcs.core.steps.function_step import FunctionStep
+        from arraypipe.io.pipeline_document import PipelineDocumentCodec
+        from arraypipe.steps.function_step import FunctionStep
         from openhcs.processing.custom_functions import registration_live_probe
 
         document = PipelineDocumentCodec.from_values(
@@ -711,7 +711,7 @@ def run(args) -> None:
         receipt["execution_elapsed_seconds"] = time.monotonic() - execution_started
         output_images = list((owned / "outputs").rglob("*.tif"))
         assert output_images, inspected
-        from openhcs.core.payload.image_file_serialization import ImageFileFormat
+        from arraypipe.payload.image_file_serialization import ImageFileFormat
 
         checked = []
         for output in output_images:

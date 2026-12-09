@@ -8,7 +8,14 @@ associating all of a worm's pieces together.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.plans import ArtifactOutputPlan
+from arraypipe.callable.callable_request_decorators import processing_prepare
+from arraypipe.callable.function_pattern_syntax import FunctionInvocationKey
+from arraypipe.callable.processing_contracts import Pure2DContract
 from arraypipe.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from arraypipe.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from arraypipe.measurements.qualified_measurement_rows import (
@@ -16,6 +23,7 @@ from arraypipe.measurements.qualified_measurement_rows import (
     QualifiedMeasurementColumnarRows,
 )
 from arraypipe.measurements.runtime_measurements import MeasurementRowAxisField
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
@@ -26,8 +34,6 @@ from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
-from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 
 
 
@@ -61,12 +67,6 @@ from scipy.ndimage import (
     label,
 )
 from python_introspect import set_signature_analysis_target
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.callable.processing_contracts import Pure2DContract
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows

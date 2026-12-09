@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.dataset_sources.dataset_scopes import DatasetScope
 from formbridge.bridge.scope_policy import HiddenObjectStateScope
 from objectstate.collection_containers import RootState
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 
-from openhcs.core.dataset_sources.dataset_scopes import DatasetScope
 
 # "" is the GlobalPipelineConfig scope; the dataset list has its own.
 DATASET_LIST_SCOPE_ID = "__plates__"

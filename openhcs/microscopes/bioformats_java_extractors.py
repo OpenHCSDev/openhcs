@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from arraypipe.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.bioformats_java import (
     BioFormatsJavaContext,
@@ -11,7 +12,6 @@ from polystore.bioformats_java import (
     java_str,
 )
 
-from openhcs.core.dataset_sources.plane_stores import PlaneStoreUnavailableError
 from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsImage,
     BioFormatsPackedRgbSeriesExclusion,

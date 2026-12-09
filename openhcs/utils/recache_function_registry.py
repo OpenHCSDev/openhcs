@@ -27,9 +27,9 @@ import sys
 from datetime import datetime
 
 from arraybridge.decorators import DtypeConversionConfig, SliceBySliceRuntimeParameter
+from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from arraypipe.callable.registry_service import RegistryService
 
-from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
-from openhcs.core.callable.registry_service import RegistryService
 from openhcs.processing import func_registry
 from openhcs.processing.backends.analysis.cache_utils import (
     clear_library_cache,

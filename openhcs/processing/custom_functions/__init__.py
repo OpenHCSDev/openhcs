@@ -14,7 +14,7 @@ Example (Processing):
     >>> from openhcs.processing.custom_functions import CustomFunctionManager
     >>> manager = CustomFunctionManager()
     >>> code = '''
-    ... from openhcs.core.memory import numpy
+    ... from arraypipe.memory import numpy
     ...
     ... @numpy
     ... def my_function(image, scale=1.0):
@@ -31,10 +31,11 @@ import sys
 import threading
 from contextvars import ContextVar
 
-from openhcs.core.callable.custom_function_runtime import (
+from arraypipe.callable.custom_function_runtime import (
     CustomFunctionRuntimeRegistry,
     ValidationError,
 )
+
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import (
     AVAILABLE_MEMORY_TYPES,

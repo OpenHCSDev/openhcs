@@ -7,10 +7,10 @@ from typing import List, Tuple
 
 import cv2
 import numpy as np
+from arraypipe.memory import numpy as numpy_func
 from arraypipe.payload.vfs_protocol import DatasetInputFile
+from arraypipe.pipeline.function_contracts import artifact_outputs
 
-from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.processing.backends.analysis.multi_template_matching_ops import (
     _TEMPLATE_MATCH_OUTPUTS,
     OpenCVTemplateMatchMethod,

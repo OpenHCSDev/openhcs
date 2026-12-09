@@ -14,11 +14,11 @@ from math import isfinite
 from pathlib import Path
 from typing import Iterator
 
+from arraypipe.config.pipeline_config import Backend
 from arraypipe.payload.vfs_protocol import FileManagerLike
 from python_introspect import dataclass_from_mapping
 from zmqruntime.messages import ExecutionRecord, ExecutionStatus
 
-from openhcs.core.config.pipeline_config import Backend
 
 
 class BenchmarkPhase(StrEnum):

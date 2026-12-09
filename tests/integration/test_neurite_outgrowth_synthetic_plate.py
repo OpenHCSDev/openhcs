@@ -1,10 +1,29 @@
 """Synthetic-plate integration coverage for 2D neurite outgrowth."""
 
+from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
+from arraypipe.callable.callable_contract import CallableContract
+from arraypipe.config.pipeline_config import (
+    GlobalPipelineConfig,
+    LazyPathPlanningConfig,
+    LazyProcessingConfig,
+    LazyVFSConfig,
+    MaterializeToDisk,
+    PathPlanningConfig,
+    PipelineConfig,
+    VFSConfig,
+)
+from arraypipe.materialization.outputs import Output
+from arraypipe.materialization.viewer_stream_kwargs import ViewerStreamBackendCallKwargs
+from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from arraypipe.progress.live_measurements import LiveMeasurementProgressPayload
 from arraypipe.progress.types import ProgressExecutionContext, set_progress_queue
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
+from arraypipe.source.source_workspace_projection import (
+    VirtualWorkspacePathLookup,
+    VirtualWorkspaceSourceProjection,
+)
 
-from openhcs.core.materialization.outputs import Output
 import csv
 import io
 import json
@@ -14,6 +33,8 @@ from pathlib import Path
 import queue
 import time
 from contextlib import redirect_stderr, redirect_stdout
+
+from arraypipe.steps.function_step import FunctionStep
 
 import openhcs  # noqa: F401 - prefer repository submodules before direct imports
 import numpy as np
@@ -42,28 +63,8 @@ from zmqruntime.config import TransportMode
 from skimage.draw import disk, line
 
 from objectstate import set_global_config
-from openhcs.core.config.pipeline_config import (
-    GlobalPipelineConfig,
-    LazyPathPlanningConfig,
-    LazyProcessingConfig,
-    LazyVFSConfig,
-    MaterializeToDisk,
-    PathPlanningConfig,
-    PipelineConfig,
-    VFSConfig,
-)
 from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
-from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.progress.live_measurements import LiveMeasurementProgressPayload
-from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.source.source_workspace_projection import (
-    VirtualWorkspacePathLookup,
-    VirtualWorkspaceSourceProjection,
-)
-from openhcs.core.materialization.core import ViewerStreamBackendCallKwargs
 from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,

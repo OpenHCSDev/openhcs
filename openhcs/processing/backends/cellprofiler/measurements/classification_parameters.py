@@ -3,11 +3,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 import numpy as np
+from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
+from arraypipe.steps.function_runtime import RuntimeCallableArgument
 
-from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding
 from openhcs.interop.cellprofiler.settings_binder import (

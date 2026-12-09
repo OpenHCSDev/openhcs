@@ -17,12 +17,12 @@ from arraypipe.axes.viewer_component_system import (
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
+from arraypipe.config.streaming_config_factory import ViewerProcessLaunchConfig
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 
 from openhcs.runtime.viewer.viewer_families import FijiViewer
-from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageIntensityRange,

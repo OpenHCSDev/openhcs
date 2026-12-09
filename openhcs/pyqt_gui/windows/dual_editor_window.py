@@ -10,11 +10,15 @@ import logging
 from collections.abc import Callable
 from typing import Self
 
+from arraypipe.config.pipeline_config import SourceBindingsConfig
 from arraypipe.execution.session_events import (
     GlobalConfigChanged,
     PipelineMutationEvent,
     SessionEventObserver,
 )
+from arraypipe.source.source_binding_context import SourceBindingContext
+from arraypipe.steps.function_step import FunctionStep
+from arraypipe.util.artifact_inspection import CompiledArtifactInspection
 from formbridge.services.scope_token_service import ScopeTokenService
 from objectstate import ScopeKey
 from objectstate.object_state import ObjectStateRegistry
@@ -27,10 +31,6 @@ from pyqt_reactive.windows.tabbed_editor_window import TabbedEditorWindow
 
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.step_scopes import StepEditorScope
-from openhcs.core.util.artifact_inspection import CompiledArtifactInspection
-from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.source.source_binding_context import SourceBindingContext
-from openhcs.core.steps.function_step import FunctionStep
 from openhcs.pyqt_gui.session_rendering import QtSessionEventRelay
 from openhcs.pyqt_gui.windows import dual_editor_tabs  # noqa: F401 - declares the tabs
 from openhcs.pyqt_gui.windows.dual_editor_session import (

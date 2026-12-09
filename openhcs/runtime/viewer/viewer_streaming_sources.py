@@ -4,18 +4,18 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.dataset_sources.source import DatasetSource
+from arraypipe.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_image_identity import SourceImageIdentity
+from arraypipe.source.source_workspace_projection import VirtualWorkspaceSourceProjection
+from arraypipe.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from polystore.filemanager import FileManager
 from polystore.streaming.viewer_transport import ViewerStreamSourceIdentity
 from zmqruntime.viewer_protocol import ViewerWireMapping
 
-from openhcs.core.dataset_sources.source import DatasetSource
-from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import StreamingSourceFilenameAuthority
 
 

@@ -4,8 +4,8 @@ import logging
 from typing import Optional, Tuple, Union
 
 # Import torch modules as optional dependencies
+from arraypipe.memory import torch as torch_func
 from arraypipe.util.lazy_gpu_imports import torch
-from openhcs.core.memory import torch as torch_func
 from openhcs.utils.import_utils import optional_import_placeholder
 
 F = optional_import_placeholder("torch.nn.functional") if torch else None

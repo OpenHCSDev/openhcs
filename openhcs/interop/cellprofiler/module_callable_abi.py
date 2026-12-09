@@ -15,8 +15,13 @@ from typing import (
     get_type_hints,
 )
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.aligned_image_stacks import AlignedImageStack
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
@@ -27,9 +32,12 @@ from arraypipe.pipeline.annotation_checks import (
 )
 
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from arraypipe.steps.function_runtime import (
+    RuntimeCallableArgument,
+    RuntimeCallableKwargs,
+    RuntimeFunctionOutput,
+)
+
 
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,
@@ -44,11 +52,6 @@ CellProfilerOutputRecordRequest,
 )
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from collections.abc import Callable
-from openhcs.core.steps.function_runtime import (
-RuntimeCallableArgument,
-RuntimeCallableKwargs,
-RuntimeFunctionOutput,
-)
 def _callable_return_slot_variants(annotation: object) -> tuple[tuple[object, ...], ...]:
     """Return statically declared positional return-slot variants."""
 

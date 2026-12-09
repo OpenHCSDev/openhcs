@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from arraypipe.artifact_store.runtime_artifact_values import RuntimeValue
 from arraypipe.equivalence.cells import RuntimeCellSignature, runtime_cell_signature
 from arraypipe.equivalence.keys import (
@@ -47,7 +48,6 @@ from arraypipe.object_labels.runtime_object_labels import (
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
-from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 
 
 from abc import ABC, abstractmethod

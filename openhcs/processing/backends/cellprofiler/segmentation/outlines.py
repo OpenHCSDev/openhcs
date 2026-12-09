@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payload_kinds import (
+    ImageArtifactType,
+    ObjectLabelsArtifactType,
+)
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.callable.function_pattern_syntax import (
+    FunctionInvocationKey,
+    NormalizedFunctionItem,
+)
+from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from arraypipe.callable.object_label_execution_modes import MatchImageStackLabels
+from arraypipe.memory.decorators import numpy
 from arraypipe.object_labels.object_label_storage import (
     ObjectLabelStorageStrategy,
     object_label_dense_array,
@@ -12,12 +22,13 @@ from arraypipe.object_labels.object_label_storage import (
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
 from arraypipe.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.pipeline.function_contracts import (
+    object_label_input_execution_mode,
+    special_inputs,
+)
+from arraypipe.steps.function_runtime import RuntimeCallableKwargs
 from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.callable.function_pattern_syntax import (
-    FunctionInvocationKey,
-    NormalizedFunctionItem,
-)
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
@@ -50,11 +61,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.constants.constants import MemoryType
 from arraypipe.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
-from openhcs.core.memory.decorators import numpy
-from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
 from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
@@ -69,7 +76,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,
 )
 
-from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 class OutlineSourceKind(str, Enum):
     """Nominal source kind for one OverlayOutlines row."""
 
@@ -141,9 +147,7 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_geometry im
     align_binary_mask_to_shape,
     align_label_plane_to_shape,
 )
-from openhcs.core.callable.processing_contracts import (
-    FlexibleContract,
-)
+from arraypipe.callable.processing_contracts import FlexibleContract
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.payload_axes import (
     ColourSampleAxisSpec,
