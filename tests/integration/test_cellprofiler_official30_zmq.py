@@ -41,6 +41,7 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
 )
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import (
@@ -54,7 +55,6 @@ from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionObservationExport,
 )

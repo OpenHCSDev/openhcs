@@ -16,11 +16,9 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from polystore.constants import Backend
+from openhcs.core.axes.viewer_display import ViewerDisplaySettings
+from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
-from openhcs.runtime.viewer.viewer_display import (
-    FijiDisplaySettings,
-    ViewerDisplaySettings,
-)
 
 
 class ViewerFamily(ABC, metaclass=AutoRegisterMeta):

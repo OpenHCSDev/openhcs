@@ -12,8 +12,8 @@ from metaclass_registry import AutoRegisterMeta
 from python_introspect import RegisteredClassChoices
 from zmqruntime.config import NonBlankString
 
-from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
-from openhcs.runtime.viewer.viewer_display import (
+from openhcs.core.axes.viewer_component_coordinates import ViewerComponentCoordinates
+from openhcs.core.axes.viewer_display import (
     SeparatingViewerSlot,
     ViewerDisplaySettings,
     ViewerSlot,

@@ -25,6 +25,7 @@ from zmqruntime.config import TransportMode
 
 import openhcs
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.mcp.dev_client_runner import McpDevClient
 from openhcs.mcp.installed_demo_neurite_source import (
@@ -42,7 +43,6 @@ from openhcs.mcp.installed_demo_steps import (
     _validate_viewer,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 

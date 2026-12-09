@@ -40,6 +40,7 @@ from openhcs.core.config.pipeline_config import (
     PartitionFilterConfig,
     get_all_streaming_ports,
 )
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.util.log_utils import (
     classify_log_file,
     discover_logs,
@@ -51,7 +52,6 @@ from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDi
 from openhcs.pyqt_gui.services.code_document_normalization import CodeDocumentNormalizationStrategy
 from openhcs.pyqt_gui.widgets.config_preview_formatters import format_partition_filter_config
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 
 DeclarationT = TypeVar("DeclarationT")

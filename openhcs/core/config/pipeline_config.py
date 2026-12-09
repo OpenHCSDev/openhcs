@@ -88,16 +88,16 @@ from openhcs.core.config.streaming_config_declarations import (
     ViewerType,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
+from openhcs.core.axes.viewer_display import ViewerSlotFamily
+from openhcs.runtime.viewer.fiji_display_settings import (
+    FijiDisplaySettings,
+    FijiSlots,
+)
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_display import (
-    FijiDisplaySettings,
-    FijiSlots,
-    ViewerSlotFamily,
-)
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
@@ -313,7 +313,7 @@ class GlobalPipelineConfig(
     """
 
     use_threading: Annotated[bool, abbreviation("threading")] = field(
-        default_factory=OpenHCSProcessEnvironment.use_threading_mode,
+        default_factory=ProcessEnvironment.use_threading_mode,
     )
     """Use a shared-process thread pool instead of worker processes.
 

@@ -10,13 +10,13 @@ from typing import ClassVar
 
 import numpy as np
 from openhcs.core.config.pipeline_config import FijiStreamingConfig
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
 )
 from openhcs.runtime.viewer.viewer_protocol import ViewerControlResponseField
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 @dataclass(frozen=True, slots=True)
 class FijiMacroExecutionRequest:

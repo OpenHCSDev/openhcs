@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
+from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.viewer.viewer_component_system import ComponentValues
 
 ComponentCoordinate: TypeAlias = tuple[ComponentValue, ...]

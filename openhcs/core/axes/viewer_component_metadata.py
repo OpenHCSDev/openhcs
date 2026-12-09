@@ -8,7 +8,7 @@ from arraypipe.axes.axis_declarations import PartitionAxis
 from arraypipe.axes.declared_axes import DeclaredAxes
 from polystore.streaming.receivers.core.metadata_presentation import ComponentMetadataPresentationABC
 
-from openhcs.runtime.viewer.viewer_component_coordinates import (
+from openhcs.core.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ComponentWireValue,

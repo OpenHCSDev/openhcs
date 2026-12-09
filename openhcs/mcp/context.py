@@ -38,8 +38,8 @@ from openhcs.agent.session_access import AgentPathDatasetAccess
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.session_policies import CallerThread, MainThread
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 from formbridge.bridge.service import UiBridgeService
 

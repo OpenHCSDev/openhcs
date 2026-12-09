@@ -6,12 +6,12 @@ from typing import ClassVar
 
 import numpy as np
 
+from openhcs.core.util.process_environment import parse_bool_string
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import (
     StructuringElement,
     adapt_structuring_element_rank,
     build_structuring_element,
 )
-from openhcs.utils.environment import parse_bool_string
 
 
 def parse_watershed_border_exclusion(value: str) -> bool:

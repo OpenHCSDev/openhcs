@@ -122,7 +122,7 @@ def main(
         )
         from dataclasses import replace
 
-        from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+        from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
         config = OPENHCS_ZMQ_CONFIG
         if args.config_source is not None:

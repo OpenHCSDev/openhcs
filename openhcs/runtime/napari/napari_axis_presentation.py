@@ -11,6 +11,11 @@ from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.core.axes.viewer_component_coordinates import (
+    ComponentMap,
+    ComponentValue,
+    ViewerComponentCoordinates,
+)
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
@@ -24,11 +29,6 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariSlots,
 )
 from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_coordinates import (
-    ComponentMap,
-    ComponentValue,
-    ViewerComponentCoordinates,
-)
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,

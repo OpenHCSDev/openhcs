@@ -7,7 +7,7 @@ from itertools import product
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.dto.viewer import ViewerWindowLayerState
-from openhcs.runtime.viewer.viewer_component_coordinates import (
+from openhcs.core.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )

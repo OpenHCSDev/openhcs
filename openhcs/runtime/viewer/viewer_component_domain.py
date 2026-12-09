@@ -7,13 +7,13 @@ from dataclasses import dataclass
 from arraypipe.axes.declared_axes import DeclaredAxes
 
 
-from openhcs.runtime.viewer.viewer_component_coordinates import (
+from openhcs.core.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ComponentWireValue,
     ViewerComponentValueParser,
 )
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
+from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,

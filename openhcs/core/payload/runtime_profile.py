@@ -13,7 +13,7 @@ from enum import Enum
 from collections.abc import Iterator, Mapping
 from typing import ClassVar
 
-from openhcs.utils.environment import BOOL_TRUE_STRINGS
+from openhcs.core.util.process_environment import BOOL_TRUE_STRINGS
 
 PROFILE_RUNTIME_ENV = "OPENHCS_PROFILE_FUNCTION_RUNTIME"
 PROFILE_RUNTIME_PATH_ENV = "OPENHCS_PROFILE_FUNCTION_RUNTIME_PATH"

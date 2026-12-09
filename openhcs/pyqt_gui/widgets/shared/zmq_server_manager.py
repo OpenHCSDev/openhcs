@@ -34,6 +34,7 @@ from formbridge.bridge.dto import (
 )
 from openhcs.agent.services.viewer_endpoint_discovery import discover_viewer_endpoints
 from openhcs.agent.ui_bridge_identities import ZmqServerManagerWindowIdentity
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from formbridge.bridge.contracts import UiLiveOverviewWidget
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
@@ -50,7 +51,6 @@ from openhcs.pyqt_gui.widgets.shared.server_browser.progress_projection import (
 from openhcs.pyqt_gui.widgets.shared.server_browser.progress_tree_builder import (
     ProgressTreeBuilder,
 )
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
 

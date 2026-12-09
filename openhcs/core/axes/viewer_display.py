@@ -9,36 +9,25 @@ an axis into, and which roles default to which slot.
 
 from __future__ import annotations
 
-import logging
 from abc import ABC
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, fields
 from enum import Enum
 from functools import cache
 from typing import ClassVar
 
-from arraypipe.axes.axis_declarations import (
-    AxisRole,
-    ColourAxis,
-    StackAxis,
-    TimeAxis,
-)
+from arraypipe.axes.axis_declarations import AxisRole
 from arraypipe.axes.declared_axes import DeclaredAxis
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
     dataclass_from_mapping,
     to_jsonable,
 )
-from zmqruntime.config import NonBlankString
-from zmqruntime.viewer_protocol import ViewerWireMapping, ViewerWirePayload, ViewerWireValue
-
-
-logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# Native slots
-# ---------------------------------------------------------------------------
+from zmqruntime.viewer_protocol import (
+    ViewerWireMapping,
+    ViewerWirePayload,
+    ViewerWireValue,
+)
 
 
 class ViewerSlot(ABC):
@@ -135,35 +124,6 @@ class ViewerSlotFamily(ABC):
         return choices
 
 
-class FijiSlots(ViewerSlotFamily):
-    """ImageJ hyperstack C, Z and T, or a separate window per value.
-
-    Several axes in one slot combine their values in declared order.
-    """
-
-    class Window(SeparatingViewerSlot):
-        wire_value = "window"
-
-    class HyperstackChannel(ViewerSlot):
-        wire_value = "channel"
-        roles = (ColourAxis,)
-
-    class HyperstackSlice(ViewerSlot):
-        wire_value = "slice"
-        roles = (StackAxis,)
-
-    class HyperstackFrame(ViewerSlot):
-        wire_value = "frame"
-        roles = (TimeAxis,)
-
-    default_slot = HyperstackFrame
-
-
-# ---------------------------------------------------------------------------
-# Viewer-specific display settings (the non-axis part of a display config)
-# ---------------------------------------------------------------------------
-
-
 @dataclass(frozen=True)
 class ViewerDisplaySettings(AnnotatedDataclassValidationMixin):
     """Display settings one viewer reads from a stream's display config.
@@ -203,26 +163,3 @@ class ViewerDisplaySettings(AnnotatedDataclassValidationMixin):
             },
             context=f"{type(self).__name__} display settings",
         )
-
-
-@dataclass(frozen=True)
-class FijiDisplaySettings(ViewerDisplaySettings):
-    slot_family = FijiSlots
-
-    lut: NonBlankString = field(
-        default="Grays",
-        metadata={
-            "description": (
-                "Name of a lookup table available to the installed Fiji/ImageJ "
-                "runtime, including plugin-provided LUTs."
-            )
-        },
-    )
-    auto_contrast: bool = field(
-        default=True,
-        metadata={
-            "description": (
-                "Automatically set Fiji display limits from the streamed image data."
-            )
-        },
-    )

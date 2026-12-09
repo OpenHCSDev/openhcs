@@ -20,7 +20,7 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiViewerServerLaunchConfig,
 )
-from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings
+from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 
 
 logger = logging.getLogger(__name__)

@@ -44,6 +44,7 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabels,
 )
 
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener
 from openhcs.core.plate.plate_image_records import PlateFileRecord
@@ -59,7 +60,6 @@ from openhcs.pyqt_gui.widgets.image_browser_datasets import (
     viewer_actions,
 )
 from openhcs.pyqt_gui.widgets.shared.zmq_server_manager import ZMQServerManagerWidget
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
 

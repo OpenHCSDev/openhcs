@@ -24,6 +24,7 @@ from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.source.source_location_schemes import resolve_source_file
+from openhcs.core.util.process_environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,
@@ -40,7 +41,6 @@ from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
 
-from openhcs.utils.environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 
 logger = logging.getLogger(__name__)
 

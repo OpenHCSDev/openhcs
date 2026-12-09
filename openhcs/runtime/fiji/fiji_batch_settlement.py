@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 
-from openhcs.runtime.viewer.viewer_contract_types import (
+from openhcs.core.execution.viewer_contract_types import (
     SettlementComplete,
     ViewerSettleProgress,
 )

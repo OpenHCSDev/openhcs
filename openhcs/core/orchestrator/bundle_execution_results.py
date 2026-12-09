@@ -16,13 +16,13 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
 )
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
+from openhcs.core.execution.viewer_contract_types import ViewerControlResponse
 from openhcs.core.orchestrator.execution_result import (
     ExecutionResult,
     RuntimeExecutionObservation,
     RuntimeObservationMode,
 )
 from openhcs.core.orchestrator.fork_worker_lane_runners import PreparedForkWorkerLaneRunner
-from openhcs.runtime.viewer.viewer_contract_types import ViewerControlResponse
 
 
 @dataclass(frozen=True)

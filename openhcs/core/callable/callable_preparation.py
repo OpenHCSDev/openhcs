@@ -20,7 +20,7 @@ from openhcs.core.callable.callable_contract import (
     CallableProjection,
 )
 from openhcs.core.callable.callable_declared_fields import DeclaredCallable
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 class PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily(CompilerPreparedAutoRegisterFamily):
@@ -50,7 +50,7 @@ class PersistentNumbaKernelPreparation(CompilerPreparedAutoRegisterFamily):
         """
         return (
             NUMBA_RUNTIME.is_available
-            and OpenHCSProcessEnvironment.cpu_only_mode()
+            and ProcessEnvironment.cpu_only_mode()
             and cls.requires_persistent_kernel_cache()
         )
 

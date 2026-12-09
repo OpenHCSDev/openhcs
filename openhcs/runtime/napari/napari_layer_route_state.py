@@ -8,6 +8,11 @@ from dataclasses import dataclass, field
 
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.core.execution.viewer_contract_types import (
+    SettlementComplete,
+    ViewerSettlePhase,
+    ViewerSettleProgress,
+)
 from openhcs.runtime.napari.napari_axis_presentation import NapariDimensionLayerState
 from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariLayerHandle,
@@ -22,11 +27,6 @@ from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSema
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
-)
-from openhcs.runtime.viewer.viewer_contract_types import (
-    SettlementComplete,
-    ViewerSettlePhase,
-    ViewerSettleProgress,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,

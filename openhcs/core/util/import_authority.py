@@ -1,33 +1,33 @@
-"""Authoritative Python import provenance for OpenHCS child processes."""
+"""Authoritative Python import provenance for child processes."""
 
 from __future__ import annotations
 
 import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import ClassVar, Self
 
 
 @dataclass(frozen=True, slots=True)
-class OpenHCSRuntimeImportAuthority:
-    """Own the exact import root inherited by OpenHCS child processes.
+class RuntimeImportAuthority:
+    """Own the exact import root inherited by child processes of one package.
 
-    The root is derived from the already-loaded OpenHCS package rather than
-    from a working directory or environment search path.  Child interpreters
+    The root is derived from the already-loaded target package rather than
+    from a working directory or environment search path. Child interpreters
     therefore import the same checkout or installation as their parent even
     when a runtime-specific working directory is required.
     """
 
     import_root: Path
 
-    package_name = "openhcs"
+    package_name: ClassVar[str] = "openhcs"
 
     def __post_init__(self) -> None:
         resolved_root = self.import_root.resolve(strict=False)
         package_init = resolved_root / self.package_name / "__init__.py"
         if not package_init.is_file():
             raise RuntimeError(
-                "OpenHCS runtime import root does not contain the loaded package: "
+                f"Runtime import root does not contain package {self.package_name!r}: "
                 f"{resolved_root}"
             )
         object.__setattr__(self, "import_root", resolved_root)
@@ -45,14 +45,14 @@ class OpenHCSRuntimeImportAuthority:
         return cls(package_root.parent)
 
     def module_bootstrap_code(self, module_name: str) -> str:
-        """Return code that runs one OpenHCS module from this exact root."""
+        """Return code that runs one owned package module from this exact root."""
 
         if module_name != self.package_name and not module_name.startswith(
             f"{self.package_name}."
         ):
             raise RuntimeError(
-                "Runtime import authority only launches OpenHCS modules, got "
-                f"{module_name!r}."
+                f"Runtime import authority only launches {self.package_name!r} "
+                f"modules, got {module_name!r}."
             )
         return (
             "import runpy, sys; "
@@ -66,14 +66,25 @@ class OpenHCSRuntimeImportAuthority:
         return "-c", self.module_bootstrap_code(module_name)
 
 
+@dataclass(frozen=True, slots=True)
+class OpenHCSRuntimeImportAuthority(RuntimeImportAuthority):
+    """OpenHCS package import authority for spawned child processes."""
+
+    package_name: ClassVar[str] = "openhcs"
+
+
 class ImportRootEndpoint:
-    """A ZMQ client or server whose code root is the OpenHCS import root.
+    """A ZMQ client or server whose code root is the active package import root.
 
     Both sides of an execution endpoint inherit this, so the root a server
     reports and the root a client expects are one declaration: the root every
-    OpenHCS child process is launched from.
+    child process is launched from.
     """
+
+    import_authority: ClassVar[type[RuntimeImportAuthority]] = (
+        OpenHCSRuntimeImportAuthority
+    )
 
     @classmethod
     def code_root(cls) -> str:
-        return str(OpenHCSRuntimeImportAuthority.current().import_root)
+        return str(cls.import_authority.current().import_root)

@@ -24,13 +24,13 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
 from openhcs.core.config.pipeline_config import StreamingConfig, get_all_streaming_ports
 from openhcs.core.io.result_file_formats import ResultFileOpener
 from openhcs.core.io.viewer_streaming_lifecycle import RoiStreamingRequest
-from openhcs.core.io.viewer_streaming_service import (
-    ImageStreamingRequest,
-    StreamingService,
-)
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.plate.plate_image_records import FILE_NAME_FIELD, PlateFileRecord
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
+from openhcs.runtime.viewer.viewer_streaming_service import (
+    ImageStreamingRequest,
+    StreamingService,
+)
 
 logger = logging.getLogger(__name__)
 

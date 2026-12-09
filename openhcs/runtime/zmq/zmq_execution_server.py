@@ -31,6 +31,7 @@ from zmqruntime.startup import EndpointStartupStatusCallback
 
 import openhcs.processing.func_registry as func_registry_module
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from objectstate.object_state import ObjectState
@@ -55,7 +56,6 @@ from openhcs.runtime.zmq.zmq_compilation import (
     ZMQCompilationRequest,
     ZMQCompileArtifactRecord,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_control import (
     ZMQControlMessageRouter,
     ZMQControlRequestContext,

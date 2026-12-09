@@ -29,7 +29,7 @@ from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 
 
 class RuntimeServerConnectionToolRequest(AgentCliRequest):

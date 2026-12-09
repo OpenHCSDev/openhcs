@@ -30,10 +30,10 @@ from openhcs.authoring.session.live_measurements import (
     LiveMeasurementTable,
     LiveMeasurementTableEntry,
 )
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.pyqt_gui.widgets.image_browser_datasets import OrchestratorDataset
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 
 class LiveMeasurementsWindow(QDialog):

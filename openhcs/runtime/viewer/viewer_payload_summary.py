@@ -10,13 +10,13 @@ from polystore.streaming_constants import StreamingDataType
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonValue
 
+from openhcs.core.axes.viewer_component_coordinates import ViewerComponentMetadataPayload
 from openhcs.runtime.viewer.viewer_array_summary import (
     ViewerArrayStatistics,
     ViewerArrayValueSummary,
     ViewerShapeStatistics,
     ViewerSourceSpatialSummary,
 )
-from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentMetadataPayload
 from openhcs.runtime.viewer.viewer_measurement_controls import ViewerScalar
 from openhcs.runtime.viewer.viewer_protocol import (
     VIEWER_FIELD_ABSENT,

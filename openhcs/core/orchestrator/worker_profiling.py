@@ -11,7 +11,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 class WorkerProfilingPolicy(ABC):
@@ -48,7 +48,7 @@ class CProfileWorkerProfilingPolicy(WorkerProfilingPolicy):
 
     @classmethod
     def from_environment(cls) -> WorkerProfilingPolicy:
-        profile_dir = OpenHCSProcessEnvironment.worker_profile_directory()
+        profile_dir = ProcessEnvironment.worker_profile_directory()
         if profile_dir is None:
             return DisabledWorkerProfilingPolicy()
         if hasattr(sys, "monitoring"):

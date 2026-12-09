@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from arraybridge import MemoryType
 
 from openhcs.core.execution.step_plan_components import FrameworkDeviceAssignment
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,7 +24,7 @@ class FrameworkDeviceResolver:
 
         if not memory_types:
             return FrameworkDeviceAssignment()
-        if OpenHCSProcessEnvironment.gpu_imports_disabled():
+        if ProcessEnvironment.gpu_imports_disabled():
             raise ValueError(
                 "GPU execution was requested while GPU imports are disabled for "
                 "this process."

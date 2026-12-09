@@ -22,6 +22,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateRequest,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_control_protocol import (
     OpenHCSViewerControlMessageType,
     ViewerControlMessageRequest,
@@ -31,7 +32,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerControlMessageType,
     ViewerControlResponseField,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 
 class ViewerWindowGatewayABC(ABC):

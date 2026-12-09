@@ -198,7 +198,7 @@ def main() -> None:
     from openhcs.mcp.dev_client_runner import McpDevClient
     from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
     from openhcs.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
-    from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
+    from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
     from openhcs.core.config.streaming_config_declarations import NapariViewer
     from zmqruntime.config import TransportMode
     from python_introspect import to_jsonable

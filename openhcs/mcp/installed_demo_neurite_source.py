@@ -12,6 +12,7 @@ from zmqruntime.config import TransportMode
 
 from openhcs.agent.dto.plate import PlateFileQueryRecordSummary, PlateFileQueryResult
 from openhcs.core.config.pipeline_config import LazyNapariStreamingConfig
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.plate.plate_file_inventory import PlateFileKind
 from openhcs.core.steps.function_step import FunctionStep
@@ -23,7 +24,6 @@ from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth im
     build_loose_operaphenix_neurite_pipeline,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 
 def _source_records(

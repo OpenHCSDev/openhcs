@@ -10,7 +10,7 @@ from arraypipe.registry import KeyedAutoRegistry
 from polystore.exceptions import MetadataNotFoundError
 from polystore.streaming.viewer_transport import ViewerStreamSourceIdentity
 
-from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
+from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.viewer.viewer_component_system import ViewerComponentLayout
 
 ComponentDisplayName: TypeAlias = str | int | float | bool | None

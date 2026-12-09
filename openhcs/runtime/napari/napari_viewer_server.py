@@ -10,6 +10,15 @@ from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.payload_axes import PayloadAxes
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from openhcs.core.axes.viewer_component_coordinates import (
+    ComponentMap,
+    ComponentValue,
+    ViewerComponentCoordinates,
+    ViewerComponentMetadataPayload,
+)
+from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
 import logging
@@ -125,14 +134,7 @@ from openhcs.runtime.viewer.viewer_batch_payloads import (
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
 )
-from openhcs.runtime.viewer.viewer_component_coordinates import (
-    ComponentMap,
-    ComponentValue,
-    ViewerComponentCoordinates,
-    ViewerComponentMetadataPayload,
-)
 from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
     ViewerStateControlOptions,
@@ -211,9 +213,7 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerPayloadProjectionOptions,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
-from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 # Optional napari import - this module should only be imported if napari is available
 try:

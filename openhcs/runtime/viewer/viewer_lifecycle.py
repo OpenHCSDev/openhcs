@@ -24,7 +24,7 @@ from openhcs.core.config.streaming_config_factory import (
     ViewerProcessLaunchConfig,
 )
 from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
-from openhcs.runtime.viewer.viewer_contract_types import (
+from openhcs.core.execution.viewer_contract_types import (
     ViewerControlResponse,
     ViewerPersistenceMode,
     ViewerSettleProgress,
