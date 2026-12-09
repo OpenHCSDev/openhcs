@@ -46,7 +46,6 @@ from formbridge.contracts import AgentDataclassCliRequest
 from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
-    AgentConnectionRequestServiceInvocation,
     AgentDataclassInputMixin,
     AgentFromFieldsInputMixin,
     AgentServiceInvocation,
@@ -61,10 +60,7 @@ from openhcs.agent.capability_exposition import (
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
 )
-from openhcs.agent.capability_transport import (
-    AgentCompactActionsProjectionMixin,
-    AgentUiConnectionMixin,
-)
+from openhcs.agent.capability_transport import AgentCompactActionsProjectionMixin
 from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryRequest,
     SelectedPlateFileQueryResult,
@@ -79,6 +75,8 @@ from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,
 )
+from openhcs.agent.ui_connection import AgentUiConnectionMixin
+from openhcs.agent.ui_connection import AgentConnectionRequestServiceInvocation
 
 
 @dataclass(frozen=True, slots=True)

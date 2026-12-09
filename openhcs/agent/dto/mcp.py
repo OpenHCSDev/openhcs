@@ -1,4 +1,4 @@
-"""MCP boundary DTOs for the headless OpenHCS agent API."""
+"""MCP boundary DTOs for an application's headless agent API."""
 
 from __future__ import annotations
 
@@ -67,10 +67,10 @@ McpBoundaryFailure = McpToolErrorResult | McpServerStaleErrorResult
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class McpServerHealthResult(McpServerRecoveryResultFields, AgentTimedStatusEnvelope):
-    """Health payload returned by the OpenHCS MCP transport boundary."""
+    """Health payload returned by an application's MCP transport boundary."""
 
     service: str
-    openhcs_version: str
+    application_version: str
     packaged_resources_ready: bool
     packaged_resource_count: int
     missing_packaged_resource_paths: tuple[str, ...]

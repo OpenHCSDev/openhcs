@@ -1,6 +1,9 @@
-"""Base capability declarations, invocation mixins, and registry for the OpenHCS agent surface."""
+"""Base capability declarations, invocation mixins, and registry for an application's agent surface."""
 
 from __future__ import annotations
+
+from arraypipe.agent.profile import AgentProfile
+from arraypipe.application import Application
 
 import asyncio
 import dataclasses
@@ -15,9 +18,8 @@ from typing import ClassVar, Self, get_type_hints
 
 from arraypipe.registry import KeyedAutoRegistry
 from arraypipe.util.jsonable import Jsonable, JsonableTypeMeta
-from python_introspect import JsonValue, to_jsonable
+from python_introspect import to_jsonable
 
-from formbridge.bridge.dto import UiBridgeConnectionSpec
 from formbridge.contracts import AGENT_PARAMETER_DESCRIPTION_METADATA_KEY
 from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
 from openhcs.agent.capability_exposition import (
@@ -34,7 +36,6 @@ from openhcs.agent.capability_exposition import (
 from openhcs.agent.capability_transport import (
     AgentContract,
     AgentResultFamilyContract,
-    AgentUiConnectionMixin,
     CapabilityCliProjection,
     CapabilityTransportSemanticsABC,
     _capability_attribute_name,
@@ -43,7 +44,6 @@ from openhcs.agent.capability_transport import (
     _load_capability_extensions,
     require_agent_type_contract,
 )
-from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 
 
 class CapabilityMcpBinder(ABC):
@@ -70,44 +70,25 @@ class CapabilityMcpBinder(ABC):
     def request_annotation(request_type: type, parameter_name: str, annotation):
         ...
 
-    @staticmethod
-    @abstractmethod
-    def ui_connection_parameter() -> Parameter:
-        ...
-
-    @abstractmethod
-    def ui_connection(self, arguments: Mapping[str, JsonValue]) -> UiBridgeConnectionSpec:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def viewer_connection_parameters() -> tuple[Parameter, ...]:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def viewer_control(arguments: Mapping[str, JsonValue]) -> ViewerWindowControlRequest:
-        ...
 
 
 class LocalStdioCapabilityTransportSemantics(CapabilityTransportSemanticsABC):
-    """Instructions for a local agent controlling the desktop and local runtime."""
+    """Instructions for a local agent controlling the application and its local runtime."""
 
     def server_instructions(self) -> str:
-
+        application = Application.active()
+        profile = AgentProfile.active()
         authoring_context_kinds = ", ".join(
             AuthoringContextDeclaration.allowed_values()
         )
         return (
-            "OpenHCS tools inspect, author, compile, execute, and validate high-content "
-            "microscopy workflows. "
-            f"Call {agent_capabilities.health_check.name} first. If OpenHCS is unfamiliar, call "
-            f"{agent_capabilities.get_authoring_context.name} with kind='first_use' before choosing "
-            "tools. That context is a compact orientation and intent router: follow it with the one "
-            "task-specific context relevant to the request instead of loading every guide. "
-            "For multisite image assembly or image-result quality control, use the registered "
-            "image_analysis_workflow context as the canonical operating guide rather than "
-            "reconstructing its rules from onboarding text. "
+            f"{application.display_name} tools inspect, author, compile, execute, and validate "
+            f"{profile.workflow_subject} workflows. "
+            f"Call {agent_capabilities.health_check.name} first. If {application.display_name} "
+            f"is unfamiliar, call {agent_capabilities.get_authoring_context.name} with "
+            "kind='first_use' before choosing tools. That context is a compact orientation and "
+            "intent router: follow it with the one task-specific context relevant to the request "
+            "instead of loading every guide. "
             "Return to these operating guides after a handoff or when the task changes; "
             "they are useful beyond first use. Then call "
             f"{agent_capabilities.search_capabilities.name} with task-relevant workflow, target, "
@@ -116,21 +97,11 @@ class LocalStdioCapabilityTransportSemantics(CapabilityTransportSemanticsABC):
             f"Use {agent_capabilities.list_capabilities.name} only when the complete selected "
             "surface is required. Registered context "
             f"kinds are: {authoring_context_kinds}. "
-            "Start read-only. Inspect the source model and take bounded representative samples "
-            "before authoring or loading image data. Keep ingestion and semantic selection "
-            "separate: recognized HCS layouts retain their native handler; CZI, OME-TIFF, and "
-            "other supported rich containers retain Bio-Formats/store decoding. "
-            "SourceBindingsConfig may name or select the planes emitted after discovery; "
-            "SourceBindingsSource is the fallback ingestion owner only for an otherwise "
-            "unrecognized arbitrary-file folder. "
-            "Choose the state owner from user intent. A UI-visible request uses capabilities for "
-            "the already-running OpenHCS GUI; use a headless route only when UI visibility is not "
-            "required. Both routes project the same typed declarations. "
-            "Use exposed MCP capabilities for UI and viewer interaction; do not inject "
-            "keyboard or mouse input through operating-system automation or a viewer console. "
+            "Start read-only. "
+            f"{profile.local_domain_guidance}"
             "When an operation is missing, search the capability registry and record the "
             "missing contract. During authorised engineering work, extend the existing "
-            "declaration-owned MCP/viewer control path in its owning package and validate "
+            "declaration-owned MCP control path in its owning package and validate "
             "the running endpoint. Do not add a bypass or mirror metadata or state. "
             "One pipeline is a PipelineDocument containing PipelineConfig and an ordered "
             "list[FunctionStep]. Use "
@@ -139,8 +110,8 @@ class LocalStdioCapabilityTransportSemantics(CapabilityTransportSemanticsABC):
             f"{agent_capabilities.search_knowledge.name} and "
             f"{agent_capabilities.get_knowledge_document.name} before inventing pipeline "
             "structure. Review the target mutation, refresh revision/request tokens, compile "
-            "before running, then validate structured execution results and bounded viewer "
-            "evidence. Local file access remains restricted by AgentPathPolicy."
+            "before running, then validate structured execution results. "
+            "Local file access remains restricted by AgentPathPolicy."
         )
 
 
@@ -149,8 +120,8 @@ class HostedHttpCapabilityTransportSemantics(CapabilityTransportSemanticsABC):
 
     def server_instructions(self) -> str:
         return (
-            "OpenHCS hosted tools expose only the capability declarations audited for "
-            "server-side use. Call "
+            f"{Application.active().display_name} hosted tools expose only the capability "
+            "declarations audited for server-side use. Call "
             f"{agent_capabilities.search_capabilities.name} with task-relevant filters before "
             f"choosing a tool; use {agent_capabilities.list_capabilities.name} only for the "
             "complete selected surface. This "
@@ -432,14 +403,6 @@ class AgentDataclassInputMixin(AgentRequestInputMixin):
             ),
             *super().call_arguments(declaration, binder, arguments),
         )
-
-
-class AgentConnectionRequestServiceInvocation(
-    AgentUiConnectionMixin,
-    AgentFromFieldsInputMixin,
-    AgentServiceInvocation,
-):
-    __slots__ = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -887,7 +850,9 @@ class AgentCapabilityNamespace:
         for declaration in agent_capability_declarations():
             if _capability_attribute_name(declaration.name) == name:
                 return declaration
-        raise AttributeError(f"Unknown OpenHCS agent capability attribute: {name}")
+        raise AttributeError(
+            f"Unknown {Application.active().display_name} agent capability attribute: {name}"
+        )
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError(f"{type(self).__name__} is immutable.")

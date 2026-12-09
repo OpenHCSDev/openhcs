@@ -22,7 +22,6 @@ from openhcs.agent.capability_declarations import (
     AgentCapabilitySearchRequest,
     AgentCapabilitySearchResult,
     AgentCapabilitySurfaceSelection,
-    AgentConnectionRequestServiceInvocation,
     AgentDataclassInputMixin,
     AgentFromFieldsInputMixin,
     AgentServiceInvocation,
@@ -114,6 +113,7 @@ from openhcs.agent.dto.session import (
     SessionEventSummary,
     SessionEventsRequest,
 )
+from openhcs.agent.ui_connection import AgentConnectionRequestServiceInvocation
 from openhcs.authoring.session.operations import HeadlessOperation, SessionOperation
 from openhcs.authoring.session.views import DatasetListView, PipelineStepsView
 from openhcs.agent.dto.functions import (
@@ -563,7 +563,7 @@ class HealthCheckCapability(DiscoveryCapability):
         role=CapabilityRole.DIAGNOSTIC,
     )
     data_exposure = (
-        "installed_openhcs_version",
+        "installed_application_version",
         "packaged_resource_readiness",
         "packaged_resource_paths",
         "mcp_process_identity",

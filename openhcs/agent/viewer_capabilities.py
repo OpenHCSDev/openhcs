@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from openhcs.agent.capability_transport import tool_name
 
+from abc import abstractmethod
+from argparse import ArgumentParser, Namespace
+from collections.abc import Mapping
 from inspect import Parameter, signature as inspect_signature
+
+from python_introspect import JsonValue
 from typing import get_type_hints
 
 from zmqruntime.client import EndpointShutdownResult
@@ -12,6 +17,7 @@ from zmqruntime.client import EndpointShutdownResult
 from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentServiceInvocation,
+    CapabilityMcpBinder,
 )
 from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
@@ -22,6 +28,7 @@ from openhcs.agent.capability_exposition import (
     CapabilityWorkflowStage,
 )
 from openhcs.agent.capability_transport import (
+    CapabilityCliProjection,
     _keyword_parameter,
     require_agent_type_contract,
 )
@@ -68,6 +75,34 @@ from openhcs.agent.dto.viewer_validation_dto import (
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.runtime.viewer.viewer_navigation_controls import ViewerNavigationControlOptions
 
+
+
+class ViewerCapabilityMcpBinder(CapabilityMcpBinder):
+    """An MCP binder that resolves viewer window connections."""
+
+    @staticmethod
+    @abstractmethod
+    def viewer_connection_parameters() -> tuple[Parameter, ...]:
+        ...
+
+    @staticmethod
+    @abstractmethod
+    def viewer_control(arguments: Mapping[str, JsonValue]) -> ViewerWindowControlRequest:
+        ...
+
+
+class ViewerCapabilityCliProjection(CapabilityCliProjection):
+    """A dev-client projection that carries viewer window connections."""
+
+    @staticmethod
+    @abstractmethod
+    def configure_viewer_connection(parser: ArgumentParser) -> None:
+        ...
+
+    @staticmethod
+    @abstractmethod
+    def viewer_connection_arguments(args: Namespace) -> dict[str, JsonValue]:
+        ...
 
 class AgentViewerWindowConnectionMixin:
     """Viewer endpoint connection fields building the declared request."""

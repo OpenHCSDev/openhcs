@@ -26,3 +26,4 @@ class OpenHCS(Application):
     native_function_package = "openhcs.processing.backends"
     function_registry_module = "openhcs.processing.func_registry"
     execution_launcher_module = "openhcs.runtime.execution_server_main"
+    agent_profile_module = "openhcs.agent.profile"

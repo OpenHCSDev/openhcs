@@ -21,31 +21,6 @@ class CapabilityCliProjection(ABC):
 
     @staticmethod
     @abstractmethod
-    def configure_ui_connection(parser: ArgumentParser) -> None:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def ui_connection_arguments(args: Namespace) -> dict[str, JsonValue]:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def ui_timeout_seconds(args: Namespace, timeout_seconds: float) -> float:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def configure_viewer_connection(parser: ArgumentParser) -> None:
-        ...
-
-    @staticmethod
-    @abstractmethod
-    def viewer_connection_arguments(args: Namespace) -> dict[str, JsonValue]:
-        ...
-
-    @staticmethod
-    @abstractmethod
     def configure_request(parser: ArgumentParser, request_type: type) -> None:
         ...
 
@@ -165,37 +140,6 @@ class AgentConfigPatchInputMixin:
             ),
             *super().call_arguments(declaration, binder, arguments),
         )
-
-
-class AgentUiConnectionMixin:
-    """Running-UI bridge connection resolved from the MCP connection request."""
-
-    __slots__ = ()
-
-    def tool_parameters(self, declaration, binder):
-        return (
-            *super().tool_parameters(declaration, binder),
-            binder.ui_connection_parameter(),
-        )
-
-    def call_arguments(self, declaration, binder, arguments):
-        return (
-            *super().call_arguments(declaration, binder, arguments),
-            binder.ui_connection(arguments),
-        )
-
-    def configure_cli(self, declaration, parser, cli):
-        cli.configure_ui_connection(parser)
-        super().configure_cli(declaration, parser, cli)
-
-    def cli_tool_arguments(self, declaration, args, cli):
-        return {
-            **super().cli_tool_arguments(declaration, args, cli),
-            **cli.ui_connection_arguments(args),
-        }
-
-    def cli_timeout_seconds(self, args, timeout_seconds, cli):
-        return cli.ui_timeout_seconds(args, timeout_seconds)
 
 
 class AgentCompactActionsProjectionMixin:
