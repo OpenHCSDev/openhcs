@@ -49,7 +49,6 @@ import openhcs as openhcs_package
 from openhcs.agent.capabilities import get_capability_registry
 from formbridge.contracts import AgentError
 from formbridge.bridge.dto import UiBridgeConnectionSpec
-from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,
@@ -140,7 +139,7 @@ def _package_python_source_paths(package) -> tuple[Path, ...]:
     )
 
 
-MCP_SERVER_PACKAGED_RESOURCE_PATHS = knowledge_base_source_paths_from_manifest()
+MCP_SERVER_PACKAGED_RESOURCE_PATHS = Application.active().knowledge_layout.source_paths()
 MCP_SERVER_SOURCE_PATHS = _deduplicate_source_paths(
     (
         Path(__file__).resolve(),

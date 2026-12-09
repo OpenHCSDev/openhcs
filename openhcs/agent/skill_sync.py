@@ -14,7 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from openhcs import __version__
-from openhcs.agent.knowledge_manifest import default_repo_root
+from arraypipe.application import Application
 from openhcs.agent.skill_bundle import (
     AGENT_PLUGIN_MANIFEST_PATH,
     AgentSkillBundle,
@@ -87,7 +87,7 @@ def _verify_directory_identity(path: Path, expected: os.stat_result) -> None:
 def installed_skill_bundle() -> AgentSkillBundle:
     """Resolve the skill declaration carried by this installed environment."""
     return AgentSkillBundle.from_manifest(
-        default_repo_root() / AGENT_PLUGIN_MANIFEST_PATH
+        Application.active().knowledge_layout.repo_root() / AGENT_PLUGIN_MANIFEST_PATH
     )
 
 

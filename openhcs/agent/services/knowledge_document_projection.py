@@ -23,7 +23,6 @@ from arraypipe.application import Application
 from formbridge.contracts import AgentError
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.knowledge_manifest import python_source_root
 from openhcs.agent.services.knowledge_base_search import (
     KnowledgeBaseSearchQuery,
     _native_example_query_is_specific_to_source,
@@ -128,7 +127,7 @@ class NativeExampleSourceProjection(KnowledgeDocumentProjection):
         lines: tuple[str, ...], repo_root: Path
     ) -> tuple[str, ...]:
         source_files = _native_example_source_files(
-            lines, python_source_root(repo_root)
+            lines, Application.active().knowledge_layout.python_source_root(repo_root)
         )
         if not source_files:
             return ()

@@ -20,7 +20,7 @@ from arraypipe.agent.dto.knowledge import (
 )
 from formbridge.contracts import AgentError, AgentWarning
 
-from openhcs.agent.knowledge_manifest import default_repo_root
+from arraypipe.application import Application
 from openhcs.agent.services.knowledge_base_documents import (
     MAX_DOCUMENT_CHARS,
     MAX_SEARCH_HITS,
@@ -72,7 +72,9 @@ class KnowledgeBaseService:
         repo_root: Path | None = None,
         document_specs: tuple[KnowledgeBaseDocumentSpec, ...] | None = None,
     ) -> None:
-        self._repo_root = (repo_root or default_repo_root()).resolve()
+        self._repo_root = (
+            repo_root or Application.active().knowledge_layout.repo_root()
+        ).resolve()
         document_specs = document_specs or default_document_specs()
         self._document_specs = document_specs
         self._specs_by_id = {spec.document.document_id: spec for spec in document_specs}
@@ -84,7 +86,7 @@ class KnowledgeBaseService:
 
     @classmethod
     def default_source_paths(cls) -> tuple[Path, ...]:
-        repo_root = default_repo_root()
+        repo_root = Application.active().knowledge_layout.repo_root()
         return tuple(
             path
             for path in (

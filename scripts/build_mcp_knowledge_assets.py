@@ -21,7 +21,8 @@ def _build_module(relative_path: str) -> SimpleNamespace:
     return SimpleNamespace(**runpy.run_path(str(_BUILD_SOURCE_ROOT / relative_path)))
 
 
-_MANIFEST_SCHEMA = _build_module("openhcs/agent/knowledge_manifest_schema.py")
+_MANIFEST_SCHEMA = _build_module("external/arraypipe/src/arraypipe/agent/knowledge_manifest_schema.py")
+_KNOWLEDGE_PATHS = _build_module("openhcs/application/knowledge_paths.py")
 _RECIPE_MANIFEST = _build_module("openhcs/agent/cellprofiler_recipe_manifest.py")
 _SKILL_BUNDLE = _build_module("openhcs/agent/skill_bundle.py")
 _UPSTREAM_SOURCES = _build_module("benchmark/contracts/upstream_sources.py")
@@ -33,11 +34,9 @@ ComparisonManifestSnapshot = _RECIPE_MANIFEST.ComparisonManifestSnapshot
 recipe_source_closures = _RECIPE_MANIFEST.recipe_source_closures
 ManifestRootAcquisitionKind = _UPSTREAM_SOURCES.ManifestRootAcquisitionKind
 ManifestRootAcquisitionSpec = _UPSTREAM_SOURCES.ManifestRootAcquisitionSpec
-KNOWLEDGE_MANIFEST_RELATIVE_PATH = _MANIFEST_SCHEMA.DEFAULT_KNOWLEDGE_BASE_MANIFEST_PATH
-PACKAGED_KNOWLEDGE_PATH_BUDGET = _MANIFEST_SCHEMA.PACKAGED_KNOWLEDGE_PATH_BUDGET
-PACKAGED_KNOWLEDGE_ROOT_RELATIVE_PATH = (
-    Path("openhcs/agent") / _MANIFEST_SCHEMA.PACKAGED_KNOWLEDGE_BASE_ROOT
-)
+KNOWLEDGE_MANIFEST_RELATIVE_PATH = _KNOWLEDGE_PATHS.KNOWLEDGE_MANIFEST_RELATIVE_PATH
+PACKAGED_KNOWLEDGE_PATH_BUDGET = _KNOWLEDGE_PATHS.PACKAGED_KNOWLEDGE_PATH_BUDGET
+PACKAGED_KNOWLEDGE_ROOT_RELATIVE_PATH = _KNOWLEDGE_PATHS.PACKAGED_KNOWLEDGE_ROOT
 _PINNED_REVISION = re.compile(r"[0-9a-f]{40}")
 
 
