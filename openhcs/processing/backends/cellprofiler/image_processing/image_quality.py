@@ -18,6 +18,7 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -68,9 +69,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_float,
     parse_cellprofiler_int,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ImageMeasurementInputModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import (

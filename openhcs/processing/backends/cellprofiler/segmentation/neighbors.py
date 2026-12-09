@@ -14,6 +14,7 @@ from typing import Annotated
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -83,9 +84,6 @@ from openhcs.interop.cellprofiler.runtime.measurement_rows import (
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
     ObjectLabelDrivenPrimaryImageInputPolicy,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

@@ -16,7 +16,7 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
 )
 from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
-from openhcs.runtime.viewer.viewer_component_domain import (
+from openhcs.runtime.viewer.viewer_batch_payloads import (
     ViewerBatchPayloadFields,
     ViewerDisplayBatchContext,
 )

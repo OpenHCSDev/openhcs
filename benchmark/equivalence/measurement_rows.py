@@ -47,6 +47,7 @@ from benchmark.equivalence.measurement_facts import (
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
+from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_row_values import (
@@ -57,10 +58,7 @@ from openhcs.core.measurements.measurement_row_values import (
     MeasurementRowSourceImageName,
     measurement_row_has_long_form_measurement_fields,
 )
-from openhcs.core.measurements.measurement_declarations import (
-    MeasuredObjectAnchorFeatureMarker,
-    RuntimeMeasurementRowIdentityContract,
-)
+from openhcs.core.measurements.measurement_declarations import MeasuredObjectAnchorFeatureMarker
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,

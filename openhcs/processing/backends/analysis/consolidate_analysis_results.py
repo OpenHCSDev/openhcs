@@ -47,10 +47,8 @@ from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
     consolidated_analysis_summary_csv,
     extract_analysis_type,
 )
-from openhcs.processing.backends.analysis.consolidate_analysis_tables import (
-    consolidate_analysis_table_records,
-    merge_analysis_summary_tables,
-)
+from openhcs.processing.backends.analysis.consolidate_analysis_tables import consolidate_analysis_table_records
+from openhcs.processing.backends.analysis.consolidate_plate_summaries import merge_analysis_summary_tables
 
 logger = logging.getLogger(__name__)
 

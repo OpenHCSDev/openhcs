@@ -36,6 +36,7 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     count_feature_object_name,
 )
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.runtime.measurement_image_operand_vectors import MeasurementImageOperandVectorResolution
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     CellProfilerObjectInputPolicyMixin,
@@ -55,9 +56,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

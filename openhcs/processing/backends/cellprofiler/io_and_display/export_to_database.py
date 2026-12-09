@@ -45,6 +45,7 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from openhcs.core.callable.runtime_batch_contracts import RuntimeArtifactPartitionBatchRequest
 from openhcs.interop.cellprofiler.analyst_export import CellProfilerAnalystProjectionBuilder
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.workspace_export import (
     CPAWorkspacePanel,
 )
@@ -53,9 +54,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ArtifactExportModule,

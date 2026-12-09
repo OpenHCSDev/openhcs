@@ -8,7 +8,7 @@ from pathlib import Path
 
 from openhcs.authoring.session.execution_batch import ExecutionBatchRuntime
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-from openhcs.processing.backends.analysis.consolidate_analysis_tables import consolidate_multi_plate_summaries
+from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 
 logger = logging.getLogger(__name__)
 

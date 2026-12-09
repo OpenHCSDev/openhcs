@@ -91,11 +91,8 @@ from openhcs.core.measurements.measurement_image_alignment import (
     SourceImageReference,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_execution_support import (
-    CellProfilerRuntimeProfiler,
     ObjectMeasurementOutputRecorder,
     PreparedObjectMeasurementInvocation,
-    object_measurement_batch_group_key,
-    object_measurement_runtime_inputs,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerImageRequest,
@@ -104,6 +101,11 @@ from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_source_name_for_specs,
     single_source_name,
+)
+from openhcs.interop.cellprofiler.runtime.object_measurement_inputs import (
+    CellProfilerRuntimeProfiler,
+    object_measurement_batch_group_key,
+    object_measurement_runtime_inputs,
 )
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,

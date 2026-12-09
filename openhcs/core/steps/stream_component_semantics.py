@@ -33,11 +33,11 @@ from openhcs.core.steps.stream_payload_metadata_projector import (
     StreamViewerComponentMetadataProjector,
 )
 
-from openhcs.runtime.viewer.viewer_component_domain import (
+from openhcs.runtime.viewer.viewer_batch_payloads import (
     ViewerComponentAxisSemantics,
     ViewerComponentAxisSemanticsFactory,
-    ViewerComponentValueDomainPayload,
 )
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_component_system import (
     ViewerComponentLayout,
     ViewerObjectDisplayConfigInput,

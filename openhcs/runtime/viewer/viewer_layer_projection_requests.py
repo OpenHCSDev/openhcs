@@ -6,13 +6,13 @@ from itertools import product
 from typing import TypeAlias
 
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
+from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )
 from openhcs.runtime.viewer.viewer_component_domain import (
     ViewerComponentAddressedItem,
-    ViewerComponentAxisSemantics,
     ViewerComponentValueDomain,
 )
 from openhcs.runtime.viewer.viewer_component_system import ComponentValues

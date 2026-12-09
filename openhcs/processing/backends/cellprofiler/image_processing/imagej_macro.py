@@ -21,9 +21,7 @@ from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceCo
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.core.payload.vfs_protocol import PlateInputFile
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
-)
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )

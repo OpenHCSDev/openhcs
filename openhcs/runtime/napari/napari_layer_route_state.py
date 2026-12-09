@@ -18,7 +18,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentAxisSemantics
+from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,

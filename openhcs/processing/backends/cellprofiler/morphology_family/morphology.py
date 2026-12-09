@@ -41,6 +41,7 @@ from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     ObjectArtifactOutputModule,
 )
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -59,9 +60,6 @@ from openhcs.interop.cellprofiler.runtime.object_input_policies import (
 )
 from openhcs.interop.cellprofiler.runtime.output_contexts import (
     InputObjectLabelWithoutParentImageOutputSourceContextPolicyMixin,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,

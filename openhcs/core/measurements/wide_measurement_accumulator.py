@@ -7,7 +7,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-from openhcs.core.measurements.measurement_declarations import RuntimeMeasurementRowIdentityContract
+from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,

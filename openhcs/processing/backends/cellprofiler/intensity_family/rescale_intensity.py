@@ -20,7 +20,7 @@ from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,

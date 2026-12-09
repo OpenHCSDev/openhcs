@@ -1,0 +1,228 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import lru_cache
+
+from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
+from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
+
+
+class RuntimeMeasurementFeatureRelation(ABC):
+    """Polymorphic relation declared by a runtime measurement feature member."""
+
+    @abstractmethod
+    def source_family_names(
+        self, source_feature: RuntimeMeasurementFeature
+    ) -> tuple[str, ...]:
+        """Return feature-family names that select the relation source."""
+
+    @abstractmethod
+    def target_family_name(
+        self,
+        source_feature: RuntimeMeasurementFeature,
+        source_family_name: str,
+        feature_type: type[RuntimeMeasurementFeature],
+    ) -> str | None:
+        """Return the target family for one selected source family."""
+
+
+@dataclass(frozen=True)
+class RuntimeMeasurementFeatureRelationDeclaration:
+    """One producer-owned relation declared between measurement feature families."""
+
+    source_feature: RuntimeMeasurementFeature
+    relation: RuntimeMeasurementFeatureRelation
+
+    def source_family_names(
+        self, relation_type: type[RuntimeMeasurementFeatureRelation]
+    ) -> tuple[str, ...]:
+        """Return source families when this declaration belongs to ``relation_type``."""
+        if not isinstance(self.relation, relation_type):
+            return ()
+        return self.relation.source_family_names(self.source_feature)
+
+    def target_family_name(
+        self,
+        relation_type: type[RuntimeMeasurementFeatureRelation],
+        source_family_name: str,
+    ) -> str | None:
+        """Return the target family for one source family and relation type."""
+        if not isinstance(self.relation, relation_type):
+            return None
+        return self.relation.target_family_name(
+            self.source_feature, source_family_name, type(self.source_feature)
+        )
+
+
+@dataclass(frozen=True)
+class RuntimeMeasurementFeatureRelationDeclarationCollection:
+    """Blind query surface over producer-declared feature relations."""
+
+    declarations: tuple[RuntimeMeasurementFeatureRelationDeclaration, ...]
+
+    def __init__(
+        self, declarations: Iterable[RuntimeMeasurementFeatureRelationDeclaration]
+    ) -> None:
+        normalized = tuple(declarations)
+        for declaration in normalized:
+            if not isinstance(
+                declaration, RuntimeMeasurementFeatureRelationDeclaration
+            ):
+                raise TypeError(
+                    "RuntimeMeasurementFeatureRelationDeclarationCollection requires RuntimeMeasurementFeatureRelationDeclaration values."
+                )
+        object.__setattr__(self, "declarations", normalized)
+
+    def source_family_names(
+        self, relation_type: type[RuntimeMeasurementFeatureRelation]
+    ) -> tuple[str, ...]:
+        """Return all declared source families for one relation type."""
+        return tuple(
+            (
+                family_name
+                for declaration in self.declarations
+                for family_name in declaration.source_family_names(relation_type)
+            )
+        )
+
+    def target_family_name(
+        self,
+        relation_type: type[RuntimeMeasurementFeatureRelation],
+        source_family_name: str,
+    ) -> str | None:
+        """Return the declared target family for one source family."""
+        for declaration in self.declarations:
+            target_family = declaration.target_family_name(
+                relation_type, source_family_name
+            )
+            if target_family is not None:
+                return target_family
+        return None
+
+
+# Default object identity fields match MeasurementRowAxisField.object_id_field_names():
+# (OBJECT_LABEL, OBJECT_NUMBER, OBJECT_ID, LABEL).
+_DEFAULT_OBJECT_IDENTITY_FIELDS: tuple[str, ...] = (
+    "object_label",
+    "object_number",
+    "object_id",
+    "label",
+)
+
+
+# Default output field matches MeasurementRowAxisField.OBJECT_LABEL.value.
+_DEFAULT_OBJECT_IDENTITY_OUTPUT_FIELD: str = "object_label"
+
+
+@dataclass(frozen=True)
+class RuntimeMeasurementRowIdentityContract:
+    """Declare row identity precedence, sample numbering and the object-ID field.
+
+    A dialect owns one contract: which fields identify a sample row (primary
+    fields win over fallbacks), which field carries the sample number, and
+    which fields identify an object.
+    """
+
+    primary_sample_fields: frozenset[str] = frozenset({"slice_index"})
+    fallback_sample_fields: frozenset[str] = frozenset()
+    sample_number_field: str = "sample_number"
+    object_identity_fields: tuple[str, ...] = _DEFAULT_OBJECT_IDENTITY_FIELDS
+    object_identity_output_field: str = _DEFAULT_OBJECT_IDENTITY_OUTPUT_FIELD
+
+    def __post_init__(self) -> None:
+        primary_sample_fields = frozenset(
+            normalize_runtime_identifier(field_name)
+            for field_name in self.primary_sample_fields
+            if str(field_name).strip()
+        )
+        fallback_sample_fields = frozenset(
+            normalize_runtime_identifier(field_name)
+            for field_name in self.fallback_sample_fields
+            if str(field_name).strip()
+        )
+        object_identity_fields = tuple(
+            dict.fromkeys(
+                normalize_runtime_identifier(field_name)
+                for field_name in self.object_identity_fields
+                if str(field_name).strip()
+            )
+        )
+        overlap = primary_sample_fields & fallback_sample_fields
+        if overlap:
+            raise ValueError(
+                "RuntimeMeasurementRowIdentityContract fields must be disjoint: "
+                f"{sorted(overlap)!r}."
+            )
+        if not object_identity_fields:
+            raise ValueError(
+                "RuntimeMeasurementRowIdentityContract.object_identity_fields "
+                "cannot be empty."
+            )
+        output_field = normalize_runtime_identifier(self.object_identity_output_field)
+        if not output_field:
+            raise ValueError("Object identity output field must be non-empty.")
+        sample_number_field = normalize_runtime_identifier(self.sample_number_field)
+        if not sample_number_field:
+            raise ValueError("Sample number field must be non-empty.")
+        object.__setattr__(self, "object_identity_output_field", output_field)
+        object.__setattr__(self, "primary_sample_fields", primary_sample_fields)
+        object.__setattr__(self, "fallback_sample_fields", fallback_sample_fields)
+        object.__setattr__(self, "sample_number_field", sample_number_field)
+        object.__setattr__(self, "object_identity_fields", object_identity_fields)
+
+    @property
+    def sample_identity_fields(self) -> frozenset[str]:
+        """Return every field that can identify a sample row."""
+        return self.primary_sample_fields | self.fallback_sample_fields
+
+    def selected_sample_identity_fields(
+        self,
+        normalized_present_fields: frozenset[str],
+    ) -> frozenset[str]:
+        """Return the identity fields that own a row under this contract."""
+        primary_fields = normalized_present_fields & self.primary_sample_fields
+        if primary_fields:
+            return primary_fields
+        return normalized_present_fields & self.fallback_sample_fields
+
+    def selected_object_identity_field(
+        self,
+        normalized_present_fields: frozenset[str],
+    ) -> str | None:
+        """Return the first declared object-identity field present in a row."""
+        return next(
+            (
+                field_name
+                for field_name in self.object_identity_fields
+                if field_name in normalized_present_fields
+            ),
+            None,
+        )
+
+    @lru_cache(maxsize=32768)
+    def is_sample_number_reference(self, field_name: str) -> bool:
+        """Return whether ``field_name`` names the sample number of another row."""
+        normalized = normalize_runtime_identifier(field_name)
+        if normalized in self.sample_identity_fields:
+            return False
+        parts = tuple(part for part in normalized.split("_") if part)
+        number_parts = tuple(self.sample_number_field.split("_"))
+        width = len(number_parts)
+        return any(
+            parts[index : index + width] == number_parts
+            for index in range(len(parts) - width + 1)
+        )
+
+    @lru_cache(maxsize=32768)
+    def is_aggregate_sample_number_reference(self, field_name: str) -> bool:
+        """Return whether ``field_name`` is a mean over sample-number references."""
+        parts = tuple(
+            part for part in normalize_runtime_identifier(field_name).split("_") if part
+        )
+        return (
+            bool(parts)
+            and parts[0] == MeasurementStatistic.MEAN.value
+            and self.is_sample_number_reference(field_name)
+        )

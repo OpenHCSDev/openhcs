@@ -26,7 +26,7 @@ from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_measurement_features import ObjectCountFeature
 from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
-from openhcs.interop.cellprofiler.runtime.measurement_rows import (
+from openhcs.interop.cellprofiler.runtime.object_location_measurement_rows import (
     CellProfilerObjectLocationMeasurementRows,
     LabelDimensionObjectLocationMeasurementRows,
     ObjectLocationMeasurementRows,

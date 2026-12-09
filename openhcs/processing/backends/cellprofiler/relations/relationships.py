@@ -43,6 +43,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
+from openhcs.interop.cellprofiler.runtime.object_location_measurement_rows import ObjectLocationMeasurementRows
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -61,7 +62,6 @@ from openhcs.interop.cellprofiler.runtime.primary_image_input_policies import (
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerObjectCoreMeasurementFeature,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_rows import ObjectLocationMeasurementRows
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate
 from openhcs.interop.cellprofiler.runtime.relationship_measurement_rows import (
     RelationshipMeasurementRows,

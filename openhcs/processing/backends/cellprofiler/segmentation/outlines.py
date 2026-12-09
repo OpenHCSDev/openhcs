@@ -13,6 +13,7 @@ from openhcs.core.object_labels.object_label_storage import (
 from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
     setting_values,
@@ -60,9 +61,6 @@ from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enu
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import (
     ImageMode,
     ImageModeRenderer,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,

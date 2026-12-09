@@ -5,15 +5,18 @@ from typing import Callable
 
 import numpy as np
 from scipy import ndimage
-from skimage.feature import blob_dog, blob_doh, blob_log, peak_local_max
+from skimage.feature import peak_local_max
 from skimage.filters import threshold_li, threshold_otsu
 from skimage.measure import label, regionprops, regionprops_table
 from skimage.morphology import remove_small_objects
 from skimage.segmentation import clear_border, watershed
 
+from openhcs.processing.backends.analysis.cell_counting_blob_detectors import (
+    _detect_cells_blob_dog,
+    _detect_cells_blob_doh,
+    _detect_cells_blob_log,
+)
 from openhcs.processing.backends.analysis.cell_counting_common import (
-    AreaFilter,
-    AreaFilterRequest,
     CellCountResult,
     CpuCellDetectionParams,
     DetectionMethod,
@@ -43,168 +46,6 @@ def _detect_cells_single_method(
 ) -> CellCountResult:
     return detect_cells_single_method(
         image, slice_idx, method, params, methods=DETECTION_METHODS,
-    )
-
-
-def _detect_cells_blob_log(
-    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
-) -> CellCountResult:
-    """Detect cells using Laplacian of Gaussian blob detection."""
-    blobs = blob_log(
-        image,
-        min_sigma=params.min_sigma,
-        max_sigma=params.max_sigma,
-        num_sigma=params.num_sigma,
-        threshold=params.threshold,
-        overlap=params.overlap,
-    )
-
-    # Extract positions, areas, and intensities
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        # Estimate area from sigma (blob radius ≈ sigma * sqrt(2))
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        # Sample intensity at blob center
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        # Use sigma as confidence measure (larger blobs = higher confidence)
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    # Filter by area constraints
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_LOG.value, *filtered_data, params.as_mapping()
-    )
-
-
-def _detect_cells_blob_dog(
-    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
-) -> CellCountResult:
-    """Detect cells using Difference of Gaussian blob detection."""
-    blobs = blob_dog(
-        image,
-        min_sigma=params.min_sigma,
-        max_sigma=params.max_sigma,
-        threshold=params.threshold,
-        overlap=params.overlap,
-    )
-
-    # Process similar to blob_log
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOG.value, *filtered_data, params.as_mapping()
-    )
-
-
-def _detect_cells_blob_doh(
-    image: np.ndarray, slice_idx: int, params: CpuCellDetectionParams
-) -> CellCountResult:
-    """Detect cells using Determinant of Hessian blob detection."""
-    blobs = blob_doh(
-        image,
-        min_sigma=params.min_sigma,
-        max_sigma=params.max_sigma,
-        num_sigma=params.num_sigma,
-        threshold=params.threshold,
-        overlap=params.overlap,
-    )
-
-    # Process similar to other blob methods
-    positions = []
-    areas = []
-    intensities = []
-    confidences = []
-
-    for blob in blobs:
-        y, x, sigma = blob
-        positions.append((float(x), float(y)))
-
-        radius = sigma * np.sqrt(2)
-        area = np.pi * radius**2
-        areas.append(float(area))
-
-        intensity = float(image[int(y), int(x)])
-        intensities.append(intensity)
-
-        confidence = float(sigma / params.max_sigma)
-        confidences.append(confidence)
-
-    filtered_data = (
-        AreaFilter()
-        .apply(
-            AreaFilterRequest.from_measurements(
-                positions,
-                areas,
-                intensities,
-                confidences,
-                min_area=params.min_cell_area,
-                max_area=params.max_cell_area,
-            )
-        )
-        .as_measurement_args()
-    )
-
-    return CellCountResult.from_measurements(
-        slice_idx, DetectionMethod.BLOB_DOH.value, *filtered_data, params.as_mapping()
     )
 
 

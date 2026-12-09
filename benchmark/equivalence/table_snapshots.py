@@ -19,12 +19,10 @@ from openhcs.core.measurements.measurement_dialect import (
     MeasurementDialect,
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
+from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.measurements.measurement_declarations import (
-    RuntimeMeasurementRowIdentityContract,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScalarLiteral,

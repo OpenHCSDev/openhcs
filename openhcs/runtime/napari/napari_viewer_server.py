@@ -116,17 +116,17 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariSlots,
 )
 from openhcs.runtime.viewer.viewer_array_summary import ViewerArrayValueSummary
+from openhcs.runtime.viewer.viewer_batch_payloads import (
+    ViewerComponentAxisSemantics,
+    ViewerComponentAxisSemanticsFactory,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
-from openhcs.runtime.viewer.viewer_component_domain import (
-    ViewerComponentAxisSemantics,
-    ViewerComponentAxisSemanticsFactory,
-    ViewerComponentValueDomainPayload,
-)
+from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
