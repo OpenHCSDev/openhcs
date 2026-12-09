@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from openhcs.agent.capability_transport import tool_name, resource_name
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from inspect import getdoc
@@ -511,7 +513,7 @@ class CapabilityRegistryDiscoveryCapability(
 
 
 class CapabilitiesResourceCapability(CapabilityRegistryDiscoveryCapability):
-    name = "openhcs://capabilities"
+    name = resource_name("capabilities")
     title = "OpenHCS agent capability registry"
     description = (
         "Lists the resources, tools, side effects, and extras exposed by this server."
@@ -522,7 +524,7 @@ class CapabilitiesResourceCapability(CapabilityRegistryDiscoveryCapability):
 
 
 class SweepViewerEndpointsCapability(DiscoveryCapability):
-    name = "openhcs_sweep_viewer_endpoints"
+    name = tool_name("sweep_viewer_endpoints")
     cli_command = "viewer-endpoints"
     title = "Sweep viewer endpoints"
     description = (
@@ -546,7 +548,7 @@ class SweepViewerEndpointsCapability(DiscoveryCapability):
 
 
 class HealthCheckCapability(DiscoveryCapability):
-    name = "openhcs_health_check"
+    name = tool_name("health_check")
     cli_command = "health"
     title = "Health check"
     description = (
@@ -573,7 +575,7 @@ class HealthCheckCapability(DiscoveryCapability):
 
 
 class ListCapabilitiesCapability(CapabilityRegistryDiscoveryCapability):
-    name = "openhcs_list_capabilities"
+    name = tool_name("list_capabilities")
     title = "List capabilities"
     description = "Returns the canonical agent capability registry."
     invocation = AgentFunctionInvocation(
@@ -585,7 +587,7 @@ class SearchCapabilitiesCapability(
     HostedTransportCapabilityMixin,
     DiscoveryCapability,
 ):
-    name = "openhcs_search_capabilities"
+    name = tool_name("search_capabilities")
     title = "Search capabilities"
     description = (
         "Returns a bounded task-specific projection of the selected canonical "
@@ -604,7 +606,7 @@ class SearchFunctionsCapability(
     HostedTransportCapabilityMixin,
     FunctionCatalogCapability,
 ):
-    name = "openhcs_search_functions"
+    name = tool_name("search_functions")
     cli_command = "functions"
     title = "Search processing functions"
     description = (
@@ -630,7 +632,7 @@ class DescribeFunctionCapability(
     HostedTransportCapabilityMixin,
     FunctionCatalogCapability,
 ):
-    name = "openhcs_describe_function"
+    name = tool_name("describe_function")
     cli_command = "function"
     title = "Describe processing function"
     description = (
@@ -653,7 +655,7 @@ class DescribeFunctionCapability(
 class StartFunctionCatalogPreparationCapability(FunctionCatalogCapability):
     from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 
-    name = "openhcs_start_function_catalog_preparation"
+    name = tool_name("start_function_catalog_preparation")
     cli_command = "start-function-catalog-preparation"
     title = "Start catalog preparation"
     description = "Starts/coalesces existing native catalog/kernel preparation at an explicit owned port. Returns promptly with the exact process-incarnation handle; no custom source is submitted. Observe status, then register only once ready."
@@ -669,7 +671,7 @@ class StartFunctionCatalogPreparationCapability(FunctionCatalogCapability):
 
 
 class GetFunctionCatalogPreparationStatusCapability(FunctionCatalogCapability):
-    name = "openhcs_get_function_catalog_preparation_status"
+    name = tool_name("get_function_catalog_preparation_status")
     cli_command = "get-function-catalog-preparation-status"
     title = "Observe catalog preparation"
     description = "Returns the existing preparation future's current state/progress promptly. Use the exact returned connection/process handle; stale owners reject without starting or replacing a runtime."
@@ -683,7 +685,7 @@ class GetFunctionCatalogPreparationStatusCapability(FunctionCatalogCapability):
 
 
 class CancelFunctionCatalogPreparationCapability(FunctionCatalogCapability):
-    name = "openhcs_cancel_function_catalog_preparation"
+    name = tool_name("cancel_function_catalog_preparation")
     cli_command = "cancel-function-catalog-preparation"
     title = "Cancel owned catalog preparation"
     description = "Signals cancellation of the same incarnation-bound preparation future without blocking for child cleanup. Observe status until terminal; it does not restart preparation or submit custom source."
@@ -699,7 +701,7 @@ class CancelFunctionCatalogPreparationCapability(FunctionCatalogCapability):
 
 
 class RegisterCustomFunctionCapability(FunctionCatalogCapability):
-    name = "openhcs_register_custom_function"
+    name = tool_name("register_custom_function")
     cli_command = "register-custom-function"
     title = "Register custom function"
     description = (
@@ -726,7 +728,7 @@ class RegisterCustomFunctionCapability(FunctionCatalogCapability):
 
 
 class ObserveCustomFunctionRegistrationCapability(FunctionCatalogCapability):
-    name = "openhcs_get_custom_function_registration_status"
+    name = tool_name("get_custom_function_registration_status")
     cli_command = "get-custom-function-registration-status"
     title = "Observe custom registration source"
     description = "Read exact publication/persistence proofs through the original native owners using observation_handle. Does not evaluate/load source or prepare a catalog. Missing evidence stays not_observed; it never authorizes registration replay or proves original mutation did not occur."
@@ -743,7 +745,7 @@ class ObserveCustomFunctionRegistrationCapability(FunctionCatalogCapability):
 
 
 class GetAuthoringContextCapability(KnowledgeCapability):
-    name = "openhcs_get_authoring_context"
+    name = tool_name("get_authoring_context")
     cli_command = "authoring-context"
     title = "Get operating guide"
     description = (
@@ -766,7 +768,7 @@ class KnowledgeResourceCapability(
     HostedTransportCapabilityMixin,
     KnowledgeCapability,
 ):
-    name = "openhcs://knowledge"
+    name = resource_name("knowledge")
     title = "OpenHCS agent knowledge base"
     description = "Lists source-backed OpenHCS documentation available to agents."
     service = "knowledge_base"
@@ -782,7 +784,7 @@ class ListKnowledgeDocumentsCapability(
     HostedTransportCapabilityMixin,
     KnowledgeCapability,
 ):
-    name = "openhcs_list_knowledge_documents"
+    name = tool_name("list_knowledge_documents")
     cli_command = "knowledge"
     title = "List knowledge documents"
     description = "Lists source-backed OpenHCS documentation available through the MCP knowledge base."
@@ -800,7 +802,7 @@ class GetKnowledgeDocumentCapability(
     HostedTransportCapabilityMixin,
     KnowledgeCapability,
 ):
-    name = "openhcs_get_knowledge_document"
+    name = tool_name("get_knowledge_document")
     cli_command = "knowledge-document"
     title = "Get knowledge document"
     description = (
@@ -820,7 +822,7 @@ class SearchKnowledgeCapability(
     HostedTransportCapabilityMixin,
     KnowledgeCapability,
 ):
-    name = "openhcs_search_knowledge"
+    name = tool_name("search_knowledge")
     cli_command = "knowledge-search"
     title = "Search knowledge base"
     description = "Searches the allowlisted OpenHCS documentation knowledge base."
@@ -837,7 +839,7 @@ class SearchKnowledgeCapability(
 class GenerateSyntheticPlateCapability(
     ProgressAcknowledgedCapability, PlatePathCapability
 ):
-    name = "openhcs_generate_synthetic_plate"
+    name = tool_name("generate_synthetic_plate")
     cli_command = "generate-synthetic-plate"
     cli_aliases = ("synthetic-plate",)
     title = "Generate synthetic plate"
@@ -861,7 +863,7 @@ class GenerateSyntheticPlateCapability(
 
 
 class InspectPlatePathCapability(ProgressAcknowledgedCapability, PlatePathCapability):
-    name = "openhcs_inspect_plate_path"
+    name = tool_name("inspect_plate_path")
     cli_command = "inspect-plate"
     title = "Inspect plate path"
     description = (
@@ -900,7 +902,7 @@ class InspectPlatePathCapability(ProgressAcknowledgedCapability, PlatePathCapabi
 
 
 class QueryPlateFilesCapability(MainThreadProgressCapability, PlatePathCapability):
-    name = "openhcs_query_plate_files"
+    name = tool_name("query_plate_files")
     cli_command = "query-plate-files"
     title = "Query plate files"
     description = (
@@ -930,7 +932,7 @@ class QueryPlateFilesCapability(MainThreadProgressCapability, PlatePathCapabilit
 
 
 class SamplePlateImageCapability(MainThreadProgressCapability, PlatePathCapability):
-    name = "openhcs_sample_plate_image"
+    name = tool_name("sample_plate_image")
     cli_command = "sample-plate-image"
     title = "Sample plate image"
     description = (
@@ -957,7 +959,7 @@ class SamplePlateImageCapability(MainThreadProgressCapability, PlatePathCapabili
 
 
 class StreamPlateFilesToViewerCapability(MainThreadProgressCapability, PlatePathCapability):
-    name = "openhcs_stream_plate_files_to_viewer"
+    name = tool_name("stream_plate_files_to_viewer")
     cli_command = "stream-plate-files"
     title = "Stream plate files to viewer"
     description = (
@@ -992,7 +994,7 @@ class StreamPlateFilesToViewerCapability(MainThreadProgressCapability, PlatePath
 
 
 class ArchitectureTopicsResourceCapability(ArchitectureCapability):
-    name = "openhcs://architecture/topics"
+    name = resource_name("architecture/topics")
     title = "Architecture topics"
     description = (
         "Lists read-only architecture topics backed by real OpenHCS internal symbols."
@@ -1005,7 +1007,7 @@ class ArchitectureTopicsResourceCapability(ArchitectureCapability):
 
 
 class ListArchitectureTopicsCapability(ArchitectureCapability):
-    name = "openhcs_list_architecture_topics"
+    name = tool_name("list_architecture_topics")
     cli_command = "architecture"
     title = "List architecture topics"
     description = "Lists architecture topics available to agents."
@@ -1017,7 +1019,7 @@ class ListArchitectureTopicsCapability(ArchitectureCapability):
 
 
 class ExplainArchitectureCapability(ArchitectureCapability):
-    name = "openhcs_explain_architecture"
+    name = tool_name("explain_architecture")
     cli_command = "architecture-topic"
     cli_aliases = ("explain-architecture",)
     title = "Explain architecture topic"
@@ -1031,7 +1033,7 @@ class ExplainArchitectureCapability(ArchitectureCapability):
 
 
 class DescribeInternalSymbolCapability(ArchitectureCapability):
-    name = "openhcs_describe_internal_symbol"
+    name = tool_name("describe_internal_symbol")
     cli_command = "internal-symbol"
     cli_aliases = ("architecture-symbol",)
     title = "Describe internal symbol"
@@ -1054,7 +1056,7 @@ class DescribeConfigSchemaCapability(
     HostedTransportCapabilityMixin,
     ConfigDraftCapability,
 ):
-    name = "openhcs_describe_config_schema"
+    name = tool_name("describe_config_schema")
     cli_command = "config-schema"
     title = "Describe configuration schema"
     description = (
@@ -1077,7 +1079,7 @@ class DescribeConfigSchemaCapability(
 
 
 class CreateConfigCapability(ConfigDraftCapability):
-    name = "openhcs_create_config"
+    name = tool_name("create_config")
     title = "Create configuration"
     description = "Creates a draft config reference from a typed config patch."
     mutating = True
@@ -1094,7 +1096,7 @@ class CreateConfigCapability(ConfigDraftCapability):
 
 
 class ValidateConfigPatchCapability(ConfigDraftCapability):
-    name = "openhcs_validate_config_patch"
+    name = tool_name("validate_config_patch")
     title = "Validate configuration patch"
     description = (
         "Validates that a config patch can instantiate the target OpenHCS config class."
@@ -1114,7 +1116,7 @@ class ValidateConfigPatchCapability(ConfigDraftCapability):
 
 
 class RenderConfigSourceCapability(ConfigDraftCapability):
-    name = "openhcs_render_config_source"
+    name = tool_name("render_config_source")
     title = "Render configuration source"
     description = "Renders a draft config reference as Python source using OpenHCS pycodify formatters."
     input_contract = ConfigSourceRenderRequest
@@ -1129,7 +1131,7 @@ class RenderConfigSourceCapability(ConfigDraftCapability):
 
 
 class CreatePipelineCapability(PipelineDraftCapability):
-    name = "openhcs_create_pipeline"
+    name = tool_name("create_pipeline")
     title = "Create draft pipeline"
     description = (
         "Creates an in-memory agent-authored OpenHCS pipeline document, using "
@@ -1147,7 +1149,7 @@ class CreatePipelineCapability(PipelineDraftCapability):
 
 
 class AddFunctionStepCapability(PipelineDraftCapability):
-    name = "openhcs_add_function_step"
+    name = tool_name("add_function_step")
     title = "Add FunctionStep"
     description = (
         "Adds a FunctionStepSpec resolved through the OpenHCS function registry."
@@ -1164,7 +1166,7 @@ class AddFunctionStepCapability(PipelineDraftCapability):
 
 
 class ValidatePipelineCapability(PipelineDraftCapability):
-    name = "openhcs_validate_pipeline"
+    name = tool_name("validate_pipeline")
     title = "Validate draft pipeline"
     description = (
         "Validates function references and constructs the complete OpenHCS "
@@ -1183,7 +1185,7 @@ class ValidatePipelineCapability(PipelineDraftCapability):
 
 
 class RenderPipelineSourceCapability(PipelineDraftCapability):
-    name = "openhcs_render_pipeline_source"
+    name = tool_name("render_pipeline_source")
     title = "Render pipeline source"
     description = (
         "Renders an authored PipelineDocument as Python source containing its "
@@ -1204,7 +1206,7 @@ class RenderPipelineSourceCapability(PipelineDraftCapability):
 class InspectPipelineSourceArtifactPlanCapability(
     MainThreadProgressCapability, PipelineDraftCapability
 ):
-    name = "openhcs_inspect_pipeline_source_artifact_plan"
+    name = tool_name("inspect_pipeline_source_artifact_plan")
     cli_command = "artifact-plan"
     title = "Inspect source artifact plan"
     description = (
@@ -1231,7 +1233,7 @@ class InspectPipelineSourceArtifactPlanCapability(
 
 
 class StartOwnedRuntimeCapability(RuntimeServerCapability):
-    name = "openhcs_start_owned_runtime"
+    name = tool_name("start_owned_runtime")
     cli_command = "runtime-start-owned"
     title = "Start owned execution runtime"
     description = "Explicitly spawn once at an empty local execution pair after native write admission. Returns the exact child handle promptly, without catalogue warming or adopting/replacing any endpoint. Never replay an uncertain startup."
@@ -1253,7 +1255,7 @@ class StartOwnedRuntimeCapability(RuntimeServerCapability):
 
 
 class ObserveOwnedRuntimeCapability(RuntimeServerCapability):
-    name = "openhcs_observe_owned_runtime"
+    name = tool_name("observe_owned_runtime")
     title = "Observe owned runtime startup"
     description = "Read startup activity and readiness of the exact spawned child handle. No spawn, replacement, catalogue warming, or mutation. Preserve pending/uncertain handles."
     service = "runtime_server"
@@ -1269,7 +1271,7 @@ class ObserveOwnedRuntimeCapability(RuntimeServerCapability):
 
 
 class CloseOwnedRuntimeCapability(RuntimeServerCapability):
-    name = "openhcs_close_owned_runtime"
+    name = tool_name("close_owned_runtime")
     title = "Close exact owned execution runtime"
     description = "Close only the retained bootstrap child proven by both native endpoint reservations. FORCE sends at most one shutdown request and closes through the exact process owner within the existing budget; listener disappearance is not process exit. GRACEFUL clears workers but keeps the server. Retain unresolved handles and observe without replay."
     service = "runtime_server"
@@ -1285,7 +1287,7 @@ class CloseOwnedRuntimeCapability(RuntimeServerCapability):
 
 
 class ScanRuntimeServersCapability(RuntimeServerCapability):
-    name = "openhcs_scan_runtime_servers"
+    name = tool_name("scan_runtime_servers")
     cli_command = "runtime-scan"
     title = "Scan runtime servers"
     description = "Scans candidate ports for running OpenHCS ZMQ execution servers."
@@ -1299,7 +1301,7 @@ class ScanRuntimeServersCapability(RuntimeServerCapability):
 
 
 class GetRuntimeServerInfoCapability(RuntimeServerCapability):
-    name = "openhcs_get_runtime_server_info"
+    name = tool_name("get_runtime_server_info")
     cli_command = "runtime-info"
     title = "Get runtime server info"
     description = "Returns a read-only server snapshot from a running OpenHCS ZMQ execution server."
@@ -1313,7 +1315,7 @@ class GetRuntimeServerInfoCapability(RuntimeServerCapability):
 
 
 class GetRuntimeServerExecutionStatusCapability(RuntimeServerCapability):
-    name = "openhcs_get_runtime_server_execution_status"
+    name = tool_name("get_runtime_server_execution_status")
     cli_command = "runtime-status"
     title = "Get runtime execution status"
     description = "Returns a bounded execution-status projection from a running OpenHCS runtime server."
@@ -1333,7 +1335,7 @@ _PAUSED_DEBUG_RUNTIME_REQUIREMENTS = (
 
 
 class InspectDebugRuntimeValuesCapability(RuntimeServerCapability):
-    name = "openhcs_inspect_debug_runtime_values"
+    name = tool_name("inspect_debug_runtime_values")
     cli_command = "runtime-debug-values"
     title = "Inspect paused runtime values"
     description = (
@@ -1366,7 +1368,7 @@ class ServiceMutatingMixin:
 
 
 class SendDebugCommandCapability(ServiceMutatingMixin, RuntimeServerCapability):
-    name = "openhcs_send_debug_command"
+    name = tool_name("send_debug_command")
     cli_command = "runtime-debug-command"
     title = "Send debug worker command"
     description = (
@@ -1386,7 +1388,7 @@ class SendDebugCommandCapability(ServiceMutatingMixin, RuntimeServerCapability):
 
 
 class ExportDebugArtifactCapability(ServiceMutatingMixin, RuntimeServerCapability):
-    name = "openhcs_export_debug_artifact"
+    name = tool_name("export_debug_artifact")
     cli_command = "runtime-debug-export"
     title = "Export debug artifact"
     description = (
@@ -1474,7 +1476,7 @@ class StatusSessionCapability(SessionCapability):
 
 
 class SessionDatasetsCapability(StatusSessionCapability):
-    name = "openhcs_session_datasets"
+    name = tool_name("session_datasets")
     title = "Session datasets"
     description = (
         "Returns the session's dataset rows (initialized, compiled, pending, "
@@ -1489,7 +1491,7 @@ class SessionDatasetsCapability(StatusSessionCapability):
 
 
 class SessionPipelineCapability(StatusSessionCapability):
-    name = "openhcs_session_pipeline"
+    name = tool_name("session_pipeline")
     title = "Session dataset pipeline"
     description = "Returns one dataset's pipeline steps as the session holds them."
     input_contract = DatasetRequest
@@ -1503,7 +1505,7 @@ class SessionPipelineCapability(StatusSessionCapability):
 
 
 class SessionEventsCapability(ProgressAcknowledgedCapability, StatusSessionCapability):
-    name = "openhcs_session_events"
+    name = tool_name("session_events")
     title = "Session events"
     description = (
         "Returns the session events published after after_sequence, waiting up "

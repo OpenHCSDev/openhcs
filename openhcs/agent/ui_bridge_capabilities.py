@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from openhcs.agent.capability_transport import tool_name
+
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -251,7 +253,7 @@ class UiMutatingSnapshotCapability(UiSnapshotCapability):
 
 
 class UiInspectSelectedPlateImagesCapability(UiSelectedPlateReadCapability):
-    name = "openhcs_ui_inspect_selected_plate_images"
+    name = tool_name("ui_inspect_selected_plate_images")
     cli_command = "selected-plate-images"
     title = "Inspect selected plate images"
     description = (
@@ -280,7 +282,7 @@ class UiInspectSelectedPlateImagesCapability(UiSelectedPlateReadCapability):
 
 
 class UiQuerySelectedPlateFilesCapability(UiSelectedPlateReadCapability):
-    name = "openhcs_ui_query_selected_plate_files"
+    name = tool_name("ui_query_selected_plate_files")
     cli_command = "selected-plate-files"
     title = "Query selected plate files"
     description = (
@@ -308,7 +310,7 @@ class UiQuerySelectedPlateFilesCapability(UiSelectedPlateReadCapability):
 
 
 class UiSampleSelectedPlateImageCapability(UiSelectedPlateReadCapability):
-    name = "openhcs_ui_sample_selected_plate_image"
+    name = tool_name("ui_sample_selected_plate_image")
     cli_command = "selected-plate-sample"
     title = "Sample selected plate image"
     description = (
@@ -339,7 +341,7 @@ class UiSampleSelectedPlateImageCapability(UiSelectedPlateReadCapability):
 
 
 class UiStreamSelectedPlateFilesToViewerCapability(MainThreadProgressCapability, UiSelectedPlateReadCapability):
-    name = "openhcs_ui_stream_selected_plate_files_to_viewer"
+    name = tool_name("ui_stream_selected_plate_files_to_viewer")
     cli_command = "selected-plate-stream"
     title = "Stream selected plate files to viewer"
     description = (
@@ -373,7 +375,7 @@ class UiStreamSelectedPlateFilesToViewerCapability(MainThreadProgressCapability,
 
 
 class UiListBridgesCapability(UiBridgeCapability):
-    name = "openhcs_ui_list_bridges"
+    name = tool_name("ui_list_bridges")
     title = "List UI bridges"
     description = (
         "Lists local OpenHCS PyQt UI bridge descriptor summaries visible to this user."
@@ -392,7 +394,7 @@ class UiListBridgesCapability(UiBridgeCapability):
 
 
 class UiBridgeStatusCapability(UiBridgeCapability):
-    name = "openhcs_ui_bridge_status"
+    name = tool_name("ui_bridge_status")
     cli_command = "ui-status"
     title = "Get UI bridge status"
     description = "Reports whether a local running OpenHCS PyQt UI bridge is reachable."
@@ -404,7 +406,7 @@ class UiBridgeStatusCapability(UiBridgeCapability):
 
 
 class UiListCodeDocumentsCapability(UiCodeDocumentCapability):
-    name = "openhcs_ui_list_code_documents"
+    name = tool_name("ui_list_code_documents")
     cli_command = "code-documents"
     title = "List UI code documents"
     description = (
@@ -414,7 +416,7 @@ class UiListCodeDocumentsCapability(UiCodeDocumentCapability):
 
 
 class UiListStateSurfacesCapability(UiSelectedPlateCapability):
-    name = "openhcs_ui_list_state_surfaces"
+    name = tool_name("ui_list_state_surfaces")
     cli_command = "state-surfaces"
     title = "List UI state surfaces"
     description = (
@@ -429,7 +431,7 @@ class UiListStateSurfacesCapability(UiSelectedPlateCapability):
 
 
 class UiGetStateSurfaceCapability(UiSelectedPlateCapability):
-    name = "openhcs_ui_get_state_surface"
+    name = tool_name("ui_get_state_surface")
     cli_command = "state-surface"
     title = "Get UI state surface"
     description = (
@@ -445,7 +447,7 @@ class UiGetStateSurfaceCapability(UiSelectedPlateCapability):
 
 
 class UiListActionsCapability(UiSemanticActionCapability):
-    name = "openhcs_ui_list_actions"
+    name = tool_name("ui_list_actions")
     cli_command = "actions"
     title = "List UI actions"
     description = "Lists invokable UI actions with identity.widget_id/action_id values."
@@ -453,7 +455,7 @@ class UiListActionsCapability(UiSemanticActionCapability):
 
 
 class UiInvokeActionCapability(UiWorkflowMutationCapabilityMixin, UiSemanticActionCapability):
-    name = "openhcs_ui_invoke_action"
+    name = tool_name("ui_invoke_action")
     cli_command = "invoke-action"
     title = "Invoke UI action"
     description = (
@@ -465,7 +467,7 @@ class UiInvokeActionCapability(UiWorkflowMutationCapabilityMixin, UiSemanticActi
 
 
 class UiSelectedPlateWorkflowCapability(UiWorkflowMutationCapabilityMixin, UiSelectedPlateCapability):
-    name = "openhcs_ui_selected_plate_workflow"
+    name = tool_name("ui_selected_plate_workflow")
     cli_command = "selected-workflow"
     title = "Selected plate workflow"
     description = (
@@ -481,7 +483,7 @@ class UiSelectedPlateWorkflowCapability(UiWorkflowMutationCapabilityMixin, UiSel
 
 
 class UiListWindowsCapability(UiWindowCapability):
-    name = "openhcs_ui_list_windows"
+    name = tool_name("ui_list_windows")
     cli_command = "windows"
     title = "List UI windows"
     description = "Lists visible/focusable UI windows with identity.window_id values."
@@ -489,7 +491,7 @@ class UiListWindowsCapability(UiWindowCapability):
 
 
 class UiFocusWindowCapability(UiWindowCapability):
-    name = "openhcs_ui_focus_window"
+    name = tool_name("ui_focus_window")
     title = "Focus UI window"
     description = "Focuses one running UI window by stable window id or open ObjectState scope id."
     operation = UiBridgeFocusWindowOperation
@@ -498,7 +500,7 @@ class UiFocusWindowCapability(UiWindowCapability):
 
 
 class UiNavigateWindowCapability(UiWindowCapability):
-    name = "openhcs_ui_navigate_window"
+    name = tool_name("ui_navigate_window")
     title = "Navigate UI window"
     description = (
         "Opens or focuses a UI window, reveals a field, or selects an item in an "
@@ -516,7 +518,7 @@ class UiNavigateWindowCapability(UiWindowCapability):
 
 
 class UiCloseWindowCapability(UiWindowCapability):
-    name = "openhcs_ui_close_window"
+    name = tool_name("ui_close_window")
     title = "Close UI window"
     description = (
         "Requests a normal close for one visible UI bridge window by stable window id."
@@ -527,7 +529,7 @@ class UiCloseWindowCapability(UiWindowCapability):
 
 
 class UiSnapshotWindowCapability(UiWindowCapability):
-    name = "openhcs_ui_snapshot_window"
+    name = tool_name("ui_snapshot_window")
     cli_command = "window-snapshot"
     title = "Snapshot UI window"
     description = (
@@ -546,7 +548,7 @@ class UiSnapshotWindowCapability(UiWindowCapability):
 
 
 class UiGetWidgetTreeCapability(UiWidgetFallbackCapability):
-    name = "openhcs_ui_get_widget_tree"
+    name = tool_name("ui_get_widget_tree")
     cli_command = "widget-tree"
     title = "Get UI widget tree"
     description = (
@@ -567,7 +569,7 @@ class UiGetWidgetTreeCapability(UiWidgetFallbackCapability):
 
 
 class UiInvokeWidgetActionCapability(UiWidgetFallbackCapability):
-    name = "openhcs_ui_invoke_widget_action"
+    name = tool_name("ui_invoke_widget_action")
     cli_command = "invoke-widget-action"
     title = "Invoke UI widget action"
     description = (
@@ -580,7 +582,7 @@ class UiInvokeWidgetActionCapability(UiWidgetFallbackCapability):
 
 
 class UiListObjectStateScopesCapability(UiObjectStateCapability):
-    name = "openhcs_ui_list_object_state_scopes"
+    name = tool_name("ui_list_object_state_scopes")
     cli_command = "object-state-scopes"
     title = "List ObjectState scopes"
     description = (
@@ -598,7 +600,7 @@ class UiListObjectStateScopesCapability(UiObjectStateCapability):
 
 
 class UiGetObjectStateFieldsCapability(UiObjectStateCapability):
-    name = "openhcs_ui_get_object_state_fields"
+    name = tool_name("ui_get_object_state_fields")
     cli_command = "object-state-fields"
     title = "Get ObjectState fields"
     description = (
@@ -615,7 +617,7 @@ class UiGetObjectStateFieldsCapability(UiObjectStateCapability):
 
 
 class UiDescribeObjectStateFieldCapability(UiObjectStateCapability):
-    name = "openhcs_ui_describe_object_state_field"
+    name = tool_name("ui_describe_object_state_field")
     cli_command = "object-state-field-help"
     cli_aliases = ("object-state-help", "field-help")
     title = "Describe ObjectState field"
@@ -646,7 +648,7 @@ class UiDescribeObjectStateFieldCapability(UiObjectStateCapability):
 
 
 class UiMutateObjectStateFieldCapability(UiObjectStateCapability):
-    name = "openhcs_ui_mutate_object_state_field"
+    name = tool_name("ui_mutate_object_state_field")
     cli_command = "object-state-set"
     cli_aliases = ("object-state-edit", "object-state-mutate")
     title = "Mutate ObjectState field"
@@ -668,7 +670,7 @@ class UiMutateObjectStateFieldCapability(UiObjectStateCapability):
 
 
 class UiGetCodeDocumentCapability(UiCodeDocumentCapability):
-    name = "openhcs_ui_get_code_document"
+    name = tool_name("ui_get_code_document")
     cli_command = "code-document"
     cli_aliases = ("get-code-document",)
     title = "Get UI code document"
@@ -682,7 +684,7 @@ class UiGetCodeDocumentCapability(UiCodeDocumentCapability):
 
 
 class UiValidateCodeDocumentCapability(UiCodeDocumentCapability):
-    name = "openhcs_ui_validate_code_document"
+    name = tool_name("ui_validate_code_document")
     cli_command = "validate-code-document"
     title = "Validate UI code document"
     description = "Validates an edited UI code document through the bridge source policy without mutating UI state."
@@ -691,7 +693,7 @@ class UiValidateCodeDocumentCapability(UiCodeDocumentCapability):
 
 
 class UiApplyCodeDocumentCapability(UiCodeDocumentCapability):
-    name = "openhcs_ui_apply_code_document"
+    name = tool_name("ui_apply_code_document")
     cli_command = "apply-code-document"
     title = "Apply UI code document"
     description = (
@@ -711,14 +713,14 @@ class UiApplyCodeDocumentCapability(UiCodeDocumentCapability):
 
 
 class UiListSnapshotsCapability(UiSnapshotCapability):
-    name = "openhcs_ui_list_snapshots"
+    name = tool_name("ui_list_snapshots")
     title = "List UI snapshots"
     description = "Lists ObjectState snapshots visible to the running UI bridge."
     operation = UiBridgeListSnapshotsOperation
 
 
 class UiRestoreSnapshotCapability(UiMutatingSnapshotCapability):
-    name = "openhcs_ui_restore_snapshot"
+    name = tool_name("ui_restore_snapshot")
     title = "Restore UI snapshot"
     description = (
         "Performs snapshot restoration by returning the running UI to a selected "
@@ -728,21 +730,21 @@ class UiRestoreSnapshotCapability(UiMutatingSnapshotCapability):
 
 
 class UiTimeTravelHeadCapability(UiMutatingSnapshotCapability):
-    name = "openhcs_ui_time_travel_head"
+    name = tool_name("ui_time_travel_head")
     title = "Return UI to current head"
     description = "Returns the running UI from ObjectState time travel to the current branch head."
     operation = UiBridgeTimeTravelHeadOperation
 
 
 class UiListBranchesCapability(UiSnapshotCapability):
-    name = "openhcs_ui_list_branches"
+    name = tool_name("ui_list_branches")
     title = "List UI snapshot branches"
     description = "Lists ObjectState branches visible to the running UI bridge."
     operation = UiBridgeListBranchesOperation
 
 
 class UiSwitchBranchCapability(UiMutatingSnapshotCapability):
-    name = "openhcs_ui_switch_branch"
+    name = tool_name("ui_switch_branch")
     title = "Switch UI snapshot branch"
     description = (
         "Switches the running UI to another ObjectState branch through the bridge."
@@ -751,7 +753,7 @@ class UiSwitchBranchCapability(UiMutatingSnapshotCapability):
 
 
 class UiGetOperationStatusCapability(UiBridgeCapability):
-    name = "openhcs_ui_get_operation_status"
+    name = tool_name("ui_get_operation_status")
     title = "Get UI bridge operation status"
     description = "Returns status for an active or recent running-UI bridge operation."
     operation = UiBridgeGetOperationStatusOperation
@@ -762,7 +764,7 @@ class UiGetOperationStatusCapability(UiBridgeCapability):
 
 
 class UiWaitForOperationReceiptCapability(UiBridgeCapability):
-    name = "openhcs_ui_wait_for_operation_receipt"
+    name = tool_name("ui_wait_for_operation_receipt")
     title = "Wait for UI bridge mutation receipt"
     description = (
         "Waits once for a running-UI bridge mutation receipt to reach completed, "
@@ -779,7 +781,7 @@ class UiWaitForOperationReceiptCapability(UiBridgeCapability):
 
 
 class UiSessionEventsCapability(ProgressAcknowledgedCapability, UiBridgeCapability):
-    name = "openhcs_ui_session_events"
+    name = tool_name("ui_session_events")
     title = "Running UI session events"
     description = (
         "Returns the running UI session's events published after after_sequence, "

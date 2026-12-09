@@ -10,6 +10,7 @@ from inspect import Parameter
 from types import UnionType
 from typing import TypeAlias, get_args, get_type_hints
 
+from arraypipe.application import Application
 from python_introspect import JsonValue
 
 from openhcs.agent.dto.config import ConfigPatch
@@ -220,17 +221,25 @@ TOPIC_ID_INPUT = AgentScalarInputContract("topic_id", default_value="pipeline_mo
 SYMBOL_ID_INPUT = AgentScalarInputContract("symbol_id")
 
 
-_CAPABILITY_EXTENSION_ENTRY_POINT_GROUP = "openhcs.agent.capability_extensions"
+def tool_name(suffix: str) -> str:
+    """The wire name of one tool, under the active application's prefix."""
+    return f"{Application.active().name}_{suffix}"
+
+
+def resource_name(path: str) -> str:
+    """The URI of one resource, under the active application's scheme."""
+    return f"{Application.active().name}://{path}"
 
 
 @cache
 def _load_capability_extensions() -> None:
-    """Load optional capability declarations from the package-owned boundary."""
+    """Load optional capability declarations from the application's entry-point group."""
+    group = f"{Application.active().name}.agent.capability_extensions"
     extensions = tuple(
         extension
         for distribution in distributions()
         for extension in distribution.entry_points
-        if extension.group == _CAPABILITY_EXTENSION_ENTRY_POINT_GROUP
+        if extension.group == group
     )
     for extension in extensions:
         try:
@@ -244,8 +253,9 @@ def _load_capability_extensions() -> None:
 
 def _capability_attribute_name(name: str) -> str:
     """Return a Python attribute generated from one final capability ABI name."""
-    if name.startswith("openhcs://"):
-        name = name.removeprefix("openhcs://")
-    elif name.startswith("openhcs_"):
-        name = name.removeprefix("openhcs_")
+    application = Application.active().name
+    if name.startswith(f"{application}://"):
+        name = name.removeprefix(f"{application}://")
+    elif name.startswith(f"{application}_"):
+        name = name.removeprefix(f"{application}_")
     return name.replace("/", "_").replace("-", "_").replace(":", "_")
