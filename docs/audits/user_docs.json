@@ -156,7 +156,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "benchmark/cellprofiler_benchmark_cli.py",
@@ -632,7 +632,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "external/PolyStore/src/polystore/omero_address.py",
@@ -854,7 +854,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "openhcs/cli.py",
@@ -1456,7 +1456,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "openhcs/cli.py",
@@ -2036,7 +2036,7 @@
       {
         "path": "pyproject.toml",
         "role": "Includes the complete openhcs/omero deployment and plugin bundle in installed distributions.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "scripts/validate_wheel_deployment.py",
@@ -2410,7 +2410,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras, scripts, and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "openhcs/cli.py",
@@ -2968,7 +2968,7 @@
       {
         "path": "pyproject.toml",
         "role": "Declares the package version, Python requirement, dependency extras (including gpu), scripts (openhcs), and distribution metadata.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       }
     ],
     "findings": [],
@@ -3352,7 +3352,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "21094cf690adc4590fd612ac116593dbc03dd8413d0446cd0ea2a3ed1d0472ba"
+        "sha256": "a8e0f5e9cb0c8ec2e763d7777094238a253abfd4a73146cec256a741d41dd8f2"
       },
       {
         "path": "tests/unit/agent/test_mcp_client_registration.py",

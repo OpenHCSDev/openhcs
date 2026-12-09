@@ -1364,7 +1364,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       }
     ],
     "findings": [
@@ -1561,7 +1561,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "external/python-introspect/README.md",
@@ -1612,7 +1612,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency (PySide6-Essentials), package-discovery, and installed entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "openhcs/pyqt_gui/main.py",
@@ -2445,7 +2445,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "external/python-introspect/src/python_introspect/callable_declaration.py",
@@ -2526,7 +2526,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "tests/pytest_integration_options.py",
@@ -2562,7 +2562,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "openhcs/core/execution/compiled_execution.py",
@@ -2850,7 +2850,7 @@
       {
         "path": "openhcs/__init__.py",
         "role": "Single OpenHCS package version authority.",
-        "sha256": "0d83923997de54f62a2dfb0521f6ff7e4efb4fc33f9867eafe6f5f661e72a79b"
+        "sha256": "6f536f41485d995ea0a957b0a9e7ddc166fec82842ded187af53db705b14854b"
       },
       {
         "path": "scripts/sync_mcp_release_metadata.py",
@@ -2900,7 +2900,7 @@
       {
         "path": ".github/workflows/publish.yml",
         "role": "Exact-tag installer, installed-GUI startup, PyPI, GitHub Release, recovery, and MCP Registry workflow consuming the central release requirements.",
-        "sha256": "3fb1522c63680b2f57c4b69f6fbaf0b66876d79d1ac3b98a56dcbeadbc57b1af"
+        "sha256": "264f3766d5aec634aa6f362d25805326f821551554c4dd1676ab72c7879248bf"
       },
       {
         "path": "tests/unit/test_mcp_release_workflow.py",
@@ -3096,7 +3096,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "external/python-introspect/src/python_introspect/signature_analyzer.py",
@@ -3251,7 +3251,7 @@
       {
         "path": "pyproject.toml",
         "role": "Current Python support, dependency, package discovery, and entry-point authority.",
-        "sha256": "dff1eb9f33b3e743297ecf789ae246ebf90fa7a4185bfd8301199b946ce75227"
+        "sha256": "a04fd6beab144299956ede36e32961c36efc4c78399c7dba90a4390a85f6437c"
       },
       {
         "path": "setup.py",
