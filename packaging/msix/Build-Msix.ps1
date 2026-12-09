@@ -1,0 +1,97 @@
+<#
+Builds OpenHCS as one self-contained MSIX package.
+
+Everything the app runs ships inside the package: the Python Software Foundation's
+CPython (from its NuGet build) with openhcs and every dependency installed into it.
+Nothing is downloaded on the user's machine, and the package signature (the Store's,
+or ours) covers every file, so Smart App Control has no unsigned file to block.
+#>
+param(
+    [Parameter(Mandatory = $true)][string]$OpenhcsVersion,
+    [Parameter(Mandatory = $true)][string]$OutputPath,
+    [Parameter(Mandatory = $true)][string]$IdentityName,
+    [Parameter(Mandatory = $true)][string]$Publisher,
+    [Parameter(Mandatory = $true)][string]$PublisherDisplayName,
+    [string]$Extras = "bioformats,cellprofiler-compat,gui,mcp,viz",
+    [string]$PythonNugetVersion = "3.12.10",
+    [string]$PythonNugetSha256 = "0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8"
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+$source = $PSScriptRoot
+$repository = (Resolve-Path (Join-Path $source "..\..")).Path
+$stage = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-$([Guid]::NewGuid().ToString('N'))"
+$python = Join-Path $stage "python"
+New-Item -ItemType Directory -Path $stage | Out-Null
+
+# The PSF's CPython: python.exe, pythonw.exe and the runtime DLLs carry the Python
+# Software Foundation's Authenticode signature.
+$nupkg = Join-Path $stage "python.nupkg"
+Invoke-WebRequest -UseBasicParsing -OutFile $nupkg `
+    -Uri "https://api.nuget.org/v3-flatcontainer/python/$PythonNugetVersion/python.$PythonNugetVersion.nupkg"
+$actual = (Get-FileHash -LiteralPath $nupkg -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($actual -ne $PythonNugetSha256) {
+    throw "python.$PythonNugetVersion.nupkg has SHA-256 $actual, expected $PythonNugetSha256."
+}
+$extracted = Join-Path $stage "nupkg"
+Expand-Archive -LiteralPath $nupkg -DestinationPath $extracted
+Move-Item -LiteralPath (Join-Path $extracted "tools") -Destination $python
+Remove-Item -LiteralPath $extracted, $nupkg -Recurse -Force
+
+$pythonExe = Join-Path $python "python.exe"
+& $pythonExe -m ensurepip --upgrade
+if ($LASTEXITCODE -ne 0) { throw "ensurepip failed." }
+& $pythonExe -m pip install --no-warn-script-location --only-binary ":all:" `
+    "openhcs[$Extras]==$OpenhcsVersion"
+if ($LASTEXITCODE -ne 0) { throw "Installing openhcs $OpenhcsVersion into the package failed." }
+& $pythonExe -m pip check
+if ($LASTEXITCODE -ne 0) { throw "The packaged environment has broken requirements." }
+# Fail the build, not the user's first launch, when the GUI cannot import.
+$env:QT_QPA_PLATFORM = "offscreen"
+& $pythonExe -c "import openhcs.pyqt_gui.main, openhcs.mcp.server; import openhcs; print('openhcs', openhcs.__version__)"
+if ($LASTEXITCODE -ne 0) { throw "The packaged OpenHCS does not import." }
+Remove-Item Env:\QT_QPA_PLATFORM
+# pip is a build tool; the app never runs it.
+& $pythonExe -m pip uninstall --yes pip | Out-Null
+
+# Tiles the Store and Start menu require, drawn from the square brand icon.
+Add-Type -AssemblyName System.Drawing
+$assets = Join-Path $stage "Assets"
+New-Item -ItemType Directory -Path $assets | Out-Null
+$icon = [Drawing.Image]::FromFile((Join-Path $repository "openhcs\resources\assets\openhcs-icon-square.png"))
+try {
+    foreach ($tile in @(
+        @{ Name = "Square150x150Logo.png"; Size = 150 },
+        @{ Name = "Square44x44Logo.png"; Size = 44 },
+        @{ Name = "StoreLogo.png"; Size = 50 }
+    )) {
+        $bitmap = [Drawing.Bitmap]::new($tile.Size, $tile.Size)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.DrawImage($icon, 0, 0, $tile.Size, $tile.Size)
+        $graphics.Dispose()
+        $bitmap.Save((Join-Path $assets $tile.Name), [Drawing.Imaging.ImageFormat]::Png)
+        $bitmap.Dispose()
+    }
+}
+finally {
+    $icon.Dispose()
+}
+
+# MSIX versions have four numeric parts.
+$packageVersion = (($OpenhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @("0", "0", "0", "0"))[0..3] -join "."
+(Get-Content -LiteralPath (Join-Path $source "AppxManifest.xml.in") -Raw).
+    Replace("@IDENTITY_NAME@", $IdentityName).
+    Replace("@PUBLISHER@", [Security.SecurityElement]::Escape($Publisher)).
+    Replace("@VERSION@", $packageVersion).
+    Replace("@PUBLISHER_DISPLAY_NAME@", [Security.SecurityElement]::Escape($PublisherDisplayName)) |
+    Set-Content -LiteralPath (Join-Path $stage "AppxManifest.xml") -Encoding UTF8
+
+$makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
+    Sort-Object FullName | Select-Object -Last 1
+if ($null -eq $makeappx) { throw "makeappx.exe (Windows SDK) is not installed." }
+& $makeappx.FullName pack /o /d $stage /p $OutputPath
+if ($LASTEXITCODE -ne 0) { throw "makeappx failed." }
+Remove-Item -LiteralPath $stage -Recurse -Force
+"Built $OutputPath (package version $packageVersion)"

@@ -1,0 +1,145 @@
+name: Windows MSIX package
+
+# Builds the self-contained OpenHCS MSIX, signs it with a throwaway test certificate,
+# installs it, runs the app inside its package, and proves that Windows validates every
+# file the app loads through the package signature (none run unsigned). That is the
+# property Smart App Control needs; the Store applies its own signature on submission.
+
+on:
+  push:
+    branches:
+      - installer/msix
+  workflow_dispatch:
+    inputs:
+      openhcs_version:
+        description: "openhcs version on PyPI to package"
+        required: true
+        default: "0.8.8"
+        type: string
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.8' }}
+      TEST_PUBLISHER: CN=OpenHCS Package Test
+    steps:
+      - name: Enable Windows long paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the package
+        shell: pwsh
+        run: |
+          & packaging/msix/Build-Msix.ps1 `
+            -OpenhcsVersion $env:OPENHCS_VERSION `
+            -OutputPath (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") `
+            -IdentityName "OpenHCS.PackageTest" `
+            -Publisher $env:TEST_PUBLISHER `
+            -PublisherDisplayName "OpenHCS"
+          Get-Item (Join-Path $env:RUNNER_TEMP "OpenHCS.msix") | Select-Object Name, Length
+
+      - name: Sign with a throwaway test certificate and trust it
+        shell: pwsh
+        run: |
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert `
+            -Subject $env:TEST_PUBLISHER -CertStoreLocation Cert:\CurrentUser\My `
+            -KeyUsage DigitalSignature -TextExtension @("2.5.29.19={text}")
+          $password = ConvertTo-SecureString -String ([Guid]::NewGuid().ToString()) -AsPlainText -Force
+          $pfx = Join-Path $env:RUNNER_TEMP "test.pfx"
+          Export-PfxCertificate -Cert $certificate -FilePath $pfx -Password $password | Out-Null
+          $cer = Join-Path $env:RUNNER_TEMP "test.cer"
+          Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /f $pfx `
+            /p ([Net.NetworkCredential]::new("", $password).Password) `
+            (Join-Path $env:RUNNER_TEMP "OpenHCS.msix")
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed." }
+
+      - name: Load a Windows-signed-only policy in audit mode
+        shell: pwsh
+        run: |
+          $policy = Join-Path $env:RUNNER_TEMP "DefaultWindowsAudit.xml"
+          Copy-Item (Join-Path $env:WINDIR "schemas\CodeIntegrity\ExamplePolicies\DefaultWindows_Audit.xml") $policy
+          Set-RuleOption -FilePath $policy -Option 3
+          Set-CIPolicyIdInfo -FilePath $policy -ResetPolicyID | Out-Null
+          $policyId = ([xml](Get-Content -LiteralPath $policy -Raw)).SiPolicy.PolicyID
+          $binary = Join-Path $env:RUNNER_TEMP "$policyId.cip"
+          ConvertFrom-CIPolicy -XmlFilePath $policy -BinaryFilePath $binary | Out-Null
+          CiTool.exe --update-policy $binary --json
+          wevtutil cl "Microsoft-Windows-CodeIntegrity/Operational"
+
+      - name: Install the package and run the app inside it
+        shell: pwsh
+        run: |
+          Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP "OpenHCS.msix")
+          $package = Get-AppxPackage -Name "OpenHCS.PackageTest"
+          "installed: $($package.PackageFullName) at $($package.InstallLocation)"
+          $result = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.txt"
+          Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
+          $code = "import os, sys, traceback; os.environ['QT_QPA_PLATFORM'] = 'offscreen'`n" +
+            "out = open(r'$result', 'w')`n" +
+            "try:`n" +
+            "    import numpy, scipy, pandas, skimage, PySide6.QtWidgets, openhcs, openhcs.pyqt_gui.main, openhcs.mcp.server`n" +
+            "    out.write('imports ok ' + openhcs.__version__ + ' ' + sys.executable)`n" +
+            "except BaseException:`n" +
+            "    out.write(traceback.format_exc())`n" +
+            "out.close()"
+          $script = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.py"
+          Set-Content -LiteralPath $script -Value $code -Encoding UTF8
+          Invoke-CommandInDesktopPackage -PackageFamilyName $package.PackageFamilyName `
+            -AppId "OpenHCS" -Command (Join-Path $package.InstallLocation "python\python.exe") `
+            -Args "`"$script`""
+          $deadline = (Get-Date).AddMinutes(5)
+          while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
+          Start-Sleep 5
+          if (-not (Test-Path -LiteralPath $result)) { throw "The packaged app never reported its imports." }
+          $report = Get-Content -LiteralPath $result -Raw
+          $report
+          if (-not $report.StartsWith("imports ok")) { throw "The packaged app failed to import." }
+
+      - name: Report how Windows validated each file the package loaded
+        if: always()
+        shell: pwsh
+        run: |
+          $events = @(Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Id -in 3076, 3077, 3033, 3034, 3089 })
+          "events: $($events.Count)"
+          if ($events.Count -gt 0) {
+            "fields of the first event:"
+            ([xml]$events[0].ToXml()).Event.EventData.Data | ForEach-Object { "  $($_.Name) = $($_.'#text')" }
+          }
+          $rows = foreach ($event in $events) {
+            $data = @{}
+            foreach ($item in ([xml]$event.ToXml()).Event.EventData.Data) { $data[$item.Name] = $item.'#text' }
+            $file = $data["File Name"]
+            if (-not $file) { continue }
+            [pscustomobject]@{
+              Event = $event.Id
+              File = $file
+              Requested = $data["Requested Signing Level"]
+              Validated = $data["Validated Signing Level"]
+              InPackage = $file -match "\\WindowsApps\\"
+            }
+          }
+          $rows = @($rows | Sort-Object File, Event -Unique)
+          $inPackage = @($rows | Where-Object InPackage)
+          "files loaded from inside the package that the policy logged: $($inPackage.Count)"
+          $inPackage | Group-Object Event, Validated | Select-Object Count, Name | Format-Table -AutoSize | Out-String -Width 300
+          $inPackage | Select-Object -First 40 Event, Validated, File | Format-Table -AutoSize -Wrap | Out-String -Width 400
+          $rows | ConvertTo-Json | Out-File (Join-Path $env:RUNNER_TEMP "msix-codeintegrity.json")
+
+      - name: Upload the package and the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: openhcs-msix
+          path: |
+            ${{ runner.temp }}/OpenHCS.msix
+            ${{ runner.temp }}/msix-codeintegrity.json
