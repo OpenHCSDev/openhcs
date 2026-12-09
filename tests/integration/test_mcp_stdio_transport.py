@@ -130,7 +130,8 @@ with McpStdioTransport.reserve_process_stdio() as transport:
     )
 
 
-@pytest.mark.parametrize("module_name", ["numpy", "scipy.linalg"])
+# numpy loads with openhcs (its artifact kinds); these native extensions stay cold.
+@pytest.mark.parametrize("module_name", ["scipy.ndimage", "scipy.linalg"])
 def test_stdio_transport_allows_cold_native_import_after_handshake(
     tmp_path: Path,
     module_name: str,

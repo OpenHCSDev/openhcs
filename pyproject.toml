@@ -105,13 +105,13 @@ dependencies = [
     "zmqruntime>=0.6.8",
     "pycodify>=0.2.1",
     "objectstate>=5.0.3",
-    "python-introspect>=0.4.1",
+    "python-introspect>=0.4.4",
     "metaclass-registry>=0.5.2",
     "arraybridge>=0.5.2",
     "polystore>=0.6.6",
-    "formbridge>=0.2.2",
+    "formbridge>=0.2.3",
     "arraypipe[mcp]>=0.36.1",
-    "pyqt-reactive>=0.10.4",
+    "pyqt-reactive>=0.10.5",
 ]
 
 [project.optional-dependencies]
