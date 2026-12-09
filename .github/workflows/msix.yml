@@ -36,6 +36,7 @@ jobs:
         with:
           ref: v${{ inputs.openhcs_version || '0.8.8' }}
           path: release-source
+          submodules: recursive
 
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
