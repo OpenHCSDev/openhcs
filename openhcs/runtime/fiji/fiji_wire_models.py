@@ -6,14 +6,14 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 
+from openhcs.core.axes.viewer_component_coordinates import ComponentValue
+from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiWireItem,
 )
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerDimensionValues
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
-from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
 
 
 FijiDimensionComponents: TypeAlias = list[str]

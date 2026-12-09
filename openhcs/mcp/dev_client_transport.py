@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TextIO
 
 
+from openhcs.core.util.process_environment import BOOL_TRUE_STRINGS
 from openhcs.mcp.bootstrap import (
     MCP_SERVE_TRANSPORT_ARGUMENT,
     MCP_SERVE_TRANSPORT_SOCKET,
@@ -29,7 +30,6 @@ from openhcs.mcp.socket import (
     probe_socket_alive,
     wait_for_socket,
 )
-from openhcs.utils.environment import BOOL_TRUE_STRINGS
 
 
 class McpDevTransportAuthority:

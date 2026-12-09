@@ -42,7 +42,7 @@ from openhcs.core.callable.unified_registry import (
     LibraryRegistryBase,
 )
 from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 
 
 logger = logging.getLogger(__name__)
@@ -582,4 +582,4 @@ class RegistryService:
 
 
 def _cpu_only_mode_enabled() -> bool:
-    return OpenHCSProcessEnvironment.cpu_only_mode()
+    return ProcessEnvironment.cpu_only_mode()

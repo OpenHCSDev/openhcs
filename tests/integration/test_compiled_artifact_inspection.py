@@ -27,6 +27,7 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.execution.session_events import RuntimeArtifactAvailable
 from openhcs.runtime.zmq.zmq_execution_signature import OpenHCSExecutionConfigBundle
 from openhcs.core.util.artifact_inspection import (
@@ -53,12 +54,10 @@ from openhcs.authoring.session.progress_notifications import (
     RuntimeArtifactAvailableNotification,
 )
 from openhcs.authoring.session.session import Session
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_compilation import (
     ZMQCompilationResult,
     ZMQCompileArtifactRecord,
 )
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.zmq.zmq_control import (
     ZMQControlMessageRouter,
     ZMQControlRequestContext,

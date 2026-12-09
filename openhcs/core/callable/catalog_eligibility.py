@@ -14,7 +14,7 @@ from metaclass_registry import import_module_preserving_root_logging
 from arraybridge.types import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.unified_registry import FunctionMetadata
-from openhcs.utils.environment import OpenHCSProcessEnvironment
+from openhcs.core.util.process_environment import ProcessEnvironment
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
@@ -38,7 +38,7 @@ def _allowed_openhcs_memory_types() -> frozenset[str]:
     installed = frozenset(
         memory_type.value for memory_type in MemoryType if memory_type.library.is_installed()
     )
-    if OpenHCSProcessEnvironment.cpu_only_mode():
+    if ProcessEnvironment.cpu_only_mode():
         return installed & {MemoryType.NUMPY.value}
     return installed
 

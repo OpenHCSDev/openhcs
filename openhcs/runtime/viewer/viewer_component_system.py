@@ -19,16 +19,14 @@ from zmqruntime.viewer_protocol import (
 )
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 
-from openhcs.runtime.viewer.napari_display_settings import NapariSlots
-from openhcs.runtime.viewer.viewer_component_coordinates import (
+from openhcs.core.axes.viewer_component_coordinates import (
     ComponentValue,
     ComponentWireValue,
 )
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentMetadataNormalizer
-from openhcs.runtime.viewer.viewer_display import (
-    FijiSlots,
-    ViewerSlot,
-)
+from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
+from openhcs.core.axes.viewer_display import ViewerSlot
+from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
+from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 ComponentValues: TypeAlias = dict[str, list[ComponentValue]]
 ComponentDomainKey: TypeAlias = str | tuple[str, ...] | tuple[str, tuple[str, ...]]
 ComponentModeMap: TypeAlias = dict[str, str]

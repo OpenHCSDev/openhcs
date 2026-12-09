@@ -23,11 +23,11 @@ from openhcs.authoring.session.operations.datasets import (
 )
 from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.core.config.pipeline_config import PipelineConfig
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 STAGE_TIMEOUT_SECONDS = 300.0
 

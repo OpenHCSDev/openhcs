@@ -19,7 +19,7 @@ from arraypipe.progress.types import (
 
 from openhcs.core.context.processing_context import CompiledContext
 from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
-from openhcs.runtime.viewer.viewer_contract_types import (
+from openhcs.core.execution.viewer_contract_types import (
     ViewerControlResponse,
     ViewerSettleProgress,
 )

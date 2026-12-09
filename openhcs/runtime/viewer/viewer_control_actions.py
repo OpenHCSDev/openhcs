@@ -31,11 +31,11 @@ from zmqruntime.viewer_protocol import (
     ViewerProtocolStatus,
 )
 
+from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.viewer.viewer_control_protocol import (
     OpenHCSViewerControlMessageType,
     ViewerControlField,
 )
-from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 ControlReply = dict[str, object]

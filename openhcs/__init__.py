@@ -11,13 +11,14 @@ import platform
 import sys
 
 from openhcs._source_dependencies import ensure_source_checkout_external_paths
-from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 __version__ = "0.8.7"
 
-OpenHCSProcessEnvironment.project_dependency_import_policy()
-
 ensure_source_checkout_external_paths()
+
+from openhcs.utils.environment import OpenHCSProcessEnvironment  # noqa: E402
+
+OpenHCSProcessEnvironment.project_dependency_import_policy()
 
 # This distribution is the microscopy domain's entry point: it selects the
 # process's axis family before any kernel module asks for it. Spawned servers,

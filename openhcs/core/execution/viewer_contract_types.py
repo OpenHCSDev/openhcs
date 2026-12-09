@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -11,7 +10,6 @@ from arraypipe.registry import KeyedAutoRegistry
 from pydantic import StrictBool, StrictInt
 from python_introspect.validation import validate_annotated_dataclass
 
-from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import WireView
 from zmqruntime.viewer_protocol import ViewerControlResponseField, ViewerProtocolStatus
 

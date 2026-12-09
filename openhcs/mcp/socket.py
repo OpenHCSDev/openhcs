@@ -21,12 +21,12 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.mcp.execution import McpTransportExecutor
 
 from mcp.server.fastmcp import FastMCP
 
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 MCP_SOCKET_DIRECTORY_ENVIRONMENT_VARIABLE = "OPENHCS_MCP_SOCKET_DIRECTORY"
 MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT = 1800.0

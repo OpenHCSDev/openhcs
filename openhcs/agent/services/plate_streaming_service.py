@@ -51,11 +51,6 @@ from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,
 )
-from openhcs.core.io.viewer_streaming_service import (
-    FullWindowImageStreamingRequest,
-    ImageStreamingRequest,
-    StreamingService,
-)
 from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,

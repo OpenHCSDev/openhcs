@@ -46,11 +46,11 @@ from openhcs.agent.services.endpoint_function_catalog_state import (
     FunctionCatalogPreparation,
     FunctionCatalogProjection,
 )
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.function_catalog_execution_client import (
     FunctionCatalogEndpointUnavailableError,
     FunctionCatalogExecutionClient,
 )
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 from openhcs.core.callable.function_reference import FunctionReference
 from openhcs.processing.custom_functions.manager import CustomFunctionManager

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from polystore.streaming.receivers.core import GroupedWindowItems
 
+from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiPayloadLocalPlaneExpander
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDimensionStorage,
@@ -18,9 +19,8 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiWireItem,
 )
+from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
 from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
-from openhcs.runtime.viewer.viewer_display import FijiSlots
 
 
 logger = logging.getLogger(__name__)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from openhcs.runtime.viewer.viewer_component_coordinates import (
+from openhcs.core.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentCoordinates,
 )

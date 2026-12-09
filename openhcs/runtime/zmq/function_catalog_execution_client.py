@@ -50,7 +50,7 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.core.callable.function_reference import FunctionReference
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
 
 

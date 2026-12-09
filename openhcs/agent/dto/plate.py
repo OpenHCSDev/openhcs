@@ -52,7 +52,7 @@ from openhcs.core.io.viewer_streaming_lifecycle import (
     RoiStreamingRequest,
     StreamingViewerLifecycle,
 )
-from openhcs.core.io.viewer_streaming_service import (
+from openhcs.runtime.viewer.viewer_streaming_service import (
     FullWindowImageStreamingRequest,
     ImageStreamingRequest,
     StreamingService,

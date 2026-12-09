@@ -42,6 +42,11 @@ from zmqruntime.startup import (
 )
 from zmqruntime.transport import TransportEndpoint
 
+from openhcs.core.config.zmq_config import (
+    OPENHCS_ZMQ_CONFIG,
+    OpenHCSZMQConfig,
+    require_bindable_address,
+)
 from openhcs.core.debug.debug_control_messages import (
     DebugArtifactExportRequest,
     DebugSnapshotReadResponse,
@@ -68,11 +73,6 @@ from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_di
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
-from openhcs.runtime.zmq.zmq_config import (
-    OPENHCS_ZMQ_CONFIG,
-    OpenHCSZMQConfig,
-    require_bindable_address,
-)
 
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec

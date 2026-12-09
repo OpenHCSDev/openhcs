@@ -26,7 +26,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowStateResult,
 )
 from openhcs.agent.services.viewer_window_gateway import ZMQViewerWindowGateway
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 
 _VIEWER_SOCKET_PATTERN = re.compile(r"^openhcs-zmq-(\d+)\.sock$")
 _DISCOVERY_TIMEOUT_MS = 750

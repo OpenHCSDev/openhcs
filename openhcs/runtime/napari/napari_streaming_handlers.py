@@ -13,7 +13,7 @@ import numpy as np
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.runtime.viewer.viewer_component_coordinates import ComponentMap
+from openhcs.core.axes.viewer_component_coordinates import ComponentMap
 from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
 from openhcs.core.payload.runtime_image_values import (

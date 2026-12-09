@@ -40,8 +40,8 @@ from openhcs.core.config.config_cache import (
     load_config_sync,
     save_config_sync,
 )
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.util.xdg_paths import get_config_file_path, get_openhcs_log_dir
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 
 logger = logging.getLogger(__name__)
 

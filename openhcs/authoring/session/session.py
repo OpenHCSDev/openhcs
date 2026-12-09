@@ -73,6 +73,7 @@ from openhcs.authoring.session.submission import (
     SubmittedExecution,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.dataset_sources.dataset_scopes import (
     DatasetScope,
     DatasetScopeKind,
@@ -141,7 +142,6 @@ from openhcs.core.progress.debug_projection import (
 )
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
 from openhcs.core.debug.debug_runtime import PersistentPausedWorkerReplay

@@ -4,9 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import product
 
+from openhcs.core.axes.viewer_component_coordinates import ViewerComponentCoordinates
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
 from openhcs.runtime.viewer.viewer_component_domain import (
     ViewerComponentAddressedItem,
     ViewerComponentValueDomain,

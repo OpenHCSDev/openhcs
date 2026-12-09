@@ -15,8 +15,10 @@ from dataclasses import dataclass, field
 from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 
+from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
+from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.fiji.fiji_batch_settlement import FijiBatchSettlementState
 from openhcs.runtime.fiji.fiji_image_stacks import (
     FijiImageIntensityRange,
@@ -48,14 +50,13 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiWireItem,
     FijiWireValue,
 )
-from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
 from openhcs.runtime.viewer.viewer_component_system import (
     ViewerStreamingDataTypeHandler,
     ViewerStreamingDataTypeHandlerMeta,
 )
 from openhcs.runtime.viewer.viewer_control_actions import ViewerServerPort
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
-from openhcs.runtime.viewer.viewer_display import FijiDisplaySettings
 from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchContextWireField,
@@ -63,7 +64,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchWireField,
 )
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
-from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 
 logger = logging.getLogger(__name__)

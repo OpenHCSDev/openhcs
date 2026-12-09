@@ -21,6 +21,7 @@ from zmqruntime.viewer_protocol import ViewerWireMapping
 
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.runtime.viewer.viewer_lifecycle import (
@@ -28,7 +29,6 @@ from openhcs.runtime.viewer.viewer_lifecycle import (
     ViewerConnectedExternal,
 )
 from openhcs.runtime.viewer.viewer_protocol import ViewerProcessLaunchReuseCheck
-from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 ROI_ARCHIVE_SUFFIX = ".roi.zip"
 

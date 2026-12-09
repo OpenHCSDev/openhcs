@@ -20,7 +20,7 @@ from zmqruntime.messages import EndpointApplicationCompatibility
 from zmqruntime.startup import EndpointStartupStatus, EndpointStartupStatusCallback
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
+from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 ProgressCallback: TypeAlias = Callable[[dict], None]
