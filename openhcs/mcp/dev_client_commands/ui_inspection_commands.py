@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import argparse
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from formbridge.bridge.dto import UiWidgetTreeRequest, UiWindowSnapshotRequest
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.services.window_snapshot import (
     WindowSnapshotCaptureScope,
     WindowSnapshotFrameCondition,
 )
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.mcp.dev_client_cli_models import McpDevToolCall, add_ui_connection_options
 from openhcs.mcp.dev_client_cli_options import (

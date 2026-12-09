@@ -29,8 +29,9 @@ from python_introspect import dataclass_from_mapping
 from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 
 if TYPE_CHECKING:
+    from arraypipe.agent.dto.mcp import McpServerHealthResult
+
     from openhcs.agent.capabilities import LocalCapabilitySurfaceProfile
-    from openhcs.agent.dto.mcp import McpServerHealthResult
     from openhcs.mcp.dev_client_core import (
         McpDevStdioSession,
         McpDevToolCall,
@@ -307,7 +308,7 @@ class MemoryDiagnosticMcpClient:
 
     async def health(self) -> McpServerHealthResult:
         from openhcs.agent.capabilities import agent_capabilities
-        from openhcs.agent.dto.mcp import McpServerHealthResult
+        from arraypipe.agent.dto.mcp import McpServerHealthResult
 
         result = await self.call(agent_capabilities.health_check.name, {})
         health = result.decoded_payload_as(McpServerHealthResult)

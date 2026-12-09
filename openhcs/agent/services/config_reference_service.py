@@ -6,7 +6,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from openhcs.agent.dto.config import ConfigFieldSchema
+from arraypipe.agent.dto.config import ConfigFieldSchema
+
 from openhcs.agent.services.config_declarations import agent_config_declaration_from_request
 
 CONFIG_REFERENCE_DIRECTIVE = "openhcs-config-reference"

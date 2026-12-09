@@ -2,20 +2,7 @@
 
 from __future__ import annotations
 
-from openhcs.agent.capability_transport import tool_name, resource_name
-
-from collections.abc import Callable
-from dataclasses import dataclass
-from inspect import getdoc
-from typing import ClassVar
-
-
-
-from openhcs.agent import (
-    ui_bridge_capabilities as ui_bridge_capabilities,
-    viewer_capabilities as viewer_capabilities,
-)
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
     AgentCapabilityRegistry,
@@ -33,7 +20,7 @@ from openhcs.agent.capability_declarations import (
     ProgressAcknowledgedCapability,
     agent_capability_declarations,
 )
-from openhcs.agent.capability_exposition import (
+from arraypipe.agent.capability_exposition import (
     AgentCapabilityExposition,
     AgentCapabilityGroup,
     CapabilityKind,
@@ -43,13 +30,45 @@ from openhcs.agent.capability_exposition import (
     CapabilityWorkflowGroup,
     CapabilityWorkflowStage,
 )
-from openhcs.agent.capability_transport import (
+from arraypipe.agent.capability_transport import (
     SYMBOL_ID_INPUT,
     TOPIC_ID_INPUT,
     AgentConfigPatchInputMixin,
     AgentScalarInputContract,
     _keyword_parameter,
     _load_capability_extensions,
+    resource_name,
+    tool_name,
+)
+from arraypipe.agent.dto.common import SCHEMA_VERSION, RenderedSource
+from arraypipe.agent.dto.config import (
+    ConfigPatch,
+    ConfigRef,
+    ConfigSchema,
+    ConfigSchemaRequest,
+    ConfigSourceRenderRequest,
+    ConfigValidationResult,
+)
+from arraypipe.agent.dto.knowledge import (
+    KnowledgeBaseCatalog,
+    KnowledgeBaseDocument,
+    KnowledgeBaseDocumentRequest,
+    KnowledgeBaseSearchRequest,
+    KnowledgeBaseSearchResult,
+)
+from arraypipe.agent.dto.mcp import McpServerHealthResult
+
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from inspect import getdoc
+from typing import ClassVar
+
+
+
+from openhcs.agent import (
+    ui_bridge_capabilities as ui_bridge_capabilities,
+    viewer_capabilities as viewer_capabilities,
 )
 from openhcs.agent.dto.architecture import (
     ArchitectureTopic,
@@ -59,15 +78,6 @@ from openhcs.agent.dto.architecture import (
 from openhcs.agent.dto.authoring import (
     AuthoringContext,
     AuthoringContextRequest,
-)
-from openhcs.agent.dto.common import SCHEMA_VERSION, RenderedSource
-from openhcs.agent.dto.config import (
-    ConfigPatch,
-    ConfigRef,
-    ConfigSchema,
-    ConfigSchemaRequest,
-    ConfigSourceRenderRequest,
-    ConfigValidationResult,
 )
 from openhcs.agent.dto.custom_function_registration_dto import (
     CustomFunctionRegistrationHandle,
@@ -124,14 +134,6 @@ from openhcs.agent.dto.functions import (
     FunctionDetailRequest,
     FunctionSearchRequest,
 )
-from openhcs.agent.dto.knowledge import (
-    KnowledgeBaseCatalog,
-    KnowledgeBaseDocument,
-    KnowledgeBaseDocumentRequest,
-    KnowledgeBaseSearchRequest,
-    KnowledgeBaseSearchResult,
-)
-from openhcs.agent.dto.mcp import McpServerHealthResult
 from openhcs.agent.dto.pipeline import (
     CreatePipelineRequest,
     FunctionStepAddRequest,

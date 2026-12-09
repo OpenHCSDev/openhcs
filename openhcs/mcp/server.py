@@ -20,13 +20,7 @@ from inspect import (
 )
 from pathlib import Path
 
-from arraypipe.agent.exceptions import AgentFacingErrorMixin
-from arraypipe.mcp.execution import McpMainThreadDispatcher
-from arraypipe.session.session_policies import DispatcherThread
-
-from openhcs.agent.ui_connection import UiBridgeCapabilityMcpBinder
-from openhcs.agent.viewer_capabilities import ViewerCapabilityMcpBinder
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     AgentCapabilityInvocation,
     AgentCapabilityRegistry,
@@ -36,6 +30,17 @@ from openhcs.agent.capability_declarations import (
     LocalCapabilitySurfaceProfile,
     agent_capability_declarations,
 )
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.mcp import (
+    McpServerHealthResult,
+    McpServerStaleErrorResult,
+)
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.mcp.execution import McpMainThreadDispatcher
+from arraypipe.session.session_policies import DispatcherThread
+
+from openhcs.agent.ui_connection import UiBridgeCapabilityMcpBinder
+from openhcs.agent.viewer_capabilities import ViewerCapabilityMcpBinder
 from python_introspect import JsonValue, to_jsonable
 
 import formbridge as formbridge_package
@@ -43,11 +48,6 @@ from arraypipe.application import Application
 import openhcs as openhcs_package
 from openhcs.agent.capabilities import get_capability_registry
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.mcp import (
-    McpServerHealthResult,
-    McpServerStaleErrorResult,
-)
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
 from openhcs.mcp.context import (

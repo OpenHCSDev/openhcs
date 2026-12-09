@@ -5,6 +5,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Self
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.custom_function_runtime import CustomFunctionSource
 from arraypipe.callable.custom_functions.manager import CustomFunctionManager
@@ -12,7 +13,6 @@ from zmqruntime.config import TransportMode
 from zmqruntime.messages import ProcessIdentity
 
 from formbridge.contracts import AgentError, AgentResultEnvelope
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.function_catalog_control_dto import FunctionCatalogControlResponseBase
 from openhcs.agent.dto.functions import (

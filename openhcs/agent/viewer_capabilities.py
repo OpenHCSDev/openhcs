@@ -2,7 +2,26 @@
 
 from __future__ import annotations
 
-from openhcs.agent.capability_transport import tool_name
+from arraypipe.agent.capability_declarations import (
+    AgentCapabilityDeclaration,
+    AgentServiceInvocation,
+    CapabilityMcpBinder,
+)
+from arraypipe.agent.capability_exposition import (
+    AgentCapabilityExposition,
+    CapabilityRole,
+    CapabilityTargetContext,
+    CapabilityVisibility,
+    CapabilityWorkflowGroup,
+    CapabilityWorkflowStage,
+)
+from arraypipe.agent.capability_transport import (
+    CapabilityCliProjection,
+    _keyword_parameter,
+    require_agent_type_contract,
+    tool_name,
+)
+
 
 from abc import abstractmethod
 from argparse import ArgumentParser, Namespace
@@ -14,24 +33,6 @@ from typing import get_type_hints
 
 from zmqruntime.client import EndpointShutdownResult
 
-from openhcs.agent.capability_declarations import (
-    AgentCapabilityDeclaration,
-    AgentServiceInvocation,
-    CapabilityMcpBinder,
-)
-from openhcs.agent.capability_exposition import (
-    AgentCapabilityExposition,
-    CapabilityRole,
-    CapabilityTargetContext,
-    CapabilityVisibility,
-    CapabilityWorkflowGroup,
-    CapabilityWorkflowStage,
-)
-from openhcs.agent.capability_transport import (
-    CapabilityCliProjection,
-    _keyword_parameter,
-    require_agent_type_contract,
-)
 from openhcs.agent.dto.viewer import (
     ViewerWindowCloseRequest,
     ViewerWindowImageColorRequest,

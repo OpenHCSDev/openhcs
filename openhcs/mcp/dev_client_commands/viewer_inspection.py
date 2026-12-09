@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import argparse
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from python_introspect import JsonValue
 
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.viewer import ViewerWindowStateRequest
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.mcp.dev_client_cli_models import (

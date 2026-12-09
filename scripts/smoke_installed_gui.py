@@ -485,7 +485,7 @@ def _capture_installed_gui_snapshot(
     from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 
     from openhcs.agent.capabilities import UiSnapshotWindowCapability
-    from formbridge.bridge.dto import UiWindowCatalog, UiWindowSnapshotResult
+    from formbridge.bridge.dto import UiWindowSnapshotResult
     from openhcs.mcp.dev_client_commands.ui import WindowSnapshotCommandSpec
 
     execution = client.execute(
@@ -578,7 +578,7 @@ def run_installed_live_mcp_smoke(
         DesktopLocalCapabilitySurfaceProfile,
         agent_capabilities,
     )
-    from openhcs.agent.dto.mcp import McpServerHealthResult
+    from arraypipe.agent.dto.mcp import McpServerHealthResult
     from formbridge.bridge.dto import (
         UiActionInvokeResult,
         UiBridgeCatalog,

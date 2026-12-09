@@ -3,10 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.agent.dto.common import NamedDescriptionFields
+from arraypipe.agent.dto.config import DefaultReprRequiredMixin
 from arraypipe.artifacts.streaming import AutomaticStreaming
 
-from openhcs.agent.dto.common import NamedDescriptionFields
-from openhcs.agent.dto.config import DefaultReprRequiredMixin
 from arraypipe.registry import KeyedAutoRegistry
 
 

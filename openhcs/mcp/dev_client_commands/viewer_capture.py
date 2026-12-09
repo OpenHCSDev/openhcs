@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import argparse
 
+from arraypipe.agent.capability_declarations import agent_capabilities
 from python_introspect import JsonValue
 
 from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.viewer import (
     ViewerNativeViewportPresentation,
     ViewerWindowSnapshotRequest,

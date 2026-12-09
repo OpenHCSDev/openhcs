@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import sys
 
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     FullLocalCapabilitySurfaceProfile,
     LocalCapabilitySurfaceProfile,
 )
+
 from openhcs.mcp.dev_client_commanding import McpDevCommandSpec
 from openhcs.mcp.dev_client_wire_models import DEFAULT_CALL_TIMEOUT_SECONDS
 

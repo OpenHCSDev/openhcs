@@ -17,6 +17,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.agent.dto.common import RenderedSource
 from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
@@ -53,7 +54,6 @@ from openhcs.agent.ui_bridge_capabilities import (
     UiApplyCodeDocumentCapability,
     UiGetCodeDocumentCapability,
 )
-from openhcs.agent.dto.common import RenderedSource
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.agent.dto.session import DatasetListState
 from openhcs.agent.dto.functions import FunctionDetail

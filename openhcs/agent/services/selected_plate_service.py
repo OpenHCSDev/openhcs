@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from formbridge.selection import SelectedItems
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonValue
 from openhcs.agent.dto.plate import (
     PlatePathInspectionRequest,

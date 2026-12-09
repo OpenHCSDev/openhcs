@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
 
 from PySide6.QtCore import Signal
+from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from arraypipe.execution.session_events import (
     AvailabilityChanged,
     ExecutionStateChanged,
     SessionEventObserver,
 )
 
-from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
 from pyqt_reactive.widgets.shared.responsive_groupbox_title import (
 ResponsiveGroupBoxTitle,
 )

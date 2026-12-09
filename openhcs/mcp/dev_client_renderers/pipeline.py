@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.common import RenderedSource
 
-from openhcs.agent.capability_declarations import agent_capabilities
+
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import RenderedSource
 from openhcs.agent.dto.session import (
     DatasetListState,
     SessionEventBatch,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from arraypipe.config.pipeline_config import PathPlanningConfig
 from arraypipe.dataset_sources.source import DatasetSourceChoice
@@ -11,7 +12,6 @@ from polystore.base import ImageSamplingRequest
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (
     PlateFileQueryRequest,

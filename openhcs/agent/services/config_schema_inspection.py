@@ -7,6 +7,7 @@ from enum import Enum
 from pathlib import Path
 from typing import get_type_hints
 
+from arraypipe.agent.dto.config import ConfigFieldSchema
 from arraypipe.steps.abstract import AbstractStep
 from python_introspect import enum_input_values
 
@@ -14,7 +15,6 @@ from formbridge.services.parameter_help_service import (
     dataclass_parameter_descriptions,
     parameter_description_from_target,
 )
-from openhcs.agent.dto.config import ConfigFieldSchema
 from openhcs.agent.services.config_schema_types import (
     _lazy_base_type,
     _nested_dataclass_types,

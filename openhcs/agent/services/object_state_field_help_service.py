@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import ModuleType
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from formbridge.services.parameter_help_service import (
     NO_PARAMETER_DESCRIPTION,
     docstring_info_for_target,
@@ -16,7 +17,6 @@ from formbridge.services.parameter_help_service import (
 )
 from python_introspect import JsonValue, UnifiedParameterAnalyzer, enum_input_values
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import AgentError, AgentWarning
 from openhcs.agent.dto.function_parameter_dto import (
     FunctionArtifactSpec,

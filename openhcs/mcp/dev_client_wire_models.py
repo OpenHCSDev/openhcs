@@ -6,17 +6,17 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import ClassVar, TextIO, cast
 
+from arraypipe.agent.capability_declarations import (
+    FullLocalCapabilitySurfaceProfile,
+    LocalCapabilitySurfaceProfile,
+)
+from arraypipe.agent.dto.mcp import McpFailurePayload
 from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.execution.native_threading import native_thread_count_environment_keys
 from python_introspect import JsonValue
 
 from formbridge.contracts import AgentError
 from formbridge.runtime_platform import AgentRuntimePlatform
-from openhcs.agent.capability_declarations import (
-    FullLocalCapabilitySurfaceProfile,
-    LocalCapabilitySurfaceProfile,
-)
-from openhcs.agent.dto.mcp import McpFailurePayload
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority

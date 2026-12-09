@@ -2,7 +2,28 @@
 
 from __future__ import annotations
 
-from openhcs.agent.capability_transport import tool_name
+from arraypipe.agent.capability_declarations import (
+    AgentCapabilityDeclaration,
+    AgentCapabilityInvocation,
+    AgentDataclassInputMixin,
+    AgentFromFieldsInputMixin,
+    AgentServiceInvocation,
+    MainThreadProgressCapability,
+    ProgressAcknowledgedCapability,
+)
+from arraypipe.agent.capability_exposition import (
+    AgentCapabilityExposition,
+    CapabilityRole,
+    CapabilityTargetContext,
+    CapabilityVisibility,
+    CapabilityWorkflowGroup,
+    CapabilityWorkflowStage,
+)
+from arraypipe.agent.capability_transport import (
+    AgentCompactActionsProjectionMixin,
+    tool_name,
+)
+
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -43,24 +64,6 @@ from formbridge.bridge.service import (
     UiBridgeWidgetTreeOperation,
 )
 from formbridge.contracts import AgentDataclassCliRequest
-from openhcs.agent.capability_declarations import (
-    AgentCapabilityDeclaration,
-    AgentCapabilityInvocation,
-    AgentDataclassInputMixin,
-    AgentFromFieldsInputMixin,
-    AgentServiceInvocation,
-    MainThreadProgressCapability,
-    ProgressAcknowledgedCapability,
-)
-from openhcs.agent.capability_exposition import (
-    AgentCapabilityExposition,
-    CapabilityRole,
-    CapabilityTargetContext,
-    CapabilityVisibility,
-    CapabilityWorkflowGroup,
-    CapabilityWorkflowStage,
-)
-from openhcs.agent.capability_transport import AgentCompactActionsProjectionMixin
 from openhcs.agent.dto.plate_selected_dto import (
     SelectedPlateFileQueryRequest,
     SelectedPlateFileQueryResult,

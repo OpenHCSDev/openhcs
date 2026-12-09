@@ -5,14 +5,14 @@ from dataclasses import fields, is_dataclass
 from types import UnionType
 from typing import Annotated, Union, get_args, get_origin, get_type_hints
 
-from arraypipe.config.streaming_config_base import StreamingConfig
-from objectstate import get_base_type_for_lazy
-
-from openhcs.agent.dto.config import (
+from arraypipe.agent.dto.config import (
     ConfigFieldSchema,
     ConfigRegisteredType,
     ConfigRegistrySchema,
 )
+from arraypipe.config.streaming_config_base import StreamingConfig
+from objectstate import get_base_type_for_lazy
+
 from arraypipe.artifacts.kinds import ArtifactType
 
 

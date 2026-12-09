@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-
-
-from openhcs.agent.authoring_context_declarations import (
+from arraypipe.agent.authoring_context_declarations import (
     AuthoringContextDeclaration,
     AuthoringContextRoute,
 )
-from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+from arraypipe.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+
+
+
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 
 

@@ -9,6 +9,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.knowledge import (
+    KnowledgeBaseCatalog,
+    KnowledgeBaseContentBounds,
+    KnowledgeBaseDocument,
+    KnowledgeBaseDocumentRequest,
+    KnowledgeBaseDocumentSourceProjection,
+    KnowledgeBaseDocumentSummary,
+    KnowledgeBaseSearchHit,
+    KnowledgeBaseSearchRequest,
+    KnowledgeBaseSearchResult,
+    KnowledgeBaseSectionSummary,
+)
+
 from openhcs.agent.knowledge_manifest import (
     comparison_manifest_type_for_root,
     default_repo_root,
@@ -16,7 +30,6 @@ from openhcs.agent.knowledge_manifest import (
 )
 from openhcs.agent.knowledge_manifest_schema import ComparisonManifestSnapshot
 from formbridge.contracts import AgentError, AgentWarning
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.services.knowledge_base_documents import (
     MAX_DOCUMENT_CHARS,
     MAX_SEARCH_HITS,
@@ -32,18 +45,6 @@ from openhcs.agent.services.knowledge_base_documents import (
     default_document_specs,
 )
 from python_introspect import JsonValue
-from openhcs.agent.dto.knowledge import (
-    KnowledgeBaseCatalog,
-    KnowledgeBaseContentBounds,
-    KnowledgeBaseDocument,
-    KnowledgeBaseDocumentRequest,
-    KnowledgeBaseDocumentSourceProjection,
-    KnowledgeBaseDocumentSummary,
-    KnowledgeBaseSearchHit,
-    KnowledgeBaseSearchRequest,
-    KnowledgeBaseSearchResult,
-    KnowledgeBaseSectionSummary,
-)
 from openhcs.agent.services.config_reference_service import (
     expand_config_reference_directives,
 )

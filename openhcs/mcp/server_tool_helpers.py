@@ -9,6 +9,13 @@ from contextlib import contextmanager
 from dataclasses import fields as dataclass_fields, is_dataclass
 from typing import Annotated, Any
 
+from arraypipe.agent.capability_declarations import (
+    AgentCapabilityDeclaration,
+    agent_capability_declarations,
+)
+from arraypipe.agent.capability_transport import require_agent_type_contract
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.mcp import McpToolErrorResult
 from arraypipe.util.stated_types import is_auto_register_family
 from pydantic import Field as PydanticField
 from pydantic.json_schema import GenerateJsonSchema
@@ -20,13 +27,6 @@ from formbridge.contracts import (
     AGENT_PARAMETER_PRODUCER_OUTPUT_CONTRACT_METADATA_KEY,
     AgentError,
 )
-from openhcs.agent.capability_declarations import (
-    AgentCapabilityDeclaration,
-    agent_capability_declarations,
-)
-from openhcs.agent.capability_transport import require_agent_type_contract
-from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.mcp import McpToolErrorResult
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 
 

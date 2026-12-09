@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar, Self, cast
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from arraypipe.registry import KeyedAutoRegistry
 from polystore.streaming.identity import StreamProducerIdentity
@@ -31,7 +32,6 @@ from zmqruntime.viewer_protocol import (
     ViewerNativeViewportPresentation,
 )
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from formbridge.contracts import (
     AGENT_REQUEST_FACTORY_FLATTENED_DEFAULTS_METADATA_KEY,
     AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,

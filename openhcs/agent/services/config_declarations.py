@@ -4,12 +4,12 @@ from abc import ABC
 from collections.abc import Callable
 from typing import ClassVar, TypeAlias
 
+from arraypipe.agent.dto.config import ConfigFieldSchema
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.steps.abstract import AbstractStep
 from arraypipe.steps.function_step import FunctionStep
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.dto.config import ConfigFieldSchema
 from openhcs.agent.services.config_schema_inspection import (
     _field_schema,
     _function_step_config_field_schema,

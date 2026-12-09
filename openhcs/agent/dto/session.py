@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION, NamedStepDescriptorFields
 from arraypipe.runtime.observation_export_scope import ZMQRuntimeObservationExportScope
 
-from openhcs.agent.dto.common import NamedStepDescriptorFields, SCHEMA_VERSION
 from formbridge.contracts import AgentDataclassCliRequest, AgentError, AgentWarning
 from enum import Enum
 

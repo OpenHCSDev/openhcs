@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass, replace
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.session.session import Session
 from formbridge.bridge.dto import UiActionInvokeRequest
@@ -14,7 +15,6 @@ from formbridge.contracts import AgentError
 from formbridge.services.main_thread_dispatch import MainThreadDispatcher
 from pyqt_reactive.services.ui_thread_dispatch import UiThreadDispatcher
 
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.session import (
     SessionEventBatch,
     SessionEventSummary,

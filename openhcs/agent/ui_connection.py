@@ -7,15 +7,15 @@ from argparse import ArgumentParser, Namespace
 from collections.abc import Mapping
 from inspect import Parameter
 
-from formbridge.bridge.dto import UiBridgeConnectionSpec
-from python_introspect import JsonValue
-
-from openhcs.agent.capability_declarations import (
+from arraypipe.agent.capability_declarations import (
     AgentFromFieldsInputMixin,
     AgentServiceInvocation,
     CapabilityMcpBinder,
 )
-from openhcs.agent.capability_transport import CapabilityCliProjection
+from arraypipe.agent.capability_transport import CapabilityCliProjection
+from formbridge.bridge.dto import UiBridgeConnectionSpec
+from python_introspect import JsonValue
+
 
 
 class UiBridgeCapabilityMcpBinder(CapabilityMcpBinder):

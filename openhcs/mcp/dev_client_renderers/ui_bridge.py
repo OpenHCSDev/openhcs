@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.mcp import McpServerHealthResult
 
 
-from openhcs.agent.capability_declarations import agent_capabilities
+
 from formbridge.contracts import AgentWarning
-from openhcs.agent.dto.mcp import McpServerHealthResult
 from formbridge.bridge.dto import (
     QT_TOP_LEVEL_WINDOW_KIND,
     UiActionCatalog,

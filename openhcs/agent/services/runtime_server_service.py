@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import replace
 
 
+from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import to_jsonable
 from openhcs.agent.dto.execution import (
     ExecutionConnectionSpec,

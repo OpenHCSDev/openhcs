@@ -22,16 +22,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from formbridge.services.help_document import HelpDocument, HelpDocumentFormat
-from pyqt_reactive.theming import ColorScheme
-from pyqt_reactive.widgets.help_document_browser import HelpDocumentBrowser
-
-from openhcs.agent.dto.functions import (
-    FunctionCatalogEntry,
-    FunctionCatalogPage,
-    FunctionDetail,
-)
-from openhcs.agent.dto.knowledge import (
+from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseCatalog,
     KnowledgeBaseDocument,
     KnowledgeBaseDocumentRequest,
@@ -40,6 +31,15 @@ from openhcs.agent.dto.knowledge import (
     KnowledgeBaseSearchHit,
     KnowledgeBaseSearchRequest,
     KnowledgeBaseSearchResult,
+)
+from formbridge.services.help_document import HelpDocument, HelpDocumentFormat
+from pyqt_reactive.theming import ColorScheme
+from pyqt_reactive.widgets.help_document_browser import HelpDocumentBrowser
+
+from openhcs.agent.dto.functions import (
+    FunctionCatalogEntry,
+    FunctionCatalogPage,
+    FunctionDetail,
 )
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,

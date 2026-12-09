@@ -6,10 +6,13 @@ from abc import ABC, abstractmethod
 from dataclasses import replace
 from typing import ClassVar
 
+from arraypipe.agent.authoring_context_declarations import AuthoringContextDeclaration
+from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.config import ConfigSchema
 from arraypipe.dataset_sources.source import DatasetSource
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.agent.authoring_context_declarations import AuthoringContextDeclaration
 from openhcs.agent.authoring_contexts import (
     CellProfilerTranslationContext,
     CustomFunctionAuthoringContext,
@@ -36,10 +39,7 @@ from openhcs.agent.authoring_contexts import (
     ViewerReviewContext,
     FirstUseAuthoringContext,
 )
-from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
-from openhcs.agent.dto.common import SCHEMA_VERSION
-from openhcs.agent.dto.config import ConfigSchema
 from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic

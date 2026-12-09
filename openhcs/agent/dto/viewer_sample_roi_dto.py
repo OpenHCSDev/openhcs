@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from arraypipe.agent.dto.common import ImageSampleWindowFields
 from pydantic import StrictInt
 from python_introspect import JsonObject, JsonValue
 
 from formbridge.contracts import AgentError, AgentResultEnvelope, AgentWarning
-from openhcs.agent.dto.common import ImageSampleWindowFields
 from openhcs.agent.dto.viewer import (
     ObservedRouteKeyMixin,
     ViewerWindowLayerPayloadAssociation,
