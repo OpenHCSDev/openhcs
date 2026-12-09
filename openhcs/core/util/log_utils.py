@@ -16,7 +16,7 @@ from formbridge.core.log_utils import LogFileInfo, LogType
 from zmqruntime.execution.logs import ExecutionWorkerLogIdentity
 from zmqruntime.messages import ProcessIdentity
 
-from openhcs.core.util.xdg_paths import get_openhcs_log_dir
+from arraypipe.application import Application
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def get_current_log_file_path() -> str:
                 return handler.baseFilename
 
         # Last resort: create a default path
-        log_dir = get_openhcs_log_dir()
+        log_dir = Application.active().xdg_paths().log_dir()
         log_dir.mkdir(parents=True, exist_ok=True)
         return str(log_dir / f"openhcs_subprocess_{int(time.time())}.log")
 
@@ -94,7 +94,7 @@ def discover_logs(
     # Discover all OpenHCS logs if no specific base_log_path
     elif log_directory or not base_log_path:
         if log_directory is None:
-            log_directory = get_openhcs_log_dir()
+            log_directory = Application.active().xdg_paths().log_dir()
 
         if log_directory.exists():
             for log_file in log_directory.glob("*.log"):

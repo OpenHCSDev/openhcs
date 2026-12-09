@@ -245,7 +245,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             derived_workspace_root,
             mirror_input_workspace,
         )
-        from openhcs.core.config.zmq_config import OpenHCSZMQConfig
+        from openhcs.application.zmq_config import OpenHCSZMQConfig
         from python_introspect import to_jsonable
 
         output_dir = args.output_dir.expanduser().resolve()

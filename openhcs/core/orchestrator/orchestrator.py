@@ -29,6 +29,8 @@ from arraypipe.progress.types import ProgressExecutionContext
 from arraypipe.util.metadata_cache import MetadataCache
 from arraypipe.util.post_execute import PostExecuteHook
 from polystore.constants import Backend
+from arraypipe.application import Application
+from arraypipe.config.zmq_config import CheckoutZMQConfig
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     PipelineConfig,
@@ -37,7 +39,6 @@ from openhcs.core.config.pipeline_config import (
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
@@ -98,7 +99,7 @@ class PipelineOrchestrator:
         storage_registry: Optional[Any] = None,
         selected_pipeline_path: Union[str, Path, None] = None,
         progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
-        transport_config: OpenHCSZMQConfig = OPENHCS_ZMQ_CONFIG,
+        transport_config: CheckoutZMQConfig = Application.active().zmq_config,
     ):
         self._initialize_runtime_identity(
             dataset_root,
@@ -145,7 +146,7 @@ class PipelineOrchestrator:
         pipeline_config: PipelineConfig,
         selected_pipeline_path: Union[str, Path, None] = None,
         progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
-        transport_config: OpenHCSZMQConfig = OPENHCS_ZMQ_CONFIG,
+        transport_config: CheckoutZMQConfig = Application.active().zmq_config,
     ) -> PipelineOrchestrator:
         """Create fresh runtime services around an admitted compiled domain."""
         contexts = tuple(execution_bundle.runtime_contexts.values())
@@ -172,7 +173,7 @@ class PipelineOrchestrator:
         *,
         pipeline_config: Optional["PipelineConfig"],
         selected_pipeline_path: Union[str, Path, None],
-        transport_config: OpenHCSZMQConfig,
+        transport_config: CheckoutZMQConfig,
     ) -> None:
         self._executor_resources = None
         self._execution_cancellation = ExecutionCancellationAuthority()

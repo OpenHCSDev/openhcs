@@ -9,9 +9,9 @@ from typing import TypeAlias
 
 from zmqruntime.messages import ExecuteRequest
 
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_signature import (

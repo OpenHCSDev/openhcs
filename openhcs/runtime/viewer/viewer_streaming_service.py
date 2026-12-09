@@ -25,8 +25,8 @@ from polystore.streaming.identity import (
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401

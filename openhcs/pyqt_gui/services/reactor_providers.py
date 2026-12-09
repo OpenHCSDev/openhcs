@@ -36,15 +36,15 @@ import openhcs.core.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.core.config.pipeline_config import get_all_streaming_ports
 from openhcs.core.config.streaming_config_base import PartitionFilterConfig
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.util.log_utils import (
     classify_log_file,
     discover_logs,
     get_current_log_file_path,
 )
-from openhcs.core.util.xdg_paths import get_data_file_path
+from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog
 from openhcs.pyqt_gui.services.code_document_normalization import CodeDocumentNormalizationStrategy
@@ -304,7 +304,7 @@ def register_reactor_providers(
     # FormGenConfig with OpenHCS paths
 
     config = OpenHCSFormGenConfig(
-        path_cache_file=str(get_data_file_path("path_cache.json")),
+        path_cache_file=str(OpenHCS.xdg_paths().data_file("path_cache.json")),
         log_dir=str(ui_config_provider().logging.resolved_log_directory()),
     )
 

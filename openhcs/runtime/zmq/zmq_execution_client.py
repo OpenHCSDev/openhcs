@@ -55,21 +55,20 @@ from zmqruntime.startup import (
 )
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.core.config.zmq_config import (
+from openhcs.application.import_authority import (
+    ImportRootEndpoint,
+    OpenHCSRuntimeImportAuthority,
+)
+from openhcs.application.zmq_config import (
     OPENHCS_ZMQ_CONFIG,
     OpenHCSZMQConfig,
-    require_bindable_address,
 )
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
 )
-from openhcs.core.util.import_authority import (
-    ImportRootEndpoint,
-    OpenHCSRuntimeImportAuthority,
-)
-from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_dir
+from openhcs.application import OpenHCS
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
@@ -105,7 +104,7 @@ class ExecutionRuntimeLaunchPlan:
         from metaclass_registry.cache import get_cache_file_path
 
 
-        log_file = get_openhcs_log_dir(create=False) / (
+        log_file = OpenHCS.xdg_paths().log_dir(create=False) / (
             f"openhcs_zmq_server_port_{endpoint.port}_{time.time_ns()}.log"
         )
         declaration = endpoint.transport_mode.declaration
@@ -116,7 +115,7 @@ class ExecutionRuntimeLaunchPlan:
             if (path := declaration.socket_path(port, config)) is not None
         )
         return cls(
-            runtime_dir=get_openhcs_data_dir(create=False),
+            runtime_dir=OpenHCS.xdg_paths().data_dir(create=False),
             log_file=log_file,
             startup_status_file=log_file.with_suffix(".startup.jsonl"),
             storage_dir=CustomFunctionManager.default_storage_directory(),
@@ -392,7 +391,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
             self.endpoint.data_url(self.config),
             self.endpoint.control_url(self.config),
         ):
-            require_bindable_address(url)
+            OpenHCSZMQConfig.require_bindable_address(url)
         return super().connect(
             timeout=(
                 self.config.client_connect_timeout_seconds

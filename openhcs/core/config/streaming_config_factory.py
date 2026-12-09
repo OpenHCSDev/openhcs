@@ -24,7 +24,7 @@ from zmqruntime.config import TransportMode, ZMQConfig
 from zmqruntime.messages import WireMessage
 from zmqruntime.viewer_protocol import ViewerTransportEndpoint
 
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
+from arraypipe.application import Application
 from openhcs.core.config.streaming_config_declarations import ViewerFamily
 
 
@@ -129,7 +129,7 @@ class StreamingViewerRuntimeConfig:
     transport_endpoint: ViewerTransportEndpoint
     persistent: bool
     viewer_family: type[ViewerFamily]
-    transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG
+    transport_config: ZMQConfig = Application.active().zmq_config
     display_enabled: bool = True
     scope_accent_color: str | None = None
     process_launch: ViewerProcessLaunchConfig = field(
@@ -161,7 +161,7 @@ class StreamingConfigBehaviorMixin:
 
     def viewer_runtime_config(
         self,
-        transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG,
+        transport_config: ZMQConfig = Application.active().zmq_config,
     ) -> StreamingViewerRuntimeConfig:
         return StreamingViewerRuntimeConfig(
             transport_endpoint=ViewerTransportEndpoint(
@@ -185,7 +185,7 @@ class StreamingConfigBehaviorMixin:
     def viewer_surface(
         self,
         source: ViewerStreamSourceIdentity,
-        transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG,
+        transport_config: ZMQConfig = Application.active().zmq_config,
     ) -> StreamingViewerSurface:
         return StreamingViewerSurface(
             runtime_config=self.viewer_runtime_config(transport_config),

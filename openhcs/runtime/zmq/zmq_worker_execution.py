@@ -19,7 +19,7 @@ from openhcs.core.orchestrator.bundle_execution_results import (
     BundleExecutionTargetFields,
 )
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode
-from openhcs.core.util.xdg_paths import get_openhcs_log_dir
+from openhcs.application import OpenHCS
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ class ZMQWorkerExecutionRequest(BundleExecutionTargetFields):
     forward_worker_progress: Callable[[Any], None]
 
     def execute(self) -> Any:
-        log_dir = get_openhcs_log_dir()
+        log_dir = OpenHCS.xdg_paths().log_dir()
         log_dir.mkdir(parents=True, exist_ok=True)
 
         execution_bundle = self.execution_bundle

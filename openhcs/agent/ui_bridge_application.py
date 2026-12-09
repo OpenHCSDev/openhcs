@@ -7,7 +7,7 @@ from pathlib import Path
 from formbridge.bridge.application import UiBridgeApplication
 
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR, AgentPathPolicy
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.util.log_utils import get_current_log_file_path
 from openhcs.agent.services.ui_bridge_environment import UiBridgeEnvironment
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION

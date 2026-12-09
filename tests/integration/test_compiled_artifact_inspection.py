@@ -22,6 +22,7 @@ from arraypipe.progress.types import (
 from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
@@ -32,7 +33,6 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_signature import OpenHCSExecutionConfigBundle
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,

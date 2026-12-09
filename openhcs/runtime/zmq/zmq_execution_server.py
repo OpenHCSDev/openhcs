@@ -31,7 +31,8 @@ from zmqruntime.startup import EndpointStartupStatusCallback
 
 import openhcs.processing.func_registry as func_registry_module
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.application.import_authority import ImportRootEndpoint
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from objectstate.object_state import ObjectState
@@ -44,7 +45,6 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     runtime_output_roots,
 )
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.util.import_authority import ImportRootEndpoint
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION

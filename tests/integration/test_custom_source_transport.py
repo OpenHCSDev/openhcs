@@ -199,11 +199,11 @@ def {name}(image, auxiliary=None):
 
 
 def _manager():
-    from openhcs.core.util.xdg_paths import get_openhcs_data_dir
+    from openhcs.application import OpenHCS
     from openhcs.processing.custom_functions import CustomFunctionManager
 
     # Preexistence prevents get_data_file_path's legacy-home migration entirely.
-    isolated_data = get_openhcs_data_dir()
+    isolated_data = OpenHCS.xdg_paths().data_dir()
     assert isolated_data.is_relative_to(Path(os.environ["XDG_DATA_HOME"]))
     (isolated_data / "custom_functions").mkdir(exist_ok=True)
     manager = CustomFunctionManager()

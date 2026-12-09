@@ -20,7 +20,7 @@ from uuid import uuid4
 
 from objectstate.object_state import ObjectStateRegistry
 import openhcs.pyqt_gui
-from openhcs.core.util.xdg_paths import get_openhcs_cache_dir
+from openhcs.application import OpenHCS
 from openhcs.desktop.update_plan import DesktopUpdatePlan
 from openhcs.desktop.update_progress_contracts import DesktopUpdateProgressTheme
 from openhcs.pyqt_gui.config import save_ui_config_sync
@@ -458,7 +458,7 @@ class DesktopRestartSession:
     @classmethod
     def pending(cls) -> DesktopRestartSession:
 
-        return cls(get_openhcs_cache_dir() / "desktop-updates" / "pending")
+        return cls(OpenHCS.xdg_paths().cache_dir() / "desktop-updates" / "pending")
 
     @property
     def is_complete(self) -> bool:
