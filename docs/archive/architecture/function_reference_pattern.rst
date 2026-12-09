@@ -2,7 +2,7 @@
 FunctionReference Pattern
 ================================
 
-*Module: openhcs.core.pipeline.compiler, openhcs.formats.func_arg_prep*
+*Module: arraypipe.pipeline.compiler, openhcs.formats.func_arg_prep*
 *Status: STABLE*
 
 ---
@@ -42,7 +42,7 @@ The compiler injects FunctionReference objects into patterns, preserving metadat
 
 .. code-block:: python
 
-    from openhcs.core.pipeline.compiler import inject_function_references
+    from arraypipe.pipeline.compiler import inject_function_references
 
     # Original pattern (strings only)
     pattern = {
@@ -116,7 +116,7 @@ Old Pattern (Removed)
 
 .. code-block:: python
 
-    from openhcs.core.pipeline.pipeline_utils import iter_pattern_items
+    from arraypipe.pipeline.pipeline_utils import iter_pattern_items
 
     # Scattered traversal logic
     for func, params in iter_pattern_items(pattern):

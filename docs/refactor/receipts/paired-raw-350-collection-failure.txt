@@ -9,13 +9,13 @@ Traceback:
 ../../.pyenv/versions/3.12.3/lib/python3.12/importlib/__init__.py:90: in import_module
     return _bootstrap._gcd_import(name[level:], package, level)
 tests/unit/test_source_bindings.py:35: in <module>
-    from openhcs.core.pipeline.step_snapshot import StepSnapshot
+    from arraypipe.pipeline.step_snapshot import StepSnapshot
 openhcs/core/pipeline/__init__.py:20: in <module>
-    from openhcs.core.pipeline.funcstep_contract_validator import (
+    from arraypipe.pipeline.funcstep_contract_validator import (
 openhcs/core/pipeline/funcstep_contract_validator.py:44: in <module>
-    from openhcs.core.steps.function_step import FunctionStep
+    from arraypipe.steps.function_step import FunctionStep
 openhcs/core/steps/__init__.py:7: in <module>
-    from openhcs.core.steps.abstract import AbstractStep
+    from arraypipe.steps.abstract import AbstractStep
 openhcs/core/steps/abstract.py:33: in <module>
     from openhcs.core.runtime_stores import (
 openhcs/core/runtime_stores.py:42: in <module>

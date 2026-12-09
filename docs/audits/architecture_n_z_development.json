@@ -842,7 +842,7 @@
     ],
     "findings": [
       "Document referenced removed or renamed progress and debugger base names (PATTERN_GROUP, PlateRuntimeStateDeclarationBase, DebugCommandDeclarationBase, DebugBoundaryEventDeclarationBase, DebugSessionPhaseDeclarationBase, AXIS_COMPLETED, SUCCESS, execute_plate_scoped_steps).",
-      "Module list omitted openhcs.core.progress.debug_projection and referred to stream keying as channel keying, (execution_id, plate_id) instead of SubjectRuntimeIdentity(execution_id, subject_id), and a Plate-Manager-private timer instead of ExecutionProgress main-thread coalescing.",
+      "Module list omitted arraypipe.progress.debug_projection and referred to stream keying as channel keying, (execution_id, plate_id) instead of SubjectRuntimeIdentity(execution_id, subject_id), and a Plate-Manager-private timer instead of ExecutionProgress main-thread coalescing.",
       "Authority paths referenced deleted or moved files (openhcs/core/debug.py, openhcs/core/debug_session_projection.py, openhcs/agent/services/execution_session_service.py)."
     ],
     "disposition": "revise",
@@ -2901,7 +2901,7 @@
     "findings": [],
     "disposition": "keep",
     "validation": [
-      "2026-12-03 editorial audit: verified openhcs.core.memory.pyclesperanto re-export, Pure3DContract import and decorator contract argument, PyclesperantoRegistry runtime-owned parameters (output_image, output_image_matrix, device), and FrameworkDeviceResolver; all prose matches current code and moved authorities were updated."
+      "2026-12-03 editorial audit: verified arraypipe.memory.pyclesperanto re-export, Pure3DContract import and decorator contract argument, PyclesperantoRegistry runtime-owned parameters (output_image, output_image_matrix, device), and FrameworkDeviceResolver; all prose matches current code and moved authorities were updated."
     ]
   },
   {

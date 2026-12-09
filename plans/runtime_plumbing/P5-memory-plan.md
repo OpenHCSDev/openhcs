@@ -4,7 +4,7 @@
 
 ## What is wrong
 
-`convert_memory` (from `openhcs.core.memory`) runs per function call in `execute` (`openhcs/core/steps/function_runtime.py:1058`), converting from the payload's memory type to the callable's. Consecutive steps on the same device can convert data away and back, and the decision is made per call, though the whole step sequence and every step's memory types are known when the pipeline compiles.
+`convert_memory` (from `arraypipe.memory`) runs per function call in `execute` (`openhcs/core/steps/function_runtime.py:1058`), converting from the payload's memory type to the callable's. Consecutive steps on the same device can convert data away and back, and the decision is made per call, though the whole step sequence and every step's memory types are known when the pipeline compiles.
 
 ## Target
 

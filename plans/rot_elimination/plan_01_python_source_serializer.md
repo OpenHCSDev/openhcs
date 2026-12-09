@@ -449,7 +449,7 @@ Create thin adapter in `openhcs/debug/pickle_to_python.py` (~50 lines) that:
 ```python
 # openhcs/debug/pickle_to_python.py (AFTER refactor)
 from uneval import generate_python_source, SourceFormatter, SourceFragment, FormatContext
-from openhcs.core.steps.function_step import FunctionStep
+from arraypipe.steps.function_step import FunctionStep
 
 class FunctionStepFormatter(SourceFormatter):
     """OpenHCS-specific formatter for FunctionStep objects."""

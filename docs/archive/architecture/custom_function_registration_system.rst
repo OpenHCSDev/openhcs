@@ -42,7 +42,7 @@ The ``CustomFunctionManager`` class manages the complete lifecycle of custom fun
 
    # Register from code
    code = '''
-   from openhcs.core.memory.decorators import numpy
+   from arraypipe.memory.decorators import numpy
    import numpy as np
 
    @numpy
@@ -176,7 +176,7 @@ The template system provides starter code for all memory types with proper impor
 
 .. code-block:: python
 
-   from openhcs.core.memory.decorators import numpy
+   from arraypipe.memory.decorators import numpy
    import numpy as np
 
    @numpy
@@ -265,7 +265,7 @@ Custom functions are stored in the XDG data directory:
 .. code-block:: python
 
    # Example: my_threshold_function.py
-   from openhcs.core.memory.decorators import numpy
+   from arraypipe.memory.decorators import numpy
    import numpy as np
 
    @numpy

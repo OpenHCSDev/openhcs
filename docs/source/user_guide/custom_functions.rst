@@ -11,8 +11,8 @@ function in the OpenHCS function catalog.
 
 .. code-block:: python
 
-   from openhcs.core.memory.decorators import numpy
-   from openhcs.core.callable.processing_contracts import Pure2DContract
+   from arraypipe.memory.decorators import numpy
+   from arraypipe.callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def subtract_background(image, *, offset=100):

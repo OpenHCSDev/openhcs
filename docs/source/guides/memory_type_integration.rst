@@ -6,7 +6,7 @@ metadata, framework-local device operations, stack utilities, dtype conversion,
 and OOM policy. OpenHCS owns how those declarations participate in domain
 callable contracts, compilation, and worker execution.
 
-``openhcs.constants.MemoryType`` and ``openhcs.core.memory.MemoryType`` are
+``openhcs.constants.MemoryType`` and ``arraypipe.memory.MemoryType`` are
 compatibility re-exports of ``arraybridge.MemoryType``. They must retain object
 identity across those import paths so registry keys, annotations, serialized
 declarations, and runtime dispatch never require an application-owned enum
@@ -15,7 +15,7 @@ translation.
 Declaration boundary
 --------------------
 
-The decorators re-exported from ``openhcs.core.memory.decorators`` attach
+The decorators re-exported from ``arraypipe.memory.decorators`` attach
 ArrayBridge input, output, and execution memory metadata plus OpenHCS processing
 semantics to a callable. Input and output declarations describe conversion
 boundaries. ``execution_memory_type`` independently identifies the framework
@@ -26,8 +26,8 @@ must not be copied into an OpenHCS registry.
 
 .. code-block:: python
 
-   from openhcs.core.memory.decorators import numpy
-   from openhcs.core.callable.processing_contracts import Pure2DContract
+   from arraypipe.memory.decorators import numpy
+   from arraypipe.callable.processing_contracts import Pure2DContract
 
    @numpy(contract=Pure2DContract)
    def normalize(image):

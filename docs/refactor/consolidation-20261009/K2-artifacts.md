@@ -87,7 +87,7 @@ The import order is payloads, kinds, sidecars/streaming, plans, relations, specs
 ## Guards
 
 `tests/unit/test_k2_artifact_guards.py`:
-- `openhcs/core/artifacts.py` does not exist. The package `__init__` defines and imports nothing. No source under `openhcs/`, `tests/`, `benchmark/`, `scripts/` or `docs/` imports `openhcs.core.artifacts` as a module.
+- `openhcs/core/artifacts.py` does not exist. The package `__init__` defines and imports nothing. No source under `openhcs/`, `tests/`, `benchmark/`, `scripts/` or `docs/` imports `arraypipe.artifacts` as a module.
 - No assignment to a relation class attribute outside its class body.
 - The `kinds.py` modules contain no `isinstance` on `RuntimeSliceAlignedValueSet`, `RuntimeValue`, `MeasurementTable`, `ColumnarRows`, `ImagePayload` or `SourceProjectedImageOutput`, and no `enumerate(... .values)`.
 - No `output_plan is None` / `is not None` in the package, `processing/materialization/` or `function_runtime.py`.

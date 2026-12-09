@@ -199,7 +199,7 @@ The branch has already established most of the typed runtime/compiler foundation
     - generated/prepared pipeline objects, symbol-table compilation, and benchmark/runtime wiring now import the schema from core directly
 23. The absorbed CellProfiler import/materialization surface is now cleaner and exercised on real paths:
     - `csv_materializer(...)` is a first-class exported materialization preset used by absorbed measurement/export modules
-    - `openhcs.core.memory.decorators` is a real core import surface rather than an implicit missing module
+    - `arraypipe.memory.decorators` is a real core import surface rather than an implicit missing module
     - active and ExampleFly-relevant absorbed functions now import cleanly under unit coverage
     - the benchmark adapter now executes the real shipped `ExampleFly.cppipe` end to end and materializes non-empty CSV outputs
 24. The in-tree `.cppipe` corpus is now tracked explicitly instead of implicitly:

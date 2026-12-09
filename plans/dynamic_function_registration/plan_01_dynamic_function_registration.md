@@ -18,7 +18,7 @@ Create a template system that provides starter code for custom functions:
 
 **Template structure**:
 ```python
-NUMPY_TEMPLATE = """from openhcs.core.memory.decorators import numpy
+NUMPY_TEMPLATE = """from arraypipe.memory.decorators import numpy
 
 @numpy
 def my_custom_function(image, param1=1.0, param2=2.0):

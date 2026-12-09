@@ -47,7 +47,7 @@ The Four Function Patterns
 
 .. code:: python
 
-   from openhcs.core.steps.function_step import FunctionStep
+   from arraypipe.steps.function_step import FunctionStep
    from openhcs.constants.constants import VariableComponents
    from openhcs.processing.backends.processors.cupy_processor import create_composite
 
@@ -487,7 +487,7 @@ Runtime Debugging
 
    # Enable pattern debugging
    import logging
-   logging.getLogger('openhcs.core.steps.function_step').setLevel(logging.DEBUG)
+   logging.getLogger('arraypipe.steps.function_step').setLevel(logging.DEBUG)
 
    # Logs show pattern resolution:
    # DEBUG: Pattern type: dict with keys ['1', '2', '3']

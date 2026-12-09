@@ -37,7 +37,7 @@
 - `EnumKeyedStrategyMixin` is not used in `core/measurement_dialect.py`, `core/measurement_row_qualifiers.py` or `core/runtime_measurements.py`;
 - no `required_key… is None` / `is not None` comparison anywhere in `openhcs/`;
 - `cells.py` has exactly one recursive payload or hash walker (`measurement_table_cell_payload`);
-- no module under `openhcs/` imports `openhcs.core.equivalence.measurement_rows` or `measurement_facts` (they no longer exist there).
+- no module under `openhcs/` imports `arraypipe.equivalence.measurement_rows` or `measurement_facts` (they no longer exist there).
 
 ## Tests
 

@@ -38,7 +38,7 @@
         }
       },
       "producer_scope": "step-scope-3",
-      "stored_key": "ArtifactKey(name='MosaicRole', artifact_type=<class 'openhcs.core.artifacts.ImageArtifactType'>, scope=RuntimeExecutionAxisScope(axis_id='A01', component=None, value=None, fixed_component_values=((<AllComponents.CHANNEL: 'channel'>, '2'), (<AllComponents.Z_INDEX: 'z_index'>, '1'), (<AllComponents.TIMEPOINT: 'timepoint'>, '1'))), semantic_id=None)"
+      "stored_key": "ArtifactKey(name='MosaicRole', artifact_type=<class 'arraypipe.artifacts.ImageArtifactType'>, scope=RuntimeExecutionAxisScope(axis_id='A01', component=None, value=None, fixed_component_values=((<AllComponents.CHANNEL: 'channel'>, '2'), (<AllComponents.Z_INDEX: 'z_index'>, '1'), (<AllComponents.TIMEPOINT: 'timepoint'>, '1'))), semantic_id=None)"
     }
   ],
   "artifact_projections": [

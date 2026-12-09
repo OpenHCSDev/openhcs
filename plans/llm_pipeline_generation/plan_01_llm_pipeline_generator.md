@@ -86,8 +86,8 @@ class LLMPipelineService:
 ## Core Imports
 
 ```python
-from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.config.pipeline_config import (
+from arraypipe.steps.function_step import FunctionStep
+from arraypipe.config.pipeline_config import (
     LazyProcessingConfig, LazyStepWellFilterConfig, LazyStepMaterializationConfig,
     LazyNapariStreamingConfig, LazyFijiStreamingConfig
 )

@@ -86,7 +86,7 @@ _ test_paired_raw_stack_review_accepts_layer_pipeline_at_same_channel_coordinate
 
     def test_paired_raw_stack_review_accepts_layer_pipeline_at_same_channel_coordinates():
         from napari.components import ViewerModel
-        from openhcs.core.config import NapariDimensionMode
+        from arraypipe.config import NapariDimensionMode
         from openhcs.runtime.napari_viewer_server import NapariLayerDisplayPipeline
         from openhcs.runtime.viewer_component_system import ViewerObjectDisplayConfigInput
     

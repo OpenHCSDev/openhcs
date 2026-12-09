@@ -417,7 +417,7 @@ Complete Workflow
    from polystore.base import storage_registry
    from openhcs.microscopes.omero import OMEROHandler
    from openhcs.runtime.runtime_util.omero_instance_manager import OMEROInstanceManager
-   from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
+   from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 
    # 1. Connect to OMERO
    with OMEROInstanceManager() as manager:

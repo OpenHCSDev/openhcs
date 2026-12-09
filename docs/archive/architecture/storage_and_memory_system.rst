@@ -387,7 +387,7 @@ OpenHCS functions declare their memory interface using decorators that enable au
 
 .. code:: python
 
-   from openhcs.core.memory.decorators import numpy, cupy, torch, jax, pyclesperanto
+   from arraypipe.memory.decorators import numpy, cupy, torch, jax, pyclesperanto
 
    @numpy
    def process_cpu(image_stack):
@@ -417,7 +417,7 @@ OpenHCS functions declare their memory interface using decorators that enable au
 
 .. code:: python
 
-   from openhcs.core.memory.decorators import memory_types
+   from arraypipe.memory.decorators import memory_types
 
    # Mixed input/output types
    @memory_types(input_type="numpy", output_type="torch")
@@ -563,7 +563,7 @@ Functions declare their side effects using the ``@special_outputs`` decorator, w
 
 .. code:: python
 
-   from openhcs.core.pipeline.function_contracts import special_outputs, special_inputs
+   from arraypipe.pipeline.function_contracts import special_outputs, special_inputs
 
    @special_outputs("positions", "metadata")
    def generate_positions(image_stack):

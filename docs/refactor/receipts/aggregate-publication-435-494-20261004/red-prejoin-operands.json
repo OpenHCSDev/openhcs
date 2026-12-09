@@ -28,7 +28,7 @@
       "path": "/var/tmp/openhcs-publication435-aggregate-red5-20261004/test_saved_roles_publish_once_0/images/A01_s001_w1_z000_t001_fixture_image_494.tif",
       "role": "fixture_image_494",
       "producer_scope": "step-scope-3",
-      "stored_key": "ArtifactKey(name='fixture_image_494', artifact_type=<class 'openhcs.core.artifacts.ImageArtifactType'>, scope=RuntimeExecutionAxisScope(axis_id='A01', component=<AllComponents.CHANNEL: 'channel'>, value='1', fixed_component_values=((<AllComponents.SITE: 'site'>, '1'), (<AllComponents.TIMEPOINT: 'timepoint'>, '1'))), semantic_id=None)"
+      "stored_key": "ArtifactKey(name='fixture_image_494', artifact_type=<class 'arraypipe.artifacts.ImageArtifactType'>, scope=RuntimeExecutionAxisScope(axis_id='A01', component=<AllComponents.CHANNEL: 'channel'>, value='1', fixed_component_values=((<AllComponents.SITE: 'site'>, '1'), (<AllComponents.TIMEPOINT: 'timepoint'>, '1'))), semantic_id=None)"
     }
   ],
   "artifact_projections": [

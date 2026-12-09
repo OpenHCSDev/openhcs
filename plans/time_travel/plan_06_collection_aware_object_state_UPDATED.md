@@ -285,7 +285,7 @@ self.plate_pipelines: Dict[str, List[FunctionStep]] = {}  # LEAK
 **Changes**:
 
 ```python
-from openhcs.core.pipeline import Pipeline
+from arraypipe.pipeline import Pipeline
 
 def __init__(self):
     # ... existing init ...

@@ -95,16 +95,16 @@ Not allowed:
 
 ### Runtime and Debug Semantics
 
-- `openhcs.core.debug.DebugCommandType`
-- `openhcs.core.debug.DebugCommandDeclarationBase` (new; replaces
+- `arraypipe.debug.DebugCommandType`
+- `arraypipe.debug.DebugCommandDeclarationBase` (new; replaces
   `DebugCommandPolicyRow`)
-- `openhcs.core.debug.DebugInvocationExecutionStrategy`
-- `openhcs.core.debug.DebugStepStopStrategy`
-- `openhcs.core.debug.DebugPausedWorkerController`
-- `openhcs.core.debug.DebugSession`
-- `openhcs.core.debug.DebugCursor`
-- `openhcs.core.debug.DebugProgressContext`
-- `openhcs.core.debug.DebugSnapshot`
+- `arraypipe.debug.DebugInvocationExecutionStrategy`
+- `arraypipe.debug.DebugStepStopStrategy`
+- `arraypipe.debug.DebugPausedWorkerController`
+- `arraypipe.debug.DebugSession`
+- `arraypipe.debug.DebugCursor`
+- `arraypipe.debug.DebugProgressContext`
+- `arraypipe.debug.DebugSnapshot`
 
 These own command behavior, cursor identity, debug progress events, snapshot
 identity, and bounded replay behavior.
@@ -146,7 +146,7 @@ command policy.
 - `openhcs.core.debug_views.DebugViewTableProjection`
 - `openhcs.core.debug_views.DebugViewSectionDeclarationBase` (new)
 - `openhcs.core.debug_views.DebugViewTableProjectionDeclarationBase` (new)
-- `openhcs.core.debug.DebugArtifactRef`
+- `arraypipe.debug.DebugArtifactRef`
 
 Current gap: `DebugViewSection` only has `title`, `table`, and `text`.
 Tabbed/empty-state rendering needs a nominal section kind. `DebugViewSectionKind`
@@ -390,7 +390,7 @@ File: `openhcs/pyqt_gui/widgets/shared/services/pipeline_debug_actions.py`
 This layer owns GUI action presentation and availability. It does not own core
 command semantics. Any behavior that is true for a `DebugCommandType` outside
 the Pipeline Editor UI, such as advancing one boundary, must live on
-`DebugCommandDeclarationBase` in `openhcs.core.debug.debug_runtime`.
+`DebugCommandDeclarationBase` in `arraypipe.debug.debug_runtime`.
 
 Add to `PipelineDebugActionDeclarationBase`:
 

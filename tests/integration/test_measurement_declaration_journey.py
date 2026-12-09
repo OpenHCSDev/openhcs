@@ -360,7 +360,7 @@ def test_photometry_carrier_preserves_raw_aliases_and_produced_pixels(
 
 
 def test_label_only_measurement_keeps_stored_cohort(tmp_path):
-    from openhcs.processing.backends.cellprofiler.measurements.shape_module import MeasureObjectSizeShapeModule
+    from openhcs.processing.backends.cellprofiler.measurements.shape import MeasureObjectSizeShapeModule
     from openhcs.processing.backends.cellprofiler.measurements.shape import measure_object_size_shape
     _write_plate(tmp_path)
     document = _document()

@@ -10,6 +10,11 @@ from zmqruntime.config import TransportMode
 
 from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
+# The viewer process is where napari runs; its control actions and layer display
+# handlers register into the server's families here, so importing the package from
+# a process without napari (the GUI) never needs napari.
+import openhcs.runtime.napari.napari_control_actions  # noqa: E402, F401
+import openhcs.runtime.napari.napari_layer_display_handlers  # noqa: E402, F401
 from openhcs.runtime.viewer.viewer_control_protocol import NapariViewerServerRequest
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
 
