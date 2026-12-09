@@ -42,29 +42,29 @@ Move-Item -LiteralPath (Join-Path $extracted "tools") -Destination $python
 Remove-Item -LiteralPath $extracted, $nupkg -Recurse -Force
 
 $pythonExe = Join-Path $python "python.exe"
-$bundledPython = (& $pythonExe -c "import sys; print('%d.%d' % sys.version_info[:2])").Trim()
+$bundledPython = (& $pythonExe -I -c "import sys; print('%d.%d' % sys.version_info[:2])").Trim()
 if ($bundledPython -ne $contract.python_version) {
     throw "The bundled Python is $bundledPython; the installer contract requires $($contract.python_version)."
 }
-& $pythonExe -m ensurepip --upgrade
+& $pythonExe -I -m ensurepip --upgrade
 if ($LASTEXITCODE -ne 0) { throw "ensurepip failed." }
-& $pythonExe -m pip install --no-warn-script-location `
+& $pythonExe -I -m pip install --no-warn-script-location `
     --only-binary $contract.binary_only_packages $contract.package_requirement
 if ($LASTEXITCODE -ne 0) { throw "Installing $($contract.package_requirement) into the package failed." }
-& $pythonExe -m pip check
+& $pythonExe -I -m pip check
 if ($LASTEXITCODE -ne 0) { throw "The packaged environment has broken requirements." }
 # Fail the build, not the user's first launch, when the GUI cannot import.
 $env:QT_QPA_PLATFORM = "offscreen"
-& $pythonExe -c "import openhcs.pyqt_gui.main, openhcs.mcp.server; import openhcs; print('openhcs', openhcs.__version__)"
+& $pythonExe -I -c "import openhcs.pyqt_gui.main, openhcs.mcp.server; import openhcs; print('openhcs', openhcs.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "The packaged OpenHCS does not import." }
 Remove-Item Env:\QT_QPA_PLATFORM
 # Launch the module behind the contract's GUI entry point directly with the signed
 # pythonw.exe; the package holds no generated launcher executables.
-$guiModule = (& $pythonExe -c "import sys; from importlib.metadata import entry_points; (ep,) = entry_points(group='gui_scripts', name=sys.argv[1]); print(ep.module.removesuffix('.__main__'))" $contract.gui_entry_point).Trim()
+$guiModule = (& $pythonExe -I -c "import sys; from importlib.metadata import entry_points; (ep,) = entry_points(group='gui_scripts', name=sys.argv[1]); print(ep.module.removesuffix('.__main__'))" $contract.gui_entry_point).Trim()
 if (-not $guiModule) { throw "Entry point $($contract.gui_entry_point) is not installed." }
 Remove-Item -LiteralPath (Join-Path $python "Scripts") -Recurse -Force -ErrorAction SilentlyContinue
 # pip is a build tool; the app never runs it.
-& $pythonExe -m pip uninstall --yes pip | Out-Null
+& $pythonExe -I -m pip uninstall --yes pip | Out-Null
 
 # Tiles the Store and Start menu require, drawn from the square brand icon.
 Add-Type -AssemblyName System.Drawing
@@ -91,7 +91,7 @@ finally {
 }
 
 # MSIX versions have four numeric parts.
-$openhcsVersion = & $pythonExe -c "import openhcs; print(openhcs.__version__)"
+$openhcsVersion = & $pythonExe -I -c "import openhcs; print(openhcs.__version__)"
 $packageVersion = (($openhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @("0", "0", "0", "0"))[0..3] -join "."
 (Get-Content -LiteralPath (Join-Path $source "AppxManifest.xml.in") -Raw).
     Replace("@IDENTITY_NAME@", $IdentityName).
