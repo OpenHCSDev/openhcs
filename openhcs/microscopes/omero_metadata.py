@@ -17,10 +17,8 @@ from polystore.filemanager import FileManager
 from openhcs.constants.constants import Backend
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
-from openhcs.core.dataset_sources.interfaces import (
-    MetadataComponentValueSet,
-    MetadataHandler,
-)
+from openhcs.core.dataset_sources.interfaces import MetadataHandler
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from openhcs.domains.microscopy.axes import Microscopy
 
 

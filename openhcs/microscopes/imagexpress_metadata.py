@@ -14,10 +14,8 @@ from openhcs.core.components.parser_metaprogramming import (
     format_filename_component,
 )
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
-from openhcs.core.dataset_sources.interfaces import (
-    DiskImageFileListingMetadataHandler,
-    MetadataComponentValueSet,
-)
+from openhcs.core.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from openhcs.domains.microscopy.axes import Microscopy
 
 

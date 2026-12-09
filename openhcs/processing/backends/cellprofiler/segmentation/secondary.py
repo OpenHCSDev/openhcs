@@ -45,15 +45,13 @@ from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
 from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
-    ObjectArtifactOutputModule,
-    ParentChildLineageArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.runtime.measurement_recording import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.object_input_policies import PrimaryObjectLabelInputPolicy
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,

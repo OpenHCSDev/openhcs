@@ -6,14 +6,16 @@ from typing import Dict, List, Any, Optional, Tuple
 
 from openhcs.domains.microscopy.config import ExperimentalAnalysisConfig
 from openhcs.processing.backends.experimental_analysis.analysis import (
-    create_all_feature_tables,
-    feature_tables_to_excel,
     load_plate_groups,
     make_experiment_dict_locations,
     make_experiment_dict_values,
     normalize_experiment,
     project_plates_without_excluded_positions,
     read_plate_layout,
+)
+from openhcs.processing.backends.experimental_analysis.feature_table_exports import (
+    create_all_feature_tables,
+    feature_tables_to_excel,
     write_values_heat_map,
 )
 from openhcs.processing.backends.experimental_analysis.plate_layout_parser import (

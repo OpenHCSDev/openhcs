@@ -21,15 +21,15 @@ from openhcs.core.source.source_plane_alignment import (
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerImageRequest,
-    CellProfilerMeasurementImage,
-)
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
+)
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
+    CellProfilerImageRequest,
+    CellProfilerMeasurementImage,
 )
 
 

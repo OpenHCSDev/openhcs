@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.equivalence.keys import RuntimeMeasurementSourcePair
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerMeasurementImage,
-)
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 
 
 def single_source_name(source_names: tuple[str, ...]) -> str | None:

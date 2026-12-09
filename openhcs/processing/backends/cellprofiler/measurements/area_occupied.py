@@ -48,7 +48,7 @@ from openhcs.interop.cellprofiler.module_settings import (
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import FieldDerivedMeasurementFeatureModule
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     NoObjectNameMeasurementRecordMixin,
     SourceQualifiedInputPayloadMeasurementRecordMixin,
 )

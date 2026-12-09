@@ -23,6 +23,7 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     block_setting_value,
@@ -46,9 +47,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.setting_names import (
     setting_values,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    NoObjectNameMeasurementRecordMixin,
 )
 from openhcs.interop.cellprofiler.runtime.measurement_rows import ModuleOwnedResultMeasurementRows
 from openhcs.interop.cellprofiler.module_measurement_features import FormattingMeasurementFeatureTemplate

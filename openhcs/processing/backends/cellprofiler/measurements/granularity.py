@@ -11,7 +11,7 @@ import logging
 from typing import ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,

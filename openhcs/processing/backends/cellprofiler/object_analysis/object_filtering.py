@@ -39,10 +39,8 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_sett
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArtifactInputModule
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import PriorMeasurementArtifactInputModule
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
-    ObjectArtifactOutputModule,
-    ParentChildLineageArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_vectors import CellProfilerObjectMeasurementVectorBinding

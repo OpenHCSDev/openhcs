@@ -17,10 +17,8 @@ from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactAddress,
     RuntimeArtifactLocation,
 )
-from openhcs.core.callable.compiled_function_pattern import (
-    CompiledFunctionGroup,
-    CompiledFunctionPattern,
-)
+from openhcs.core.callable.compiled_function_group import CompiledFunctionGroup
+from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
 from openhcs.core.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,

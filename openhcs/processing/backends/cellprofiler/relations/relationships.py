@@ -41,10 +41,8 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
-    ObjectArtifactOutputModule,
-    ParentChildLineageArtifactOutputModule,
-)
+from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import ParentChildLineageArtifactOutputModule
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,

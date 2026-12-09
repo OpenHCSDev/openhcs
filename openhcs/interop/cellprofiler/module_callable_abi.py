@@ -37,10 +37,8 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 RuntimeInputBindingRequest,
 )
-from openhcs.interop.cellprofiler.runtime.invocation import (
-CellProfilerImageRequest,
-)
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest
 from openhcs.interop.cellprofiler.runtime.output_contexts import (
 CellProfilerObjectLabelOutputSourceContext,
 )

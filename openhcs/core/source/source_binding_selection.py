@@ -8,13 +8,13 @@ from typing import Sequence
 
 from openhcs._registry import NominalTypeKeyedRegistry
 
+from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_plans import (
     PairByMetadata,
     PairByOrder,
     SourceSetPairing,
 )
 from openhcs.core.source.source_pattern_resolution import (
-    SourceBindingCandidateMatcher,
     SourceCandidatePath,
     SourcePatternResolutionContext,
 )

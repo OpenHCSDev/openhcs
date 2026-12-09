@@ -20,6 +20,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -40,10 +41,6 @@ from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin,
-    NoObjectNameMeasurementRecordMixin,
-)
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import shape_measurement_backend
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_label_filters_numba import (
     filter_labels_by_area_numba,

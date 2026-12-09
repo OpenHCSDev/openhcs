@@ -49,7 +49,7 @@ from openhcs.interop.cellprofiler.measurement_scope import (
     coerce_cellprofiler_measurement_target_scope,
 )
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
-from openhcs.interop.cellprofiler.module_object_artifact_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_settings import (
     BoundModuleSettings,
 )
@@ -58,13 +58,9 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ScopedMeasurementModule,
 )
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerMeasurementImage,
-    CellProfilerSourceImagePair,
-)
-from openhcs.interop.cellprofiler.runtime.measurement_recording import (
-    NoObjectNameMeasurementRecordMixin,
-)
+from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
+from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     CellProfilerObjectMeasurementRowPolicy,
     DenseColumnarObjectMeasurementRowsMixin,

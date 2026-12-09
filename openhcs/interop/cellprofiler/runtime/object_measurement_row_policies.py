@@ -26,10 +26,8 @@ from openhcs.core.payload.runtime_tabular_values import (
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.interop.cellprofiler.runtime.invocation import (
-    CellProfilerMeasurementImage,
-    CellProfilerSourceImagePair,
-)
+from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
+from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (
     measurement_row_source_names_required,
 )

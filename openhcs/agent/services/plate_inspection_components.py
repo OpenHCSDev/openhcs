@@ -21,10 +21,8 @@ from openhcs.core.components.parser_metaprogramming import (
     FilenameParseValue,
 )
 from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
-from openhcs.core.dataset_sources.interfaces import (
-    MetadataComponentValueSet,
-    MetadataHandler,
-)
+from openhcs.core.dataset_sources.interfaces import MetadataHandler
+from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from openhcs.core.plate.plate_image_records import PlateFileRecord
 from openhcs.core.plate.plate_result_preview import PlateResultFilePreviewReader
 
