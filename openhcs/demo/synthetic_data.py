@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_metadata_records import source_metadata_dict
 from arraypipe.source.source_projection import SourcePlaneProjection
 from arraypipe.source.source_projection_set import (
@@ -1142,7 +1142,7 @@ class SyntheticMicroscopyGenerator:
         parsed = self.parser.parse_filename(canonical_name)
         if parsed is None:
             raise ValueError(f"Declared parser cannot reopen {canonical_name!r}")
-        address = OpenHCSPlaneAddress.from_component_values(parsed.declared_values())
+        address = PlaneAddress.from_component_values(parsed.declared_values())
         filename = self.parser.construct_acquisition_filename(
             components,
             include_all_components=self.include_all_components,

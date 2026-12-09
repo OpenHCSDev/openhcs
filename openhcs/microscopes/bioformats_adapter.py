@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
-from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.plane_address import PlaneAddress
 from arraypipe.source.source_candidate import (
     SourceCandidate,
     SourceDatasetIdentity,
@@ -103,8 +103,8 @@ class ImageFileStoreAdapter(SourcePlaneStoreAdapter):
                     f"its declared shape is {shape!r}."
                 )
             relative_path = _relative_path(root, source_path)
-            sample_id = OpenHCSPlaneAddress.component_token(relative_path)
-            address = OpenHCSPlaneAddress(
+            sample_id = PlaneAddress.component_token(relative_path)
+            address = PlaneAddress(
                 (
                     (Microscopy.Well, sample_id),
                     (Microscopy.Site, "1"),

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import tifffile
-from arraypipe.source.source_projection import OpenHCSPlaneAddress
+from arraypipe.source.source_projection import PlaneAddress
 
 from benchmark.agent_validation import tasks as _task_declarations  # noqa: F401
 from benchmark.agent_validation.contracts import (
@@ -253,7 +253,7 @@ class AgentValidationCorpus:
                 "a check reads exactly one.")
         planes: dict[int, list[tuple[int, Path]]] = {}
         for path in sorted(plates[0].rglob("*.tif")):
-            parsed = OpenHCSPlaneAddress.from_filename(path.name)
+            parsed = PlaneAddress.from_filename(path.name)
             if parsed is None:
                 continue
             address = parsed.address.as_component_metadata()

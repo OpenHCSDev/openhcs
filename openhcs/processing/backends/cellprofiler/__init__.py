@@ -13,11 +13,11 @@ from typing import Any
 
 from arraypipe.callable.processing_preparation import is_loaded_module
 
-from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogModule
+from openhcs.core.callable.catalog_declarations import FunctionCatalogModule
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
 
-class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
+class CellProfilerBackendModule(FunctionCatalogModule):
     """Lazy package projection of the nominal CellProfiler module registry."""
 
     def __getattribute__(self, name: str) -> Any:
@@ -48,7 +48,7 @@ class CellProfilerBackendModule(OpenHCSFunctionCatalogModule):
     def __all__(self) -> tuple[str, ...]:
         return tuple(sorted(self.declared_function_names()))
 
-    def openhcs_registry_functions(self) -> tuple[Callable[..., Any], ...]:
+    def catalog_functions(self) -> tuple[Callable[..., Any], ...]:
 
         return tuple(
             module_type.require_callable(function_name)

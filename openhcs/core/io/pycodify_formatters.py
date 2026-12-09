@@ -27,7 +27,7 @@ from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
 
 
-class OpenHCSCallableFormatter(SourceFormatter):
+class FunctionReferenceFormatter(SourceFormatter):
     priority = 75
 
     def can_format(self, value) -> bool:
