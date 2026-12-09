@@ -14,7 +14,11 @@ from collections import deque
 from importlib.util import find_spec
 from pathlib import Path, PureWindowsPath
 
-from openhcs.desktop.update_progress_window import DesktopUpdateProgressWindow
+# Run by path under the base interpreter (-I): its own package is the parent's child.
+_PACKAGE_PARENT = str(Path(__file__).resolve().parents[1])
+if _PACKAGE_PARENT not in sys.path:
+    sys.path.insert(0, _PACKAGE_PARENT)
+
 from openhcs_desktop_contract.update_plan import (
     DesktopUpdateExecution,
     DesktopUpdatePlan,
@@ -28,6 +32,7 @@ from openhcs_desktop_contract.update_progress_contracts import (
     _restart_saved_session,
     _write_update_error,
 )
+from openhcs_desktop_contract.update_progress_window import DesktopUpdateProgressWindow
 
 
 def _verified_module_name(module_name: str) -> str:

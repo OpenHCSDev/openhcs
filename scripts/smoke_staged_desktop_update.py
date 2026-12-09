@@ -9,16 +9,16 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+from openhcs_desktop_contract.update_plan import DesktopUpdatePlan
+from openhcs_desktop_contract.update_progress_contracts import (
+    DesktopUpdateFailureResponse,
+    DesktopUpdateProgressReporterABC,
+    ExitAfterFailedUpdate,
+    ResolvedProcessLaunchSpec,
+)
+from openhcs_desktop_contract.update_worker import _run_update
 from packaging.version import Version
 
-from openhcs.desktop.update_worker import (
-    DesktopUpdatePlan,
-    DesktopUpdateFailureResponse,
-    ExitAfterFailedUpdate,
-    DesktopUpdateProgressReporterABC,
-    ResolvedProcessLaunchSpec,
-    _run_update,
-)
 
 
 class _ConsoleProgress(DesktopUpdateProgressReporterABC):
