@@ -9,8 +9,8 @@ from typing import ClassVar
 from arraypipe.dataset_sources.source import DatasetSource
 from metaclass_registry import AutoRegisterMeta
 
+from openhcs.agent.authoring_context_declarations import AuthoringContextDeclaration
 from openhcs.agent.authoring_contexts import (
-    AuthoringContextDeclaration,
     CellProfilerTranslationContext,
     CustomFunctionAuthoringContext,
     CustomFunctionAuthoringRulesContext,
@@ -33,7 +33,8 @@ from openhcs.agent.authoring_contexts import (
     UiVisibleWorkflowAuthoringContext,
     UiVisibleWorkflowContext,
     ViewerReviewAuthoringContext,
-    ViewerReviewContext, FirstUseAuthoringContext,
+    ViewerReviewContext,
+    FirstUseAuthoringContext,
 )
 from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContext, AuthoringContextRequest
@@ -449,7 +450,7 @@ class FirstUseOrientationSection(
     def render(cls, service: AgentAuthoringContextService) -> str:
         del service
         route_lines = []
-        for declaration in AuthoringContextDeclaration.__registry__.values():
+        for declaration in AuthoringContextDeclaration.registered():
             if declaration is cls or declaration.require_kind() == FirstUseAuthoringContext.kind:
                 continue
             route = declaration.require_route()

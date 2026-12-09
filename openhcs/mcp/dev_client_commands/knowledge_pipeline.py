@@ -6,9 +6,7 @@ import argparse
 from dataclasses import fields
 from pathlib import Path
 
-from openhcs.agent.authoring_contexts import (
-    AuthoringContextDeclaration,
-)
+from openhcs.agent.authoring_context_declarations import AuthoringContextDeclaration
 from openhcs.agent.capability_declarations import agent_capabilities
 from openhcs.agent.dto.authoring import AuthoringContextRequest
 from python_introspect import JsonValue, to_jsonable

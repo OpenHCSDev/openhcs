@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from arraypipe.agent.profile import AgentProfile
 
+import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
+
 
 class OpenHCSAgentProfile(AgentProfile):
     """OpenHCS's high-content microscopy guidance for local agents."""

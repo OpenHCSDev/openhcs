@@ -21,7 +21,7 @@ from arraypipe.util.jsonable import Jsonable, JsonableTypeMeta
 from python_introspect import to_jsonable
 
 from formbridge.contracts import AGENT_PARAMETER_DESCRIPTION_METADATA_KEY
-from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
+from openhcs.agent.authoring_context_declarations import AuthoringContextDeclaration
 from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
     AgentCapabilityGroup,
