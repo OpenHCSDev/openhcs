@@ -1569,7 +1569,7 @@
   },
   {
     "path": "docs/source/architecture/mcp_distribution.rst",
-    "source_sha256": "e9dcfbb0fe1e1ce21a994a775d95bd7ff0d416a883cfafb457053880e00bff87",
+    "source_sha256": "de494f6e077805ca5a4ab99cf4d21a46696ea09b31d2757a56f5bf3af90655ba",
     "audience": [
       "OpenHCS MCP maintainers",
       "packaging and hosted-deployment integrators"
@@ -1668,14 +1668,14 @@
         "sha256": "34d70ad0a7fc92c7a237b3d7ddcbb311e48acf7430bf4586fb4a6a25c041357a"
       },
       {
-        "path": "openhcs/desktop/installation.py",
+        "path": "openhcs_desktop_contract/installation.py",
         "role": "Nominally declares and validates native install policy (DESKTOP_INSTALL_PROFILE), then projects one exact package selection for installers and staged updates.",
-        "sha256": "b2124aaa3e4ef4a310f91a51c1879de41de1818b25fc619cc7cdad888c4202b6"
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
       },
       {
         "path": "scripts/render_installer_contract.py",
         "role": "Derives the native contract from installer policy, project entry points, brand identity, and the exact release version.",
-        "sha256": "1be39dfcc514e2f6f544e6907b3af0992485d3752877502fc761f8da760a7785"
+        "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848"
       },
       {
         "path": "external/pyqt-reactive/src/pyqt_reactive/services/window_snapshot.py",

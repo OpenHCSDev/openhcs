@@ -21,9 +21,9 @@
         "sha256": "96b5eaa569a1c55edd9feefee33991635f3daa30bdd4e83feed0bfc155661bfe"
       },
       {
-        "path": "openhcs/desktop/installation.py",
+        "path": "openhcs_desktop_contract/installation.py",
         "role": "Nominally declares the CPU-safe desktop extras and native installation policy without copying project or brand declarations.",
-        "sha256": "b2124aaa3e4ef4a310f91a51c1879de41de1818b25fc619cc7cdad888c4202b6"
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
       },
       {
         "path": "openhcs/core/io/pipeline_document.py",

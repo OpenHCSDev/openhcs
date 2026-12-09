@@ -9,7 +9,7 @@ from enum import Enum
 from pathlib import Path
 from urllib.parse import urlparse
 
-from openhcs.desktop.update_plan import DesktopPackageContractFields
+from openhcs_desktop_contract.update_plan import DesktopPackageContractFields
 from packaging.requirements import Requirement
 from packaging.version import Version
 

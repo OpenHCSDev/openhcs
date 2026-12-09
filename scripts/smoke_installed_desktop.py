@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from openhcs_desktop_contract.installation import DesktopInstallerSchemaVersion
 from packaging.requirements import Requirement
 
-from openhcs.desktop.installation import DesktopInstallerSchemaVersion
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 from scripts.smoke_installed_gui import INSTALLED_GUI_SMOKE_TIMING
 
