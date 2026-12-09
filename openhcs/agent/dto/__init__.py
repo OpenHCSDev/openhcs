@@ -68,16 +68,16 @@ __all__ = lazy_exports(
             "KnowledgeBaseSearchResult",
             "KnowledgeBaseSectionSummary",
         ),
-        "openhcs.agent.dto.execution": (
+        "arraypipe.agent.dto.execution": (
             "RuntimeDebugInspectionRequest",
             "RuntimeDebugInspectionResult",
             "RuntimeServerExecutionStatusRequest",
             "RuntimeServerInfoRequest",
         ),
-        "openhcs.agent.dto.runtime_execution_status_dto": (
+        "arraypipe.agent.dto.runtime_execution_status_dto": (
             "RuntimeExecutionStatus",
         ),
-        "openhcs.agent.dto.runtime_bootstrap_dto": (
+        "arraypipe.agent.dto.runtime_bootstrap_dto": (
             "RuntimeServerInfo",
             "RuntimeServerScanRequest",
             "RuntimeServerScanResult",

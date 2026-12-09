@@ -6,6 +6,7 @@ import ast
 from dataclasses import dataclass, replace
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.session.session import Session
 from formbridge.bridge.dto import UiActionInvokeRequest
@@ -24,7 +25,6 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
     UiSelectedPlateWorkflowResult,
 )
-from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,

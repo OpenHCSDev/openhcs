@@ -21,16 +21,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
+    from arraypipe.agent.dto.runtime_bootstrap_dto import RuntimeServerInfo
+    from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
     from zmqruntime import OperationDeadline
 
-    from openhcs.agent.dto.execution import RuntimeServerInfo
     from formbridge.bridge.dto import (
         UiActionInvokeResult,
         UiWindowCatalog,
         UiWindowSnapshotResult,
-    )
-    from openhcs.agent.services.endpoint_function_catalog_service import (
-        ZMQFunctionCatalogService,
     )
     from openhcs.mcp.dev_client import McpDevClient, McpDevCommandExecution
     from openhcs.pyqt_gui.config import UIConfig
@@ -484,7 +482,7 @@ def _capture_installed_gui_snapshot(
 
     from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 
-    from openhcs.agent.capabilities import UiSnapshotWindowCapability
+    from openhcs.agent.ui_bridge_capabilities import UiSnapshotWindowCapability
     from formbridge.bridge.dto import UiWindowSnapshotResult
     from openhcs.mcp.dev_client_commands.ui import WindowSnapshotCommandSpec
 
@@ -576,7 +574,13 @@ def run_installed_live_mcp_smoke(
 
     from openhcs.agent.capabilities import (
         DesktopLocalCapabilitySurfaceProfile,
-        agent_capabilities,
+        HealthCheckCapability,
+    )
+    from openhcs.agent.ui_bridge_capabilities import (
+        UiBridgeStatusCapability,
+        UiInvokeActionCapability,
+        UiListBridgesCapability,
+        UiListWindowsCapability,
     )
     from arraypipe.agent.dto.mcp import McpServerHealthResult
     from formbridge.bridge.dto import (
@@ -585,7 +589,7 @@ def run_installed_live_mcp_smoke(
         UiBridgeStatus,
         UiWindowCatalog,
     )
-    from openhcs.agent.services.runtime_server_service import RuntimeServerService
+    from arraypipe.agent.services.runtime_server_service import RuntimeServerService
     from openhcs.agent.ui_bridge_identities import (
         MainWindowWidgetIdentity,
         DatasetListWidgetIdentity,
@@ -620,7 +624,7 @@ def run_installed_live_mcp_smoke(
         runtime_info
     )
     windows_command = CapabilityBackedCommandSpec.for_capability_name(
-        agent_capabilities.ui_list_windows.name
+        UiListWindowsCapability.name
     )
     if windows_command is None:
         raise AssertionError("The desktop MCP surface has no window-list command.")
@@ -638,22 +642,22 @@ def run_installed_live_mcp_smoke(
         )
         health = _typed_tool_payload(
             smoke_execution,
-            capability=agent_capabilities.health_check,
+            capability=HealthCheckCapability,
             payload_type=McpServerHealthResult,
         )
         bridge_status = _typed_tool_payload(
             smoke_execution,
-            capability=agent_capabilities.ui_bridge_status,
+            capability=UiBridgeStatusCapability,
             payload_type=UiBridgeStatus,
         )
         bridge_catalog = _typed_tool_payload(
             smoke_execution,
-            capability=agent_capabilities.ui_list_bridges,
+            capability=UiListBridgesCapability,
             payload_type=UiBridgeCatalog,
         )
         windows_before = _typed_tool_payload(
             smoke_execution,
-            capability=agent_capabilities.ui_list_windows,
+            capability=UiListWindowsCapability,
             payload_type=UiWindowCatalog,
         )
         journal.record(InstalledGuiSmokePhase.MCP_SESSION_READY)
@@ -715,7 +719,7 @@ def run_installed_live_mcp_smoke(
         )
         action_result = _typed_tool_payload(
             action_execution,
-            capability=agent_capabilities.ui_invoke_action,
+            capability=UiInvokeActionCapability,
             payload_type=UiActionInvokeResult,
         )
         action_status = accepted_ui_action_status(action_result)
@@ -727,7 +731,7 @@ def run_installed_live_mcp_smoke(
         )
         windows_after = _typed_tool_payload(
             windows_execution,
-            capability=agent_capabilities.ui_list_windows,
+            capability=UiListWindowsCapability,
             payload_type=UiWindowCatalog,
         )
         if len(windows_after.windows) <= len(windows_before.windows):

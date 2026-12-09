@@ -6,6 +6,10 @@ from functools import cached_property
 
 from arraypipe.agent.context import AgentContext
 from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
+from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
+from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
+from arraypipe.agent.services.runtime_server_service import RuntimeServerService
 from arraypipe.application import Application
 
 from openhcs.agent.services.architecture_projection_service import (
@@ -15,10 +19,7 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     ArtifactPlanInspectionService,
 )
 from openhcs.agent.services.config_service import ConfigService
-from openhcs.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
-from openhcs.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
 from openhcs.agent.services.object_state_field_help_service import (
@@ -29,7 +30,6 @@ from openhcs.agent.services.pipeline_authoring_service import (
 )
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
-from openhcs.agent.services.runtime_server_service import RuntimeServerService
 from openhcs.agent.services.selected_plate_service import SelectedPlateService
 from openhcs.agent.services.synthetic_plate_service import (
     SyntheticPlateGenerationService,

@@ -26,6 +26,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from arraypipe.mcp.control_timeout import McpUiBridgeTimeoutPolicy
 
 import openhcs  # noqa: F401  # Activate recorded source dependencies before UI imports.
@@ -39,7 +40,6 @@ from pyqt_reactive.services.widget_tree_projection import WidgetActionKind
 from formbridge.services.window_snapshot import WindowSnapshotCaptureScope
 from python_introspect import dataclass_from_mapping, to_jsonable
 
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from formbridge.bridge.dto import (
     UiActionCatalog,
     UiActionInvokeRequest,

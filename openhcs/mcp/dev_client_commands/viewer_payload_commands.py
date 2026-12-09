@@ -3,9 +3,9 @@ from __future__ import annotations
 import argparse
 
 from arraypipe.agent.capability_declarations import agent_capabilities
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from python_introspect import JsonValue
 
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import (
     ViewerWindowIntensityWindowRequest,
     ViewerWindowPayloadRequest,

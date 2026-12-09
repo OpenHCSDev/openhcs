@@ -25,6 +25,10 @@ from arraypipe.agent.dto.functions import (
     catalog_page,
 )
 from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.services.function_catalog_service_base import (
+    FunctionCatalogServiceABC,
+    UnknownFunctionIdError,
+)
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
 from arraypipe.callable.function_reference import (
@@ -54,10 +58,6 @@ from openhcs.agent.services.function_catalog_search import (
     FullSignature,
     FullSummary,
     SignatureView,
-)
-from openhcs.agent.services.function_catalog_service_base import (
-    FunctionCatalogServiceABC,
-    UnknownFunctionIdError,
 )
 from openhcs.agent.services.parameter_documentation_policy import (
     PARAMETER_DOCUMENTATION_POLICY,

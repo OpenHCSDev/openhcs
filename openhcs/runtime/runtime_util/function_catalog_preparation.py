@@ -17,12 +17,12 @@ from arraypipe.agent.dto.functions import (
     FunctionCatalogPreparationOutcome as Outcome,
     FunctionCatalogPreparationState,
 )
+from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from arraypipe.callable.registry_service import RegistryService
 from threadpoolctl import threadpool_info
 from zmqruntime import OperationCancellation
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
-from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 
 
 class FunctionCatalogPreparation:

@@ -13,6 +13,7 @@ from pathlib import Path
 from types import FunctionType
 from typing import TYPE_CHECKING
 
+from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.callable.custom_function_runtime import ValidationError
 from arraypipe.callable.custom_functions import CustomFunctionManager
 from arraypipe.config.pipeline_config import (
@@ -62,9 +63,6 @@ from pyqt_reactive.widgets.system_monitor import SystemMonitorWidget
 from zmqruntime import EndpointConnectionCancelledError
 
 from formbridge.selection import AllItems, SelectedItems
-from openhcs.agent.services.endpoint_function_catalog_service import (
-    ZMQFunctionCatalogService,
-)
 from openhcs.agent.ui_bridge_identities import (
     MainWindowWidgetIdentity,
     PipelineEditorWidgetIdentity,

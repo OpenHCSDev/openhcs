@@ -45,7 +45,7 @@ from formbridge.contracts import (
 )
 from python_introspect import JsonObject, JsonValue
 from arraypipe.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
+from arraypipe.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
 from arraypipe.axes.component_filters import ComponentFilters
 from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
