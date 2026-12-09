@@ -11,6 +11,7 @@ from pathlib import Path
 from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.agent.path_policy import AgentPathPolicy
+from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
 from arraypipe.dataset_sources.exceptions import PixelSizeUnavailableError
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
@@ -29,7 +30,6 @@ from openhcs.agent.services.artifact_plan_inspection_summary import (
     CompileInspectionResult,
     artifact_plan_inspection_from_compilation,
 )
-from openhcs.agent.services.config_service import ConfigService
 logger = logging.getLogger(__name__)
 
 

@@ -25,7 +25,7 @@ def test_offline_oracles(driver):
 
 def test_actual_original_config_and_step_authoring_boundary(driver):
     from openhcs.agent.dto.config import ConfigPatch
-    from openhcs.agent.services.config_service import ConfigService
+    from arraypipe.agent.services.config_service import ConfigService
     from openhcs.agent.services.pipeline_authoring_service import (
         _instantiate_config_patch, _step_config_patches,
     )
@@ -50,7 +50,7 @@ def test_actual_original_config_and_step_authoring_boundary(driver):
 def test_complete_real_authoring_render_reconstruction_no_fixture_execution(driver, monkeypatch):
     from openhcs.agent.dto.config import ConfigPatch
     from openhcs.agent.dto.pipeline import FunctionStepAddRequest
-    from openhcs.agent.services.config_service import ConfigService
+    from arraypipe.agent.services.config_service import ConfigService
     from openhcs.agent.services.pipeline_authoring_service import PipelineAuthoringService
     from openhcs.core.callable.function_patterns import normalize_function_pattern
     from openhcs.core.io.pipeline_document import PipelineDocumentCodec

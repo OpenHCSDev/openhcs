@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.agent.services.config_reference_service import ConfigReferenceRstRenderer
 from docutils.parsers.rst import Directive
 
-from openhcs.agent.services.config_reference_service import ConfigReferenceRstRenderer
 
 
 class OpenHCSConfigReferenceDirective(Directive):

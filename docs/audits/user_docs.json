@@ -973,9 +973,9 @@
         "sha256": "725e224092b818ba544027f1c5eba8225f829ef39027c16945715cc4df80dd6b"
       },
       {
-        "path": "openhcs/agent/services/config_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_service.py",
         "role": "Resolves and reflects configuration schemas (global, pipeline, step, ui) and creates draft configs through ObjectState-backed declarations.",
-        "sha256": "8f4d917f0faa4af359359e28fdde67752b5aa399dce5b4ec61a35e05405a53e5"
+        "sha256": "2dfb13cbef189a9411c7a54499b77fef8941456ac8b15b3b84063bae6eaa9884"
       },
       {
         "path": "external/python-introspect/src/python_introspect/annotation_types.py",
@@ -2143,14 +2143,14 @@
         "sha256": "7615e633cc9150b42cc0bf3ebf93afcd5587d11781f5b63e53e2a371d47bf9f4"
       },
       {
-        "path": "openhcs/agent/services/config_reference_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/config_reference_service.py",
         "role": "Builds configuration reference records from live dataclass fields, types, defaults, and help metadata.",
-        "sha256": "6a1f12dd2c6756a2b4962452d0bd2b76a5dc6d2a20a02895d2b1008c0ba35e97"
+        "sha256": "abb1d22b94104aa93971abc31f850ebf7953dccfeba731d6bad45bb5b42cafb4"
       },
       {
         "path": "docs/source/_ext/openhcs_config_reference.py",
         "role": "Generates the Sphinx configuration reference from the live dataclass declarations instead of a copied field table.",
-        "sha256": "acb1a075ed013ff1d10a1b7ea1dd97da6e2d4e5405cbe1745f8874f684a9d797"
+        "sha256": "480a649a50dfad7a2d597a0e82afc8b221d97b6618383e9acdd1511198edca42"
       },
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",
