@@ -45,10 +45,8 @@ from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
-from openhcs.interop.cellprofiler.analyst_export_settings import (
-    CellProfilerDatabaseExportSettings,
-    CPAImageChannelSpec,
-)
+from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
+from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
 from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
     CellProfilerSourceImageProjectionField,

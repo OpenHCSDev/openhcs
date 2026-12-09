@@ -87,6 +87,11 @@ from openhcs.runtime.napari.napari_result_selection import (
     NapariResultSelectionGroups,
     NapariResultSelectionSurface,
 )
+from openhcs.runtime.napari.napari_shape_payloads import (
+    PayloadMap,
+    ShapeCoordinateBounds,
+    _NapariShapePayloadBudget,
+)
 from openhcs.runtime.napari.napari_viewer_models import (
     _ACK_ERROR,
     _ACK_SUCCESS,
@@ -105,11 +110,8 @@ from openhcs.runtime.napari.napari_viewer_models import (
     NapariStreamMessageReply,
     NapariViewerProjectionRequestT,
     NapariWireValue,
-    PayloadMap,
     SelectedOpenHCSLayerRoute,
-    ShapeCoordinateBounds,
     UpdatedOpenHCSLayerRoute,
-    _NapariShapePayloadBudget,
 )
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,

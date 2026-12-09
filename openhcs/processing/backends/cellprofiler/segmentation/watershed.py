@@ -3,7 +3,7 @@
 from __future__ import annotations
 from typing import Callable
 from python_introspect import set_signature_analysis_target
-from openhcs.core.callable.callable_decorators import (
+from openhcs.core.callable.callable_request_decorators import (
     attach_processing_prepare,
     callable_request,
 )

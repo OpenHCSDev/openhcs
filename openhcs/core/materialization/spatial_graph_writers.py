@@ -22,10 +22,8 @@ from openhcs.core.materialization.outputs import (
     TextOutput,
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.measurements.runtime_spatial_graph import (
-    SpatialGraph,
-    SpatialGraphNode,
-)
+from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
+from openhcs.core.measurements.runtime_spatial_graph_elements import SpatialGraphNode
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 
 

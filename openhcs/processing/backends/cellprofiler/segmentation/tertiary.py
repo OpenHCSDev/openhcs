@@ -11,7 +11,7 @@ from openhcs.core.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.processing_contracts import Pure2DContract

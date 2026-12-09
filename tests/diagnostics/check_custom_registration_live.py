@@ -229,7 +229,7 @@ def run(args) -> None:
     from zmqruntime.config import TransportMode
     from zmqruntime.transport import TransportEndpoint, wait_for_endpoint_ready
 
-    from openhcs.mcp.dev_client import McpDevClient
+    from openhcs.mcp.dev_client_runner import McpDevClient
     from openhcs.mcp.dev_client_wire_models import McpDevServerSpec
     from openhcs.processing.custom_functions.manager import CustomFunctionManager
     from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG

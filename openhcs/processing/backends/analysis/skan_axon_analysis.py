@@ -33,11 +33,7 @@ from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.materialization.options import CsvOptions, ROIOptions, TiffStackOptions
 from openhcs.processing.backends.analysis.skan_axon_metrics import (
     AnalysisDimension,
-    AxonAnalysisSummary,
     AxonBranchResult,
-    OutputMode,
-    _compile_analysis_summary,
-    _create_output_array_2d,
 )
 from openhcs.processing.backends.analysis.skan_axon_segmentation import (
     ImageEdge,
@@ -48,6 +44,12 @@ from openhcs.processing.backends.analysis.skan_axon_segmentation import (
     _segment_axons,
     _skeleton_mask_to_labels,
     _skeletonize_3d,
+)
+from openhcs.processing.backends.analysis.skan_axon_summaries import (
+    AxonAnalysisSummary,
+    OutputMode,
+    _compile_analysis_summary,
+    _create_output_array_2d,
 )
 
 logger = logging.getLogger(__name__)

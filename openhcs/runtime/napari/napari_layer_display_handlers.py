@@ -27,15 +27,13 @@ from openhcs.runtime.napari.napari_shape_layer_payload import (
     NapariShapeLayerPayload,
     VisualMetadataField,
 )
+from openhcs.runtime.napari.napari_shape_payloads import ShapePayload
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerKwargValue,
     NapariShapesLayerHandle,
     NapariStreamLayerItem,
 )
-from openhcs.runtime.napari.napari_viewer_models import (
-    NapariLayerDisplayWork,
-    ShapePayload,
-)
+from openhcs.runtime.napari.napari_viewer_models import NapariLayerDisplayWork
 from openhcs.runtime.napari.napari_viewer_server import (
     NapariLayerDisplayHandler,
     NapariLayerDisplayRequest,

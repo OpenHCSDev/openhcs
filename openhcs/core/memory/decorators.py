@@ -15,10 +15,8 @@ from typing import Any
 import arraybridge as _arraybridge
 from arraybridge import MemoryType
 
-from openhcs.core.callable.callable_decorators import (
-    attach_callable_contract_metadata,
-    attach_processing_prepare,
-)
+from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
+from openhcs.core.callable.callable_request_decorators import attach_processing_prepare
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     ProcessingContract,

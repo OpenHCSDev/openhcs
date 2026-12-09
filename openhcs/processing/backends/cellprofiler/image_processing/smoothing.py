@@ -71,7 +71,7 @@ from enum import Enum
 from typing import ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.memory.decorators import numpy as numpy_decorator
 from openhcs.core.callable.runtime_batch_executors import (
     RuntimePure2DSliceBatchRequest,

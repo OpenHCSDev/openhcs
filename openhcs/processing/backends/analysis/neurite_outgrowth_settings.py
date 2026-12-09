@@ -32,10 +32,7 @@ from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     segment_metaxpress_round_objects,
 )
 from openhcs.processing.backends.analysis.metaxpress_utils import local_background_response
-from openhcs.processing.backends.analysis.neurite_outgrowth_analysis import (
-    _analyze_owned_topology,
-    _analyze_topology,
-)
+from openhcs.processing.backends.analysis.neurite_outgrowth_analysis import _analyze_topology
 from openhcs.processing.backends.analysis.neurite_outgrowth_diagnostics import (
     NEURITE_MORPHOLOGY_OUTPUT,
     NEURITE_OBJECT_LABEL_MATERIALIZATION,
@@ -50,8 +47,6 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_results import (
     NeuriteOutgrowthSummary,
     NeuriteOwnershipPlanes,
     NeuriteTopologyClass,
-    _build_cell_results,
-    _build_summary,
 )
 from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import (
     _adopt_secondary_owned_path_segments,
@@ -67,12 +62,17 @@ from openhcs.processing.backends.analysis.neurite_outgrowth_segmentation import 
     _seeded_candidate_components,
 )
 from openhcs.processing.backends.analysis.neurite_outgrowth_skeleton_repair import _repair_signal_supported_skeleton
+from openhcs.processing.backends.analysis.neurite_outgrowth_summaries import (
+    _build_cell_results,
+    _build_summary,
+)
 from openhcs.processing.backends.analysis.neurite_outgrowth_topology import (
     NeuriteAdmissionResult,
     _expand_skeleton_ownership,
     _render_owned_skeleton,
     _TopologyResult,
 )
+from openhcs.processing.backends.analysis.neurite_owned_topology import _analyze_owned_topology
 from openhcs.processing.backends.cellprofiler.enhancement.feature_enhancement import (
     EnhanceMethod,
     NeuriteMethod,

@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from openhcs.processing.backends.analysis.hmm_axon_seeding import (
     SeedingMethod,
-    VisualizationMode,
     _compile_hmm_analysis_results,
+)
+from openhcs.processing.backends.analysis.hmm_axon_visualizations import (
+    VisualizationMode,
     extract_graph,
     normalize,
 )

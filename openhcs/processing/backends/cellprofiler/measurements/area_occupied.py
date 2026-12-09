@@ -4,7 +4,7 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
-from openhcs.core.callable.callable_decorators import processing_prepare
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,

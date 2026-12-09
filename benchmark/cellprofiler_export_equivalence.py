@@ -39,7 +39,7 @@ from openhcs.core.measurements.runtime_measurements import (
 from openhcs.core.payload.runtime_tabular_values import (
     FieldSpec,
 )
-from openhcs.interop.cellprofiler.analyst_export_settings import CPAPropertyName
+from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAPropertyName
 from openhcs.interop.cellprofiler.analyst_projection import (
     CellProfilerRelationshipProjectionName,
     CPAExperimentPropertyColumn,

@@ -6,10 +6,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
-from openhcs.core.callable.callable_decorators import processing_prepare
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
