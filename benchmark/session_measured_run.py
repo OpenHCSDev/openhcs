@@ -121,7 +121,7 @@ class SessionMeasuredRun:
             StopExecution.invoke(self.session, StopExecutionRequest(force=force))
             deadline = time.monotonic() + STOP_GRACE_SECONDS
             while self.session.execution_state.busy and time.monotonic() < deadline:
-                self.session.events_after(
+                self.session.event_log.after(
                     self.session.event_log.last_sequence,
                     timeout_seconds=EVENT_WAIT_SECONDS,
                 )
@@ -172,7 +172,7 @@ class SessionMeasuredRun:
             # row changed (RunTimedOut before the stop) is then always seen.
             row = self.row()
             done = finished(row)
-            for record in self.session.events_after(
+            for record in self.session.event_log.after(
                 self._sequence, timeout_seconds=0.0 if done else EVENT_WAIT_SECONDS
             ):
                 self._sequence = record.sequence

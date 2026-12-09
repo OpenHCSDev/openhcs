@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from arraypipe.agent.profile import AgentProfile
 
+from openhcs.authoring.session.openhcs_session import OpenHCSSession
+
 import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
 
 
@@ -12,6 +14,7 @@ class OpenHCSAgentProfile(AgentProfile):
 
     application = "openhcs"
     workflow_subject = "high-content microscopy"
+    session_type = OpenHCSSession
     local_domain_guidance = (
         "For multisite image assembly or image-result quality control, use the registered "
         "image_analysis_workflow context as the canonical operating guide rather than "

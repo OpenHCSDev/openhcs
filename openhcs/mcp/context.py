@@ -1,11 +1,12 @@
-"""Shared context for the OpenHCS MCP adapter."""
+"""OpenHCS's agent context: the services its capabilities run against."""
 
 from __future__ import annotations
 
+from functools import cached_property
+
+from arraypipe.agent.context import AgentContext
 from arraypipe.agent.path_policy import AgentPathPolicy
-from arraypipe.config.pipeline_config import GlobalPipelineConfig
-from arraypipe.session.session import Session
-from arraypipe.session.session_policies import CallerThread, MainThread
+from arraypipe.application import Application
 
 from openhcs.agent.services.architecture_projection_service import (
     ArchitectureProjectionService,
@@ -38,274 +39,114 @@ from openhcs.agent.services.viewer_endpoint_discovery import (
     ViewerEndpointDiscoveryService,
 )
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
-from openhcs.agent.session_access import AgentPathDatasetAccess
-from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
 
 from formbridge.bridge.service import UiBridgeService
 
 
-class OpenHCSAgentContext:
-    """Lazy service container for MCP tool execution."""
-
-    __slots__ = (
-        "path_policy",
-        "_architecture_service",
-        "_authoring_context_service",
-        "_config_service",
-        "_artifact_plan_service",
-        "_session",
-        "_main_thread",
-        "_session_transport_config",
-        "_endpoint_function_catalog",
-        "_function_catalog",
-        "_knowledge_base_service",
-        "_object_state_field_help_service",
-        "_pipeline_service",
-        "_plate_inspection_service",
-        "_plate_streaming_service",
-        "_runtime_server_service",
-        "_viewer_endpoint_discovery_service",
-        "_selected_plate_service",
-        "_synthetic_plate_service",
-        "_ui_bridge_service",
-        "_viewer_window_service",
-    )
-
-    def __init__(
-        self,
-        *,
-        path_policy: AgentPathPolicy | None = None,
-        architecture_service: ArchitectureProjectionService | None = None,
-        authoring_context_service: AgentAuthoringContextService | None = None,
-        config_service: ConfigService | None = None,
-        artifact_plan_service: ArtifactPlanInspectionService | None = None,
-        session: Session | None = None,
-        session_transport_config: OpenHCSZMQConfig | None = None,
-        function_catalog: FunctionCatalogServiceABC | None = None,
-        endpoint_function_catalog: EndpointFunctionCatalogServiceABC | None = None,
-        knowledge_base_service: KnowledgeBaseService | None = None,
-        object_state_field_help_service: ObjectStateFieldHelpService | None = None,
-        pipeline_service: PipelineAuthoringService | None = None,
-        plate_inspection_service: PlateInspectionService | None = None,
-        plate_streaming_service: PlateStreamingService | None = None,
-        runtime_server_service: RuntimeServerService | None = None,
-        viewer_endpoint_discovery_service: ViewerEndpointDiscoveryService | None = None,
-        selected_plate_service: SelectedPlateService | None = None,
-        synthetic_plate_service: SyntheticPlateGenerationService | None = None,
-        ui_bridge_service: UiBridgeService | None = None,
-        viewer_window_service: ViewerWindowService | None = None,
-    ) -> None:
-        self.path_policy = path_policy or AgentPathPolicy.from_environment()
-        self._architecture_service = architecture_service
-        self._authoring_context_service = authoring_context_service
-        self._config_service = config_service
-        self._artifact_plan_service = artifact_plan_service
-        self._session = session
-        self._main_thread: MainThread | None = None
-        self._session_transport_config = session_transport_config
-        self._function_catalog = function_catalog
-        self._endpoint_function_catalog = endpoint_function_catalog
-        self._knowledge_base_service = knowledge_base_service
-        self._object_state_field_help_service = object_state_field_help_service
-        self._pipeline_service = pipeline_service
-        self._plate_inspection_service = plate_inspection_service
-        self._plate_streaming_service = plate_streaming_service
-        self._runtime_server_service = runtime_server_service
-        self._viewer_endpoint_discovery_service = viewer_endpoint_discovery_service
-        self._selected_plate_service = selected_plate_service
-        self._synthetic_plate_service = synthetic_plate_service
-        self._ui_bridge_service = ui_bridge_service
-        self._viewer_window_service = viewer_window_service
+class OpenHCSAgentContext(AgentContext):
+    """OpenHCS's agent services: plates, viewers, the running GUI and its catalog."""
 
     @classmethod
     def coerce_optional(cls, value: object) -> OpenHCSAgentContext | None:
         return value if isinstance(value, cls) else None
 
-    @property
+    @cached_property
     def viewer_endpoint_discovery_service(self) -> ViewerEndpointDiscoveryService:
-        if self._viewer_endpoint_discovery_service is None:
+        return ViewerEndpointDiscoveryService()
 
-            self._viewer_endpoint_discovery_service = ViewerEndpointDiscoveryService()
-        return self._viewer_endpoint_discovery_service
-
-    @property
-    def function_catalog(self) -> FunctionCatalogServiceABC:
-        if self._function_catalog is None:
-            self._function_catalog = self.endpoint_function_catalog
-        return self._function_catalog
-
-    @property
+    @cached_property
     def endpoint_function_catalog(self) -> EndpointFunctionCatalogServiceABC:
         """Compose one typed endpoint authority for local catalog/control tools."""
-        if self._endpoint_function_catalog is None:
+        endpoint = load_cached_ui_execution_endpoint_sync()
+        return ZMQFunctionCatalogService(lambda: endpoint, path_policy=self.path_policy)
 
-            endpoint = load_cached_ui_execution_endpoint_sync()
-            self._endpoint_function_catalog = ZMQFunctionCatalogService(
-                lambda: endpoint, path_policy=self.path_policy,
-            )
-        return self._endpoint_function_catalog
+    @cached_property
+    def function_catalog(self) -> FunctionCatalogServiceABC:
+        return self.endpoint_function_catalog
 
-    @property
+    @cached_property
     def config_service(self) -> ConfigService:
-        if self._config_service is None:
+        return ConfigService()
 
-            self._config_service = ConfigService()
-        return self._config_service
-
-    @property
+    @cached_property
     def architecture_service(self) -> ArchitectureProjectionService:
-        if self._architecture_service is None:
+        return ArchitectureProjectionService()
 
-            self._architecture_service = ArchitectureProjectionService()
-        return self._architecture_service
-
-    @property
+    @cached_property
     def pipeline_service(self) -> PipelineAuthoringService:
-        if self._pipeline_service is None:
+        return PipelineAuthoringService(self.function_catalog, self.config_service)
 
-            self._pipeline_service = PipelineAuthoringService(
-                self.function_catalog,
-                self.config_service,
-            )
-        return self._pipeline_service
-
-    @property
+    @cached_property
     def authoring_context_service(self) -> AgentAuthoringContextService:
-        if self._authoring_context_service is None:
+        return AgentAuthoringContextService(self.function_catalog, self.config_service)
 
-            self._authoring_context_service = AgentAuthoringContextService(
-                self.function_catalog,
-                self.config_service,
-            )
-        return self._authoring_context_service
-
-    @property
+    @cached_property
     def knowledge_base_service(self) -> KnowledgeBaseService:
-        if self._knowledge_base_service is None:
+        return KnowledgeBaseService()
 
-            self._knowledge_base_service = KnowledgeBaseService()
-        return self._knowledge_base_service
-
-    @property
+    @cached_property
     def plate_inspection_service(self) -> PlateInspectionService:
-        if self._plate_inspection_service is None:
+        return PlateInspectionService(self.path_policy)
 
-            self._plate_inspection_service = PlateInspectionService(self.path_policy)
-        return self._plate_inspection_service
-
-    @property
+    @cached_property
     def plate_streaming_service(self) -> PlateStreamingService:
-        if self._plate_streaming_service is None:
+        return PlateStreamingService(self.plate_inspection_service, self.ui_bridge_service)
 
-            self._plate_streaming_service = PlateStreamingService(
-                self.plate_inspection_service,
-                self.ui_bridge_service,
-            )
-        return self._plate_streaming_service
-
-    @property
+    @cached_property
     def synthetic_plate_service(self) -> SyntheticPlateGenerationService:
-        if self._synthetic_plate_service is None:
+        return SyntheticPlateGenerationService(self.path_policy, self.plate_inspection_service)
 
-            self._synthetic_plate_service = SyntheticPlateGenerationService(
-                self.path_policy,
-                self.plate_inspection_service,
-            )
-        return self._synthetic_plate_service
-
-    @property
+    @cached_property
     def artifact_plan_service(self) -> ArtifactPlanInspectionService:
-        if self._artifact_plan_service is None:
+        return ArtifactPlanInspectionService(
+            path_policy=self.path_policy,
+            config_service=self.config_service,
+        )
 
-            self._artifact_plan_service = ArtifactPlanInspectionService(
-                path_policy=self.path_policy,
-                config_service=self.config_service,
-            )
-        return self._artifact_plan_service
-
-    def bind_main_thread(self, main_thread: MainThread) -> None:
-        """Where the session runs work that touches ObjectState (the MCP main thread)."""
-
-        self._main_thread = main_thread
-
-    @property
-    def session(self) -> Session:
-        """The headless OpenHCS session every session tool acts on."""
-
-        if self._session is None:
-
-            self._session = OpenHCSSession(
-                transport_config=self._session_transport_config or OpenHCSZMQConfig(),
-                global_config=GlobalPipelineConfig(),
-                main_thread=self._main_thread or CallerThread(),
-                dataset_access=AgentPathDatasetAccess(self.path_policy),
-            )
-        return self._session
-
-    @property
+    @cached_property
     def runtime_server_service(self) -> RuntimeServerService:
-        if self._runtime_server_service is None:
+        return RuntimeServerService(path_policy=self.path_policy)
 
-            self._runtime_server_service = RuntimeServerService(path_policy=self.path_policy)
-        return self._runtime_server_service
-
-    @property
+    @cached_property
     def ui_bridge_service(self) -> UiBridgeService:
-        if self._ui_bridge_service is None:
+        return OpenHCSUiBridgeService(path_policy=self.path_policy)
 
-            self._ui_bridge_service = OpenHCSUiBridgeService(path_policy=self.path_policy)
-        return self._ui_bridge_service
-
-    @property
+    @cached_property
     def selected_plate_service(self) -> SelectedPlateService:
-        if self._selected_plate_service is None:
+        return SelectedPlateService(
+            self.ui_bridge_service,
+            self.plate_inspection_service,
+            self.plate_streaming_service,
+        )
 
-            self._selected_plate_service = SelectedPlateService(
-                self.ui_bridge_service,
-                self.plate_inspection_service,
-                self.plate_streaming_service,
-            )
-        return self._selected_plate_service
-
-    @property
+    @cached_property
     def object_state_field_help_service(self) -> ObjectStateFieldHelpService:
-        if self._object_state_field_help_service is None:
+        return ObjectStateFieldHelpService(self.ui_bridge_service, self.function_catalog)
 
-            self._object_state_field_help_service = ObjectStateFieldHelpService(
-                self.ui_bridge_service,
-                self.function_catalog,
-            )
-        return self._object_state_field_help_service
-
-    @property
+    @cached_property
     def viewer_window_service(self) -> ViewerWindowService:
-        if self._viewer_window_service is None:
+        return ViewerWindowService(path_policy=self.path_policy)
 
-            self._viewer_window_service = ViewerWindowService(
-                path_policy=self.path_policy
-            )
-        return self._viewer_window_service
+
+class HostedOpenHCSAgentContext(OpenHCSAgentContext):
+    """The hosted server's context: a self-contained in-process catalog, no GUI endpoint."""
+
+    @cached_property
+    def function_catalog(self) -> FunctionCatalogServiceABC:
+        return FunctionCatalogService()
 
 
 def create_agent_context() -> OpenHCSAgentContext:
-
-    endpoint_config = load_cached_ui_execution_endpoint_sync()
-    path_policy = AgentPathPolicy.from_environment()
-    catalog = ZMQFunctionCatalogService(
-        lambda: endpoint_config, path_policy=path_policy,
-    )
     return OpenHCSAgentContext(
-        path_policy=path_policy,
-        function_catalog=catalog,
-        endpoint_function_catalog=catalog,
-        session_transport_config=endpoint_config,
+        path_policy=AgentPathPolicy.from_environment(),
+        session_transport_config=load_cached_ui_execution_endpoint_sync(),
     )
 
 
 def create_hosted_agent_context() -> OpenHCSAgentContext:
     """Create the self-contained catalog authority used by hosted MCP."""
-
-
-    return OpenHCSAgentContext(function_catalog=FunctionCatalogService())
+    return HostedOpenHCSAgentContext(
+        path_policy=AgentPathPolicy.from_environment(),
+        session_transport_config=Application.active().zmq_config,
+    )
