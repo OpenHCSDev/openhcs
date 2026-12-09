@@ -42,6 +42,10 @@ Move-Item -LiteralPath (Join-Path $extracted "tools") -Destination $python
 Remove-Item -LiteralPath $extracted, $nupkg -Recurse -Force
 
 $pythonExe = Join-Path $python "python.exe"
+$bundledPython = (& $pythonExe -c "import sys; print('%d.%d' % sys.version_info[:2])").Trim()
+if ($bundledPython -ne $contract.python_version) {
+    throw "The bundled Python is $bundledPython; the installer contract requires $($contract.python_version)."
+}
 & $pythonExe -m ensurepip --upgrade
 if ($LASTEXITCODE -ne 0) { throw "ensurepip failed." }
 & $pythonExe -m pip install --no-warn-script-location `
@@ -54,6 +58,11 @@ $env:QT_QPA_PLATFORM = "offscreen"
 & $pythonExe -c "import openhcs.pyqt_gui.main, openhcs.mcp.server; import openhcs; print('openhcs', openhcs.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "The packaged OpenHCS does not import." }
 Remove-Item Env:\QT_QPA_PLATFORM
+# Launch the module behind the contract's GUI entry point directly with the signed
+# pythonw.exe; the package holds no generated launcher executables.
+$guiModule = (& $pythonExe -c "import sys; from importlib.metadata import entry_points; (ep,) = entry_points(group='gui_scripts', name=sys.argv[1]); print(ep.module.removesuffix('.__main__'))" $contract.gui_entry_point).Trim()
+if (-not $guiModule) { throw "Entry point $($contract.gui_entry_point) is not installed." }
+Remove-Item -LiteralPath (Join-Path $python "Scripts") -Recurse -Force -ErrorAction SilentlyContinue
 # pip is a build tool; the app never runs it.
 & $pythonExe -m pip uninstall --yes pip | Out-Null
 
@@ -88,7 +97,9 @@ $packageVersion = (($openhcsVersion -split "[^0-9]+" | Where-Object { $_ }) + @(
     Replace("@IDENTITY_NAME@", $IdentityName).
     Replace("@PUBLISHER@", [Security.SecurityElement]::Escape($Publisher)).
     Replace("@VERSION@", $packageVersion).
-    Replace("@PUBLISHER_DISPLAY_NAME@", [Security.SecurityElement]::Escape($PublisherDisplayName)) |
+    Replace("@PUBLISHER_DISPLAY_NAME@", [Security.SecurityElement]::Escape($PublisherDisplayName)).
+    Replace("@PRODUCT_NAME@", [Security.SecurityElement]::Escape($contract.product_name)).
+    Replace("@GUI_MODULE@", $guiModule) |
     Set-Content -LiteralPath (Join-Path $stage "AppxManifest.xml") -Encoding UTF8
 
 $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |

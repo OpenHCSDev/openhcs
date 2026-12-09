@@ -7,7 +7,7 @@
   IgnorableNamespaces="uap uap10 rescap">
   <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>OpenHCS</DisplayName>
+    <DisplayName>@PRODUCT_NAME@</DisplayName>
     <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -18,9 +18,9 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="OpenHCS" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="-m openhcs.pyqt_gui">
+    <Application Id="OpenHCS" Executable="python\pythonw.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="-m @GUI_MODULE@">
       <uap:VisualElements
-        DisplayName="OpenHCS"
+        DisplayName="@PRODUCT_NAME@"
         Description="High-content screening image analysis"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
