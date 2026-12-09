@@ -22,19 +22,13 @@ from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSou
 
 import json
 from dataclasses import replace
-from functools import partial
-from pathlib import Path
 
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
-from polystore.streaming.identity import (
-    FixedStreamProducerIdentityKind,
-    StreamProducerIdentity,
-)
 from polystore.streaming.viewer_transport import ViewerStreamProducer
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
-from formbridge.contracts import AgentError, AgentWarning
+from formbridge.contracts import AgentError
 from python_introspect import JsonObject
 from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
@@ -290,7 +284,7 @@ class PlateStreamingService:
         request: PlateFileStreamRequest,
         inventory,
     ) -> tuple[PlateFileRecord, ...]:
-        kinds = PlateFileInventoryQuery.kinds_for(request.kind)
+        kinds = request.kind.kinds
         if request.file_paths:
             return tuple(
                 inventory.require_stream_record(file_path, kinds=kinds)

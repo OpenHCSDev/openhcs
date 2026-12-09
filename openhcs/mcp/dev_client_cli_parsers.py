@@ -27,7 +27,7 @@ from formbridge.bridge.dto import (
     SemanticFields,
     UiObjectStateFieldFilter,
 )
-from openhcs.core.plate.plate_file_inventory import ALL_PLATE_FILE_KINDS
+from openhcs.core.plate.plate_file_inventory import AllFileSelection, PlateFileSelection
 from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
 
 
@@ -112,11 +112,11 @@ def request_field_string_default(request_type: type, field_name: str) -> str:
 def plate_file_stream_kind_default(
     request_type: type,
     file_paths: Sequence[str],
-) -> str:
+) -> type[PlateFileSelection]:
     """Resolve the CLI stream-kind default through the request DTO."""
     if file_paths:
-        return ALL_PLATE_FILE_KINDS
-    return request_field_string_default(request_type, "kind")
+        return AllFileSelection
+    return request_field_parameter(request_type, "kind").default
 
 
 def add_request_field_option(
