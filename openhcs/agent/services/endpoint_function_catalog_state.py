@@ -7,22 +7,22 @@ from concurrent.futures import Future
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from zmqruntime import OperationCancellation
-
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.agent.dto.functions import (
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+from arraypipe.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogPage,
     FunctionCatalogPreparationHandle,
     FunctionCatalogPreparationState,
 )
+from arraypipe.runtime.zmq.function_catalog_client import FunctionCatalogExecutionClient
+from zmqruntime import OperationCancellation
+
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 
 FunctionCatalogClientFactory = Callable[
     [OpenHCSZMQConfig],
-    OpenHCSExecutionClient,
+    FunctionCatalogExecutionClient,
 ]
 
 
@@ -128,7 +128,7 @@ class FunctionCatalogClientSession:
     """One client paired with the exact endpoint used to construct it."""
 
     endpoint: OpenHCSZMQConfig
-    client: OpenHCSExecutionClient
+    client: FunctionCatalogExecutionClient
 
     def disconnect(self) -> None:
         self.client.disconnect()

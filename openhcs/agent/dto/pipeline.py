@@ -10,9 +10,9 @@ from arraypipe.agent.dto.common import (
     NamedStepDescriptorFields,
 )
 from arraypipe.agent.dto.config import ConfigPatch
+from arraypipe.agent.dto.functions import FunctionIdentity
 from formbridge.contracts import AgentResultEnvelope
 from python_introspect import JsonObject
-from openhcs.agent.dto.functions import FunctionIdentity
 
 
 @dataclass(frozen=True, slots=True)

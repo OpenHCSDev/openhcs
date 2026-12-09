@@ -93,9 +93,9 @@ def _visible_source_filemanager() -> FileManager:
 
 
 def _openhcs_metadata_filename() -> str:
-    from arraypipe.io.virtual_workspace_metadata_schema import METADATA_CONFIG
+    from arraypipe.io.virtual_workspace_metadata_schema import workspace_metadata_config
 
-    return METADATA_CONFIG.METADATA_FILENAME
+    return workspace_metadata_config().METADATA_FILENAME
 
 
 def _contains_openhcs_metadata(

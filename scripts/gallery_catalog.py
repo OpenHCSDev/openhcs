@@ -14,6 +14,8 @@ from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self
 
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
+
 import openhcs  # noqa: F401  # Activate recorded source dependencies before UI imports.
 
 # isort: split
@@ -25,7 +27,6 @@ from formbridge.services.function_navigation import FUNCTION_FIELD_ROOT
 from pyqt_reactive.services.system_monitor_actions import SystemMonitorAction
 from python_introspect import JsonValue, dataclass_from_mapping, to_jsonable
 
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import (
     ShowDatasetImages,

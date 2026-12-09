@@ -6,23 +6,23 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError
 from pathlib import Path
 
+from arraypipe.agent.dto.custom_function_registration_dto import (
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+)
+from arraypipe.agent.dto.functions import (
+    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
+    FunctionCatalogPage,
+    FunctionDetail,
+)
 from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.function_reference import FunctionReference
 from zmqruntime import OperationCancellation
 
 import arraypipe.callable.custom_functions.manager as custom_function_manager
-from openhcs.agent.dto.custom_function_registration_dto import (
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
-)
-from openhcs.agent.dto.functions import (
-    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
-    FunctionCatalogPage,
-    FunctionDetail,
-)
 
 
 class FunctionCatalogError(AgentFacingErrorMixin, ValueError):

@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import wraps
 
+from arraypipe.agent.dto.execution_connection import (
+    ExecutionConnectionFields,
+    ExecutionConnectionSpec,
+)
 from arraypipe.debug.debug_view_models import DebugViewModel
 from python_introspect import (
     JsonValue,
@@ -23,10 +27,6 @@ from formbridge.contracts import (
     AgentDataclassCliRequest,
     AgentError,
     CliArgument,
-)
-from openhcs.agent.dto.execution_connection import (
-    ExecutionConnectionFields,
-    ExecutionConnectionSpec,
 )
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 

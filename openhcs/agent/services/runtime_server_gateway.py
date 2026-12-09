@@ -6,6 +6,7 @@ from dataclasses import replace
 import zmq
 from arraypipe.debug.debug_runtime import DebugCommandType, DebugPausedWorkerStatus
 from arraypipe.debug.debug_view_models import DebugViewModel
+from arraypipe.runtime.zmq.function_catalog_client import FunctionCatalogExecutionClient
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from python_introspect import JsonObject, registered_class_from_key
 from zmqruntime.config import TransportMode
@@ -13,7 +14,6 @@ from zmqruntime.messages import PongResponse
 
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 
 RUNTIME_SERVER_KIND_HINT = (
     "Use openhcs_scan_runtime_servers to discover endpoints. Viewer ports should "
@@ -253,4 +253,4 @@ class ZMQRuntimeServerGateway(RuntimeServerGatewayABC):
             if timeout_ms is None
             else replace(self._config, control_timeout_ms=timeout_ms)
         )
-        return OpenHCSExecutionClient.for_connection(connection, config)
+        return FunctionCatalogExecutionClient.for_connection(connection, config)

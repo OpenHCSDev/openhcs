@@ -8,6 +8,22 @@ from concurrent.futures import CancelledError
 from pathlib import Path
 
 from arraypipe.agent.dto.common import SCHEMA_VERSION
+from arraypipe.agent.dto.custom_function_registration_dto import (
+    CustomFunctionRegistrationDestination,
+    CustomFunctionRegistrationDestinationRequest,
+    CustomFunctionRegistrationHandle,
+    CustomFunctionRegistrationObservation,
+    CustomFunctionRegistrationRequest,
+    CustomFunctionRegistrationResult,
+)
+from arraypipe.agent.dto.functions import (
+    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
+    FailedCustomFunctionSource,
+    FunctionCatalogEntry,
+    FunctionCatalogPage,
+    FunctionDetail,
+    catalog_page,
+)
 from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
@@ -20,22 +36,6 @@ from arraypipe.callable.unified_registry import FunctionMetadata
 from zmqruntime import OperationCancellation
 
 import arraypipe.callable.custom_functions.manager as custom_function_manager
-from openhcs.agent.dto.custom_function_registration_dto import (
-    CustomFunctionRegistrationDestination,
-    CustomFunctionRegistrationDestinationRequest,
-    CustomFunctionRegistrationHandle,
-    CustomFunctionRegistrationObservation,
-    CustomFunctionRegistrationRequest,
-    CustomFunctionRegistrationResult,
-)
-from openhcs.agent.dto.functions import (
-    DEFAULT_FUNCTION_DETAIL_DOC_CHARS,
-    FunctionCatalogEntry,
-    FailedCustomFunctionSource,
-    FunctionCatalogPage,
-    FunctionDetail,
-    catalog_page,
-)
 from openhcs.agent.services.function_catalog_contract_summary import (
     _bounded_detail_doc,
     _import_path,

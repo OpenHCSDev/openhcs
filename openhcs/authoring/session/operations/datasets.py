@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.agent.dto.execution_connection import ExecutionConnectionSpec
 from arraypipe.execution.execution_state import TerminalExecutionStatus
 from arraypipe.execution.orchestrator_states import (
     OrchestratorCompileFailed,
@@ -16,7 +16,6 @@ from arraypipe.execution.orchestrator_states import (
 from zmqruntime.startup import EndpointStartupPresentationTarget
 
 from formbridge.contracts import AgentError
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.session import (
     DatasetPipelineSourceRequest,
     DatasetRootsRequest,

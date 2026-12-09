@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from arraypipe.agent.path_policy import (
-    DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR,
+    AgentPathLocationAuthority,
     AgentPathPolicy,
 )
 from formbridge.bridge.application import UiBridgeApplication
@@ -29,7 +29,7 @@ class OpenHCSUiBridgeApplication(UiBridgeApplication):
     @classmethod
     def window_snapshot_dir(cls) -> Path:
 
-        return DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
+        return AgentPathLocationAuthority.default_window_snapshot_dir()
 
     @classmethod
     def connection_environment(cls):

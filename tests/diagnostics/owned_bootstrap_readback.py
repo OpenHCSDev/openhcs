@@ -9,7 +9,7 @@ import numpy as np
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.io.virtual_workspace_metadata_schema import (
-    METADATA_CONFIG,
+    workspace_metadata_config,
     WorkspaceMetadataSubdirectories,
 )
 from arraypipe.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
@@ -32,7 +32,7 @@ from openhcs.domains.microscopy.axes import Microscopy
 
 
 def projections(plate: Path):
-    metadata_path = METADATA_CONFIG.metadata_path(plate)
+    metadata_path = workspace_metadata_config().metadata_path(plate)
     metadata = WorkspaceMetadataSubdirectories(json.loads(metadata_path.read_text()))
     return tuple(
         projection

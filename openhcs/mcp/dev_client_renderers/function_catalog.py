@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from openhcs.agent.dto.authoring import AuthoringContext
-from openhcs.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
-from openhcs.agent.dto.function_parameter_dto import (
+from arraypipe.agent.dto.custom_function_registration_dto import CustomFunctionRegistrationResult
+from arraypipe.agent.dto.function_parameter_dto import (
     FunctionArtifactSpec,
     FunctionParameterSpec,
 )
-from openhcs.agent.dto.functions import (
+from arraypipe.agent.dto.functions import (
     FunctionCatalogEntry,
     FunctionCatalogPage,
     FunctionDetail,
 )
+
+from openhcs.agent.dto.authoring import AuthoringContext
 from openhcs.mcp.dev_client_render_options import (
     AuthoringContextRenderOptions,
     CodeDocumentRenderOptions,
