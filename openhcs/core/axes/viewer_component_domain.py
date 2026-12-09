@@ -14,11 +14,11 @@ from openhcs.core.axes.viewer_component_coordinates import (
     ViewerComponentValueParser,
 )
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
-from openhcs.runtime.viewer.viewer_component_system import (
+from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from openhcs.core.axes.viewer_component_system import (
     ComponentValues,
     ViewerComponentLayout,
 )
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 
 class ViewerComponentAddress(ABC):

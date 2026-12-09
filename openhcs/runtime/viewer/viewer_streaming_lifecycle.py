@@ -22,6 +22,7 @@ from zmqruntime.viewer_protocol import ViewerWireMapping
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.core.execution.viewer_contract_types import StreamingVisualizerProvider
 from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.runtime.viewer.viewer_lifecycle import (
@@ -102,7 +103,7 @@ class ViewerStreamingResult:
     messages: tuple[str, ...] = ()
 
 
-class StreamingViewerLifecycle:
+class StreamingViewerLifecycle(StreamingVisualizerProvider):
     """Shared lifecycle entrypoint for manual and orchestrated viewer streaming."""
 
     @staticmethod
@@ -187,6 +188,9 @@ class StreamingViewerLifecycle:
         )
         viewer.configure_launch_context(launch_context)
         return viewer
+
+
+StreamingViewerLifecycle.activate()
 
 
 class StreamingSourceFilenameAuthority:

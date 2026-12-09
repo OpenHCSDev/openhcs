@@ -11,10 +11,10 @@ from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
 from openhcs.core.axes.viewer_component_coordinates import ComponentValue
+from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.runtime.fiji.fiji_wire_payloads import FijiWireItem, FijiWireValue
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 
 
 logger = logging.getLogger(__name__)

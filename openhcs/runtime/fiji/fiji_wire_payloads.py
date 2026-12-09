@@ -12,21 +12,21 @@ from zmqruntime.config import ZMQConfig
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
+from openhcs.core.axes.viewer_batch_payloads import (
+    ViewerBatchPayloadFields,
+    ViewerDisplayBatchContext,
+)
 from openhcs.core.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentMetadataPayload,
 )
+from openhcs.core.axes.viewer_component_system import ViewerMappingDisplayConfigInput
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
-from openhcs.runtime.viewer.viewer_batch_payloads import (
-    ViewerBatchPayloadFields,
-    ViewerDisplayBatchContext,
-)
-from openhcs.runtime.viewer.viewer_component_system import ViewerMappingDisplayConfigInput
 from openhcs.runtime.viewer.viewer_control_actions import (
     ViewerControlAction,
     control_reply,

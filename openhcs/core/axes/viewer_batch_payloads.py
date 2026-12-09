@@ -12,9 +12,9 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
+from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
-from openhcs.runtime.viewer.viewer_component_system import (
+from openhcs.core.axes.viewer_component_system import (
     ComponentModeMap,
     DisplayConfigT,
     ViewerBatchField,

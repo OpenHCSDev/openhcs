@@ -11,10 +11,16 @@ from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from openhcs.core.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
+)
+from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from openhcs.core.axes.viewer_component_system import (
+    ComponentValues,
+    ViewerComponentLayout,
 )
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
@@ -28,13 +34,7 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
 )
-from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
-    ViewerComponentLayout,
-)
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 DimensionLabelMap: TypeAlias = dict[str, list[str]]
 

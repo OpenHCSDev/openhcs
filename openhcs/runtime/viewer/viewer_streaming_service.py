@@ -22,12 +22,6 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.io.viewer_streaming_lifecycle import (
-    ManualImageStreamProjectionIdentity,
-    RoiStreamingRequest,
-    ViewerStreamingContext,
-    ViewerStreamingResult,
-)
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.io.roi_source_metadata import (
     ROIArchiveSourceMetadata,
@@ -39,6 +33,12 @@ import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
 from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
 from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
+from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
+    ManualImageStreamProjectionIdentity,
+    RoiStreamingRequest,
+    ViewerStreamingContext,
+    ViewerStreamingResult,
+)
 from openhcs.runtime.viewer.viewer_streaming_sources import ViewerStreamingSource
 from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.dataset_sources.source import DatasetSource
