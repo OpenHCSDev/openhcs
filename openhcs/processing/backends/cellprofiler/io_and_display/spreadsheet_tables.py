@@ -8,6 +8,8 @@ from numbers import Real
 from typing import cast
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -27,8 +29,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_identity import source_component_metadata_consensus
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect

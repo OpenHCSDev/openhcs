@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from arraypipe.payload.field_spec import FieldSpec
+
 
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
@@ -8,7 +10,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
 )
 from openhcs.core.measurements.wide_measurement_accumulator import wide_measurement_feature_columns
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 

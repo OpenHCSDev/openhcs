@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Hashable
 
-from openhcs.core.axes.axis_declarations import Axis, GroupingDeclaration
+from arraypipe.axes.axis_declarations import Axis, GroupingDeclaration
+
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 

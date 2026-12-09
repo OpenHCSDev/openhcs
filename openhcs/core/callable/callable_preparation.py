@@ -7,18 +7,19 @@ from collections.abc import Callable, Hashable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.processing_preparation import (
+    AutoRegisterRegistryPreparation,
+    CompilerPreparedAutoRegisterFamily,
+    PreparationOperation,
+)
+from arraypipe.util.numba_runtime import NUMBA_RUNTIME
+
 from openhcs.core.callable.callable_contract import (
     CallableContract,
     CallableProjection,
 )
 from openhcs.core.callable.callable_declared_fields import DeclaredCallable
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.core.callable.processing_preparation import (
-    AutoRegisterRegistryPreparation,
-    CompilerPreparedAutoRegisterFamily,
-    PreparationOperation,
-)
-from openhcs.core.util.numba_runtime import NUMBA_RUNTIME
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 

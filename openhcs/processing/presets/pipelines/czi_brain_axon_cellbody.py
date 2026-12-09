@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
 from polystore.base import (
     ImageSamplingRequest,
     ensure_storage_registry,
@@ -33,7 +35,6 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
-from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
@@ -72,7 +73,6 @@ from openhcs.processing.backends.analysis.skan_axon_metrics import AnalysisDimen
 from openhcs.processing.backends.analysis.skan_axon_segmentation import ThresholdMethod
 from openhcs.processing.backends.processors.numpy_processor import tophat
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 
 

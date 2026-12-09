@@ -12,6 +12,10 @@ from typing import Any
 
 import numpy as np
 from PIL import Image
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.source.source_metadata import SourceMetadataScalar
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.artifacts.kinds import ImageArtifactType
@@ -34,17 +38,13 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     ImageFileRevision,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_metadata import SourceMetadataScalar
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDatabaseExportSettings
 from openhcs.interop.cellprofiler.database_column_dialect import (

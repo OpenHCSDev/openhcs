@@ -12,11 +12,11 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Annotated, Optional
 
+from arraypipe.config.config_sections import GlobalConfigSection
 from objectstate import abbreviation
 from python_introspect import AnnotatedDataclassValidationMixin, Enableable
 from zmqruntime.config import PositiveFloat
 
-from openhcs.core.config.config_sections import GlobalConfigSection
 
 
 class NormalizationMethod(Enum):

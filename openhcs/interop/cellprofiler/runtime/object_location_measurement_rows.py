@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
@@ -23,7 +24,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomainScope,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerObjectCoreMeasurementFeature
 

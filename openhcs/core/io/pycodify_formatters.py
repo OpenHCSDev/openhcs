@@ -4,6 +4,7 @@ import inspect
 from collections.abc import Callable
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import is_grouping_declaration
 from objectstate import semantic_values_equal
 from objectstate.codegen import field_needs_source
 from pycodify import (
@@ -16,7 +17,6 @@ from pycodify import (
 from formbridge.pattern_metadata import PatternScopeToken
 from python_introspect import callable_declaration_kwargs, parameter_exclusions
 
-from openhcs.core.axes.axis_declarations import is_grouping_declaration
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_reference import (
     FunctionReference,

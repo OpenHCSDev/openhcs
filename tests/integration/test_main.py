@@ -8,7 +8,9 @@ Refactored using Systematic Code Refactoring Framework:
 - Reduced verbosity and defensive programming patterns
 """
 
-from openhcs.core.config.input_source import ReadPipelineStart
+from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
+from arraypipe.config.input_source import ReadPipelineStart
+
 from openhcs.core.dataset_sources.source import DatasetSourceChoice
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 
@@ -75,7 +77,6 @@ from tests.integration.helpers.fixture_utils import (
 
 from objectstate import set_global_config
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 
 
@@ -618,7 +619,7 @@ def _execute_pipeline_phases(
     """Execute compilation and execution phases of the pipeline (direct mode)."""
     import multiprocessing
     import threading
-    from openhcs.core.progress.types import ProgressExecutionContext, set_progress_queue
+    from arraypipe.progress.types import ProgressExecutionContext, set_progress_queue
     import logging
 
     logger = logging.getLogger(__name__)

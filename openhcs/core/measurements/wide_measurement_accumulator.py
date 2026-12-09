@@ -6,6 +6,8 @@ from itertools import chain
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -29,8 +31,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScalarLiteral,
     MeasurementScope,
 )
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 

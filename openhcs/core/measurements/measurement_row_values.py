@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import ClassVar, cast
 
 import numpy as np
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.runtime_measurements import (
@@ -15,7 +16,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowValueField,
     MeasurementScalarLiteral,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
     MeasurementObjectRowIdentity,

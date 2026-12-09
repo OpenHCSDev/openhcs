@@ -5,13 +5,13 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from arraybridge import MemoryContractAttribute
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declaration_values import (
     CallableDeclaration,
     POSITIONAL_PARAMETER_KINDS,
 )
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.object_label_execution_modes import ObjectLabelInputExecutionMode
 from openhcs.core.callable.processing_contracts import (
     ContractCall,

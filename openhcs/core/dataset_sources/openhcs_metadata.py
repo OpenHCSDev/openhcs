@@ -9,13 +9,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Tuple, Union, cast
 
+from arraypipe.axes.axis_declarations import AxisFamily
 from metaclass_registry import AutoRegisterMeta
 from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 
 from polystore.constants import Backend
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.filename_parser import (
     MetadataViewDocument,

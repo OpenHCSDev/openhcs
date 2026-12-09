@@ -7,6 +7,9 @@ It takes a binary image and labels the worms, untangling them and
 associating all of a worm's pieces together.
 """
 from __future__ import annotations
+
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -56,7 +59,6 @@ from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import (

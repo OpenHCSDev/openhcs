@@ -74,7 +74,7 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
-from openhcs.core.registry import KeyedAutoRegistry
+from arraypipe.registry import KeyedAutoRegistry
 
 
 class EdgeEnhancementStrategy(

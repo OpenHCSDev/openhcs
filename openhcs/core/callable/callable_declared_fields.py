@@ -8,12 +8,12 @@ from dataclasses import dataclass, fields
 from functools import cache
 from typing import Any, ClassVar
 
+from arraypipe.axes.axis_declarations import AxisRole
+from arraypipe.callable.callable_request_binding import CallableSignature
 from pycodify import PythonSourceLiteral
 from python_introspect import RuntimeParameterDeclarationABC
 
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.axes.axis_declarations import AxisRole
-from openhcs.core.callable.callable_request_binding import CallableSignature
 
 
 class DeclaredValue(ABC):

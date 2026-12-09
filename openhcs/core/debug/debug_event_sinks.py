@@ -5,6 +5,12 @@ from dataclasses import dataclass
 from typing import Callable, ClassVar, Mapping
 from uuid import uuid4
 
+from arraypipe.progress.types import (
+    PatternGroupProgressPhase,
+    ProgressContextPayload,
+    ProgressExecutionContext,
+)
+
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.debug.debug_runtime import (
     DebugBoundary,
@@ -25,11 +31,6 @@ from openhcs.core.debug.debug_types import (
     DebugCursor,
     DebugSessionRequest,
     SnapshotStoreRefSnapshotStoreBackendMixin,
-)
-from openhcs.core.progress.types import (
-    PatternGroupProgressPhase,
-    ProgressContextPayload,
-    ProgressExecutionContext,
 )
 
 

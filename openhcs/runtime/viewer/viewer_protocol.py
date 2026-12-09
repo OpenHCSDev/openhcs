@@ -11,12 +11,12 @@ from typing import Annotated, Self, TypeVar
 
 from annotated_types import Gt, Le
 
+from arraypipe.util.jsonable import Jsonable
 from python_introspect import (
     JsonObject,
     dataclass_from_mapping,
     to_jsonable,
 )
-from openhcs.core.util.jsonable import Jsonable
 from python_introspect.validation import validate_annotated_dataclass
 from pydantic import StrictInt
 from polystore.backend_registry import register_cleanup_callback

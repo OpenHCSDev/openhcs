@@ -7,11 +7,11 @@ from pathlib import Path
 
 import imageio.v3 as imageio
 import numpy as np
-
-from openhcs.core.equivalence.arrays import (
+from arraypipe.equivalence.arrays import (
     canonical_numpy_array,
     semantic_array_payload,
 )
+
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.source.source_projection import SourceArtifactProjection
 from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata

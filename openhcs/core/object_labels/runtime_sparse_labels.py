@@ -9,8 +9,9 @@ from types import MappingProxyType
 from typing import Any, ClassVar, cast
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceCountRuntimeSliceProjectableValue
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain, SpatialShapeYX

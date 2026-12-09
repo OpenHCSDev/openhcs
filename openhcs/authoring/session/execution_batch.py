@@ -6,10 +6,12 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
-from openhcs.core.execution.execution_state import (
-    TerminalExecutionStatus, ExecutionCompleted,
+from arraypipe.execution.execution_state import (
+    ExecutionCompleted,
+    TerminalExecutionStatus,
     parse_terminal_status,
 )
+
 
 
 @dataclass(frozen=True, slots=True)

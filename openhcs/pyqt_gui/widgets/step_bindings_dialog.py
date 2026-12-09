@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from arraypipe.source.source_metadata_filters import SourceFilterClause
 from pyqt_reactive.widgets.editable_table import (
     INVALID_CELL_VALUE_ERRORS,
     CellEditContext,
@@ -30,7 +31,6 @@ from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_binding_plans import SourceBindingMatchField
 from openhcs.core.source.source_binding_workspace import SourceCandidate
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import ComponentSelector, MetadataSelector
 
 

@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import abstractmethod
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import NDIMAGE_CONSTANT_MODE
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,

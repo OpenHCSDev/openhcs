@@ -3,6 +3,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from arraypipe.debug.debug_view_models import (
+    DebugViewSection,
+    DebugViewSectionRenderer,
+    TableDebugViewSection,
+    TextDebugViewSection,
+)
 from zmqruntime.messages import ExecutionStatusSnapshot
 
 from formbridge.bridge.dto import UiWindowSnapshotResult
@@ -12,12 +18,6 @@ from openhcs.agent.dto.runtime_bootstrap_dto import (
     RuntimeServerScanResult,
 )
 from openhcs.agent.dto.runtime_execution_status_dto import RuntimeExecutionStatus
-from openhcs.core.debug.debug_view_models import (
-    DebugViewSection,
-    DebugViewSectionRenderer,
-    TableDebugViewSection,
-    TextDebugViewSection,
-)
 from openhcs.mcp.dev_client_render_options import CatalogRenderOptions
 from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 

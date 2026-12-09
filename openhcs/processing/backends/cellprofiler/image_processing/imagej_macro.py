@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
+from arraypipe.payload.vfs_protocol import DatasetInputFile
 
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
@@ -20,7 +21,6 @@ from openhcs.core.config.pipeline_config import FijiStreamingConfig
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload
-from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
@@ -37,7 +37,7 @@ from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
 @numpy(contract=FlexibleContract)
 def run_imagej_macro(
     image: np.ndarray,
-    macro_path: PlateInputFile = "macro.ijm",
+    macro_path: DatasetInputFile = "macro.ijm",
     input_filenames: tuple[str, ...] = ("input_0.tiff",),
     output_filenames: tuple[str, ...] = ("output_0.tiff",),
     output_image_names: tuple[str, ...] = ("ImageJOutput",),

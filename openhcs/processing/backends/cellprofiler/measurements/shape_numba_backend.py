@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
-from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from openhcs.processing.backends.analysis.region_properties import LabelRegionPropertiesBackendStrategy
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import (
     ShapeFeatureArrays,

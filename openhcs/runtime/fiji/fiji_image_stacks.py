@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 
-from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiCoordinateKey,
     FijiHyperstackCoordinates,

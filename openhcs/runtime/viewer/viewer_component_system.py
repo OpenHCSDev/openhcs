@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import ClassVar, Generic, TypeAlias, TypeVar
 
+from arraypipe.axes.declared_axes import DeclaredAxes
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from polystore.streaming_constants import StreamingDataType
 from zmqruntime.viewer_protocol import (
@@ -18,7 +19,6 @@ from zmqruntime.viewer_protocol import (
 )
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 
-from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,

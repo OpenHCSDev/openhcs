@@ -11,13 +11,14 @@ from enum import Enum
 from pathlib import Path
 from typing import Generic, TypeVar
 
+from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactPlan,
 )
 from openhcs.core.artifacts.relations import ArtifactSidecarSourceRelation
-from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey

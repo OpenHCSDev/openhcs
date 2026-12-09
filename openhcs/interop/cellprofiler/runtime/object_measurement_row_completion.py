@@ -9,6 +9,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import ClassVar
 
+from arraypipe.payload.field_spec import FieldSpec
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 
@@ -26,7 +27,6 @@ from openhcs.core.measurements.measurement_row_values import (
     measurement_object_label,
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

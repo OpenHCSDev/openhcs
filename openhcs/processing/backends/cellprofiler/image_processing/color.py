@@ -1,6 +1,9 @@
 """Shared CellProfiler color literal semantics."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import ColourAxis
+
 import openhcs.processing.backends.cellprofiler.image_processing.gray_to_color
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing
 import openhcs.processing.backends.cellprofiler.image_processing.invert_for_printing_ops
@@ -14,7 +17,6 @@ from typing import ClassVar
 
 import numpy as np
 
-from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy

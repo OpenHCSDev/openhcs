@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from os import environ
+
+from arraypipe.execution.native_threading import native_thread_count_environment_keys
+
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.session import SessionEventBatch, SessionEventsRequest
 from formbridge.bridge.dto import (
@@ -25,7 +28,6 @@ from formbridge.bridge.service import (
 )
 from formbridge.runtime_platform import AgentRuntimePlatform
 
-from openhcs.core.execution.native_threading import native_thread_count_environment_keys
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 

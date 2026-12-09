@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
-from openhcs.core.components.component_values import AxisValues
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.components.component_values import AxisValues
+from arraypipe.source.source_metadata import SourceMetadataMapping
+
 from openhcs.core.source.source_matching import source_component_metadata_raw_value
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 
 
 @dataclass(frozen=True, init=False)

@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 from typing import Optional
 
+from arraypipe.axes.axis_declarations import Axis
+
 from openhcs.constants.constants import Backend
 from polystore.filemanager import FileManager
 from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
@@ -18,7 +20,6 @@ from openhcs.microscopes.imagexpress_metadata import (
     ImageXpressMetadataHandler,
 )
 from openhcs.microscopes.vendor_layout import VirtualMappingSource
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.domains.microscopy.axes import Microscopy
 
 logger = logging.getLogger(__name__)

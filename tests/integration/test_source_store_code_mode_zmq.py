@@ -8,6 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_metadata import SourceMetadataFields
+from arraypipe.source.source_metadata_filters import SourceFilterClause
 from objectstate import set_global_config
 from ome_zarr.format import Format
 from polystore.bioformats_java import BioFormatsJavaContext
@@ -17,7 +21,6 @@ from zmqruntime.execution.responses import (
 )
 
 from openhcs.constants.constants import Backend
-from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -33,7 +36,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import SourceSelector
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
@@ -41,7 +43,6 @@ from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,
@@ -61,7 +62,6 @@ from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerOrchestratorCodePayload,
 )
 from tests.ome_zarr_fixture import NGFF_FORMATS, write_ngff_plate
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.domains.microscopy.axes import Microscopy
 
 LIVE_ZMQ_ENV = "OPENHCS_RUN_SOURCE_STORE_ZMQ_ACCEPTANCE"

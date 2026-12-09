@@ -7,6 +7,8 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from arraypipe.orchestrator.cancellation import ExecutionCancelledError
+from arraypipe.progress.types import ProgressExecutionContext
 from zmqruntime.execution.logs import ExecutionWorkerLogIdentity
 from zmqruntime.messages import ExecutionStatus
 
@@ -16,9 +18,7 @@ from openhcs.core.orchestrator.bundle_execution_results import (
     BundleExecutionResults,
     BundleExecutionTargetFields,
 )
-from openhcs.core.orchestrator.cancellation import ExecutionCancelledError
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode
-from openhcs.core.progress.types import ProgressExecutionContext
 from openhcs.core.util.xdg_paths import get_openhcs_log_dir
 
 logger = logging.getLogger(__name__)

@@ -15,9 +15,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from openhcs.core.execution.execution_state import ExecutionCompletionPayload
-from openhcs.core.execution.manager_execution_state import ManagerExecutionState
-from openhcs.core.execution.orchestrator_states import OrchestratorState
+from arraypipe.execution.execution_state import ExecutionCompletionPayload
+from arraypipe.execution.manager_execution_state import ManagerExecutionState
+from arraypipe.execution.orchestrator_states import OrchestratorState
+
 
 
 @dataclass(frozen=True)

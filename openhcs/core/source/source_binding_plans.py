@@ -5,17 +5,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar
 
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.axes.component_set import ComponentSet
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
-from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_metadata_filters import (
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.source_metadata_filters import (
     MetadataExtractionRule,
     normalize_source_binding_values,
 )
+from metaclass_registry import AutoRegisterMeta
+
+from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
+from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_selectors import _require_name
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 

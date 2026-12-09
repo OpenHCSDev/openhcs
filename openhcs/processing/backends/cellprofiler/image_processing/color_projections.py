@@ -4,9 +4,9 @@ from abc import ABC, abstractmethod
 from enum import Enum
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.processing.backends.processors.weighted_projection import _indexed_weighted_projection
 
 

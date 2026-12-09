@@ -6,6 +6,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.equivalence.cells import (
     RuntimeCellMissingStrategy,
     RuntimeCellSignature,
@@ -20,7 +22,6 @@ from openhcs.core.equivalence.keys import (
 from openhcs.core.equivalence.measurement_name_parts import RuntimeMeasurementNamePartsProjection
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 
 RuntimeMeasurementFact = tuple[
     RuntimeMeasurementFeatureKey,

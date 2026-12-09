@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
@@ -18,7 +19,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,

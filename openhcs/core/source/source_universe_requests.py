@@ -5,6 +5,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar, Mapping, Sequence
 
+from arraypipe.source.source_metadata import SourceMetadataMapping
 from metaclass_registry import AutoRegisterMeta
 
 from polystore.constants import Backend
@@ -25,7 +26,6 @@ from openhcs.core.source.source_bindings import (
 )
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.steps.function_io import get_all_image_paths

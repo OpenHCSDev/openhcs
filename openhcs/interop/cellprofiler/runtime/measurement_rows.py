@@ -9,10 +9,11 @@ from enum import Enum
 import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
+from arraypipe.payload.field_spec import FieldSpec
+
 
 
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata, as_runtime_value
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_tabular_values import (

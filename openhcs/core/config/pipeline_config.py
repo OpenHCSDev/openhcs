@@ -19,10 +19,40 @@ from typing import Optional, Union, List, Annotated, ClassVar, Self
 from enum import Enum
 from abc import ABC, abstractmethod
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
+from arraypipe.axes.axis_declarations import (
+    Axis,
+    AxisFamily,
+    AxisRole,
+    ColourAxis,
+    GroupingDeclaration,
+    PartitionAxis,
+    StackAxis,
+    TileAxis,
+    TimeAxis,
+)
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.axes.declared_axes import (
+    DECLARED_AXES_FIELD,
+    DeclaredAxes,
+    DeclaredAxis,
+)
+from arraypipe.config.input_source import InputSource, ReadPreviousStep
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.vfs_protocol import DatasetOutputDirectory, DatasetOutputFile
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+    SourceMetadataScalar,
+    source_metadata_scalar,
+)
+from arraypipe.source.source_metadata_filters import (
+    SourceFilterClause,
+    normalize_source_binding_values,
+)
+from arraypipe.source.source_path_identity import source_path_posix
 from polystore import config as _polystore_config
 from polystore.constants import Backend
-from openhcs.core.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily, AxisRole, ColourAxis, GroupingDeclaration, PartitionAxis, StackAxis, TileAxis, TimeAxis
+from arraypipe.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
 from metaclass_registry import REPLACES_REGISTERED_ATTRIBUTE, AutoRegisterMeta
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
@@ -40,14 +70,7 @@ from zmqruntime.config import (
 from zmqruntime.viewer_protocol import ViewerWireValue
 from zmqruntime.transport import get_default_transport_mode
 
-from openhcs.core.axes.declared_axes import (
-    DECLARED_AXES_FIELD,
-    DeclaredAxes,
-    DeclaredAxis,
-)
-from openhcs.core.config.input_source import InputSource, ReadPreviousStep
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from openhcs.core.source.source_binding_plans import (
@@ -55,9 +78,7 @@ from openhcs.core.source.source_binding_plans import (
     _SourceBindingPlanBase,
 )
 from openhcs.core.source.source_binding_roles import ImagePlaneSource
-from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from openhcs.core.payload.vfs_protocol import PlateOutputDirectory, PlateOutputFile
 
 
 from openhcs.core.config.streaming_config_declarations import (
@@ -65,10 +86,6 @@ from openhcs.core.config.streaming_config_declarations import (
     NapariViewer,
     ViewerFamily,
     ViewerType,
-)
-from openhcs.core.source.source_metadata_filters import (
-    SourceFilterClause,
-    normalize_source_binding_values,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.runtime.viewer.napari_display_settings import (
@@ -81,14 +98,7 @@ from openhcs.runtime.viewer.viewer_display import (
     ViewerSlotFamily,
 )
 from openhcs.utils.environment import OpenHCSProcessEnvironment
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    SourceMetadataMapping,
-    source_metadata_scalar,
-)
-from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
 
@@ -1189,7 +1199,7 @@ class PathPlanningConfig(PartitionFilterConfig):
     """Non-empty suffix appended to the input dataset name to form the output dataset root."""
 
     global_output_folder: Annotated[
-        Optional[PlateOutputDirectory], abbreviation("global_folder")
+        Optional[DatasetOutputDirectory], abbreviation("global_folder")
     ] = None
     """
     Optional parent directory for output dataset roots.
@@ -1458,7 +1468,7 @@ class FijiStreamingConfig(
 # The active domain's configuration sections join before the compilation-debug section, which stays last.
 from importlib import import_module  # noqa: E402
 
-from openhcs.core.config.config_sections import GlobalConfigSection  # noqa: E402
+from arraypipe.config.config_sections import GlobalConfigSection  # noqa: E402
 
 for _domain_config_module in AxisFamily.active().config_modules:
     import_module(_domain_config_module)
@@ -1476,7 +1486,7 @@ class CompilationDebugConfig(AnnotatedDataclassValidationMixin, Enableable):
     """Optional persistence of compiler-owned diagnostic artifacts."""
 
     compiled_execution_bundle_path: Annotated[
-        Optional[PlateOutputFile], abbreviation("bundle")
+        Optional[DatasetOutputFile], abbreviation("bundle")
     ] = None
     """Destination for a pickle of the immutable compiled execution bundle.
 
@@ -1492,7 +1502,7 @@ from objectstate.lazy_factory import _inject_all_pending_fields
 _inject_all_pending_fields()
 
 # The config family is complete here: refuse a field no form control can be built for.
-from openhcs.core.util.stated_types import require_stated_field_types
+from arraypipe.util.stated_types import require_stated_field_types
 
 require_stated_field_types(GlobalPipelineConfig)
 

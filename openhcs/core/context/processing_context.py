@@ -18,6 +18,8 @@ from types import MappingProxyType
 from typing import Any, TypeVar, cast
 
 
+from arraypipe.payload.runtime_stack_cache import RuntimeImageStackCache
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from polystore.filemanager import FileManager
 from zmqruntime.config import ZMQConfig
 
@@ -29,12 +31,10 @@ from openhcs.core.debug.debug_runtime import (
 )
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCache
-from openhcs.core.payload.runtime_stack_cache import RuntimeImageStackCache
 from openhcs.core.payload.runtime_source_binding_cache import RuntimeSourceBindingContextCache
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentityCache
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import StreamingConfig

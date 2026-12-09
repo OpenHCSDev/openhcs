@@ -7,12 +7,13 @@ from functools import wraps
 from types import MappingProxyType
 from typing import Any, Mapping
 
+from arraypipe.callable.callable_request_binding import CallableRequestBinding
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+
 from openhcs.core.callable.callable_contract import (
     CallableProjection,
     _mutable_callable_namespace,
 )
-from openhcs.core.callable.callable_request_binding import CallableRequestBinding
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 
 
 @dataclass(frozen=True)

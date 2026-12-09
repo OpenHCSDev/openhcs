@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QWidget,
 )
+from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from pyqt_reactive.services.window_manager import WindowManager
 from pyqt_reactive.widgets.shared.dock_layout import DockPanes
 
@@ -31,7 +32,6 @@ from openhcs.agent.dto.session import PipelineFileRequest
 from openhcs.authoring.session.operations.pipelines import LoadPipelineFile
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.io.pipeline_import import PipelineImporter
-from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.services.window_config import (
     StartupWindowPresentation,

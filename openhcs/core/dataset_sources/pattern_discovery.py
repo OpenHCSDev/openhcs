@@ -13,9 +13,9 @@ from pathlib import Path
 from collections.abc import Sequence
 from typing import Any, Dict, List, Optional, Union
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily, GroupingDeclaration
 from polystore.filemanager import FileManager
 
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GroupingDeclaration
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.execution.runtime_pattern_cache import RuntimePatternDiscoveryCache

@@ -963,7 +963,7 @@ class ObjectLabelValue(
             return dict(self.source_component_metadata)
         return source_component_metadata
 
-    def handle_cellprofiler_profile_payload_fields(self):
+    def profile_payload_shape(self):
         return ObjectLabelStorageStrategy.for_value(self).label_shape(self)
 
     def dense_label_array(self) -> Any:

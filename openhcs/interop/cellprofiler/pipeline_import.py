@@ -8,6 +8,9 @@ from dataclasses import dataclass, replace
 from inspect import Parameter, signature
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
+from arraypipe.config.input_source import InputSource, ReadPipelineStart
+from arraypipe.payload.vfs_protocol import FileManagerLike
 from objectstate import config_context
 from objectstate.lazy_factory import (
     resolve_lazy_configurations_for_serialization,
@@ -27,7 +30,6 @@ from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     FunctionPatternSyntax,
 )
-from openhcs.core.config.input_source import InputSource, ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepSourceBindingsConfig,
@@ -44,7 +46,6 @@ from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 from openhcs.core.pipeline.artifact_planning import extract_artifact_declarations
 from openhcs.core.source.source_binding_declarations import source_binding_group_keys_for_group_by
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.interop.cellprofiler.compile_time_contracts import (
     CellProfilerInvocationContractProvider,
 )
@@ -55,7 +56,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     SettingsBinder,
     SettingToKeywordBinding,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
 
 
 @dataclass(frozen=True, slots=True)

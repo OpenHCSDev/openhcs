@@ -4,6 +4,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Annotated
+
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.runtime_batch_executors import runtime_callable_defaults
 from openhcs.core.object_labels.runtime_relationships import (
@@ -28,7 +31,6 @@ from openhcs.core.equivalence.relationships import (
 )
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeatureDeclaration,
@@ -773,7 +775,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 )
 from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.payload.field_spec import FieldSpec
+from arraypipe.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

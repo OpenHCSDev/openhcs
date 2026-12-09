@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from python_introspect import JsonObject, to_jsonable
 
 from formbridge.contracts import AgentWarning
@@ -21,7 +22,6 @@ from openhcs.agent.dto.execution_artifact_plan_dto import (
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.function_artifact_materialization import planned_materialization_preview
 
 MAX_INSPECTION_AXES = 8

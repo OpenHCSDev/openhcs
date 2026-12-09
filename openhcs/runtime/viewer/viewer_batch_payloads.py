@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Generic
 
+from arraypipe.axes.declared_axes import DeclaredAxes
 from zmqruntime.viewer_protocol import (
     ViewerBatchMessageType,
     ViewerBatchWireField,
@@ -11,7 +12,6 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
-from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_component_metadata import ViewerComponentNameMetadata
 from openhcs.runtime.viewer.viewer_component_system import (

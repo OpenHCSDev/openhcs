@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_threshold_numba_otsu_weighted import running_variance_numba
 
 

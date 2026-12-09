@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Union
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from polystore.bioformats_storage import BioFormatsStorageBackend
 from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
@@ -33,7 +34,6 @@ from openhcs.core.dataset_sources.interfaces import (
     MetadataHandler,
 )
 from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 

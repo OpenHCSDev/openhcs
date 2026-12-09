@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming.viewer_transport import (
     ViewerStreamProducer,
@@ -15,7 +16,6 @@ from polystore.streaming.viewer_transport import (
 from polystore.constants import Backend
 from openhcs.core.axes.axis_filter import step_axis_allows_config
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_projection_source_identity import (
     RequiredSourceComponentMetadata,
     RuntimeProjectionSourceIdentityRequest,

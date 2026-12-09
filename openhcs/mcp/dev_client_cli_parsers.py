@@ -8,6 +8,8 @@ from dataclasses import is_dataclass
 from pathlib import Path
 from typing import cast, get_type_hints
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.axes.component_filters import ComponentFilters
 from python_introspect import (
     JsonObject,
     JsonValue,
@@ -25,8 +27,6 @@ from formbridge.bridge.dto import (
     SemanticFields,
     UiObjectStateFieldFilter,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily
-from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.plate.plate_file_inventory import ALL_PLATE_FILE_KINDS
 from openhcs.mcp.dev_client_cli_models import McpDevCliUsageError
 

@@ -17,9 +17,10 @@ import traceback
 from dataclasses import dataclass, replace
 from typing import Callable
 
+from arraypipe.util.stated_types import require_stated_parameter_types
+
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
-from openhcs.core.util.stated_types import require_stated_parameter_types
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
 
 

@@ -16,7 +16,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar
 
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 
 
 class RowQualifierFormat(ABC):

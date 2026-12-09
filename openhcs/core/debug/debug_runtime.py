@@ -41,14 +41,14 @@ from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     RelationshipsArtifactType,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
-from openhcs.core.progress.types import (
+from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
+from arraypipe.progress.types import (
     ErrorProgressStatus,
     StartedProgressStatus,
     SuccessProgressStatus,
 )
-from openhcs.core.payload.vfs_protocol import FileManagerLike
-from openhcs.core.progress.types import ProgressExecutionContext
+from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.progress.types import ProgressExecutionContext
 
 
 class DebugCommandType(ABC, metaclass=AutoRegisterMeta):

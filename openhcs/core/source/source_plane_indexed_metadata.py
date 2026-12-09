@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.source.source_metadata import (
+    SOURCE_PLANE_COUNT_FIELD,
+    SOURCE_PLANE_INDEX_FIELD,
+    SourceMetadataFields,
+)
+
 from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     common_source_component_metadata,
@@ -10,11 +16,6 @@ from openhcs.core.source.source_image_identity import (
 from openhcs.core.source.source_matching import (
     source_component_metadata_value,
     source_metadata_value,
-)
-from openhcs.core.source.source_metadata import (
-    SOURCE_PLANE_COUNT_FIELD,
-    SOURCE_PLANE_INDEX_FIELD,
-    SourceMetadataFields,
 )
 
 

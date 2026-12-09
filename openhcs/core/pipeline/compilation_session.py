@@ -6,6 +6,8 @@ from dataclasses import dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping, get_type_hints
 
+from arraypipe.payload.vfs_protocol import DatasetPathDeclaration, FileManagerLike
+from arraypipe.source.source_metadata import SourceMetadataFields
 from objectstate import DataclassFieldAccess
 
 
@@ -14,13 +16,10 @@ from openhcs.core.callable.function_pattern_syntax import (
     DeclaredPathResolver,
 )
 from openhcs.core.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
-from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.payload.vfs_protocol import DatasetPathDeclaration
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.context.processing_context import CompilingContext
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 
 @dataclass(frozen=True)

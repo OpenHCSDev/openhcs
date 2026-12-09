@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.config.input_source import InputSource
 from formbridge.forms.ui_utils import FieldDisplayText
 from formbridge.services.window_code_document import use_external_code_editor
 from objectstate import ScopeKey
@@ -62,7 +64,6 @@ from openhcs.authoring.session.operations.pipelines import (
 from openhcs.authoring.session.pipelines import PipelineObjectStateBinding
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import PipelineStepsView
-from openhcs.core.config.input_source import InputSource
 from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     ProcessingConfig,
@@ -105,7 +106,6 @@ from openhcs.pyqt_gui.widgets.shared.services.pipeline_editor_workflows import (
 )
 from openhcs.pyqt_gui.windows.dual_editor_tabs import ArtifactsTab, StepSettingsTab
 from openhcs.pyqt_gui.windows.dual_editor_window import DualEditorWindow
-from openhcs.core.axes.axis_declarations import Axis
 
 logger = logging.getLogger(__name__)
 

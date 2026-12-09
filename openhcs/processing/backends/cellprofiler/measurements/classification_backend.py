@@ -4,9 +4,9 @@ from abc import abstractmethod
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

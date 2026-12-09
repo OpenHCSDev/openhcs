@@ -14,10 +14,11 @@ import logging
 import re
 from pathlib import Path
 
+from arraypipe.payload.vfs_protocol import FileManagerLike
+
 
 from openhcs.constants import Backend
 from openhcs.core.source.source_binding_roles import ImagePlaneSource
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 from openhcs.interop.cellprofiler.parser_models import (
     ModuleBlock,

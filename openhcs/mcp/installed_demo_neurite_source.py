@@ -7,10 +7,10 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import Axis
 from zmqruntime.config import TransportMode
 
 from openhcs.agent.dto.plate import PlateFileQueryRecordSummary, PlateFileQueryResult
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.config.pipeline_config import LazyNapariStreamingConfig
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.plate.plate_file_inventory import PlateFileKind

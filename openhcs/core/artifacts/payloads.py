@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.payload.runtime_array_values import is_array_payload
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.payload.runtime_array_values import is_array_payload
 from openhcs.core.payload.runtime_tabular_values import is_table_payload
 
 

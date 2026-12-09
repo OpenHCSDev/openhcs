@@ -5,6 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Mapping, Sequence
 
+from arraypipe.progress.execution_runtime_projection import (
+    ExecutionRuntimeProjection,
+    build_execution_runtime_projection,
+)
+from arraypipe.progress.types import ProgressEvent
 from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
 
 
@@ -14,12 +19,7 @@ from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,
     DebugTerminalSummary,
 )
-from openhcs.core.progress.execution_runtime_projection import (
-    ExecutionRuntimeProjection,
-    build_execution_runtime_projection,
-)
 from openhcs.core.debug.debug_runtime import DebugSnapshot
-from openhcs.core.progress.types import ProgressEvent
 
 
 @dataclass(frozen=True)

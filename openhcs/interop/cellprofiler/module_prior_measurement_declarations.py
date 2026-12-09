@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import replace
 from functools import lru_cache
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -21,7 +23,6 @@ from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import CellProfilerMeasurementFeature
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

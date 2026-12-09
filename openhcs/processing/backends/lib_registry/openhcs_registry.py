@@ -20,6 +20,8 @@ from threading import RLock
 from typing import Any, ClassVar, Dict, List, Tuple
 from weakref import WeakKeyDictionary
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.util.stated_types import require_stated_parameter_types
 from metaclass_registry import import_module_preserving_root_logging
 import openhcs.processing
 from openhcs.core.callable.catalog_declarations import (
@@ -44,9 +46,7 @@ from openhcs.core.callable.unified_registry import (
 )
 
 from openhcs.constants import MemoryType
-from openhcs.core.util.stated_types import require_stated_parameter_types
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from python_introspect import is_declared_public_name
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,

@@ -5,9 +5,9 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.source.source_image_identity import SourceComponentMetadata
 from openhcs.core.source.source_image_provenance import (
     SourceImageProvenance,

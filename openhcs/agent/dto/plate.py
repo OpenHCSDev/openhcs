@@ -45,7 +45,7 @@ from python_introspect import JsonObject, JsonValue, to_jsonable
 from openhcs.agent.dto.common import ImageSampleWindowFields, SCHEMA_VERSION
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.constants import Backend
-from openhcs.core.axes.component_filters import ComponentFilters
+from arraypipe.axes.component_filters import ComponentFilters
 from openhcs.core.config.pipeline_config import NapariDisplayConfig
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.core.io.viewer_streaming_lifecycle import (
@@ -73,7 +73,7 @@ from openhcs.core.plate.plate_image_records import (
     PlateFileRecordIdentityMixin,
 )
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
-from openhcs.core.util.jsonable import JsonableTypeMeta
+from arraypipe.util.jsonable import JsonableTypeMeta
 
 
 COMPONENT_FILTERS_DESCRIPTION = (

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from types import ModuleType
 from typing import ClassVar, TypeVar
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from pycodify import FormatContext, PythonSourceLiteral, SourceFragment, imported_name
 
 from openhcs.core.callable.callable_contract import CallableContract
@@ -22,7 +23,6 @@ from openhcs.core.callable.callable_declarations import (
     importable_function as declared_importable_function,
     importable_submodule as declared_importable_submodule,
 )
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.registry_service import RegistryService
 from openhcs.core.callable.unified_registry import FunctionMetadata
 

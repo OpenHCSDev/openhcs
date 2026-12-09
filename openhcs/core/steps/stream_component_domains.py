@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, TypeAlias
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.registry import KeyedAutoRegistry
 from polystore.exceptions import MetadataNotFoundError
 from polystore.streaming.viewer_transport import ViewerStreamSourceIdentity
 
-from openhcs.core.axes.axis_declarations import AxisFamily
-from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.viewer.viewer_component_system import ViewerComponentLayout
 

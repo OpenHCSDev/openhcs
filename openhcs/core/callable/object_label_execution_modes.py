@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from arraypipe.registry import KeyedAutoRegistry
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.aligned_image_execution_modes import (
@@ -15,7 +16,6 @@ from openhcs.core.payload.aligned_image_execution_modes import (
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.registry import KeyedAutoRegistry
 
 
 class SingletonRuntimeSlice(ABC):

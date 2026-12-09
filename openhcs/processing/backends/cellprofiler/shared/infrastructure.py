@@ -9,6 +9,13 @@ from dataclasses import replace
 from enum import Enum
 from typing import Callable, ClassVar
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
+from arraypipe.source.source_metadata_filters import (
+    MetadataExtractionRule,
+    SourceFilterClause,
+    SourceFilterMatchType,
+)
+
 
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
@@ -43,11 +50,6 @@ from openhcs.core.source.source_matchers import (
     TextDoesNotContain,
 )
 from openhcs.core.source.source_matching import source_metadata_component
-from openhcs.core.source.source_metadata_filters import (
-    MetadataExtractionRule,
-    SourceFilterClause,
-    SourceFilterMatchType,
-)
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     MetadataSelector,
@@ -71,7 +73,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     repeating_setting_blocks,
     setting_name_matches,
 )
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily, ColourAxis, StackAxis
 from openhcs.processing.backends.cellprofiler.shared.source_filter_parsing import _source_filter_clauses
 from openhcs.processing.backends.cellprofiler.shared.source_metadata_modules import CellProfilerPathMetadataSource
 

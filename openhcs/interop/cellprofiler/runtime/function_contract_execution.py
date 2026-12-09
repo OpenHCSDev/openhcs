@@ -6,6 +6,8 @@ import inspect
 import time
 from collections.abc import Callable, Mapping
 
+from arraypipe.payload.runtime_array_values import array_geometry
+
 from openhcs.core.callable.library_contract_call import CallableContractContractCall
 from openhcs.core.callable.pure2d_strategies import (
     Pure2DAuxiliaryOutputAggregator,
@@ -24,7 +26,6 @@ from openhcs.core.callable.processing_contracts import (
     ProcessingContract,
     Pure2DSliceResultBatch,
 )
-from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.callable.runtime_batch_contracts import (
     RuntimeBatchInvocationRequest,
     SliceIndexRuntimeParameter,

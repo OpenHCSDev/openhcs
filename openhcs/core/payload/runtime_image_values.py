@@ -1,7 +1,29 @@
 """Nominal runtime image payload values and metadata."""
 
 from __future__ import annotations
-from openhcs.core.axes.alias_property import AliasProperty
+
+from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.payload.payload_axes import (
+    PayloadAxes,
+    RuntimePlaneAxisSpec,
+    SpatialAxisSpec,
+    UndeclaredAxisSpec,
+)
+from arraypipe.payload.runtime_array_values import (
+    DataBackedRuntimeArrayPayload,
+    RuntimeArrayData,
+    RuntimeArrayPayload,
+    array_geometry,
+    is_array_payload,
+    mask_array,
+    runtime_array_operand,
+)
+from arraypipe.payload.runtime_slice_memory import (
+    stack_runtime_slices,
+    uses_accelerator,
+)
+
 from openhcs.core.payload.image_mask_domain import (
     ImageMaskDomain,
     ImageUnitIntervalIntensityMetadata,
@@ -27,10 +49,6 @@ from typing import Any, TypeVar
 
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
-from openhcs.core.payload.runtime_slice_memory import (
-    stack_runtime_slices,
-    uses_accelerator,
-)
 from arraybridge.devices import HOST, Device
 from python_introspect import dataclass_from_mapping, to_jsonable
 from zmqruntime.viewer_protocol import (
@@ -40,8 +58,6 @@ from zmqruntime.viewer_protocol import (
 )
 from collections.abc import Mapping
 
-from openhcs.core.payload.payload_axes import PayloadAxes, RuntimePlaneAxisSpec, SpatialAxisSpec, UndeclaredAxisSpec
-from openhcs.core.payload.runtime_array_values import DataBackedRuntimeArrayPayload, RuntimeArrayPayload, array_geometry, is_array_payload, mask_array, runtime_array_operand
 from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxis,
@@ -66,8 +82,6 @@ from openhcs.core.source.source_spatial_domain import (
 from openhcs.core.source.source_spatial_domain import (
     _spatial_shape_pair as _source_spatial_shape_pair,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from typing import ClassVar
 
 from openhcs.core.source.source_spatial_domain_adapters import (

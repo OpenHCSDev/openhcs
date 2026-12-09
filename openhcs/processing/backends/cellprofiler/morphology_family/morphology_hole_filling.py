@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import HolePredicate
 
 

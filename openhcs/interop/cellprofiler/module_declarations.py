@@ -14,17 +14,25 @@ from typing import (
     ClassVar,
 )
 
+from arraypipe.axes.axis_declarations import (
+    Axis,
+    AxisFamily,
+    AxisRole,
+    GroupingDeclaration,
+    Ungrouped,
+)
+from arraypipe.config.input_source import (
+    InputSource,
+    ReadPipelineStart,
+    ReadPreviousStep,
+)
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
 )
 from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogDeclaration
-from openhcs.core.config.input_source import (
-    InputSource,
-    ReadPipelineStart,
-    ReadPreviousStep,
-)
 from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
@@ -40,7 +48,6 @@ from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     ArtifactInputPlan,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.interop.cellprofiler.module_artifact_contracts import (
     CellProfilerModuleArtifactContracts,
 )
@@ -59,13 +66,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
-)
-from openhcs.core.axes.axis_declarations import (
-    Axis,
-    AxisFamily,
-    AxisRole,
-    GroupingDeclaration,
-    Ungrouped,
 )
 
 

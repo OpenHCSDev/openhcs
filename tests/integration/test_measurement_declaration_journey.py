@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_metadata_filters import SourceFilterClause
+
 from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.invocation_contract_providers import MainFlowArtifactContractProvider
-from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.progress.types import ProgressExecutionContext
 from dataclasses import dataclass, replace
 from csv import DictReader
 from inspect import unwrap
@@ -58,7 +61,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     SourceSelector,
@@ -91,7 +93,6 @@ from openhcs.processing.custom_functions.runtime_registry import (
     register_custom_function,
 )
 from openhcs.core.materialization.options import CsvOptions
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 

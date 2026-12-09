@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 from collections.abc import Iterator
+
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_values import is_structural_missing_measurement_cell
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.field_spec import FieldSpec
 
 
 from collections.abc import Callable, Sequence

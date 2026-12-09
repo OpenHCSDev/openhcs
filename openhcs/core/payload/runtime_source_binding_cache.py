@@ -7,14 +7,15 @@ from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Hashable
 
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.source.source_metadata import SourceMetadataMapping
+from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+from arraypipe.source.source_metadata_records import ResolvedSourceMetadataRecord
+from arraypipe.source.source_path_identity import source_path_identity_key
+
 
 from openhcs.core.source.source_binding_matched_image_set import SourceIdentityResolutionContext
 from openhcs.core.source.source_matching import source_component_metadata_items
-from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
-from openhcs.core.source.source_metadata_records import ResolvedSourceMetadataRecord
-from openhcs.core.source.source_path_identity import source_path_identity_key
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_pattern_resolution import (
     DeclaredSourceMetadataRecord,
     SourceCandidatePathResolution,

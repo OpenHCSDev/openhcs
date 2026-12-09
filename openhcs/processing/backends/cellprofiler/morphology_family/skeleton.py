@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 from collections.abc import Callable
+
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
@@ -25,7 +29,6 @@ from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFea
 from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
@@ -37,7 +40,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.morphology_family.skeleton_measurements import (
     ObjectSkeletonMeasurement,

@@ -11,8 +11,9 @@ from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
 from typing import ClassVar
 
-from openhcs.core.axes.alias_property import AliasProperty
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 
 
 # ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import replace
 
+from arraypipe.execution.execution_state import ExecutionFailed
 from formbridge.selection import AllItems, SelectionScope
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
@@ -53,9 +54,6 @@ from openhcs.pyqt_gui.services.ui_bridge_session_actions import (
     SessionOperationActionProvider,
 )
 from openhcs.pyqt_gui.widgets.plate_manager import PlateManagerWidget
-from openhcs.core.execution.execution_state import (
-    ExecutionFailed,
-)
 PLATE_MANAGER_ACTIONS_TITLE = "Plate manager actions"
 PLATE_MANAGER_STATE_DECLARATION: UiOwnedStateSurfaceDeclaration = (
     state_surface_declaration_for_identity(

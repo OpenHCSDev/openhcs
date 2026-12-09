@@ -6,13 +6,13 @@ from dataclasses import dataclass, field
 from typing import TypeAlias
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis, StackAxis
+from arraypipe.source.common_runtime_value import CommonRuntimeValue
 from napari.utils.transforms import Affine
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.core.axes.axis_declarations import ColourAxis, StackAxis
 from openhcs.core.io.roi_source_metadata import ROIPlaneMetadata
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.common_runtime_value import CommonRuntimeValue
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,

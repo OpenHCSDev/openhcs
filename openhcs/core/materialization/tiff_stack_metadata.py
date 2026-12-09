@@ -6,12 +6,12 @@ from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from arraypipe.axes.axis_declarations import Axis
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
     MostDerivedContextStrategyMixin,
 )
 
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.materialization.backend_saver import PathHelper
 from openhcs.core.materialization.input_projections import MaterializationInput
 from openhcs.core.materialization.options import TiffStackOptions

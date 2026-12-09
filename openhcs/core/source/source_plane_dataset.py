@@ -4,15 +4,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import cast
 
+from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis, TileAxis
+from arraypipe.source.source_path_identity import absolute_source_path
 
-from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis, TileAxis
+
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_candidate import (
     SourceCandidate,
     SourceDatasetIdentity,
     SourcePlaneStoreIdentity,
 )
-from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.source.source_projection_set import SourceDatasetDiagnostic
 
 

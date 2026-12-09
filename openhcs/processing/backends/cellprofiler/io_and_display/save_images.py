@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.sidecars import MaterializedImageCopy
+from arraypipe.materialization.constants import WriteMode
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
@@ -17,7 +21,6 @@ from urllib.parse import quote
 from python_introspect import set_signature_analysis_target
 
 from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.sidecars import MaterializedImageCopy
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.relations import (
     ArtifactSpecRelation,
@@ -36,7 +39,6 @@ from openhcs.core.pipeline.function_contracts import (
     runtime_context_parameter,
     special_inputs,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -66,7 +68,6 @@ from openhcs.core.materialization.path_scopes import (
     ExecutionAxisMaterializationRelativePathScope,
 )
 from openhcs.core.materialization.options import ImageFileOptions
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext

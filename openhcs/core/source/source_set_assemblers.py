@@ -4,11 +4,12 @@ from abc import abstractmethod
 from collections.abc import Mapping
 from typing import cast
 
-from openhcs.core.registry import NominalTypeKeyedRegistry
+from arraypipe.registry import NominalTypeKeyedRegistry
+from arraypipe.source.source_metadata import SourceMetadataScalar
+
 from openhcs.core.source.source_binding_plans import PairByMetadata, PairByOrder
 from openhcs.core.source.source_candidate import SourceCandidate
 from openhcs.core.source.source_matching import merge_source_metadata
-from openhcs.core.source.source_metadata import SourceMetadataScalar
 from openhcs.core.source.source_set_records import (
     _ImportedMetadataIndex,
     _source_set,

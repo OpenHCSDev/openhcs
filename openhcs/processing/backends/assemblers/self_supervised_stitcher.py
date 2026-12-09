@@ -3,9 +3,10 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Optional, Tuple
 
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.payload.vfs_protocol import DatasetInputFile
+
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_backend_func
-from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.processing.backends.assemblers.self_supervised_stitcher_models import (
     FeatureEncoder,
     HomographyPredictionNet,
@@ -31,8 +32,8 @@ def self_supervised_stitcher_func(
     overlap_percent: float = 0.1,  # For global transform normalization
     return_homographies: bool = False,
     # For pre-trained model paths
-    encoder_path: Optional[PlateInputFile] = None,
-    homography_net_path: Optional[PlateInputFile] = None,
+    encoder_path: Optional[DatasetInputFile] = None,
+    homography_net_path: Optional[DatasetInputFile] = None,
 ) -> torch.Tensor | Tuple[torch.Tensor, torch.Tensor]:
     """
     Self-supervised image stitching module.

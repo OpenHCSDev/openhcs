@@ -6,6 +6,11 @@ import logging
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.execution.execution_state import ExecutionFailed
+from arraypipe.execution.orchestrator_states import (
+    OrchestratorCompiled,
+    OrchestratorCompileFailed,
+)
 from zmqruntime.execution import BatchSubmitWaitEngine, CallbackBatchSubmitWaitPolicy
 
 from openhcs.authoring.session.compilation import (
@@ -15,11 +20,6 @@ from openhcs.authoring.session.compilation import (
     wait_for_compile,
 )
 from openhcs.authoring.session.run_requests import dataset_pipeline_request
-from openhcs.core.execution.execution_state import ExecutionFailed
-from openhcs.core.execution.orchestrator_states import (
-    OrchestratorCompiled,
-    OrchestratorCompileFailed,
-)
 from openhcs.core.execution.session_events import (
     CompilationFailed,
     DatasetsChanged,

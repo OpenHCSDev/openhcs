@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
+from arraypipe.source.source_metadata_records import SourceMetadataRecord
+from arraypipe.source.source_path_identity import source_path_identity_key
+
 from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_plans import SourceSetPairing
 from openhcs.core.source.source_binding_roles import MatchedSource
@@ -18,8 +21,6 @@ from openhcs.core.source.source_matching import (
     SourceImageSetIdentityPolicy,
     semantic_source_metadata_value,
 )
-from openhcs.core.source.source_metadata_records import SourceMetadataRecord
-from openhcs.core.source.source_path_identity import source_path_identity_key
 from openhcs.core.source.source_pattern_resolution import (
     DeclaredSourceMetadataRecord,
     SourceCandidatePath,

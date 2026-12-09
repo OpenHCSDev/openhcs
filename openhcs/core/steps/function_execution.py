@@ -8,9 +8,13 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from itertools import zip_longest
 
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.progress.types import (
+    PatternGroupProgressPhase,
+    RunningProgressStatus,
+)
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (
     ComponentGroupScope,
     RuntimeExecutionAxisScope,
@@ -40,10 +44,6 @@ from openhcs.core.steps.function_runtime import (
     ArtifactPatternGroupExecutionRequest,
     PatternGroupExecutionRequest,
     _process_single_pattern_group,
-)
-from openhcs.core.progress.types import (
-    PatternGroupProgressPhase,
-    RunningProgressStatus,
 )
 
 

@@ -15,15 +15,21 @@ from types import MappingProxyType
 from typing import ClassVar, Mapping
 
 
+from arraypipe.progress.types import (
+    AxisErrorProgressPhase,
+    CancelledProgressPhase,
+    CancelledProgressStatus,
+    ErrorProgressStatus,
+    ProgressPhase,
+    ProgressStatus,
+)
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
     StoredRuntimeValue,
 )
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.progress.types import AxisErrorProgressPhase, CancelledProgressPhase, CancelledProgressStatus, ErrorProgressStatus
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.progress.types import ProgressPhase, ProgressStatus
 
 class RuntimeExecutionTransportSerialization:
     """Pickle reducers required for worker-to-parent execution results."""

@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.axes.axis_declarations import Ungrouped
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.agent_validation.challenge_functions import (
@@ -20,7 +21,6 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.axes.axis_declarations import Ungrouped
 
 
 class DiagnosticPerturbationDeclaration(ABC, metaclass=AutoRegisterMeta):

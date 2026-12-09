@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from arraypipe.registry import NominalTypeKeyedRegistry
 
-from openhcs.core.registry import NominalTypeKeyedRegistry
 
 
 class ObjectLabelIdDomainStrategy(

@@ -3,7 +3,8 @@
 # Automatically collected imports
 from pathlib import Path
 
-from openhcs.core.config.input_source import ReadPipelineStart
+from arraypipe.config.input_source import ReadPipelineStart
+
 from openhcs.core.config.pipeline_config import LazyDtypeConfig, LazyStepMaterializationConfig
 from arraybridge.decorators import DtypeConversion
 from openhcs.core.steps.function_step import FunctionStep

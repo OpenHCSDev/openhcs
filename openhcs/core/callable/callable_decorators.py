@@ -2,9 +2,16 @@ from __future__ import annotations
 
 from typing import Any
 
+from arraypipe.axes.axis_declarations import AxisRole
+from arraypipe.callable.callable_request_binding import (
+    CreatedPayloadAxis,
+    PayloadAxisRequirement,
+    PayloadAxisTransition,
+    PreservedPayloadAxes,
+)
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from python_introspect import RuntimeParameterDeclarationABC, add_parameter_exclusions
 
-from openhcs.core.axes.axis_declarations import AxisRole
 from openhcs.core.callable.callable_contract import (
     CallableContract,
     _callable_namespace,
@@ -15,13 +22,6 @@ from openhcs.core.callable.callable_declared_fields import (
     DeclaredCallable,
     DeclaredInstance,
 )
-from openhcs.core.callable.callable_request_binding import (
-    CreatedPayloadAxis,
-    PayloadAxisRequirement,
-    PayloadAxisTransition,
-    PreservedPayloadAxes,
-)
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 
 

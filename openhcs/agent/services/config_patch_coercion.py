@@ -8,6 +8,8 @@ from pathlib import Path
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
+from arraypipe.axes.axis_declarations import AxisFamily, GroupingDeclaration
+from arraypipe.util.stated_types import is_auto_register_family
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import (
     JsonValue,
@@ -24,9 +26,7 @@ from openhcs.agent.services.config_schema_types import (
     _unwrap_annotated,
     _unwrap_registered_nominal_type,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, GroupingDeclaration
 from openhcs.core.dataset_sources.source import DatasetSourceChoices
-from openhcs.core.util.stated_types import is_auto_register_family
 
 
 class ConfigPatchUnknownFieldError(AgentErrorHintAgentFacingErrorMixin, ValueError):

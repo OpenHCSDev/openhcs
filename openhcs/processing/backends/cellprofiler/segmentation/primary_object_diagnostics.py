@@ -12,14 +12,14 @@ from dataclasses import dataclass
 from typing import NamedTuple, Tuple, get_type_hints
 
 import numpy as np
+from arraypipe.artifacts.sidecars import QaCheckpoint
+from arraypipe.artifacts.streaming import OnDemandStreaming
 
-from openhcs.core.artifacts.sidecars import QaCheckpoint
 from openhcs.core.artifacts.relations import (
     ArtifactSidecarSourceRelation,
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput

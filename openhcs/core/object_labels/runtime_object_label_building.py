@@ -1,6 +1,9 @@
 """Construction of object-label values from source-image context."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_array_values import array_geometry
+
 from openhcs.core.object_labels.object_label_variants import ObjectLabelSet
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 
@@ -20,7 +23,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariantData,
 )
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
-from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomainScope
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariants

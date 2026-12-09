@@ -7,6 +7,7 @@ from collections.abc import Callable, MutableMapping
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from python_introspect import add_parameter_exclusions
 
 from openhcs.core.callable.callable_declaration_values import RuntimeAdapterSpecContract
@@ -21,7 +22,6 @@ from openhcs.core.util.artifact_key_selection import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.runtime_plane_projection import (
     NO_PLANE_OUTPUT_PROJECTION,
     RuntimePlaneOutputProjection,

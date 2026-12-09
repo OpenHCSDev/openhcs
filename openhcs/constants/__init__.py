@@ -5,12 +5,13 @@ This module exports all constants defined in the constants submodules.
 """
 
 
+from arraypipe.config.input_source import InputSource
+
 # These imports are re-exported through __all__
 from openhcs.constants.constants import (  # Backend constants; Memory constants; I/O constants; Pipeline constants; Default constants
     Backend,
     MemoryType,
 )
-from openhcs.core.config.input_source import InputSource
 from openhcs.core.constants import (
     DEFAULT_BACKEND,
     DEFAULT_IMAGE_EXTENSIONS,

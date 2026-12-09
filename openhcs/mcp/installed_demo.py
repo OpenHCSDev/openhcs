@@ -18,13 +18,13 @@ from dataclasses import asdict, dataclass
 from importlib.metadata import distribution
 from pathlib import Path
 
+from arraypipe.execution.native_threading import configure_native_thread_environment
 from zmqruntime import TcpDataControlPortPairAuthority
 
 from zmqruntime.config import TransportMode
 
 import openhcs
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationSummaryResult
-from openhcs.core.execution.native_threading import configure_native_thread_environment
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.mcp.dev_client_runner import McpDevClient
 from openhcs.mcp.installed_demo_neurite_source import (

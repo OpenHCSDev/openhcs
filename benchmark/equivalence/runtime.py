@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.equivalence.measurement_features import RuntimeMeasurementFactCounterMapping
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
@@ -88,7 +90,6 @@ from openhcs.core.measurements.measurement_dialect import (
     MeasurementDialect,
     RuntimeMeasurementSourceQualifiedFeature,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.equivalence.keys import (
     RuntimeMeasurementFeatureKey,
     RuntimeMeasurementSourcePair,

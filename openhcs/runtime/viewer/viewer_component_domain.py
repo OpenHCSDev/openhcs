@@ -4,8 +4,9 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from arraypipe.axes.declared_axes import DeclaredAxes
 
-from openhcs.core.axes.declared_axes import DeclaredAxes
+
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,

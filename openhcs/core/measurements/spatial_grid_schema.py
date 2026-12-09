@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from openhcs.core.axes.alias_property import AliasProperty
+from arraypipe.axes.alias_property import AliasProperty
+
 
 SPATIAL_GRID_DEFAULT_SLICE_INDEX = 0
 

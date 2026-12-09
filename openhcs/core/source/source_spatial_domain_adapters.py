@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.source.common_runtime_value import CommonRuntimeValue
 
-from openhcs.core.source.common_runtime_value import CommonRuntimeValue
 from openhcs.core.source.source_spatial_domain import FillValue, SourceSpatialDomain
 
 

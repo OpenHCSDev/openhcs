@@ -9,6 +9,11 @@ import time
 from collections import OrderedDict
 from contextlib import contextmanager
 
+from arraypipe.progress.types import (
+    ProgressEvent,
+    StepCompletedProgressPhase,
+    SuccessProgressStatus,
+)
 from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
@@ -37,7 +42,6 @@ from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.callable.function_patterns import CompiledFunctionInvocation
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.progress.runtime_artifacts import RuntimeArtifactProgressPayload
 from openhcs.core.artifact_store.runtime_artifact_values import ArtifactKey, RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
@@ -61,10 +65,6 @@ from openhcs.runtime.zmq.zmq_control import (
 )
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_server import ZMQExecutionServer
-from openhcs.core.progress.types import (
-    StepCompletedProgressPhase,
-    SuccessProgressStatus,
-)
 from tests.context_support import (
     executing_context,
 )

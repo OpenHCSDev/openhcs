@@ -7,13 +7,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import ClassVar, TypeAlias
 
+from arraypipe.materialization.constants import WriteMode
+from arraypipe.source.source_path_identity import source_path_identity
 from metaclass_registry import AutoRegisterMeta
 from polystore.filemanager import FileManager
 
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.options import FileOutputOptions
 from openhcs.core.materialization.outputs import Output, RawBackendKwargs
-from openhcs.core.source.source_path_identity import source_path_identity
 
 logger = logging.getLogger(__name__)
 

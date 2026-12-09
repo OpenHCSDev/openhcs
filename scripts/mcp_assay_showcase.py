@@ -561,7 +561,7 @@ def _dual_channel_source(plate_path: Path, output_path: Path) -> str:
         plate_path,
         output_path,
         processing_imports=(
-            "from openhcs.core.axes.axis_declarations import Ungrouped\n"
+            "from arraypipe.axes.axis_declarations import Ungrouped\n"
             "from openhcs.domains.microscopy.axes import Microscopy"
         ),
         extra_imports=(
@@ -616,7 +616,7 @@ def _colocalization_source(plate_path: Path, output_path: Path) -> str:
         plate_path,
         output_path,
         processing_imports=(
-            "from openhcs.core.axes.axis_declarations import Ungrouped\n"
+            "from arraypipe.axes.axis_declarations import Ungrouped\n"
             "from openhcs.domains.microscopy.axes import Microscopy"
         ),
         extra_imports=(

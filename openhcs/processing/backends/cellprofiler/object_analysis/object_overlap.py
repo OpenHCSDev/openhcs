@@ -1,9 +1,11 @@
 """Overlap measurement semantics for CellProfiler-compatible backends."""
 
 from __future__ import annotations
+
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.callable.object_label_execution_modes import MatchImageStackLabels
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.field_spec import FieldSpec
 
 from collections.abc import Callable
 import numpy as np

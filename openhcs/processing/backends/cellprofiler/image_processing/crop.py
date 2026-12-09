@@ -5,9 +5,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import ClassVar
+from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
-from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 from openhcs.core.artifacts.relations import (
     ArtifactSidecarSourceRelation,
     InputStackBroadcastSourceRelation,
@@ -26,7 +27,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

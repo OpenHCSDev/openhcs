@@ -5,14 +5,14 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from math import isfinite
 
-from zmqruntime.viewer_protocol import ViewerWireField
-
-from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
-from openhcs.core.source.common_runtime_value import CommonRuntimeValue
-from openhcs.core.source.source_metadata import (
+from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.source.source_metadata import (
     SourceMetadataMapping,
     SourceMetadataValue,
 )
+from zmqruntime.viewer_protocol import ViewerWireField
+
 
 SOURCE_VOXEL_SPACING_FIELD = "OpenHCSSourceVoxelSpacingZYX"
 

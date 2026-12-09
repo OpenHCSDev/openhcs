@@ -8,11 +8,20 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Self
 
 from arraybridge import MemoryContractAttribute, MemoryType
+from arraypipe.axes.axis_declarations import AxisRole
+from arraypipe.callable.callable_request_binding import (
+    CallableRequestBinding,
+    PayloadAxisRequirement,
+    PayloadAxisTransition,
+    _request_binding_type,
+    _signature_context_parameter,
+)
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirement
 from python_introspect import RuntimeParameterDeclarationABC
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.axes.axis_declarations import AxisRole
 from openhcs.core.callable.callable_declarations import (
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
@@ -34,15 +43,6 @@ from openhcs.core.callable.callable_declared_fields import (
     _declared_fields,
     declared,
 )
-from openhcs.core.callable.callable_request_binding import (
-    CallableRequestBinding,
-    PayloadAxisRequirement,
-    PayloadAxisTransition,
-    _request_binding_type,
-    _signature_context_parameter,
-)
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.core.callable.variable_component_stack_requirement import VariableComponentStackRequirement
 from openhcs.core.payload.aligned_image_execution_modes import ImagePayloadExecutionMode
 from openhcs.core.util.artifact_key_selection import NativeReturnArtifactOutputPolicy
 

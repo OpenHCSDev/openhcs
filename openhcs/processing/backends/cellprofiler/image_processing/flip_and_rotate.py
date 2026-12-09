@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Annotated
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
@@ -16,7 +17,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin

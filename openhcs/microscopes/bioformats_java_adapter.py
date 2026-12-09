@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from arraypipe.source.source_path_identity import absolute_source_path
 from polystore.bioformats_java import (
     BioFormatsJavaContext,
     BioFormatsJavaUnavailableError,
@@ -17,7 +18,6 @@ from openhcs.core.dataset_sources.plane_stores import (
     candidate_source_paths,
 )
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.source.source_plane_dataset import (
     SourceDatasetConflictError,
     SourcePlaneDataset,

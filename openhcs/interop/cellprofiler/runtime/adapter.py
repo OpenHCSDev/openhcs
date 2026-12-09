@@ -1,6 +1,9 @@
 """Thin CellProfiler-style view over OpenHCS runtime artifacts."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.artifact_store.runtime_artifact_records import (
@@ -41,7 +44,6 @@ from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
 from openhcs.core.artifact_store.runtime_artifact_values import (
     RuntimeValue,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementTable,

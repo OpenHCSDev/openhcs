@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -18,7 +20,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_lookup import ObjectCountFeatureName

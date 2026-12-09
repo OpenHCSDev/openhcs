@@ -6,12 +6,12 @@ from enum import Enum
 from typing import Any, ClassVar, Mapping, Self
 
 import numpy as np
+from arraypipe.debug.debug_view_models import DebugCursorFields, DebugViewModel
 from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import ResponseType, TypedWireMessage, WireView
 
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.plans import ArtifactPlan
-from openhcs.core.debug.debug_view_models import DebugCursorFields, DebugViewModel
 from openhcs.core.payload.runtime_plane_projection import (
     DebugValueFactProvider,
     RuntimePlaneAxisProjector,

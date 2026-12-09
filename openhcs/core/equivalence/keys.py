@@ -6,12 +6,13 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.payload.runtime_identifier import (
+from arraypipe.payload.runtime_identifier import (
     normalize_runtime_identifier,
     normalize_runtime_source_name,
     runtime_source_name_tokens,
 )
+
+from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import MeasurementScope
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy

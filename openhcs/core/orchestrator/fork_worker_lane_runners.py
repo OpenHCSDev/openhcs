@@ -3,7 +3,9 @@ from __future__ import annotations
 import threading
 from typing import Any, Dict, List
 
-from openhcs.core.execution.native_threading import configure_native_thread_count
+from arraypipe.execution.native_threading import configure_native_thread_count
+from arraypipe.progress.types import set_progress_queue
+
 from openhcs.core.orchestrator.worker_commands import (
     PrepareWorker,
     StopWorker,
@@ -13,7 +15,6 @@ from openhcs.core.orchestrator.worker_commands import (
 from openhcs.core.orchestrator.worker_lane_execution import ExecuteInheritedLane
 from openhcs.core.orchestrator.worker_lane_runners import WorkerExecutorResources
 from openhcs.core.orchestrator.worker_lanes import ForkInheritedWorkerExecutionState
-from openhcs.core.progress.types import set_progress_queue
 
 
 def _serve_worker(

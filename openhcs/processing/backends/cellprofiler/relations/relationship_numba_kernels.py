@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 
 from openhcs.core.object_labels.object_label_storage import dense_label_centers_2d_numba
-from openhcs.core.util.numba_runtime import njit
 
 
 @njit(cache=True)

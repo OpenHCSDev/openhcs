@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Tuple, Union
 
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
 
 nn = optional_import_or_none("torch.nn") if torch else None

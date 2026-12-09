@@ -1,6 +1,11 @@
 """Source-file metadata construction for runtime image payloads."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.payload_axes import PayloadAxes
+from arraypipe.payload.vfs_protocol import FileManagerLike
+
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -13,8 +18,6 @@ import numpy as np
 from openhcs.core.payload.image_file_serialization import (
     image_file_source_metadata,
 )
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
     ImagePayload,
@@ -25,7 +28,6 @@ from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexed
 from openhcs.core.source.source_spatial_domain import (
     SourceSpatialDomain,
 )
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 

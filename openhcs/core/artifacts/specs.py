@@ -10,6 +10,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Self, TypeVar
 
+from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     MeasurementsArtifactType,
@@ -30,7 +32,6 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeatureOwner
 from openhcs.core.artifacts.plans import ArtifactPlan
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
-from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
 
 
 MergedT = TypeVar("MergedT")

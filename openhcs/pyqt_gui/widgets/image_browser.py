@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily, GridAddressed
 from objectstate import spawn_thread_with_context
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
@@ -43,7 +44,6 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabels,
 )
 
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily, GridAddressed
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.io.result_file_formats import ResultFileFormat, ResultFileOpener
 from openhcs.core.plate.plate_image_records import PlateFileRecord

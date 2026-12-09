@@ -3,10 +3,12 @@
 from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
+
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.registry import KeyedAutoRegistry
+
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     parse_cellprofiler_float,

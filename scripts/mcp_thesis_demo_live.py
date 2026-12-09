@@ -1218,7 +1218,7 @@ from pathlib import Path
 
 from arraybridge.decorators import DtypeConversion
 from openhcs.constants.input_source import ReadPipelineStart
-from openhcs.core.axes.axis_declarations import Ungrouped
+from arraypipe.axes.axis_declarations import Ungrouped
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyDtypeConfig,

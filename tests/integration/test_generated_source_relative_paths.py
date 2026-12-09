@@ -6,6 +6,8 @@ import ast
 from collections.abc import Sequence
 from pathlib import Path
 
+from arraypipe.payload.vfs_protocol import FileManagerLike
+
 from openhcs.core.callable.compiled_function_pattern import compile_function_pattern
 from openhcs.processing.backends.cellprofiler.image_processing.imagej_macro import run_imagej_macro
 from tests.artifact_graphs import admitted_graph
@@ -16,7 +18,6 @@ from openhcs.core.pipeline.compilation_session import (
     DatasetRootPresence,
 )
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 
 class FilesystemFileManager(FileManagerLike):

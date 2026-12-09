@@ -89,7 +89,7 @@ class SessionOperationButtons:
             button.setToolTip(operation.tooltip)
 
 
-from openhcs.core.registry import KeyedAutoRegistry
+from arraypipe.registry import KeyedAutoRegistry
 
 
 class OperationPresenter(KeyedAutoRegistry, registry_key="operation"):

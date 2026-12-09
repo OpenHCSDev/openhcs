@@ -4,8 +4,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 

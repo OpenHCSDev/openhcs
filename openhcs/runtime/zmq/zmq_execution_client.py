@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from arraybridge.libraries import ArrayLibrary
+from arraypipe.execution.execution_state import ExecutionOutputSummary
 from typing_extensions import override
 from zmqruntime import (
     EndpointApplicationCompatibility,
@@ -59,7 +60,6 @@ from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspectionResponse,
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
-from openhcs.core.execution.execution_state import ExecutionOutputSummary
 from openhcs.core.util.import_authority import (
     ImportRootEndpoint,
     OpenHCSRuntimeImportAuthority,

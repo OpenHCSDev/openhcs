@@ -6,14 +6,14 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

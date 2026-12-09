@@ -7,9 +7,9 @@ from typing import List, Tuple
 
 import cv2
 import numpy as np
+from arraypipe.payload.vfs_protocol import DatasetInputFile
 
 from openhcs.core.memory import numpy as numpy_func
-from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.processing.backends.analysis.multi_template_matching_ops import (
     _TEMPLATE_MATCH_OUTPUTS,
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 @artifact_outputs(*_TEMPLATE_MATCH_OUTPUTS)
 def multi_template_crop(
     image_stack: np.ndarray,
-    template_path: PlateInputFile,
+    template_path: DatasetInputFile,
     score_threshold: float = 0.8,
     max_matches: int = 1,
     crop_margin: int = 0,

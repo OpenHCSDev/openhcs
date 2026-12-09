@@ -8,10 +8,10 @@ from collections.abc import Sequence
 import numpy as np
 import scipy.sparse
 from arraybridge.types import MemoryType
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import RadialDistributionArrays
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_requests import (
     RadialCenterDistanceFields,

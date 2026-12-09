@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import abstractmethod
 from collections.abc import Sequence
 
+from arraypipe.registry import KeyedAutoRegistry
 from matplotlib.colors import CSS4_COLORS, to_rgb
 
-from openhcs.core.registry import KeyedAutoRegistry
 
 
 class CellProfilerColorFormat(KeyedAutoRegistry, registry_key="format_key"):

@@ -22,18 +22,17 @@ from typing import (
     get_type_hints,
 )
 
+from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
+from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirementRequest
+from arraypipe.pipeline.import_statement_extractor import extract_import_statements
+
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
-from openhcs.core.pipeline.import_statement_extractor import extract_import_statements
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.util.step_dependencies import NoMainFlowInput
-from openhcs.core.callable.variable_component_stack_requirement import (
-    VariableComponentStackRequirementRequest,
-)
 
 from openhcs.core.components.validation import GenericValidator
-from openhcs.core.axes.axis_declarations import AxisFamily, Ungrouped
 
 
 logger = logging.getLogger(__name__)

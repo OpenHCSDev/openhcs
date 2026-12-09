@@ -7,11 +7,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.util.post_execute import HookObservations, PostExecuteHook
+
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
 from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.util.post_execute import HookObservations, PostExecuteHook
 
 @dataclass(frozen=True)
 class StepExecutionObservation:

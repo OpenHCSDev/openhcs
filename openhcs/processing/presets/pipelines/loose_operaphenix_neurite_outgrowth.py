@@ -21,10 +21,11 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_metadata_filters import SourceFilterClause
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
-from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.config.pipeline_config import (
@@ -45,7 +46,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     SourceSelector,

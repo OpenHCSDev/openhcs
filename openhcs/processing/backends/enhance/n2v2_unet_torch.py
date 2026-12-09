@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.utils.import_utils import create_placeholder_class, optional_import_or_none
 
 # Import torch modules as optional dependencies

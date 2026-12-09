@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.registry import NominalTypeKeyedRegistry
+
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.object_label_domain_strategies import ObjectLabelIdDomainStrategy
 from openhcs.core.payload import runtime_image_values
@@ -19,7 +21,6 @@ from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIden
 from typing import Any
 from typing import ClassVar
 
-from openhcs.core.registry import NominalTypeKeyedRegistry
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter

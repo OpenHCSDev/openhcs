@@ -4,6 +4,7 @@ Key idea: the abstraction boundary is the output *format* (writers), not per-ana
 """
 from __future__ import annotations
 
+from arraypipe.axes.axis_declarations import Axis
 from polystore.filemanager import FileManager
 
 from openhcs.core.materialization.backend_saver import PathHelper
@@ -85,7 +86,7 @@ import numpy as np
 import pandas as pd
 from python_introspect import JsonValue, to_jsonable
 
-import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.source.source_image_identity import SourceImageIdentity
@@ -114,7 +115,6 @@ from openhcs.core.materialization.spatial_graph_writers import (
 
 from openhcs.core.io.roi_source_metadata import ROIArchiveSourceMetadata
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
 
 logger = logging.getLogger(__name__)

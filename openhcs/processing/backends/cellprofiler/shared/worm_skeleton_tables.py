@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 
-from openhcs.core.util.numba_runtime import njit
 
 
 def eight_connectivity() -> np.ndarray:

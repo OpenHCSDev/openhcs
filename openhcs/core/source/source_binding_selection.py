@@ -6,8 +6,10 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Sequence
 
+from arraypipe.registry import NominalTypeKeyedRegistry
+from arraypipe.source.source_metadata import SourceMetadataMapping
 
-from openhcs.core.registry import NominalTypeKeyedRegistry
+
 from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
 from openhcs.core.source.source_binding_plans import (
     PairByMetadata,
@@ -20,7 +22,6 @@ from openhcs.core.source.source_pattern_resolution import (
 )
 from openhcs.core.source.source_matching import source_metadata_value
 from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 
 
 @dataclass(frozen=True)

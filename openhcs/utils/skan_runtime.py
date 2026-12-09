@@ -14,8 +14,8 @@ from typing import NoReturn
 
 import numpy as np
 import pandas as pd
+from arraypipe.util.numba_runtime import NUMBA_RUNTIME
 
-from openhcs.core.util.numba_runtime import NUMBA_RUNTIME
 
 SkeletonSpacing = float | Sequence[float]
 

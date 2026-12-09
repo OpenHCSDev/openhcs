@@ -7,7 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields as dataclass_fields
 from enum import Enum
 
-from openhcs.core.util.jsonable import Jsonable
+from arraypipe.util.jsonable import Jsonable
+
 
 
 class CapabilityKind(Enum):

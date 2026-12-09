@@ -4,6 +4,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
+
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
@@ -13,7 +18,6 @@ import time
 from typing import Annotated
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
@@ -53,7 +57,6 @@ from openhcs.core.pipeline.function_contracts import (
     special_inputs,
 )
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
@@ -96,7 +99,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
 
 logger = logging.getLogger(__name__)

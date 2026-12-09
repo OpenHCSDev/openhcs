@@ -1,7 +1,9 @@
 """Default automatic/named publication through actual registered ImageMath."""
+from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+
 from openhcs.core.io.virtual_workspace_metadata_schema import OpenHCSMetadataSubdirectories
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
-from openhcs.core.progress.types import ProgressExecutionContext
 from dataclasses import replace
 from hashlib import sha256
 import json
@@ -25,7 +27,6 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.source.source_matchers import FromFileName
-from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline

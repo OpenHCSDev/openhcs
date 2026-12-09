@@ -1,6 +1,9 @@
 """Granularity numerics for CellProfiler-compatible texture measurement."""
 
 from __future__ import annotations
+
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES
+
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -10,7 +13,6 @@ from collections.abc import Callable
 import logging
 from typing import ClassVar
 
-from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

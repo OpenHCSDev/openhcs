@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,

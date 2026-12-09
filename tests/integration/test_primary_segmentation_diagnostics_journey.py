@@ -4,14 +4,15 @@ Run only in the coordinator's serialized native-validation slot. There is no
 private plate, segmentation replacement, mocked runtime or biological verdict.
 """
 
-from openhcs.core.progress.types import ProgressExecutionContext
+from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.progress.types import ProgressExecutionContext
+
 import numpy as np
 import pytest
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
 )
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 
@@ -108,7 +109,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         CompileInspectionInput,
         InProcessCompileInspectionGateway,
     )
-    from openhcs.core.config.input_source import ReadPipelineStart
+    from arraypipe.config.input_source import ReadPipelineStart
     from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
     from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
     from openhcs.core.config.pipeline_config import (
@@ -123,7 +124,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
     from openhcs.core.io.pipeline_document import PipelineDocumentCodec
     from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-    from openhcs.core.source.source_metadata_filters import SourceFilterClause
+    from arraypipe.source.source_metadata_filters import SourceFilterClause
     from openhcs.core.source.source_matchers import (
         SourceFileName,
         TextContains,

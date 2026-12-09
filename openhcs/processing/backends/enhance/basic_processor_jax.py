@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.artifacts.sidecars import QaCheckpoint
+from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.axes.axis_declarations import ColourAxis
 from basicpy import BaSiC
 from basicpy.basicpy import FittingMode
 
@@ -10,10 +13,7 @@ from openhcs.core.artifacts.main_flow_specs import (
     MainFlowPlaneProjectionOutputSpec,
     MainFlowStackOutputSpec,
 )
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.artifacts.sidecars import QaCheckpoint
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import DtypeConfig
 from openhcs.core.materialization.contracts import MaterializationSpec

@@ -8,13 +8,13 @@ from dataclasses import dataclass, replace
 from math import prod
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily
 from polystore.roi import ROI
 from zmqruntime.viewer_protocol import ViewerWireValue
 
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
 from python_introspect import to_jsonable
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 
 

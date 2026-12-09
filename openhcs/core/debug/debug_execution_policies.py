@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar, Mapping
 
+from arraypipe.progress.types import emit_event
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.plans import ArtifactPlan, ArtifactSpecRef
@@ -30,7 +31,6 @@ from openhcs.core.debug.debug_snapshot_stores import (
     LocalDebugSnapshotStore,
 )
 from openhcs.core.debug.debug_types import DebugCursor
-from openhcs.core.progress.types import emit_event
 
 
 class DebugExecutionPolicy(ABC, metaclass=AutoRegisterMeta):

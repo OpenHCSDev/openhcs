@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.payload.vfs_protocol import FileManagerLike
 from zmqruntime.messages import TypedWireMessage
 
 from openhcs.core.debug.debug_runtime import (
@@ -19,7 +20,6 @@ from openhcs.core.debug.debug_types import (
     DebugSessionRequest,
     SnapshotStoreRefSnapshotStoreBackendMixin,
 )
-from openhcs.core.payload.vfs_protocol import FileManagerLike
 
 
 @dataclass(frozen=True)

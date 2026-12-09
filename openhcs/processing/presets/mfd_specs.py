@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from arraybridge.decorators import DtypeConversion
+from arraypipe.config.input_source import InputSource, ReadPipelineStart
 
-from openhcs.core.config.input_source import InputSource, ReadPipelineStart
 from openhcs.core.config.pipeline_config import LazyDtypeConfig, LazyProcessingConfig
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.analysis.cell_counting_cpu import (

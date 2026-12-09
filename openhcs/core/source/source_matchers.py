@@ -6,15 +6,15 @@ from abc import abstractmethod
 from pathlib import Path
 from typing import ClassVar
 
-from polystore.formats import get_format_from_extension
-
-from openhcs.core.source.source_metadata_filters import (
+from arraypipe.source.source_metadata_filters import (
     MetadataSource,
     SourceFilterClause,
     SourceFilterMatchType,
     SourceFilterSubject,
 )
-from openhcs.core.source.source_path_identity import source_path_posix
+from arraypipe.source.source_path_identity import source_path_posix
+from polystore.formats import get_format_from_extension
+
 
 
 class FromFileName(MetadataSource):
@@ -61,7 +61,7 @@ class SourceExtension(SourceFilterSubject):
         return os.path.splitext(file_path)[1].lower()
 
     @classmethod
-    def cellprofiler_shorthand_clause(
+    def shorthand_clause(
         cls,
         normalized_operator: str,
         *,

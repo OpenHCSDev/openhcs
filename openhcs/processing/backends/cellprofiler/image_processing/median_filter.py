@@ -19,7 +19,6 @@ from openhcs.core.payload.aligned_image_execution_modes import FullStackExecutio
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from python_introspect import public_names_from_objects
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

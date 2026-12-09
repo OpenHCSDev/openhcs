@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+
 from openhcs.agent.services.architecture_projection_service import (
     ArchitectureTopicProjection,
     InternalApiSymbolSpec,
@@ -16,7 +18,6 @@ from openhcs.core.config.pipeline_config import (
 from openhcs.core.io.pycodify_formatters import FunctionStepFormatter
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
-from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.parser import CPPipeParser

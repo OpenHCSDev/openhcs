@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.axes.axis_declarations import AxisFamily, TileAxis
 from polystore.source_tile_geometry import SourceTileGeometry
 
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
@@ -17,7 +18,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.processing.backends.pos_gen.tile_position_artifacts import (
     TILE_POSITIONS_OUTPUT,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, TileAxis
 
 
 def _source_metadata(request: RuntimeAdapterRequest) -> ImagePayloadMetadata:

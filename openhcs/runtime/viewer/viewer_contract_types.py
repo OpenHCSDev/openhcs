@@ -7,6 +7,7 @@ from enum import Enum
 from typing import Annotated, ClassVar, Self
 
 from annotated_types import Ge
+from arraypipe.registry import KeyedAutoRegistry
 from pydantic import StrictBool, StrictInt
 from python_introspect.validation import validate_annotated_dataclass
 
@@ -14,7 +15,6 @@ from metaclass_registry import AutoRegisterMeta
 from zmqruntime.messages import WireView
 from zmqruntime.viewer_protocol import ViewerControlResponseField, ViewerProtocolStatus
 
-from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ViewerSettlePhase(KeyedAutoRegistry, registry_key="name"):

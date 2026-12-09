@@ -7,7 +7,10 @@ import logging
 import multiprocessing
 from typing import Any, Callable
 
-from openhcs.core.execution.native_threading import configure_native_thread_count
+from arraypipe.execution.native_threading import configure_native_thread_count
+from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
+from arraypipe.progress.types import ProgressQueue, set_progress_queue
+
 from openhcs.core.orchestrator.fork_worker_lane_runners import (
     ForkInheritedWorkerLaneRunner,
     PreparedForkWorkerLaneRunner,
@@ -21,9 +24,7 @@ from openhcs.core.orchestrator.worker_executor_resources import (
 )
 from openhcs.core.orchestrator.worker_lane_execution import _configure_worker_logging
 from openhcs.core.orchestrator.worker_lane_runners import WorkerExecutorResources
-from openhcs.core.progress.types import ProgressQueue, set_progress_queue
 from openhcs.utils.environment import OpenHCSProcessEnvironment
-from openhcs.core.orchestrator.cancellation import ExecutionCancellationSignal
 
 logger = logging.getLogger(__name__)
 

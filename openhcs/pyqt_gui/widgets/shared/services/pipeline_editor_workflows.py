@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, TypeAlias
 
+from arraypipe.debug.debug_view_models import DebugViewModel
 from objectstate.object_state import ObjectState
 from PySide6.QtWidgets import QFileDialog
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
@@ -18,7 +19,6 @@ from openhcs.core.callable.function_pattern_normalization import normalize_funct
 from openhcs.core.callable.function_pattern_syntax import FunctionNameGroupKeyMixin
 from openhcs.core.debug.debug_runtime import DebugCommandType
 from openhcs.core.debug.debug_types import DebugCursor
-from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (

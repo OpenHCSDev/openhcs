@@ -18,13 +18,14 @@ from typing import Any
 
 from arraybridge import MemoryType
 from arraybridge.devices import HOST, Device
+from arraypipe.payload.runtime_slice_memory import uses_accelerator
+
 from openhcs.core.callable.function_pattern_syntax import (
     DeclaredPathResolver,
     InvocationArtifactInputProjectionKey,
     NormalizedFunctionItem,
     RuntimeKwargItems,
 )
-from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,

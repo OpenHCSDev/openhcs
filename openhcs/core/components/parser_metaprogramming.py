@@ -8,10 +8,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Optional, Tuple, TypeAlias
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.components.component_values import AxisValues
 from polystore.streaming.viewer_transport import ViewerFilenameParseResultABC
 
-from openhcs.core.axes.axis_declarations import AxisFamily
-from openhcs.core.components.component_values import AxisValues
 
 logger = logging.getLogger(__name__)
 

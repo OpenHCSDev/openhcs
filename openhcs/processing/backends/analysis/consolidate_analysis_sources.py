@@ -9,8 +9,8 @@ from io import StringIO
 from pathlib import Path
 
 import pandas as pd
+from arraypipe.axes.axis_declarations import AxisFamily
 
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,

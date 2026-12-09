@@ -4,10 +4,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TypeAlias
 
+from arraypipe.axes.axis_declarations import PartitionAxis
+from arraypipe.axes.declared_axes import DeclaredAxes
 from polystore.streaming.receivers.core.metadata_presentation import ComponentMetadataPresentationABC
 
-from openhcs.core.axes.axis_declarations import PartitionAxis
-from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,

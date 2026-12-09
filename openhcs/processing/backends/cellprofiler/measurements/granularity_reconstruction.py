@@ -6,11 +6,11 @@ from abc import abstractmethod
 
 import cv2
 import numpy as np
+from arraypipe.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
-from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 from openhcs.processing.backends.cellprofiler._granularity_native import reconstruct_f32 as _reconstruct_f32
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,

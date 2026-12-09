@@ -4,6 +4,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+    SourceMetadataScalar,
+)
+from arraypipe.source.source_path_identity import (
+    source_path_identity_key,
+    source_paths_equal,
+)
 from python_introspect import to_jsonable
 from python_introspect.validation import validate_annotation_value
 
@@ -14,15 +23,6 @@ from openhcs.core.source.source_matching import (
     source_component_metadata_value,
     source_metadata_value,
     source_metadata_values_equal,
-)
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    SourceMetadataMapping,
-    SourceMetadataScalar,
-)
-from openhcs.core.source.source_path_identity import (
-    source_path_identity_key,
-    source_paths_equal,
 )
 
 SourceComponentMetadata = SourceMetadataMapping

@@ -3,12 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+from arraypipe.materialization.constants import WriteMode
+
 from openhcs.core.materialization.backend_saver import (
     BackendSaver,
     PathHelper,
     WriteModePathPolicy,
 )
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.input_projections import MaterializationSourceProjection
 from openhcs.core.materialization.options import (
     _NAMED_PATH_BACKREFERENCE,

@@ -10,6 +10,8 @@ from functools import lru_cache
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from openhcs.core.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
@@ -24,8 +26,6 @@ from openhcs.core.measurements.runtime_measurements import (
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,
 )
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.payload.runtime_tabular_values import (
     FieldsStoredColumnsRows,
     MeasurementObjectRowIdentity,

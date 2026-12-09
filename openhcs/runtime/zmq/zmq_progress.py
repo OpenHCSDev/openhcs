@@ -7,16 +7,19 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Self
 
-from openhcs.core.progress.types import ProgressEvent, ProgressExecutionContext, ProgressQueue
-from openhcs.core.progress.types import (
+from arraypipe.progress.types import (
     BackgroundProgressHeartbeat,
     CompileProgressPhase,
     FailedProgressStatus,
     InitProgressPhase,
+    ProgressEvent,
+    ProgressExecutionContext,
+    ProgressQueue,
     RunningProgressStatus,
     StartedProgressStatus,
     SuccessProgressStatus,
 )
+
 
 
 @dataclass(frozen=True, slots=True)

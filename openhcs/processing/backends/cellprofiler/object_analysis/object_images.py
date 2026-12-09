@@ -1,6 +1,9 @@
 """Object-label image rendering for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.util.numba_runtime import njit
+
 from openhcs.core.callable.callable_preparation import PersistentNumbaKernelPreparation
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
@@ -13,11 +16,9 @@ from typing import Annotated, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
-from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.measurements.measurement_row_materialization import (

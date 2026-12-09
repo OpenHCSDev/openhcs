@@ -6,7 +6,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
-from openhcs.core.axes.axis_declarations import AxisFamily
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_metadata import (
+    DeclaredSourceMetadata,
+    SourceMetadataFields,
+    SourceMetadataMapping,
+    SourceMetadataScalar,
+)
+
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
 from openhcs.core.source.source_candidate import SourceCandidate
@@ -16,12 +23,6 @@ from openhcs.core.source.source_matching import (
     source_metadata_component,
     source_metadata_value,
     source_metadata_values_equal,
-)
-from openhcs.core.source.source_metadata import (
-    DeclaredSourceMetadata,
-    SourceMetadataFields,
-    SourceMetadataMapping,
-    SourceMetadataScalar,
 )
 
 

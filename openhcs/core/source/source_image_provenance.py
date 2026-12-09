@@ -11,6 +11,13 @@ from inspect import signature
 from math import isfinite
 from typing import Any, ClassVar, Generic, Self, TypeVar, get_type_hints
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataScalar,
+)
+from arraypipe.util.jsonable import Jsonable, MappingJsonable
 from metaclass_registry import AutoRegisterMeta
 from python_introspect.validation import validate_annotation_value
 from python_introspect import to_jsonable
@@ -23,19 +30,12 @@ from openhcs.core.source.source_image_identity import (
     common_source_component_metadata,
     common_source_path,
 )
-from openhcs.core.util.jsonable import Jsonable, MappingJsonable
 
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    SourceMetadataScalar,
-)
 from openhcs.core.source.source_matching import (
     SourceImageSetIdentity,
     source_component_metadata_raw_value,
     source_component_metadata_value,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.payload.plane_provenance import PlaneProvenance
 SourceImageProvenancePlanePathValues = tuple[str | None, ...]
 SourceImageProvenancePlaneMetadataValues = tuple[SourceComponentMetadata | None, ...]
