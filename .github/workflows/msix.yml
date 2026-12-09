@@ -14,7 +14,7 @@ on:
       openhcs_version:
         description: "openhcs version on PyPI to package"
         required: true
-        default: "0.8.9"
+        default: "0.8.10"
         type: string
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     env:
-      OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.9' }}
+      OPENHCS_VERSION: ${{ inputs.openhcs_version || '0.8.10' }}
     steps:
       - name: Enable Windows long paths
         shell: pwsh
@@ -33,7 +33,7 @@ jobs:
       # The release's own installer contract comes from the release's own source.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ inputs.openhcs_version || '0.8.9' }}
+          ref: v${{ inputs.openhcs_version || '0.8.10' }}
           path: release-source
           submodules: recursive
 
