@@ -12,6 +12,7 @@ from typing import Annotated, ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.processing.backends.cellprofiler.measurements.texture_numba import (
     HaralickTextureBackendStrategy,
     ObjectTextureCropBackendStrategy,
@@ -48,9 +49,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import ScopedMeasurementModule
 from openhcs.interop.cellprofiler.parser import ModuleBlock

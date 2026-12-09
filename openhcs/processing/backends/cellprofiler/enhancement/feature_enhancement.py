@@ -10,6 +10,7 @@ from openhcs.core.callable.callable_decorators import processing_prepare
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     MethodKeyedStrategy,
@@ -24,9 +25,6 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

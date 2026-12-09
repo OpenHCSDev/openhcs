@@ -18,6 +18,7 @@ from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.processing.backends.cellprofiler.image_processing.color_projections import (
     ColorToGrayMode,
     ImageChannelType,
@@ -27,9 +28,6 @@ from openhcs.processing.backends.cellprofiler.image_processing.color_projections
 )
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,

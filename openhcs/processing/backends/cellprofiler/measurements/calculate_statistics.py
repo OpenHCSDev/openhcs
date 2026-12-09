@@ -27,9 +27,7 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementSubject,
 )
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
-)
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )

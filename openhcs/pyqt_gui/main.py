@@ -77,7 +77,7 @@ from openhcs.authoring.session.operations.application import (
     ExitApplication,
     RestartApplication,
 )
-from openhcs.processing.backends.analysis.consolidate_analysis_tables import consolidate_multi_plate_summaries
+from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import get_default_template

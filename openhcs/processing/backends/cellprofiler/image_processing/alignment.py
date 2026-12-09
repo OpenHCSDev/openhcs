@@ -33,9 +33,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
-)
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

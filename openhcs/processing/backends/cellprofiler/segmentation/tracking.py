@@ -19,6 +19,7 @@ from enum import Enum
 from typing import Annotated, ClassVar, NamedTuple
 
 import numpy as np
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -87,9 +88,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,

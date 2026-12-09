@@ -12,7 +12,7 @@ from openhcs.core.callable.callable_declarations import FunctionStepExecutionSco
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
-from openhcs.interop.cellprofiler.module_settings import (
+from openhcs.interop.cellprofiler.module_setting_coverage import (
     ModuleSettingCoverageRecord,
     ModuleSettingCoverageStatus,
     ModuleSettingRowRecord,

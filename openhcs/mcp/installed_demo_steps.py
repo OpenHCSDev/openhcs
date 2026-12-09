@@ -20,7 +20,7 @@ from openhcs.core.config.streaming_config_declarations import ViewerType
 from openhcs.core.execution.execution_state import ExecutionCompleted
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.mcp.dev_client import McpDevClient, McpDevCommandExecution
-from openhcs.mcp.dev_client_commands.knowledge_pipeline import ExecuteSourceCommandSpec
+from openhcs.mcp.dev_client_commands.pipeline_draft_commands import ExecuteSourceCommandSpec
 from openhcs.mcp.dev_client_commands.plate import GenerateSyntheticPlateCommandSpec
 from openhcs.mcp.dev_client_commands.plate_file_commands import QueryPlateFilesCommandSpec
 from openhcs.mcp.dev_client_commands.viewer_inspection import ValidateViewerCommandSpec

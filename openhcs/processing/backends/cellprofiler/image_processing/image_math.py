@@ -32,7 +32,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.module_settings import BoundModuleSettings
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,

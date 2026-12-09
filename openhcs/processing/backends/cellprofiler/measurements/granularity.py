@@ -12,6 +12,7 @@ from typing import ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,
@@ -30,9 +31,6 @@ from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementFeature
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     ObjectMeasurementInputModule,

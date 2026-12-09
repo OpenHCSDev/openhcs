@@ -18,8 +18,8 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiImagePayload,
     FijiWireItem,
 )
+from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentAxisSemantics
 from openhcs.runtime.viewer.viewer_display import FijiSlots
 
 

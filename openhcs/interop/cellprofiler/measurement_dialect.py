@@ -18,13 +18,13 @@ from openhcs.core.measurements.measurement_dialect import (
     SeparateKeySourceName,
     SourceNameEncoding,
 )
+from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,
     ObjectCoreMeasurementFeature,
     RuntimeMeasurementFeatureDeclaration,
 )
-from openhcs.core.measurements.measurement_declarations import RuntimeMeasurementRowIdentityContract
 from openhcs.interop.cellprofiler import (
     measurement_semantic_profiles as _measurement_semantic_profiles,  # noqa: F401
 )

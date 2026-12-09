@@ -16,13 +16,13 @@ from openhcs.runtime.fiji.fiji_macro_runtime import (
     FijiMacroExecutionRequest,
     FijiMacroExecutionResponse,
 )
+from openhcs.runtime.viewer.viewer_batch_payloads import (
+    ViewerBatchPayloadFields,
+    ViewerDisplayBatchContext,
+)
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentMetadataPayload,
-)
-from openhcs.runtime.viewer.viewer_component_domain import (
-    ViewerBatchPayloadFields,
-    ViewerDisplayBatchContext,
 )
 from openhcs.runtime.viewer.viewer_component_system import ViewerMappingDisplayConfigInput
 from openhcs.runtime.viewer.viewer_control_actions import (

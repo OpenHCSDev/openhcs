@@ -6,6 +6,7 @@ import logging
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
@@ -36,9 +37,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
-)
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
 )
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.processing.backends.cellprofiler.measurements.shape_backend import shape_measurement_backend

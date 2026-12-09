@@ -20,6 +20,7 @@ from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 
 
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import LabelDimensionObjectArtifactOutputModule
+from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import CurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -63,9 +64,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
 )
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.interop.cellprofiler.module_settings import (
-    BoundModuleSettings,
-)
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.measurement_rows import measurement_table_rows
 from openhcs.interop.cellprofiler.parser import ModuleBlock
