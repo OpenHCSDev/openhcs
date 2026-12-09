@@ -167,22 +167,30 @@ class OMEROInstanceManager:
             True if OMERO server is running and we can connect
         """
         try:
+            import Ice
             from omero.gateway import BlitzGateway
-
-            # Try to connect with short timeout
-            conn = BlitzGateway(
-                self.user, self.password, host=self.host, port=self.port
-            )
-
-            if conn.connect():
-                conn.close()
-                return True
+        except ImportError as e:
+            logger.warning(f"OMERO client is not installed: {e}")
             return False
 
-        except (ImportError, OSError, RuntimeError, TimeoutError, ValueError) as e:
+        conn = BlitzGateway(self.user, self.password, host=self.host, port=self.port)
+        try:
+            connected = conn.connect()
+        except (
+            Ice.ConnectionRefusedException,
+            OSError,
+            RuntimeError,
+            TimeoutError,
+            ValueError,
+        ) as e:
+            # A refused connection is the answer "not running", which lets connect() start it.
             logger.warning(f"OMERO server not running or cannot connect: {e}")
             logger.debug("Full OMERO connection traceback", exc_info=True)
             return False
+        if connected:
+            conn.close()
+            return True
+        return False
 
     def is_omero_web_running(self) -> bool:
         """
