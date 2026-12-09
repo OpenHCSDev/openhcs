@@ -5,13 +5,16 @@ from __future__ import annotations
 import logging
 import os
 from abc import abstractmethod
+from collections.abc import Mapping
 from pathlib import Path
 
 from arraypipe.dataset_sources.source import DiskOnlyDatasetSource, FormatSpecificSource
 from arraypipe.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
-from arraypipe.io.virtual_workspace_metadata_schema import FIELDS
+from arraypipe.io.virtual_workspace_metadata import AtomicMetadataWriter
+from arraypipe.io.virtual_workspace_metadata_schema import FIELDS, get_metadata_path
 from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
+from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
 from openhcs.domains.microscopy.axes import Microscopy
@@ -47,6 +50,40 @@ class VirtualMappingSource(FormatSpecificSource, DiskOnlyDatasetSource):
         self, dataset_root: Path, filemanager: FileManager
     ) -> tuple[dict[str, object], Path]:
         """Build this layout's virtual workspace mapping and return ``(mapping, image_dir)``."""
+
+    def save_virtual_workspace_metadata(
+        self,
+        dataset_root: Path,
+        workspace_mapping: Mapping[str, SourcePixelRef],
+    ) -> None:
+        """Write a virtual workspace mapping and this source's facts to metadata."""
+
+        metadata_path = get_metadata_path(dataset_root)
+        metadata_dict = {
+            FIELDS.WORKSPACE_MAPPING: {
+                virtual_path: source_ref.to_workspace_mapping()
+                for virtual_path, source_ref in workspace_mapping.items()
+            },
+            FIELDS.SOURCE_METADATA: self.metadata_handler.source_metadata_by_path(
+                dataset_root, self.parser, workspace_mapping
+            ),
+            FIELDS.AVAILABLE_BACKENDS: {
+                Backend.DISK.value: True,
+                Backend.VIRTUAL_WORKSPACE.value: True,
+            },
+            FIELDS.SOURCE_HANDLER_NAME: self.source_name,
+            FIELDS.SOURCE_FILENAME_PARSER_NAME: self.parser.__class__.__name__,
+            FIELDS.GRID_DIMENSIONS: self.metadata_handler.get_grid_dimensions(
+                dataset_root
+            ),
+            FIELDS.PIXEL_SIZE: self.metadata_handler.get_metadata_pixel_size(
+                dataset_root
+            ),
+        }
+        AtomicMetadataWriter().merge_subdirectory_metadata(
+            metadata_path, {self.root_dir: metadata_dict}
+        )
+        logger.info(f"Saved virtual workspace metadata to {metadata_path}")
 
     def _build_virtual_mapping(self, dataset_root: Path, filemanager: FileManager) -> Path:
         """Write this layout's mapping to metadata and return the image directory."""
