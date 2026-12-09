@@ -31,6 +31,11 @@ from openhcs.runtime.viewer.viewer_lifecycle import (
 )
 from openhcs.runtime.viewer.viewer_protocol import ViewerProcessLaunchReuseCheck
 
+# The managed visualizers register into the family this module's lifecycle reads
+# (ManagedViewerLifecycleMixin.for_viewer_family); every process that starts a viewer imports this.
+import openhcs.runtime.fiji.fiji_stream_visualizer  # noqa: E402, F401
+import openhcs.runtime.napari.napari_stream_visualizer  # noqa: E402, F401
+
 ROI_ARCHIVE_SUFFIX = ".roi.zip"
 
 
