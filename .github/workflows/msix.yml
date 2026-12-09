@@ -30,24 +30,27 @@ jobs:
         run: git config --global core.longpaths true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The release's own installer contract comes from the release's own source.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          ref: v${{ inputs.openhcs_version || '0.8.8' }}
+          path: release-source
 
       - name: Set up Python 3.12
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
 
-      - name: Render the installer contract for this version
+      - name: Render the release's installer contract
         shell: pwsh
+        working-directory: release-source
         run: |
-          # The contract script imports openhcs, whose package import activates the
-          # application and so needs its runtime dependencies installed.
-          python -m pip install .
-          if ($LASTEXITCODE -ne 0) { throw "Installing openhcs from the checkout failed." }
+          python -m pip install annotated-types packaging
           python -m scripts.render_installer_contract `
             --version $env:OPENHCS_VERSION `
             --output (Join-Path $env:RUNNER_TEMP "installer_contract.json")
+          if ($LASTEXITCODE -ne 0) { throw "Rendering the installer contract failed." }
           Get-Content (Join-Path $env:RUNNER_TEMP "installer_contract.json")
 
       - name: Build the package
