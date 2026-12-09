@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 import numpy as np
 
-from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.materialization.csv_outputs import ColumnarCsvOutput
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows

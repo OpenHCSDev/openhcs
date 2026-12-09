@@ -7,7 +7,7 @@ from typing import ClassVar
 import numpy as np
 
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.callable.runtime_adapters import RuntimeAdapterRequest
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.measurements.measurement_image_alignment import (
     MeasurementImageAlignmentSource,
     MeasurementImageReferenceDomain,

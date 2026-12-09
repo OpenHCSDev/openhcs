@@ -37,7 +37,7 @@ from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 from openhcs.mcp.dev_client_sessions import McpDevStdioSession
 from openhcs.mcp.dev_client_socket_sessions import call_mcp_tool
 from openhcs.mcp.dev_client_wire_models import MCP_TOOL_TIMEOUT_MARGIN_SECONDS
-from openhcs.mcp.dev_client_workflow_polling import (
+from openhcs.mcp.dev_client_workflow_poll_models import (
     DEFAULT_WORKFLOW_POLL_INTERVAL_SECONDS,
     DEFAULT_WORKFLOW_POLL_TIMEOUT_SECONDS,
     PollFailed,
@@ -48,6 +48,8 @@ from openhcs.mcp.dev_client_workflow_polling import (
     WorkflowPollSummaryStatus,
     WorkflowStatePollPolicy,
     state_surface_document,
+)
+from openhcs.mcp.dev_client_workflow_polling import (
     workflow_operation_receipt_skip_reason,
     workflow_poll_skip_reason,
     workflow_poll_summary_result,

@@ -23,7 +23,7 @@ from openhcs.authoring.session.events import (
 from openhcs.authoring.session.run_requests import dataset_pipeline_request
 from openhcs.core.execution.execution_state import ExecutionFailed
 from openhcs.constants.constants import OrchestratorCompileFailed, OrchestratorCompiled
-from openhcs.runtime.zmq.zmq_execution_signature import TransportValue
+from openhcs.runtime.zmq.zmq_auxiliary_params import TransportValue
 
 logger = logging.getLogger(__name__)
 

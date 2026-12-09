@@ -7,9 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from openhcs.agent.dto.config import ConfigFieldSchema
-from openhcs.agent.services.config_service import (
-    agent_config_declaration_from_request,
-)
+from openhcs.agent.services.config_declarations import agent_config_declaration_from_request
 
 CONFIG_REFERENCE_DIRECTIVE = "openhcs-config-reference"
 _CONFIG_REFERENCE_DIRECTIVE_PATTERN = re.compile(

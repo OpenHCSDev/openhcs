@@ -13,8 +13,8 @@ from zmqruntime.messages import (
 )
 
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
-from openhcs.core.orchestrator.bundle_dataset_validation import BundleExecutionExtras
-from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryParamField
+from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
+from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryParamField
 from python_introspect import to_jsonable
 
 logger = logging.getLogger(__name__)

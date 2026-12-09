@@ -28,7 +28,7 @@ from openhcs.core.dataset_sources.plane_stores import (
     SourcePlaneStoreAdapter,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.microscopes.bioformats_java_adapter import _absolute_path
+from openhcs.microscopes.bioformats_java_extractors import _absolute_path
 from openhcs.microscopes.bioformats_metadata import (
     BioFormatsStoreMetadata,
     _physical_path_identities,

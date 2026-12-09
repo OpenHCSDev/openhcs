@@ -37,11 +37,11 @@ from openhcs.core.config.pipeline_config import (
     StreamingConfig,
     PartitionFilterConfig,
 )
-from openhcs.core.orchestrator.bundle_dataset_validation import BundleExecutionExtras
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactViewerPayloadExpectation,
     runtime_artifact_viewer_component_identity,
 )
+from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 from openhcs.core.config.streaming_config_declarations import (
     FijiViewer,

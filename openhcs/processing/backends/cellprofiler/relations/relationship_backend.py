@@ -11,10 +11,8 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import dense_label_centers_2d_numba
-from openhcs.core.object_labels.relationship_payload_strategies import (
-    ObjectRelationshipPayloadKernel,
-    object_label_parent_child_payload,
-)
+from openhcs.core.object_labels.relationship_payload_kernel import ObjectRelationshipPayloadKernel
+from openhcs.core.object_labels.relationship_payload_strategies import object_label_parent_child_payload
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     object_label_value_with_dense_labels,

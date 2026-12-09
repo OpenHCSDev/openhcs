@@ -7,10 +7,8 @@ from __future__ import annotations
 
 
 
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactBatch,
-    StoredRuntimeValue,
-)
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,

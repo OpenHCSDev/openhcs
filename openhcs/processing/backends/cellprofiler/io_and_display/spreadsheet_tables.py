@@ -9,10 +9,8 @@ from typing import cast
 
 import numpy as np
 
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactBatch,
-    StoredRuntimeValue,
-)
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
+from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.artifacts.kinds import ArtifactType, RelationshipsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
 from openhcs.core.measurements.measurement_row_values import (

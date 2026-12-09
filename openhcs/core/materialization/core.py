@@ -29,12 +29,14 @@ from openhcs.core.materialization.materialization_authorities import (
     BackendKwargsAuthority,
     BackendKwargsInput,
     BackendSequenceAuthority,
-    ImageFileCandidatePathAuthority,
     MaterializationBatch,
-    MaterializationCandidatePathAuthority,
     SingleFileWriterAuthority,
     TextPayloadAuthority,
     TiffArrayAuthority,
+)
+from openhcs.core.materialization.materialization_path_authorities import (
+    ImageFileCandidatePathAuthority,
+    MaterializationCandidatePathAuthority,
     TiffStackCandidatePathAuthority,
     _format_image_sequence_index,
     _normalized_relative_materialization_path,

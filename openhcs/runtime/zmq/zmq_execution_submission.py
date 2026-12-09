@@ -12,10 +12,10 @@ from zmqruntime.messages import ExecuteRequest
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
+from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_signature import (
     SubjectIdSelectedPipelinePathMixin,
-    ZMQAuxiliaryExecutionParams,
     ZMQExecutionCompileControl,
     ZMQExecutionConfigTransport,
     ZMQExecutionIdentity,

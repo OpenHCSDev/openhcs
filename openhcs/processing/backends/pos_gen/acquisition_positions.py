@@ -5,9 +5,10 @@ from __future__ import annotations
 import numpy as np
 from polystore.source_tile_geometry import SourceTileGeometry
 
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.callable.runtime_adapters import RuntimeAdapterRequest, runtime_adapter
+from openhcs.core.callable.runtime_adapters import runtime_adapter
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_matching import source_component_metadata_value
 from openhcs.core.callable.processing_contracts import (

@@ -34,6 +34,7 @@ from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
 )
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import (
     ZMQExecutionRequestBuilder,
     OpenHCSExecutionSubmission,
@@ -46,7 +47,6 @@ from openhcs.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionOutcomeExport,
 )
 from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
-from openhcs.runtime.zmq.zmq_execution_signature import ZMQAuxiliaryExecutionParams
 
 from .timing import (
     BenchmarkPhase,

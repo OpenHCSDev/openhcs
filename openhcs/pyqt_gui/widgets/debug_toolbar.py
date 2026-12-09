@@ -11,8 +11,8 @@ from openhcs.agent.ui_bridge_identities import (
     PipelineDebugToolbarWidgetIdentity,
 )
 from openhcs.core.debug.debug_runtime import DebugCommand, DebugCommandType
-from openhcs.core.execution.execution_state import ManagerExecutionState
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
+from openhcs.core.execution.manager_execution_state import ManagerExecutionState
 from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
     DebugActionRenderModel,
     DebugSessionPanelText,

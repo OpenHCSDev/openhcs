@@ -47,6 +47,10 @@ from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironme
 from openhcs.runtime.runtime_util.function_catalog_preparation import FunctionCatalogPreparation
 from openhcs.runtime.runtime_util.import_authority import ImportRootEndpoint
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
+from openhcs.runtime.zmq.zmq_auxiliary_params import (
+    ZMQAuxiliaryExecutionParams,
+    ZMQAuxiliaryParamField,
+)
 from openhcs.runtime.zmq.zmq_compilation import (
     ZMQCompilationRequest,
     ZMQCompileArtifactRecord,
@@ -58,8 +62,6 @@ from openhcs.runtime.zmq.zmq_control import (
 )
 from openhcs.runtime.zmq.zmq_execution_signature import (
     OpenHCSExecutionConfigBundle,
-    ZMQAuxiliaryExecutionParams,
-    ZMQAuxiliaryParamField,
     ZMQExecutionRequestPayload,
 )
 from openhcs.runtime.zmq.zmq_orchestrator_environment import (

@@ -16,7 +16,7 @@ from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineCo
 from openhcs.core.dataset_sources.dataset_scopes import DatasetScope
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.runtime.zmq.zmq_execution_signature import (
+from openhcs.runtime.zmq.zmq_auxiliary_params import (
     TransportValue,
     ZMQAuxiliaryExecutionParams,
 )

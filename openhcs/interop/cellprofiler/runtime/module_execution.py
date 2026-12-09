@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
+from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.measurement_table_joins import joined_measurement_source_provenance
@@ -41,9 +42,6 @@ from openhcs.core.callable.object_label_execution_modes import (
 from openhcs.core.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
-)
-from openhcs.core.callable.runtime_adapters import (
-    RuntimeAdapterRequest,
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (

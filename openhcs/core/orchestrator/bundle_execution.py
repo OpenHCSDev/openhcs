@@ -18,13 +18,13 @@ from openhcs.constants.constants import (
     OrchestratorReady,
 )
 from openhcs.core.debug.debug_execution_policies import DebugExecutionPolicy
-from openhcs.core.orchestrator.bundle_dataset_validation import (
+from openhcs.core.orchestrator.bundle_dataset_validation import validate_dataset_scoped_contexts
+from openhcs.core.orchestrator.bundle_execution_results import (
     BundleExecutionExtras,
     BundleExecutionResults,
     BundleExecutionTargetFields,
     actual_max_workers,
     project_execution_state,
-    validate_dataset_scoped_contexts,
 )
 from openhcs.core.orchestrator.bundle_visualizer_lifecycle import (
     _emit_execution_progress,

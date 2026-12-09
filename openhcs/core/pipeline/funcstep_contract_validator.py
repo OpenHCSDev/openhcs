@@ -22,7 +22,7 @@ from typing import (
     get_type_hints,
 )
 
-from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactBatch
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.pipeline.import_statement_extractor import extract_import_statements

@@ -13,10 +13,8 @@ from zmqruntime import TcpDataControlPortPairAuthority
 from zmqruntime.config import TransportMode
 
 from openhcs.authoring.session.session_policies import CallerThread
-from openhcs.core.artifact_store.runtime_artifact_records import (
-    RuntimeArtifactAddress,
-    RuntimeArtifactLocation,
-)
+from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
+from openhcs.core.artifact_store.runtime_artifact_records import RuntimeArtifactLocation
 from openhcs.core.callable.compiled_function_group import CompiledFunctionGroup
 from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
 from openhcs.core.callable.function_pattern_syntax import (

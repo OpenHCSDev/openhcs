@@ -20,7 +20,7 @@ from python_introspect import (
 
 from openhcs.agent.dto.config import ConfigFieldSchema
 from openhcs.agent.exceptions import AgentErrorHintAgentFacingErrorMixin
-from openhcs.agent.services.config_schema_inspection import (
+from openhcs.agent.services.config_schema_types import (
     _unwrap_annotated,
     _unwrap_registered_nominal_type,
 )
