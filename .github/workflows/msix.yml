@@ -116,6 +116,15 @@ jobs:
             "try:`n" +
             "    import numpy, scipy, pandas, skimage, PySide6.QtWidgets, openhcs, openhcs.pyqt_gui.main, openhcs.mcp.server`n" +
             "    report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable`n" +
+            "    # First Bio-Formats read: downloads the Java runtime into the user's cache`n" +
+            "    # and runs it, as reading a CZI does. Bio-Formats' synthetic .fake format`n" +
+            "    # needs no sample data.`n" +
+            "    import tempfile, pathlib`n" +
+            "    from polystore.bioformats_java import load_bioformats_plane`n" +
+            "    fake = pathlib.Path(tempfile.mkdtemp()) / 'plane&sizeX=64&sizeY=48.fake'`n" +
+            "    fake.touch()`n" +
+            "    plane = load_bioformats_plane(source_path=fake, series_index=0, plane_index=0)`n" +
+            "    report += '\nbioformats ok ' + str(plane.shape) + ' ' + str(plane.dtype)`n" +
             "except BaseException:`n" +
             "    report = traceback.format_exc()`n" +
             "open(r'$result.partial', 'w').write(report)`n" +
@@ -125,12 +134,36 @@ jobs:
           Invoke-CommandInDesktopPackage -PackageFamilyName $package.PackageFamilyName `
             -AppId "OpenHCS" -Command (Join-Path $package.InstallLocation "python\python.exe") `
             -Args "`"$script`""
-          $deadline = (Get-Date).AddMinutes(10)
+          $deadline = (Get-Date).AddMinutes(25)
           while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
           if (-not (Test-Path -LiteralPath $result)) { throw "The packaged app never reported its imports." }
           $report = Get-Content -LiteralPath $result -Raw
           $report
           if (-not $report.StartsWith("imports ok")) { throw "The packaged app failed to import." }
+
+      - name: Check that the Java runtime Bio-Formats downloaded is signed
+        shell: pwsh
+        run: |
+          # The downloaded runtime lives in the user's cache, outside the signed
+          # package (MSIX redirects it under the package's LocalCache), so on a
+          # Smart App Control machine Windows checks each of its own signatures.
+          $javas = @(Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Recurse -Filter java.exe -ErrorAction SilentlyContinue)
+          if ($javas.Count -eq 0) { throw "No downloaded java.exe found under LOCALAPPDATA." }
+          $failures = 0
+          foreach ($java in $javas) {
+            $jdk = $java.Directory.Parent
+            "runtime: $($jdk.FullName)"
+            $binaries = @(Get-ChildItem -LiteralPath $jdk.FullName -Recurse -Include *.exe, *.dll -File)
+            $results = $binaries | ForEach-Object {
+              $signature = Get-AuthenticodeSignature -LiteralPath $_.FullName
+              [pscustomobject]@{ Status = $signature.Status; Signer = $signature.SignerCertificate.Subject; File = $_.FullName.Substring($jdk.FullName.Length) }
+            }
+            $results | Group-Object Status, Signer | Select-Object Count, Name | Format-Table -AutoSize | Out-String -Width 300
+            $unsigned = @($results | Where-Object Status -ne "Valid")
+            $unsigned | Select-Object -First 30 Status, File | Format-Table -AutoSize | Out-String -Width 300
+            $failures += $unsigned.Count
+          }
+          if ($failures -gt 0) { throw "$failures downloaded Java runtime binaries are not validly signed." }
 
       - name: Report how Windows validated each file the package loaded
         if: always()

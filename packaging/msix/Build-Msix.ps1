@@ -65,6 +65,10 @@ if (-not $guiModule) { throw "Entry point $($contract.gui_entry_point) is not in
 Remove-Item -LiteralPath (Join-Path $python "Scripts") -Recurse -Force -ErrorAction SilentlyContinue
 # pip is a build tool; the app never runs it.
 & $pythonExe -I -m pip uninstall --yes pip | Out-Null
+# The installed package folder is read-only, so Python could never write its
+# bytecode cache there and would recompile every module on every launch.
+& $pythonExe -I -m compileall -q -j 0 $python | Out-Null
+if ($LASTEXITCODE -gt 1) { throw "Precompiling the packaged Python failed." }
 
 # Tiles the Store and Start menu require, drawn from the square brand icon.
 Add-Type -AssemblyName System.Drawing
