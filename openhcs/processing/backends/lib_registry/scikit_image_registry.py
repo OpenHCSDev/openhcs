@@ -8,24 +8,22 @@ are handled internally without leaking into the ABC.
 from __future__ import annotations
 
 
-from typing import Any, List, Tuple
 
 import numpy as np
 from arraypipe.callable.unified_registry import LibraryRegistryBase
 
 from arraybridge.types import MemoryType
+from arraypipe.callable.unified_registry import ImportedLibraryRegistry
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
-from openhcs.utils.import_utils import optional_import_placeholder
 
 
-skimage = optional_import_placeholder("skimage")
-
-
-class SkimageRegistry(RuntimeTestingRegistryBase):
+class SkimageRegistry(RuntimeTestingRegistryBase, ImportedLibraryRegistry):
     """Clean scikit-image registry with internal array compliance logic."""
 
     # Registry name for auto-registration
     _registry_name = "skimage"
+    library_import = "skimage"
+    module_patterns = ("skimage",)
 
     # Library-specific exclusions (uses common ones)
     EXCLUSIONS = LibraryRegistryBase.COMMON_EXCLUSIONS
@@ -44,27 +42,6 @@ class SkimageRegistry(RuntimeTestingRegistryBase):
 
     # Memory type for this registry
     MEMORY_TYPE = MemoryType.NUMPY.value
-
-    def __init__(self):
-        super().__init__("skimage")
-
-    # ===== ESSENTIAL ABC METHODS =====
-    def get_library_version(self) -> str:
-        return skimage.__version__
-
-    def is_library_available(self) -> bool:
-        return bool(skimage)
-
-    def get_library_object(self):
-        return skimage
-
-    def get_module_patterns(self) -> List[str]:
-        """Get module patterns for scikit-image."""
-        return ["skimage"]
-
-    def get_display_name(self) -> str:
-        """Get proper display name for scikit-image."""
-        return "scikit-image"
 
     # ===== HOOK IMPLEMENTATIONS =====
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
