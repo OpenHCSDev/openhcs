@@ -62,12 +62,19 @@ jobs:
           $cancellation = Join-Path $env:RUNNER_TEMP "cancel.marker"
           $process = Start-Process -FilePath $installer -PassThru -Wait -ArgumentList @(
             "-Worker", "-RegisterMcpClients",
-            "-InstallRoot", "`"$installRoot`"",
-            "-CancellationPath", "`"$cancellation`""
+            "-InstallRoot", $installRoot,
+            "-CancellationPath", $cancellation
           )
           "installer exit code: $($process.ExitCode)"
-          Get-Content -LiteralPath (Join-Path $installRoot "installer.log") -ErrorAction Continue |
-            Select-Object -Last 60
+          foreach ($log in @(
+            (Join-Path $installRoot "installer.log"),
+            (Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "OpenHCS Installer\bootstrap.log")
+          )) {
+            if (Test-Path -LiteralPath $log) {
+              "== $log"
+              Get-Content -LiteralPath $log | Select-Object -Last 60
+            }
+          }
 
       - name: Run the installed interpreter on the heavy imports
         shell: pwsh
