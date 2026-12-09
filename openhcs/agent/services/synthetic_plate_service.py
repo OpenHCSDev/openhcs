@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.plate import (
@@ -15,7 +16,6 @@ from openhcs.agent.dto.plate_synthetic_dto import (
     SyntheticPlateGenerationRequest,
     SyntheticPlateGenerationResult,
 )
-from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.domains.microscopy.plate.synthetic_plate_generation import (

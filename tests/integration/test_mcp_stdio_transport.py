@@ -68,7 +68,8 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from openhcs.mcp.stdio import McpStdioTransport
+import openhcs  # the application whose server this transport carries
+from arraypipe.mcp.stdio import McpStdioTransport
 
 
 server = FastMCP("noisy-test")
@@ -143,7 +144,8 @@ import importlib
 import sys
 
 from mcp.server.fastmcp import FastMCP
-from openhcs.mcp.stdio import McpStdioTransport
+import openhcs  # the application whose server this transport carries
+from arraypipe.mcp.stdio import McpStdioTransport
 
 server = FastMCP("cold-native-test")
 
@@ -189,7 +191,8 @@ def test_stdio_channel_reservation_restores_process_handles(fail_inside: bool) -
     script = """\
 import os
 import sys
-from openhcs.mcp.stdio import McpStdioTransport
+import openhcs  # the application whose server this transport carries
+from arraypipe.mcp.stdio import McpStdioTransport
 
 original_streams = (sys.stdin, sys.stdout)
 original_files = (os.fstat(0), os.fstat(1))
@@ -235,7 +238,8 @@ def test_stdio_stdout_restoration_survives_stdin_restoration_failure() -> None:
 import os
 import sys
 from unittest.mock import patch
-from openhcs.mcp.stdio import McpStdioTransport
+import openhcs  # the application whose server this transport carries
+from arraypipe.mcp.stdio import McpStdioTransport
 
 original_streams = (sys.stdin, sys.stdout)
 original_stdout = os.fstat(1)

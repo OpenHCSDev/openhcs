@@ -20,6 +20,8 @@ from inspect import (
 )
 from pathlib import Path
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.mcp.execution import McpMainThreadDispatcher
 from arraypipe.session.session_policies import DispatcherThread
 
 from openhcs.agent.capability_declarations import (
@@ -45,14 +47,11 @@ from openhcs.agent.dto.mcp import (
     McpServerStaleErrorResult,
 )
 from formbridge.bridge.dto import UiBridgeConnectionSpec
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.knowledge_manifest import knowledge_base_source_paths_from_manifest
 from openhcs.mcp.context import (
     OpenHCSAgentContext,
     create_agent_context,
 )
-from openhcs.mcp.control_timeout import McpViewerTimeoutPolicy
-from openhcs.mcp.execution import McpMainThreadDispatcher
 from openhcs.mcp.lifecycle import (
     McpProcessLifecycle,
     McpProcessRecoveryStatus,
@@ -73,6 +72,7 @@ from openhcs.mcp.server_tool_helpers import (
     _request_parameter_annotation,
     _verbose_blocking_operation_diagnostics,
 )
+from openhcs.mcp.viewer_timeout import McpViewerTimeoutPolicy
 
 MCP_SERVER_INSTRUCTIONS = CapabilityTransport.LOCAL_STDIO.server_instructions()
 

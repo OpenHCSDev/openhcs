@@ -327,7 +327,7 @@ class MemoryDiagnosticMcpClient:
 def serve(surface_profile: LocalCapabilitySurfaceProfile) -> None:
     """Instrument the real server without substituting any application owner."""
     from openhcs.mcp.server import build_server
-    from openhcs.mcp.stdio import McpStdioTransport
+    from arraypipe.mcp.stdio import McpStdioTransport
 
     with McpStdioTransport.reserve_process_stdio() as transport:
         server = build_server(capability_surface_profile=surface_profile)

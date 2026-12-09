@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import count
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.callable.invocation_contract_providers import PipelineInvocationContractProviderAuthority
@@ -29,7 +30,6 @@ from openhcs.agent.dto.pipeline import (
     PipelineSpec,
     PipelineValidationResult,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.config_service import ConfigService
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC

@@ -10,6 +10,12 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import TextIO
 
+from arraypipe.mcp.socket import (
+    mcp_dev_socket_path,
+    mcp_socket_session_log_path,
+    probe_socket_alive,
+    wait_for_socket,
+)
 from arraypipe.util.process_environment import BOOL_TRUE_STRINGS
 
 
@@ -24,12 +30,6 @@ from openhcs.mcp.dev_client_wire_models import (
     McpDevJsonRpcError,
     McpDevProtocolError,
     McpDevServerSpec,
-)
-from openhcs.mcp.socket import (
-    MCP_SOCKET_SESSION_LOG_FILE_NAME,
-    mcp_dev_socket_path,
-    probe_socket_alive,
-    wait_for_socket,
 )
 
 
@@ -118,7 +118,7 @@ class McpDevTransportAuthority:
 
 
         socket_path.parent.mkdir(parents=True, exist_ok=True)
-        log_file = open(socket_path.parent / MCP_SOCKET_SESSION_LOG_FILE_NAME, "ab")
+        log_file = open(mcp_socket_session_log_path(socket_path), "ab")
         try:
             return subprocess.Popen(
                 (

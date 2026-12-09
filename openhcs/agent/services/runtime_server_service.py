@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from python_introspect import to_jsonable
@@ -43,7 +44,6 @@ from openhcs.agent.services.runtime_server_gateway import (
     RuntimeServerWrongKindError,
     ZMQRuntimeServerGateway,
 )
-from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 from zmqruntime.config import TransportMode

@@ -7,6 +7,8 @@ from collections.abc import Callable
 from concurrent.futures import CancelledError, Future
 from dataclasses import replace
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.callable.custom_functions.manager import CustomFunctionManager
 from arraypipe.callable.function_reference import FunctionReference
 from arraypipe.runtime.zmq.zmq_execution_client import ZMQExecutionClient
@@ -37,8 +39,6 @@ from openhcs.agent.dto.functions import (
     FunctionDetail,
     FunctionSearchRequest,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
-from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.endpoint_function_catalog_state import (
     EndpointFunctionCatalogServiceABC,
     EndpointFunctionUnavailableError,

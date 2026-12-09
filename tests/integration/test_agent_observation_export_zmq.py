@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from arraypipe.agent.path_policy import AgentPathPolicy
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     PathPlanningConfig,
@@ -47,7 +48,6 @@ from benchmark.well_throughput_scaling import (
     WellThroughputMode,
     run_case_well_throughput,
 )
-from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.mcp import server

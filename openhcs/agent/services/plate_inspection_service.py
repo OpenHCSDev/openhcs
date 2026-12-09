@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from arraypipe.config.pipeline_config import PathPlanningConfig
 from arraypipe.dataset_sources.source import DatasetSourceChoice
 from polystore.base import ImageSamplingRequest
@@ -32,7 +33,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionResultFileSummary,
     PlateInspectionStatus,
 )
-from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.plate_inspection_advice_policy import (
     PlateInspectionHandlerCandidateProjection,
     PlateInspectionWorkflowAdvicePolicy,

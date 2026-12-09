@@ -11,15 +11,16 @@ import os
 from pathlib import Path
 from typing import TypedDict
 
-from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
-from openhcs.agent.capability_declarations import LocalCapabilitySurfaceProfile
-from openhcs.mcp.execution import McpMainThreadDispatcher
-from openhcs.mcp.socket import (
+from arraypipe.mcp.execution import McpMainThreadDispatcher
+from arraypipe.mcp.socket import (
     MCP_SOCKET_IDLE_EXIT_SECONDS_DEFAULT,
     McpSocketTransport,
     mcp_dev_socket_path,
 )
-from openhcs.mcp.stdio import McpStdioTransport
+from arraypipe.mcp.stdio import McpStdioTransport
+
+from openhcs.agent.capabilities import DesktopLocalCapabilitySurfaceProfile
+from openhcs.agent.capability_declarations import LocalCapabilitySurfaceProfile
 
 from mcp.server.fastmcp import FastMCP
 

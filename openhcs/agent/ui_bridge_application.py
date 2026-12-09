@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from arraypipe.agent.path_policy import (
+    DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR,
+    AgentPathPolicy,
+)
 from formbridge.bridge.application import UiBridgeApplication
 
-from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR, AgentPathPolicy
 from openhcs.application.log_files import get_current_log_file_path
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.agent.services.ui_bridge_environment import UiBridgeEnvironment

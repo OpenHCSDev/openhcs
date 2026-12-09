@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import is_dataclass
 from itertools import count
 
+from arraypipe.agent.exceptions import AgentFacingErrorMixin
 from arraypipe.config.config_document import ConfigDocumentCodec
 
 from openhcs.agent.services.config_declarations import (
@@ -30,7 +31,6 @@ from openhcs.agent.dto.config import (
     ConfigTypeSchema,
     ConfigValidationResult,
 )
-from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.config_schema_types import (
     _config_registry_schemas,
     _type_repr,
