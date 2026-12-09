@@ -161,11 +161,6 @@ class MaterializeToDisk(MaterializationBackend):
     backend = Backend.DISK
 
 
-class MaterializeToOmeroLocal(MaterializationBackend):
-    name = "omero_local"
-    backend = Backend.OMERO_LOCAL
-
-
 class MultiprocessingStartMethod(Enum):
     """Process start methods for OpenHCS worker pools."""
 

@@ -694,7 +694,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
 
     def get_plate_name(self, dataset_root: Union[str, Path]) -> Optional[str]:
         """Get plate name if available."""
-        return self._get_optional_metadata_str(dataset_root, FIELDS.PLATE_NAME)
+        return self._get_optional_metadata_str(dataset_root, FIELDS.DATASET_NAME)
 
     def _get_optional_metadata_str(
         self, dataset_root: Union[str, Path], field: str

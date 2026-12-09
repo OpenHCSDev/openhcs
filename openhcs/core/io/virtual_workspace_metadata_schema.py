@@ -71,9 +71,8 @@ class OpenHCSMetadataFields:
     # Collection fields owned by no axis; readers consume them from persisted plates.
     OBJECTIVES: str = "objectives"
     ACQUISITION_DATETIME: str = "acquisition_datetime"
-    PLATE_NAME: str = "plate_name"
+    DATASET_NAME: str = "plate_name"
     DEFAULT_SUBDIRECTORY: str = "."
-    MICROSCOPE_TYPE: str = "openhcsdata"
 
 
 FIELDS = OpenHCSMetadataFields()

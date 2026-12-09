@@ -205,7 +205,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             projection_entries,
             serializer=SourceProjectionMetadataSerializer(parser),
             saved_image_paths=saved_image_paths,
-            microscope_handler_name=microscope_type,
+            source_handler_name=microscope_type,
             source_filename_parser_name=parser.__class__.__name__,
             component_labels=metadata_cache,
             backend=self.backend,
