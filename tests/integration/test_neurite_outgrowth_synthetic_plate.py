@@ -1,5 +1,17 @@
 """Synthetic-plate integration coverage for 2D neurite outgrowth."""
 
+import csv
+import io
+import json
+import logging
+import queue
+import time
+from contextlib import redirect_stderr, redirect_stdout
+from multiprocessing.shared_memory import SharedMemory
+from pathlib import Path
+
+import numpy as np
+import tifffile
 from arraypipe.artifacts.payload_kinds import ObjectLabelsArtifactType
 from arraypipe.callable.callable_contract import CallableContract
 from arraypipe.config.pipeline_config import (
@@ -12,7 +24,6 @@ from arraypipe.config.pipeline_config import (
     PipelineConfig,
     VFSConfig,
 )
-from arraypipe.materialization.outputs import Output
 from arraypipe.materialization.viewer_stream_kwargs import ViewerStreamBackendCallKwargs
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -23,25 +34,11 @@ from arraypipe.source.source_workspace_projection import (
     VirtualWorkspacePathLookup,
     VirtualWorkspaceSourceProjection,
 )
-
-import csv
-import io
-import json
-import logging
-from multiprocessing.shared_memory import SharedMemory
-from pathlib import Path
-import queue
-import time
-from contextlib import redirect_stderr, redirect_stdout
-
 from arraypipe.steps.function_step import FunctionStep
-
-import openhcs  # noqa: F401 - prefer repository submodules before direct imports
-import numpy as np
-import tifffile
-from objectstate import ObjectStateRegistry
-from polystore.roi import PolylineShape, load_rois_from_zip
+from arraypipe.util.post_execute import PostExecuteHook
+from objectstate import ObjectStateRegistry, set_global_config
 from polystore.napari_stream import NapariStreamingBackend
+from polystore.roi import PolylineShape, load_rois_from_zip
 from polystore.streaming import (
     StreamingBatchMessageBuilder,
     StreamingBatchMessageRequest,
@@ -58,25 +55,27 @@ from polystore.streaming.viewer_transport import (
     ViewerStreamSource,
     ViewerStreamSourceIdentity,
 )
-from zmqruntime.viewer_protocol import ViewerTransportEndpoint
-from zmqruntime.config import TransportMode
 from skimage.draw import disk, line
+from zmqruntime.config import TransportMode
+from zmqruntime.viewer_protocol import ViewerTransportEndpoint
 
-from objectstate import set_global_config
-from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
-from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
-from openhcs.processing.backends.analysis.neurite_outgrowth import neurite_outgrowth_metaxpress
+import openhcs  # noqa: F401 - prefer repository submodules before direct imports
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )
 from openhcs.domains.microscopy.axes import Microscopy
+from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.microscopes.imagexpress import ImageXpressHandler
+from openhcs.processing.backends.analysis.neurite_outgrowth import (
+    neurite_outgrowth_metaxpress,
+)
 from openhcs.processing.backends.analysis.neurite_outgrowth_settings import (
     CellProfilerNeuriteEngineProfile,
     MetaXpressCellBodySettings,
     MetaXpressNuclearSettings,
     MetaXpressOutgrowthSettings,
 )
+from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
 
 
 def _write_known_neurite_images(plate_dir):
@@ -100,7 +99,7 @@ def _write_known_neurite_images(plate_dir):
 
 
 def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
-    tmp_path, caplog, monkeypatch, viewer_ack_return_route
+    tmp_path, caplog, viewer_ack_return_route
 ):
     caplog.set_level(logging.CRITICAL)
     plate_dir = tmp_path / "synthetic_neurite_plate"
@@ -167,15 +166,28 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
     ObjectStateRegistry.clear()
     progress_queue = queue.Queue()
     dense_outputs = {}
-    original_with_components = Output.with_variable_components
 
-    def observe_dense_output(output, components):
-        projected = original_with_components(output, components)
-        if projected.path.endswith((".labels.tif", ".checkpoint.tif")):
-            dense_outputs[projected.path] = projected
-        return projected
+    class DenseOutputRecorder(PostExecuteHook):
+        """Records the label and checkpoint outputs each step actually saves."""
 
-    monkeypatch.setattr(Output, "with_variable_components", observe_dense_output)
+        hook_name = "neurite_dense_output_recorder"
+
+        @classmethod
+        def bind(cls, global_config):
+            del global_config
+            return cls()
+
+        def observe_saved_outputs(self, context, plan, saved):
+            del context, plan
+            for outputs in saved.outputs_by_backend.values():
+                for output in outputs:
+                    if output.path.endswith((".labels.tif", ".checkpoint.tif")):
+                        dense_outputs[output.path] = output
+            return None
+
+        def run(self, executed_contexts, observation):
+            del executed_contexts, observation
+
     try:
         set_global_config(GlobalPipelineConfig, global_config)
         orchestrator = PipelineOrchestrator(
