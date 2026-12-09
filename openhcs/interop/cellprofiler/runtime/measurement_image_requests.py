@@ -7,10 +7,7 @@ from typing import ClassVar
 import numpy as np
 
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.callable.runtime_adapters import (
-    RuntimeAdapterRequest,
-    RuntimeImageExecutionContext,
-)
+from openhcs.core.callable.runtime_adapters import RuntimeAdapterRequest
 from openhcs.core.measurements.measurement_image_alignment import (
     MeasurementImageAlignmentSource,
     MeasurementImageReferenceDomain,
@@ -34,10 +31,7 @@ from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceId
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CellProfilerImageRequest(
-    CellProfilerSourceIdentityMixin,
-    RuntimeImageExecutionContext,
-):
+class CellProfilerImageRequest(CellProfilerSourceIdentityMixin):
     """CellProfiler image domain, callable kwargs, and ordered source aliases."""
 
     SOURCE_ALIASES_FIELD_NAME: ClassVar[str] = "CellProfilerImageRequest.source_aliases"
@@ -112,7 +106,6 @@ class CellProfilerImageRequest(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CellProfilerMeasurementImage(
     CellProfilerSourceIdentityMixin,
-    RuntimeImageExecutionContext,
     MeasurementImageAlignmentSource,
 ):
     """One resolved image payload used by object measurement modules."""

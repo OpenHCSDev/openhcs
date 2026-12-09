@@ -12,13 +12,14 @@ import pandas as pd
 
 
 PlateDictionary = dict[str, dict[str, dict[str, Any]]]
+PLATE_96_ROW_LABELS = string.ascii_uppercase[:8]
 
 
 def plate_well_ids() -> tuple[str, ...]:
     """Return canonical 96-well identifiers."""
     return tuple(
         f"{row_name}{column:02d}"
-        for row_name in string.ascii_uppercase[:8]
+        for row_name in PLATE_96_ROW_LABELS
         for column in range(1, 13)
     )
 

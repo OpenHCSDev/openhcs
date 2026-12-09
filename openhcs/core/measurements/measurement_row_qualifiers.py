@@ -202,12 +202,14 @@ class RuntimeMeasurementRowQualifierSequence:
         )
 
 
+_HISTOGRAM_BIN_FIELDS = ("bin_index", "bin_count")
+
 DEFAULT_MEASUREMENT_ROW_QUALIFIERS = (
     RuntimeMeasurementRowQualifier(("scale",)),
     RuntimeMeasurementRowQualifier(("direction",), TwoDigitIntegerFormat),
     RuntimeMeasurementRowQualifier(("gray_levels",)),
     RuntimeMeasurementRowQualifier(
-        ("bin_index", "bin_count"),
+        _HISTOGRAM_BIN_FIELDS,
         FractionOfCountFormat,
     ),
 )
@@ -215,7 +217,7 @@ DEFAULT_MEASUREMENT_ROW_QUALIFIER_SEQUENCES = (
     RuntimeMeasurementRowQualifierSequence(
         (("scale",), ("direction",), ("gray_levels",))
     ),
-    RuntimeMeasurementRowQualifierSequence((("bin_index", "bin_count"),)),
+    RuntimeMeasurementRowQualifierSequence((_HISTOGRAM_BIN_FIELDS,)),
 )
 
 

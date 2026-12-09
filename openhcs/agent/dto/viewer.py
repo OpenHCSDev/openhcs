@@ -726,7 +726,7 @@ class ViewerWindowObservedLayersMixin:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ViewerWindowComponentCountsMixin:
+class ViewerWindowComponentCountsMixin(ViewerWindowObservedLayersMixin):
     """Shared component-group and item count summary fields."""
 
     component_group_count: int = 0
@@ -745,7 +745,6 @@ class ViewerWindowActiveDimensionsMixin:
 @dataclass(frozen=True, slots=True)
 class ViewerWindowProbeResult(
     ViewerWindowComponentCountsMixin,
-    ViewerWindowObservedLayersMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,
 ):
@@ -947,7 +946,6 @@ class ViewerWindowSnapshotResult(
 class ViewerWindowStateResult(
     ViewerWindowComponentCountsMixin,
     ViewerWindowActiveDimensionsMixin,
-    ViewerWindowObservedLayersMixin,
     ViewerWindowObservedErrorResultMixin,
     AgentResultEnvelope,
     ExecutionConnectionFields,

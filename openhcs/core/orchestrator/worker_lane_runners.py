@@ -115,7 +115,7 @@ class WorkerExecutorResources(ABC):
         """Release resources owned by the orchestrator process for this mode."""
 
 
-class ContextsSnapshotMixin:
+class ContextsSnapshotMixin(WorkerExecutorResources):
     """Shared contexts_snapshot declarations."""
 
     def contexts_snapshot(

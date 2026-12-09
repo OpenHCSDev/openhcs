@@ -68,95 +68,93 @@ def n2v2_denoise_torch(
     if device.type != "cuda":
         raise RuntimeError(f"CUDA required, got device: {device}")
 
-    # Set seeds
-    torch.manual_seed(random_seed)
-    torch.cuda.manual_seed_all(random_seed)
-
     # Normalize efficiently
     image = image.float()
     max_val = image.max()
     image = image / max_val
 
-    model = N2V2UNet(features=[64, 128, 256, 512]).to(device)
+    with torch.random.fork_rng(devices=(device,)):
+        torch.manual_seed(random_seed)
+        model = N2V2UNet(features=[64, 128, 256, 512]).to(device)
 
-    # Load or train model
-    if model_path is not None:
-        state_dict = torch.load(model_path, map_location=device, weights_only=True)
-        model.load_state_dict(state_dict)
-    else:
-        # Optimized training loop
-        optimizer = torch.optim.AdamW(
-            model.parameters(), lr=learning_rate, weight_decay=0.01
-        )
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, max_epochs)
-        loss_fn = nn.MSELoss(reduction="none")
+        # Load or train model
+        if model_path is not None:
+            state_dict = torch.load(model_path, map_location=device, weights_only=True)
+            model.load_state_dict(state_dict)
+        else:
+            # Optimized training loop
+            optimizer = torch.optim.AdamW(
+                model.parameters(), lr=learning_rate, weight_decay=0.01
+            )
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, max_epochs)
+            loss_fn = nn.MSELoss(reduction="none")
 
-        model.train()
-        z_size, y_size, x_size = image.shape
+            model.train()
+            z_size, y_size, x_size = image.shape
 
-        # Calculate optimal number of patches for better GPU utilization
-        patches_per_epoch = max(
-            64, min(512, (z_size * y_size * x_size) // (patch_size**2))
-        )
+            # Calculate optimal number of patches for better GPU utilization
+            patches_per_epoch = max(
+                64, min(512, (z_size * y_size * x_size) // (patch_size**2))
+            )
 
-        for epoch in range(max_epochs):
-            epoch_losses = []
+            for epoch in range(max_epochs):
+                epoch_losses = []
 
-            # Process in multiple batches for better memory efficiency
-            for batch_start in range(0, patches_per_epoch, batch_size):
-                current_batch_size = min(batch_size, patches_per_epoch - batch_start)
+                # Process in multiple batches for better memory efficiency
+                for batch_start in range(0, patches_per_epoch, batch_size):
+                    current_batch_size = min(batch_size, patches_per_epoch - batch_start)
 
-                # Extract patches (fully vectorized)
-                patches = extract_patches_vectorized(
-                    image, patch_size, current_batch_size
-                )
+                    # Extract patches (fully vectorized)
+                    patches = extract_patches_vectorized(
+                        image, patch_size, current_batch_size
+                    )
 
-                # Generate masks (vectorized)
-                masks = generate_masks_vectorized(
-                    current_batch_size, patch_size, patch_size, blindspot_prob, device
-                )
+                    # Generate masks (vectorized)
+                    masks = generate_masks_vectorized(
+                        current_batch_size, patch_size, patch_size, blindspot_prob, device
+                    )
 
-                # Apply N2V2 masking (ultra-fast vectorized version)
-                masked_input = vectorized_median_replacement(patches, masks)
+                    # Apply N2V2 masking (ultra-fast vectorized version)
+                    masked_input = vectorized_median_replacement(patches, masks)
 
-                # Add channel dimension for U-Net
-                patches_input = patches.unsqueeze(1)  # (B, 1, H, W)
-                masked_input = masked_input.unsqueeze(1)  # (B, 1, H, W)
+                    # Add channel dimension for U-Net
+                    patches_input = patches.unsqueeze(1)  # (B, 1, H, W)
+                    masked_input = masked_input.unsqueeze(1)  # (B, 1, H, W)
 
-                # Forward pass
-                prediction = model(masked_input)
+                    # Forward pass
+                    prediction = model(masked_input)
 
-                # Compute loss only on masked pixels (vectorized)
-                loss = loss_fn(prediction.squeeze(1), patches)
-                masked_loss = (loss * masks.float()).sum() / masks.float().sum().clamp(
-                    min=1
-                )
+                    # Compute loss only on masked pixels (vectorized)
+                    loss = loss_fn(prediction.squeeze(1), patches)
+                    masked_loss = (loss * masks.float()).sum() / masks.float().sum().clamp(
+                        min=1
+                    )
 
-                # Optimization step
-                optimizer.zero_grad()
-                masked_loss.backward()
-                torch.nn.utils.clip_grad_norm_(
-                    model.parameters(), 1.0
-                )  # Gradient clipping
-                optimizer.step()
+                    # Optimization step
+                    optimizer.zero_grad()
+                    masked_loss.backward()
+                    torch.nn.utils.clip_grad_norm_(
+                        model.parameters(), 1.0
+                    )  # Gradient clipping
+                    optimizer.step()
 
-                epoch_losses.append(masked_loss.detach())
+                    epoch_losses.append(masked_loss.detach())
 
-            scheduler.step()
+                scheduler.step()
 
-            # Minimal CPU sync for logging
-            if verbose and (
-                epoch % max(1, max_epochs // 5) == 0 or epoch == max_epochs - 1
-            ):
-                avg_loss = torch.stack(epoch_losses).mean().item()
-                lr = scheduler.get_last_lr()[0]
-                logger.info(
-                    f"Epoch {epoch+1}/{max_epochs}, Loss: {avg_loss:.6f}, LR: {lr:.2e}"
-                )
+                # Minimal CPU sync for logging
+                if verbose and (
+                    epoch % max(1, max_epochs // 5) == 0 or epoch == max_epochs - 1
+                ):
+                    avg_loss = torch.stack(epoch_losses).mean().item()
+                    lr = scheduler.get_last_lr()[0]
+                    logger.info(
+                        f"Epoch {epoch+1}/{max_epochs}, Loss: {avg_loss:.6f}, LR: {lr:.2e}"
+                    )
 
-        # Save model
-        if save_model_path is not None:
-            torch.save(model.state_dict(), save_model_path)
+            # Save model
+            if save_model_path is not None:
+                torch.save(model.state_dict(), save_model_path)
 
     # Optimized inference with batch processing
     model.eval()

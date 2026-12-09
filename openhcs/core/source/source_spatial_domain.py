@@ -596,10 +596,11 @@ class VolumeSourceSpatialDomain(SourceSpatialDomain):
         return self
 
 
-class UnplacedSpatialDomainMixin:
+class UnplacedSpatialDomainMixin(SourceSpatialDomain):
     """A spatial domain below rank two: it names its axes and has no planar placement."""
 
     __slots__ = ()
+    spatial_rank: ClassVar[int | None] = None
 
     def normalized(self) -> Self:
         if self.origin_yx is not None or self.source_shape_yx is not None:
@@ -610,7 +611,7 @@ class UnplacedSpatialDomainMixin:
 
 
 @dataclass(frozen=True, slots=True)
-class PointSourceSpatialDomain(UnplacedSpatialDomainMixin, SourceSpatialDomain):
+class PointSourceSpatialDomain(UnplacedSpatialDomainMixin):
     """No spatial axes: the payload's values are not located in space."""
 
     spatial_rank: ClassVar[int] = 0
@@ -618,7 +619,7 @@ class PointSourceSpatialDomain(UnplacedSpatialDomainMixin, SourceSpatialDomain):
 
 
 @dataclass(frozen=True, slots=True)
-class LineSourceSpatialDomain(UnplacedSpatialDomainMixin, SourceSpatialDomain):
+class LineSourceSpatialDomain(UnplacedSpatialDomainMixin):
     """One spatial axis."""
 
     spatial_rank: ClassVar[int] = 1

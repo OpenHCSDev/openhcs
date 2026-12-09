@@ -26,7 +26,6 @@ from openhcs.core.orchestrator.worker_lane_runners import (
     InlineWorkerLaneRunner,
     PooledWorkerLaneRunner,
     UsesForkInheritedContextsWorkerExecutorResources,
-    WorkerExecutorResources,
 )
 from openhcs.core.orchestrator.worker_lanes import ForkInheritedWorkerExecutionState
 from openhcs.core.progress.types import ProgressQueue
@@ -61,10 +60,7 @@ class InlineWorkerExecutorResources(
 
 
 @dataclass(frozen=True)
-class ForkInheritedWorkerExecutorResources(
-    ContextsSnapshotMixin,
-    WorkerExecutorResources,
-):
+class ForkInheritedWorkerExecutorResources(ContextsSnapshotMixin):
     """Fork-inherited runtime context execution resources."""
 
     _runner: ForkInheritedWorkerLaneRunner = field(repr=False, compare=False)

@@ -1048,7 +1048,9 @@ class LabelIdMeasurementObjectRowIdentityProjectionStrategy(
         )
 
 
-class CompactMeasurementObjectIdProjectionMixin:
+class CompactMeasurementObjectIdProjectionMixin(
+    MeasurementObjectRowIdentityProjectionStrategy
+):
     """Map source label IDs onto compact 1-based exported object IDs."""
 
     def object_ids_for_label_ids(self, label_ids: tuple[int, ...]) -> tuple[int, ...]:
@@ -1057,7 +1059,6 @@ class CompactMeasurementObjectIdProjectionMixin:
 
 class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
     CompactMeasurementObjectIdProjectionMixin,
-    MeasurementObjectRowIdentityProjectionStrategy,
 ):
     """Project measured objects into CP's compact row-ordinal identity."""
 
@@ -1117,7 +1118,6 @@ class RowOrdinalMeasurementObjectRowIdentityProjectionStrategy(
 
 class RowSequenceMeasurementObjectRowIdentityProjectionStrategy(
     CompactMeasurementObjectIdProjectionMixin,
-    MeasurementObjectRowIdentityProjectionStrategy,
 ):
     """Project each measured source row to its own compact row ordinal."""
 

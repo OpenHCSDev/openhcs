@@ -100,10 +100,7 @@ class MacOSClaudeDesktopPlatformSemantics(ClaudeDesktopPlatformSemanticsABC):
         )
 
 
-class CodexClientRegistrationTarget(
-    ConfigPathDiagnosticMixin,
-    McpClientRegistrationTarget,
-):
+class CodexClientRegistrationTarget(ConfigPathDiagnosticMixin):
     """ChatGPT desktop and Codex shared TOML configuration."""
 
     target_id = "codex"
@@ -133,15 +130,6 @@ class CodexClientRegistrationTarget(
         return codex_home / "config.toml"
 
     @classmethod
-    def detected(cls, environment: ClientRegistrationEnvironment) -> bool:
-        config_path = cls.config_path(environment)
-        return (
-            config_path.exists()
-            or config_path.parent.exists()
-            or environment.executable(cls.executable_candidates) is not None
-        )
-
-    @classmethod
     def register(
         cls,
         launcher: McpLauncherSpec,
@@ -150,10 +138,7 @@ class CodexClientRegistrationTarget(
         return _update_codex_toml(cls.config_path(environment), launcher)
 
 
-class ClaudeDesktopClientRegistrationTarget(
-    ConfigPathDiagnosticMixin,
-    McpClientRegistrationTarget,
-):
+class ClaudeDesktopClientRegistrationTarget(ConfigPathDiagnosticMixin):
     """Claude Desktop strict JSON configuration."""
 
     target_id = "claude-desktop"
@@ -219,10 +204,7 @@ class ClaudeDesktopClientRegistrationTarget(
         return _update_json_mcp_servers(config_path, launcher)
 
 
-class CursorClientRegistrationTarget(
-    HomeJsonMcpClientRegistrationMixin,
-    McpClientRegistrationTarget,
-):
+class CursorClientRegistrationTarget(HomeJsonMcpClientRegistrationMixin):
     """Cursor's documented per-user strict JSON MCP configuration."""
 
     target_id = "cursor"
@@ -231,10 +213,7 @@ class CursorClientRegistrationTarget(
     executable_candidates = ("cursor", "Cursor")
 
 
-class GeminiCliClientRegistrationTarget(
-    HomeJsonMcpClientRegistrationMixin,
-    McpClientRegistrationTarget,
-):
+class GeminiCliClientRegistrationTarget(HomeJsonMcpClientRegistrationMixin):
     """Gemini CLI's documented user settings MCP configuration."""
 
     target_id = "gemini-cli"
@@ -243,10 +222,7 @@ class GeminiCliClientRegistrationTarget(
     executable_candidates = ("gemini",)
 
 
-class WindsurfClientRegistrationTarget(
-    HomeJsonMcpClientRegistrationMixin,
-    McpClientRegistrationTarget,
-):
+class WindsurfClientRegistrationTarget(HomeJsonMcpClientRegistrationMixin):
     """Windsurf Cascade's documented per-user MCP configuration."""
 
     target_id = "windsurf"

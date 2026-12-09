@@ -191,7 +191,7 @@ class DebugBoundary(ABC, metaclass=AutoRegisterMeta):
         pass
 
 
-class ReportsOutputArtifactsDebugBoundary:
+class ReportsOutputArtifactsDebugBoundary(DebugBoundary):
     """Trait for boundaries that report the artifacts the invocation produced."""
 
     @classmethod
@@ -214,7 +214,7 @@ class BeforeInvocationDebugBoundary(DebugBoundary):
     progress_status = StartedProgressStatus
 
 
-class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary):
+class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary):
     name = "after_invocation"
     progress_status = SuccessProgressStatus
 
@@ -241,7 +241,7 @@ class AfterInvocationDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBou
                 raise RuntimeError('Persistent debug worker was stopped.')
 
 
-class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary, DebugBoundary):
+class ExceptionDebugBoundary(ReportsOutputArtifactsDebugBoundary):
     name = "exception"
     progress_status = ErrorProgressStatus
 

@@ -16,6 +16,7 @@ from typing import List, Tuple
 import numpy as np
 
 from openhcs.constants import MemoryType
+from openhcs.core.callable.callable_declaration_values import POSITIONAL_PARAMETER_KINDS
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
 from openhcs.utils.import_utils import optional_import_placeholder
 
@@ -92,11 +93,7 @@ class PyclesperantoRegistry(RuntimeTestingRegistryBase):
     def _check_first_parameter(self, first_param, func_name: str) -> bool:
         return (
             first_param.name.lower() in self._IMAGE_PARAM_NAMES
-            and first_param.kind
-            in (
-                inspect.Parameter.POSITIONAL_ONLY,
-                inspect.Parameter.POSITIONAL_OR_KEYWORD,
-            )
+            and first_param.kind in POSITIONAL_PARAMETER_KINDS
         )
 
     def runtime_owned_parameter_names(

@@ -454,8 +454,10 @@ class McpClientRegistrationTarget(ABC, metaclass=AutoRegisterMeta):
         return None
 
 
-class ConfigPathDiagnosticMixin:
+class ConfigPathDiagnosticMixin(McpClientRegistrationTarget):
     """Registration target whose diagnostic path is its own config path."""
+
+    executable_candidates: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def diagnostic_config_path(
@@ -463,6 +465,15 @@ class ConfigPathDiagnosticMixin:
         environment: ClientRegistrationEnvironment,
     ) -> Path | None:
         return cls.config_path(environment)
+
+    @classmethod
+    def detected(cls, environment: ClientRegistrationEnvironment) -> bool:
+        config_path = cls.config_path(environment)
+        return (
+            config_path.exists()
+            or config_path.parent.exists()
+            or environment.executable(cls.executable_candidates) is not None
+        )
 
 
 def register_mcp_clients(

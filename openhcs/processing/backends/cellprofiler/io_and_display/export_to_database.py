@@ -86,7 +86,10 @@ def _parse_object_table_mode(value: str) -> CellProfilerObjectTableMode:
     return CellProfilerObjectTableMode.from_cellprofiler(value)
 
 
-def _parse_classification_type(value: str) -> Literal["object", "image"]:
+_ClassificationType = Literal["object", "image"]
+
+
+def _parse_classification_type(value: str) -> _ClassificationType:
     normalized = value.strip().casefold()
     if normalized == "object":
         return "object"
@@ -954,7 +957,7 @@ def export_to_database(
     group_fields: tuple[tuple[str, str], ...] = (),
     phenotype_class_table: str = "",
     access_images_via_url: bool = False,
-    classification_type: Literal["object", "image"] = "object",
+    classification_type: _ClassificationType = "object",
 ) -> dict[str, bytes | str]:
     """Render exact contract-selected plate artifacts as SQLite and CPA files.
 

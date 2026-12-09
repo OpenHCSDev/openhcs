@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import string
-
 import pandas as pd
 
 from openhcs.processing.backends.experimental_analysis.plate_averaging import create_table_for_feature
+from openhcs.processing.backends.experimental_analysis.result_formats import PLATE_96_ROW_LABELS
 
 _LITERAL_ROSTER_0CCC21: tuple[str, ...] = ('[', ']', ':', '*', '?', '/', '\\')
 
@@ -187,7 +186,7 @@ def write_values_heat_map(plates_dict, features, outpath):
             for plate, wells in plates_dict.items():
                 worksheet.write(start_row, 0, str(plate))
                 plate_values = []
-                for row_name in string.ascii_uppercase[:8]:
+                for row_name in PLATE_96_ROW_LABELS:
                     row_values = []
                     for column in range(1, 13):
                         value = wells.get(f"{row_name}{column:02d}", {}).get(feature)

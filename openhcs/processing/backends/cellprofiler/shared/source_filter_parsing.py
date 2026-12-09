@@ -102,6 +102,7 @@ def _source_filter_clauses(criteria: str) -> tuple[SourceFilterClause, ...]:
     tokens = tuple(
         match.group(1) for match in _SOURCE_FILTER_TOKEN_PATTERN.finditer(decoded)
     )
+    boolean_operators = frozenset({"and", "or"})
     position = 0
 
     def parse_expression(
@@ -110,7 +111,7 @@ def _source_filter_clauses(criteria: str) -> tuple[SourceFilterClause, ...]:
     ) -> tuple[tuple[SourceFilterClause, ...], ...]:
         nonlocal position
         operator = "and"
-        if position < len(tokens) and tokens[position].casefold() in {"and", "or"}:
+        if position < len(tokens) and tokens[position].casefold() in boolean_operators:
             operator = tokens[position].casefold()
             position += 1
         terms: list[tuple[tuple[SourceFilterClause, ...], ...]] = []
@@ -120,7 +121,7 @@ def _source_filter_clauses(criteria: str) -> tuple[SourceFilterClause, ...]:
                     f"Unsupported CellProfiler source filter criteria: {criteria!r}."
                 )
             position += 1
-            if position < len(tokens) and tokens[position].casefold() in {"and", "or"}:
+            if position < len(tokens) and tokens[position].casefold() in boolean_operators:
                 terms.append(parse_expression(closes_group=True))
                 continue
             leaf_tokens: list[str] = []

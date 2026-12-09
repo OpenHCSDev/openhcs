@@ -74,7 +74,7 @@ class NapariImagePresentationRetention:
         layer.colormap, layer.interpolation2d = colormap, interpolation
 
 
-class NapariSelectablePresentationRetention:
+class NapariSelectablePresentationRetention(NapariLayerDisplayHandler):
     """Independent feature-row selection capability, composing through the MRO."""
 
     @contextmanager
@@ -274,9 +274,7 @@ class NapariShapesLayerDisplayWork(NapariLayerDisplayWork):
 
 
 @dataclass(frozen=True)
-class NapariShapesLayerDisplayHandler(
-    NapariSelectablePresentationRetention, NapariLayerDisplayHandler,
-):
+class NapariShapesLayerDisplayHandler(NapariSelectablePresentationRetention):
     """Build or update a native N-D Napari Shapes layer from routed ROIs."""
 
     streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.SHAPES
@@ -347,9 +345,7 @@ class NapariShapesLayerDisplayHandler(
 
 
 @dataclass(frozen=True)
-class NapariPointsLayerDisplayHandler(
-    NapariSelectablePresentationRetention, NapariLayerDisplayHandler,
-):
+class NapariPointsLayerDisplayHandler(NapariSelectablePresentationRetention):
     """Build or update a Napari points layer from routed point payloads."""
 
     streaming_data_type: ClassVar[StreamingDataType] = StreamingDataType.POINTS

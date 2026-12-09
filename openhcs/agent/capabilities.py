@@ -1326,6 +1326,12 @@ class GetRuntimeServerExecutionStatusCapability(RuntimeServerCapability):
     )
 
 
+_PAUSED_DEBUG_RUNTIME_REQUIREMENTS = (
+    "running_openhcs_execution_server",
+    "paused_debug_session",
+)
+
+
 class InspectDebugRuntimeValuesCapability(RuntimeServerCapability):
     name = "openhcs_inspect_debug_runtime_values"
     cli_command = "runtime-debug-values"
@@ -1335,10 +1341,7 @@ class InspectDebugRuntimeValuesCapability(RuntimeServerCapability):
         "value types visible in one paused OpenHCS debug worker."
     )
     service = "runtime_server"
-    runtime_requirements = (
-        "running_openhcs_execution_server",
-        "paused_debug_session",
-    )
+    runtime_requirements = _PAUSED_DEBUG_RUNTIME_REQUIREMENTS
     data_exposure = (
         "runtime_artifact_keys",
         "runtime_artifact_storage_locations",
@@ -1359,10 +1362,7 @@ class ServiceMutatingMixin:
 
     service = "runtime_server"
     mutating = True
-    runtime_requirements = (
-        "running_openhcs_execution_server",
-        "paused_debug_session",
-    )
+    runtime_requirements = _PAUSED_DEBUG_RUNTIME_REQUIREMENTS
 
 
 class SendDebugCommandCapability(ServiceMutatingMixin, RuntimeServerCapability):

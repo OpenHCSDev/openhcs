@@ -118,8 +118,8 @@ class ExecutingOrLaterServerState(CompilingOrLaterServerState):
     """Server lifecycle phase at or beyond executing."""
 
 
-class AcceptsServerLifecyclePhaseMixin:
-    """Mixin for runtime states that advance from server snapshots at or beyond a phase."""
+class AcceptsServerLifecyclePhaseMixin(SubjectRuntimeState):
+    """Runtime states that advance from server snapshots at or beyond a phase."""
 
     accepted_server_lifecycle_phase: ClassVar[type[QueuedOrLaterServerState]]
 
@@ -128,19 +128,19 @@ class AcceptsServerLifecyclePhaseMixin:
         return issubclass(state, cls.accepted_server_lifecycle_phase)
 
 
-class TerminalSubjectRuntimeState:
-    """Trait for subject runtime states that close the current execution."""
+class TerminalSubjectRuntimeState(SubjectRuntimeState):
+    """Subject runtime states that close the current execution."""
 
     is_terminal: ClassVar[bool] = True
 
 
-class IdleSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState):
+class IdleSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin):
     state_name = "idle"
     accepted_server_lifecycle_phase = QueuedOrLaterServerState
 
 
 class QueuedSubjectRuntimeState(
-    QueuedOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+    QueuedOrLaterServerState, AcceptsServerLifecyclePhaseMixin
 ):
     state_name = "queued"
     status_label = "⏳ Queued"
@@ -162,7 +162,7 @@ class QueuedSubjectRuntimeState(
 
 
 class CompilingSubjectRuntimeState(
-    CompilingOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+    CompilingOrLaterServerState, AcceptsServerLifecyclePhaseMixin
 ):
     state_name = "compiling"
     default_stream = CompileProgressStream
@@ -173,7 +173,7 @@ class CompilingSubjectRuntimeState(
     accepted_server_lifecycle_phase = CompilingOrLaterServerState
 
 
-class CompiledSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState):
+class CompiledSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin):
     state_name = "compiled"
     default_stream = CompileProgressStream
     status_label = "✅ Compiled"
@@ -183,7 +183,7 @@ class CompiledSubjectRuntimeState(AcceptsServerLifecyclePhaseMixin, SubjectRunti
 
 
 class ExecutingSubjectRuntimeState(
-    ExecutingOrLaterServerState, AcceptsServerLifecyclePhaseMixin, SubjectRuntimeState
+    ExecutingOrLaterServerState, AcceptsServerLifecyclePhaseMixin
 ):
     state_name = "executing"
     default_stream = PipelineProgressStream
@@ -194,9 +194,7 @@ class ExecutingSubjectRuntimeState(
     accepted_server_lifecycle_phase = ExecutingOrLaterServerState
 
 
-class CompleteSubjectRuntimeState(
-    TerminalSubjectRuntimeState, SubjectRuntimeState
-):
+class CompleteSubjectRuntimeState(TerminalSubjectRuntimeState):
     state_name = "complete"
     default_stream = PipelineProgressStream
     status_label = "✅ Complete"
@@ -204,9 +202,7 @@ class CompleteSubjectRuntimeState(
     count_sort_order = 40
 
 
-class FailedSubjectRuntimeState(
-    TerminalSubjectRuntimeState, SubjectRuntimeState
-):
+class FailedSubjectRuntimeState(TerminalSubjectRuntimeState):
     state_name = "failed"
     status_label = "❌ Failed"
     count_label = "❌ {count} failed"
