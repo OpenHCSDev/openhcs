@@ -7,7 +7,7 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from openhcs.desktop.update_progress_contracts import (
+from openhcs_desktop_contract.update_progress_contracts import (
     DesktopUpdatePhase,
     DesktopUpdateProgressReporterABC,
     ResolvedProcessLaunchSpec,

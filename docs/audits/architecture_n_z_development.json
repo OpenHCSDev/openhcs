@@ -1818,7 +1818,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
-        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
+        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
       },
       {
         "path": "openhcs/processing/custom_functions/runtime_registry.py",

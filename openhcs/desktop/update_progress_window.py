@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from openhcs.desktop.update_progress_contracts import (
+from openhcs_desktop_contract.update_progress_contracts import (
     DesktopUpdateFailureResponse,
     DesktopUpdatePhase,
     DesktopUpdateProgressMode,

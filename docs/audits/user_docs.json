@@ -792,14 +792,14 @@
         "sha256": "47571b702d20da08dda63c22d704a402d5686212195f1914c2efc71f7646d7fc"
       },
       {
-        "path": "openhcs/desktop/installation.py",
+        "path": "openhcs_desktop_contract/installation.py",
         "role": "Owns the desktop extras, Python, binary-wheel, package-source override, and uv policy shared by native installation and staged updates.",
-        "sha256": "b2124aaa3e4ef4a310f91a51c1879de41de1818b25fc619cc7cdad888c4202b6"
+        "sha256": "0fb17804be217b1d820a3a48c475c85ac83ef6861273c12b0ce08a8afe45b66e"
       },
       {
         "path": "scripts/render_installer_contract.py",
         "role": "Projects installer policy together with package entry points and brand identity into an exact-version native contract.",
-        "sha256": "1be39dfcc514e2f6f544e6907b3af0992485d3752877502fc761f8da760a7785"
+        "sha256": "c39312106951ac81d65b48124de59854b26fc492f8ca47d8056dd4fbb3d64848"
       },
       {
         "path": "packaging/installers/windows/Install-OpenHCS.ps1",
@@ -819,7 +819,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Exercises the installed distribution, launchers, MCP/runtime path, viewers, and packaged restart worker outside the source checkout while deriving the GUI subprocess ceiling from the installed-GUI smoke timing authority.",
-        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
+        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
       },
       {
         "path": "openhcs/desktop/update.py",
@@ -1436,7 +1436,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Executes the GUI acceptance probe and packaged restart worker from the installed environment while deriving the outer process ceiling from the probe's timing authority.",
-        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
+        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
       },
       {
         "path": "openhcs/agent/services/endpoint_function_catalog_service.py",
@@ -1935,7 +1935,7 @@
       {
         "path": "scripts/smoke_installed_desktop.py",
         "role": "Runs installed GUI readiness and screenshot evidence, launch, MCP/runtime, viewer, and packaged restart-worker acceptance outside the source checkout while deriving the outer GUI process ceiling from the probe's timing authority.",
-        "sha256": "1afe5704668c803e01dd8930bf8dfa15db9817a216d5c7118ecb57b2f4b5b9a6"
+        "sha256": "9f6ae8d7574ed33e2a2c7c3ff92e3c2e830dd8ffc6d9ce7ec86c0fd184f1999d"
       },
       {
         "path": "scripts/smoke_installed_gui.py",

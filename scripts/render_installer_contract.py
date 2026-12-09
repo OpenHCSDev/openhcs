@@ -10,14 +10,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
-from packaging.utils import canonicalize_name
-from packaging.version import Version
-
-from openhcs.desktop.installation import (
+from openhcs_desktop_contract.installation import (
     DESKTOP_INSTALL_PROFILE,
     DesktopInstallerContract,
     DesktopPackageExtra,
 )
+from packaging.utils import canonicalize_name
+from packaging.version import Version
+
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PROJECT_DECLARATION = REPOSITORY_ROOT / "pyproject.toml"
