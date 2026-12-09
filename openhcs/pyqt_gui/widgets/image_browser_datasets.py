@@ -23,7 +23,7 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
 
 from openhcs.core.config.pipeline_config import get_all_streaming_ports
 from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.io.result_file_formats import ResultFileOpener
+from openhcs.domains.microscopy.roi_result_files import RoiStreamOpener
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.plate.plate_image_records import FILE_NAME_FIELD, PlateFileRecord
 from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
@@ -117,7 +117,7 @@ class GridAxisAddressing(GridAddressing):
 
 
 @dataclass(slots=True)
-class ViewerBatch(ResultFileOpener):
+class ViewerBatch(RoiStreamOpener):
     """What a selection of files sends to one viewer.
 
     A result file joins the batch the way its format opens: a format that
