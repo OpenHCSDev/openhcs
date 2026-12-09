@@ -2,7 +2,7 @@
 
 These installers are thin, user-scoped adapters over existing authorities:
 
-1. `DESKTOP_INSTALL_PROFILE` in `openhcs.desktop.installation` owns only
+1. `DESKTOP_INSTALL_PROFILE` in `openhcs_desktop_contract.installation` owns only
    native-install policy: the selected Python minor, desktop extras,
    binary-wheel constraints, and one reviewed uv release.
    `render_installer_contract.py` combines that policy with the project entry
