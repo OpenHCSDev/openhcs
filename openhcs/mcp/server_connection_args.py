@@ -175,10 +175,6 @@ class UiBridgeConnectionToolArgs:
         return context.ui_bridge_service.connection_from_fields(
             replace(
                 self._request,
-                timeout_ms=(
-                    timeout_policy.default_ms
-                    if self._request.timeout_ms is None
-                    else timeout_policy.validate(self._request.timeout_ms)
-                ),
+                timeout_ms=timeout_policy.resolve(self._request.timeout_ms),
             )
         )

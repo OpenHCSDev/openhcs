@@ -210,7 +210,19 @@ class CropModule(
             if artifact_type is None:
                 return (None, None)
             value = values[0]
-            return artifact_type.handle_runtime_topology_inputs(value, self)
+            if self is type(self).OBJECTS:
+                if not isinstance(value, ObjectLabelValue):
+                    raise TypeError(
+                        f"Crop shape {self.value!r} requires ObjectLabelValue, "
+                        f"got {type(value).__name__}."
+                    )
+                return (None, value)
+            if isinstance(value, ObjectLabelValue):
+                raise TypeError(
+                    f"Crop shape {self.value!r} requires an image topology input, "
+                    "not ObjectLabelValue."
+                )
+            return (value, None)
 
     class Method(str, Enum):
         COORDINATES = "Coordinates"

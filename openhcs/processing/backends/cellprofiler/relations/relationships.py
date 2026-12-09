@@ -1468,7 +1468,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             indexes = indexes_by_slice.setdefault(slice_index, {})
             if feature_name not in indexes:
                 indexes[feature_name] = MeasurementFeatureValueIndex()
-            indexes[feature_name].add(
+            indexes[feature_name].add_labeled(
                 object_label, row[MeasurementRowValueField.RESULT_VALUE.value]
             )
 
@@ -1486,7 +1486,7 @@ class RelateObjectsRelationshipMeasurementRows(RelationshipMeasurementRows):
             if feature_name not in indexes:
                 indexes[feature_name] = MeasurementFeatureValueIndex()
             for object_label, object_number in object_numbers.items():
-                indexes[feature_name].add(object_label, object_number)
+                indexes[feature_name].add_labeled(object_label, object_number)
 
         if not tables:
             return indexes_by_slice

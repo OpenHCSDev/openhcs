@@ -10,6 +10,7 @@ from arraypipe.artifacts.payload_kinds import (
     ObjectLabelsArtifactType,
     RelationshipsArtifactType,
 )
+from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.callable.callable_declarations import KeywordRuntimeParameter
 from arraypipe.callable.processing_contracts import Pure2DContract
@@ -1115,7 +1116,7 @@ class MeasureObjectNeighborsModule(
             neighboring_name,
             ObjectLabelsArtifactType,
         )
-        outputs = [
+        retained_images = tuple(
             ArtifactSpec.output_preserving_source_stack_scope(
                 output_names[output_position],
                 ImageArtifactType,
@@ -1123,7 +1124,8 @@ class MeasureObjectNeighborsModule(
             )
             for output_position, is_retained in enumerate(retained)
             if is_retained
-        ]
+        )
+        outputs = [*retained_images]
         relationship_declaration = ObjectRelationshipDeclaration(
             source=measured_objects.ref(),
             target=neighboring_objects.ref(),
@@ -1145,11 +1147,19 @@ class MeasureObjectNeighborsModule(
             )
         )
         outputs.extend(
-            super().artifact_contract_outputs(
-                module,
-                invocation_key=invocation_key,
-                step_context=step_context,
-                artifact_inputs=artifact_inputs,
+            cls.outputs_not_redeclared(
+                super().artifact_contract_outputs(
+                    module,
+                    invocation_key=invocation_key,
+                    step_context=step_context,
+                    artifact_inputs=artifact_inputs,
+                ),
+                # Every image the output binding names is this module's to
+                # declare: only the retained ones are outputs.
+                (
+                    ArtifactSpecRef(ArtifactOutputPlan, ImageArtifactType, name)
+                    for name in output_names
+                ),
             )
         )
         return tuple(outputs)

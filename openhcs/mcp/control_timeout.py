@@ -19,6 +19,13 @@ class McpControlTimeoutPolicy:
     max_ms: ClassVar[int]
 
     @classmethod
+    def resolve(cls, requested_timeout_ms: int | None) -> int:
+        """An omitted timeout at a CLI or script boundary means this policy's default."""
+        if requested_timeout_ms is None:
+            return cls.default_ms
+        return cls.validate(requested_timeout_ms)
+
+    @classmethod
     def validate(cls, requested_timeout_ms: int) -> int:
         if requested_timeout_ms < cls.min_ms:
             raise ValueError(

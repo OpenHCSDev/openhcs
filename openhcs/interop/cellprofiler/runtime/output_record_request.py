@@ -157,7 +157,7 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         RuntimeInputBindingRequest.__post_init__(self)
         return self.runtime_value(
             edge,
-            parameter_name=edge.spec.parameter_name,
+            for_parameter=edge.spec.parameter_name is not None,
         )
 
     def measurement_source_metadata(
@@ -203,7 +203,9 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
 
         spec = edge.spec
         RuntimeInputBindingRequest.__post_init__(self)
-        value = self.runtime_value(edge, parameter_name=spec.parameter_name)
+        value = self.runtime_value(
+            edge, for_parameter=spec.parameter_name is not None
+        )
         return self.source_payload_from_input_value(edge, value)
 
     def source_payload_from_input_value(
@@ -254,7 +256,9 @@ class CellProfilerOutputRecordRequest(RuntimeInputBindingRequest):
         edge = self.adapter.request.require_artifact_input_edge(source_ref)
         value = self.source.consumed_input_value(edge, self.adapter.request)
         if value is None:
-            value = self.runtime_value(edge, parameter_name=edge.spec.parameter_name)
+            value = self.runtime_value(
+                edge, for_parameter=edge.spec.parameter_name is not None
+            )
         return self.source_payload_from_input_value(edge, value)
 
     def materialization_source_metadata(self) -> ImagePayloadMetadata | None:

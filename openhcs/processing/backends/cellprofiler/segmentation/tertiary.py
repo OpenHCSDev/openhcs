@@ -212,7 +212,7 @@ class IdentifyTertiaryObjectsModule(
                 child=output,
                 lineage_source=larger_input,
             ),
-            *inherited_outputs,
+            *cls.outputs_not_redeclared(inherited_outputs, (output.ref(),)),
             output,
         ]
         return tuple(outputs)
