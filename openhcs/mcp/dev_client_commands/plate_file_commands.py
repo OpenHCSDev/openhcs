@@ -10,7 +10,7 @@ from openhcs.agent.dto.plate import (
     PlateFileStreamRequest,
     SelectedPlateFileQueryTarget,
 )
-from openhcs.core.plate.plate_file_inventory import PlateFileSelection
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_cli_parsers import (
     add_component_filter_option,

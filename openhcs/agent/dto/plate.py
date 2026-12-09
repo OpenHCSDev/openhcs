@@ -59,7 +59,7 @@ from openhcs.runtime.viewer.viewer_streaming_service import (
     ImageStreamingRequest,
     StreamingService,
 )
-from openhcs.core.plate.plate_file_inventory import (
+from openhcs.domains.microscopy.plate.plate_file_inventory import (
     PlateFileKind,
     AllFileSelection,
     ImageFileSelection,
@@ -71,11 +71,11 @@ from openhcs.runtime.viewer.viewer_launch import (
     DetachedViewerLaunchFailure,
     ViewerGraphicalSessionUnavailableError,
 )
-from openhcs.core.plate.plate_image_records import (
+from openhcs.domains.microscopy.plate.plate_image_records import (
     OptionalPlateVirtualPathFieldsMixin,
     PlateFileRecordIdentityMixin,
 )
-from openhcs.core.plate.plate_image_inventory import PlateFileInventory
+from openhcs.domains.microscopy.plate.plate_image_inventory import PlateFileInventory
 from arraypipe.util.jsonable import JsonableTypeMeta
 from arraypipe.registry import KeyedAutoRegistry
 

@@ -13,8 +13,13 @@ from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.core.dataset_sources.source import DatasetSource
-from openhcs.core.plate.plate_file_inventory import PlateFileKind
-from openhcs.core.plate.plate_image_records import (
+from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
+from python_introspect import JsonValue
+
+import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
+from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
+from openhcs.domains.microscopy.plate.plate_image_records import (
     FILE_NAME_FIELD,
     PlateFileInventoryQueryResult,
     PlateFileRecord,
@@ -25,12 +30,7 @@ from openhcs.core.plate.plate_image_records import (
     file_modified_label,
     file_size_label,
 )
-from openhcs.core.plate.plate_result_file_inventory import PlateResultFileInventory
-from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from python_introspect import JsonValue
-
-import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
-from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
+from openhcs.domains.microscopy.plate.plate_result_file_inventory import PlateResultFileInventory
 
 
 @dataclass(frozen=True)

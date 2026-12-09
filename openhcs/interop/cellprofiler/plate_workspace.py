@@ -237,7 +237,7 @@ def prepare_cellprofiler_input_workspace(
         )
 
     workspace_root = (
-        request.for_request_prepare_cellprofiler_input_workspace(cppipe_path, preparer)
+        request.workspace_root_for(cppipe_path, preparer)
     )
     pipeline_steps = None
     pipeline_config = None

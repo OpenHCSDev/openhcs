@@ -22,8 +22,8 @@ from openhcs.agent.services.plate_inspection_components import (
     PlateInspectionComponentEntrySet,
     PlateInspectionComponentSort,
 )
-from openhcs.core.plate.plate_image_records import PlateFileRecord
-from openhcs.core.plate.plate_result_preview import PlateResultFilePreviewReader
+from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord
+from openhcs.domains.microscopy.plate.plate_result_preview import PlateResultFilePreviewReader
 
 
 class PlateInspectionFileQueryProjection:

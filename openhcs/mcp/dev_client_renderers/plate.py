@@ -28,7 +28,7 @@ from openhcs.agent.dto.plate import (
     PlatePathInspectionResult,
 )
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.core.plate.plate_file_inventory import PlateFileKind
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
 from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer
 

@@ -17,13 +17,13 @@ from openhcs.agent.dto.plate_synthetic_dto import (
 )
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
-from openhcs.core.plate.synthetic_plate_generation import (
+from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
+from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
     SyntheticPlateGenerationParameters,
     SyntheticPlateGenerationProfile,
 )
-from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 
 
 class SyntheticPlateGenerationIssueCode(str, Enum):

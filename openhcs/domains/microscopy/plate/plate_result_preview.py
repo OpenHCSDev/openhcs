@@ -9,8 +9,8 @@ from pathlib import Path
 from polystore.roi import ROI, ROIShape, load_rois_from_zip
 from python_introspect import JsonValue, to_jsonable
 
+from openhcs.domains.microscopy.plate.plate_image_records import PlateResultFileRecord
 from openhcs.domains.microscopy.roi_result_files import RoiPreviewReader
-from openhcs.core.plate.plate_image_records import PlateResultFileRecord
 
 
 @dataclass(frozen=True)

@@ -9,7 +9,7 @@ from formbridge.contracts import (
     AgentResultEnvelope,
     CliArgument,
 )
-from openhcs.core.plate.synthetic_plate_generation import (
+from openhcs.domains.microscopy.plate.synthetic_plate_generation import (
     SYNTHETIC_PLATE_GENERATION_PROFILE,
     SyntheticPlateFormat,
 )

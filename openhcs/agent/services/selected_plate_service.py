@@ -33,7 +33,7 @@ from openhcs.agent.ui_bridge_identities import DatasetListStateSurfaceIdentity
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from openhcs.agent.services.plate_streaming_service import PlateStreamingService
 from formbridge.bridge.service import UiBridgeGetStateSurfaceOperation, UiBridgeService
-from openhcs.core.plate.plate_file_inventory import PlateFileSelection
+from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileSelection
 
 
 @dataclass(frozen=True, slots=True)
