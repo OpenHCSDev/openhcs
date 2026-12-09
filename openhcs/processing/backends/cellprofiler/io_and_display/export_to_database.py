@@ -36,7 +36,7 @@ from typing import Any, ClassVar, Literal
 
 from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import DatasetExecutionScope
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.pipeline.function_contracts import (
     execution_scope,
@@ -922,7 +922,7 @@ def _partitioned_database_export(
     RuntimeBatchExecutionDomain.ARTIFACT_PARTITIONS,
     _partitioned_database_export,
 )
-@execution_scope(FunctionStepExecutionScope.PLATE)
+@execution_scope(DatasetExecutionScope())
 @runtime_bound_parameters(RuntimeArtifactBatch)
 def export_to_database(
     *,

@@ -201,7 +201,7 @@ def validate_function(func: Callable) -> ValidationResult:
         if contract is None:
             raise ValueError(f"Function {func.__name__!r} is not an admitted OpenHCS declaration.")
         require_stated_parameter_types(func)
-        if contract.execution_scope.is_plate:
+        if contract.execution_scope.spans_dataset:
             FuncStepContractValidator.validate_dataset_callable_contracts(
                 (contract,), func.__name__,
             )

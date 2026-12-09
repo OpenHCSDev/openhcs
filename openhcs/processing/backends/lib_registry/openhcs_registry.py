@@ -376,15 +376,15 @@ class OpenHCSRegistry(
             return None
         require_stated_parameter_types(func)
         declared = inspect.unwrap(func)
-        plate_scoped = (
-            callable_contract.execution_scope.is_plate
+        dataset_scoped = (
+            callable_contract.execution_scope.spans_dataset
         )
 
         contract = self._processing_contract_for_function(
             callable_contract,
         )
 
-        if not plate_scoped:
+        if not dataset_scoped:
             # Attach nominal contract metadata for downstream authorities.
             vars(func)[FunctionContractAttribute.processing_contract] = contract
 

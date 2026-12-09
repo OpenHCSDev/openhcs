@@ -15,7 +15,7 @@ import black
 from matplotlib.patches import Rectangle
 from objectstate import semantic_values_equal
 
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import DatasetExecutionScope, FunctionStepExecutionScope
 from openhcs.core.callable.function_patterns import normalize_function_pattern
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
@@ -152,7 +152,7 @@ def build():
         scope = FunctionStepExecutionScope.require_uniform(
             item.contract for item in items
         )
-        color = ORANGE if scope is FunctionStepExecutionScope.PLATE else TEAL
+        color = ORANGE if scope.spans_dataset else TEAL
         sheet.text(
             5, y, f"{module.module_num:02d}  {module.name}", size=9.5, va="center"
         )
@@ -208,7 +208,7 @@ def build():
     plate_records = tuple(
         record
         for record in records
-        if record["execution_scope"] == FunctionStepExecutionScope.PLATE.value
+        if record["execution_scope"] == DatasetExecutionScope.label
     )
     sheet.text(
         95,

@@ -456,7 +456,7 @@ class CellProfilerModule(
     def runtime_adapter_for_scope(cls, scope, adapter_spec):
         """Return the CellProfiler workspace adapter for axis-scoped execution, else None."""
 
-        return None if scope.is_plate else adapter_spec
+        return None if scope.spans_dataset else adapter_spec
 
     @classmethod
     def for_callable_import_identity(
@@ -936,7 +936,7 @@ class CellProfilerModule(
                 "CellProfilerModule.processing_config requires ProcessingConfig, got "
                 f"{type(inherited).__name__}."
             )
-        if callable_contract.execution_scope.is_plate:
+        if callable_contract.execution_scope.spans_dataset:
             variable_components: tuple[type[Axis], ...] = ()
             group_by: type[GroupingDeclaration] | None = Ungrouped
             input_source = ReadPreviousStep

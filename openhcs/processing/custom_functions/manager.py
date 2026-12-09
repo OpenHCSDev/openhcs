@@ -172,7 +172,7 @@ class CustomFunctionInfo(PersistedCustomFunction):
 
     @property
     def backend_label(self) -> str:
-        return self.memory_type or self.contract.execution_scope.value
+        return self.memory_type or self.contract.execution_scope.label
 
 
 def load_each_source(

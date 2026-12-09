@@ -26,7 +26,7 @@ from openhcs.core.materialization.csv_outputs import (
 )
 from openhcs.core.materialization.options import FileBundleOptions
 
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import DatasetExecutionScope
 from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
@@ -779,7 +779,7 @@ def _partitioned_spreadsheet_export(
     RuntimeBatchExecutionDomain.ARTIFACT_PARTITIONS,
     _partitioned_spreadsheet_export,
 )
-@execution_scope(FunctionStepExecutionScope.PLATE)
+@execution_scope(DatasetExecutionScope())
 @runtime_bound_parameters(RuntimeArtifactBatch)
 def export_to_spreadsheet(
     *,

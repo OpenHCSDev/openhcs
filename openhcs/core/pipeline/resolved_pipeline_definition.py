@@ -169,7 +169,7 @@ class ResolvedPipelineDefinition(InvocationContractProvider):
                 continue
             if FunctionStepExecutionScope.require_uniform(
                 (item.contract for item in pattern.iter_items())
-            ).is_plate:
+            ).spans_dataset:
                 continue
             result = validator.validate_dict_pattern_keys(
                 pattern,

@@ -285,7 +285,7 @@
       "cellprofiler_module": "ExportToSpreadsheet",
       "function_step_number": 12,
       "function_step_name": "ExportToSpreadsheet",
-      "execution_scope": "plate",
+      "execution_scope": "dataset",
       "calls": [
         {
           "module": "openhcs.processing.backends.cellprofiler.spreadsheet_export",

@@ -94,34 +94,72 @@ class KeywordRuntimeParameter(RuntimeParameterDeclarationABC):
         )
 
 
-class FunctionStepExecutionScope(str, Enum):
-    """Lifecycle scope for one compiled FunctionStep callable."""
+class FunctionStepExecutionScope(ABC):
+    """Lifecycle scope of one compiled FunctionStep callable; each scope is a subclass.
 
-    AXIS = "axis"
-    PLATE = "plate"
+    Scopes are frozen value objects: equal when they are the same subclass, so they
+    compare and pickle across worker processes without identity tricks.
+    """
 
-    @property
-    def is_axis(self) -> bool:
-        return self is FunctionStepExecutionScope.AXIS
+    label: ClassVar[str]
+    spans_dataset: ClassVar[bool]
+    """True when the callable runs once over the whole dataset after the axis lanes."""
 
-    @property
-    def is_plate(self) -> bool:
-        return self is FunctionStepExecutionScope.PLATE
+    def __eq__(self, other: object) -> bool:
+        return type(other) is type(self)
 
-    def context_owns_outputs(self, *, metadata_writer: bool) -> bool:
-        """Return whether one compiled context owns this invocation's outputs."""
-        return self is FunctionStepExecutionScope.AXIS or metadata_writer
+    def __hash__(self) -> int:
+        return hash(type(self))
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}()"
 
     @property
     def requires_parent_runtime_observation(self) -> bool:
         """Return whether worker records must survive for parent-side execution."""
+        return self.spans_dataset
 
-        return self is FunctionStepExecutionScope.PLATE
+    @abstractmethod
+    def context_owns_outputs(self, *, metadata_writer: bool) -> bool:
+        """Return whether one compiled context owns this invocation's outputs."""
 
+    @abstractmethod
     def canonical_return_count(self, outputs: Sequence[object], image_artifact_type: type) -> int:
         """Return how many leading return slots participate in canonical main-flow outputs."""
-        if self is FunctionStepExecutionScope.PLATE:
-            return min(1, len(outputs))
+
+    @abstractmethod
+    def registry_processing_contract_for(self, fallback_contract: object) -> object | None:
+        """Return the fallback registry contract when this scope inherits it."""
+
+    @classmethod
+    def require_uniform(
+        cls,
+        contracts: Iterable[CallableContract],
+    ) -> FunctionStepExecutionScope:
+        """Return the one execution scope shared by all callable contracts."""
+        scopes = tuple(contract.execution_scope for contract in contracts)
+        if not scopes:
+            return AxisExecutionScope()
+        first = scopes[0]
+        if any(scope != first for scope in scopes[1:]):
+            raise ValueError(
+                "FunctionStep callable pattern has mixed execution scopes; "
+                "all invocation contracts must declare one uniform scope."
+            )
+        return first
+
+
+class AxisExecutionScope(FunctionStepExecutionScope):
+    """The callable runs once per axis lane, inside the compiled context."""
+
+    label = "axis"
+    spans_dataset = False
+
+    def context_owns_outputs(self, *, metadata_writer: bool) -> bool:
+        del metadata_writer
+        return True
+
+    def canonical_return_count(self, outputs: Sequence[object], image_artifact_type: type) -> int:
         if not outputs or not outputs[0].participates_in_main_flow:
             return 0
         canonical_count = 1
@@ -135,31 +173,26 @@ class FunctionStepExecutionScope(str, Enum):
                 canonical_count += 1
         return canonical_count
 
-    def registry_processing_contract_for(
-        self,
-        fallback_contract: object,
-    ) -> object | None:
-        """Return fallback registry contract when this execution scope inherits it."""
-        if self is FunctionStepExecutionScope.AXIS:
-            return fallback_contract
-        return None
+    def registry_processing_contract_for(self, fallback_contract: object) -> object | None:
+        return fallback_contract
 
-    @classmethod
-    def require_uniform(
-        cls,
-        contracts: Iterable[CallableContract],
-    ) -> FunctionStepExecutionScope:
-        """Return the one execution scope shared by all callable contracts."""
-        scopes = tuple(contract.execution_scope for contract in contracts)
-        if not scopes:
-            return cls.AXIS
-        first = scopes[0]
-        if any(scope is not first for scope in scopes[1:]):
-            raise ValueError(
-                "FunctionStep callable pattern has mixed execution scopes; "
-                "all invocation contracts must declare one uniform scope."
-            )
-        return first
+
+class DatasetExecutionScope(FunctionStepExecutionScope):
+    """The callable runs once over the whole dataset, after every axis lane finishes."""
+
+    label = "dataset"
+    spans_dataset = True
+
+    def context_owns_outputs(self, *, metadata_writer: bool) -> bool:
+        return metadata_writer
+
+    def canonical_return_count(self, outputs: Sequence[object], image_artifact_type: type) -> int:
+        del image_artifact_type
+        return min(1, len(outputs))
+
+    def registry_processing_contract_for(self, fallback_contract: object) -> object | None:
+        del fallback_contract
+        return None
 
 
 class ImagePayloadConsumption(str, Enum):

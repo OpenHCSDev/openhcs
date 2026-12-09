@@ -179,7 +179,7 @@ class FunctionMetadata:
 
         Returns:
             Memory type string (e.g., "cupy", "numpy", "torch",
-            "pyclesperanto"), or ``None`` for plate-scoped functions that do
+            "pyclesperanto"), or ``None`` for dataset-scoped functions that do
             not consume image arrays.
         """
         if self.memory_type is not None:
@@ -410,7 +410,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
 
 
         callable_contract = CallableContract.from_callable(func)
-        if callable_contract.execution_scope.is_plate:
+        if callable_contract.execution_scope.spans_dataset:
             original_sig = inspect.signature(func, eval_str=True)
             enabled_parameter = Enableable.parameter()
             parameters = list(original_sig.parameters.values())

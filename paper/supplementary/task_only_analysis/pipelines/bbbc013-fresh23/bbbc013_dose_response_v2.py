@@ -5,7 +5,7 @@ import statistics
 from openhcs.core.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
-from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
+from openhcs.core.callable.callable_declarations import DatasetExecutionScope
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs, execution_scope, runtime_bound_parameters
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
@@ -33,7 +33,7 @@ WELLS = ArtifactSpec.input("well_table", MeasurementsArtifactType)
 RESULT = ArtifactSpec.output("dose_response_table", SpecialArtifactType,
     materialization=MaterializationSpec(CsvOptions()))
 
-@execution_scope(FunctionStepExecutionScope.PLATE)
+@execution_scope(DatasetExecutionScope())
 @runtime_bound_parameters(RuntimeArtifactBatch)
 @artifact_inputs(WELLS)
 @artifact_outputs(RESULT)

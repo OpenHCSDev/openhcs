@@ -214,7 +214,7 @@ def _completed_axis_step_count(
         (
             step_index
             for step_index, step_plan in context.step_plans.items()
-            if step_plan.execution_scope.is_plate
+            if step_plan.execution_scope.spans_dataset
         ),
         default=total_steps,
     )
@@ -265,7 +265,7 @@ def _execute_single_axis_static(
             compiled_pattern = step_plan.compiled_function_pattern
             if (
                 compiled_pattern is not None
-                and compiled_pattern.execution_scope.is_plate
+                and compiled_pattern.execution_scope.spans_dataset
             ):
                 continue
             step_name = step_plan.step_name

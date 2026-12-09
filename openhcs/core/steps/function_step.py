@@ -134,7 +134,7 @@ class FunctionStep(AbstractStep):
         return extract_artifact_declarations(self.func, declaration_provider=owner.declaration_provider, invocation_contract_provider=provider, step_context=context)
 
     def omits_main_input_for_scope(self, execution_scope) -> bool:
-        return execution_scope.is_plate
+        return execution_scope.spans_dataset
 
     def validate_sequential_components_compatibility(
         self, seq_comp_values: set[str]
@@ -168,7 +168,7 @@ class FunctionStep(AbstractStep):
         compiled_pattern = step_plan.compiled_function_pattern
         if (
             compiled_pattern is not None
-            and compiled_pattern.execution_scope.is_plate
+            and compiled_pattern.execution_scope.spans_dataset
         ):
             return
         missing_fields = missing_fields_fn(step_plan, required_fields)
@@ -181,11 +181,11 @@ class FunctionStep(AbstractStep):
         self,
         step_index: int,
         pipeline_context,
-        plate_scope_started: bool,
+        dataset_scope_started: bool,
         validator,
     ) -> bool:
         return validator._validate_function_step_in_pipeline(
-            self, step_index, pipeline_context, plate_scope_started
+            self, step_index, pipeline_context, dataset_scope_started
         )
 
     def advance_component_scopes(self, scopes, execution_scope, compiled_pattern):

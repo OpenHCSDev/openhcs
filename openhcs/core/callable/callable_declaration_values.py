@@ -39,6 +39,7 @@ from python_introspect import RuntimeParameterDeclarationABC
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_declarations import (
+    AxisExecutionScope,
     FunctionStepExecutionScope,
     ImagePayloadConsumption,
     callable_signature as declared_callable_signature,
@@ -113,7 +114,7 @@ class CallableDeclaration:
     )
     execution_scope: FunctionStepExecutionScope = declared(
         FunctionContractAttribute.execution_scope,
-        DeclaredMember(FunctionStepExecutionScope, default=FunctionStepExecutionScope.AXIS),
+        DeclaredMember(FunctionStepExecutionScope, default=AxisExecutionScope()),
     )
     processing_contract: type[ProcessingContractBase] | None = declared(
         FunctionContractAttribute.processing_contract,
@@ -331,8 +332,8 @@ class CallableDeclaration:
         on_invalid_names: Callable[[], None],
     ) -> Self | None:
         """Validate declared memory types for registry discovery; return self when valid."""
-        plate_scoped = self.execution_scope.is_plate
-        if not plate_scoped:
+        dataset_scoped = self.execution_scope.spans_dataset
+        if not dataset_scoped:
             if self.input_memory_type is None or self.output_memory_type is None:
                 return None
             if (
