@@ -7,7 +7,10 @@ import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
-from openhcs.processing.backends.processors.weighted_projection import _indexed_weighted_projection
+from openhcs.processing.backends.processors.weighted_projection import (
+    NumpyWeightedProjectionKernelPreparation,  # noqa: F401  registry warmup finds the family in its consumer module
+    _indexed_weighted_projection,
+)
 
 
 class ColorToGrayScalarOutputProjection(ABC):

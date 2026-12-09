@@ -2210,7 +2210,7 @@ jobs:
           from qtpy.QtCore import QLibraryInfo
           from qtpy.QtWidgets import QApplication
 
-          from openhcs.runtime.viewer.viewer_protocol import ViewerQtEnvironmentPolicy
+          from openhcs.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
 
           del cv2
           ViewerQtEnvironmentPolicy().apply_to(os.environ)
