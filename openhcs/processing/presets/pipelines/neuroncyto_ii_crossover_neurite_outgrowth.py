@@ -38,14 +38,14 @@ from arraypipe.source.source_selectors import (
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.config.pipeline_config import (
-    LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
-    LazyPartitionFilterConfig,
     PipelineConfig,
     LazySourceBindingsConfig,
 )
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan

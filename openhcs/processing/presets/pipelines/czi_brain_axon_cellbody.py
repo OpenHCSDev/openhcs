@@ -39,15 +39,15 @@ from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.config.pipeline_config import (
-    LazyNapariStreamingConfig,
     LazyPathPlanningConfig,
     LazyProcessingConfig,
     LazySourceBindingsConfig,
     LazyStepSourceBindingsConfig,
-    LazyPartitionFilterConfig,
     PipelineConfig,
 )
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_candidate import SourceCandidate

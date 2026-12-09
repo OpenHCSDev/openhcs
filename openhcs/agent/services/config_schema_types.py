@@ -13,7 +13,7 @@ from openhcs.agent.dto.config import (
     ConfigRegistrySchema,
 )
 from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.config.pipeline_config import StreamingConfig
+from openhcs.core.config.streaming_config_base import StreamingConfig
 
 
 def _unwrap_annotated(field_type):

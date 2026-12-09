@@ -17,7 +17,7 @@ from openhcs.core.artifacts.relations import (
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.config.pipeline_config import FijiStreamingConfig
+from openhcs.runtime.viewer.viewer_streaming_configs import FijiStreamingConfig
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import composed_image_payload

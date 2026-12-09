@@ -9,14 +9,16 @@ from arraypipe.config.input_source import ReadPipelineStart
 # Edit this pipeline and save to apply changes
 
 # Automatically collected imports
-from openhcs.core.config.pipeline_config import (
+from openhcs.runtime.viewer.viewer_streaming_configs import (
     LazyFijiStreamingConfig,
     LazyNapariStreamingConfig,
+)
+from openhcs.core.config.pipeline_config import (
     LazyStepMaterializationConfig,
-    LazyStepPartitionFilterConfig,
     LazyProcessingConfig,
     PipelineConfig,
 )
+from openhcs.core.config.streaming_config_base import LazyStepPartitionFilterConfig
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.backends.assemblers.assemble_stack_cpu import assemble_stack_cpu
 from openhcs.processing.backends.pos_gen.ashlar_main_cpu import (

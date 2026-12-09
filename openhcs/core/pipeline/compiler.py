@@ -41,6 +41,10 @@ from openhcs.core.callable.function_pattern_syntax import (
 )
 from openhcs.core.callable.function_step_transport import PipelineFunctionReferences
 from arraypipe.constants import READ_BACKEND, WRITE_BACKEND
+from openhcs.core.config.streaming_config_base import (
+    PartitionFilterConfig,
+    StreamingConfig,
+)
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import (
@@ -48,11 +52,7 @@ from openhcs.core.execution.compiled_execution import (
     CompiledRuntimeEnvironmentPlan,
 )
 from openhcs.core.context.processing_context import RequiredVisualizer
-from openhcs.core.config.pipeline_config import (
-    MaterializeToZarr,
-    PartitionFilterConfig,
-    StreamingConfig,
-)
+from openhcs.core.config.pipeline_config import MaterializeToZarr
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
 from openhcs.core.execution.step_plan_components import (
     InputConversionPlan,

@@ -19,14 +19,15 @@ from objectstate import get_base_type_for_lazy, semantic_values_equal
 
 from openhcs.core.config.pipeline_config import (
     LazyDtypeConfig,
-    LazyFijiStreamingConfig,
-    LazyNapariStreamingConfig,
     LazyProcessingConfig,
     LazyStepMaterializationConfig,
-    LazyStepPartitionFilterConfig,
     LazyStepSourceBindingsConfig,
-    LazyStreamingDefaults,
     StepSourceBindingsConfig,
+)
+from openhcs.core.config.streaming_config_base import (
+    LazyStepPartitionFilterConfig,
+    LazyStreamingDefaults,
+    StreamingConfig,
 )
 
 
@@ -168,8 +169,7 @@ class AbstractStep(abc.ABC):
         step_partition_filter_config: LazyStepPartitionFilterConfig = LazyStepPartitionFilterConfig(),
         step_materialization_config: LazyStepMaterializationConfig = LazyStepMaterializationConfig(),
         streaming_defaults: LazyStreamingDefaults = LazyStreamingDefaults(),
-        napari_streaming_config: LazyNapariStreamingConfig = LazyNapariStreamingConfig(),
-        fiji_streaming_config: LazyFijiStreamingConfig = LazyFijiStreamingConfig(),
+        **streaming_configs: StreamingConfig,
     ) -> None:
         """
         Initialize a step. These attributes are primarily used during the
@@ -202,10 +202,6 @@ class AbstractStep(abc.ABC):
             streaming_defaults: Shared viewer enablement, well selection,
                 lifetime, host, and transport defaults inherited by this step's
                 registered viewer configurations.
-            napari_streaming_config: Napari-specific enablement, display,
-                transport, and scope overrides for this step.
-            fiji_streaming_config: Fiji-specific enablement, display,
-                transport, and scope overrides for this step.
         """
         self.name = name or self.__class__.__name__
         self.description = description
@@ -222,8 +218,18 @@ class AbstractStep(abc.ABC):
         self.step_partition_filter_config = step_partition_filter_config
         self.step_materialization_config = step_materialization_config
         self.streaming_defaults = streaming_defaults
-        self.napari_streaming_config = napari_streaming_config
-        self.fiji_streaming_config = fiji_streaming_config
+        for viewer_family, streaming_config_cls in StreamingConfig.__registry__.items():
+            config_key = viewer_family.config_key
+            setattr(
+                self,
+                config_key,
+                streaming_configs.pop(config_key, streaming_config_cls()),
+            )
+        if streaming_configs:
+            unexpected = next(iter(streaming_configs))
+            raise TypeError(
+                f"AbstractStep.__init__() got an unexpected keyword argument {unexpected!r}"
+            )
         self._scope_token: str | None = None
 
         # Internal compiler hints - set by path planner during compilation
@@ -348,3 +354,32 @@ class AbstractStep(abc.ABC):
         """Build the compiled function pattern for this step, or None."""
         del planner_artifacts, step_index, artifact_maps, declarations
         return None
+
+
+def _refresh_step_streaming_config_signature() -> None:
+    """Expose every registered StreamingConfig as an explicit keyword-only parameter."""
+    init_fn = AbstractStep.__init__
+    base_sig = inspect.signature(init_fn)
+    params = [
+        param
+        for param in base_sig.parameters.values()
+        if param.kind is not inspect.Parameter.VAR_KEYWORD
+    ]
+    annotations = dict(init_fn.__annotations__)
+    annotations.pop("streaming_configs", None)
+    for viewer_family, streaming_config_cls in StreamingConfig.__registry__.items():
+        config_key = viewer_family.config_key
+        params.append(
+            inspect.Parameter(
+                config_key,
+                inspect.Parameter.KEYWORD_ONLY,
+                default=streaming_config_cls(),
+                annotation=streaming_config_cls,
+            )
+        )
+        annotations[config_key] = streaming_config_cls
+    init_fn.__signature__ = base_sig.replace(parameters=params)
+    init_fn.__annotations__ = annotations
+
+
+_refresh_step_streaming_config_signature()

@@ -21,7 +21,8 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabelSource,
 )
 
-from openhcs.core.config.pipeline_config import StreamingConfig, get_all_streaming_ports
+from openhcs.core.config.pipeline_config import get_all_streaming_ports
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.io.result_file_formats import ResultFileOpener
 from openhcs.core.plate.plate_image_inventory import PlateFileInventory
 from openhcs.core.plate.plate_image_records import FILE_NAME_FIELD, PlateFileRecord

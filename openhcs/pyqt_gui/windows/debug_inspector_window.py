@@ -30,7 +30,7 @@ from arraypipe.debug.debug_view_models import (
 )
 from pyqt_reactive.widgets.shared import ActionTabbedWindowBody, ActionTabSpec
 
-from openhcs.core.config.pipeline_config import StreamingConfig
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.debug.debug_runtime import (
     DebugArtifactRef,
     DebugSnapshot,
@@ -38,7 +38,7 @@ from openhcs.core.debug.debug_runtime import (
 )
 from openhcs.core.debug.debug_snapshot_stores import LocalDebugSnapshotStore
 from openhcs.core.debug.debug_views import snapshot_view_model
-from openhcs.core.config.streaming_config_declarations import ViewerType
+from openhcs.runtime.viewer.viewer_families import ViewerType
 
 
 @dataclass(frozen=True, slots=True)

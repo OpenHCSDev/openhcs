@@ -27,11 +27,9 @@ from benchmark.contracts.comparison_manifest import (
 )
 from openhcs.core.payload.aligned_image_payload import AlignedImageSliceContext
 from openhcs.core.artifacts.kinds import ArtifactType, MeasurementsArtifactType
-from openhcs.core.config.pipeline_config import (
-    LazyNapariStreamingConfig,
-    LazyPathPlanningConfig,
-    LazyPartitionFilterConfig,
-)
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
+from openhcs.core.config.pipeline_config import LazyPathPlanningConfig
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.core.execution.input_workspace import (
     InputWorkspacePreparationRequest,
     InputWorkspacePreparationResult,

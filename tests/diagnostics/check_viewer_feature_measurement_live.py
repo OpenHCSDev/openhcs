@@ -199,7 +199,7 @@ def main() -> None:
     from openhcs.runtime.viewer.viewer_control_protocol import ViewerRuntimeEndpoint
     from openhcs.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
     from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-    from openhcs.core.config.streaming_config_declarations import NapariViewer
+    from openhcs.runtime.viewer.viewer_families import NapariViewer
     from zmqruntime.config import TransportMode
     from python_introspect import to_jsonable
     from formbridge.runtime_platform import AgentRuntimePlatform

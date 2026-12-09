@@ -24,8 +24,8 @@ from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.config.pipeline_config import (
     LazyProcessingConfig,
     LazyStepMaterializationConfig,
-    LazyNapariStreamingConfig,
 )
+from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 
 # ============================================================================
 # SELECT BACKEND (uncomment one set)

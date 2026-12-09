@@ -48,11 +48,11 @@ from openhcs.core.config.pipeline_config import (
     LazyProcessingConfig,
     LazyVFSConfig,
     MaterializeToDisk,
-    NapariDisplayConfig,
     PathPlanningConfig,
     PipelineConfig,
     VFSConfig,
 )
+from openhcs.runtime.viewer.viewer_streaming_configs import NapariDisplayConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType

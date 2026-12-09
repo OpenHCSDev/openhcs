@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import openhcs
-from openhcs.core.config.pipeline_config import StreamingConfig
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.processing.backends.cellprofiler.image_processing.maxima import (
     ExcludeMode,
     MaximaInputStrategy,

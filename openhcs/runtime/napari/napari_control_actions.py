@@ -25,7 +25,7 @@ from openhcs.agent.dto.viewer import (
     ViewerWindowDescriptor,
     ViewerWindowLayerRetirementRequest,
 )
-from openhcs.core.config.streaming_config_declarations import NapariViewer
+from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.napari.napari_streaming_handlers import NapariNativeWindowPresentation
 from openhcs.runtime.napari.napari_viewer_models import (
     NapariBatchPayload,

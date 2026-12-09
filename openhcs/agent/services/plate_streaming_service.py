@@ -9,6 +9,7 @@ from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.agent.services.plate_inspection_filename_parser import PlateInspectionFileQueryProjection
 from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
+from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -38,7 +39,6 @@ from openhcs.agent.dto.viewer import ViewerWindowStateResult
 from openhcs.agent.services.plate_inspection_service import PlateInspectionService
 from formbridge.bridge.service import DEFAULT_UI_BRIDGE_CONNECTION_SPEC, UiBridgeService
 from openhcs.constants import Backend
-from openhcs.core.config.pipeline_config import StreamingConfig
 from openhcs.core.plate.plate_file_inventory import PlateFileInventoryQuery
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.plate.plate_image_records import PlateFileRecord

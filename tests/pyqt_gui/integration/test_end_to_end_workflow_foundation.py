@@ -495,7 +495,8 @@ def _create_synthetic_plate(tmp_path: Path) -> Path:
 
 def _create_test_global_config() -> GlobalPipelineConfig:
     """Create test global configuration with known values."""
-    from openhcs.core.config.pipeline_config import PathPlanningConfig, PartitionFilterConfig
+    from openhcs.core.config.streaming_config_base import PartitionFilterConfig
+    from openhcs.core.config.pipeline_config import PathPlanningConfig
 
     return GlobalPipelineConfig(
         num_workers=8,

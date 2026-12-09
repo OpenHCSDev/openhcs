@@ -26,7 +26,10 @@ from arraypipe.axes.axis_declarations import (
 class Microscopy(AxisFamily):
     """Plate axes in filename order; wells run in parallel."""
 
-    config_modules = ("openhcs.domains.microscopy.config",)
+    config_modules = (
+        "openhcs.runtime.viewer.viewer_streaming_configs",
+        "openhcs.domains.microscopy.config",
+    )
     extension_modules = (
         "openhcs.microscopes",
         "openhcs.domains.microscopy.analysis_consolidation",

@@ -41,10 +41,10 @@ from benchmark.timing import BenchmarkPhase, PhaseTimingTrace
 from openhcs.constants import Backend
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
-    PartitionFilterConfig,
     SourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
+from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.core.source.source_binding_workspace import (
     SourceBindingWorkspaceMaterialization,
     materialize_source_binding_workspace,

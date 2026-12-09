@@ -63,12 +63,12 @@ from openhcs.core.config.pipeline_config import (
     LazyPathPlanningConfig,
     LazyProcessingConfig,
     LazyVFSConfig,
-    LazyPartitionFilterConfig,
     MaterializeToDisk,
     PipelineConfig,
     LazySourceBindingsConfig,
     source_bindings_defaults_to_base,
 )
+from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
