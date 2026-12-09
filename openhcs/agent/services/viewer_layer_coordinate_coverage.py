@@ -11,7 +11,7 @@ from openhcs.core.axes.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,
 )
-from openhcs.runtime.viewer.viewer_component_system import ComponentValues
+from openhcs.core.axes.viewer_component_system import ComponentValues
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 from openhcs.runtime.viewer.viewer_payload_summary import ViewerPayloadSummary
 

@@ -8,6 +8,11 @@ from dataclasses import dataclass, field
 
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
+from openhcs.core.axes.viewer_component_system import (
+    ComponentValues,
+    ViewerComponentLayout,
+)
 from openhcs.core.execution.viewer_contract_types import (
     SettlementComplete,
     ViewerSettlePhase,
@@ -22,11 +27,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,
-)
-from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
-    ViewerComponentLayout,
 )
 from openhcs.runtime.viewer.viewer_control_protocol import (
     SettlementFailed,
@@ -398,7 +398,10 @@ class NapariLayerRouteStateStore:
         mounted_layouts: list[ViewerComponentLayout] = []
         for _route, state in self.mounted_dimension_states():
             state.collect_display_layout(mounted_layouts)
-        return layout.with_shared_stack_axes(tuple(mounted_layouts))
+        return layout.with_shared_stack_axes(
+            tuple(mounted_layouts),
+            stack_slot=NapariSlots.Stack,
+        )
 
     def shared_component_values(
         self,

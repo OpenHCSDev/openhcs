@@ -33,8 +33,10 @@ from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
-from openhcs.core.execution.viewer_contract_types import ViewerPersistenceMode
-from openhcs.core.io.viewer_streaming_lifecycle import StreamingViewerLifecycle
+from openhcs.core.execution.viewer_contract_types import (
+    StreamingVisualizerProvider,
+    ViewerPersistenceMode,
+)
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
 
@@ -285,7 +287,7 @@ class PipelineOrchestrator:
         key = (config.viewer_family, config.port)
         persistence_mode = ViewerPersistenceMode.from_flag(config.persistent)
 
-        viewer = StreamingViewerLifecycle.get_or_create_visualizer(
+        viewer = StreamingVisualizerProvider.active().get_or_create_visualizer(
             filemanager=self.filemanager,
             config=config,
             visualizer_config=vis_config,

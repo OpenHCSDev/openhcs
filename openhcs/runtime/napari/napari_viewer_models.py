@@ -8,14 +8,14 @@ from typing import ClassVar, TypeAlias, TypeVar
 import numpy as np
 from zmqruntime.viewer_protocol import ViewerProtocolStatus
 
-from openhcs.runtime.napari.napari_layer_kinds import NapariLayerUpdates
-from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem
-from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
-from openhcs.runtime.viewer.viewer_batch_payloads import (
+from openhcs.core.axes.viewer_batch_payloads import (
     ViewerBatchPayloadFields,
     ViewerDisplayBatchContext,
 )
-from openhcs.runtime.viewer.viewer_component_system import ViewerMappingDisplayConfigInput
+from openhcs.core.axes.viewer_component_system import ViewerMappingDisplayConfigInput
+from openhcs.runtime.napari.napari_layer_kinds import NapariLayerUpdates
+from openhcs.runtime.napari.napari_streaming_handlers import NapariStreamLayerItem
+from openhcs.runtime.viewer.napari_display_settings import NapariDisplaySettings
 from openhcs.runtime.viewer.viewer_protocol import (
     ViewerBatchMessageType,
     ViewerBatchWireField,

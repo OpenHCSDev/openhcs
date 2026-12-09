@@ -16,6 +16,10 @@ from polystore.imagej_runtime import FIJI_IMAGEJ_RUNTIME
 from polystore.streaming.receivers.core import DebouncedBatchEngine
 
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.core.axes.viewer_component_system import (
+    ViewerStreamingDataTypeHandler,
+    ViewerStreamingDataTypeHandlerMeta,
+)
 from openhcs.core.config.streaming_config_declarations import FijiViewer
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
 from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
@@ -51,10 +55,6 @@ from openhcs.runtime.fiji.fiji_wire_payloads import (
     FijiWireValue,
 )
 from openhcs.runtime.viewer.fiji_display_settings import FijiDisplaySettings
-from openhcs.runtime.viewer.viewer_component_system import (
-    ViewerStreamingDataTypeHandler,
-    ViewerStreamingDataTypeHandlerMeta,
-)
 from openhcs.runtime.viewer.viewer_control_actions import ViewerServerPort
 from openhcs.runtime.viewer.viewer_control_protocol import OpenHCSViewerServerABC
 from openhcs.runtime.viewer.viewer_payload_summary import FijiPayloadKind

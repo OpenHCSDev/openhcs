@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, ClassVar, Self
 
 from annotated_types import Ge
+from arraypipe.dataset_sources.discovery import load_domain_extensions
 from arraypipe.registry import KeyedAutoRegistry
 from pydantic import StrictBool, StrictInt
 from python_introspect.validation import validate_annotated_dataclass
@@ -220,3 +222,74 @@ class RoutingViewerSettleProgress(ViewerSettleProgress):
 
     def when_routing(self) -> None:
         raise ValueError('Completed viewer settlement must have no active route and all updates completed.')
+
+
+class StreamingVisualizerProvider(ABC):
+    """Active runtime provider that launches or reuses managed visualizers."""
+
+    _active_provider: ClassVar[type[StreamingVisualizerProvider]]
+
+    @classmethod
+    def activate(cls) -> type[StreamingVisualizerProvider]:
+        """Select this subclass as the active visualizer provider."""
+        StreamingVisualizerProvider._active_provider = cls
+        return cls
+
+    @classmethod
+    def active(cls) -> type[StreamingVisualizerProvider]:
+        """Return the active visualizer provider, loading domain extensions if needed."""
+        return cls._active_provider.resolve_active()
+
+    @classmethod
+    def resolve_active(cls) -> type[StreamingVisualizerProvider]:
+        return cls
+
+    @classmethod
+    def require_configured(cls) -> type[StreamingVisualizerProvider]:
+        return cls
+
+    @staticmethod
+    @abstractmethod
+    def get_or_create_visualizer(
+        *,
+        filemanager,
+        config,
+        visualizer_config=None,
+        transport_config=None,
+        fresh: bool = True,
+        ready_timeout: float = 30.0,
+        launch_context=None,
+    ):
+        """Return an existing or freshly launched managed visualizer."""
+
+
+class UnconfiguredStreamingVisualizerProvider(StreamingVisualizerProvider):
+    """Sentinel provider that loads active domain extensions before failing loud."""
+
+    @classmethod
+    def resolve_active(cls) -> type[StreamingVisualizerProvider]:
+        load_domain_extensions()
+        return StreamingVisualizerProvider._active_provider.require_configured()
+
+    @classmethod
+    def require_configured(cls) -> type[StreamingVisualizerProvider]:
+        raise RuntimeError(
+            "No StreamingVisualizerProvider was activated by domain extensions."
+        )
+
+    @staticmethod
+    def get_or_create_visualizer(
+        *,
+        filemanager,
+        config,
+        visualizer_config=None,
+        transport_config=None,
+        fresh: bool = True,
+        ready_timeout: float = 30.0,
+        launch_context=None,
+    ):
+        del filemanager, config, visualizer_config, transport_config, fresh, ready_timeout, launch_context
+        raise RuntimeError("No StreamingVisualizerProvider is active in this process.")
+
+
+StreamingVisualizerProvider._active_provider = UnconfiguredStreamingVisualizerProvider

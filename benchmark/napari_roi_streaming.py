@@ -19,6 +19,7 @@ from qtpy.QtWidgets import QApplication
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 
+from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.napari_roi_manager.widgets._roi_manager import QRoiManager
 from openhcs.runtime.napari.napari_streaming_handlers import (
@@ -30,7 +31,6 @@ from openhcs.runtime.napari.napari_shape_layer_payload import (
     VisualMetadataField,
 )
 from openhcs.runtime.napari.napari_layer_display_handlers import NapariShapesLayerDisplayHandler
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_layer_projection import ViewerLayerAxisProjection
 
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
@@ -25,18 +24,6 @@ from openhcs.runtime.viewer.viewer_protocol import (
 )
 
 ViewerComponentValue: TypeAlias = ViewerScalar | tuple[ViewerScalar, ...]
-
-
-NaturalTokenKey: TypeAlias = tuple[int, int | str]
-
-
-NaturalTextKey: TypeAlias = tuple[NaturalTokenKey, ...]
-
-
-ComponentValueSortKey: TypeAlias = tuple[int, int | float | NaturalTextKey, str, str]
-
-
-ComponentTupleSortKey: TypeAlias = tuple[ComponentValueSortKey, ...]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -151,57 +138,6 @@ class ViewerPayloadField(str, Enum):
     ARRAY_VALUES = "array_values"
     ARRAY_VALUE_SUMMARY = "array_value_summary"
     SHAPE_PAYLOADS = "shape_payloads"
-
-
-class ViewerComponentValueOrdering:
-    """ordering for viewer component values and stack coordinates."""
-
-    NATURAL_TOKEN_PATTERN = re.compile(r"(\d+)")
-    INTEGER_PATTERN = re.compile(r"^[+-]?\d+$")
-    FLOAT_PATTERN = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
-
-    @classmethod
-    def key(cls, value: ViewerComponentValue) -> ComponentValueSortKey:
-        numeric_value = cls.numeric_value(value)
-        if numeric_value is not None:
-            return (0, numeric_value, type(value).__name__, str(value))
-
-        text = str(value)
-        return (1, cls.natural_text_key(text), type(value).__name__, text)
-
-    @classmethod
-    def tuple_key(
-        cls, values: tuple[ViewerComponentValue, ...]
-    ) -> ComponentTupleSortKey:
-        return tuple(cls.key(value) for value in values)
-
-    @classmethod
-    def numeric_value(cls, value: ViewerComponentValue) -> int | float | None:
-        if isinstance(value, bool):
-            return None
-        if isinstance(value, int):
-            return value
-        if isinstance(value, float):
-            return value
-        if not isinstance(value, str):
-            return None
-
-        text = value.strip()
-        if not text:
-            return None
-        if cls.INTEGER_PATTERN.fullmatch(text):
-            return int(text)
-        if cls.FLOAT_PATTERN.fullmatch(text):
-            return float(text)
-        return None
-
-    @classmethod
-    def natural_text_key(cls, text: str) -> NaturalTextKey:
-        return tuple(
-            (0, int(token)) if token.isdecimal() else (1, token.casefold())
-            for token in cls.NATURAL_TOKEN_PATTERN.split(text)
-            if token
-        )
 
 
 class FijiPayloadKind(Enum):

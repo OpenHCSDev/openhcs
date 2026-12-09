@@ -19,14 +19,9 @@ from zmqruntime.viewer_protocol import (
 )
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 
-from openhcs.core.axes.viewer_component_coordinates import (
-    ComponentValue,
-    ComponentWireValue,
-)
+from openhcs.core.axes.viewer_component_coordinates import ComponentValue
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentMetadataNormalizer
 from openhcs.core.axes.viewer_display import ViewerSlot
-from openhcs.runtime.viewer.fiji_display_settings import FijiSlots
-from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 ComponentValues: TypeAlias = dict[str, list[ComponentValue]]
 ComponentDomainKey: TypeAlias = str | tuple[str, ...] | tuple[str, tuple[str, ...]]
 ComponentModeMap: TypeAlias = dict[str, str]
@@ -274,37 +269,38 @@ class ViewerComponentLayout(ViewerBatchDisplayPayload):
     def normalizer(self) -> ViewerComponentMetadataNormalizer:
         return ViewerComponentMetadataNormalizer(self.declared_axes)
 
-    def group_window_sources(self, sources):
+    def group_window_sources(
+        self,
+        sources,
+        *,
+        window_slot: type[ViewerSlot],
+    ):
         from polystore.streaming.receivers.core import group_items_into_windows
 
         return group_items_into_windows(
             sources,
             display_layout=self,
-            window_components=self.components_in(FijiSlots.Window),
-        )
-
-    def group_window_payloads(
-        self, payloads: Sequence[Mapping[str, ComponentWireValue]]
-    ):
-        from polystore.streaming.receivers.core import WindowProjectionSource
-
-        return self.group_window_sources(
-            WindowProjectionSource.from_wire_payloads(payloads)
+            window_components=self.components_in(window_slot),
         )
 
     def group_window_payload_providers(
         self,
         items: Sequence[WindowProjectionProviderT],
+        *,
+        window_slot: type[ViewerSlot],
     ):
         from polystore.streaming.receivers.core import WindowProjectionSource
 
         return self.group_window_sources(
-            WindowProjectionSource.from_payload_providers(items)
+            WindowProjectionSource.from_payload_providers(items),
+            window_slot=window_slot,
         )
 
     def with_shared_stack_axes(
         self,
         layouts: Sequence[ViewerComponentLayout],
+        *,
+        stack_slot: type[ViewerSlot],
     ) -> ViewerComponentLayout:
         """Derive shared native slots without changing any route's grouping.
 
@@ -318,11 +314,11 @@ class ViewerComponentLayout(ViewerBatchDisplayPayload):
         stack_axes = {
             component
             for layout in (self, *layouts)
-            for component in layout.components_in(NapariSlots.Stack)
+            for component in layout.components_in(stack_slot)
         }
         return self.with_modes(
             {
                 **self.component_modes,
-                **{component: NapariSlots.Stack.wire_value for component in stack_axes},
+                **{component: stack_slot.wire_value for component in stack_axes},
             }
         )

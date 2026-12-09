@@ -4,19 +4,19 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import product
 
+from openhcs.core.axes.viewer_batch_payloads import ViewerComponentAxisSemantics
 from openhcs.core.axes.viewer_component_coordinates import ViewerComponentCoordinates
-from openhcs.runtime.viewer.napari_display_settings import NapariSlots
-from openhcs.runtime.viewer.viewer_batch_payloads import ViewerComponentAxisSemantics
-from openhcs.runtime.viewer.viewer_component_domain import (
+from openhcs.core.axes.viewer_component_domain import (
     ViewerComponentAddressedItem,
     ViewerComponentValueDomain,
 )
-from openhcs.runtime.viewer.viewer_component_system import ComponentValues
+from openhcs.core.axes.viewer_component_ordering import ViewerComponentValueOrdering
+from openhcs.core.axes.viewer_component_system import ComponentValues
+from openhcs.runtime.viewer.napari_display_settings import NapariSlots
 from openhcs.runtime.viewer.viewer_layer_projection_requests import (
     ComponentCoordinate,
     ViewerLayerAxisProjectionRequest,
 )
-from openhcs.runtime.viewer.viewer_payload_summary import ViewerComponentValueOrdering
 
 
 @dataclass(slots=True)

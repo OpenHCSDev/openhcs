@@ -10,13 +10,24 @@ from arraypipe.axes.axis_declarations import ColourAxis
 from arraypipe.payload.payload_axes import PayloadAxes
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from openhcs.core.axes.viewer_batch_payloads import (
+    ViewerComponentAxisSemantics,
+    ViewerComponentAxisSemanticsFactory,
+)
 from openhcs.core.axes.viewer_component_coordinates import (
     ComponentMap,
     ComponentValue,
     ViewerComponentCoordinates,
     ViewerComponentMetadataPayload,
 )
+from openhcs.core.axes.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.core.axes.viewer_component_metadata import ViewerComponentNameMetadata
+from openhcs.core.axes.viewer_component_system import (
+    ComponentValues,
+    ViewerComponentLayout,
+    ViewerStreamingDataTypeHandler,
+    ViewerStreamingDataTypeHandlerMeta,
+)
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.execution.viewer_contract_types import ViewerSettleProgress
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
@@ -130,11 +141,6 @@ from openhcs.runtime.viewer.napari_display_settings import (
     NapariSlots,
 )
 from openhcs.runtime.viewer.viewer_array_summary import ViewerArrayValueSummary
-from openhcs.runtime.viewer.viewer_batch_payloads import (
-    ViewerComponentAxisSemantics,
-    ViewerComponentAxisSemanticsFactory,
-)
-from openhcs.runtime.viewer.viewer_component_domain import ViewerComponentValueDomainPayload
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
     ViewerStateControlOptions,
@@ -185,12 +191,6 @@ from openhcs.runtime.napari.napari_streaming_handlers import (
     NapariStreamLayerItem,
     NapariStreamLayerMetadataFields,
     NapariViewerLayerCreator,
-)
-from openhcs.runtime.viewer.viewer_component_system import (
-    ComponentValues,
-    ViewerComponentLayout,
-    ViewerStreamingDataTypeHandler,
-    ViewerStreamingDataTypeHandlerMeta,
 )
 from openhcs.runtime.viewer.viewer_controls import (
     ViewerFeatureMeasurementControlOptions,
@@ -1627,7 +1627,10 @@ class NapariLayerDisplayPipeline:
                     current_presentation.layout
                 )
                 if display_layout is not None:
-                    layout = layout.with_shared_stack_axes((display_layout,))
+                    layout = layout.with_shared_stack_axes(
+                        (display_layout,),
+                        stack_slot=NapariSlots.Stack,
+                    )
                 axis_projection_semantics = current_presentation.for_display_layout(layout)
                 aggregate_axis_bindings = NapariAggregateAxisBindingBuilder.bindings(
                     items,
