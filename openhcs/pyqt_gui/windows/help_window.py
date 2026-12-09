@@ -38,12 +38,12 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseSearchResult,
 )
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
+from arraypipe.agent.services.knowledge_base_documents import MAX_DOCUMENT_CHARS
+from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
 from formbridge.services.help_document import HelpDocument, HelpDocumentFormat
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.help_document_browser import HelpDocumentBrowser
 
-from openhcs.agent.services.knowledge_base_documents import MAX_DOCUMENT_CHARS
-from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.ui_bridge_identities import KnowledgeBaseWindowIdentity
 
 KNOWLEDGE_ITEM_ROLE = Qt.ItemDataRole.UserRole

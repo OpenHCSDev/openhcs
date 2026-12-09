@@ -1,9 +1,9 @@
 """Original source-owner regressions; no remote/runtime/scientific execution."""
 
 import pytest
+from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
 
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentRequest
-from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.core.memory import numpy
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.processing.backends.lib_registry.registry_service import RegistryService

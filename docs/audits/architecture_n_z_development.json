@@ -892,7 +892,7 @@
       {
         "path": "openhcs/agent/services/llm_context_service.py",
         "role": "Renders the declaration-composed operating guides, discovery boundaries and workflow instructions.",
-        "sha256": "8bf66a9b6194d7a10fd455622fff691634cd132168b3af95caee64fcf29ad473"
+        "sha256": "b29b74c75b53a5e9126453d5a7a33e0ff769ad5256562655f95e8f664ad290da"
       }
     ],
     "findings": [
@@ -2172,9 +2172,9 @@
         "sha256": "26aab10ed179bffbd687a8522a7aecef94d3f73738f0d02d968556af72f73e19"
       },
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Source-backed knowledge catalogue, search, section reads, and lazy Official30 projection.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "scripts/validate_docs.py",
@@ -2389,7 +2389,7 @@
   },
   {
     "path": "docs/source/development/mcp_development.rst",
-    "source_sha256": "2cbc1a06760afe8cf98486e30c081abfc1ea16148b6ad01d2caf3a83035c132e",
+    "source_sha256": "f4aa983693a2d8731827e524ae1594695a930e6cfd5c7a3bce9eb27cc17ab2ba",
     "audience": [
       "OpenHCS MCP developers"
     ],
@@ -2544,7 +2544,7 @@
   },
   {
     "path": "docs/source/development/mcp_knowledge_base.rst",
-    "source_sha256": "5c80d2a633a6c49ce2301a02d47ca10051ff5289c60e16b1e0e01ce12e7a84fa",
+    "source_sha256": "f4421d779e3033e3e99924243d69aa0670f5f7bc808756dcd7e76fd6e7cbd687",
     "audience": [
       "OpenHCS MCP and knowledge-service developers"
     ],
@@ -2552,9 +2552,9 @@
     "diataxis": "how-to",
     "authority": [
       {
-        "path": "openhcs/agent/services/knowledge_base_service.py",
+        "path": "external/arraypipe/src/arraypipe/agent/services/knowledge_base_service.py",
         "role": "Source-backed knowledge catalogue, search, section reads, and lazy Official30 projection.",
-        "sha256": "6c7cc6c2a57001dfb7a7e916d3e404f2be184fd2dbcfc8476d43312e3a8fd764"
+        "sha256": "134952200c93995e1c0522a24846509379f81b598a5f03e0e05d027fdca0849f"
       },
       {
         "path": "external/arraypipe/src/arraypipe/agent/knowledge_layout.py",

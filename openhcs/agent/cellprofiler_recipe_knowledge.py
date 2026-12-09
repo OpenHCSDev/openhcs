@@ -20,6 +20,11 @@ from arraypipe.agent.dto.knowledge import (
     KnowledgeBaseDocumentSummary,
     KnowledgeBaseSectionSummary,
 )
+from arraypipe.agent.services.knowledge_base_search import KnowledgeBaseSearchQuery
+from arraypipe.agent.services.knowledge_document_projection import (
+    KnowledgeDocumentProjection,
+    ProjectedDocument,
+)
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
 from formbridge.contracts import AgentError
 from python_introspect import JsonValue
@@ -28,11 +33,6 @@ from openhcs.application.knowledge_layout import OPENHCS_KNOWLEDGE_LAYOUT
 from openhcs.agent.cellprofiler_recipe_manifest import (
     CELLPROFILER_RECIPE_PROJECTION,
     ComparisonManifestSnapshot,
-)
-from openhcs.agent.services.knowledge_base_search import KnowledgeBaseSearchQuery
-from openhcs.agent.services.knowledge_document_projection import (
-    KnowledgeDocumentProjection,
-    ProjectedDocument,
 )
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline

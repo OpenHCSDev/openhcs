@@ -10,6 +10,7 @@ from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.endpoint_function_catalog_service import ZMQFunctionCatalogService
 from arraypipe.agent.services.endpoint_function_catalog_state import EndpointFunctionCatalogServiceABC
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
+from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
 from arraypipe.agent.services.runtime_server_service import RuntimeServerService
 from arraypipe.application import Application
 
@@ -20,7 +21,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     ArtifactPlanInspectionService,
 )
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.agent.services.llm_context_service import AgentAuthoringContextService
 from openhcs.agent.services.object_state_field_help_service import (
     ObjectStateFieldHelpService,

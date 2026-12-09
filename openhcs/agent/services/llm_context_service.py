@@ -12,6 +12,7 @@ from arraypipe.agent.dto.common import SCHEMA_VERSION
 from arraypipe.agent.dto.config import ConfigSchema
 from arraypipe.agent.services.config_service import ConfigService
 from arraypipe.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
+from arraypipe.agent.services.knowledge_base_service import KnowledgeBaseService
 from arraypipe.dataset_sources.source import DatasetSource
 from metaclass_registry import AutoRegisterMeta
 
@@ -46,7 +47,6 @@ from openhcs.agent.image_analysis_qa import ImageAnalysisQaPolicy
 from openhcs.agent.image_analysis_qa_rules import ImageQaEvidenceRule
 from openhcs.agent.services.architecture_projection_topics import CellProfilerTranslationArchitectureTopic
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.agent.services.knowledge_base_service import KnowledgeBaseService
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.application import RestartApplication
 from openhcs.authoring.session.operations.datasets import (

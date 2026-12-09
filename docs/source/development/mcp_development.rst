@@ -198,7 +198,7 @@ The knowledge commands call the same MCP tools exposed to agents:
 * ``knowledge-search`` calls ``openhcs_search_knowledge``.
 
 The server only serves allowlisted repository documentation through
-``openhcs.agent.services.knowledge_base_service``. Clients pass document ids,
+``arraypipe.agent.services.knowledge_base_service``. Clients pass document ids,
 not arbitrary filesystem paths.
 
 What Not To Do
