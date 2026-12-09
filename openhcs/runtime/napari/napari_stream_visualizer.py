@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 NAPARI_VIEWER_ENTRYPOINT = DetachedViewerServerEntrypointSpec(
     viewer_family=NapariViewer,
-    module_name="openhcs.runtime.napari.napari_viewer_server",
+    module_name="openhcs.runtime.napari.napari_viewer_process",
     function_name="run_napari_viewer_process",
 )
 
