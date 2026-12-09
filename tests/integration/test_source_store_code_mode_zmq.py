@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     SourceFileName,
     TextEquals,
@@ -42,7 +43,6 @@ from openhcs.core.callable.function_step_transport import FunctionStepTransportA
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,

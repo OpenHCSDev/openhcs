@@ -8,10 +8,11 @@ watershed infrastructure while exposing controls appropriate to each workflow.
 """
 
 
+from arraypipe.artifacts.specs import ArtifactSpec
+
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.memory import numpy
 from openhcs.core.artifacts.relations import ArtifactMeasurementSubjectRelation
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,

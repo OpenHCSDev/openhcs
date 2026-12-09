@@ -12,17 +12,17 @@ from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from arraypipe.components.parser_metaprogramming import MissingFilenameComponentError
 from arraypipe.dataset_sources.filename_parser import FilenameParser
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_image_identity import (
+    SourceComponentMetadata,
+    SourceImageIdentity,
+    SourceImageProvenanceIdentity,
+)
 from arraypipe.source.source_matching import source_component_metadata_items
 from arraypipe.source.source_metadata import SourceMetadataFields
 from arraypipe.source.source_path_identity import source_path_identity
 
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_image_identity import (
-    SourceComponentMetadata,
-    SourceImageIdentity,
-    SourceImageProvenanceIdentity,
-)
 
 ParsedFilenameValue: TypeAlias = str | int | float | bool | None
 FunctionOutputComponentValue: TypeAlias = str | int

@@ -9,6 +9,7 @@ import numpy as np
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.measurement_row_values import (
@@ -31,7 +32,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScalarLiteral,
     MeasurementScope,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 
 def measurement_column_carries_scalar_values(values: Sequence[object]) -> bool:

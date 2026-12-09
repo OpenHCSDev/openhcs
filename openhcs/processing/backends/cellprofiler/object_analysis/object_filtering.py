@@ -5,19 +5,19 @@ from __future__ import annotations
 import inspect
 from typing import ClassVar
 
+from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactSpecRef
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     ArtifactSpecRelation,
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext

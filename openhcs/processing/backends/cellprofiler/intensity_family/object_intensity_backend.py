@@ -7,7 +7,13 @@ from dataclasses import dataclass
 from typing import ClassVar, TypeAlias
 
 import numpy as np
+from arraypipe.payload.runtime_image_values import (
+    ImageMetadataPayload,
+    ImagePayload,
+    MaskedImagePayload,
+)
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
+from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.constants.constants import MemoryType
@@ -22,12 +28,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
     ObjectLabelVariantData,
 )
-from openhcs.core.payload.runtime_image_values import (
-    ImageMetadataPayload,
-    ImagePayload,
-    MaskedImagePayload,
-)
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_object_quantiles_numba import (
     ObjectIntensityArrays,
     ObjectIntensityForegroundIndex,

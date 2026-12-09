@@ -1,10 +1,10 @@
 """Synthetic-plate integration coverage for 2D neurite outgrowth."""
 
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.progress.types import ProgressExecutionContext, set_progress_queue
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.materialization.outputs import Output
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 import csv
 import io
 import json

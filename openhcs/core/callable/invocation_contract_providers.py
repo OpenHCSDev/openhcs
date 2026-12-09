@@ -7,16 +7,16 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from typing import TypeVar
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.util.artifact_key_selection import ArtifactPlanKeySelector
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     InvocationContractPlan,
 )
-from openhcs.core.util.artifact_key_selection import ArtifactPlanKeySelector
 
 _ClaimValue = TypeVar("_ClaimValue")
 

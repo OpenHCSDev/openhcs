@@ -1,6 +1,8 @@
 """Canonical callable twice through document, compiler, execution and publication."""
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import (
     SourceFileName,
     TextContains,
@@ -25,7 +27,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
-from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -40,7 +41,6 @@ from openhcs.core.orchestrator.execution_result import (
 )
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.processing.custom_functions.runtime_registry import (
     CustomFunctionRuntimeRegistry,

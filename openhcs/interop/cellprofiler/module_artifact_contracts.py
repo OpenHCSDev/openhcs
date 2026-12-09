@@ -5,22 +5,20 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import replace
 
-from openhcs.core.artifacts.plans import (
+from arraypipe.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+
+from arraypipe.artifacts.relations import (
     ArtifactSidecarSourceRelation,
     ArtifactSpecRelation,
     SourceStackLineageSourceRelation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ImageArtifactType,
-    MeasurementsArtifactType,
-)
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, MeasurementsArtifactType
 from openhcs.core.callable.callable_contract import CallableContract, CallableProjection
 from openhcs.core.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,

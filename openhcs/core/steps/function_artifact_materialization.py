@@ -10,10 +10,17 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import logging
+from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_image_identity import SourceImageIdentity
+from arraypipe.source.source_image_provenance import SourceImageProvenanceFields
 from arraypipe.source.source_matching import source_component_metadata_items
 from arraypipe.source.source_metadata import SourceMetadataFields
+from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from arraypipe.util.post_execute import PostExecuteHook
 from metaclass_registry import AutoRegisterMeta
 from polystore.filemanager import FileManager
@@ -36,14 +43,9 @@ from openhcs.core.materialization.outputs import (
     SavedMaterializationOutputs,
 )
 from openhcs.core.materialization.viewer_stream_kwargs import ViewerStreamBackendCallKwargs
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_image_identity import SourceImageIdentity
-from openhcs.core.source.source_image_provenance import SourceImageProvenanceFields
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
-from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
     IncompleteFunctionOutputFilenameIdentityError,
@@ -53,8 +55,6 @@ from openhcs.core.materialization.core import (
     materialization_outputs,
     prepare_materialization,
 )
-from openhcs.core.payload.runtime_image_values import as_runtime_value
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
 
 logger = logging.getLogger(__name__)
 

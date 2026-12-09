@@ -10,6 +10,12 @@ from typing import TypeAlias
 import numpy as np
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
+from arraypipe.source.source_image_identity import (
+    SourceComponentMetadata,
+    SourceImageIdentity,
+)
 from arraypipe.source.source_path_identity import source_path_identity
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
@@ -25,12 +31,6 @@ from openhcs.core.materialization.options import ROIOptions
 from openhcs.core.materialization.outputs import MaterializationValue
 from openhcs.core.materialization.roi_path_authorities import ROIRequestBase
 from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
-from openhcs.core.source.source_image_identity import (
-    SourceComponentMetadata,
-    SourceImageIdentity,
-)
 
 logger = logging.getLogger(__name__)
 

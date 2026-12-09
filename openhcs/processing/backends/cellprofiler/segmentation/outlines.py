@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from arraypipe.util.numba_runtime import njit
@@ -49,13 +50,9 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     NumbaBackendProvider,
 )
 from openhcs.constants.constants import MemoryType
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
+from arraypipe.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
@@ -154,7 +151,7 @@ from arraypipe.payload.payload_axes import (
     ColourSampleAxisSpec,
     PayloadAxes,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.shared._backend import NumbaNumpyDefaultBackend
 
 

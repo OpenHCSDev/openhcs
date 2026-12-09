@@ -14,6 +14,19 @@ from arraypipe.axes.viewer_component_system import (
     ViewerComponentLayout,
     ViewerObjectDisplayConfigInput,
 )
+from arraypipe.steps.stream_component_domains import (
+    StreamComponentDomainMetadataItems,
+    StreamComponentDomainProviders,
+    StreamComponentNameMap,
+    StreamComponentNameMetadata,
+    StreamMetadataRoot,
+    StreamMetadataRootAuthority,
+)
+from arraypipe.steps.stream_payload_metadata_projector import (
+    StreamComponentMetadata,
+    StreamSourceComponentMetadataItems,
+    StreamViewerComponentMetadataProjector,
+)
 from polystore.streaming.viewer_transport import (
     DisplayComponentToken,
     DisplayModeToken,
@@ -28,19 +41,6 @@ from zmqruntime.viewer_protocol import (
     ViewerWireValue,
 )
 
-from openhcs.core.steps.stream_component_domains import (
-    StreamComponentDomainMetadataItems,
-    StreamComponentDomainProviders,
-    StreamComponentNameMap,
-    StreamComponentNameMetadata,
-    StreamMetadataRoot,
-    StreamMetadataRootAuthority,
-)
-from openhcs.core.steps.stream_payload_metadata_projector import (
-    StreamComponentMetadata,
-    StreamSourceComponentMetadataItems,
-    StreamViewerComponentMetadataProjector,
-)
 
 from openhcs.core.config.streaming_config_factory import StreamingViewerSurface
 

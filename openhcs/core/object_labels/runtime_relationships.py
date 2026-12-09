@@ -5,27 +5,23 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self
 
+from arraypipe.artifacts.plans import ArtifactPlan, ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.measurements.measurement_declarations import ObjectReferenceFeatureMarker
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxis
 
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.plans import ArtifactPlan
-from openhcs.core.artifacts.relations import ArtifactSpecRelation
+from arraypipe.artifacts.relations import ArtifactSpecRelation
 from openhcs.core.callable.pure2d_strategies import Pure2DAuxiliaryOutputAggregator
 from openhcs.core.object_labels.runtime_relationship_values import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,  # noqa: F401
 )
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ObjectLabelsArtifactType,
-    ObjectLineageArtifactType,
-)
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType, ObjectLineageArtifactType
 
 
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 from openhcs.core.measurements.runtime_measurements import MeasurementScalarLiteral
-from openhcs.core.artifacts.plans import ArtifactSpecRef
 
 
 class DirectParentReferenceFeatureMarker(ObjectReferenceFeatureMarker):

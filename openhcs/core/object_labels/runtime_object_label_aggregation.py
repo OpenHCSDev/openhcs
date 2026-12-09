@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 
@@ -12,14 +13,13 @@ from openhcs.core.object_labels.object_label_storage import (
 )
 from openhcs.core.object_labels.object_label_variants import PlaneStackObjectLabelVariantData
 from openhcs.core.object_labels.runtime_object_label_domains import PlaneLabelScope
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
-from openhcs.core.payload import runtime_image_values
+from arraypipe.payload import runtime_image_values
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelVariantData
 from openhcs.core.object_labels.runtime_object_label_domains import ObjectLabelDomain
 from openhcs.core.object_labels.runtime_object_labels import FinalLabels

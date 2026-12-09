@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import (
     GroupingDeclaration,
     Ungrouped,
@@ -14,8 +16,6 @@ from arraypipe.config.input_source import InputSource, ReadPreviousStep
 
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer

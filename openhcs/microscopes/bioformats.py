@@ -6,7 +6,13 @@ from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Union
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.dataset_sources.interfaces import (
+    GetPixelSizeMetadataHandler,
+    MetadataHandler,
+)
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
+from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.bioformats_storage import BioFormatsStorageBackend
 from polystore.filemanager import FileManager
@@ -20,7 +26,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
 )
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from openhcs.core.config.pipeline_config import SourceBindingsConfig, source_bindings_defaults_to_base
-from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,
@@ -30,11 +35,6 @@ from openhcs.core.dataset_sources.source import (
     BroadStoreSource,
     ProjectsDeclaredSourceBindingsDatasetSource,
 )
-from openhcs.core.dataset_sources.interfaces import (
-    GetPixelSizeMetadataHandler,
-    MetadataHandler,
-)
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 
 
 class BioFormatsFilenameParser(SourceSchemaFilenameParser):

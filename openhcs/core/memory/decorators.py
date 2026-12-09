@@ -15,6 +15,7 @@ from typing import Any
 import arraybridge as _arraybridge
 from arraybridge import MemoryType
 from arraypipe.payload.runtime_array_values import is_array_payload
+from arraypipe.payload.runtime_image_values import ImagePayload, PlainImagePayload
 
 from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
 from openhcs.core.callable.callable_request_decorators import attach_processing_prepare
@@ -23,7 +24,6 @@ from openhcs.core.callable.processing_contracts import (
     ProcessingContract,
 )
 from openhcs.core.config.pipeline_config import runtime_config_parameter
-from openhcs.core.payload.runtime_image_values import ImagePayload, PlainImagePayload
 
 
 def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:

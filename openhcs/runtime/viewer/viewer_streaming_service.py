@@ -12,6 +12,10 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from objectstate import spawn_thread_with_context
 from polystore.filemanager import FileManager
 from polystore.streaming.identity import (
@@ -23,16 +27,12 @@ from zmqruntime.config import ZMQConfig
 
 from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.io.roi_source_metadata import (
     ROIArchiveSourceMetadata,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
-from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
-from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
     ManualImageStreamProjectionIdentity,

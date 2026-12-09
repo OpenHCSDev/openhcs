@@ -18,6 +18,7 @@ from typing import Any, ClassVar, Mapping
 from urllib.parse import quote
 
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 from arraypipe.source.imported_metadata_table import ImportedMetadataTable
 from metaclass_registry import AutoRegisterMeta
 from polystore.base import _create_storage_registry
@@ -54,7 +55,6 @@ from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import (
     import_cellprofiler_pipeline,
 )
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.processing.backends.cellprofiler.shared.source_metadata_modules import MetadataModule
 from openhcs.domains.microscopy.axes import Microscopy
 

@@ -2,9 +2,19 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.aligned_image_contexts import ImagePayloadBundleContext
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+    SourceBindingPlaneAxis,
+)
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
 
-from openhcs.core.payload.aligned_image_contexts import ImagePayloadBundleContext
+
 from openhcs.core.payload.aligned_image_execution_modes import (
     AlignedStackExecution,
     FullStackExecution,
@@ -12,21 +22,15 @@ from openhcs.core.payload.aligned_image_execution_modes import (
     NaturalExecution,
 )
 from openhcs.core.payload.aligned_image_output_bundle import ImageOutputBundle
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis, SourceBindingPlaneAxis
 
 from collections.abc import Sequence
 from typing import Any
 
 
 
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 
 

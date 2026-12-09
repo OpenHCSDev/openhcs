@@ -6,6 +6,7 @@ from types import MappingProxyType
 
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.measurements.measurement_row_materialization import (
     ColumnarMeasurementRowsAxisProjection,
@@ -15,7 +16,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
     columnar_row_values,
 )
 from openhcs.core.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 
 
 def columnar_row_count(rows: ColumnarRows) -> int:

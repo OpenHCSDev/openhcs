@@ -9,11 +9,11 @@ from typing import ClassVar
 import numpy as np
 from arraypipe.payload.array_shapes import apply_over_trailing_spatial_axes
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
 from openhcs.constants.constants import MemoryType
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_scipy_backend import NumpyMorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.morphology_family.numba_kernels import NumbaNumpyMorphologyBackendStrategy

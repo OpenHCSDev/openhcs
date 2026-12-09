@@ -12,7 +12,7 @@ from openhcs.agent.dto.config import (
     ConfigRegisteredType,
     ConfigRegistrySchema,
 )
-from openhcs.core.artifacts.kinds import ArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.config.streaming_config_base import StreamingConfig
 
 

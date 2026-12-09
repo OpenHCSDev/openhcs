@@ -18,12 +18,18 @@ from typing import TYPE_CHECKING, Any
 import psutil
 from arraypipe.components.parser_metaprogramming import FilenameParseResult
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.dataset_sources.source_schema import SourceSchemaFilenameParser
 from arraypipe.progress.types import (
     AxisCompletedProgressPhase,
     AxisStartedProgressPhase,
     ProgressEvent,
 )
 from arraypipe.source.source_matching import with_source_component_metadata
+from arraypipe.source.source_projection import OpenHCSPlaneAddress
+from arraypipe.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from objectstate import set_global_config
 
 if TYPE_CHECKING:
@@ -53,15 +59,10 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.core.config.streaming_config_base import PartitionFilterConfig
-from openhcs.core.source.source_projection_set import (
-    SourceProjectionMetadataSerializer,
-    SourceProjectionSet,
-)
 from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,
     AtomicMetadataWriter,
@@ -71,7 +72,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import VirtualWorkspaceMa
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )
-from openhcs.core.dataset_sources.source_schema import SourceSchemaFilenameParser
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import (
     OpenHCSExecutionSubmission,

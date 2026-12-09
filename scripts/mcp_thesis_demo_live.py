@@ -1231,7 +1231,7 @@ from openhcs.core.config.pipeline_config import (
     PipelineConfig,
 )
 from openhcs.runtime.viewer.viewer_display import PadToMaxSize
-from openhcs.core.source.source_bindings import (
+from arraypipe.source.source_bindings import (
     ComponentSelector,
     NamedSourceBinding,
     SourceSelector,

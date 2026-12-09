@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 
 from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_feature_queries import (
     RuntimeObjectLabelMeasurementQueryCache,
@@ -28,7 +29,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )

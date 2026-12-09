@@ -8,9 +8,10 @@ from typing import Any, Self
 
 import numpy as np
 from arraybridge.types import MemoryType
+from arraypipe.artifacts.payloads import NamedArtifactPayload
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxis
 from arraypipe.payload.runtime_slice_memory import runtime_slice_stack_geometry
 
-from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.object_labels.label_declarations import (
     ObjectLabelRepresentation,
     ObjectLabelVariant,
@@ -30,7 +31,6 @@ from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelVariants,
     object_label_source_context_provenance,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 
 @dataclass(frozen=True, slots=True)

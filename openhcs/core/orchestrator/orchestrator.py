@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Optional, Union
 
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from arraypipe.execution.orchestrator_states import (
     OrchestratorCreated,
     OrchestratorInitFailed,
@@ -38,7 +39,6 @@ from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
-from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 
 

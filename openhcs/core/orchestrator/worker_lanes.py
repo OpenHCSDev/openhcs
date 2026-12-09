@@ -6,12 +6,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Sequence, TypeAlias
 
+from arraypipe.debug.debug_execution_policies import DebugExecutionPolicy
+from arraypipe.debug.debug_runtime import DebugSinkInstallRequest
 from arraypipe.progress.types import ProgressExecutionContext
 from python_introspect import project_dataclass
 
 from openhcs.core.context.processing_context import CompiledContext
-from openhcs.core.debug.debug_execution_policies import DebugExecutionPolicy
-from openhcs.core.debug.debug_runtime import DebugSinkInstallRequest
 from openhcs.core.orchestrator.execution_result import RuntimeObservationMode
 
 TransportAxisContexts: TypeAlias = List[tuple[str, CompiledContext]]

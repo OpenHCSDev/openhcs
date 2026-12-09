@@ -5,9 +5,11 @@ record. The original source-schema parser must admit genuinely collapsed Z while
 the normal image writer preserves all four pass-through source planes.
 """
 
+from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.progress.types import ProgressExecutionContext
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matchers import FromFileName
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.source.source_selectors import (
@@ -15,7 +17,6 @@ from arraypipe.source.source_selectors import (
     SourceSelector,
 )
 
-from openhcs.core.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from openhcs.core.materialization.contracts import MaterializationSpec
 from csv import DictReader
 from hashlib import sha256
@@ -30,7 +31,8 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
 )
-from openhcs.core.artifacts.kinds import ImageArtifactType, SpecialArtifactType
+from arraypipe.artifacts.kinds import SpecialArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyProcessingConfig,
@@ -44,7 +46,6 @@ from openhcs.core.orchestrator.execution_result import (
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.function_contracts import artifact_outputs
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.callable.processing_contracts import (
     Pure3DContract,

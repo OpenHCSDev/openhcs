@@ -2,6 +2,25 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.payloads import ArrayPayloadShape, PayloadShape
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceProjectionDeclarationError
+from arraypipe.payload.runtime_plane_projection import (
+    NoPlaneAxis,
+    RuntimePlaneAxis,
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+    RuntimePlaneOutputProjection,
+    RuntimeSliceIdentityProjectableValue,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.source.source_image_provenance import (
+    SourceImageProvenance,
+    SourceImageProvenanceFields,
+)
+from arraypipe.source.source_provenance_requirements import (
+    SourceImageProvenanceAddressRequirement,
+    SourceImageProvenancePlaneCountRequirement,
+)
 from arraypipe.source.source_spatial_domain import (
     SourceSpatialDomain,
     SourceSpatialDomainFields,
@@ -28,8 +47,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     PlaneLabelScope,
     PreserveSourceObjectLabelDomainDeclaration,
 )
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from abc import ABC
 from collections.abc import (
@@ -44,13 +61,8 @@ from types import MappingProxyType
 from typing import Any, ClassVar, Self, cast
 
 import numpy as np
-from openhcs.core.source.source_provenance_requirements import (
-    SourceImageProvenanceAddressRequirement,
-    SourceImageProvenancePlaneCountRequirement,
-)
 
-from openhcs.core.payload import runtime_image_values
-from openhcs.core.artifacts.payloads import ArrayPayloadShape
+from arraypipe.payload import runtime_image_values
 from openhcs.core.object_labels.runtime_object_label_domains import (
     ObjectLabelDomain,
     ObjectLabelDomainMetadata,
@@ -58,25 +70,10 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
 )
 
 
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisProjector,
-    RuntimePlaneAxisValueProjection,
-    RuntimePlaneOutputProjection,
-    RuntimeSliceIdentityProjectableValue,
-)
 from openhcs.core.object_labels.runtime_sparse_labels import (
     SparseIJVLabelRows,
 )
-from openhcs.core.source.source_image_provenance import (
-    SourceImageProvenance,
-    SourceImageProvenanceFields,
-)
 
-from openhcs.core.payload.runtime_image_values import (
-    RuntimeSliceProjectionDeclarationError,
-)
-from openhcs.core.artifacts.payloads import PayloadShape
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 _PRESERVE_PLANE_AXIS = object()
 

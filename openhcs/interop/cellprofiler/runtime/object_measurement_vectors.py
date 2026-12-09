@@ -8,10 +8,11 @@ import time
 from types import MappingProxyType
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 
 from openhcs.core.artifact_store.measurement_slice_feature_batch_query import MeasurementLabelSliceFeatureBatchQuery
 from openhcs.core.artifact_store.measurement_slice_feature_queries import MeasurementLabelSliceFeatureQuery
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.measurements.measurement_feature_queries import RuntimeObjectLabelMeasurementQueryCache
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -21,9 +22,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
-)
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
 )
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,

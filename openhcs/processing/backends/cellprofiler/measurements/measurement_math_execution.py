@@ -8,6 +8,13 @@ from typing import Any, ClassVar
 
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
+from arraypipe.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
@@ -19,13 +26,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
 )
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-    RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValueSet
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.cellprofiler_literals import CellProfilerLiteralEnumMixin
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.image_processing.image_math import (

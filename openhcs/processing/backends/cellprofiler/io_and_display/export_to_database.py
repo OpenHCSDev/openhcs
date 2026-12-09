@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+
 
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
@@ -32,11 +34,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Literal
 
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import (
-    ImageArtifactType,
-    SpecialArtifactType,
-)
+from arraypipe.artifacts.kinds import SpecialArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.pipeline.function_contracts import (

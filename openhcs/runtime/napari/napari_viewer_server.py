@@ -27,11 +27,12 @@ from arraypipe.axes.viewer_component_system import (
 )
 from arraypipe.execution.viewer_contract_types import ViewerSettleProgress
 from arraypipe.payload.payload_axes import PayloadAxes
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
 import logging
 import pickle
@@ -169,9 +170,6 @@ from openhcs.runtime.viewer.viewer_route_component_tracker import (
     ViewerRouteComponentValueTracker,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-)
 from openhcs.runtime.viewer.viewer_families import NapariViewer
 from openhcs.runtime.viewer.viewer_control_actions import (
     MessageTypeRegistryMixin,

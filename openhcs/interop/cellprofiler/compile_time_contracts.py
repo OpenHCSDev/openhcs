@@ -6,9 +6,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import ArtifactSpecCollection
+
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_pattern_normalization import (
     NormalizedFunctionGroup,

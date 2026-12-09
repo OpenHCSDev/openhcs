@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.runtime_array_values import runtime_array_operand
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
 from arraypipe.payload.runtime_profile import RuntimeProfileFieldValue
 
 from openhcs.core.object_labels.object_label_storage import ObjectLabelStorageStrategy
 from arraybridge import ArrayGeometry
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
 )

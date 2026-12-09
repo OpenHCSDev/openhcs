@@ -19,6 +19,21 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
+from arraypipe.debug.debug_runtime import (
+    DebugCommandType,
+    DebugSnapshot,
+    PersistentPausedWorkerReplay,
+    RunDebugCommand,
+)
+from arraypipe.debug.debug_session_projection import (
+    DebugPauseBoundaryState,
+    DebugSessionProjectionContext,
+    DebugSessionTargetState,
+)
+from arraypipe.debug.debug_snapshot_stores import (
+    DebugSession,
+    DebugTerminalSummary,
+)
 from arraypipe.execution.execution_state import ExecutionCompletionPayload
 from arraypipe.execution.manager_execution_state import ManagerExecutionState
 from arraypipe.execution.orchestrator_states import (
@@ -57,6 +72,10 @@ from arraypipe.execution.session_events import (
     SessionEventLog,
     SessionEventRecord,
     StatusReported,
+)
+from arraypipe.progress.debug_projection import (
+    DebugRuntimeProjection,
+    RuntimeProjectionBundle,
 )
 from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from arraypipe.progress.registry import registry
@@ -114,19 +133,6 @@ from openhcs.core.dataset_sources.source import (
     PreparedWorkspaceSource,
     SourceSelectionRole,
 )
-from openhcs.core.debug.debug_runtime import (
-    DebugCommandType,
-    DebugSnapshot,
-)
-from openhcs.core.debug.debug_session_projection import (
-    DebugPauseBoundaryState,
-    DebugSessionProjectionContext,
-    DebugSessionTargetState,
-)
-from openhcs.core.debug.debug_snapshot_stores import (
-    DebugSession,
-    DebugTerminalSummary,
-)
 from openhcs.core.execution.input_workspace import (
     InputWorkspacePreparationResult,
     derived_workspace_root,
@@ -136,16 +142,10 @@ from openhcs.core.util.xdg_paths import get_openhcs_data_dir
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.io.pipeline_import import PipelineImporter
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
-from openhcs.core.progress.debug_projection import (
-    DebugRuntimeProjection,
-    RuntimeProjectionBundle,
-)
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.runtime_util.observation_export_scope import ZMQRuntimeObservationExportScope
 from openhcs.ui.shared.plate_scope_identity import PipelineScopeIdentity
-from openhcs.core.debug.debug_runtime import PersistentPausedWorkerReplay
-from openhcs.core.debug.debug_runtime import RunDebugCommand
 
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 logger = logging.getLogger(__name__)

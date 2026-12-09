@@ -6,8 +6,9 @@ the writers directly declares that output here instead of passing none.
 
 from __future__ import annotations
 
-from openhcs.core.artifacts.kinds import ArtifactType, SpecialArtifactType
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
+from arraypipe.artifacts.plans import ArtifactOutputPlan
+
+from arraypipe.artifacts.kinds import ArtifactType, SpecialArtifactType
 
 
 def output_plan(

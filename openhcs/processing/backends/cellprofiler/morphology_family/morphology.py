@@ -7,6 +7,8 @@ behavior when explicitly requested.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from arraypipe.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
@@ -31,8 +33,7 @@ from openhcs.core.object_labels.relationship_payload_strategies import (
 )
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
@@ -101,7 +102,6 @@ from openhcs.core.object_labels.runtime_object_label_domains import (
     PresentObjectLabelIdsDomainDeclaration,
 )
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.object_labels.runtime_object_labels import (
     object_label_value_with_dense_labels,
 )

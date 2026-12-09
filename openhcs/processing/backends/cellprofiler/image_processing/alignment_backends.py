@@ -4,13 +4,13 @@ from abc import abstractmethod
 from dataclasses import dataclass
 
 import numpy as np
-from metaclass_registry import AutoRegisterMeta
-from scipy.fftpack import fft2, ifft2
-
-from openhcs.core.payload.runtime_image_values import (
+from arraypipe.payload.runtime_image_values import (
     ImagePayloadMetadata,
     MaskedImagePayload,
 )
+from metaclass_registry import AutoRegisterMeta
+from scipy.fftpack import fft2, ifft2
+
 from openhcs.processing.backends.cellprofiler.image_processing.alignment_mutual_information_offset import (
     mutual_information_offset_numba,
     mutual_information_offset_unmasked_numba,

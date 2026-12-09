@@ -6,8 +6,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_candidate import (
+    SourceCandidate,
+    SourceDatasetIdentity,
+    SourcePlaneStoreIdentity,
+)
 from arraypipe.source.source_matching import with_source_component_metadata
 from arraypipe.source.source_path_identity import absolute_source_path
+from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef
 
@@ -16,13 +23,6 @@ from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreAmbiguityError,
     PlaneStoreUnavailableError,
 )
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_candidate import (
-    SourceCandidate,
-    SourceDatasetIdentity,
-    SourcePlaneStoreIdentity,
-)
-from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata_records import (
     BioFormatsImage,

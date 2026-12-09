@@ -7,21 +7,21 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from arraypipe.registry import NominalTypeKeyedRegistry
+from arraypipe.source.source_binding_plans import (
+    PairByMetadata,
+    PairByOrder,
+    SourceSetPairing,
+)
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_matching import source_metadata_value
 from arraypipe.source.source_metadata import SourceMetadataMapping
 
 
 from openhcs.core.source.source_binding_candidate_matcher import SourceBindingCandidateMatcher
-from openhcs.core.source.source_binding_plans import (
-    PairByMetadata,
-    PairByOrder,
-    SourceSetPairing,
-)
 from openhcs.core.source.source_pattern_resolution import (
     SourceCandidatePath,
     SourcePatternResolutionContext,
 )
-from openhcs.core.source.source_bindings import NamedSourceBinding
 
 
 @dataclass(frozen=True)

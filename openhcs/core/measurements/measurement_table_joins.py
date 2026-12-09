@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from arraypipe.source.source_image_provenance import SourceImageProvenance
+
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
 from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
@@ -9,7 +11,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementSubject,
     MeasurementTable,
 )
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
 
 def _require_measurement_join(

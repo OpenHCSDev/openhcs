@@ -8,21 +8,22 @@ from dataclasses import dataclass, replace
 from inspect import Parameter, signature
 from pathlib import Path
 
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+)
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import AxisFamily, Ungrouped
 from arraypipe.config.input_source import InputSource, ReadPipelineStart
 from arraypipe.payload.vfs_protocol import FileManagerLike
+from arraypipe.source.source_binding_declarations import source_binding_group_keys_for_group_by
 from objectstate import config_context
 from objectstate.lazy_factory import (
     resolve_lazy_configurations_for_serialization,
 )
 
 from openhcs.constants import Backend
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_pattern_normalization import normalize_function_pattern
 from openhcs.core.callable.function_pattern_syntax import (
@@ -44,7 +45,6 @@ from openhcs.core.callable.invocation_artifacts import (
 )
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
 from openhcs.core.pipeline.artifact_planning import extract_artifact_declarations
-from openhcs.core.source.source_binding_declarations import source_binding_group_keys_for_group_by
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.compile_time_contracts import (
     CellProfilerInvocationContractProvider,

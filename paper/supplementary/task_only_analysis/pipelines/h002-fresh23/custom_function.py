@@ -4,11 +4,11 @@ from scipy import ndimage as ndi
 from skimage.morphology import h_maxima
 from skimage.segmentation import watershed
 from openhcs.core.memory import numpy
+from arraypipe.artifacts.kinds import SpecialArtifactType
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
-    SpecialArtifactType,
 )
 from openhcs.core.artifacts.specs import MainFlowStackOutputSpec, ArtifactSpec
 from openhcs.core.artifacts.relations import ObjectMeasurementSubjectRelation

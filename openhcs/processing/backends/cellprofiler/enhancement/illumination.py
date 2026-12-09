@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import (
+    ImagePayload,
+    ImagePayloadMetadata,
+    project_image_mask_to_data_domain,
+)
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
@@ -56,18 +62,13 @@ from openhcs.processing.backends.cellprofiler.shared.perf_fixtures import (
     capture_enabled,
 )
 
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     GroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_image_values import (
-    ImagePayloadMetadata,
-    project_image_mask_to_data_domain,
-)
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,
@@ -89,7 +90,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 class IntensityChoice(Enum):
     """CellProfiler CorrectIlluminationCalculate intensity source."""

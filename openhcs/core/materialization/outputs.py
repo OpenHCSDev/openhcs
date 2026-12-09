@@ -17,6 +17,18 @@ import numpy as np
 import pandas as pd
 from arraypipe.axes.axis_declarations import Axis
 from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    measurement_row_mapping,
+    supports_measurement_row_mapping,
+)
+from arraypipe.source.source_image_identity import (
+    SourceComponentMetadata,
+    SourceImageIdentity,
+)
+from arraypipe.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from arraypipe.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from metaclass_registry import AutoRegisterMeta
 from polystore.config import TiffConfig
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
@@ -32,19 +44,7 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    measurement_row_mapping,
-    supports_measurement_row_mapping,
-)
-from openhcs.core.source.source_image_identity import (
-    SourceComponentMetadata,
-    SourceImageIdentity,
-)
 from openhcs.core.steps.stream_component_semantics import StreamScopedDisplayConfig
-from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
-from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 
 MaterializationValue = (
     str

@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from arraypipe.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from arraypipe.steps.stream_payload_metadata_projector import StreamViewerComponentMetadataProjector
 from polystore.streaming.viewer_transport import (
     PathMappedViewerStreamSourceMetadata,
     ViewerDisplayConfigABC,
@@ -19,8 +21,6 @@ from openhcs.core.materialization.outputs import (
     Output,
 )
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
-from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
-from openhcs.core.steps.stream_payload_metadata_projector import StreamViewerComponentMetadataProjector
 
 
 @dataclass(frozen=True)

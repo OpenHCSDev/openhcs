@@ -10,15 +10,14 @@ import json
 from typing import Annotated, TypeVar, get_args, get_origin, get_type_hints
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 
 
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata, as_runtime_value
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-)
 from openhcs.interop.cellprofiler.module_measurement_features import (
     CellProfilerMeasurementFeatureOwner,
     FormattingMeasurementFeatureTemplate,

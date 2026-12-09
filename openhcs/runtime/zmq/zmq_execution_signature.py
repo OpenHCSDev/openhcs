@@ -8,11 +8,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from arraypipe.debug.debug_runtime import DebugExecutionConfig
 from zmqruntime.messages import ExecuteRequest, MessageFields
 
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.runtime.zmq.zmq_auxiliary_params import (
     TransportRequestItems,
     ZMQAuxiliaryExecutionParams,

@@ -2,7 +2,20 @@
 
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+    RuntimeSlicePlaneAxis,
+)
 from arraypipe.payload.runtime_profile import RuntimeProfileTimer
+from arraypipe.payload.runtime_projection_source_identity import preserved_image_plane_projection
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.runtime_adapter_request import RuntimeAdapterRequest
@@ -14,11 +27,7 @@ from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
     NaturalExecution,
 )
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimeSlicePlaneAxis,
-)
 
 import logging
 import time
@@ -29,8 +38,6 @@ from dataclasses import (
 )
 from typing import cast
 
-from openhcs.core.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
@@ -42,11 +49,9 @@ from openhcs.core.callable.object_label_execution_modes import (
     SelectedSingletonRuntimeSlice,
     SingletonRuntimeSlice,
 )
-from openhcs.core.payload.runtime_projection_source_identity import preserved_image_plane_projection
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
@@ -56,21 +61,10 @@ from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_SCOPE_
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
-from openhcs.core.payload.runtime_output_matching import (
-    RuntimeMatchedOutput,
-)
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
 from openhcs.core.callable.runtime_adapters import RuntimeAdapterSpec
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisProjector,
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-)
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )

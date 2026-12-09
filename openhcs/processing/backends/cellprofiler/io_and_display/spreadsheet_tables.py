@@ -10,10 +10,13 @@ from typing import cast
 import numpy as np
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_image_identity import source_component_metadata_consensus
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.artifacts.kinds import ArtifactType, RelationshipsArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import RelationshipsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import MeasurementRowsAxisProjection
 from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
@@ -29,8 +32,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.measurements.wide_measurement_accumulator import WideMeasurementRowAccumulator
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_image_identity import source_component_metadata_consensus
 from openhcs.interop.cellprofiler.database_column_dialect import CellProfilerDatabaseColumnDialect
 from openhcs.interop.cellprofiler.image_set_numbering import CellProfilerImageSetNumbering
 from openhcs.interop.cellprofiler.measurement_dialect import (

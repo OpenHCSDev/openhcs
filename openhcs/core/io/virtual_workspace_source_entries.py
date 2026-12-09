@@ -8,7 +8,18 @@ from typing import Any
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_binding_roles import SourceProjectionRole
 from arraypipe.source.source_metadata import SourceMetadataMapping
+from arraypipe.source.source_projection import (
+    SourcePlaneProjection,
+    SourceProjection,
+)
+from arraypipe.source.source_projection_set import (
+    SourceProjectionMetadataSerializer,
+    SourceProjectionSet,
+)
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
@@ -21,17 +32,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
 from openhcs.core.io.virtual_workspace_source_metadata_entries import (
     VirtualWorkspaceSourceMetadataEntries,
     _ExecutionScopeMapping,
-)
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_binding_roles import SourceProjectionRole
-from openhcs.core.source.source_projection import (
-    SourcePlaneProjection,
-    SourceProjection,
-)
-from openhcs.core.source.source_projection_set import (
-    SourceProjectionMetadataSerializer,
-    SourceProjectionSet,
 )
 
 

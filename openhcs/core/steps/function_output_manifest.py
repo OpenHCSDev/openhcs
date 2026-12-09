@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxis,
+    RuntimeSlicePlaneAxis,
+)
 from arraypipe.source.source_metadata_records import DurableSourceMetadata
 from arraypipe.source.source_path_identity import (
     source_path_identity,
@@ -11,8 +17,6 @@ from arraypipe.source.source_path_identity import (
 )
 from arraypipe.util.path_pattern_matching import PathPatternTemplateMatcher
 
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
-from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -22,16 +26,13 @@ from weakref import WeakKeyDictionary
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
-from openhcs.core.artifacts.kinds import ArtifactType
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
 
 from openhcs.core.util.step_dependencies import StepOutputInput
 from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 
 
 @dataclass(frozen=True)

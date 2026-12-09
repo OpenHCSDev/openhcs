@@ -4,7 +4,13 @@ from __future__ import annotations
 from typing import Annotated, TypeAlias
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    FieldsStoredColumnsRows,
+    MeasurementObjectRowIdentity,
+)
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
@@ -29,7 +35,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_backend import 
 )
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeasurementInputModule
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
@@ -44,11 +49,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_module import (
     ShapeMeasurementFeatureSchema,
     ZeroFilledShapeFeature,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    MeasurementObjectRowIdentity,
-    FieldsStoredColumnsRows,
-)
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )

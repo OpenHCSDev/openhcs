@@ -17,6 +17,10 @@ from arraypipe.equivalence.sparse_numeric_tolerances import (
 )
 from arraypipe.payload.field_spec import FieldSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    FieldsStoredColumnsRows,
+    MeasurementObjectRowIdentity,
+)
 
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementIndexedDescriptorEquivalence
 from openhcs.core.equivalence.measurement_features import MeasurementFeatureStabilityPolicy
@@ -25,10 +29,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
     RuntimeMeasurementIndexedDescriptorDeclaration,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldsStoredColumnsRows,
-    MeasurementObjectRowIdentity,
 )
 from openhcs.interop.cellprofiler.measurement_dialect import CellProfilerEquivalencePolicy
 from openhcs.interop.cellprofiler.module_measurement_features import (

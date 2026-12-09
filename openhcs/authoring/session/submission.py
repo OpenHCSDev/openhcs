@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.debug.debug_runtime import DebugExecutionConfig
 from arraypipe.execution.execution_state import (
     ExecutionFailed,
     parse_terminal_status,
@@ -26,7 +27,6 @@ from openhcs.authoring.session.compilation import (
     pipeline_fingerprint,
     run_blocking,
 )
-from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.runtime.zmq.zmq_auxiliary_params import ZMQAuxiliaryExecutionParams
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 

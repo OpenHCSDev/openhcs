@@ -13,18 +13,18 @@ from typing import Any, Callable, ClassVar, Iterable, Sequence
 import numpy as np
 from arraybridge import MemoryType, detect_memory_type
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
 from arraypipe.payload.payload_axes import PayloadAxes
 from arraypipe.payload.runtime_array_values import array_geometry
+from arraypipe.payload.runtime_image_values import ImagePayload
 from polystore.config import TiffConfig, TiffPhotometric, TiffPlanarConfig
 
 from openhcs.core.callable.callable_preparation import PrepareRegisteredFamilyCompilerPreparedAutoRegisterFamily
 from openhcs.core.io.result_file_formats import NumpyResultFile, TiffResultFile
-from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.payload.image_uint8_conversion import (
     ImagePayloadUint8Strategy,
     image_payload_as_uint8,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
 logger = logging.getLogger(__name__)

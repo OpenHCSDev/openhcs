@@ -6,19 +6,15 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import ClassVar
 from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
-from openhcs.core.artifacts.relations import (
-    ArtifactSidecarSourceRelation,
-    InputStackBroadcastSourceRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
+from arraypipe.artifacts.relations import ArtifactSidecarSourceRelation
+from openhcs.core.artifacts.relations import InputStackBroadcastSourceRelation
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.callable.callable_decorators import preserves_payload_axes
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.memory.decorators import numpy as numpy_decorator
@@ -51,7 +47,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.processing.backends.cellprofiler.image_processing.crop_geometry import (

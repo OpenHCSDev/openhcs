@@ -12,11 +12,11 @@ from arraypipe.equivalence.arrays import (
     semantic_array_payload,
 )
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from arraypipe.source.source_matching import source_component_metadata_value
+from arraypipe.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
+from arraypipe.source.source_projection import SourceArtifactProjection
 
-from openhcs.core.source.source_projection import SourceArtifactProjection
-from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 
 
 @dataclass(frozen=True, slots=True)

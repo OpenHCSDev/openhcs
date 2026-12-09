@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpecCollection
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from arraypipe.payload.runtime_profile import RuntimeProfiler
 from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
@@ -17,7 +19,6 @@ from typing import TYPE_CHECKING
 from enum import Enum
 from openhcs.core.memory import numpy
 from python_introspect import public_names_from_objects
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
@@ -93,9 +94,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_sett
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_types import CellProfilerThresholdScope
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
 from openhcs.core.callable.callable_contract import CallableProjection
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)

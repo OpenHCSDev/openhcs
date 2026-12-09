@@ -10,6 +10,7 @@ from pathlib import Path
 
 from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import FieldSpec
 
 from benchmark.native_measurement_facts import retained_native_measurement_snapshot
 
@@ -36,9 +37,6 @@ from openhcs.core.artifact_store.runtime_exports import RuntimeExportObservation
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
 )
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAPropertyName
 from openhcs.interop.cellprofiler.analyst_projection import (

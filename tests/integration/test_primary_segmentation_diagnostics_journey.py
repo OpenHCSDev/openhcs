@@ -110,7 +110,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         InProcessCompileInspectionGateway,
     )
     from arraypipe.config.input_source import ReadPipelineStart
-    from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
+    from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
     from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
     from openhcs.core.config.pipeline_config import (
         GlobalPipelineConfig,
@@ -133,9 +133,9 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
         ComponentSelector,
         SourceSelector,
     )
-    from openhcs.core.source.source_bindings import NamedSourceBinding
+    from arraypipe.source.source_bindings import NamedSourceBinding
     from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
-    from openhcs.core.source.source_image_provenance import SourceImageProvenance
+    from arraypipe.source.source_image_provenance import SourceImageProvenance
     from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
     from openhcs.core.steps.function_step import FunctionStep
     from openhcs.core.io.virtual_workspace_metadata_schema import (

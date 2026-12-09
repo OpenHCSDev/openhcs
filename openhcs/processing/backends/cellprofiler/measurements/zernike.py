@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_image_values import project_image_mask_to_data_domain
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 from metaclass_registry.caches import ProcessLocalBoundedCache
 
 
@@ -33,13 +38,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
 )
 from openhcs.constants.constants import MemoryType
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-)
-from openhcs.core.payload.runtime_image_values import (
-    project_image_mask_to_data_domain,
-)
 
 _INTENSITY_DEBUG_TRACE_DIR_ENV = "OPENHCS_ZERNIKE_INTENSITY_DEBUG_TRACE_DIR"
 logger = logging.getLogger(__name__)

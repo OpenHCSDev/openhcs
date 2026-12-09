@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 from arraypipe.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,
@@ -24,7 +25,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementSubject,
     ObjectCoreMeasurementFeature,
 )
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.source_metadata import (
     CellProfilerSourceMetadataField,
 )

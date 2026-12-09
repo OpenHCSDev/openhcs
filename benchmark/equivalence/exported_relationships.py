@@ -21,6 +21,11 @@ from arraypipe.equivalence.relationships import (
 from arraypipe.measurements.measurement_declarations import MeasurementStatistic
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    measurement_row_mapping,
+)
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.source.source_plane_alignment import (
     SourcePlaneIdentitySequence,
@@ -87,13 +92,6 @@ from openhcs.core.object_labels.runtime_relationships import (
 from openhcs.core.object_labels.object_instance_relationships import (
     ObjectInstanceKey,
     ObjectInstanceRelationship,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    measurement_row_mapping,
-)
-from openhcs.core.source.source_image_provenance import (
-    SourceImageProvenance,
 )
 
 RuntimeMeasurementKeySet = frozenset[RuntimeMeasurementFeatureKey]

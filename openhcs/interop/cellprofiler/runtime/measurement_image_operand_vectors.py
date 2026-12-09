@@ -6,6 +6,7 @@ from types import MappingProxyType
 from typing import cast
 
 import numpy as np
+from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
 
 from openhcs.core.measurements.measurement_feature_queries import MeasurementFeatureQuery
 from openhcs.core.measurements.measurement_row_materialization import measurement_rows
@@ -14,7 +15,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
 )
-from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter

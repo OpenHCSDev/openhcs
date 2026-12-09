@@ -19,6 +19,10 @@ from arraypipe.equivalence.policy import RuntimeEquivalencePolicy
 from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    FieldSpec,
+    MeasurementObjectRowIdentity,
+)
 
 from openhcs.core.measurements.measurement_row_materialization import MEASUREMENT_SPARSE_CELL
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -28,10 +32,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
     MeasurementTable,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    FieldSpec,
-    MeasurementObjectRowIdentity,
 )
 
 if TYPE_CHECKING:

@@ -10,19 +10,18 @@ from graphlib import TopologicalSorter
 from types import MappingProxyType
 from typing import ClassVar
 
-from openhcs.core.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
-from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.kinds import (
+from arraypipe.artifacts.plans import ArtifactOutputPlan, ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec
+from arraypipe.payload.runtime_output_matching import RuntimeMatchedOutput
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
+
+from arraypipe.artifacts.kinds import (
     ArtifactType,
     ArtifactTypeStrategyMatchMixin,
     ArtifactTypeValue,
 )
 from openhcs.core.callable.callable_contract import CallableContract
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.payload.runtime_output_matching import RuntimeMatchedOutput
 from openhcs.interop.cellprofiler.runtime.adapter import CellProfilerRuntimeAdapter
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerImageRequest

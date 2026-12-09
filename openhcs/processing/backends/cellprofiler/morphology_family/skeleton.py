@@ -3,15 +3,16 @@
 from __future__ import annotations
 from collections.abc import Callable
 
+from arraypipe.payload.aligned_image_slice_context import AlignedImageSliceContext
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
     Pure3DContract,
 )
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ImageMeasurementInputModule,
     MeasurementArtifactOutputModule,
@@ -40,7 +41,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_bool,
     parse_cellprofiler_int,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.processing.backends.cellprofiler.morphology_family.skeleton_measurements import (
     ObjectSkeletonMeasurement,
     ObjectSkeletonSliceMeasurement,

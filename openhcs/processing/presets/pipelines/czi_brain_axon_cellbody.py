@@ -23,8 +23,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.axis_declarations import Ungrouped
 from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.source.source_bindings import NamedSourceBinding
+from arraypipe.source.source_candidate import SourceCandidate
+from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_selectors import (
     ComponentSelector,
     SourceSelector,
@@ -37,7 +41,6 @@ from polystore.base import (
 from polystore.filemanager import FileManager
 from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.function_pattern_syntax import AuthoredFunctionPattern
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.config.pipeline_config import (
@@ -49,9 +52,6 @@ from openhcs.core.config.pipeline_config import (
 )
 from openhcs.core.config.streaming_config_base import LazyPartitionFilterConfig
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.source_bindings import NamedSourceBinding
-from openhcs.core.source.source_candidate import SourceCandidate
-from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.microscopes.bioformats import BioFormatsHandler, BioFormatsMetadataHandler

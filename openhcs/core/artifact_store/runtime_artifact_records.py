@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field as dataclass_field
 
+from arraypipe.artifacts.plans import ArtifactInputPlan
+
 
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
-from openhcs.core.artifacts.kinds import ArtifactType
-from openhcs.core.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 
 

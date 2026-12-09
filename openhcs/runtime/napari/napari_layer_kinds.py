@@ -8,8 +8,8 @@ from typing import ClassVar
 
 import numpy as np
 from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,
     LayerKwargValue,

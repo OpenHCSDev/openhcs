@@ -4,18 +4,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.source.source_path_identity import source_path_identity_key
+from arraypipe.source.source_projection_set import SourceProjectionMetadataSerializer
 from polystore.filemanager import FileManager
 
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     OpenHCSMetadataPayload,
     VirtualWorkspaceMapping,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.io.virtual_workspace_source_metadata_entries import VirtualWorkspaceSourceMetadataEntries
-from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 from openhcs.core.source.source_workspace_projection import (
     VirtualWorkspaceSourceProjection,
     VirtualWorkspaceSourceProjectionBuilder,

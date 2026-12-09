@@ -123,7 +123,7 @@ def _source(name, token):
 from dataclasses import dataclass
 from enum import Enum
 from openhcs.core.memory import numpy
-from openhcs.core.artifacts.specs import ArtifactSpec; from openhcs.core.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
+from arraypipe.artifacts.specs import ArtifactSpec; from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,
@@ -213,7 +213,7 @@ def _manager():
 
 def _inspection(func):
     from openhcs.core.util.artifact_inspection import CompiledArtifactInvocationInspection
-    from openhcs.core.artifacts.plans import ArtifactOutputPlan
+    from arraypipe.artifacts.plans import ArtifactOutputPlan
     from openhcs.core.callable.callable_contract import CallableContract
     from openhcs.core.callable.function_pattern_syntax import (
         FunctionInvocationKey,

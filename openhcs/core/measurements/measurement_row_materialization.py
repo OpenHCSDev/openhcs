@@ -18,6 +18,13 @@ from typing import Any, ClassVar, cast
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+    StoredColumnsMixin,
+    measurement_row_mapping,
+)
+from arraypipe.source.source_image_provenance import SourceImageProvenance
 from arraypipe.source.source_matching import source_component_metadata_value
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
@@ -34,13 +41,6 @@ from openhcs.core.measurements.runtime_measurements import (
     measurement_axis_integer_domain,
     measurement_axis_integer_value,
 )
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    MeasurementObjectRowIdentity,
-    StoredColumnsMixin,
-    measurement_row_mapping,
-)
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
 
 from enum import Enum
 

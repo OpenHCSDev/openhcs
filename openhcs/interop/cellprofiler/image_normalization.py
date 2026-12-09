@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from arraypipe.payload.runtime_image_values import ImagePayload
 
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 
 def attach_source_image_provenance(

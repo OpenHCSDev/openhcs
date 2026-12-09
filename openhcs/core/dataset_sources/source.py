@@ -18,6 +18,7 @@ from typing import ClassVar, List, Optional, Tuple, Type, Union
 from arraypipe.dataset_sources.discovery import domain_registry_config
 from arraypipe.dataset_sources.filename_parser import FilenameParserCapability
 from arraypipe.dataset_sources.pattern_discovery import PatternDiscoveryEngine
+from arraypipe.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from arraypipe.source.source_path_identity import absolute_source_path
 from metaclass_registry import AutoRegisterMeta
 from objectstate.lazy_factory import replace_raw
@@ -34,7 +35,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import (
     METADATA_CONFIG,
     get_metadata_path,
 )
-from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 
 logger = logging.getLogger(__name__)

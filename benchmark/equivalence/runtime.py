@@ -35,6 +35,8 @@ from arraypipe.measurements.measurement_dialect import (
     RuntimeMeasurementSourceQualifiedFeature,
 )
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import measurement_row_mapping
+from arraypipe.source.source_image_provenance import SourceImageProvenanceIdentity
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -77,9 +79,8 @@ import benchmark.equivalence.exported_relationships as exported_relationships
 import benchmark.equivalence.row_identity as equivalence_row_identity
 import benchmark.equivalence.table_snapshots as table_snapshots
 import openhcs.core.measurements.runtime_measurements as runtime_measurements
+from arraypipe.artifacts.kinds import ArtifactType, ArtifactTypeStrategyMatchMixin
 from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ArtifactTypeStrategyMatchMixin,
     ObjectLabelsArtifactType,
     MeasurementsArtifactType,
     MeasurementBearingArtifactType,
@@ -94,7 +95,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     ObjectCoreMeasurementFeature,
 )
-from openhcs.core.payload.runtime_tabular_values import measurement_row_mapping
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     MostDerivedContextStrategyMixin,
@@ -186,7 +186,6 @@ from benchmark.equivalence.comparison import (
     runtime_image_differences as _image_differences,
     runtime_table_differences as _table_differences,
 )
-from openhcs.core.source.source_image_provenance import SourceImageProvenanceIdentity
 from benchmark.equivalence.measurement_facts import (
     RuntimeMeasurementFact,
 )

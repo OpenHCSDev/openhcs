@@ -12,6 +12,7 @@ from typing import (
     Optional,
 )
 
+from arraypipe.debug.debug_execution_policies import DebugExecutionPolicy
 from arraypipe.execution.execution_visualizer import ExecutionVisualizerABC
 from arraypipe.execution.orchestrator_states import (
     OrchestratorExecFailed,
@@ -28,7 +29,6 @@ from arraypipe.progress.types import (
 )
 from arraypipe.util.post_execute import PostExecuteHook
 
-from openhcs.core.debug.debug_execution_policies import DebugExecutionPolicy
 from openhcs.core.orchestrator.bundle_dataset_validation import validate_dataset_scoped_contexts
 from openhcs.core.orchestrator.bundle_execution_results import (
     BundleExecutionExtras,

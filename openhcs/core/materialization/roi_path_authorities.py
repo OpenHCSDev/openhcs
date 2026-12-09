@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.source.source_image_identity import SourceImageIdentity
+
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.materialization.backend_saver import PathHelper, PathSuffixes
 from openhcs.core.materialization.options import FileOutputOptions, ROIOptions
 from openhcs.core.materialization.outputs import Output
 from openhcs.core.materialization.roi_source_stems import SourceStemAuthority
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.source.source_image_identity import SourceImageIdentity
 
 
 @dataclass(frozen=True)

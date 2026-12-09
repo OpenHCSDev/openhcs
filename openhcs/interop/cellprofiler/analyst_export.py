@@ -5,7 +5,11 @@ runtime artifacts. It does not make CPA tables a new semantic authority.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.source.source_image_identity import source_component_metadata_consensus
 from arraypipe.source.source_metadata import SourceMetadataScalar
 
 
@@ -19,8 +23,6 @@ from openhcs.core.measurements.measurement_row_values import (
 )
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.runtime_relationships import ObjectRelationship
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
-from openhcs.core.source.source_image_identity import source_component_metadata_consensus
 from openhcs.interop.cellprofiler.analyst_export_channel_specs import CPAImageChannelSpec
 from openhcs.interop.cellprofiler.analyst_export_rows import (
     CPATableRowProjection,
@@ -37,14 +39,12 @@ from typing import cast, Any
 
 import numpy as np
 
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     MeasurementBearingArtifactType,
     RelationshipsArtifactType,
 )
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.measurements.runtime_measurements import (
     RuntimeScopedMeasurementTable,
     MeasurementScope,

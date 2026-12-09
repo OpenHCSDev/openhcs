@@ -2,10 +2,10 @@ import logging
 from pathlib import Path
 from typing import Union
 
+from arraypipe.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 from polystore.filemanager import FileManager
 
-from openhcs.core.dataset_sources.interfaces import DiskImageFileListingMetadataHandler
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.opera_phenix_xml_parser import OperaPhenixXmlParser
 

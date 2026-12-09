@@ -16,6 +16,11 @@ from arraypipe.execution.session_events import (
     RuntimeArtifactAvailable,
     StatusReported,
 )
+from arraypipe.progress.debug_projection import (
+    RuntimeProjectionBuilder,
+    RuntimeProjectionBundle,
+    RuntimeProjectionSource,
+)
 from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from arraypipe.progress.types import ProgressEvent, as_execution_server_info
 from formbridge.services.interval_snapshot_poller import (
@@ -29,11 +34,6 @@ from openhcs.authoring.session.progress_notifications import (
     DebugSnapshotAvailableNotification,
     LiveMeasurementAvailableNotification,
     RuntimeArtifactAvailableNotification,
-)
-from openhcs.core.progress.debug_projection import (
-    RuntimeProjectionBuilder,
-    RuntimeProjectionBundle,
-    RuntimeProjectionSource,
 )
 from openhcs.core.progress.live_measurements import LiveMeasurementPayloadError
 from openhcs.core.progress.runtime_artifacts import RuntimeArtifactPayloadError

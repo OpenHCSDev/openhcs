@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
@@ -12,7 +13,6 @@ from openhcs.core.artifact_store.runtime_export_models import (
     RuntimeExportExpectation,
     RuntimeExportObservation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.materialization.core import materialization_is_empty
 
 

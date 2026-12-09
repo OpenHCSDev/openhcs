@@ -9,6 +9,8 @@ import time
 from collections import OrderedDict
 from contextlib import contextmanager
 
+from arraypipe.artifacts.plans import ArtifactOutputPlan
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.axes.component_group_scope import RuntimeExecutionAxisScope
 from arraypipe.execution.session_events import RuntimeArtifactAvailable
 from arraypipe.progress.types import (
@@ -35,8 +37,6 @@ from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspectionRequest,
     CompiledArtifactInspectionResponse,
 )
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle

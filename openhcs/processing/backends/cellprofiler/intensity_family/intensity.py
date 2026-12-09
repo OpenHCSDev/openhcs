@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from arraypipe.axes.alias_property import AliasProperty
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayload
 from arraypipe.payload.runtime_profile import RuntimeProfileLogger
+from arraypipe.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from collections.abc import Mapping
@@ -54,7 +56,6 @@ from openhcs.core.callable.runtime_batch_executors import (
 )
 from openhcs.core.callable.runtime_batch_contracts import SliceIndexRuntimeParameter
 from openhcs.core.object_labels.runtime_object_label_domains import dense_object_label_measurement_row_domain
-from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIdentity
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     RuntimeMeasurementFeature,
@@ -80,7 +81,6 @@ from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.equivalence.measurement_features import (
     TieSensitiveLocationValueFeatureRelation,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 logger = logging.getLogger(__name__)
 ObjectIntensityRuntimeRequest: TypeAlias = (

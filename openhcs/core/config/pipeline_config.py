@@ -28,8 +28,16 @@ from arraypipe.axes.component_set import ComponentSet
 from arraypipe.config.config_sections import GlobalConfigSection
 from arraypipe.config.input_source import InputSource, ReadPreviousStep
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from arraypipe.payload.vfs_protocol import DatasetOutputDirectory, DatasetOutputFile
 from arraypipe.source.imported_metadata_table import ImportedMetadataTable
+from arraypipe.source.source_binding_declarations import SourceBindingDeclarationsMixin
+from arraypipe.source.source_binding_plans import (
+    CompiledSourceBindingPlan,
+    _SourceBindingPlanBase,
+)
+from arraypipe.source.source_binding_roles import ImagePlaneSource
+from arraypipe.source.source_bindings import NamedSourceBinding
 from arraypipe.source.source_metadata import (
     SourceMetadataFields,
     SourceMetadataMapping,
@@ -61,16 +69,8 @@ from openhcs.core.config.streaming_config_base import (
     StreamingConfig,
 )
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
-from openhcs.core.source.source_binding_declarations import SourceBindingDeclarationsMixin
-from openhcs.core.source.source_binding_plans import (
-    CompiledSourceBindingPlan,
-    _SourceBindingPlanBase,
-)
-from openhcs.core.source.source_binding_roles import ImagePlaneSource
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 
 
-from openhcs.core.source.source_bindings import NamedSourceBinding
 
 
 from objectstate import (

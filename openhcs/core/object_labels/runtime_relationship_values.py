@@ -6,16 +6,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
-from openhcs.core.artifacts.payloads import NamedArtifactPayload
-from openhcs.core.payload.runtime_plane_projection import (
+from arraypipe.artifacts.payloads import NamedArtifactPayload
+from arraypipe.payload.runtime_plane_projection import (
     RuntimeSliceCountRuntimeSliceProjectableValue,
     RuntimeSliceIdentityProjectableValue,
     RuntimeSliceIndexedValue,
 )
-from openhcs.core.source.source_image_provenance import (
+from arraypipe.source.source_image_provenance import (
     SourceImageProvenance,
     SourceImageProvenanceFields,
 )
+
 
 _EMPTY_SOURCE_PROVENANCE = SourceImageProvenance()
 

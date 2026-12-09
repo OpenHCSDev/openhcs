@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 
 import numpy as np
+from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from arraypipe.artifacts.sidecars import QaCheckpoint
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
 
 from openhcs.core.artifacts.kinds import (
@@ -11,9 +13,7 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
     SpatialGraphArtifactType,
 )
-from openhcs.core.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from openhcs.core.artifacts.relations import ObjectArtifactMemberSubjectRelation
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import (

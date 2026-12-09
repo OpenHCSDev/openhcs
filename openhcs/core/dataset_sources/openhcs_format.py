@@ -17,6 +17,7 @@ from typing import (
     Union,
 )
 
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from polystore.constants import Backend
 from openhcs.core.dataset_sources.openhcs_metadata import (
     OpenHCSMetadataGenerator,
@@ -24,7 +25,6 @@ from openhcs.core.dataset_sources.openhcs_metadata import (
 )
 from polystore.filemanager import FileManager
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     OpenHCSMetadataSubdirectories,
@@ -57,7 +57,7 @@ from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from dataclasses import replace
 from pathlib import PurePosixPath
-from openhcs.core.source.source_projection_set import (
+from arraypipe.source.source_projection_set import (
     SourceProjectionMetadataSerializer,
     SourceProjectionSet,
 )

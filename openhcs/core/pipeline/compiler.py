@@ -8,14 +8,24 @@ from __future__ import annotations
 
 from arraypipe.axes.axis_declarations import AxisFamily
 from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from arraypipe.execution.orchestrator_states import (
     OrchestratorCompiled,
     OrchestratorCompileFailed,
 )
+from arraypipe.execution.step_plan_components import (
+    InputConversionPlan,
+    RuntimeArtifactMaterializationPlan,
+    SequentialRuntimeFilter,
+    SequentialRuntimeFilterPlan,
+)
+from arraypipe.pipeline.framework_device_assignment import assign_framework_devices
 from arraypipe.progress.types import (
     CompileProgressPhase,
     RunningProgressStatus,
 )
+from arraypipe.source.source_binding_plans import CompiledSourceBindingPlan
+from arraypipe.source.source_binding_roles import PrimaryPlaneRole
 from arraypipe.source.source_matching import SourceImageSetIdentityPolicy
 from arraypipe.util.post_execute import PostExecuteHook
 from objectstate import ScopeKey
@@ -46,7 +56,6 @@ from openhcs.core.config.streaming_config_base import (
     StreamingConfig,
 )
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
-from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
 from openhcs.core.execution.compiled_execution import (
     CompiledExecutionBundle,
     CompiledRuntimeEnvironmentPlan,
@@ -54,12 +63,6 @@ from openhcs.core.execution.compiled_execution import (
 from openhcs.core.context.processing_context import RequiredVisualizer
 from openhcs.core.config.pipeline_config import MaterializeToZarr
 from openhcs.core.axes.axis_filter import StepAxisFilterResolution, StepAxisFilterSet
-from openhcs.core.execution.step_plan_components import (
-    InputConversionPlan,
-    RuntimeArtifactMaterializationPlan,
-    SequentialRuntimeFilter,
-    SequentialRuntimeFilterPlan,
-)
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
@@ -68,7 +71,6 @@ from openhcs.core.pipeline.compilation_session import (
     resolve_declared_dataclass_paths,
 )
 from openhcs.core.pipeline.resolved_pipeline_definition import ResolvedPipelineDefinition
-from openhcs.core.source.source_binding_plans import CompiledSourceBindingPlan
 from openhcs.core.pipeline.materialization_flag_planner import (
     MaterializationFlagPlanner,
 )
@@ -76,10 +78,6 @@ from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.pipeline.path_planner import (
     PathPlannerExecutionGroups,
     PipelinePathPlanner,
-)
-from openhcs.core.source.source_binding_roles import PrimaryPlaneRole
-from openhcs.core.pipeline.framework_device_assignment import (
-    assign_framework_devices,
 )
 from openhcs.core.pipeline.step_attribute_stripper import StepAttributeStripper
 from openhcs.core.payload.image_file_serialization import (

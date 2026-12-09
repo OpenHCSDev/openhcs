@@ -8,6 +8,24 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 
+from arraypipe.debug.debug_control_messages import (
+    DebugArtifactExportPlan,
+    DebugArtifactExportRequest,
+    DebugSnapshotReadResponse,
+    DebugWorkerCommandRequest,
+    DebugWorkerCommandResponse,
+)
+from arraypipe.debug.debug_runtime import DebugPausedWorkerRegistry
+from arraypipe.debug.debug_snapshot_stores import (
+    FileManagerDebugSnapshotStore,
+    LocalDebugSnapshotStore,
+)
+from arraypipe.debug.debug_types import (
+    DebugArtifactExportResponse,
+    DebugRuntimeInspectionRequest,
+    DebugRuntimeInspectionResponse,
+    DebugSnapshotReadRequest,
+)
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 from zmqruntime.messages import MessageFields, ResponseType
 
@@ -41,24 +59,6 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
-from openhcs.core.debug.debug_control_messages import (
-    DebugArtifactExportPlan,
-    DebugArtifactExportRequest,
-    DebugSnapshotReadResponse,
-    DebugWorkerCommandRequest,
-    DebugWorkerCommandResponse,
-)
-from openhcs.core.debug.debug_runtime import DebugPausedWorkerRegistry
-from openhcs.core.debug.debug_snapshot_stores import (
-    FileManagerDebugSnapshotStore,
-    LocalDebugSnapshotStore,
-)
-from openhcs.core.debug.debug_types import (
-    DebugArtifactExportResponse,
-    DebugRuntimeInspectionRequest,
-    DebugRuntimeInspectionResponse,
-    DebugSnapshotReadRequest,
-)
 from openhcs.core.debug.debug_views import runtime_inspection_view
 from openhcs.core.util.artifact_inspection import (
     CompiledArtifactInspection,

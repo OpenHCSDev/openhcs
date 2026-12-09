@@ -8,6 +8,8 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
 from arraypipe.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -24,7 +26,6 @@ from openhcs.core.pipeline.function_contracts import (
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.measurement_dialect import (
     CELLPROFILER_MEASUREMENT_DIALECT,
 )
@@ -68,7 +69,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color
 from openhcs.processing.backends.cellprofiler.io_and_display.display_data_on_image_renderer import (

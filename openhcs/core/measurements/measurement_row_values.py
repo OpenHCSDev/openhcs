@@ -9,16 +9,16 @@ from typing import ClassVar, cast
 
 import numpy as np
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    ColumnarRows,
+    MeasurementObjectRowIdentity,
+)
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
     MeasurementScalarLiteral,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    ColumnarRows,
-    MeasurementObjectRowIdentity,
 )
 
 

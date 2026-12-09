@@ -4,18 +4,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from arraypipe.axes.axis_declarations import Axis
-from arraypipe.source.source_matching import source_component_metadata_value
-
-from openhcs.core.materialization.input_projections import MaterializationInputItem
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
-from openhcs.core.source.source_image_identity import (
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata
+from arraypipe.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
-from openhcs.core.source.source_provenance_requirements import VariableComponentAxisProjection
+from arraypipe.source.source_image_provenance import SourceImageProvenance
+from arraypipe.source.source_matching import source_component_metadata_value
+from arraypipe.source.source_plane_indexed_metadata import SourcePlaneIndexedMetadata
+from arraypipe.source.source_provenance_requirements import VariableComponentAxisProjection
+
+from openhcs.core.materialization.input_projections import MaterializationInputItem
 
 
 @dataclass(frozen=True)

@@ -3,8 +3,12 @@
 from __future__ import annotations
 from collections.abc import Iterator
 
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
+from arraypipe.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from arraypipe.payload.runtime_profile import RuntimeProfiler
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
@@ -49,14 +53,12 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 )
 import numpy as np
 
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     MeasurementProjectedColumnarRows,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
@@ -64,8 +66,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,
     MeasurementSubject,
 )
-from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,
@@ -87,7 +87,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 

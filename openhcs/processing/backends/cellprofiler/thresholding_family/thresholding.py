@@ -5,23 +5,22 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.image_mask_domain import image_intensity_scale_for_dtype
+from arraypipe.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.artifacts.kinds import ImageArtifactType
-from openhcs.core.artifacts.relations import (
-    ArtifactSpecRelation,
-    ImageMeasurementSubjectRelation,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.relations import ArtifactSpecRelation
+from openhcs.core.artifacts.relations import ImageMeasurementSubjectRelation
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
     NaturalExecution,
 )
-from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_artifact_declarations import MeasurementArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
@@ -59,7 +58,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_prim
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import runtime_bound_parameters
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
@@ -76,7 +74,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_type
 from openhcs.core.callable.processing_contracts import (
     Pure2DContract,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 logger = logging.getLogger(__name__)
 

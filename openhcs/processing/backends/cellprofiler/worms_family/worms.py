@@ -8,7 +8,10 @@ associating all of a worm's pieces together.
 """
 from __future__ import annotations
 
+from arraypipe.artifacts.plans import ArtifactOutputPlan
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
 
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
@@ -54,13 +57,11 @@ from scipy.ndimage import (
 from python_introspect import set_signature_analysis_target
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.payload.aligned_image_payload import pack_aligned_image_outputs
-from openhcs.core.artifacts.plans import ArtifactOutputPlan
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
     ObjectLabelsArtifactType,
 )
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,
@@ -73,7 +74,6 @@ from openhcs.processing.backends.cellprofiler.shared.worm_geometry import (
     calculate_cumulative_lengths,
     skeletonize_worm_mask,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
 CellProfilerOutputRecordRequest,

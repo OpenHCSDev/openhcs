@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_plane_projection import as_runtime_value
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+from arraypipe.source.source_image_provenance import SourceImageProvenance
+
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
@@ -17,11 +22,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
     MeasurementProjectedColumnarRows,
     MeasurementRowsAxisProjection,
 )
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_image_provenance import SourceImageProvenance
-from openhcs.core.payload.runtime_image_values import as_runtime_value
 
 from openhcs.interop.cellprofiler.runtime.measurement_rows import CellProfilerResultMeasurementRows
 from openhcs.interop.cellprofiler.runtime.measurement_source_names import (

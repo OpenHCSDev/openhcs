@@ -15,6 +15,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Mapping, Optional
 
+from arraypipe.artifacts.plans import (
+    ArtifactInputPlan,
+    ArtifactOutputPlan,
+    ArtifactSpecRef,
+    grouped_artifact_path,
+)
+from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import (
     Axis,
     AxisFamily,
@@ -29,15 +36,18 @@ from arraypipe.axes.component_group_scope import (
 )
 from arraypipe.axes.component_set import ComponentSet
 from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
+from arraypipe.execution.step_plan_components import (
+    InputConversionPlan,
+    MaterializedOutputPlan,
+)
+from arraypipe.source.source_binding_declarations import source_binding_group_keys_for_group_by
+from arraypipe.source.source_binding_plans import (
+    CompiledSourceBindingPlan,
+    CompiledSourceUniversePlan,
+)
 
 from openhcs.core.axes.axis_filter import StepAxisFilterSet
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
-from openhcs.core.artifacts.plans import (
-    ArtifactInputPlan,
-    ArtifactOutputPlan,
-    ArtifactSpecRef,
-    grouped_artifact_path,
-)
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.callable.compiled_function_pattern import (
     CompiledFunctionPattern,
@@ -54,10 +64,6 @@ from openhcs.core.callable.invocation_artifacts import (
     ArtifactDeclarationStepContext,
     PIPELINE_INPUT_ARTIFACT,
 )
-from openhcs.core.execution.step_plan_components import (
-    InputConversionPlan,
-    MaterializedOutputPlan,
-)
 from openhcs.core.pipeline.artifact_declarations import (
     ArtifactProducer,
     MissingArtifactInputError,
@@ -70,17 +76,11 @@ from openhcs.core.pipeline.compilation_session import (
     CompilationDatasetScope,
     CompilationSession,
 )
-from openhcs.core.source.source_binding_declarations import source_binding_group_keys_for_group_by
-from openhcs.core.source.source_binding_plans import (
-    CompiledSourceBindingPlan,
-    CompiledSourceUniversePlan,
-)
 from openhcs.core.util.step_dependencies import StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
-from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
 
 logger = logging.getLogger(__name__)

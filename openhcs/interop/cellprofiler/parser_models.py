@@ -4,7 +4,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Self
 
-from openhcs.core.source.source_binding_roles import ImagePlaneSource
+from arraypipe.source.source_binding_roles import ImagePlaneSource
+
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 
 CellProfilerMetadataValue = str | tuple[str, ...]

@@ -5,11 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from openhcs.agent.dto.ui_bridge import ActionIdLabelMixin
-from openhcs.core.debug.debug_session_projection import (
+from arraypipe.debug.debug_session_projection import (
     DebugSessionPhase,
     DebugSessionProjectionContext,
 )
+
+from openhcs.agent.dto.ui_bridge import ActionIdLabelMixin
 from openhcs.pyqt_gui.widgets.shared.services.pipeline_debug_actions import (
     DebugActionDisabledReason,
     DebugToolbarPlacement,

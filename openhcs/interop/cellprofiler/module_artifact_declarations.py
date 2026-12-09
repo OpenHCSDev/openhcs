@@ -7,16 +7,17 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import ClassVar
 
-from arraypipe.config.input_source import InputSource, ReadPipelineStart
-
-from openhcs.core.artifacts.plans import ArtifactInputPlan
-from openhcs.core.artifacts.specs import (
+from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.artifacts.specs import (
     ArtifactSpec,
     ArtifactSpecCollection,
 )
+from arraypipe.config.input_source import InputSource, ReadPipelineStart
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
+from arraypipe.payload.runtime_tabular_values import ColumnarRows
+
+from arraypipe.artifacts.relations import ArtifactSpecRelation, GroupLineageSourceRelation
 from openhcs.core.artifacts.relations import (
-    ArtifactSpecRelation,
-    GroupLineageSourceRelation,
     ImageMeasurementSubjectRelation,
     InputImageSetContextSourceRelation,
     ObjectMeasurementSubjectRelation,
@@ -46,8 +47,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
-from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableKwargs,
     RuntimeFunctionOutput,

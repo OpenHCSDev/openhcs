@@ -5,21 +5,18 @@ from enum import Enum
 from typing import Annotated, Optional, Sequence, Tuple
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_plane_projection import RuntimeSliceInvariantValue
+from arraypipe.payload.runtime_slice_projection import RuntimeSliceProjection
 
-from openhcs.core.artifacts.kinds import (
-    ArtifactType,
-    ImageArtifactType,
-    ObjectLabelsArtifactType,
-)
-from openhcs.core.artifacts.specs import ArtifactSpec
+from arraypipe.artifacts.kinds import ArtifactType
+from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
-from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.pipeline.function_contracts import resolved_callable_parameter
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest

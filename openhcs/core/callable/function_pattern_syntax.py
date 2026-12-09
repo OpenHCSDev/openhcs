@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
 
+from arraypipe.artifacts.specs import ArtifactSpec
 
-from openhcs.core.artifacts.specs import ArtifactSpec
+
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.function_reference import FunctionReference
 

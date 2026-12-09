@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from arraypipe.source.source_projection import SourceProjection
 from polystore.base import ImageSamplingRequest, ImageSamplingResult
 from polystore.filemanager import FileManager
 from polystore.virtual_workspace import SourcePixelRef
@@ -16,7 +17,6 @@ from openhcs.core.plate.plate_file_inventory import (
     PlateFileInventoryQuery,
     PlateFileKind,
 )
-from openhcs.core.source.source_projection import SourceProjection
 
 FILE_NAME_FIELD = "filename"
 """Metadata field of every file record that holds the name a file table shows."""

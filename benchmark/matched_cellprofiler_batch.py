@@ -17,6 +17,7 @@ from arraypipe.source.source_matching import (
     SourceImageSetIdentityPolicy,
     source_component_metadata_value,
 )
+from arraypipe.source.source_projection import OpenHCSPlaneAddress
 
 from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.interop.cellprofiler.measurement_dialect import (
@@ -113,7 +114,6 @@ from benchmark.equivalence.runtime import (
     runtime_measurement_equivalence,
 )
 from openhcs.core.io.virtual_workspace_metadata import METADATA_CONFIG
-from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.interop.cellprofiler.plate_workspace import (
     prepare_cellprofiler_input_workspace,
 )

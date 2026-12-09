@@ -4,11 +4,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from arraypipe.artifacts.specs import ArtifactSpec
+
 from openhcs.core.callable.function_pattern_syntax import (
     DEFAULT_GROUP_KEY,
     FunctionInvocationKey,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec
 
 
 class MissingArtifactInputError(ValueError):

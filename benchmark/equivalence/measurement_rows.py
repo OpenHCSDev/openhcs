@@ -26,6 +26,10 @@ from arraypipe.measurements.measurement_dialect import MeasurementDialect
 from arraypipe.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from arraypipe.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
 from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+from arraypipe.payload.runtime_tabular_values import (
+    MeasurementObjectRowIdentity,
+    measurement_row_mapping,
+)
 
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
@@ -65,10 +69,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowValueField,
     MeasurementScope,
     RuntimeMeasurementFeatureOwner,
-)
-from openhcs.core.payload.runtime_tabular_values import (
-    MeasurementObjectRowIdentity,
-    measurement_row_mapping,
 )
 from openhcs.core.object_labels.object_instance_relationships import ObjectInstanceKey
 

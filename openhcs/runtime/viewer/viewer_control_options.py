@@ -8,9 +8,9 @@ from enum import Enum
 from typing import Self, TypeAlias, TypeVar
 
 import numpy as np
+from arraypipe.payload.runtime_image_values import ImagePayloadMetadata
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 
 ViewerPayloadAxisIndices: TypeAlias = tuple[int, ...] | dict[str, int]
 

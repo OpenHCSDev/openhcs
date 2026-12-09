@@ -17,6 +17,18 @@ from arraypipe.source.imported_metadata_table import (
     ImportedMetadataJoin,
     ImportedMetadataTable,
 )
+from arraypipe.source.source_binding_plans import (
+    PairByMetadata,
+    PairByOrder,
+    SourceBindingMatchDimension,
+    SourceBindingMatchField,
+)
+from arraypipe.source.source_bindings import (
+    ComponentSelector,
+    FromPipelineStart,
+    NamedSourceBinding,
+    SourceSelector,
+)
 from arraypipe.source.source_matchers import (
     FromFileName,
     PathIsImage,
@@ -50,18 +62,6 @@ from openhcs.core.config.pipeline_config import (
     LazySourceBindingsConfig,
     PipelineConfig,
     SourceBindingsConfig,
-)
-from openhcs.core.source.source_bindings import (
-    ComponentSelector,
-    FromPipelineStart,
-    NamedSourceBinding,
-    SourceSelector,
-)
-from openhcs.core.source.source_binding_plans import (
-    SourceBindingMatchDimension,
-    SourceBindingMatchField,
-    PairByMetadata,
-    PairByOrder,
 )
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource

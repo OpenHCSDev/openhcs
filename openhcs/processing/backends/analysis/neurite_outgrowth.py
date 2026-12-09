@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from typing import Iterable, Tuple, get_type_hints
 
 import numpy as np
+from arraypipe.artifacts.specs import ArtifactSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
+from arraypipe.payload.projected_image_output import SelectedPlaneImageOutput
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from skimage.measure import regionprops
 
@@ -56,7 +58,6 @@ from openhcs.core.artifacts.relations import (
     ArtifactMeasurementSubjectRelation,
     ObjectMeasurementSubjectRelation,
 )
-from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
@@ -66,7 +67,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.core.memory import numpy
 from openhcs.core.pipeline.function_contracts import artifact_inputs, artifact_outputs
-from openhcs.core.payload.projected_image_output import SelectedPlaneImageOutput
 from openhcs.core.object_labels.runtime_object_label_domains import (
     PresentObjectLabelIdsDomainDeclaration,
 )

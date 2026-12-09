@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.dataset_sources.interfaces import MetadataHandler
 from arraypipe.dataset_sources.metadata_component_values import MetadataComponentValueSet
 
 from openhcs.agent.dto.plate_inspection_summary_dto import (
@@ -14,7 +15,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionValueSource,
 )
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.interfaces import MetadataHandler
 
 _PLATE_METADATA_ERRORS: tuple[type[Exception], ...] = (
     OSError,

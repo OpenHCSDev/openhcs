@@ -4,6 +4,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from arraypipe.payload.runtime_plane_projection import (
+    RuntimePlaneAxisProjector,
+    RuntimePlaneAxisValueProjection,
+)
+
 from openhcs.core.measurements.measurement_feature_queries import (
     IndexedObjectMeasurementLabelPlaneBinding,
     MeasurementAxisValueProjection,
@@ -19,10 +24,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.object_labels.runtime_object_label_domains import dense_object_label_id_domain
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_plane_projection import (
-    RuntimePlaneAxisProjector,
-    RuntimePlaneAxisValueProjection,
-)
 
 
 @dataclass(frozen=True)

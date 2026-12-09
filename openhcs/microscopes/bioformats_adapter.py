@@ -9,19 +9,19 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
+from arraypipe.source.plane_address import OpenHCSPlaneAddress
+from arraypipe.source.source_candidate import (
+    SourceCandidate,
+    SourceDatasetIdentity,
+    SourcePlaneStoreIdentity,
+)
 from arraypipe.source.source_matching import with_source_component_metadata
+from arraypipe.source.source_plane_dataset import SourcePlaneDataset
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 from polystore.virtual_workspace import SourcePixelRef
 
 from openhcs.constants.constants import Backend
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
-from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_candidate import (
-    SourceCandidate,
-    SourceDatasetIdentity,
-    SourcePlaneStoreIdentity,
-)
-from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.core.dataset_sources.plane_stores import (
     PlaneStoreUnavailableError,
     SourcePlaneStoreAdapter,

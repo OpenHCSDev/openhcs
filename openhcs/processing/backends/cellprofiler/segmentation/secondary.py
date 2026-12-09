@@ -26,10 +26,10 @@ from openhcs.interop.cellprofiler.object_label_variants import (
     SmallRemovedLabels,
     UneditedLabels,
 )
-from openhcs.core.artifacts.plans import ArtifactSpecRef
-from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
+from arraypipe.artifacts.plans import ArtifactSpecRef
+from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
-from openhcs.core.artifacts.relations import (
+from arraypipe.artifacts.relations import (
     InputGroupLineageSourceRelation,
     SourceStackLineageSourceRelation,
 )
@@ -93,7 +93,7 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_modu
 )
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_application import CellProfilerThresholdRequest
 from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding import unit_interval_scale_for_threshold_selection
-from openhcs.core.payload.runtime_image_values import ImagePayload
+from arraypipe.payload.runtime_image_values import ImagePayload
 
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
