@@ -3,13 +3,13 @@
 from __future__ import annotations
 import dataclasses
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, Self
 
 from openhcs.agent.dto.common import FromCliFieldsAgentCliRequest
 from openhcs.agent.dto.execution import CliFieldSpec
-from formbridge.contracts import AgentCliArgumentSpec, AgentResultEnvelope
+from formbridge.contracts import AgentCliArgumentSpec, AgentDataclassCliRequest, AgentResultEnvelope
 from python_introspect import JsonObject
 
 
@@ -202,7 +202,7 @@ class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest):
 
 
 @dataclass(frozen=True, slots=True)
-class KnowledgeBaseSearchRequest(FromCliFieldsAgentCliRequest):
+class KnowledgeBaseSearchRequest(FromCliFieldsAgentCliRequest, AgentDataclassCliRequest):
     query: str
     limit: int = 10
 
@@ -238,21 +238,6 @@ class KnowledgeBaseSearchRequest(FromCliFieldsAgentCliRequest):
             query=" ".join(query_parts),
             limit=limit,
         )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        query: str,
-        limit: int = 10,
-    ) -> Self:
-        return cls(
-            query=query,
-            limit=limit,
-        )
-
-    def as_tool_arguments(self) -> JsonObject:
-        return {f.name: getattr(self, f.name) for f in dataclasses.fields(self)}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

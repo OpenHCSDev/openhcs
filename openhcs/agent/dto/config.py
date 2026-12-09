@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Self
 
-from formbridge.contracts import AgentCliArgumentSpec, AgentCliRequest, AgentResultEnvelope
+from formbridge.contracts import AgentCliArgumentSpec, AgentDataclassCliRequest, AgentResultEnvelope
 from python_introspect import JsonObject
 
 
@@ -15,7 +14,7 @@ class ConfigTypeRef:
 
 
 @dataclass(frozen=True, slots=True)
-class ConfigSchemaRequest(ConfigTypeRef, AgentCliRequest):
+class ConfigSchemaRequest(ConfigTypeRef, AgentDataclassCliRequest):
     """Select one owner-derived config or FunctionStep schema subtree."""
 
     path_prefix: str | None = None
@@ -37,21 +36,6 @@ class ConfigSchemaRequest(ConfigTypeRef, AgentCliRequest):
                 ),
             ),
         )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        config_type: str,
-        path_prefix: str | None = None,
-    ) -> Self:
-        return cls(config_type=config_type, path_prefix=path_prefix)
-
-    def as_tool_arguments(self) -> JsonObject:
-        return {
-            "config_type": self.config_type,
-            "path_prefix": self.path_prefix,
-        }
 
 
 @dataclass(frozen=True, slots=True)
