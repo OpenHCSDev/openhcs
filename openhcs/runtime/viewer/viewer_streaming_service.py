@@ -32,8 +32,6 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
-import openhcs.runtime.fiji.fiji_stream_visualizer
-import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
 from openhcs.domains.microscopy.roi.source_metadata import ROIArchiveSourceMetadata
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.runtime.viewer.viewer_streaming_lifecycle import (
