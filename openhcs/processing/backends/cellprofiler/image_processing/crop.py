@@ -33,6 +33,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     ObjectArtifactInputModule,
 )
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     NoObjectNameMeasurementRecordMixin,
     ProducedImageMeasurementRecordMixin,
@@ -53,7 +54,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.image_processing.crop_geometry import (
     CropBoundaryPair,
     CropImageRequest,

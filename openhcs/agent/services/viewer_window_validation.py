@@ -19,9 +19,11 @@ from openhcs.agent.dto.viewer_validation_dto import (
     ViewerWindowValidationSummaryResult,
 )
 from openhcs.agent.services.viewer_layer_coordinate_coverage import ViewerLayerCoordinateCoverage
-from openhcs.agent.services.viewer_window_validation_rules import (
+from openhcs.agent.services.viewer_layer_validation_rules import (
     ViewerLayerValidationWarningContext,
     ViewerLayerValidationWarningRule,
+)
+from openhcs.agent.services.viewer_window_validation_rules import (
     ViewerValidationPolicyCarrier,
     ViewerWindowValidationWarningContext,
     ViewerWindowValidationWarningRule,

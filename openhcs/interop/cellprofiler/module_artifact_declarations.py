@@ -36,6 +36,7 @@ from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.runtime_measurements import MeasurementScope
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     is_blank_symbol_name,
@@ -54,7 +55,6 @@ from openhcs.interop.cellprofiler.measurement_scope import (
     CellProfilerMeasurementTargetScope,
     coerce_cellprofiler_measurement_target_scope,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.output_record_request import (
     CellProfilerOutputRecordRequest,
 )

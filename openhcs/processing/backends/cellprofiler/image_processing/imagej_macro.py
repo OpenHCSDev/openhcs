@@ -25,6 +25,7 @@ from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSett
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import setting_values
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.core.callable.processing_contracts import (
@@ -32,7 +33,6 @@ from openhcs.core.callable.processing_contracts import (
 )
 from openhcs.runtime.fiji.fiji_macro_runtime import FijiMacroExecutionRequest
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 @composed_image_payload
 @numpy(contract=FlexibleContract)
 def run_imagej_macro(

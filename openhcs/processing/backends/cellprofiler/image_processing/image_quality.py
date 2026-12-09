@@ -19,6 +19,7 @@ from typing import Annotated, ClassVar
 
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedMeasurementFeatureModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -62,7 +63,6 @@ from openhcs.core.measurements.runtime_measurements import (
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     cellprofiler_enum_setting_parser,

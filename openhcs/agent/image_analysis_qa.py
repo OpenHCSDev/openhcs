@@ -6,13 +6,15 @@ from dataclasses import dataclass
 from enum import Enum
 
 from openhcs.agent.dto.knowledge import KnowledgeBaseDocumentTarget
+from openhcs.agent.image_analysis_qa_gates import (
+    ImageQaMissStage,
+    SemanticGate,
+)
 from openhcs.agent.image_analysis_qa_rules import (
     ImageQaEvidenceRule,
-    ImageQaMissStage,
     ImageQaPrecondition,
     ReferenceEvidenceRule,
     SeededSegmentationRule,
-    SemanticGate,
     SignalTransformConstraint,
     ThinStructureContinuationConstraint,
 )

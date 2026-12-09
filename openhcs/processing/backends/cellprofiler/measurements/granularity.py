@@ -13,6 +13,7 @@ from typing import ClassVar
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.measurements.granularity_descriptors import (
     GranularityBatchInvocation,
     GranularityBatchSettings,
@@ -39,7 +40,6 @@ from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import
     CellProfilerObjectMeasurementRowPolicy,
     DenseColumnarObjectMeasurementRowsMixin,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     setting_names,

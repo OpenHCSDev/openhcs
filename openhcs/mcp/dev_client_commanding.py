@@ -37,8 +37,8 @@ from openhcs.mcp.dev_client_rendering import (
     McpDevOutputRenderer,
     ToolListRenderer,
 )
-from openhcs.mcp.dev_client_sessions import (
-    McpDevStdioSession,
+from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+from openhcs.mcp.dev_client_socket_sessions import (
     call_mcp_session,
     list_mcp_session_tools,
 )

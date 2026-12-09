@@ -19,15 +19,15 @@ from openhcs.interop.cellprofiler.measurement_lookup import (
     child_count_feature_child_name,
     count_feature_object_name,
 )
+from openhcs.interop.cellprofiler.parser_models import (
+    ModuleBlock,
+    ModuleSetting,
+)
 from openhcs.interop.cellprofiler.pipeline_import import (
     cellprofiler_terminal_artifact_specs,
     import_cellprofiler_pipeline,
 )
-from openhcs.interop.cellprofiler.parser import (
-    CPPipeParser,
-    ModuleBlock,
-    ModuleSetting,
-)
+from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import (
     CellProfilerImageRequest,
     CellProfilerMeasurementImage,

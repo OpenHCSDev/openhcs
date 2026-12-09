@@ -43,10 +43,8 @@ from openhcs.core.source.source_image_identity import (
     SourceImageIdentity,
 )
 from openhcs.core.steps.stream_component_semantics import StreamScopedDisplayConfig
-from openhcs.core.steps.stream_payload_metadata_projector import (
-    StreamImagePayloadMetadataProjector,
-    StreamSourceComponentMetadataItems,
-)
+from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 
 MaterializationValue = (
     str

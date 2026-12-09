@@ -24,6 +24,7 @@ from openhcs.interop.cellprofiler.module_setting_coverage import (
     ModuleSettingRowRecord,
     UnmappedModuleSettingsError,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     setting_name_matches,
@@ -40,7 +41,6 @@ from openhcs.interop.cellprofiler_setting_normalization import (
 )
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 

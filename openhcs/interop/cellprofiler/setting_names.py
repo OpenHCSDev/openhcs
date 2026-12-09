@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 
 
 @dataclass(frozen=True, slots=True)

@@ -27,7 +27,7 @@ from python_introspect import public_names_from_objects
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.module_measurement_artifact_declarations import SourceQualifiedWideMeasurementRowsModule
-from openhcs.interop.cellprofiler.parser import ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     optional_setting_value,
     required_setting_value,
@@ -48,7 +48,6 @@ from openhcs.processing.backends.cellprofiler.morphology_family.skeleton_measure
     SkeletonNeighborhood,
 )
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 
 
 @numpy_backend(contract=Pure2DContract)

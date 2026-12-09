@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 from formbridge.contracts import AgentError
-from openhcs.agent.services.function_catalog_contract_summary import (
+from openhcs.agent.services.function_catalog_service_base import (
     FunctionCatalogServiceABC,
     UnknownFunctionIdError,
 )

@@ -66,7 +66,7 @@ from openhcs.core.callable.processing_contracts import (
 
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 
 
 from openhcs.processing.backends.cellprofiler.shared._backend import (

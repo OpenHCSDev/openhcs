@@ -11,6 +11,7 @@ from openhcs.core.object_labels.object_label_storage import (
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import CurrentPayloadMeasurementRecordMixin
 from openhcs.processing.backends.cellprofiler.measurements import shape_numba_backend as shape_numba_backend
@@ -27,7 +28,6 @@ from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisFie
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectMeasurementInputModule
 from openhcs.interop.cellprofiler.module_measurement_features import MeasuredObjectAnchorFeature
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_policies import (
     DeclaredDomainCompactMeasuredObjectMeasurementRowPolicy,
     DenseColumnarObjectMeasurementRowsMixin,

@@ -19,6 +19,7 @@ from openhcs.core.payload.aligned_image_payload import pack_aligned_image_output
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.processing.backends.cellprofiler.image_processing.color_projections import (
     ColorToGrayMode,
     ImageChannelType,
@@ -45,7 +46,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 
 

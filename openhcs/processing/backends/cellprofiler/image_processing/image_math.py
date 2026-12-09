@@ -33,6 +33,7 @@ from openhcs.core.payload.runtime_plane_projection import (
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -54,7 +55,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):
     """ImageMath operation literals exposed by CellProfiler settings."""
 

@@ -22,7 +22,7 @@ from openhcs.agent.dto.ui_bridge import (
     UiSelectedPlateWorkflowRequest,
     UiSelectedPlateWorkflowResult,
 )
-from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
+from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.agent.services.ui_bridge_service import (
     UiBridgeSelectedPlateWorkflowOperation,
     UiBridgeSessionEventsOperation,

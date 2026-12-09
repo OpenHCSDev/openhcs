@@ -18,6 +18,7 @@ from openhcs.core.measurements.measurement_row_materialization import (
 )
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
     coerce_cellprofiler_enum,
@@ -40,7 +41,6 @@ from openhcs.interop.cellprofiler.setting_names import (
 )
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_inputs import WatershedInputTopology
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_legacy_backend import LegacyWatershedBackendStrategy
 from openhcs.processing.backends.cellprofiler.segmentation.watershed_strategies import (

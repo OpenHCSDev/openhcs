@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from polystore.streaming.receivers.core import GroupedWindowItems
 
-from openhcs.runtime.fiji.fiji_batch_settlement import FijiPayloadLocalPlaneExpander
+from openhcs.runtime.fiji.fiji_payload_plane_expander import FijiPayloadLocalPlaneExpander
 from openhcs.runtime.fiji.fiji_wire_models import (
     FijiDimensionStorage,
     FijiFixedLabels,

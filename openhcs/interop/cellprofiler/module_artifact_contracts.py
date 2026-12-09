@@ -32,6 +32,7 @@ from openhcs.core.pipeline.artifact_planning import (
     ArtifactGraph,
     artifact_producers_for_outputs,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.settings_binder import SettingToKeywordBinding
 from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
@@ -42,7 +43,6 @@ from openhcs.interop.cellprofiler.setting_names import (
     split_symbol_names,
 )
 from openhcs.core.pipeline.artifact_declarations import ArtifactProducer
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 
 
 class UniqueReturnSlots:

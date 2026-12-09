@@ -29,8 +29,6 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.function_catalog_contract_summary import (
-    FunctionCatalogServiceABC,
-    UnknownFunctionIdError,
     _bounded_detail_doc,
     _import_path,
     _import_path_candidates,
@@ -48,6 +46,10 @@ from openhcs.agent.services.function_catalog_search import (
     FullSignature,
     FullSummary,
     SignatureView,
+)
+from openhcs.agent.services.function_catalog_service_base import (
+    FunctionCatalogServiceABC,
+    UnknownFunctionIdError,
 )
 from openhcs.agent.services.parameter_documentation_policy import (
     PARAMETER_DOCUMENTATION_POLICY,

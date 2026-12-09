@@ -27,6 +27,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
     CellProfilerLiteralEnumMixin,
     cellprofiler_setting_literal,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     normalized_symbol_name,
@@ -38,7 +39,6 @@ from openhcs.interop.cellprofiler_setting_normalization import (
     normalize_cellprofiler_setting_name,
 )
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.utils.environment import BOOL_FALSE_STRINGS, BOOL_TRUE_STRINGS
 
 logger = logging.getLogger(__name__)

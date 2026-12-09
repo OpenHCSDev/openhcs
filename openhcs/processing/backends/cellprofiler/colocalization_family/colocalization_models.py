@@ -26,7 +26,7 @@ from openhcs.core.payload.runtime_plane_projection import RuntimeSliceIndexedVal
 from openhcs.core.payload.runtime_tabular_values import StoredColumnsMixin
 from openhcs.interop.cellprofiler.cellprofiler_literals import cellprofiler_enum_from_literal
 from openhcs.interop.cellprofiler.measurement_scope import CellProfilerMeasurementTargetScope
-from openhcs.interop.cellprofiler.parser import ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleSetting
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
     BackendProviderInput,

@@ -143,10 +143,6 @@ from openhcs.runtime.viewer.viewer_layer_projection import (
     ViewerLayerAxisProjection,
     ViewerLayerAxisProjector,
 )
-from openhcs.runtime.viewer.viewer_layer_projection_requests import (
-    ViewerLayerAxisProjectionRequestBuilder,
-    ViewerRouteComponentValueTracker,
-)
 from openhcs.runtime.viewer.viewer_measurement_controls import (
     ViewerMeasurementCoordinates,
     ViewerResultElementCoordinates,
@@ -155,6 +151,10 @@ from openhcs.runtime.viewer.viewer_payload_summary import (
     ViewerPayloadField,
     ViewerPayloadRecord,
     ViewerPayloadSummary,
+)
+from openhcs.runtime.viewer.viewer_route_component_tracker import (
+    ViewerLayerAxisProjectionRequestBuilder,
+    ViewerRouteComponentValueTracker,
 )
 from openhcs.runtime.viewer.viewer_snapshot import ViewerWindowSnapshotFailureReply
 from openhcs.core.payload.runtime_image_values import (
