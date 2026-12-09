@@ -17,11 +17,9 @@ import time
 from pathlib import Path
 
 WORKTREE = Path(__file__).resolve().parents[2]
-# A child runs this file directly. Checkout tests come after the installed packages, as in
-# scripts/run_installed_tests.py, so an installed run's child imports installed OpenHCS. OpenHCS
-# loads before arraypipe: from a source checkout, importing it activates external/*/src.
-if str(WORKTREE) not in sys.path:
-    sys.path.append(str(WORKTREE))
+# OpenHCS loads before arraypipe. The parent test process has its installed (or source) OpenHCS
+# already; a child runs this file with PYTHONPATH=WORKTREE, so this is the checkout's OpenHCS,
+# which activates the checkout's external/*/src before arraypipe is imported from them.
 import openhcs  # noqa: E402, F401
 
 import pytest  # noqa: E402
@@ -58,6 +56,7 @@ def transport_environment(tmp_path):
             directory
         )
     env.update(
+        PYTHONPATH=str(WORKTREE),
         PYTHONDONTWRITEBYTECODE="1",
         OPENHCS_CPU_ONLY="true",
         OPENHCS_HEADLESS="true",
