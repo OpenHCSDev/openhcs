@@ -49,7 +49,8 @@ from openhcs.interop.cellprofiler.compile_time_contracts import (
     CellProfilerInvocationContractProvider,
 )
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock
+from openhcs.interop.cellprofiler.parser import CPPipeParser
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingsBinder,
     SettingToKeywordBinding,

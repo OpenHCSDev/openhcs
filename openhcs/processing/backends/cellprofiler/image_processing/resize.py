@@ -23,7 +23,7 @@ from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,

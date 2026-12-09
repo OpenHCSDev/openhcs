@@ -22,10 +22,8 @@ from openhcs.agent.dto.session import DatasetListState, DatasetRowState
 from openhcs.mcp.dev_client_cli_models import McpDevToolCall
 from openhcs.mcp.dev_client_cli_options import McpToolArguments
 from openhcs.mcp.dev_client_models import McpDevToolResult
-from openhcs.mcp.dev_client_sessions import (
-    McpDevStdioSession,
-    call_mcp_tool,
-)
+from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+from openhcs.mcp.dev_client_socket_sessions import call_mcp_tool
 
 EVENT_WAIT_SECONDS = 5.0
 

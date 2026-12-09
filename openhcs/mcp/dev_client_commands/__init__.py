@@ -8,6 +8,7 @@ from openhcs.mcp.dev_client_commands import (
     ui_inspection_commands as ui_inspection_commands,
     ui_object_state as ui_object_state,
     ui_workflow as ui_workflow,
+    viewer_capture as viewer_capture,
     viewer_inspection as viewer_inspection,
     viewer_payload_commands as viewer_payload_commands,
 )

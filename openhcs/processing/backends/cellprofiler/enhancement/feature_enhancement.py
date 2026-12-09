@@ -11,6 +11,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     MethodKeyedStrategy,
@@ -36,7 +37,6 @@ from openhcs.core.callable.processing_contracts import (
 )
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 class OperationMethod(Enum):
     ENHANCE = "Enhance"
     SUPPRESS = "Suppress"

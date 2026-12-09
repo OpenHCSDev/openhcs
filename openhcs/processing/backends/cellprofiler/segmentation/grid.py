@@ -24,6 +24,7 @@ from metaclass_registry import AutoRegisterMeta
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
     LabelDimensionObjectArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.segmentation.grid_shapes import (
     DiameterChoice,
     GridRuntimeDefinitionRequest,
@@ -67,7 +68,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
     ObjectArtifactInputModule,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.core.steps.function_runtime import (
     RuntimeCallableArgument,
     RuntimeCallableKwargs,

@@ -42,6 +42,7 @@ from openhcs.interop.cellprofiler.module_object_artifact_declarations import (
 )
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import ObjectLineageTransformContractModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import SettingNameFamily
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,
@@ -83,7 +84,6 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 )
 
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 import logging
 import time
 from typing import ClassVar

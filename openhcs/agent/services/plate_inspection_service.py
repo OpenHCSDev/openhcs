@@ -42,6 +42,8 @@ from openhcs.agent.services.plate_inspection_components import (
     PlateInspectionComponentCollection,
     PlateInspectionComponentMetadataAccess,
     PlateInspectionComponentSummaryBuilder,
+)
+from openhcs.agent.services.plate_inspection_filename_parser import (
     PlateInspectionFilenameParser,
     PlateInspectionFileQueryProjection,
 )

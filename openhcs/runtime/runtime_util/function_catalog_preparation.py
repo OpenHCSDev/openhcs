@@ -22,7 +22,7 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPreparationOutcome as Outcome,
     FunctionCatalogPreparationState,
 )
-from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
+from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 
 

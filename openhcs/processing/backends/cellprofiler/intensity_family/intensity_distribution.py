@@ -32,7 +32,7 @@ from openhcs.interop.cellprofiler.module_measurement_artifact_declarations impor
 from openhcs.interop.cellprofiler.module_measurement_features import IntensityFeature
 from openhcs.interop.cellprofiler.module_object_lineage_declarations import PerObjectMeasurementExecutionModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.artifact_binding import RuntimeInputBindingRequest
 from openhcs.interop.cellprofiler.runtime.object_measurement_row_completion import (
     MissingObjectMeasurementValueRequest,

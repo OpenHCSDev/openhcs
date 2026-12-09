@@ -46,6 +46,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     DirectCallableCellProfilerModule,
     PreservesMainFlowOutputModule,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -69,7 +70,6 @@ from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.processing.backends.cellprofiler.io_and_display.save_images_settings import (
     SaveImagesBitDepth,
     SaveImagesFileFormat,

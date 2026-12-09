@@ -28,6 +28,7 @@ from python_introspect import public_names_from_objects
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     MeasurementArtifactOutputModule,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import (
     NoObjectNameMeasurementRecordMixin,
@@ -47,7 +48,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
     parse_cellprofiler_int,
 )
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 class ExcludeMode(CellProfilerLiteralEnumMixin, Enum):
     THRESHOLD = "threshold"
     MASK = "mask"

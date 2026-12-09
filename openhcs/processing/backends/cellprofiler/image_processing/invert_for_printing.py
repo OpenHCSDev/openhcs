@@ -19,7 +19,7 @@ from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.pipeline.function_contracts import composed_image_payload
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import required_setting_value
 from openhcs.interop.cellprofiler.settings_binder import (
     SettingToKeywordBinding,

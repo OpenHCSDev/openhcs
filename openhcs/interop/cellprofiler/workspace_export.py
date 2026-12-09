@@ -17,10 +17,10 @@ from openhcs.interop.cellprofiler.database_column_dialect import (
     CellProfilerDatabaseColumnDialect,
 )
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.cellprofiler_literals import (
     cellprofiler_setting_literal,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import optional_setting_value
 from openhcs.interop.cellprofiler.settings_binder import parse_cellprofiler_bool
 

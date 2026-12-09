@@ -15,6 +15,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import (
     FieldDerivedMeasurementFeatureModule,
     MeasurementFeatureRecord,
@@ -98,7 +99,6 @@ from openhcs.interop.cellprofiler.runtime.artifact_binding import (
 from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 

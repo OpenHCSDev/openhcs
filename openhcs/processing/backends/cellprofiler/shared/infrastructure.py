@@ -64,7 +64,7 @@ from openhcs.interop.cellprofiler.cellprofiler_literals import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     SourceSetupCellProfilerModule,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     block_setting_value,

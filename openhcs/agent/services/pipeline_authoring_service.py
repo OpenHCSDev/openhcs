@@ -21,8 +21,8 @@ from openhcs.agent.dto.pipeline import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.agent.services.config_service import ConfigService
-from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
+from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.agent.services.pipeline_authoring_validation import (
     PIPELINE_EMPTY_WARNING,
     DuplicatePipelineStepIdError,

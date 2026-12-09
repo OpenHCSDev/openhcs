@@ -5,7 +5,6 @@ import argparse
 from python_introspect import JsonValue
 
 from openhcs.agent.capability_declarations import agent_capabilities
-from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import ViewerWindowStateRequest
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.mcp.dev_client_cli_models import (
@@ -82,11 +81,7 @@ class ViewerStateCommandSpec(SingleToolCommandSpec):
     ) -> dict[str, JsonValue]:
         connection_args = ViewerConnectionArguments.from_args(args)
         return ViewerWindowStateRequest.from_cli_fields(
-            connection=ExecutionConnectionSpec(
-                host=connection_args.host,
-                port=connection_args.port,
-                transport_mode=connection_args.transport_mode,
-            ),
+            connection=connection_args.execution_connection,
             timeout_ms=(
                 connection_args.window_control_timeout_ms
             ),
@@ -187,11 +182,7 @@ class ValidateViewerCommandSpec(SingleToolCommandSpec):
     ) -> dict[str, JsonValue]:
         connection = ViewerConnectionArguments.from_args(args)
         request = ViewerWindowValidationRequest.from_fields(
-            connection=ExecutionConnectionSpec(
-                host=connection.host,
-                port=connection.port,
-                transport_mode=connection.transport_mode,
-            ),
+            connection=connection.execution_connection,
             timeout_ms=(
                 connection.window_control_timeout_ms
             ),

@@ -106,11 +106,7 @@ class ViewerPayloadsCommandSpec(CapabilityBackedCommandSpec):
     ) -> tuple[McpDevToolCall, ...]:
         connection_args = ViewerConnectionArguments.from_args(args)
         request = ViewerWindowPayloadRequest.from_fields(
-            connection=ExecutionConnectionSpec(
-                host=connection_args.host,
-                port=connection_args.port,
-                transport_mode=connection_args.transport_mode,
-            ),
+            connection=connection_args.execution_connection,
             timeout_ms=(
                 connection_args.window_control_timeout_ms
             ),
@@ -184,11 +180,7 @@ class ViewerRoisCommandSpec(SingleToolCommandSpec):
             allow_positional_value_after_port_option=True,
         )
         request = ViewerWindowRoiSummaryRequest.from_fields(
-            connection=ExecutionConnectionSpec(
-                host=connection.host,
-                port=connection.port,
-                transport_mode=connection.transport_mode,
-            ),
+            connection=connection.execution_connection,
             timeout_ms=(
                 connection.window_control_timeout_ms
             ),
@@ -243,11 +235,7 @@ class ViewerIntensityWindowCommandSpec(SingleToolCommandSpec):
             allow_positional_value_after_port_option=True,
         )
         request = ViewerWindowIntensityWindowRequest.from_fields(
-            connection=ExecutionConnectionSpec(
-                host=connection.host,
-                port=connection.port,
-                transport_mode=connection.transport_mode,
-            ),
+            connection=connection.execution_connection,
             timeout_ms=(
                 connection.window_control_timeout_ms
             ),

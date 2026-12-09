@@ -21,6 +21,7 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import AnswerClearSourceWhenRowsDeclareObjectNameCurrentPayloadMeasurementRecordMixin
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
@@ -97,7 +98,6 @@ from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 logger = logging.getLogger(__name__)
 runtime_profiler = RuntimeProfiler(logger)
 

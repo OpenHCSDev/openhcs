@@ -12,7 +12,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
-from openhcs.interop.cellprofiler.parser import ModuleBlock
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_primitives import (
     GuideThresholdMeasurementField,

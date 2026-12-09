@@ -35,9 +35,9 @@ from formbridge.bridge.dto import (
     UiObjectStateScopeSummary,
     UiObjectStateScopeVisibility,
 )
-from openhcs.agent.services.function_catalog_contract_summary import FunctionCatalogServiceABC
 from openhcs.agent.services.function_catalog_service import FunctionCatalogService
 from formbridge.bridge.service import UiBridgeListObjectStateScopesOperation, UiBridgeService
+from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 
 
 @dataclass(frozen=True, slots=True)

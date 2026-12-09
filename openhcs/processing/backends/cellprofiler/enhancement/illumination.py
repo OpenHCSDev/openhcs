@@ -19,6 +19,7 @@ from typing import ClassVar
 
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.enhancement.illumination_convex_hull import ConvexHullSmoothingBackendStrategy
 from openhcs.processing.backends.cellprofiler.enhancement.illumination_polynomial import (
     fit_polynomial_surface_masked,
@@ -70,7 +71,6 @@ from openhcs.core.steps.function_runtime import (
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     PreservesMainFlowOutputModule,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,

@@ -31,7 +31,8 @@ from openhcs.mcp.dev_client_renderers.pipeline import (
     PipelineDraftStepRenderer,
 )
 from openhcs.mcp.dev_client_session import SessionJourney
-from openhcs.mcp.dev_client_sessions import McpDevStdioSession, call_mcp_tool
+from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+from openhcs.mcp.dev_client_socket_sessions import call_mcp_tool
 
 
 class DraftPipelineStepCommandSpec(SessionOnlyCommandSpec):

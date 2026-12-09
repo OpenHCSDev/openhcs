@@ -1,7 +1,7 @@
 """Agent-facing plate file streaming service."""
 
 from __future__ import annotations
-from openhcs.agent.services.plate_inspection_components import PlateInspectionFileQueryProjection
+from openhcs.agent.services.plate_inspection_filename_parser import PlateInspectionFileQueryProjection
 from openhcs.agent.services.plate_inspection_policies import PlateInspectionContext
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis

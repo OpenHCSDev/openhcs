@@ -26,7 +26,7 @@ from openhcs.core.source.source_metadata_filters import (
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 from openhcs.interop.cellprofiler.module_artifact_declarations import SourceSetupCellProfilerModule
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     block_setting_value,

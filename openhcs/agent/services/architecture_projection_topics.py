@@ -18,7 +18,8 @@ from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceP
 from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
-from openhcs.interop.cellprofiler.parser import CPPipeParser, ModuleBlock
+from openhcs.interop.cellprofiler.parser import CPPipeParser
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.pipeline_import import import_cellprofiler_pipeline
 from openhcs.interop.cellprofiler.plate_workspace import (
     CellProfilerPlateWorkspacePreparer,

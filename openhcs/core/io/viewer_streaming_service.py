@@ -36,10 +36,8 @@ from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
 import openhcs.runtime.fiji.fiji_stream_visualizer
 import openhcs.runtime.napari.napari_stream_visualizer  # noqa: F401
-from openhcs.core.steps.stream_payload_metadata_projector import (
-    StreamImagePayloadMetadataProjector,
-    StreamSourceComponentMetadataItems,
-)
+from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
+from openhcs.core.steps.stream_payload_metadata_projector import StreamSourceComponentMetadataItems
 from openhcs.runtime.viewer.viewer_lifecycle import ManagedViewerLifecycleMixin
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import StreamingConfig

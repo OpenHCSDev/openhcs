@@ -16,7 +16,8 @@ from openhcs.mcp.bootstrap import (
     MCP_SERVE_TRANSPORT_SOCKET,
     MCP_SOCKET_PATH_ARGUMENT,
 )
-from openhcs.mcp.dev_client_sessions import McpDevSocketSession, McpDevStdioSession
+from openhcs.mcp.dev_client_sessions import McpDevStdioSession
+from openhcs.mcp.dev_client_socket_sessions import McpDevSocketSession
 from openhcs.mcp.dev_client_wire_models import (
     McpDevJsonRpcError,
     McpDevProtocolError,

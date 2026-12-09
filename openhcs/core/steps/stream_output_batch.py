@@ -25,8 +25,8 @@ from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
 from openhcs.core.steps.function_output_manifest import step_output_manifest
 from openhcs.core.steps.stream_component_semantics import StreamComponentMessageExtraAuthority
+from openhcs.core.steps.stream_image_metadata_projector import StreamImagePayloadMetadataProjector
 from openhcs.core.steps.stream_payload_metadata_projector import (
-    StreamImagePayloadMetadataProjector,
     StreamSourceComponentMetadataItems,
     StreamViewerComponentMetadataProjector,
 )

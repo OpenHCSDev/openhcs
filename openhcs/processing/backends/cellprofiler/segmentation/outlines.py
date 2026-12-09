@@ -14,6 +14,7 @@ from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
     required_setting_value,
     setting_values,
@@ -69,7 +70,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArti
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
 from openhcs.core.axes.axis_declarations import Axis
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext

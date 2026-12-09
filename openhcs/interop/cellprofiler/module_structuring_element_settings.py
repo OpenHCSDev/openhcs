@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.interop.cellprofiler.setting_names import (
     SettingNameFamily,
     optional_setting_value,
@@ -18,7 +19,6 @@ from openhcs.interop.cellprofiler_setting_normalization import (
 )
 from openhcs.processing.backends.cellprofiler.shared.structuring_elements import StructuringElement
 
-from openhcs.interop.cellprofiler.parser import ModuleBlock
 from openhcs.interop.cellprofiler.settings_binder import SettingsBinder
 STRUCTURING_ELEMENT_SETTING_NAME = "Structuring element"
 DEFAULT_STRUCTURING_ELEMENT_SETTING = "disk,3"

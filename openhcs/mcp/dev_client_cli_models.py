@@ -15,6 +15,7 @@ from openhcs.agent.capability_declarations import (
     AgentCapabilityDeclaration,
     LocalCapabilitySurfaceProfile,
 )
+from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.agent.dto.viewer import VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
 from openhcs.mcp.control_timeout import (
     McpControlTimeoutPolicy,
@@ -147,6 +148,14 @@ class ViewerConnectionArguments(McpTimeoutValidatedArguments):
         if self.timeout_ms is not None:
             payload["timeout_ms"] = self.timeout_ms
         return payload
+
+    @property
+    def execution_connection(self) -> ExecutionConnectionSpec:
+        return ExecutionConnectionSpec(
+            host=self.host,
+            port=self.port,
+            transport_mode=self.transport_mode,
+        )
 
     @property
     def window_control_timeout_ms(self) -> int:

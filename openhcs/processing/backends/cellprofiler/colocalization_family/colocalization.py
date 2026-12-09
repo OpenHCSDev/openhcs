@@ -55,7 +55,7 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import (
     BlankObjectGateIgnoredSettingsModule,
     ScopedMeasurementModule,
 )
-from openhcs.interop.cellprofiler.parser import ModuleBlock, ModuleSetting
+from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.runtime.invocation import CellProfilerSourceImagePair
 from openhcs.interop.cellprofiler.runtime.measurement_image_requests import CellProfilerMeasurementImage
 from openhcs.interop.cellprofiler.runtime.measurement_record_mixins import NoObjectNameMeasurementRecordMixin
