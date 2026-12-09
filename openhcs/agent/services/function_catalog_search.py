@@ -13,7 +13,7 @@ from openhcs.agent.services.parameter_documentation_policy import (
     PARAMETER_DOCUMENTATION_POLICY,
     SummaryView,
 )
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.unified_registry import FunctionMetadata
 
 
 class CatalogSearchRank(ABC):

@@ -57,16 +57,9 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
 from openhcs.authoring.session.datasets import DATASET_LIST_SCOPE_ID
-from openhcs.authoring.session.events import (
-    ExecutionStateChanged,
-    ProgressEvent,
-    RuntimeProjectionChanged,
-    ServerCompatibilityObserved,
-    ServerConnectionChanged,
-    SessionEventObserver,
-)
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.session_policies import DispatcherThread
+from openhcs.core.callable.custom_function_runtime import ValidationError
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     get_all_streaming_ports,
@@ -77,13 +70,18 @@ from openhcs.authoring.session.operations.application import (
     ExitApplication,
     RestartApplication,
 )
+from openhcs.core.execution.session_events import (
+    ExecutionStateChanged,
+    ProgressEvent,
+    RuntimeProjectionChanged,
+    ServerCompatibilityObserved,
+    ServerConnectionChanged,
+    SessionEventObserver,
+)
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
 from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.processing.custom_functions.templates import get_default_template
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
-    ValidationError,
-)
 from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot

@@ -21,7 +21,7 @@ from types import FunctionType, ModuleType
 from typing import ClassVar
 
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.unified_registry import FunctionMetadata
 
 
 class ValidationError(Exception):

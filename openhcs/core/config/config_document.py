@@ -9,7 +9,7 @@ from typing import Any, TypeVar, cast, get_type_hints
 
 from pycodify import SourceDocument
 
-import openhcs.serialization.pycodify_formatters
+import openhcs.core.io.pycodify_formatters
 
 ConfigT = TypeVar("ConfigT")
 FieldT = TypeVar("FieldT")

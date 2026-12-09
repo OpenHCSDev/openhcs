@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
-import openhcs.serialization.pycodify_formatters
+import openhcs.core.io.pycodify_formatters
 from openhcs.core.config.pipeline_config import PipelineConfig
 from openhcs.core.callable.function_step_transport import (
     FunctionStepTransportAuthority,

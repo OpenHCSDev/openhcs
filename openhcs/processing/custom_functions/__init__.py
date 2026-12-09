@@ -31,7 +31,7 @@ import sys
 import threading
 from contextvars import ContextVar
 
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+from openhcs.core.callable.custom_function_runtime import (
     CustomFunctionRuntimeRegistry,
     ValidationError,
 )

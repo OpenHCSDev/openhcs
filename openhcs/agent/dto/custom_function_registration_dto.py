@@ -18,7 +18,7 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogOperationHandle,
 )
 from openhcs.agent.path_policy import AgentPathPolicy
-from openhcs.processing.backends.lib_registry.custom_function_runtime import CustomFunctionSource
+from openhcs.core.callable.custom_function_runtime import CustomFunctionSource
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
 
 

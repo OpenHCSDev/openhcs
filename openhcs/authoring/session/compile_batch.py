@@ -14,17 +14,17 @@ from openhcs.authoring.session.compilation import (
     submit_compile,
     wait_for_compile,
 )
-from openhcs.authoring.session.events import (
-    CompilationFailed,
-    DatasetsChanged,
-    ErrorReported,
-    StatusReported,
-)
 from openhcs.authoring.session.run_requests import dataset_pipeline_request
 from openhcs.core.execution.execution_state import ExecutionFailed
 from openhcs.core.execution.orchestrator_states import (
     OrchestratorCompiled,
     OrchestratorCompileFailed,
+)
+from openhcs.core.execution.session_events import (
+    CompilationFailed,
+    DatasetsChanged,
+    ErrorReported,
+    StatusReported,
 )
 from openhcs.runtime.zmq.zmq_auxiliary_params import TransportValue
 

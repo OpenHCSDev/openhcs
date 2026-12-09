@@ -13,6 +13,7 @@ from openhcs.core.config.pipeline_config import (
     SourceBindingsConfig,
     StepSourceBindingsConfig,
 )
+from openhcs.core.io.pycodify_formatters import FunctionStepFormatter
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector
 from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
@@ -28,7 +29,6 @@ from openhcs.interop.cellprofiler.plate_workspace import (
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from openhcs.runtime.zmq.zmq_execution_signature import ZMQExecutionRequestPayload
 from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
-from openhcs.serialization.pycodify_formatters import FunctionStepFormatter
 
 
 class PipelineModelArchitectureTopic(ArchitectureTopicProjection):

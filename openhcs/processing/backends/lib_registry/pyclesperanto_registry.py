@@ -17,10 +17,10 @@ import numpy as np
 
 from openhcs.constants import MemoryType
 from openhcs.core.callable.callable_declaration_values import POSITIONAL_PARAMETER_KINDS
+from openhcs.core.callable.unified_registry import LibraryRegistryBase
 from openhcs.processing.backends.lib_registry.runtime_testing_registry import RuntimeTestingRegistryBase
 from openhcs.utils.import_utils import optional_import_placeholder
 
-from openhcs.processing.backends.lib_registry.unified_registry import LibraryRegistryBase
 
 
 class PyclesperantoRuntimeParameter(Enum):

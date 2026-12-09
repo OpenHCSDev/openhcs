@@ -8,8 +8,8 @@ from qtpy.QtCore import Qt, QTimer
 from zmqruntime.config import TransportMode
 
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
+from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.napari.napari_viewer_server import NapariViewerServer
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.viewer.viewer_control_protocol import NapariViewerServerRequest
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerQtEnvironmentPolicy
 

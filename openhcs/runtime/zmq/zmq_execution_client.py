@@ -60,12 +60,12 @@ from openhcs.core.util.artifact_inspection import (
 )
 from openhcs.core.debug.debug_runtime import DebugExecutionConfig
 from openhcs.core.execution.execution_state import ExecutionOutputSummary
-from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_dir
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.runtime.runtime_util.import_authority import (
+from openhcs.core.util.import_authority import (
     ImportRootEndpoint,
     OpenHCSRuntimeImportAuthority,
 )
+from openhcs.core.util.xdg_paths import get_openhcs_data_dir, get_openhcs_log_dir
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import (

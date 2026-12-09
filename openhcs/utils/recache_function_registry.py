@@ -28,16 +28,12 @@ from datetime import datetime
 
 from arraybridge.decorators import DtypeConversionConfig, SliceBySliceRuntimeParameter
 
+from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from openhcs.core.callable.registry_service import RegistryService
 from openhcs.processing import func_registry
 from openhcs.processing.backends.analysis.cache_utils import (
     clear_library_cache,
     get_cache_status,
-)
-from openhcs.processing.backends.lib_registry.registry_service import (
-    RegistryService,
-)
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
-    CustomFunctionRuntimeRegistry,
 )
 
 

@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-import openhcs.serialization.pycodify_formatters
+import openhcs.core.io.pycodify_formatters
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.compiled_function_pattern import CompiledFunctionPattern
 from openhcs.core.callable.function_pattern_normalization import NormalizedFunctionPattern
@@ -18,11 +18,11 @@ from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,
 )
+from openhcs.core.callable.registry_service import RegistryService
 from openhcs.core.steps.function_step import FunctionStep
 from pycodify import SourceDocument
 from python_introspect import Enableable
 
-from openhcs.processing.backends.lib_registry.registry_service import RegistryService
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

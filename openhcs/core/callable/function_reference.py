@@ -23,8 +23,8 @@ from openhcs.core.callable.callable_declarations import (
     importable_submodule as declared_importable_submodule,
 )
 from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.processing.backends.lib_registry.registry_service import RegistryService
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.registry_service import RegistryService
+from openhcs.core.callable.unified_registry import FunctionMetadata
 
 DeclarationT = TypeVar("DeclarationT", bound=CallableDeclaration)
 

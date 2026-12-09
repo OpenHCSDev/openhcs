@@ -17,9 +17,9 @@ from openhcs.core.artifacts.kinds import (
 )
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.callable.callable_contract import CallableContract
+from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.setting_names import setting_names
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
 MAX_FUNCTION_DETAIL_DOC_CHARS = 50000
 

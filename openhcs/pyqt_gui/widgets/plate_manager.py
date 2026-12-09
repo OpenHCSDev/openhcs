@@ -49,7 +49,18 @@ from openhcs.authoring.session.dataset_document import (
     render_dataset_document,
 )
 from openhcs.authoring.session.datasets import DatasetRow
-from openhcs.authoring.session.events import (
+from openhcs.authoring.session.operations.datasets import (
+    AddDatasets,
+    EditDatasetConfig,
+    ShowDatasetCode,
+    ShowDatasetImages,
+    ShowLiveResults,
+)
+from openhcs.authoring.session.session import Session
+from openhcs.authoring.session.views import DatasetListView
+from openhcs.core.config.pipeline_config import PipelineConfig
+from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
+from openhcs.core.execution.session_events import (
     CompiledStateChanged,
     DatasetConfigChanged,
     DatasetFailureEvent,
@@ -66,17 +77,6 @@ from openhcs.authoring.session.events import (
     SelectionChanged,
     StatusReported,
 )
-from openhcs.authoring.session.operations.datasets import (
-    AddDatasets,
-    EditDatasetConfig,
-    ShowDatasetCode,
-    ShowDatasetImages,
-    ShowLiveResults,
-)
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.views import DatasetListView
-from openhcs.core.config.pipeline_config import PipelineConfig
-from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.session_rendering import (
     GuiRenderer,
     OperationPresenter,

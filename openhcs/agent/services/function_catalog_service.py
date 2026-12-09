@@ -56,15 +56,13 @@ from openhcs.agent.services.parameter_documentation_policy import (
     SummaryView,
 )
 from openhcs.core.callable.callable_contract import CallableContract
-from openhcs.processing.backends.lib_registry.registry_service import RegistryService
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
+from openhcs.core.callable.custom_function_runtime import CustomFunctionRuntimeRegistry
+from openhcs.core.callable.registry_service import RegistryService
+from openhcs.core.callable.unified_registry import FunctionMetadata
 
 from openhcs.core.callable.function_reference import (
     FunctionReference,
     FunctionReferenceTransportAuthority,
-)
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
-    CustomFunctionRuntimeRegistry,
 )
 from openhcs.processing.func_registry import synchronize_custom_function_sources
 

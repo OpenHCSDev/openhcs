@@ -12,8 +12,8 @@ from typing import ClassVar, Mapping, Sequence, TypeAlias
 from polystore.zarr_batch import ZarrBatchAxis, ZarrBatchAxisRole, ZarrBatchLayout
 
 from polystore.constants import Backend
-from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.components.parser_metaprogramming import FilenameParseResult
+from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.payload.image_file_serialization import (
     ImageFileFormat,
     prepare_disk_image_payloads,

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from openhcs.processing.backends.lib_registry.openhcs_catalog_eligibility import (
+from openhcs.core.callable.catalog_eligibility import (
     _dotted_expression_name,
     _memory_type_from_decorator,
     _module_import_bindings,

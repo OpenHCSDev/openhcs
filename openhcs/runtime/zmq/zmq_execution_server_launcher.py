@@ -19,7 +19,7 @@ from zmqruntime.startup import (
 )
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.runtime.runtime_util.import_authority import ImportRootEndpoint
+from openhcs.core.util.import_authority import ImportRootEndpoint
 
 logger = logging.getLogger(__name__)
 

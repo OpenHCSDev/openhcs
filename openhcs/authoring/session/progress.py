@@ -18,15 +18,15 @@ from formbridge.services.interval_snapshot_poller import (
 from formbridge.services.zmq_server_info import BaseServerInfo, ExecutionServerInfo
 from zmqruntime.progress import EventRegistryMutation
 
-from openhcs.authoring.session.events import (
-    LiveMeasurementAvailable,
-    RuntimeArtifactAvailable,
-    StatusReported,
-)
 from openhcs.authoring.session.progress_notifications import (
     DebugSnapshotAvailableNotification,
     LiveMeasurementAvailableNotification,
     RuntimeArtifactAvailableNotification,
+)
+from openhcs.core.execution.session_events import (
+    LiveMeasurementAvailable,
+    RuntimeArtifactAvailable,
+    StatusReported,
 )
 from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.core.progress.types import ProgressEvent, as_execution_server_info

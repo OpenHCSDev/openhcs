@@ -23,13 +23,6 @@ from openhcs.agent.dto.session import (
     SessionOperationResult,
     StopExecutionRequest,
 )
-from openhcs.authoring.session.events import (
-    CompilationFailed,
-    ErrorReported,
-    InitializationFailed,
-    RunTimedOut,
-    SessionEvent,
-)
 from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
     CompileDatasets,
@@ -40,6 +33,13 @@ from openhcs.authoring.session.operations.datasets import (
 )
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
+from openhcs.core.execution.session_events import (
+    CompilationFailed,
+    ErrorReported,
+    InitializationFailed,
+    RunTimedOut,
+    SessionEvent,
+)
 
 EVENT_WAIT_SECONDS = 0.5
 STOP_GRACE_SECONDS = 30.0

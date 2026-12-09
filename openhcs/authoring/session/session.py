@@ -37,36 +37,6 @@ from openhcs.authoring.session.datasets import (
     write_dataset_scope_ids,
 )
 from openhcs.authoring.session.debug_runs import DebugRunRequest, DebugRuns
-from openhcs.authoring.session.events import (
-    AvailabilityChanged,
-    BatchFinished,
-    RunTimedOut,
-    CompiledStateChanged,
-    DatasetConfigChanged,
-    DatasetExecutionFinished,
-    DatasetRunning,
-    DatasetsChanged,
-    DatasetStateChanged,
-    DebugSnapshotAvailable,
-    ErrorReported,
-    ExecutionStateChanged,
-    GlobalConfigChanged,
-    InitializationFailed,
-    LogsCleared,
-    PipelineChanged,
-    PipelineImported,
-    ProgressAdvanced,
-    ProgressFinished,
-    ProgressStarted,
-    RuntimeProjectionChanged,
-    SelectionChanged,
-    ServerCompatibilityObserved,
-    ServerConnectionChanged,
-    SessionEvent,
-    SessionEventLog,
-    SessionEventRecord,
-    StatusReported,
-)
 from openhcs.authoring.session.execution_batch import ExecutionBatchRuntime
 from openhcs.authoring.session.execution_client import ZMQClientService
 from openhcs.authoring.session.execution_control import ExecutionControl
@@ -128,6 +98,36 @@ from openhcs.core.execution.orchestrator_states import (
     OrchestratorInitFailed,
     OrchestratorReady,
     OrchestratorState,
+)
+from openhcs.core.execution.session_events import (
+    AvailabilityChanged,
+    BatchFinished,
+    CompiledStateChanged,
+    DatasetConfigChanged,
+    DatasetExecutionFinished,
+    DatasetRunning,
+    DatasetsChanged,
+    DatasetStateChanged,
+    DebugSnapshotAvailable,
+    ErrorReported,
+    ExecutionStateChanged,
+    GlobalConfigChanged,
+    InitializationFailed,
+    LogsCleared,
+    PipelineChanged,
+    PipelineImported,
+    ProgressAdvanced,
+    ProgressFinished,
+    ProgressStarted,
+    RunTimedOut,
+    RuntimeProjectionChanged,
+    SelectionChanged,
+    ServerCompatibilityObserved,
+    ServerConnectionChanged,
+    SessionEvent,
+    SessionEventLog,
+    SessionEventRecord,
+    StatusReported,
 )
 from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from openhcs.core.util.xdg_paths import get_openhcs_data_dir

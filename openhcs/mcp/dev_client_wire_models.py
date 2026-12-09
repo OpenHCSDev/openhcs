@@ -19,8 +19,8 @@ from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
 from openhcs.core.execution.native_threading import native_thread_count_environment_keys
+from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
-from openhcs.runtime.runtime_util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 
 DEFAULT_CALL_TIMEOUT_SECONDS = 5.0

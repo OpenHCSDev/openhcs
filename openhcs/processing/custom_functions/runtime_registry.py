@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
-from openhcs.processing.backends.lib_registry.custom_function_runtime import (
+from openhcs.core.callable.custom_function_runtime import (
     CustomFunctionMetadata,
     CustomFunctionRuntimeRegistry,
     EphemeralLifetime,
 )
+from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
+from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
-from openhcs.processing.backends.lib_registry.unified_registry import FunctionMetadata
 
 
 def project_custom_function(
