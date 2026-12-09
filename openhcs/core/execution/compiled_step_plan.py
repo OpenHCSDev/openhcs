@@ -104,7 +104,7 @@ class CompiledStepPlan:
     zarr_config: Mapping[str, Any] | None = None
     streaming_configs: dict[str, StreamingConfig] = field(default_factory=dict)
     visualize: bool = False
-    create_openhcs_metadata: bool = False
+    create_workspace_metadata: bool = False
     chainbreaker: bool = False
     error: str | None = None
 
@@ -344,7 +344,7 @@ class CompiledStepPlan:
     def owns_runtime_outputs(self) -> bool:
         """Return whether this context owns the step's runtime outputs."""
         return self.execution_scope.context_owns_outputs(
-            metadata_writer=self.create_openhcs_metadata,
+            metadata_writer=self.create_workspace_metadata,
         )
 
     @property

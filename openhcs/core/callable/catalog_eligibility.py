@@ -6,6 +6,7 @@ import importlib.metadata
 import importlib.util
 import logging
 from collections.abc import Callable, Iterator, Mapping
+from arraypipe.application import Application
 from functools import lru_cache
 from typing import Any
 
@@ -30,7 +31,7 @@ _MEMORY_DECORATOR_IMPORT_MODULES = frozenset(
 
 
 def _allowed_catalog_memory_types() -> frozenset[str]:
-    """Return the installed memory types eligible for OpenHCS registry imports.
+    """Return the installed memory types eligible for this catalog's registry imports.
 
     A declaration whose framework is not installed (an optional extra) is not
     part of this installation's catalog; CPU-only mode further admits NumPy only.
@@ -92,15 +93,15 @@ _REQUIRED_DISTRIBUTIONS_NAME = "REQUIRED_DISTRIBUTIONS"
 
 
 @lru_cache(maxsize=1)
-def _openhcs_requirements() -> tuple[Requirement, ...]:
-    """Return the installed OpenHCS distribution's declared requirements.
+def _application_requirements() -> tuple[Requirement, ...]:
+    """Return the active application's installed distribution requirements.
 
     Installed metadata is fixed for the life of the process; parsing it once
     serves every module the catalog asks about.
     """
 
     return tuple(
-        Requirement(value) for value in importlib.metadata.requires("openhcs") or ()
+        Requirement(value) for value in importlib.metadata.requires(Application.active().name) or ()
     )
 
 
@@ -116,7 +117,7 @@ def _distribution_excluded_by_package_metadata(name: str) -> bool:
     canonical = canonicalize_name(name)
     requirements = tuple(
         requirement
-        for requirement in _openhcs_requirements()
+        for requirement in _application_requirements()
         if canonicalize_name(requirement.name) == canonical
     )
     if not requirements:
@@ -197,7 +198,7 @@ def _catalog_policy_context() -> dict[str, Any]:
         "distributions_excluded_by_package_metadata": sorted(
             {
                 canonicalize_name(requirement.name)
-                for requirement in _openhcs_requirements()
+                for requirement in _application_requirements()
                 if _distribution_excluded_by_package_metadata(requirement.name)
             }
         ),
@@ -304,8 +305,8 @@ def _memory_type_from_decorator(
         return None
 
 
-class DeclaredOpenHCSCanonicalLookup:
-    """Resolve explicit ``openhcs:`` declarations locally without cold catalog builds."""
+class DeclaredCanonicalLookup:
+    """Resolve explicit ``<registry>:`` declarations of this catalog locally without cold catalog builds."""
 
     @classmethod
     def _canonical_metadata_claims(

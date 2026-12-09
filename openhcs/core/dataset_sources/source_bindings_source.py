@@ -10,12 +10,12 @@ from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
 from openhcs.core.config.pipeline_config import source_bindings_defaults_to_base
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source import (
     DeclaredFileSource,
     DiskOnlyDatasetSource,
     ProjectsDeclaredSourceBindingsDatasetSource,
 )
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import FIELDS, METADATA_CONFIG
 from openhcs.core.source.source_binding_workspace import SourceBindingWorkspaceProjector, materialize_source_binding_workspace
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
@@ -29,7 +29,7 @@ class SourceBindingsSource(
     """Handler for arbitrary image folders using source-binding declarations."""
 
     source_name = "source_bindings"
-    metadata_handler_class = OpenHCSMetadataHandler
+    metadata_handler_class = WorkspaceMetadataHandler
 
     @classmethod
     def source_selection_guidance(cls) -> str:
@@ -79,7 +79,7 @@ class SourceBindingsSource(
         parser = SourceSchemaFilenameParser(filemanager, pattern_format)
         super().__init__(
             parser=parser,
-            metadata_handler=OpenHCSMetadataHandler(filemanager),
+            metadata_handler=WorkspaceMetadataHandler(filemanager),
         )
 
         self._source_bindings_config = source_bindings_config
@@ -112,7 +112,7 @@ class SourceBindingsSource(
         """
         if self._list_source_files(dataset_root, filemanager):
             return False
-        metadata_path = dataset_root / OpenHCSMetadataHandler.METADATA_FILENAME
+        metadata_path = dataset_root / WorkspaceMetadataHandler.METADATA_FILENAME
         if not filemanager.exists(str(metadata_path), Backend.DISK.value):
             return False
 
@@ -127,7 +127,7 @@ class SourceBindingsSource(
         ):
             return False
         if (
-            VirtualWorkspaceSourceProjection.from_openhcs_metadata_if_available(
+            VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(
                 dataset_root,
                 metadata,
             )
@@ -162,7 +162,7 @@ class SourceBindingsSource(
             source_files=self._list_source_files(dataset_root, filemanager),
             parser=self.parser,
         )
-        self.metadata_handler = OpenHCSMetadataHandler(filemanager)
+        self.metadata_handler = WorkspaceMetadataHandler(filemanager)
         self._register_virtual_workspace_backend(dataset_root, filemanager)
         return dataset_root
 

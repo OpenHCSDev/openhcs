@@ -1,7 +1,7 @@
 """
 The openhcsdata format: the kernel's own dataset source, reader and writer.
 
-This module provides the OpenHCSDatasetSource, which reads datasets
+This module provides the WorkspaceDatasetSource, which reads datasets
 that have been pre-processed and standardized into the OpenHCS format.
 The metadata for such datasets is defined in an 'openhcs_metadata.json' file.
 """
@@ -19,15 +19,15 @@ from typing import (
 
 from arraypipe.dataset_sources.interfaces import MetadataHandler
 from polystore.constants import Backend
-from openhcs.core.dataset_sources.openhcs_metadata import (
-    OpenHCSMetadataGenerator,
-    OpenHCSMetadataHandler,
-)
 from polystore.filemanager import FileManager
+from openhcs.core.dataset_sources.workspace_metadata import (
+    WorkspaceMetadataGenerator,
+    WorkspaceMetadataHandler,
+)
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataSubdirectories,
     get_metadata_path,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
@@ -45,7 +45,7 @@ def _get_available_filename_parsers():
     }
 
 
-MetadataHandler.register_workspace_metadata_handler_type(OpenHCSMetadataHandler)
+MetadataHandler.register_workspace_metadata_handler_type(WorkspaceMetadataHandler)
 
 
 from openhcs.core.dataset_sources.source import (
@@ -64,7 +64,7 @@ from arraypipe.source.source_projection_set import (
 from openhcs.core.context.processing_context import ExecutingContext
 
 
-class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
+class WorkspaceDatasetSource(PreparedWorkspaceSource, DatasetSource):
     """
     DatasetSource for OpenHCS pre-processed format.
 
@@ -75,13 +75,13 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
 
     # Class attributes for automatic registration
     source_name = "openhcsdata"
-    metadata_handler_class = OpenHCSMetadataHandler
+    metadata_handler_class = WorkspaceMetadataHandler
 
     @classmethod
     def create(
         cls, *, filemanager: FileManager, pattern_format: Optional[str] = None,
         source_bindings_config=None,
-    ) -> OpenHCSDatasetSource:
+    ) -> WorkspaceDatasetSource:
         """Keep the prepared source while applying the declared source bindings."""
 
         handler = super().create(
@@ -111,14 +111,14 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
 
     def __init__(self, filemanager: FileManager, pattern_format: Optional[str] = None):
         """
-        Initialize the OpenHCSDatasetSource.
+        Initialize the WorkspaceDatasetSource.
 
         Args:
             filemanager: FileManager instance for file operations.
             pattern_format: Optional pattern format string, passed to dynamically loaded parser.
         """
         self.filemanager = filemanager
-        self.metadata_handler = OpenHCSMetadataHandler(filemanager)
+        self.metadata_handler = WorkspaceMetadataHandler(filemanager)
         self._parser: Optional[FilenameParser] = None
         self.dataset_root: Optional[Path] = (
             None  # Will be set by factory or post_workspace
@@ -150,7 +150,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
             if not ParserClass:
                 raise ValueError(
                     f"Unknown or unsupported filename parser '{parser_name}' specified in "
-                    f"{OpenHCSMetadataHandler.METADATA_FILENAME} for dataset {self.dataset_root}. "
+                    f"{WorkspaceMetadataHandler.METADATA_FILENAME} for dataset {self.dataset_root}. "
                     f"Available parsers: {list(available_parsers.keys())}"
                 )
 
@@ -207,7 +207,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
         # For now, if None is passed (from our super call), _parser remains None until dynamically loaded.
         # If a specific parser is passed, it will be set.
         logger.debug(
-            "OpenHCSDatasetSource.parser set to: %s",
+            "WorkspaceDatasetSource.parser set to: %s",
             type(value).__name__,
         )
         self._parser = value
@@ -420,7 +420,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
         cls, dataset_root: Union[str, Path], filemanager: FileManager,
     ) -> None:
         """Register storage at its metadata root, not the selected projection child."""
-        workspace_root = OpenHCSMetadataHandler(filemanager).source_workspace_root(dataset_root)
+        workspace_root = WorkspaceMetadataHandler(filemanager).source_workspace_root(dataset_root)
         super().register_workspace_backends(workspace_root, filemanager)
 
     def post_workspace(
@@ -472,7 +472,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
     # - find_metadata_file(self, dataset_root: Union[str, Path])
     # - get_grid_dimensions(self, dataset_root: Union[str, Path])
     # - get_pixel_size(self, dataset_root: Union[str, Path])
-    # These will use our OpenHCSMetadataHandler correctly.
+    # These will use our WorkspaceMetadataHandler correctly.
 
 def update_metadata_for_zarr_conversion(
     dataset_root: Path,
@@ -487,9 +487,9 @@ def update_metadata_for_zarr_conversion(
 
     if zarr_subdir:
         zarr_dir = dataset_root / zarr_subdir
-        metadata_handler = OpenHCSMetadataHandler(context.filemanager)
+        metadata_handler = WorkspaceMetadataHandler(context.filemanager)
         metadata_document = metadata_handler.load_metadata_document(dataset_root)
-        subdirectories = dict(OpenHCSMetadataSubdirectories(metadata_document).items())
+        subdirectories = dict(WorkspaceMetadataSubdirectories(metadata_document).items())
         if original_subdir not in subdirectories:
             raise ValueError(
                 "Zarr conversion metadata is missing original subdirectory "
@@ -562,7 +562,7 @@ def update_metadata_for_zarr_conversion(
                 },
             )
         else:
-            OpenHCSMetadataGenerator(context.filemanager).create_metadata(
+            WorkspaceMetadataGenerator(context.filemanager).create_metadata(
                 context,
                 str(zarr_dir),
                 Backend.ZARR.value,

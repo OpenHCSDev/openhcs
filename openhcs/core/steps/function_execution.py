@@ -28,7 +28,7 @@ from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactI
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
 from openhcs.core.callable.function_pattern_syntax import FunctionGroupKey
 from openhcs.core.constants import LOADABLE_IMAGE_EXTENSIONS
-from openhcs.core.dataset_sources.openhcs_format import update_metadata_for_zarr_conversion
+from openhcs.core.dataset_sources.workspace_format import update_metadata_for_zarr_conversion
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.callable.function_patterns import RuntimeInvocationDomain
 from openhcs.core.source.source_binding_selection import SourceBoundAnchorPatternPolicy

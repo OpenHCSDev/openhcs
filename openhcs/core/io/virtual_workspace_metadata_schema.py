@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Mapping, Sequence
+from arraypipe.application import Application
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
@@ -16,17 +16,15 @@ from polystore.virtual_workspace import SourcePixelRef
 
 
 @dataclass(frozen=True)
-class OpenHCSMetadataConfig(MetadataConfig):
-    """Configuration owned by the OpenHCS metadata file contract."""
+class WorkspaceMetadataConfig(MetadataConfig):
+    """The workspace metadata file contract; the file is named for the active application."""
 
     METADATA_FILENAME: str = field(
-        default_factory=lambda: os.getenv(
-            "OPENHCS_METADATA_FILENAME", "openhcs_metadata.json"
-        )
+        default_factory=lambda: f"{Application.active().name}_metadata.json"
     )
 
 
-METADATA_CONFIG = OpenHCSMetadataConfig()
+METADATA_CONFIG = WorkspaceMetadataConfig()
 
 
 class MetadataWriteError(Exception):
@@ -40,7 +38,7 @@ def get_metadata_path(dataset_root: str | Path) -> Path:
 
 
 @dataclass(frozen=True)
-class OpenHCSMetadataFields:
+class WorkspaceMetadataFields:
     """Field identities declared by the OpenHCS metadata contract.
 
     Shared keys derive from the source-projection serializer declarations so
@@ -73,7 +71,7 @@ class OpenHCSMetadataFields:
     DEFAULT_SUBDIRECTORY: str = "."
 
 
-FIELDS = OpenHCSMetadataFields()
+FIELDS = WorkspaceMetadataFields()
 
 
 JsonScalar: TypeAlias = str | int | float | bool | None
@@ -82,33 +80,33 @@ JsonScalar: TypeAlias = str | int | float | bool | None
 JsonValue: TypeAlias = JsonScalar | Mapping[str, "JsonValue"] | Sequence["JsonValue"]
 
 
-OpenHCSMetadataPayload: TypeAlias = Mapping[str, JsonValue]
+WorkspaceMetadataPayload: TypeAlias = Mapping[str, JsonValue]
 
 
-OpenHCSSubdirectoryPayload: TypeAlias = Mapping[str, JsonValue]
+WorkspaceSubdirectoryPayload: TypeAlias = Mapping[str, JsonValue]
 
 
 @dataclass(frozen=True)
-class OpenHCSMetadataSubdirectories:
+class WorkspaceMetadataSubdirectories:
     """Typed view over OpenHCS metadata subdirectory payloads."""
 
-    metadata: OpenHCSMetadataPayload
+    metadata: WorkspaceMetadataPayload
 
     @classmethod
-    def from_path(cls, path: Path) -> OpenHCSMetadataSubdirectories:
+    def from_path(cls, path: Path) -> WorkspaceMetadataSubdirectories:
         """Load the durable projection document for completed-plate reconciliation."""
         if not path.is_file():
             return cls({})
         with path.open(encoding="utf-8") as stream:
             return cls(json.load(stream))
 
-    def items(self) -> tuple[tuple[str, OpenHCSSubdirectoryPayload], ...]:
+    def items(self) -> tuple[tuple[str, WorkspaceSubdirectoryPayload], ...]:
         subdirectories = self.metadata.get(FIELDS.SUBDIRECTORIES)
         if subdirectories is None:
             return ()
         if not isinstance(subdirectories, Mapping):
             raise RuntimeError("OpenHCS metadata subdirectories must be a mapping.")
-        items: list[tuple[str, OpenHCSSubdirectoryPayload]] = []
+        items: list[tuple[str, WorkspaceSubdirectoryPayload]] = []
         for name, subdirectory in subdirectories.items():
             if not isinstance(subdirectory, Mapping):
                 raise RuntimeError(
@@ -117,7 +115,7 @@ class OpenHCSMetadataSubdirectories:
             items.append((str(name), subdirectory))
         return tuple(items)
 
-    def values(self) -> tuple[OpenHCSSubdirectoryPayload, ...]:
+    def values(self) -> tuple[WorkspaceSubdirectoryPayload, ...]:
         return tuple(subdirectory for _, subdirectory in self.items())
 
     def has_workspace_mapping(self) -> bool:
@@ -136,7 +134,7 @@ class VirtualWorkspaceMapping:
     @classmethod
     def from_subdirectory(
         cls,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> VirtualWorkspaceMapping:
         mapping = subdirectory.get(FIELDS.WORKSPACE_MAPPING)
         if mapping is None:
@@ -178,7 +176,7 @@ class VirtualWorkspaceChannelLabels:
     @classmethod
     def from_subdirectory(
         cls,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> VirtualWorkspaceChannelLabels:
         entries: dict[str, str] = {}
         for colour_axis in AxisFamily.active().with_role(ColourAxis):

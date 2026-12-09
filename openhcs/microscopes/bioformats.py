@@ -19,7 +19,7 @@ from polystore.filemanager import FileManager
 from polystore.ome_zarr_storage import OmeZarrStorageBackend
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     get_metadata_path,
@@ -260,7 +260,7 @@ class BioFormatsHandler(BroadStoreSource, ProjectsDeclaredSourceBindingsDatasetS
                 self.source_metadata_handler.source_dataset(dataset_root),
                 filemanager,
             )
-        self.metadata_handler = OpenHCSMetadataHandler(filemanager)
+        self.metadata_handler = WorkspaceMetadataHandler(filemanager)
         self._register_virtual_workspace_backend(dataset_root, filemanager)
         self.dataset_root = dataset_root
         return dataset_root

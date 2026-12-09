@@ -44,7 +44,7 @@ from openhcs.core.orchestrator.bundle_visualizer_lifecycle import (
     stop_execution_visualizers,
 )
 from openhcs.core.orchestrator.dataset_step_execution import execute_dataset_scoped_steps
-from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget
+from openhcs.core.steps.metadata_targets import WorkspaceMetadataTarget
 from openhcs.core.orchestrator.execution_result import (
     RuntimeExecutionObservation,
     OmitRuntimeRecords,
@@ -233,7 +233,7 @@ def execute_bundle_request(
                     dataset_runtime_observation,
                 )
         finally:
-            OpenHCSMetadataTarget.finalize_completed_dataset(
+            WorkspaceMetadataTarget.finalize_completed_dataset(
                 executing_contexts,
                 runtime_observations=(
                     RuntimeExecutionObservation.from_completed_outputs(

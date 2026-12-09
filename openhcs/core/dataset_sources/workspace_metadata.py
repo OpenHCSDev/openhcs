@@ -30,13 +30,13 @@ from polystore.streaming.viewer_transport import ViewerSourceHandlerABC
 
 from polystore.constants import Backend
 from openhcs.core.context.processing_context import ExecutingContext
-from openhcs.core.dataset_sources.openhcs_metadata_document import OpenHCSMetadata
+from openhcs.core.dataset_sources.workspace_metadata_document import WorkspaceMetadata
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     METADATA_CONFIG,
     MetadataWriteError,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataSubdirectories,
     VirtualWorkspaceMapping,
     get_metadata_path,
 )
@@ -47,7 +47,7 @@ from openhcs.core.source.source_workspace_projection import (
 )
 
 
-class OpenHCSMetadataBase(ABC, metaclass=AutoRegisterMeta):
+class WorkspaceMetadataBase(ABC, metaclass=AutoRegisterMeta):
     """Shared OpenHCS metadata reading and writing."""
 
     __registry_key__ = "__name__"
@@ -59,7 +59,7 @@ class OpenHCSMetadataBase(ABC, metaclass=AutoRegisterMeta):
         self.logger = logging.getLogger(self.__class__.__module__)
 
 
-class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
+class WorkspaceMetadataHandler(GetPixelSizeMetadataHandler, WorkspaceMetadataBase):
     """
     Metadata handler for the OpenHCS pre-processed format.
 
@@ -72,7 +72,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
     def __init__(self, filemanager: FileManager):
         """Bind the file owner and initialize derived metadata views."""
         MetadataHandler.__init__(self)
-        OpenHCSMetadataBase.__init__(self, filemanager)
+        WorkspaceMetadataBase.__init__(self, filemanager)
         self.invalidate_metadata_cache()
 
     def invalidate_metadata_cache(self) -> None:
@@ -221,7 +221,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         subdirectories = self._metadata_subdirectories(metadata_document, dataset_root)
 
         entries = tuple(
-            _openhcs_metadata_view_entry(
+            _workspace_metadata_view_entry(
                 subdirectory_name,
                 subdirectory_data,
             )
@@ -339,7 +339,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         metadata_document = self.source_workspace_metadata_document(dataset_root)
         subdirectories = self._metadata_subdirectories(metadata_document, dataset_root)
         source_projection = (
-            VirtualWorkspaceSourceProjection.from_openhcs_metadata_if_available(
+            VirtualWorkspaceSourceProjection.from_workspace_metadata_if_available(
                 workspace_root, metadata_document
             )
         )
@@ -363,7 +363,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
                 directory.path
                 for directory in self.analysis_result_directories(dataset_root)
             )
-        document = OpenHCSMetadataSubdirectories.from_path(metadata_path)
+        document = WorkspaceMetadataSubdirectories.from_path(metadata_path)
         accepted_entries = {
             name: VirtualWorkspaceSourceProjectionEntries.from_subdirectory(subdirectory)
             for name, subdirectory in document.items()
@@ -376,7 +376,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         self,
         dataset_root: Union[str, Path],
         backend: str,
-        document: OpenHCSMetadataSubdirectories,
+        document: WorkspaceMetadataSubdirectories,
         accepted_entries: Mapping[str, VirtualWorkspaceSourceProjectionEntries],
     ) -> tuple[Path, ...]:
         """Select destinations from the current transaction's accepted entries."""
@@ -461,7 +461,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
     ) -> Dict[str, Any]:
         """Merge no-main output metadata when every subdirectory agrees."""
         metadata_by_subdirectory = {
-            subdirectory_name: _openhcs_metadata_from_subdirectory(
+            subdirectory_name: _workspace_metadata_from_subdirectory(
                 subdirectory_name,
                 subdirectory_data,
             )
@@ -478,7 +478,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
                     dataset_root,
                     field_name,
                 )
-                for field_name in OpenHCSMetadata.consistent_subdirectory_fields()
+                for field_name in WorkspaceMetadata.consistent_subdirectory_fields()
             },
             **{
                 field_name: self._merge_subdirectory_mapping(
@@ -489,7 +489,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
                     dataset_root,
                     field_name,
                 )
-                for field_name in OpenHCSMetadata.collection_fields()
+                for field_name in WorkspaceMetadata.collection_fields()
             },
             **{
                 field_name: self._merge_subdirectory_mapping(
@@ -500,7 +500,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
                     dataset_root,
                     field_name,
                 )
-                for field_name in OpenHCSMetadata.merged_subdirectory_fields()
+                for field_name in WorkspaceMetadata.merged_subdirectory_fields()
             },
         }
 
@@ -772,7 +772,7 @@ class OpenHCSMetadataHandler(GetPixelSizeMetadataHandler, OpenHCSMetadataBase):
         return (self,), cached_workspace_handler
 
 
-_OPENHCS_METADATA_REQUIRED_FIELDS = (
+_WORKSPACE_METADATA_REQUIRED_FIELDS = (
     FIELDS.SOURCE_HANDLER_NAME,
     FIELDS.SOURCE_FILENAME_PARSER_NAME,
     FIELDS.GRID_DIMENSIONS,
@@ -782,13 +782,13 @@ _OPENHCS_METADATA_REQUIRED_FIELDS = (
 )
 
 
-def _openhcs_metadata_from_subdirectory(
+def _workspace_metadata_from_subdirectory(
     subdirectory_name: str,
     subdirectory_data: Mapping[str, Any],
-) -> OpenHCSMetadata:
+) -> WorkspaceMetadata:
     missing_fields = tuple(
         field
-        for field in (*_OPENHCS_METADATA_REQUIRED_FIELDS, *OpenHCSMetadata.collection_fields())
+        for field in (*_WORKSPACE_METADATA_REQUIRED_FIELDS, *WorkspaceMetadata.collection_fields())
         if field not in subdirectory_data
     )
     if missing_fields:
@@ -797,7 +797,7 @@ def _openhcs_metadata_from_subdirectory(
             f"required fields: {missing_fields}"
         )
 
-    return OpenHCSMetadata(
+    return WorkspaceMetadata(
         source_handler_name=str(subdirectory_data[FIELDS.SOURCE_HANDLER_NAME]),
         source_filename_parser_name=str(
             subdirectory_data[FIELDS.SOURCE_FILENAME_PARSER_NAME]
@@ -807,7 +807,7 @@ def _openhcs_metadata_from_subdirectory(
         image_files=list(subdirectory_data[FIELDS.IMAGE_FILES]),
         axis_value_labels={
             field: subdirectory_data[field]
-            for field in OpenHCSMetadata.collection_fields()
+            for field in WorkspaceMetadata.collection_fields()
         },
         available_backends=dict(subdirectory_data[FIELDS.AVAILABLE_BACKENDS]),
         workspace_mapping=_optional_metadata_field(
@@ -831,13 +831,13 @@ def _openhcs_metadata_from_subdirectory(
     )
 
 
-def _openhcs_metadata_view_entry(
+def _workspace_metadata_view_entry(
     subdirectory_name: str,
     subdirectory_data: Mapping[str, Any],
 ) -> MetadataViewEntry:
     """Build one read-only OpenHCS metadata entry and concise summary."""
 
-    metadata = _openhcs_metadata_from_subdirectory(
+    metadata = _workspace_metadata_from_subdirectory(
         subdirectory_name,
         subdirectory_data,
     )
@@ -890,7 +890,7 @@ def _optional_metadata_field(
 
 
 @dataclass(frozen=True)
-class OpenHCSMetadataGenerationRequest:
+class WorkspaceMetadataGenerationRequest:
     """Request for writing one OpenHCS metadata subdirectory."""
 
     context: ExecutingContext
@@ -903,7 +903,7 @@ class OpenHCSMetadataGenerationRequest:
     pixel_size: float | None = None
 
     def for_request_extract_metadata_from_disk_state(self, context, handler):
-        """Handle request presence for OpenHCSMetadataGenerator._extract_metadata_from_disk_state."""
+        """Handle request presence for WorkspaceMetadataGenerator._extract_metadata_from_disk_state."""
         if self.grid_dimensions is None:
             grid_dimensions = handler.metadata_handler.get_metadata_grid_dimensions(context.input_dir)
             pixel_size = handler.metadata_handler.get_metadata_pixel_size(context.input_dir)
@@ -913,7 +913,7 @@ class OpenHCSMetadataGenerationRequest:
         return (grid_dimensions, pixel_size)
 
 
-class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
+class WorkspaceMetadataGenerator(WorkspaceMetadataBase):
     """
     Generator for OpenHCS metadata files.
 
@@ -971,14 +971,14 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
 
             subdir_data = existing.get(FIELDS.SUBDIRECTORIES, {}).get(sub_dir, {})
             if all(
-                field in subdir_data for field in OpenHCSMetadata.collection_fields()
+                field in subdir_data for field in WorkspaceMetadata.collection_fields()
             ):
                 self.logger.debug(f"Metadata for {sub_dir} already complete, skipping")
                 return
 
         # Extract metadata from current state
         current_metadata = self._extract_metadata_from_disk_state(
-            OpenHCSMetadataGenerationRequest(
+            WorkspaceMetadataGenerationRequest(
                 context=context,
                 output_dir=output_dir,
                 write_backend=write_backend,
@@ -1001,8 +1001,8 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
 
     def _extract_metadata_from_disk_state(
         self,
-        request: OpenHCSMetadataGenerationRequest,
-    ) -> OpenHCSMetadata:
+        request: WorkspaceMetadataGenerationRequest,
+    ) -> WorkspaceMetadata:
         """Extract metadata reflecting current disk state after processing.
 
         CRITICAL: Extracts axis value labels
@@ -1045,13 +1045,13 @@ class OpenHCSMetadataGenerator(OpenHCSMetadataBase):
             component_metadata, context.metadata_cache
         )
 
-        return OpenHCSMetadata(
+        return WorkspaceMetadata(
             source_handler_name=handler.source_name,
             source_filename_parser_name=handler.parser.__class__.__name__,
             grid_dimensions=grid_dimensions,
             pixel_size=pixel_size,
             image_files=relative_files,
-            axis_value_labels=OpenHCSMetadata.labels_by_field(merged_metadata),
+            axis_value_labels=WorkspaceMetadata.labels_by_field(merged_metadata),
             available_backends={request.write_backend: True},
             workspace_mapping=None,  # Preserve existing - filtered out by create_metadata()
             main=request.is_main if request.is_main else None,

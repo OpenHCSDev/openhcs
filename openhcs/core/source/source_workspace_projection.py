@@ -31,8 +31,8 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 
 from openhcs.core.io.virtual_workspace_metadata_schema import (
-    OpenHCSMetadataPayload,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataPayload,
+    WorkspaceMetadataSubdirectories,
     VirtualWorkspaceMapping,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
@@ -86,23 +86,23 @@ class VirtualWorkspaceSourceProjection:
         )
 
     @classmethod
-    def from_openhcs_metadata(
+    def from_workspace_metadata(
         cls,
         dataset_root: Path,
-        metadata: OpenHCSMetadataPayload,
+        metadata: WorkspaceMetadataPayload,
     ) -> VirtualWorkspaceSourceProjection:
         builder = VirtualWorkspaceSourceProjectionBuilder(dataset_root)
-        for subdirectory in OpenHCSMetadataSubdirectories(metadata).values():
+        for subdirectory in WorkspaceMetadataSubdirectories(metadata).values():
             builder.ingest_subdirectory(subdirectory)
         return builder.projection()
 
     @classmethod
-    def from_openhcs_metadata_if_available(
+    def from_workspace_metadata_if_available(
         cls,
         dataset_root: Path,
-        metadata: OpenHCSMetadataPayload,
+        metadata: WorkspaceMetadataPayload,
     ) -> VirtualWorkspaceSourceProjection | None:
-        subdirectories = OpenHCSMetadataSubdirectories(metadata)
+        subdirectories = WorkspaceMetadataSubdirectories(metadata)
         if not subdirectories.has_workspace_mapping():
             return None
         builder = VirtualWorkspaceSourceProjectionBuilder(dataset_root)
@@ -111,11 +111,11 @@ class VirtualWorkspaceSourceProjection:
         return builder.projection()
 
     @classmethod
-    def openhcs_metadata_has_workspace_mapping(
+    def workspace_metadata_has_mapping(
         cls,
-        metadata: OpenHCSMetadataPayload,
+        metadata: WorkspaceMetadataPayload,
     ) -> bool:
-        return OpenHCSMetadataSubdirectories(metadata).has_workspace_mapping()
+        return WorkspaceMetadataSubdirectories(metadata).has_workspace_mapping()
 
     def first_virtual_path_value(
         self,
@@ -704,7 +704,7 @@ class VirtualWorkspaceSourceProjectionBuilder:
         default_factory=dict
     )
 
-    def ingest_subdirectory(self, subdirectory: OpenHCSSubdirectoryPayload) -> None:
+    def ingest_subdirectory(self, subdirectory: WorkspaceSubdirectoryPayload) -> None:
         workspace_mapping = VirtualWorkspaceMapping.from_subdirectory(subdirectory)
         self.ingest_workspace_mapping(workspace_mapping)
         self.ingest_accepted_subdirectory(
@@ -733,7 +733,7 @@ class VirtualWorkspaceSourceProjectionBuilder:
 
     def ingest_accepted_subdirectory(
         self,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
         source_projections: VirtualWorkspaceSourceProjectionEntries,
     ) -> None:
         """Ingest admitted projections, then their correlated source fields.

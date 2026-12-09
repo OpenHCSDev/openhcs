@@ -341,7 +341,7 @@ def test_neurite_outgrowth_runs_on_synthetic_plate_as_2d_channel_stack(
         )
         assert len(projected_label_paths) == 8
         metadata_path = output_dataset_root / "openhcs_metadata.json"
-        source_projection = VirtualWorkspaceSourceProjection.from_openhcs_metadata(
+        source_projection = VirtualWorkspaceSourceProjection.from_workspace_metadata(
             output_dataset_root,
             json.loads(metadata_path.read_text()),
         )

@@ -31,7 +31,7 @@ class StepExecutionObservation:
     )
 
     source_projection_entries_by_target: Mapping[
-        OpenHCSMetadataTarget, VirtualWorkspaceSourceProjectionEntries
+        WorkspaceMetadataTarget, VirtualWorkspaceSourceProjectionEntries
     ] = field(default_factory=dict)
 
     def __post_init__(self) -> None:

@@ -14,7 +14,7 @@ from arraypipe.source.source_metadata_records import DurableSourceMetadata
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
     JsonValue,
-    OpenHCSSubdirectoryPayload,
+    WorkspaceSubdirectoryPayload,
 )
 
 
@@ -86,7 +86,7 @@ class VirtualWorkspaceSourceMetadataEntries:
     @classmethod
     def from_subdirectory(
         cls,
-        subdirectory: OpenHCSSubdirectoryPayload,
+        subdirectory: WorkspaceSubdirectoryPayload,
     ) -> VirtualWorkspaceSourceMetadataEntries:
         source_metadata = subdirectory.get(FIELDS.SOURCE_METADATA)
         if source_metadata is None:

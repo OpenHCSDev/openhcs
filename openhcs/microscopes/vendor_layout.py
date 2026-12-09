@@ -11,8 +11,8 @@ from polystore.filemanager import FileManager
 from polystore.metadata_writer import resolve_subdirectory_path
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
 from openhcs.core.dataset_sources.source import DiskOnlyDatasetSource
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from openhcs.core.io.virtual_workspace_metadata_schema import FIELDS
 from openhcs.domains.microscopy.axes import Microscopy
 
@@ -73,7 +73,7 @@ class VirtualMappingSource(DiskOnlyDatasetSource):
         from polystore.exceptions import MetadataNotFoundError
 
 
-        metadata = OpenHCSMetadataHandler(filemanager)._load_metadata_dict(dataset_root)
+        metadata = WorkspaceMetadataHandler(filemanager)._load_metadata_dict(dataset_root)
         if FIELDS.SUBDIRECTORIES not in metadata:
             raise MetadataNotFoundError(
                 f"'{FIELDS.SUBDIRECTORIES}' is missing from metadata for {dataset_root}."

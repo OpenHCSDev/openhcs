@@ -20,7 +20,7 @@ from arraypipe.artifacts.kinds import ArtifactType
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     METADATA_CONFIG,
-    OpenHCSMetadataSubdirectories,
+    WorkspaceMetadataSubdirectories,
 )
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
@@ -33,7 +33,7 @@ from openhcs.domains.microscopy.axes import Microscopy
 
 def projections(plate: Path):
     metadata_path = METADATA_CONFIG.metadata_path(plate)
-    metadata = OpenHCSMetadataSubdirectories(json.loads(metadata_path.read_text()))
+    metadata = WorkspaceMetadataSubdirectories(json.loads(metadata_path.read_text()))
     return tuple(
         projection
         for section in metadata.values()

@@ -36,14 +36,14 @@ import openhcs.core.io.pycodify_formatters  # noqa: F401
 from openhcs.agent.services.endpoint_function_catalog_service import (
     ZMQFunctionCatalogService,
 )
-from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.core.config.pipeline_config import get_all_streaming_ports
-from openhcs.core.config.streaming_config_base import PartitionFilterConfig
-from openhcs.core.util.log_utils import (
+from openhcs.application.log_files import (
     classify_log_file,
     discover_logs,
     get_current_log_file_path,
 )
+from openhcs.application.zmq_config import OpenHCSZMQConfig
+from openhcs.core.config.pipeline_config import get_all_streaming_ports
+from openhcs.core.config.streaming_config_base import PartitionFilterConfig
 from openhcs.application import OpenHCS
 from openhcs.pyqt_gui.config import UIConfig
 from openhcs.pyqt_gui.dialogs.function_selector_dialog import FunctionSelectorDialog

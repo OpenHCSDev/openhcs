@@ -26,10 +26,10 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.core.config.pipeline_config import runtime_config_parameter
 
 
-def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
-    """Wrap an arraybridge decorator with optional OpenHCS prepare metadata."""
+def _with_callable_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
+    """Wrap an arraybridge decorator with optional prepare and processing-contract metadata."""
 
-    def openhcs_decorator(
+    def memory_decorator(
         *args: Any,
         prepare: Any = None,
         contract: Any = None,
@@ -45,7 +45,7 @@ def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
         if processing_contract is None:
             if not callable(contract):
                 raise TypeError(
-                    "OpenHCS memory decorator contract must be a callable "
+                    "Memory decorator contract must be a callable "
                     "arraybridge validator or a ProcessingContract class; got "
                     f"{contract!r}."
                 )
@@ -53,7 +53,7 @@ def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
 
         if args and callable(args[0]) and len(args) == 1:
             wrapped = decorator(image_payload_boundary(args[0]), **kwargs)
-            _attach_openhcs_metadata(
+            _attach_callable_metadata(
                 wrapped,
                 prepare=prepare,
                 processing_contract=processing_contract,
@@ -64,7 +64,7 @@ def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
 
         def decorate(target: Any) -> Any:
             wrapped = arraybridge_decorator(image_payload_boundary(target))
-            _attach_openhcs_metadata(
+            _attach_callable_metadata(
                 wrapped,
                 prepare=prepare,
                 processing_contract=processing_contract,
@@ -73,10 +73,10 @@ def _with_openhcs_metadata(decorator: Callable[..., Any]) -> Callable[..., Any]:
 
         return decorate
 
-    openhcs_decorator.__name__ = getattr(decorator, "__name__", "openhcs_decorator")
-    openhcs_decorator.__doc__ = getattr(decorator, "__doc__", None)
-    openhcs_decorator.__module__ = __name__
-    return openhcs_decorator
+    memory_decorator.__name__ = getattr(decorator, "__name__", "memory_decorator")
+    memory_decorator.__doc__ = getattr(decorator, "__doc__", None)
+    memory_decorator.__module__ = __name__
+    return memory_decorator
 
 
 def _declares_image_payload(annotation: Any, *, member: type) -> bool:
@@ -168,7 +168,7 @@ def image_payload_boundary(wrapped: Any) -> Any:
     return image_payload_callable
 
 
-def _attach_openhcs_metadata(
+def _attach_callable_metadata(
     wrapped: Any,
     *,
     prepare: Any,
@@ -259,9 +259,9 @@ def _strip_unowned_semantic_controls(wrapped: Any, contract: Any) -> None:
         wrapped.__signature__ = signature.replace(parameters=filtered_parameters)
 
 
-memory_types = _with_openhcs_metadata(_arraybridge.memory_types)
+memory_types = _with_callable_metadata(_arraybridge.memory_types)
 for _memory_type in MemoryType:
-    globals()[_memory_type.value] = _with_openhcs_metadata(
+    globals()[_memory_type.value] = _with_callable_metadata(
         getattr(_arraybridge, _memory_type.value)
     )
 

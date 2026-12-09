@@ -55,7 +55,7 @@ from openhcs.core.config.streaming_config_base import (
     PartitionFilterConfig,
     StreamingConfig,
 )
-from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataHandler
+from openhcs.core.dataset_sources.workspace_metadata import WorkspaceMetadataHandler
 from openhcs.core.execution.compiled_execution import (
     CompiledExecutionBundle,
     CompiledRuntimeEnvironmentPlan,
@@ -290,8 +290,8 @@ class PipelineCompiler:
 
         from polystore.metadata_writer import get_subdirectory_name
 
-        openhcs_metadata_handler = OpenHCSMetadataHandler(context.filemanager)
-        metadata = openhcs_metadata_handler._load_metadata_dict(dataset_root)
+        workspace_metadata_handler = WorkspaceMetadataHandler(context.filemanager)
+        metadata = workspace_metadata_handler._load_metadata_dict(dataset_root)
         subdirs = metadata["subdirectories"]
         original_subdir = get_subdirectory_name(context.input_dir, dataset_root)
         uses_virtual_workspace = (
@@ -332,7 +332,7 @@ class PipelineCompiler:
                     step_name=step.name,
                     axis_id=session.axis_id,
                     error="Missing from path planning phase by PipelinePathPlanner",
-                    create_openhcs_metadata=session.metadata_writer,
+                    create_workspace_metadata=session.metadata_writer,
                 )
                 continue
 
@@ -340,7 +340,7 @@ class PipelineCompiler:
             current_plan.step_scope_id = session.pipeline.step_scope_ids[step_index]
             current_plan.step_name = step.name
             current_plan.axis_id = session.axis_id
-            current_plan.create_openhcs_metadata = session.metadata_writer
+            current_plan.create_workspace_metadata = session.metadata_writer
             current_plan.variable_components = (
                 step.processing_config.variable_components
             )

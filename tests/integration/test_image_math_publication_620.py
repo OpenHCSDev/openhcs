@@ -4,7 +4,7 @@ from arraypipe.source.source_matchers import FromFileName
 from arraypipe.source.source_metadata_filters import MetadataExtractionRule
 from arraypipe.source.source_voxel_spacing import SourceVoxelSpacing
 
-from openhcs.core.io.virtual_workspace_metadata_schema import OpenHCSMetadataSubdirectories
+from openhcs.core.io.virtual_workspace_metadata_schema import WorkspaceMetadataSubdirectories
 from openhcs.core.io.virtual_workspace_source_entries import VirtualWorkspaceSourceProjectionEntries
 from dataclasses import replace
 from hashlib import sha256
@@ -86,10 +86,10 @@ def test_registered_mixed_image_math_publishes_once_in_both_operand_orders(tmp_p
     saved = tuple((plate / 'images').glob('*.tif'))
     assert len(saved) == 4
     persisted = json.loads((plate / 'openhcs_metadata.json').read_text())
-    projection = VirtualWorkspaceSourceProjection.from_openhcs_metadata(plate, persisted)
+    projection = VirtualWorkspaceSourceProjection.from_workspace_metadata(plate, persisted)
     # The lookup intentionally indexes relative and absolute aliases; count the
     # original persisted declarations, not the derived lookup's keys.
-    declared = tuple(entry for directory in OpenHCSMetadataSubdirectories(persisted).values()
+    declared = tuple(entry for directory in WorkspaceMetadataSubdirectories(persisted).values()
                      for entry in VirtualWorkspaceSourceProjectionEntries.from_subdirectory(directory).entries.values())
     assert len(declared) == 4
     for name, pixels in expected.items():
