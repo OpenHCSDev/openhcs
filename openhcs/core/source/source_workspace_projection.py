@@ -22,7 +22,7 @@ from typing import TypeVar
 
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.source.source_path_identity import source_path_identity, source_path_join
-from openhcs.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
 from openhcs.core.source.source_metadata import SourceMetadataFields
 from openhcs.core.source.source_matching import (

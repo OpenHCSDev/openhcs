@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import TypeVar
 
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.payload.image_file_serialization import ImageFileFormat
 from openhcs.core.payload.runtime_profile import RuntimeProfileLogger

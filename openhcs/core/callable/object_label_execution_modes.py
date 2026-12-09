@@ -9,13 +9,13 @@ from typing import Any
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_execution_modes import (
     FullStackExecution,
     ImagePayloadExecutionMode,
 )
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class SingletonRuntimeSlice(ABC):

@@ -18,7 +18,7 @@ from openhcs.core.execution.execution_state import (
     TerminalExecutionStatus,
     parse_terminal_status,
 )
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,
     DebugTerminalSummary,

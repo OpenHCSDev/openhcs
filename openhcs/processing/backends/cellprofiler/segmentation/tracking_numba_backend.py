@@ -10,11 +10,11 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.object_labels.object_label_storage import dense_label_centers_2d_numba
+from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler.shared._backend import (
     CellProfilerBackendStrategyMixin,
     NumbaNumpyDefaultBackend,
 )
-from openhcs.utils.numba_runtime import njit
 
 
 @dataclass(frozen=True, slots=True)

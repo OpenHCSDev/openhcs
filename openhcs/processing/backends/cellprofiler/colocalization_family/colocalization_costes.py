@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from openhcs.utils.numba_runtime import njit
+from openhcs.core.util.numba_runtime import njit
 
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_costes_prefix import (
     _cellprofiler_mean_variance_float32,

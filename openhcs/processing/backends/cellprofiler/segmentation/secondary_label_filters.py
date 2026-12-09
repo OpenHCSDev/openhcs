@@ -10,9 +10,9 @@ from openhcs.core.object_labels.runtime_object_label_building import SourceImage
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.object_labels.runtime_relationships import DirectedObjectRelationshipPayload
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.object_label_variants import UneditedLabels
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
-from openhcs.utils.numba_runtime import njit
 
 
 @dataclass(frozen=True)

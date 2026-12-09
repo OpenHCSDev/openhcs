@@ -6,7 +6,7 @@ from typing import Any, Mapping, Sequence
 
 from arraybridge.devices import HOST, AcceleratorDevice, Device
 
-from openhcs.constants.constants import MemoryType
+from arraybridge.types import MemoryType
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,

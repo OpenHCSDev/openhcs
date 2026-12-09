@@ -17,7 +17,6 @@ from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.payload.runtime_array_values import is_array_payload
 from openhcs.core.payload.runtime_tabular_values import is_table_payload
-from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 
 
@@ -137,9 +136,13 @@ class ArtifactMaterializationPayload(ABC):
         del context, plan, output_key, output_plan, build_path_preview, preview_cls
         return None
 
-    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
-        """Bind table identity and destinations from this one materialization."""
-        return None
+    def observed_runtime_export_contents(
+        self,
+        contents: Iterable[tuple[Path, str]],
+    ) -> tuple[tuple[Path, Path, str], ...]:
+        """Project `(output_dir, output_path, text)` entries when exported at runtime."""
+        del contents
+        return ()
 
     def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
         """Answer participates_in_runtime_export_observation branch for RuntimeExportExpectation.from_output_specs."""

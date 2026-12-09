@@ -67,7 +67,7 @@ from openhcs.authoring.session.operations.pipelines import (
 from openhcs.authoring.session.pipelines import PipelineObjectStateBinding
 from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import PipelineStepsView
-from openhcs.constants.input_source import InputSource
+from openhcs.core.config.input_source import InputSource
 from openhcs.core.config.pipeline_config import (
     PipelineConfig,
     ProcessingConfig,

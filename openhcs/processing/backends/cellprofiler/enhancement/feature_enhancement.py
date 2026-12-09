@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, ClassVar
 import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.callable.callable_request_decorators import processing_prepare
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
@@ -17,7 +18,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     MethodKeyedStrategy,
     OpencvBackendProvider,
 )
-from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy

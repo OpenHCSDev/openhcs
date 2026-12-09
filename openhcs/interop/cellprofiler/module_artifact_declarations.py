@@ -7,7 +7,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import ClassVar
 
-from openhcs.constants.input_source import InputSource, ReadPipelineStart
 from openhcs.core.artifacts.plans import ArtifactInputPlan
 from openhcs.core.artifacts.specs import (
     ArtifactSpec,
@@ -33,6 +32,7 @@ from openhcs.core.callable.callable_contract import (
     CallableContract,
 )
 from openhcs.core.callable.callable_declarations import ImagePayloadConsumption
+from openhcs.core.config.input_source import InputSource, ReadPipelineStart
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.measurements.runtime_measurements import MeasurementScope

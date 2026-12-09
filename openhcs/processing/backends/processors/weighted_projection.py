@@ -6,7 +6,7 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.callable.callable_preparation import RegisteredNumbaKernelPreparation
-from openhcs.utils.numba_runtime import NUMBA_FLOAT_DTYPES, njit
+from openhcs.core.util.numba_runtime import NUMBA_FLOAT_DTYPES, njit
 
 
 @njit(cache=True)

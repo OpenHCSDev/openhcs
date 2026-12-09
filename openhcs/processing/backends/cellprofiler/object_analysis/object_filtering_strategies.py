@@ -15,12 +15,12 @@ from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
 )
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,
     child_count_feature_child_name,
 )
-from openhcs.utils.numba_runtime import njit
 
 
 @dataclass(frozen=True, kw_only=True)

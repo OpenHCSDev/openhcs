@@ -19,10 +19,14 @@ from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConf
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
 )
+from openhcs.core.config.input_source import (
+    InputSource,
+    ReadPipelineStart,
+    ReadPreviousStep,
+)
 from openhcs.core.measurements.measurement_declarations import ObjectLocationFeatureMarker
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
-from openhcs.constants.input_source import InputSource, ReadPipelineStart, ReadPreviousStep
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.callable.callable_contract import CallableContract

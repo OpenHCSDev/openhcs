@@ -7,7 +7,7 @@ from typing import ClassVar, Mapping, Sequence
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
 from openhcs.core.payload.runtime_image_values import (

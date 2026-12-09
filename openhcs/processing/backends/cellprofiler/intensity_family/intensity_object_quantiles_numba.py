@@ -8,7 +8,7 @@ from operator import attrgetter
 from typing import Generic, TypeAlias, TypeVar
 
 import numpy as np
-from openhcs.utils.numba_runtime import njit
+from openhcs.core.util.numba_runtime import njit
 
 ObjectIntensity3DScanResult: TypeAlias = tuple[np.ndarray, ...]
 ObjectIntensity3DQuantileResult: TypeAlias = tuple[

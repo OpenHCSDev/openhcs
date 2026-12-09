@@ -13,7 +13,7 @@ the selected TIFFs were copied away from that plate metadata.
 
 from pathlib import Path
 
-from openhcs.constants.input_source import ReadPipelineStart
+from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyProcessingConfig,

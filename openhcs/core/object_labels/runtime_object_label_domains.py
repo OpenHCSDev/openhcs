@@ -12,7 +12,6 @@ from abc import abstractmethod
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from metaclass_registry import AutoRegisterMeta
-from openhcs._registry import NominalTypeKeyedRegistry
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
@@ -20,6 +19,7 @@ from openhcs.core.payload.runtime_tabular_values import MeasurementObjectRowIden
 from typing import Any
 from typing import ClassVar
 
+from openhcs.core.registry import NominalTypeKeyedRegistry
 from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_provenance_requirements import SourcePlaneIndexedProvenanceExpansion
 from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter

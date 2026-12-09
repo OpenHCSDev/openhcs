@@ -26,8 +26,8 @@ from pathlib import Path
 
 from polystore.streaming.identity import StreamProducerIdentity
 
+from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
-from openhcs.constants.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyPathPlanningConfig,

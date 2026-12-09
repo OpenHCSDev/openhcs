@@ -5,9 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from pathlib import Path
 
-
 from openhcs.core.materialization.contracts import MaterializationSpec
-from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 
 class FromTableContentsMaterializationSpec(MaterializationSpec):
@@ -28,8 +26,12 @@ class FromTableContentsMaterializationSpec(MaterializationSpec):
     def participates_in_runtime_export_observation(self) -> bool:
         return False
 
-    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
-        return None
+    def observed_runtime_export_contents(
+        self,
+        contents: Iterable[tuple[Path, str]],
+    ) -> tuple[tuple[Path, Path, str], ...]:
+        del contents
+        return ()
 
 
 class TerminalMaterializationSpec(FromTableContentsMaterializationSpec):

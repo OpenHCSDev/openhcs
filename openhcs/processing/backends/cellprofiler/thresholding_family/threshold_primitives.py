@@ -14,6 +14,7 @@ from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.measurements.runtime_measurements import MeasurementScalarLiteral
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.image_normalization import normalize_cellprofiler_image_payload
 from openhcs.interop.cellprofiler.module_settings import CellProfilerModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
@@ -46,7 +47,6 @@ from openhcs.processing.backends.cellprofiler.thresholding_family.thresholding_t
     _weighted_otsu_threshold_numba_compatible,
     _yen_threshold_numba,
 )
-from openhcs.utils.numba_runtime import njit
 
 CELLPROFILER_BASIC_THRESHOLD_SMOOTHING_SCALE = 1.3488
 

@@ -7,7 +7,6 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     aligned_image_stack_kwargs,
@@ -18,6 +17,7 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ImagePayloadExecutionMode(KeyedAutoRegistry, registry_key="key"):

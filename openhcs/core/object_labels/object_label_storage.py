@@ -18,7 +18,7 @@ from openhcs.core.payload.runtime_slice_memory import (
     stack_runtime_slices,
     unplanned_device,
 )
-from openhcs.utils.numba_runtime import njit
+from openhcs.core.util.numba_runtime import njit
 
 
 def normalize_source_label_data(data: object, channel_axis: int) -> object:

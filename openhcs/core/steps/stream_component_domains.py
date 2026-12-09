@@ -8,8 +8,8 @@ from typing import ClassVar, TypeAlias
 from polystore.exceptions import MetadataNotFoundError
 from polystore.streaming.viewer_transport import ViewerStreamSourceIdentity
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue
 from openhcs.runtime.viewer.viewer_component_system import ViewerComponentLayout
 

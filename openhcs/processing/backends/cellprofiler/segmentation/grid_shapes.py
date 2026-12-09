@@ -11,7 +11,6 @@ import numpy as np
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.core.callable.processing_contracts import Pure2DContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
@@ -27,6 +26,8 @@ from openhcs.core.object_labels.object_label_storage import object_label_dense_a
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
+from openhcs.core.registry import KeyedAutoRegistry
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels import (
     _apply_circle_mask_numba,
@@ -37,7 +38,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels im
     _spot_center_lookup_numba,
     centers_of_labels,
 )
-from openhcs.utils.numba_runtime import njit
 
 
 def label_centroid_extremes(

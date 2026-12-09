@@ -49,7 +49,7 @@ from openhcs.agent.dto.viewer_window_control_request import (
 )
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.core.config.streaming_config_declarations import ViewerType
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
     ViewerPayloadControlOptions,

@@ -13,6 +13,7 @@ from openhcs.core.object_labels.object_label_storage import (
 from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
@@ -43,7 +44,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     CentrosomeBackendProvider,
     NumbaBackendProvider,
 )
-from openhcs.utils.numba_runtime import njit
 from openhcs.constants.constants import MemoryType
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import (

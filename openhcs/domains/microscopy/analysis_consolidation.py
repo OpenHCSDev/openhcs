@@ -6,18 +6,26 @@ import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import pandas as pd
+from polystore.filemanager import FileManager
 
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.context.processing_context import ExecutingContext
+from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
+from openhcs.core.materialization.outputs import Output
+from openhcs.core.steps.function_artifact_materialization import (
+    MaterializedRuntimeArtifact,
+    RuntimeArtifactMaterialization,
+)
 from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,
     PlateMetadataConfig,
 )
-from openhcs.processing.backends.analysis.consolidate_analysis_results import consolidate_runtime_analysis_table_output_groups
+from openhcs.processing.backends.analysis.consolidate_analysis_results import (
+    consolidate_runtime_analysis_table_output_groups,
+)
 from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
     AnalysisSummaryWriter,
     RuntimeAnalysisTableOutput,
@@ -27,13 +35,7 @@ from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
 
 logger = logging.getLogger(__name__)
 
-from polystore.filemanager import FileManager
-from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
-from openhcs.core.steps.function_artifact_materialization import (
-MaterializedRuntimeArtifact,
-RuntimeArtifactMaterialization,
-)
-from openhcs.core.materialization.outputs import Output
+
 @dataclass(frozen=True, slots=True)
 class RuntimeAnalysisSummaryDestination:
     """Compiled persistent destination shared by runtime analysis outputs."""
@@ -120,7 +122,32 @@ class RuntimeAnalysisConsolidationInputs:
         contents: Iterable[tuple[Path, str]],
     ) -> RuntimeAnalysisConsolidationInputs | None:
         """Bind table identity and destinations from this one materialization."""
-        return materialization.spec._from_table_contents(config, plan, contents, materialization, cls, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output)
+        if not config.enabled:
+            return None
+        backend = plan.runtime_artifact_materialization.require_persistent_backend()
+        destination = RuntimeAnalysisSummaryDestination(
+            backend=backend,
+            images_dir=plan.artifact_images_dir,
+        )
+        output_groups: dict[
+            tuple[Path, RuntimeAnalysisSummaryDestination],
+            list[RuntimeAnalysisTableOutput],
+        ] = {}
+        for output_dir, output_path, content in (
+            materialization.spec.observed_runtime_export_contents(contents)
+        ):
+            output_groups.setdefault((output_dir, destination), []).append(
+                runtime_analysis_table_output(
+                    materialization,
+                    output_path=output_path,
+                    csv_content=content,
+                    pipeline_position=plan.pipeline_position,
+                )
+            )
+        return cls._from_groups(
+            output_groups,
+            {RuntimeAnalysisSummaryDestination(backend, str(plan.output_dir))},
+        )
 
     @classmethod
     def combine(

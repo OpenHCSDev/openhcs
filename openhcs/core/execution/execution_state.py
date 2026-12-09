@@ -10,13 +10,13 @@ from typing import Any, ClassVar
 
 from zmqruntime.messages import MessageFields
 
-from openhcs._registry import KeyedAutoRegistry
-from openhcs.constants.constants import (
+from openhcs.core.execution.orchestrator_states import (
     OrchestratorCompleted,
     OrchestratorExecFailed,
     OrchestratorReady,
     OrchestratorState,
 )
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)

@@ -8,10 +8,8 @@ import traceback
 from collections.abc import Callable, Mapping, Sequence
 from itertools import zip_longest
 
-from openhcs.constants.constants import (
-    LOADABLE_IMAGE_EXTENSIONS,
-    Backend,
-)
+from polystore.constants import Backend
+from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.artifact_store.runtime_artifact_inputs import RuntimeArtifactInput
 from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.axes.component_group_scope import (

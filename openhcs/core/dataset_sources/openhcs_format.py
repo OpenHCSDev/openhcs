@@ -17,7 +17,7 @@ from typing import (
     Union,
 )
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.dataset_sources.openhcs_metadata import (
     OpenHCSMetadataGenerator,
     OpenHCSMetadataHandler,

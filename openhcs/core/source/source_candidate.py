@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from itertools import product
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Mapping
 
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_matching import with_source_component_metadata
@@ -24,7 +25,6 @@ from openhcs.core.source.source_path_identity import (
     source_path_posix,
 )
 from openhcs.core.source.source_projection import require_source_pixel_ref
-from openhcs.domains.microscopy.axes import Microscopy
 
 
 @dataclass(frozen=True)
@@ -225,9 +225,15 @@ class SourceCandidate:
             SourceMetadataFields.identity_items(self.metadata),
         )
 
-    def for_candidate_declared_crop_candidates(self) -> bool:
-        """Handle candidate presence for _declared_crop_candidates."""
-        return self.declared_address is not None and self.declared_address.value_for(Microscopy.ZIndex) == '1' and (self.declared_address.value_for(Microscopy.Timepoint) == '1')
+    def matches_declared_axis_values(
+        self,
+        expected: Iterable[tuple[type[Axis], str]],
+    ) -> bool:
+        """Return whether this candidate's declared address matches every axis value."""
+        return self.declared_address is not None and all(
+            self.declared_address.value_for(axis) == value
+            for axis, value in expected
+        )
 
     def for_candidate_expanded_binding_candidates(self, binding, owner, filemanager, source_root: Path) -> tuple[SourceCandidate, ...]:
         """Handle candidate presence for SourceBindingWorkspaceProjector._expanded_binding_candidates."""

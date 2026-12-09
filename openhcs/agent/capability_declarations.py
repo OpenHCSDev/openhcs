@@ -17,7 +17,6 @@ from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiBridgeConnectionSpec
 from formbridge.contracts import AGENT_PARAMETER_DESCRIPTION_METADATA_KEY
-from openhcs._registry import KeyedAutoRegistry
 from openhcs.agent.authoring_contexts import AuthoringContextDeclaration
 from openhcs.agent.capability_exposition import (
     AgentCapabilityExposition,
@@ -43,6 +42,7 @@ from openhcs.agent.capability_transport import (
     require_agent_type_contract,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
+from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.core.util.jsonable import Jsonable, JsonableTypeMeta
 
 

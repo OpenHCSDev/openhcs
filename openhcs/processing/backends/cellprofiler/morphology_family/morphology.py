@@ -1170,7 +1170,7 @@ def combineobjects(
     )
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class SplitOrMergeInputTopology(KeyedAutoRegistry, registry_key="function_name"):

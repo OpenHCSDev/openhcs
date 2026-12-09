@@ -23,7 +23,8 @@ from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 from polystore.virtual_workspace import SourcePixelRef, VirtualWorkspaceBackend
 from python_introspect import AnnotationChoices
 
-from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS, Backend
+from polystore.constants import Backend
+from openhcs.constants.constants import LOADABLE_IMAGE_EXTENSIONS
 from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.dataset_sources.filename_parser import FilenameParserCapability
 from openhcs.core.io.virtual_workspace_metadata_schema import (

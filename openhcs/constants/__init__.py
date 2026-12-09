@@ -4,7 +4,6 @@ Constants for OpenHCS.
 This module exports all constants defined in the constants submodules.
 """
 
-from openhcs.constants.input_source import InputSource
 
 # These imports are re-exported through __all__
 from openhcs.constants.constants import (  # Backend constants; Memory constants; I/O constants; Pipeline constants; Default constants
@@ -19,6 +18,7 @@ from openhcs.constants.constants import (  # Backend constants; Memory constants
     Backend,
     MemoryType,
 )
+from openhcs.core.config.input_source import InputSource
 
 __all__ = [
     # Backends

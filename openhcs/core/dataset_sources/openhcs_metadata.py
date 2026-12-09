@@ -14,7 +14,7 @@ from polystore.exceptions import MetadataNotFoundError
 from polystore.filemanager import FileManager
 from polystore.streaming.viewer_transport import ViewerMicroscopeHandlerABC
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.filename_parser import (

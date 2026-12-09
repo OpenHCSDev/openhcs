@@ -34,7 +34,7 @@ def require_source_pixel_ref(value: object, message: str) -> SourcePixelRef:
     return value
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class SourceProjection(KeyedAutoRegistry, registry_key="projection_role"):

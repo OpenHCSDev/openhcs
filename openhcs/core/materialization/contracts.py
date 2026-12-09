@@ -31,7 +31,6 @@ from openhcs.core.materialization.outputs import (
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import SourceImageIdentity
 from openhcs.core.steps.function_output_identity import FunctionOutputIdentity
-from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 
 logger = logging.getLogger(__name__)
 
@@ -436,15 +435,14 @@ class MaterializationSpec(ArtifactMaterializationPayload):
             for output_options in self.outputs
         )
 
-    def _from_table_contents(self, config: AnalysisConsolidationConfig, plan, contents: Iterable[tuple[Path, str]], materialization, owner, RuntimeAnalysisSummaryDestination, runtime_analysis_table_output):
-        if not config.enabled:
-            return None
-        backend = plan.runtime_artifact_materialization.require_persistent_backend()
-        destination = RuntimeAnalysisSummaryDestination(backend=backend, images_dir=plan.artifact_images_dir)
-        output_groups = {}
-        for output_path, content in contents:
-            output_groups.setdefault((output_path.parent, destination), []).append(runtime_analysis_table_output(materialization, output_path=output_path, csv_content=content, pipeline_position=plan.pipeline_position))
-        return owner._from_groups(output_groups, {RuntimeAnalysisSummaryDestination(backend, str(plan.output_dir))})
+    def observed_runtime_export_contents(
+        self,
+        contents: Iterable[tuple[Path, str]],
+    ) -> tuple[tuple[Path, Path, str], ...]:
+        return tuple(
+            (output_path.parent, output_path, content)
+            for output_path, content in contents
+        )
 
     def for_participates_in_runtime_export_observation_from_output_specs(self, spec):
         return (spec,)

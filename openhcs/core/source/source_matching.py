@@ -201,7 +201,7 @@ class SourceImageSetIdentity:
         return cls((("source_path", source_path_identity_key(fallback_source_path)),))
 
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)

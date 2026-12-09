@@ -20,11 +20,10 @@ from enum import Enum
 from abc import ABC, abstractmethod
 from arraybridge.decorators import DtypeConversion, DtypeConversionConfig
 from polystore import config as _polystore_config
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.axes.axis_boundaries import GroupingChoices, VariableAxisChoices
 from openhcs.core.axes.axis_declarations import Axis, AxisFamily, AxisRole, ColourAxis, GroupingDeclaration, PartitionAxis, StackAxis, TileAxis, TimeAxis
 from metaclass_registry import REPLACES_REGISTERED_ATTRIBUTE, AutoRegisterMeta
-from openhcs.constants.input_source import InputSource, ReadPreviousStep
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
     Enableable,
@@ -41,6 +40,12 @@ from zmqruntime.config import (
 from zmqruntime.viewer_protocol import ViewerWireValue
 from zmqruntime.transport import get_default_transport_mode
 
+from openhcs.core.axes.declared_axes import (
+    DECLARED_AXES_FIELD,
+    DeclaredAxes,
+    DeclaredAxis,
+)
+from openhcs.core.config.input_source import InputSource, ReadPreviousStep
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice, DatasetSourceChoices
 from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
@@ -66,11 +71,6 @@ from openhcs.core.source.source_metadata_filters import (
     normalize_source_binding_values,
 )
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
-from openhcs.runtime.viewer.declared_axes import (
-    DECLARED_AXES_FIELD,
-    DeclaredAxes,
-    DeclaredAxis,
-)
 from openhcs.runtime.viewer.napari_display_settings import (
     NapariDisplaySettings,
     NapariSlots,

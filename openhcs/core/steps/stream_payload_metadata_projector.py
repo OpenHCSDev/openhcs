@@ -12,6 +12,7 @@ from polystore.streaming.viewer_transport import (
 from zmqruntime.viewer_protocol import ViewerWireField, ViewerWireValue
 
 from openhcs.core.axes.axis_declarations import AxisFamily
+from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
@@ -25,7 +26,6 @@ from openhcs.core.steps.stream_component_domains import (
     StreamComponentDomainMetadataItems,
     StreamComponentNameMap,
 )
-from openhcs.runtime.viewer.declared_axes import DeclaredAxes
 from openhcs.runtime.viewer.viewer_component_coordinates import (
     ComponentValue,
     ViewerComponentValueParser,

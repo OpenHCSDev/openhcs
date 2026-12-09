@@ -13,9 +13,9 @@ from typing import Annotated, ClassVar
 
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
+from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_object_artifact_declarations import ObjectArtifactOutputModule
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
-from openhcs.utils.numba_runtime import njit
 
 from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType

@@ -9,7 +9,7 @@ from pathlib import Path
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import JsonValue
 
-from openhcs.constants.constants import Backend
+from polystore.constants import Backend
 from openhcs.core.dataset_sources.metadata_component_values import AnalysisResultDirectory
 from openhcs.core.io.result_file_formats import ResultFileFormat
 from openhcs.core.payload.image_file_serialization import ImageFileFormat

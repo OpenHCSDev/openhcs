@@ -5,7 +5,7 @@ from enum import Enum
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs._registry import KeyedAutoRegistry
+from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ObjectLabelRepresentation(str, Enum):

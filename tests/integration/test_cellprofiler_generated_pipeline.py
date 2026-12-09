@@ -1,5 +1,6 @@
 from __future__ import annotations
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
+from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -36,7 +37,6 @@ from benchmark.datasets.cache import (
     resolve_benchmark_path_root,
 )
 from openhcs.constants import Backend
-from openhcs.constants.input_source import ReadPipelineStart
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     ImageArtifactType,

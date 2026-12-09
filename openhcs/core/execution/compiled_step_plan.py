@@ -22,7 +22,8 @@ from openhcs.core.execution.step_plan_components import (
 )
 from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
-from openhcs.constants.constants import Backend, MemoryType
+from arraybridge.types import MemoryType
+from polystore.constants import Backend
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,

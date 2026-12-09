@@ -11,13 +11,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
-from openhcs.constants.constants import (
-    Backend,
-    OrchestratorCreated,
-    OrchestratorInitFailed,
-    OrchestratorReady,
-    OrchestratorState,
-)
+from polystore.constants import Backend
 from openhcs.core.config.pipeline_config import (
     GlobalPipelineConfig,
     PipelineConfig,
@@ -27,6 +21,12 @@ from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.core.dataset_sources.openhcs_metadata import OpenHCSMetadataGenerator
 from openhcs.core.debug.debug_execution_policies import NoOpDebugExecutionPolicy
+from openhcs.core.execution.orchestrator_states import (
+    OrchestratorCreated,
+    OrchestratorInitFailed,
+    OrchestratorReady,
+    OrchestratorState,
+)
 from openhcs.core.io.viewer_streaming_lifecycle import StreamingViewerLifecycle
 from openhcs.core.source.source_workspace_projection_cache import WorkspaceSourceProjections
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
