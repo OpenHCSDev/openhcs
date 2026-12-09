@@ -542,7 +542,7 @@ class DatasetSource(
                 Backend.DISK.value: True,
                 Backend.VIRTUAL_WORKSPACE.value: True,
             },
-            FIELDS.MICROSCOPE_HANDLER_NAME: self.source_name,
+            FIELDS.SOURCE_HANDLER_NAME: self.source_name,
             FIELDS.SOURCE_FILENAME_PARSER_NAME: self.parser.__class__.__name__,
             FIELDS.GRID_DIMENSIONS: self.metadata_handler.get_grid_dimensions(
                 dataset_root

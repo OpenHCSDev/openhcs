@@ -167,7 +167,7 @@ class AtomicMetadataWriter:
                     serializer.component_metadata(projections, labels=component_labels)
                 )
             subdirectory[FIELDS.IMAGE_FILES] = list(published_paths)
-            subdirectory[FIELDS.MICROSCOPE_HANDLER_NAME] = microscope_handler_name
+            subdirectory[FIELDS.SOURCE_HANDLER_NAME] = microscope_handler_name
             subdirectory[FIELDS.SOURCE_FILENAME_PARSER_NAME] = (
                 source_filename_parser_name
             )

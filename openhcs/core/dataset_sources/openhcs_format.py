@@ -403,7 +403,7 @@ class OpenHCSDatasetSource(PreparedWorkspaceSource, DatasetSource):
         subdir_metadata: Mapping[str, object],
         filemanager: FileManager,
     ) -> None:
-        source_handler_name = str(subdir_metadata[FIELDS.MICROSCOPE_HANDLER_NAME])
+        source_handler_name = str(subdir_metadata[FIELDS.SOURCE_HANDLER_NAME])
         source_handler_type = DatasetSource.__registry__.get(source_handler_name)
         if source_handler_type is None:
             raise ValueError(
