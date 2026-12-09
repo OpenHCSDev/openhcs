@@ -213,22 +213,6 @@ def restored_global_configs() -> Iterator[None]:
 
 
 @pytest.fixture
-def on_every_library(monkeypatch) -> Callable[[str, object], None]:
-    """Replace one method on every array library's own class, for a test.
-
-    A library may state the method itself (CuPy and torch clean up their own way), so
-    replacing it on the family's base would leave those untouched.
-    """
-    from arraybridge import MemoryType
-
-    def replace(name: str, replacement: object) -> None:
-        for memory_type in MemoryType:
-            monkeypatch.setattr(type(memory_type.library), name, replacement)
-
-    return replace
-
-
-@pytest.fixture
 def stand_in_members() -> Iterator[Callable[..., None]]:
     """Let a test define stand-in members of a registered family.
 
