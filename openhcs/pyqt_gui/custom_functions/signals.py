@@ -1,8 +1,8 @@
 """Qt projection of process-local custom-function domain changes."""
 
 from PySide6.QtCore import QObject, Signal
+from arraypipe.callable.custom_functions.events import custom_function_changed
 
-from openhcs.processing.custom_functions.events import custom_function_changed
 
 
 class CustomFunctionSignals(QObject):

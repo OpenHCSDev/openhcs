@@ -8,6 +8,10 @@ the normal image writer preserves all four pass-through source planes.
 from arraypipe.artifacts.main_flow_specs import MainFlowStackOutputSpec
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.callable.custom_functions.runtime_registry import (
+    CustomFunctionRuntimeRegistry,
+    register_custom_function,
+)
 from arraypipe.callable.processing_contracts import Pure3DContract
 from arraypipe.config.input_source import ReadPipelineStart
 from arraypipe.config.pipeline_config import (
@@ -48,10 +52,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     InProcessCompileInspectionGateway,
 )
 from arraypipe.artifacts.kinds import SpecialArtifactType
-from openhcs.processing.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 
 

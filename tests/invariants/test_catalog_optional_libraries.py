@@ -24,7 +24,7 @@ from packaging.utils import canonicalize_name
 
 from openhcs.constants import MemoryType
 from arraypipe.util import lazy_gpu_imports
-from openhcs.processing.backends.lib_registry import openhcs_registry
+from arraypipe.callable import application_function_registry as openhcs_registry
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 OPTIONAL_FRAMEWORKS = tuple(
@@ -52,17 +52,18 @@ class AbsentLibrary(importlib.abc.MetaPathFinder):
 
 sys.meta_path.insert(0, AbsentLibrary())
 
-from openhcs.processing.backends.lib_registry import openhcs_registry
+import openhcs
+from arraypipe.callable import application_function_registry
 
 try:
-    functions = openhcs_registry.OpenHCSRegistry().discover_functions()
+    functions = application_function_registry.ApplicationFunctionRegistry.active().discover_functions()
 except ImportError as error:
     print(json.dumps({"import_error": (error.name or "").partition(".")[0]}))
 else:
     counts = collections.Counter(
         memory_type.value
         for metadata in functions.values()
-        for memory_type in openhcs_registry._catalog_memory_types(metadata.func) or ()
+        for memory_type in application_function_registry._catalog_memory_types(metadata.func) or ()
     )
     print(json.dumps({"counts": counts}))
 """
@@ -237,7 +238,7 @@ def test_catalog_modules_bind_only_the_frameworks_they_declare() -> None:
 
     undeclared = {}
     declaring_modules = 0
-    for module_name in openhcs_registry.OpenHCSRegistry()._get_openhcs_modules():
+    for module_name in openhcs_registry.ApplicationFunctionRegistry.active()._native_function_modules():
         module_source = _module_source(module_name)
         if module_source is None:
             continue

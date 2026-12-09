@@ -19,12 +19,12 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 from arraypipe.callable.custom_function_runtime import ValidationError
+from arraypipe.callable.custom_functions import CustomFunctionManager
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.editors.simple_code_editor import CodeEditorDialog
 from pyqt_reactive.widgets.shared import BaseFormDialog
-from openhcs.processing.custom_functions import CustomFunctionManager
-from openhcs.processing.custom_functions.signals import custom_function_signals
-from openhcs.processing.custom_functions.templates import get_default_template
+from openhcs.pyqt_gui.custom_functions.signals import custom_function_signals
+from openhcs.pyqt_gui.custom_functions.templates import get_default_template
 
 
 class CustomFunctionManagerDialog(BaseFormDialog):

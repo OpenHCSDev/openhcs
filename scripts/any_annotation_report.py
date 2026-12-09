@@ -45,7 +45,7 @@ class LiveOwners:
             is_global_config_type,
         )
         from arraypipe.config.pipeline_config import GlobalPipelineConfig
-        from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
+        from arraypipe.callable import application_function_registry
 
         def dataclasses_in(annotation: object):
             if is_dataclass(annotation):
@@ -59,7 +59,7 @@ class LiveOwners:
             pending += [lazy_type, base_type]
         functions = tuple(
             inspect.unwrap(metadata.func)
-            for metadata in OpenHCSRegistry().discover_functions().values()
+            for metadata in application_function_registry.ApplicationFunctionRegistry.active().discover_functions().values()
         )
         reached: set[type] = set()
         while pending:

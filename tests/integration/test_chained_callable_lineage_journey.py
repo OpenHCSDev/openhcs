@@ -3,6 +3,10 @@
 from arraypipe.artifact_store.runtime_artifact_records import RuntimeArtifactQuery
 from arraypipe.artifacts.payload_kinds import ImageArtifactType
 from arraypipe.artifacts.plans import ArtifactInputPlan
+from arraypipe.callable.custom_functions.runtime_registry import (
+    CustomFunctionRuntimeRegistry,
+    register_custom_function,
+)
 from arraypipe.callable.function_patterns import MainFlowInputProjection
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
@@ -40,10 +44,6 @@ from openhcs.agent.services.artifact_plan_inspection_service import (
     AgentProgressQueue,
     CompileInspectionInput,
     InProcessCompileInspectionGateway,
-)
-from openhcs.processing.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
 )
 from polystore.roi import load_rois_from_zip
 

@@ -2,6 +2,7 @@ from arraypipe.artifacts.payload_kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
+from arraypipe.callable.custom_functions import CustomFunctionManager
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     LazyPathPlanningConfig,
@@ -49,7 +50,6 @@ from openhcs.processing.backends.analysis.metaxpress_round_objects import (
     StainedArea,
     count_cells_simple_dual_channel,
 )
-from openhcs.processing.custom_functions import CustomFunctionManager
 from openhcs.demo.synthetic_data import (
     SyntheticMicroscopyGenerator,
 )

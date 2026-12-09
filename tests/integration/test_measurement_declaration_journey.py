@@ -12,6 +12,10 @@ from arraypipe.artifacts.payload_relations import ImageMeasurementSubjectRelatio
 from arraypipe.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from arraypipe.artifacts.specs import ArtifactSpecCollection
 from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.callable.custom_functions.runtime_registry import (
+    CustomFunctionRuntimeRegistry,
+    register_custom_function,
+)
 from arraypipe.callable.function_pattern_normalization import normalize_function_pattern
 from arraypipe.callable.function_step_document import FunctionStepDocumentCodec
 from arraypipe.callable.invocation_artifacts import ArtifactDeclarationStepContext
@@ -86,10 +90,6 @@ from openhcs.processing.backends.cellprofiler.segmentation.secondary import (
 )
 from openhcs.processing.backends.cellprofiler.segmentation.secondary_strategies import SecondaryMethod
 from openhcs.processing.backends.cellprofiler.thresholding_family.threshold_settings import CellProfilerThresholdMethod
-from openhcs.processing.custom_functions.runtime_registry import (
-    CustomFunctionRuntimeRegistry,
-    register_custom_function,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 
 

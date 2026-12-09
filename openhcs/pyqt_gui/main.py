@@ -14,6 +14,7 @@ from types import FunctionType
 from typing import TYPE_CHECKING
 
 from arraypipe.callable.custom_function_runtime import ValidationError
+from arraypipe.callable.custom_functions import CustomFunctionManager
 from arraypipe.config.pipeline_config import (
     GlobalPipelineConfig,
     get_all_streaming_ports,
@@ -81,8 +82,7 @@ from openhcs.authoring.session.operations.application import (
 )
 from openhcs.processing.backends.analysis.consolidate_plate_summaries import consolidate_multi_plate_summaries
 from openhcs.processing.backends.experimental_analysis import ExperimentalAnalysisEngine
-from openhcs.processing.custom_functions import CustomFunctionManager
-from openhcs.processing.custom_functions.templates import get_default_template
+from openhcs.pyqt_gui.custom_functions.templates import get_default_template
 from openhcs.pyqt_gui.dialogs.custom_function_manager_dialog import CustomFunctionManagerDialog
 from openhcs.pyqt_gui.services.window_handlers import register_openhcs_window_handlers
 from openhcs.pyqt_gui.services.open_hcs_ui_bridge_composition_root import OpenHCSUiBridgeCompositionRoot

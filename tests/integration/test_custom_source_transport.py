@@ -125,18 +125,17 @@ from enum import Enum
 from arraypipe.memory import numpy
 from arraypipe.artifacts.specs import ArtifactSpec; from arraypipe.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
 from arraypipe.artifacts.streaming import OnDemandStreaming
-from arraypipe.artifacts.payload_relations import (
-    GroupLineageSourceRelation,
-    ObjectMeasurementSubjectRelation,
-)
+from arraypipe.artifacts.payload_relations import ObjectMeasurementSubjectRelation
+from arraypipe.artifacts.relations import GroupLineageSourceRelation
 from arraypipe.artifacts.payload_kinds import (
     ImageArtifactType,
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,
 )
 from arraypipe.pipeline.function_contracts import artifact_inputs, artifact_outputs
+from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
 from arraypipe.measurements.runtime_measurements import (
-    ObjectMeasurementValueRow, RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner,
+    RuntimeMeasurementFeature, RuntimeMeasurementFeatureOwner,
 )
 
 class HelperFeature(RuntimeMeasurementFeature):
@@ -200,7 +199,7 @@ def {name}(image, auxiliary=None):
 
 def _manager():
     from openhcs.application import OpenHCS
-    from openhcs.processing.custom_functions import CustomFunctionManager
+    from arraypipe.callable.custom_functions import CustomFunctionManager
 
     # Preexistence prevents get_data_file_path's legacy-home migration entirely.
     isolated_data = OpenHCS.xdg_paths().data_dir()
@@ -225,7 +224,9 @@ def _inspection(func):
     )
 
     contract = CallableContract.from_callable(func)
-    key = FunctionInvocationKey(contract.function_name, "synthetic_group", 2)
+    key = FunctionInvocationKey(
+        function_name=contract.function_name, group_key="synthetic_group", position=2
+    )
     plans = tuple(
         ArtifactOutputPlan(
             name=spec.name,
@@ -288,7 +289,7 @@ def _assert_payload(payload, kind):
     from arraypipe.callable.callable_contract import CallableContract
     from arraypipe.callable.function_reference import FunctionReferenceTransportAuthority
     from arraypipe.measurements.object_label_measurement_values import ObjectMeasurementValueRow
-    from openhcs.processing import custom_functions
+    from arraypipe.callable import custom_functions
 
     owners = []
     for name, token, (value, helpers) in zip(NAMES, TOKENS, payload, strict=True):
@@ -524,7 +525,10 @@ def _spawn(path):
     payload = _load(path)
     method = MultiprocessingStartMethod.SPAWN
     runtime = CompiledRuntimeEnvironmentPlan(
-        worker_start=CompiledWorkerStartPlan(method, method, "source fixture", False, False),
+        worker_start=CompiledWorkerStartPlan(
+            requested=method, resolved=method, reason="source fixture",
+            gpu_enabled=False, server_mode=False,
+        ),
         use_threading=False, configured_num_workers=2,
     )
     queue = multiprocessing.get_context(method.value).Queue()
@@ -572,8 +576,8 @@ def _child_main():
     # A script's sys.path starts in tests/integration, not the worktree root.
     sys.path.insert(0, str(WORKTREE))
     import openhcs
-    from openhcs.processing.custom_functions import manager as manager_module
-    from openhcs.processing.custom_functions import runtime_registry
+    from arraypipe.callable.custom_functions import manager as manager_module
+    from arraypipe.callable.custom_functions import runtime_registry
 
     assert Path(openhcs.__file__).resolve() == WORKTREE / "openhcs/__init__.py"
     assert Path(manager_module.__file__).resolve().is_relative_to(WORKTREE)
@@ -614,7 +618,7 @@ def _child_main():
         _require_stale_rejection(lambda: _load(path)[0][0].resolve())
         # A change to alpha must not prevent beta's independent source loading.
         from arraypipe.callable.callable_contract import CallableContract
-        from openhcs.processing import custom_functions
+        from arraypipe.callable import custom_functions
 
         beta = CallableContract.from_callable(getattr(custom_functions, NAMES[1]))
         assert (
