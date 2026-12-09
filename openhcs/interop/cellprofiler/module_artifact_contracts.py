@@ -17,7 +17,6 @@ from arraypipe.artifacts.plans import (
 from arraypipe.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 
 from arraypipe.artifacts.relations import (
-    ArtifactSidecarSourceRelation,
     ArtifactSpecRelation,
     SourceStackLineageSourceRelation,
 )
@@ -964,6 +963,20 @@ class CellProfilerModuleArtifactContracts(UniqueReturnSlots):
                 output_position += 1
             output_positions[artifact_type] = output_position
         return tuple(outputs)
+
+    @staticmethod
+    def outputs_not_redeclared(
+        inherited: tuple[ArtifactSpec, ...],
+        owned_refs: Iterable[ArtifactSpecRef],
+    ) -> tuple[ArtifactSpec, ...]:
+        """Drop binding-derived outputs whose identity the module declares itself.
+
+        A module that declares an output (with its own relations, or only when a
+        setting enables it) owns that return slot; the copy the parent derives
+        from the setting binding goes.
+        """
+        owned = frozenset(owned_refs)
+        return tuple(spec for spec in inherited if spec.ref() not in owned)
 
     @classmethod
     def artifact_output_relations(

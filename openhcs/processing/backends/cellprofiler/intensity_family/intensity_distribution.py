@@ -101,6 +101,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import CellProfile
 
 
 from openhcs.processing.backends.cellprofiler.intensity_family.intensity_distribution_module import (
+    _HeatmapRelationCollector,
     IndexedRadialDistributionFeature,
     IntensityDistributionBinGroup,
     IntensityDistributionHeatmapMeasurement,

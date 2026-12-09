@@ -734,14 +734,16 @@ class IdentifySecondaryObjectsModule(
             step_context=step_context,
             artifact_inputs=artifact_inputs,
         )
-        outputs = [
-            *inherited_outputs,
+        owned_objects = tuple(
+            spec for spec in (output_objects, replacement_primary_objects) if spec is not None
+        )
+        return (
+            *cls.outputs_not_redeclared(
+                inherited_outputs, (spec.ref() for spec in owned_objects)
+            ),
             *relationship_outputs,
-            output_objects,
-        ]
-        if replacement_primary_objects is not None:
-            outputs.append(replacement_primary_objects)
-        return tuple(outputs)
+            *owned_objects,
+        )
 
 
 @processing_prepare(identify_secondary_objects)

@@ -44,7 +44,7 @@ from openhcs.interop.cellprofiler.analyst_export_settings import CellProfilerDat
 
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from numbers import Real
 from types import MappingProxyType
 from typing import cast, Any
@@ -73,6 +73,7 @@ from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 _INDEX_LENGTH_NUMBER_ROSTER: tuple[str, ...] = ('Index', 'Length', 'Number')
 
 
+@dataclass(frozen=True, slots=True)
 class CellProfilerAnalystProjectionBuilder:
     """Build CPA projection records from typed OpenHCS runtime values."""
 

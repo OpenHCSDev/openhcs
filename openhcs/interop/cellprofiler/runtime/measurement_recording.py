@@ -51,21 +51,30 @@ class CellProfilerMeasurementTableModule(ABC):
             source_image_name=source_image_name,
         )
         source_image_name = cls.answer_clear_source_when_rows_declare_object_name(rows, source_image_name)
-        subject = (
-            MeasurementSubject(MeasurementScope.OBJECT, object_name)
-            if object_name is not None
-            else MeasurementSubject(
-                MeasurementScope.SAMPLE,
-                source_image_name
-                or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
-            )
-        )
         return cls.build_measurement_table(
             name=request.spec.name,
             rows=rows,
-            subject=subject,
+            subject=cls.table_subject(object_name, source_image_name),
             source_image_name=source_image_name,
             source_metadata=source_metadata,
+        )
+
+    @staticmethod
+    def table_subject(
+        object_name: str | None, source_image_name: str | None
+    ) -> MeasurementSubject:
+        """A table owned by one object set measures it; otherwise it measures the image."""
+        if object_name is not None:
+            return MeasurementSubject(MeasurementScope.OBJECT, object_name)
+        return CellProfilerMeasurementTableModule.sample_table_subject(source_image_name)
+
+    @staticmethod
+    def sample_table_subject(source_image_name: str | None) -> MeasurementSubject:
+        """An image-level table measures its source image, or the default sample scope."""
+        return MeasurementSubject(
+            MeasurementScope.SAMPLE,
+            source_image_name
+            or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
         )
 
     @classmethod

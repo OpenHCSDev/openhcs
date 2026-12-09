@@ -30,8 +30,6 @@ from arraypipe.measurements.measurement_table_joins import joined_measurement_so
 from arraypipe.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from arraypipe.measurements.runtime_measurements import (
     MeasurementRowAxisField,
-    MeasurementScope,
-    MeasurementSubject,
     MeasurementTable,
 )
 from arraypipe.object_labels.runtime_object_labels import ObjectLabelValue
@@ -69,7 +67,6 @@ from arraypipe.steps.function_runtime import (
     RuntimeFunctionOutput,
 )
 
-from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_SCOPE_NAMES
 from openhcs.interop.cellprofiler.image_normalization import (
     normalize_cellprofiler_image_payload,
 )
@@ -984,7 +981,9 @@ class CellProfilerModuleExecutor:
             table = module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                subject=MeasurementSubject(MeasurementScope.OBJECT, object_name),
+                subject=module_type.table_subject(
+                    object_name, combined_source_image_name
+                ),
                 source_image_name=combined_source_image_name,
                 source_metadata=combined_source_metadata,
             )
@@ -1158,11 +1157,7 @@ class CellProfilerModuleExecutor:
             module_type.build_measurement_table(
                 name=measurement_output_plan.name,
                 rows=rows,
-                subject=MeasurementSubject(
-                    MeasurementScope.SAMPLE,
-                    image_measurement_source_name
-                    or CELLPROFILER_SCOPE_NAMES[MeasurementScope.SAMPLE].casefold(),
-                ),
+                subject=module_type.sample_table_subject(image_measurement_source_name),
                 source_image_name=image_measurement_source_name,
                 source_metadata=source_metadata,
             )
