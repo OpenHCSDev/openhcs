@@ -1540,7 +1540,7 @@
       {
         "path": "openhcs/utils/environment.py",
         "role": "Defines OPENHCS_CPU_ONLY and GPU-import disabling process environment policy.",
-        "sha256": "e08c1479e3350902b76be5be5dc40515b4eb0e8f1d846d489a3477113792785c"
+        "sha256": "3586a0499c9b182318ac50c4ff120ffe40ad79a57d052bd33a87213c11fb9236"
       },
       {
         "path": "openhcs/pyqt_gui/launch.py",

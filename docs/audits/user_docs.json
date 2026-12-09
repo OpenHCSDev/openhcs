@@ -1581,7 +1581,7 @@
       {
         "path": "openhcs/utils/environment.py",
         "role": "Detects runtime environment and optional backend availability, including CPU-only operation.",
-        "sha256": "e08c1479e3350902b76be5be5dc40515b4eb0e8f1d846d489a3477113792785c"
+        "sha256": "3586a0499c9b182318ac50c4ff120ffe40ad79a57d052bd33a87213c11fb9236"
       },
       {
         "path": "openhcs/runtime/viewer/viewer_protocol.py",
@@ -2948,7 +2948,7 @@
       {
         "path": "openhcs/utils/environment.py",
         "role": "Detects runtime environment and optional backend availability, including CPU-only operation (OPENHCS_CPU_ONLY).",
-        "sha256": "e08c1479e3350902b76be5be5dc40515b4eb0e8f1d846d489a3477113792785c"
+        "sha256": "3586a0499c9b182318ac50c4ff120ffe40ad79a57d052bd33a87213c11fb9236"
       },
       {
         "path": "openhcs/pyqt_gui/launch.py",
@@ -3352,7 +3352,7 @@
       {
         "path": "packaging/mcpb/openhcs/manifest.json",
         "role": "Declares the packaged MCP server command, arguments, compatibility, and client-visible metadata.",
-        "sha256": "a8e0f5e9cb0c8ec2e763d7777094238a253abfd4a73146cec256a741d41dd8f2"
+        "sha256": "21094cf690adc4590fd612ac116593dbc03dd8413d0446cd0ea2a3ed1d0472ba"
       },
       {
         "path": "tests/unit/agent/test_mcp_client_registration.py",
