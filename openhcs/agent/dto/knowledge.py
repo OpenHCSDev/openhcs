@@ -1,16 +1,20 @@
 """Knowledge-base DTOs for OpenHCS agent integrations."""
 
 from __future__ import annotations
-import dataclasses
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Self
 
 from openhcs.agent.dto.common import FromCliFieldsAgentCliRequest
-from openhcs.agent.dto.execution import CliFieldSpec
-from formbridge.contracts import AgentCliArgumentSpec, AgentDataclassCliRequest, AgentResultEnvelope
-from python_introspect import JsonObject
+from formbridge.contracts import (
+    AGENT_CLI_ARGUMENT_METADATA_KEY,
+    AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY,
+    AgentCliArgumentSpec,
+    AgentDataclassCliRequest,
+    AgentResultEnvelope,
+    CliArgument,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +84,7 @@ class KnowledgeBaseSectionSummary:
 class KnowledgeBaseDocumentTarget:
     document_id: str = field(
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 positional=True,
                 help="Document id from `knowledge` / openhcs_list_knowledge_documents.",
             ),
@@ -89,7 +93,7 @@ class KnowledgeBaseDocumentTarget:
     section_id: str | None = field(
         default=None,
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 flags=("--section-id",),
                 help="Optional section id from the document's section list.",
             ),
@@ -119,7 +123,7 @@ class KnowledgeBaseContentBounds:
     max_chars: int = field(
         default=12_000,
         metadata={
-            "cli": CliFieldSpec(
+            AGENT_CLI_ARGUMENT_METADATA_KEY: CliArgument(
                 flags=("--max-chars",),
                 help="Maximum content characters returned from the selected document or section.",
             ),
@@ -137,18 +141,14 @@ class KnowledgeBaseContentBounds:
 
 
 @dataclass(frozen=True, slots=True)
-class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest):
-    target: KnowledgeBaseDocumentTarget
-    bounds: KnowledgeBaseContentBounds = KnowledgeBaseContentBounds()
-
-    @classmethod
-    def agent_cli_argument_specs(cls) -> tuple[AgentCliArgumentSpec, ...]:
-        return tuple(
-            spec.to_argument_spec(f.name)
-            for owner in (KnowledgeBaseDocumentTarget, KnowledgeBaseContentBounds)
-            for f in fields(owner)
-            if (spec := f.metadata.get("cli")) is not None
-        )
+class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest, AgentDataclassCliRequest):
+    target: KnowledgeBaseDocumentTarget = field(
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
+    bounds: KnowledgeBaseContentBounds = field(
+        default=KnowledgeBaseContentBounds(),
+        metadata={AGENT_REQUEST_FACTORY_FLATTENED_METADATA_KEY: True},
+    )
 
     @classmethod
     def from_cli_fields(
@@ -156,7 +156,7 @@ class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest):
         *,
         document_id: str,
         section_id: str | None = None,
-        max_chars: int = 12_000,
+        max_chars: int = KnowledgeBaseContentBounds().max_chars,
     ) -> Self:
         resolved_document_id = document_id
         resolved_section_id = section_id
@@ -169,36 +169,6 @@ class KnowledgeBaseDocumentRequest(FromCliFieldsAgentCliRequest):
             section_id=resolved_section_id,
             max_chars=max_chars,
         )
-
-    @classmethod
-    def from_fields(
-        cls,
-        *,
-        document_id: str,
-        section_id: str | None = None,
-        max_chars: int = 12_000,
-    ) -> Self:
-        return cls(
-            target=KnowledgeBaseDocumentTarget(
-                document_id=document_id,
-                section_id=section_id,
-            ),
-            bounds=KnowledgeBaseContentBounds(max_chars=max_chars),
-        )
-
-    def as_tool_arguments(self) -> JsonObject:
-        return {
-            **{
-                field.name: getattr(
-                    self.target,
-                    field.name,
-                )
-                for field in dataclasses.fields(
-                    KnowledgeBaseDocumentTarget
-                )
-            },
-            "max_chars": self.bounds.max_chars,
-        }
 
 
 @dataclass(frozen=True, slots=True)
