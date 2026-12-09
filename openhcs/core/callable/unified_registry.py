@@ -54,7 +54,7 @@ from openhcs.core.callable.callable_decorators import attach_callable_contract_m
 from openhcs.core.callable.library_contract_call import LibraryContractCall
 from openhcs.core.callable.processing_contracts import ProcessingContract
 from openhcs.core.config.pipeline_config import runtime_config_parameter
-from openhcs.core.util.xdg_paths import get_cache_file_path
+from arraypipe.application import Application
 
 logger = logging.getLogger(__name__)
 
@@ -286,7 +286,7 @@ class LibraryRegistryBase(ABC, metaclass=AutoRegisterMeta):
             library_name: Name of the library (e.g., "pyclesperanto", "skimage")
         """
         self.library_name = library_name
-        self._cache_path = get_cache_file_path(f"{library_name}_function_metadata.json")
+        self._cache_path = Application.active().xdg_paths().cache_file(f"{library_name}_function_metadata.json")
         self._library_warmed = False
         self._function_metadata_cache: Optional[Dict[str, FunctionMetadata]] = None
         self._function_metadata_cache_signature: str | None = None

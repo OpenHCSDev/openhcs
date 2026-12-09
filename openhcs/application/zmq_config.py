@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 from typing import ClassVar
 
 from arraypipe.config.zmq_config import CheckoutZMQConfig
 from arraypipe.util.import_authority import RuntimeImportAuthority
 from zmqruntime.config import NonBlankString
 
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 
 SOCKET_ROOT_ENV = "OPENHCS_SOCKET_ROOT"
 """Directory that replaces the socket root for one process tree.
@@ -35,21 +34,6 @@ class OpenHCSZMQConfig(CheckoutZMQConfig):
     import_authority: ClassVar[type[RuntimeImportAuthority]] = (
         OpenHCSRuntimeImportAuthority
     )
-
-
-def checkout_socket_root() -> Path:
-    """Socket root of this OpenHCS checkout or installation."""
-    return OpenHCSZMQConfig.checkout_socket_root()
-
-
-def use_private_socket_root() -> Path:
-    """Give this process and its children a socket root of their own."""
-    return OpenHCSZMQConfig.use_private_socket_root()
-
-
-def require_bindable_address(url: str) -> None:
-    """Refuse an IPC address the operating system cannot bind."""
-    OpenHCSZMQConfig.require_bindable_address(url)
 
 
 OPENHCS_ZMQ_CONFIG = OpenHCSZMQConfig()

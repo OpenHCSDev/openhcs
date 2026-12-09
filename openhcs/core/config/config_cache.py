@@ -16,7 +16,7 @@ from typing import (
 
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.core.config.config_document import ConfigDocumentCodec
-from openhcs.core.util.xdg_paths import get_config_file_path
+from arraypipe.application import Application
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ def global_pipeline_config_cache_spec() -> ConfigCacheSpec[GlobalPipelineConfig]
 
     return ConfigCacheSpec(
         config_type=GlobalPipelineConfig,
-        cache_file=get_config_file_path("global_config.config"),
+        cache_file=Application.active().xdg_paths().config_file("global_config.config"),
         on_loaded=_establish_global_pipeline_config,
     )
 

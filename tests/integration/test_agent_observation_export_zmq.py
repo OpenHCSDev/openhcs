@@ -32,9 +32,9 @@ from benchmark.well_throughput_scaling import (
     run_case_well_throughput,
 )
 from openhcs.agent.path_policy import AgentPathPolicy
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PathPlanningConfig, PipelineConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator

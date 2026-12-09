@@ -11,9 +11,9 @@ from arraypipe.axes.axis_declarations import Axis
 from zmqruntime.config import TransportMode
 
 from openhcs.agent.dto.plate import PlateFileQueryRecordSummary, PlateFileQueryResult
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.domains.microscopy.plate.plate_file_inventory import PlateFileKind
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.domains.microscopy.axes import Microscopy

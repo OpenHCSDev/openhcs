@@ -10,10 +10,10 @@ from typing import TypeAlias
 from zmqruntime.config import TransportMode
 from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.core.config.streaming_config_declarations import ViewerFamily
 from openhcs.core.config.streaming_config_factory import ViewerProcessLaunchConfig
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
-from openhcs.core.util.xdg_paths import get_openhcs_log_dir
+from openhcs.application import OpenHCS
 from openhcs.runtime.viewer.viewer_launch_environment import (
     ViewerLaunchContext,
     ViewerProcessPlatform,
@@ -166,7 +166,7 @@ class DetachedViewerLaunchRequest(ViewerFamilyIdentity):
         port: int,
         log_dir: Path | None = None,
     ) -> Path:
-        launch_log_dir = get_openhcs_log_dir() if log_dir is None else log_dir
+        launch_log_dir = OpenHCS.xdg_paths().log_dir() if log_dir is None else log_dir
         return launch_log_dir / (f"{viewer_family.wire_value}_detached_port_{port}.log")
 
     def command(self) -> list[str]:

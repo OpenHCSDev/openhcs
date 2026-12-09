@@ -39,7 +39,7 @@ from openhcs.core.callable.custom_function_runtime import (
 from openhcs.core.callable.registry_service import RegistryService
 from openhcs.core.callable.unified_registry import FunctionMetadata
 from openhcs.core.memory import decorators
-from openhcs.core.util.xdg_paths import get_data_file_path
+from openhcs.application import OpenHCS
 from openhcs.processing.backends.lib_registry.openhcs_registry import OpenHCSRegistry
 from openhcs.processing.custom_functions.events import custom_function_changed
 from openhcs.processing.custom_functions.runtime_registry import (
@@ -237,7 +237,7 @@ class CustomFunctionManager:
     @classmethod
     def default_storage_directory(cls) -> Path:
         """Resolve the native store without creating or migrating any files."""
-        return get_data_file_path(cls.storage_subdirectory, create=False)
+        return OpenHCS.xdg_paths().data_file(cls.storage_subdirectory, create=False)
 
     @staticmethod
     def source_path_for_name(storage_dir: Path, function_name: str) -> Path:

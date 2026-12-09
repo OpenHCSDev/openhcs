@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Self
 
-from openhcs.core.util.xdg_paths import get_cache_file_path
+from openhcs.application import OpenHCS
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def get_library_cache_path(library_name: str) -> Path:
         Path to the cache file
     """
     cache_filename = f"{library_name}_function_metadata.json"
-    return get_cache_file_path(cache_filename)
+    return OpenHCS.xdg_paths().cache_file(cache_filename)
 
 
 def save_library_metadata(

@@ -30,9 +30,9 @@ from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from polystore.filemanager import FileManager
 from zmqruntime.config import ZMQConfig
 
+from arraypipe.application import Application
 from openhcs.core.config.pipeline_config import TiffConfig
 from openhcs.core.config.streaming_config_base import StreamingConfig
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
 from openhcs.core.payload.runtime_source_binding_cache import RuntimeSourceBindingContextCache
 from openhcs.core.context.step_execution_observation import StepExecutionObservation
@@ -134,7 +134,7 @@ class CompilingContext(ProcessingContext):
         tiff_config: TiffConfig | None = None,
         post_execute_hooks: tuple[PostExecuteHook, ...] = (),
         output_dataset_root: str | None = None,
-        transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG,
+        transport_config: ZMQConfig = Application.active().zmq_config,
     ):
         self.step_plans = {} if step_plans is None else dict(step_plans)
         self.source_image_set_identity_policy = SourceImageSetIdentityPolicy()

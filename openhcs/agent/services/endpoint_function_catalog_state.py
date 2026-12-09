@@ -17,7 +17,7 @@ from openhcs.agent.dto.functions import (
     FunctionCatalogPreparationState,
 )
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
 
 FunctionCatalogClientFactory = Callable[

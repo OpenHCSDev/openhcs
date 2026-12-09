@@ -44,7 +44,7 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabels,
 )
 
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.core.pipeline.path_planner import ANALYSIS_RESULTS_DIR_SUFFIX
 from openhcs.core.io.result_file_formats import ResultFileFormat
 from openhcs.domains.microscopy.plate.plate_image_records import PlateFileRecord

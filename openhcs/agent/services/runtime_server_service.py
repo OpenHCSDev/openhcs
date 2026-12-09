@@ -44,7 +44,7 @@ from openhcs.agent.services.runtime_server_gateway import (
     ZMQRuntimeServerGateway,
 )
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 from zmqruntime.config import TransportMode
 from zmqruntime.messages import ServerRole

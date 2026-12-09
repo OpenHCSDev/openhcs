@@ -32,6 +32,7 @@ from zmqruntime.config import (
 from zmqruntime.transport import get_default_transport_mode
 
 from formbridge.bridge.server import UiBridgeServerConfig
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.core.config.config_document import ConfigDocumentCodec
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
@@ -40,8 +41,7 @@ from openhcs.core.config.config_cache import (
     load_config_sync,
     save_config_sync,
 )
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
-from openhcs.core.util.xdg_paths import get_config_file_path, get_openhcs_log_dir
+from openhcs.application import OpenHCS
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +118,7 @@ class LoggingConfig:
 
         if self.log_directory is not None:
             return self.log_directory.expanduser().resolve(strict=False)
-        return get_openhcs_log_dir()
+        return OpenHCS.xdg_paths().log_dir()
 
     def __post_init__(self) -> None:
         validate_annotated_dataclass(self)
@@ -369,7 +369,7 @@ def ui_config_cache_spec() -> ConfigCacheSpec[UIConfig]:
         config_type=UIConfig,
         cache_file=(
             UIConfigCacheEnvironment.cache_file_path()
-            or get_config_file_path("ui_config.config")
+            or OpenHCS.xdg_paths().config_file("ui_config.config")
         ),
     )
 

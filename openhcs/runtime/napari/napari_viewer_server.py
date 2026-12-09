@@ -32,7 +32,7 @@ from arraypipe.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlane
 from arraypipe.source.source_spatial_domain import SourceSpatialDomain
 
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 
 import logging
 import pickle

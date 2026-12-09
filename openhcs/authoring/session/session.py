@@ -89,6 +89,7 @@ from formbridge.services.zmq_server_scan_service import EndpointObservationSnaps
 from zmqruntime.messages import ExecutionRecord
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.authoring.session.compile_batch import CompileBatch
 from openhcs.authoring.session.compilation import CompiledDataset
 from openhcs.authoring.session.datasets import (
@@ -122,7 +123,6 @@ from openhcs.authoring.session.submission import (
     SubmittedExecution,
 )
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.dataset_sources.dataset_scopes import (
     DatasetScope,
     DatasetScopeKind,
@@ -138,7 +138,7 @@ from openhcs.core.execution.input_workspace import (
     derived_workspace_root,
     mirror_input_workspace,
 )
-from openhcs.core.util.xdg_paths import get_openhcs_data_dir
+from openhcs.application import OpenHCS
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from openhcs.core.io.pipeline_import import PipelineImporter
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
@@ -177,7 +177,7 @@ class Session(CompileBatch, ExecutionSubmission, ExecutionControl, DebugRuns, Ex
         self.main_thread = main_thread
         self.dataset_access = dataset_access
         self.workspace_root = (
-            get_openhcs_data_dir(create=False) / "workspaces"
+            OpenHCS.xdg_paths().data_dir(create=False) / "workspaces"
             if workspace_root is None
             else Path(workspace_root)
         )

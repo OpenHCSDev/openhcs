@@ -11,7 +11,7 @@ from zmqruntime.config import TransportMode
 from zmqruntime.messages import PongResponse
 
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 RUNTIME_SERVER_KIND_HINT = (

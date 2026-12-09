@@ -17,13 +17,13 @@ import pytest
 from objectstate.object_state import ObjectStateRegistry
 
 from openhcs.agent.path_policy import AgentPathPolicy
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
     InitializeDatasets,
 )
 from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.core.config.pipeline_config import PipelineConfig
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
 from openhcs.core.steps.function_step import FunctionStep
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator

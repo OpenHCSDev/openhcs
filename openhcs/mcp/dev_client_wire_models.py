@@ -19,7 +19,7 @@ from openhcs.agent.dto.mcp import McpFailurePayload
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.utils.environment import OpenHCSProcessEnvironment
 

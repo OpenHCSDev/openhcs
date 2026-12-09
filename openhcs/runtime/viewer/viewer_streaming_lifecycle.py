@@ -20,9 +20,9 @@ from polystore.streaming.viewer_transport import ViewerStreamProducer
 from zmqruntime.config import ZMQConfig
 from zmqruntime.viewer_protocol import ViewerWireMapping
 
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.streaming_config_base import StreamingConfig
 from openhcs.runtime.viewer.viewer_families import ViewerType
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.runtime.viewer.viewer_launch import ViewerGraphicalSessionUnavailableError
 from openhcs.runtime.viewer.viewer_launch_environment import ViewerLaunchContext
 from openhcs.runtime.viewer.viewer_lifecycle import (

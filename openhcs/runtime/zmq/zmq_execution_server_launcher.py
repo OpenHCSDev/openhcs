@@ -19,7 +19,7 @@ from zmqruntime.startup import (
 )
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.core.util.import_authority import ImportRootEndpoint
+from openhcs.application.import_authority import ImportRootEndpoint
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +122,7 @@ def main(
         )
         from dataclasses import replace
 
-        from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+        from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 
         config = OPENHCS_ZMQ_CONFIG
         if args.config_source is not None:

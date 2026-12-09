@@ -20,6 +20,12 @@ from openhcs.utils.environment import OpenHCSProcessEnvironment  # noqa: E402
 
 OpenHCSProcessEnvironment.project_dependency_import_policy()
 
+# OpenHCS is the application the kernel serves in this process and every
+# process it spawns; activated before any kernel module asks for it.
+from openhcs.application import OpenHCS  # noqa: E402
+
+OpenHCS.activate_entry_point()
+
 # This distribution is the microscopy domain's entry point: it selects the
 # process's axis family before any kernel module asks for it. Spawned servers,
 # workers and viewers import this package first and keep their parent's family.

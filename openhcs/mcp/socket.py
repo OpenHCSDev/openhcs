@@ -21,8 +21,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from openhcs.core.config.zmq_config import OpenHCSZMQConfig
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.application.zmq_config import OpenHCSZMQConfig
 from openhcs.mcp.execution import McpTransportExecutor
 
 from mcp.server.fastmcp import FastMCP

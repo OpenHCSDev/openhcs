@@ -27,6 +27,7 @@ from zmqruntime.process_launch import BackgroundProcessLaunchPolicy
 from zmqruntime import OperationCancellation
 from zmqruntime.client import endpoint_process
 
+from arraypipe.application import Application
 from openhcs.core.callable.callable_contract import CallableProjection
 from openhcs.core.callable.callable_declarations import (
     CallableImportIdentity,
@@ -42,7 +43,6 @@ from openhcs.core.callable.unified_registry import (
     FunctionMetadata,
     LibraryRegistryBase,
 )
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 
 
 logger = logging.getLogger(__name__)
@@ -347,7 +347,7 @@ class RegistryService:
         policy = BackgroundProcessLaunchPolicy.current(detached=False)
         command = (
             policy.python_executable(sys.executable),
-            *OpenHCSRuntimeImportAuthority.current().module_process_arguments(
+            *Application.active().import_authority().current().module_process_arguments(
                 "openhcs.runtime.zmq.zmq_execution_server_launcher"
             ),
             "--prepare-capabilities",

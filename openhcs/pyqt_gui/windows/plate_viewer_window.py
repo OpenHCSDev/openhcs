@@ -24,7 +24,7 @@ from pyqt_reactive.forms.object_form_document_renderer import (
 from pyqt_reactive.theming import ColorScheme
 from pyqt_reactive.widgets.shared import BaseFormDialog
 
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.pyqt_gui.config import ProgressUIConfig
 from openhcs.pyqt_gui.ui_tab_identities import PlateViewerTab
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget

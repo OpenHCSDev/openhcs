@@ -35,6 +35,7 @@ from openhcs.agent.dto.viewer import ViewerWindowStateRequest
 from openhcs.agent.dto.viewer_validation_dto import ViewerWindowValidationRequest
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
 from openhcs.agent.services.viewer_window_validation import ViewerWindowValidationAuthority
+from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.config.pipeline_config import GlobalPipelineConfig
 from openhcs.runtime.viewer.viewer_streaming_configs import LazyNapariStreamingConfig
 from openhcs.core.artifact_store.runtime_execution_validation import (
@@ -45,7 +46,6 @@ from openhcs.core.config.streaming_config_base import (
     PartitionFilterConfig,
     StreamingConfig,
 )
-from openhcs.core.config.zmq_config import OPENHCS_ZMQ_CONFIG
 from openhcs.core.orchestrator.bundle_execution_results import BundleExecutionExtras
 from openhcs.runtime.viewer.viewer_families import FijiViewer, NapariViewer, ViewerType
 from openhcs.core.config.streaming_config_declarations import ViewerFamily

@@ -15,7 +15,7 @@ from zmqruntime.messages import (
     ProcessIdentity,
 )
 
-from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
+from openhcs.application.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 SERVER_START_TIMEOUT_SECONDS = 600
