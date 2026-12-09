@@ -1210,11 +1210,11 @@ def capture_viewer_window_source(
     target_path = _capture_target(request.source_root, request.output, ".png")
     target_path.parent.mkdir(parents=True, exist_ok=True)
     response = ViewerWindowService().snapshot_window(
-        ViewerWindowSnapshotRequest.from_connection(
+        ViewerWindowSnapshotRequest(
             connection=connection,
             timeout_ms=McpViewerTimeoutPolicy.resolve(request.timeout_ms),
             output_dir_path=str(target_path.parent),
-            capture_scope=WindowSnapshotCaptureScope.WINDOW.value,
+            capture_scope=WindowSnapshotCaptureScope.WINDOW,
         )
     )
     if response.captured and (
