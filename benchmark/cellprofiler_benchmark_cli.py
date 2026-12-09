@@ -237,7 +237,7 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
             RuntimeObservationExportScopeName,
         )
         from arraypipe.agent.path_policy import AgentPathPolicy
-        from openhcs.agent.session_access import AgentPathDatasetAccess
+        from arraypipe.agent.session_access import AgentPathDatasetAccess
         from arraypipe.session.session_policies import CallerThread
         from arraypipe.session.session import Session
         from arraypipe.config.pipeline_config import GlobalPipelineConfig
