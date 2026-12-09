@@ -282,7 +282,7 @@ class PipelineCompiler:
         dataset_root = session.dataset_root
         if not steps or dataset_root is None:
             return
-        available_backends = context.microscope_handler.available_backends(
+        available_backends = context.source_handler.available_backends(
             dataset_root
         )
         if backend in available_backends:
@@ -768,10 +768,10 @@ class PipelineCompiler:
         selected microscope is the backend used for reading input images.
 
         Args:
-            orchestrator: PipelineOrchestrator instance with initialized microscope_handler
+            orchestrator: PipelineOrchestrator instance with initialized source_handler
         """
 
-        microscope_handler = orchestrator.microscope_handler
+        source_handler = orchestrator.source_handler
 
         configured_read_backend = vfs_config.read_backend
 
@@ -788,12 +788,12 @@ class PipelineCompiler:
                 f"Expected one of: {[b.value for b in Backend]}."
             )
 
-        available_backends = microscope_handler.available_backends(
+        available_backends = source_handler.available_backends(
             orchestrator.input_dir or orchestrator.dataset_root
         )
         if read_backend not in available_backends:
             raise ValueError(
-                f"{microscope_handler.source_name} does not support read_backend={read_backend.value}. "
+                f"{source_handler.source_name} does not support read_backend={read_backend.value}. "
                 f"Supported backends for this plate: {[b.value for b in available_backends]}. "
                 "Update vfs_config.read_backend (or set it to 'auto') and recompile."
             )
@@ -1545,7 +1545,7 @@ class PipelineCompiler:
                 global_step_axis_filters=global_step_axis_filters,
                 materialization_planner=MaterializationFlagPlanner(
                     pipeline_config=effective_config,
-                    microscope_handler=orchestrator.microscope_handler,
+                    source_handler=orchestrator.source_handler,
                     filemanager=orchestrator.filemanager,
                     input_dir=orchestrator.input_dir,
                     available_axis_values=orchestrator.get_component_keys(

@@ -24,19 +24,19 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
     """Source authority for viewer streaming from one initialized plate."""
 
     filemanager: FileManager
-    microscope_handler: DatasetSource
+    source_handler: DatasetSource
 
     def source_workspace_projection(self) -> VirtualWorkspaceSourceProjection:
         return WorkspaceSourceProjections.from_dataset_metadata(
             dataset_root=Path(self.plate_path),
-            metadata_handler=self.microscope_handler.metadata_handler,
+            metadata_handler=self.source_handler.metadata_handler,
             filemanager=self.filemanager,
         ).projection_or_empty()
 
     def plate_image_metadata(self) -> ImagePayloadMetadata:
         """Return acquisition-owned calibration for source-pixel coordinates."""
         return ImagePayloadMetadata(
-            source_voxel_spacing=self.microscope_handler.metadata_handler.source_voxel_spacing(
+            source_voxel_spacing=self.source_handler.metadata_handler.source_voxel_spacing(
                 self.plate_path
             )
         )
@@ -103,7 +103,7 @@ class ViewerStreamingSource(ViewerStreamSourceIdentity):
         candidate_names_for_path: Callable[[str], tuple[str, ...]],
         artifact_label: str,
     ) -> dict[str, ViewerWireMapping]:
-        parser = self.microscope_handler.parser
+        parser = self.source_handler.parser
         metadata_by_path: dict[str, ViewerWireMapping] = {}
 
         for path in paths:

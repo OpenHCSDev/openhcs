@@ -185,7 +185,7 @@ class FunctionStepExecutor:
                     for patterns in grouped_patterns.values()
                     for pattern in patterns
                 ),
-                self.context.microscope_handler.parser,
+                self.context.source_handler.parser,
             )
             if producer_groups is not None:
                 return {
@@ -432,7 +432,7 @@ class FunctionStepExecutor:
                 return step_output_manifest(self.context).filter_to_producer_paths(
                     self.plan,
                     tuple(pattern_list),
-                    self.context.microscope_handler.parser,
+                    self.context.source_handler.parser,
                 )
             except NoStepOutputManifestMatch:
                 return ()
@@ -496,7 +496,7 @@ class FunctionStepExecutor:
             axis_id=self.plan.axis_id,
         )
         return self.context.runtime_source_binding_context_cache.source_pattern_context(
-            parser=self.context.microscope_handler.parser,
+            parser=self.context.source_handler.parser,
             projection=projection,
             metadata_rules=self.plan.source_binding_plan.metadata_rules,
         )
@@ -776,7 +776,7 @@ class FunctionStepExecutor:
             if cached_patterns is not None:
                 return cached_patterns
             patterns_by_axis = PatternDiscoveryEngine(
-                self.context.microscope_handler.parser,
+                self.context.source_handler.parser,
                 self.context.filemanager,
                 self.context.runtime_pattern_discovery_cache,
             ).auto_detect_patterns_from_axis_files(
@@ -789,7 +789,7 @@ class FunctionStepExecutor:
                 cache_key, patterns_by_axis
             )
             return patterns_by_axis
-        return self.context.microscope_handler.auto_detect_patterns(
+        return self.context.source_handler.auto_detect_patterns(
             str(plan.input_dir),
             self.context.filemanager,
             plan.read_backend,
@@ -840,7 +840,7 @@ class FunctionStepExecutor:
             axis_id=plan.axis_id,
             backend=plan.read_backend,
             filemanager=self.context.filemanager,
-            microscope_handler=self.context.microscope_handler,
+            source_handler=self.context.source_handler,
         )
         memory_data = self.context.filemanager.load_batch(
             source_paths, plan.read_backend
@@ -914,7 +914,7 @@ class FunctionStepExecutor:
                 filtered_patterns,
                 sequential_filter.component_name,
                 sequential_filter.value,
-                self.context.microscope_handler.parser,
+                self.context.source_handler.parser,
             )
         patterns_by_axis[self.plan.axis_id] = filtered_patterns
 

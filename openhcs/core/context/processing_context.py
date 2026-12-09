@@ -134,7 +134,7 @@ class CompilingContext(ProcessingContext):
         self.source_image_set_identity_policy = SourceImageSetIdentityPolicy()
         self.axis_id = axis_id
         self.filemanager = filemanager
-        self.microscope_handler = None
+        self.source_handler = None
         self.input_dir = None
         self.workspace_path = None
         self.dataset_root = None
@@ -273,7 +273,7 @@ class ExecutingContext(CompiledContext):
     def require_admitted_source_workspace(self):
         """Verify microscope handler, input_dir, and filemanager are admitted and return the registry."""
         if (
-            self.microscope_handler is None
+            self.source_handler is None
             or self.input_dir is None
             or self.filemanager is None
         ):
@@ -292,7 +292,7 @@ class ExecutingContext(CompiledContext):
             self.dataset_root != dataset_root
             or self.input_dir != source.input_dir
             or self.workspace_path != source.workspace_path
-            or self.microscope_handler is not source.microscope_handler
+            or self.source_handler is not source.source_handler
             or self.filemanager is None
             or self.filemanager.registry.keys() != source_registry.keys()
             or any(

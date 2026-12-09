@@ -35,7 +35,7 @@ class WellChannelKey:
         return hash((self.well_id, self.channel_id))
 
 
-def get_microscope_handler(plate_path: Path):
+def get_source_handler(plate_path: Path):
     """
     Get the appropriate microscope handler for a plate.
 
@@ -60,7 +60,7 @@ def get_microscope_handler(plate_path: Path):
 
 def discover_well_channels(
     plate_path: Path,
-    microscope_handler=None,
+    source_handler=None,
     channel_filter: FrozenSet[str] = None,
     include_mode: bool = False,
 ) -> Tuple[WellChannelKey, ...]:
@@ -72,7 +72,7 @@ def discover_well_channels(
 
     Args:
         plate_path: Path to the plate directory
-        microscope_handler: Optional pre-configured handler
+        source_handler: Optional pre-configured handler
         channel_filter: Set of channel IDs to filter
         include_mode: If True, include ONLY these channels. If False, exclude these.
 
@@ -81,10 +81,10 @@ def discover_well_channels(
     """
     plate_path = Path(plate_path)
 
-    if microscope_handler is None:
-        microscope_handler = get_microscope_handler(plate_path)
+    if source_handler is None:
+        source_handler = get_source_handler(plate_path)
 
-    metadata = microscope_handler.metadata_handler._load_metadata(plate_path)
+    metadata = source_handler.metadata_handler._load_metadata(plate_path)
 
     image_files = metadata.get("image_files", [])
     if not image_files:
@@ -94,7 +94,7 @@ def discover_well_channels(
                 image_files = subdir_data["image_files"]
                 break
 
-    channel_map = microscope_handler.metadata_handler.get_channel_values(plate_path)
+    channel_map = source_handler.metadata_handler.get_channel_values(plate_path)
     if channel_map is None:
         channel_map = {}
 
@@ -102,7 +102,7 @@ def discover_well_channels(
     well_channels = []
 
     for filename in image_files:
-        parsed = microscope_handler.parser.parse_filename(filename)
+        parsed = source_handler.parser.parse_filename(filename)
         if parsed is None:
             continue
 
@@ -144,7 +144,7 @@ def discover_well_channels(
 
 
 def group_z_slices_by_well_channel(
-    plate_path: Path, well_keys: Tuple[WellChannelKey, ...], microscope_handler=None
+    plate_path: Path, well_keys: Tuple[WellChannelKey, ...], source_handler=None
 ) -> Dict[WellChannelKey, Tuple[Path, ...]]:
     """
     Group image files by well/channel for Z-stack loading.
@@ -154,17 +154,17 @@ def group_z_slices_by_well_channel(
     Args:
         plate_path: Path to the plate directory
         well_keys: Tuple of WellChannelKey instances
-        microscope_handler: Optional pre-configured handler
+        source_handler: Optional pre-configured handler
 
     Returns:
         Dict mapping WellChannelKey to tuple of file paths (ordered by Z-index)
     """
     plate_path = Path(plate_path)
 
-    if microscope_handler is None:
-        microscope_handler = get_microscope_handler(plate_path)
+    if source_handler is None:
+        source_handler = get_source_handler(plate_path)
 
-    metadata = microscope_handler.metadata_handler._load_metadata(plate_path)
+    metadata = source_handler.metadata_handler._load_metadata(plate_path)
     image_files = metadata.get("image_files", [])
     if not image_files:
         subdirs = metadata.get("subdirectories", {})
@@ -178,7 +178,7 @@ def group_z_slices_by_well_channel(
     grouped = {}
 
     for filename in image_files:
-        parsed = microscope_handler.parser.parse_filename(filename)
+        parsed = source_handler.parser.parse_filename(filename)
         if parsed is None:
             continue
 

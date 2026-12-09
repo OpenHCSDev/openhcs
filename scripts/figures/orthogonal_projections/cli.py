@@ -61,7 +61,7 @@ from .discovery import (
     WellChannelKey,
     discover_well_channels,
     group_z_slices_by_well_channel,
-    get_microscope_handler,
+    get_source_handler,
 )
 from .io_handler import (
     AnimatedGifOutput,
@@ -499,7 +499,7 @@ def process_plate(config: ProcessingConfig) -> ProcessingResult:
     result = ProcessingResult()
 
     logger.info(f"Discovering wells in: {config.plate_path}")
-    microscope_handler = get_microscope_handler(config.plate_path)
+    source_handler = get_source_handler(config.plate_path)
 
     channel_filter = (
         config.included_channels if config.include_mode else config.excluded_channels
@@ -507,7 +507,7 @@ def process_plate(config: ProcessingConfig) -> ProcessingResult:
 
     well_keys = discover_well_channels(
         config.plate_path,
-        microscope_handler,
+        source_handler,
         channel_filter=channel_filter if channel_filter else None,
         include_mode=config.include_mode,
     )
@@ -519,7 +519,7 @@ def process_plate(config: ProcessingConfig) -> ProcessingResult:
     logger.info(f"Found {len(well_keys)} well/channel combinations")
 
     z_paths_by_channel = group_z_slices_by_well_channel(
-        config.plate_path, well_keys, microscope_handler
+        config.plate_path, well_keys, source_handler
     )
 
     wells = sorted(set(wk.well_id for wk in well_keys))

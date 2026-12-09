@@ -379,7 +379,7 @@ def test_normal_compiled_runtime_persists_diagnostics_and_preserves_secondary_bi
     result_inventory = PlateResultFileInventory.from_handler_and_configured_output_root(
         plate_path=metadata_path.parent,
         metadata_handler=OpenHCSMetadataHandler(context.filemanager),
-        parser=context.microscope_handler.parser,
+        parser=context.source_handler.parser,
         path_config=orchestrator.get_effective_config().path_planning_config,
     )
     result_records = {

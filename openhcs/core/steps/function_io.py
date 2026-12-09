@@ -226,14 +226,14 @@ class StackZarrAxisProjection(ZarrComponentAxisProjection):
 
 def zarr_batch_layout(
     file_paths: Sequence[str | Path],
-    microscope_handler: DatasetSource,
+    source_handler: DatasetSource,
 ) -> ZarrBatchLayout:
     """Return the declaration-driven Zarr layout for output image planes."""
 
     identities: list[ZarrBatchItemIdentity] = []
     unparsed: list[str] = []
     for file_path in file_paths:
-        parsed = microscope_handler.parser.parse_filename(Path(file_path).name)
+        parsed = source_handler.parser.parse_filename(Path(file_path).name)
         if parsed is None:
             unparsed.append(str(file_path))
             continue
@@ -268,12 +268,12 @@ def save_materialized_data(
 ) -> None:
     """Save data to a materialized backend with microscope/Zarr metadata."""
     save_kwargs: dict[str, BackendOptionValue] = {
-        "parser_name": context.microscope_handler.parser.__class__.__name__,
-        "microscope_type": context.microscope_handler.source_name,
+        "parser_name": context.source_handler.parser.__class__.__name__,
+        "microscope_type": context.source_handler.source_name,
     }
 
     if materialized_backend == Backend.ZARR.value:
-        row, col = context.microscope_handler.parser.extract_component_coordinates(
+        row, col = context.source_handler.parser.extract_component_coordinates(
             axis_id
         )
         save_kwargs.update(
@@ -285,7 +285,7 @@ def save_materialized_data(
                     if output_identities
                     else zarr_batch_layout(
                         materialized_paths,
-                        context.microscope_handler,
+                        context.source_handler,
                     )
                 ),
                 "row": row,
@@ -325,7 +325,7 @@ def get_all_image_paths(
     backend: str,
     axis_id: str,
     filemanager: FileManager,
-    microscope_handler: DatasetSource,
+    source_handler: DatasetSource,
 ) -> list[str]:
     """Get all image file paths for one multiprocessing axis value."""
 
@@ -335,7 +335,7 @@ def get_all_image_paths(
         extensions=LOADABLE_IMAGE_EXTENSIONS,
         recursive=True,
     )
-    parser = microscope_handler.parser
+    parser = source_handler.parser
 
     axis_files = []
     for file_path in all_image_files:

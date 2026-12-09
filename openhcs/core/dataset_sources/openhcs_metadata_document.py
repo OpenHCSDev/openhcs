@@ -140,7 +140,7 @@ class OpenHCSMetadata:
 def build_metadata_view_document(
     handler: MetadataHandler,
     dataset_root: object,
-    microscope_handler: object,
+    source_handler: object,
 ) -> MetadataViewDocument:
     """Build a metadata view document from a handler and microscope handler."""
 
@@ -149,15 +149,15 @@ def build_metadata_view_document(
     pixel_size = handler.get_metadata_pixel_size(dataset_root)
     image_files = handler.get_image_files(dataset_root)
 
-    parser = microscope_handler.parser
+    parser = source_handler.parser
     if parser is None:
         raise ValueError(
-            f"{microscope_handler.__class__.__name__} cannot build metadata view without a parser."
+            f"{source_handler.__class__.__name__} cannot build metadata view without a parser."
         )
 
     metadata = OpenHCSMetadata.from_component_value_set(
         component_values=component_values,
-        microscope_handler_name=microscope_handler.source_name,
+        microscope_handler_name=source_handler.source_name,
         source_filename_parser_name=parser.__class__.__name__,
         grid_dimensions=list(grid_dims),
         pixel_size=pixel_size,
@@ -169,12 +169,12 @@ def build_metadata_view_document(
         or None,
         main=None,
     )
-    title = f"Metadata - {microscope_handler.source_name}"
+    title = f"Metadata - {source_handler.source_name}"
     return MetadataViewDocument(
         title=title,
         entries=(
             MetadataViewEntry(
-                name=microscope_handler.source_name,
+                name=source_handler.source_name,
                 object_instance=metadata,
                 summary=f"Image files: {len(metadata.image_files)} (hidden)",
             ),

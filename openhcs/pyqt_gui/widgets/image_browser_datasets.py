@@ -226,7 +226,7 @@ class OrchestratorDataset(BrowsedDataset):
 
         return StreamingService(
             filemanager=self.orchestrator.filemanager,
-            microscope_handler=self.orchestrator.microscope_handler,
+            source_handler=self.orchestrator.source_handler,
             plate_path=self.orchestrator.dataset_root,
             transport_config=self.orchestrator.transport_config,
         )
@@ -274,7 +274,7 @@ class OrchestratorDataset(BrowsedDataset):
     ) -> dict[tuple[int, int], str]:
         # The dataset's filename parser spells each value's row and column; the
         # axis places those labels on the grid.
-        parser = self.orchestrator.microscope_handler.parser
+        parser = self.orchestrator.source_handler.parser
         return {
             axis.grid_position(*parser.extract_component_coordinates(value)): value
             for value in values
@@ -304,7 +304,7 @@ class OrchestratorDataset(BrowsedDataset):
                     status_callback=status,
                     error_callback=failed,
                     filenames=tuple(batch.image_paths),
-                    read_backend=self.orchestrator.microscope_handler.get_primary_backend(
+                    read_backend=self.orchestrator.source_handler.get_primary_backend(
                         Path(self.orchestrator.dataset_root),
                         self.orchestrator.filemanager,
                     ),

@@ -335,7 +335,7 @@ class StreamOutputsAuthority:
                 )
             )
             stream_batches = StreamOutputBatch.from_projection_groups(
-                parser=context.microscope_handler.parser,
+                parser=context.source_handler.parser,
                 payloads=streaming_payloads,
                 paths=streaming_paths,
                 produced_outputs=produced_outputs,

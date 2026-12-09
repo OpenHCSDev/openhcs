@@ -122,7 +122,7 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
         """Derive stream items without changing persisted aggregate outputs."""
         result: list[Output] = []
         display_semantics = self.values.stream_request.display_semantics
-        parser = self.values.stream_request.source.identity.microscope_handler.parser
+        parser = self.values.stream_request.source.identity.source_handler.parser
         for output in outputs:
             projected_for_output: list[Output] = [output]
             metadata = output.metadata
@@ -170,7 +170,7 @@ class ViewerStreamBackendCallKwargs(BackendCallKwargs):
         source_identity = output.viewer_source_identity
         if source_identity is not None:
             source_identity = source_identity.with_parsed_path_components(
-                self.values.stream_request.source.identity.microscope_handler.parser
+                self.values.stream_request.source.identity.source_handler.parser
             )
         component_metadata = (
             source_identity.component_metadata if source_identity is not None else None

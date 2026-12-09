@@ -117,13 +117,13 @@ class StreamingService:
     def __init__(
         self,
         filemanager: FileManager,
-        microscope_handler: DatasetSource,
+        source_handler: DatasetSource,
         plate_path: Path,
         transport_config: ZMQConfig = OPENHCS_ZMQ_CONFIG,
     ):
         self.source = ViewerStreamingSource(
             filemanager=filemanager,
-            microscope_handler=microscope_handler,
+            source_handler=source_handler,
             plate_path=plate_path,
         )
         self.transport_config = transport_config

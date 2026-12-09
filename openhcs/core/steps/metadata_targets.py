@@ -190,7 +190,7 @@ class OpenHCSMetadataTarget(OutputDirBackendMixin, ABC, metaclass=AutoRegisterMe
             if produced_plan is None
             else self.produced_projection_entries(context, produced_plan)
         )
-        handler = context.microscope_handler
+        handler = context.source_handler
         parser = handler.parser
         microscope_type = handler.source_name
         saved_image_paths = tuple(

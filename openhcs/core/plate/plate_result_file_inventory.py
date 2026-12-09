@@ -36,7 +36,7 @@ class PlateResultFileInventory:
         orchestrator: PipelineOrchestrator,
     ) -> PlateResultFileInventory:
         plate_path = Path(orchestrator.dataset_root)
-        handler = orchestrator.microscope_handler
+        handler = orchestrator.source_handler
         if handler is None:
             return cls.from_configured_output_root(
                 plate_path=plate_path,
