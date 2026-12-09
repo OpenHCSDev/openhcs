@@ -40,6 +40,10 @@ class OmeZarrStoreAdapter(SourcePlaneStoreAdapter):
         location = OmeZarrLocation(path, mode="r")
         return location.exists() and location.is_dataset
 
+    @classmethod
+    def owned_store_roots(cls, root: Path) -> tuple[Path, ...]:
+        return tuple(Path(location.path) for location in OmeZarrLocation.discover(root))
+
     def discover_stores(self, root: Path) -> tuple[SourcePlaneDataset, ...]:
         return tuple(
             self._discover_store(root, location)
