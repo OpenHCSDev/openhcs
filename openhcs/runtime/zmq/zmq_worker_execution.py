@@ -17,7 +17,7 @@ from arraypipe.progress.types import ProgressExecutionContext
 from zmqruntime.execution.logs import ExecutionWorkerLogIdentity
 from zmqruntime.messages import ExecutionStatus
 
-from openhcs.application import OpenHCS
+from arraypipe.application import Application
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ class ZMQWorkerExecutionRequest(BundleExecutionTargetFields):
     forward_worker_progress: Callable[[Any], None]
 
     def execute(self) -> Any:
-        log_dir = OpenHCS.xdg_paths().log_dir()
+        log_dir = Application.active().xdg_paths().log_dir()
         log_dir.mkdir(parents=True, exist_ok=True)
 
         execution_bundle = self.execution_bundle

@@ -36,7 +36,7 @@ def child_server(role: str, audit: Path, native_argv: list[str]) -> None:
         CustomFunctionRegistrationControlResponse,
         CustomFunctionRegistrationDestinationRequest,
     )
-    from openhcs.runtime.zmq.zmq_execution_server import ZMQExecutionServer
+    from openhcs.runtime.function_catalog_server import OpenHCSExecutionServer
     from openhcs.runtime.zmq.zmq_execution_server_launcher import main
 
     native_imports = {"openhcs": openhcs.__file__, "polystore": polystore.__file__}
@@ -49,7 +49,7 @@ def child_server(role: str, audit: Path, native_argv: list[str]) -> None:
             json.dumps({"event": "native_imports", "paths": native_imports}) + "\n"
         )
 
-    class DiagnosticExecutionServer(ZMQExecutionServer):
+    class DiagnosticExecutionServer(OpenHCSExecutionServer):
         _server_type = "registration_acceptance_fixture"
 
         def handle_control_message(self, message):

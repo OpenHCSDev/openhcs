@@ -314,6 +314,10 @@ class OpenHCSExecutionServer(ZMQExecutionServer):
         self._function_catalog = FunctionCatalogService()
         self._function_catalog_preparation = FunctionCatalogPreparation(self._function_catalog)
 
+    @classmethod
+    def prepare_capabilities(cls) -> None:
+        FunctionCatalogPreparation.prepare_persistent_catalog()
+
     def prepare_runtime_capabilities(
         self,
         status_callback: EndpointStartupStatusCallback | None = None,

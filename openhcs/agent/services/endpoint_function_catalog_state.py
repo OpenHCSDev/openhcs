@@ -18,11 +18,11 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.services.function_catalog_service_base import FunctionCatalogServiceABC
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
+from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 
 FunctionCatalogClientFactory = Callable[
     [OpenHCSZMQConfig],
-    "FunctionCatalogExecutionClient",
+    OpenHCSExecutionClient,
 ]
 
 
@@ -128,7 +128,7 @@ class FunctionCatalogClientSession:
     """One client paired with the exact endpoint used to construct it."""
 
     endpoint: OpenHCSZMQConfig
-    client: FunctionCatalogExecutionClient
+    client: OpenHCSExecutionClient
 
     def disconnect(self) -> None:
         self.client.disconnect()

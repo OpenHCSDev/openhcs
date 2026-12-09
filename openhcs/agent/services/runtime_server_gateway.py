@@ -12,6 +12,7 @@ from zmqruntime.messages import PongResponse
 
 from openhcs.agent.dto.execution import ExecutionConnectionSpec
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.runtime.function_catalog_client import OpenHCSExecutionClient
 from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 RUNTIME_SERVER_KIND_HINT = (
@@ -252,4 +253,4 @@ class ZMQRuntimeServerGateway(RuntimeServerGatewayABC):
             if timeout_ms is None
             else replace(self._config, control_timeout_ms=timeout_ms)
         )
-        return ZMQExecutionClient.for_connection(connection, config)
+        return OpenHCSExecutionClient.for_connection(connection, config)

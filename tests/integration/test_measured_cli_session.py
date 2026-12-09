@@ -27,6 +27,7 @@ from arraypipe.steps.function_step import FunctionStep
 from benchmark.contracts.measured_run_receipt import MeasuredPipelineRunReceipt
 from benchmark.contracts.run_artifacts import MeasuredPipelineRunArtifact
 
+from openhcs.application import OpenHCS
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
@@ -156,7 +157,7 @@ def _servers_on(port: int) -> list[psutil.Process]:
     servers = []
     for process in psutil.process_iter(["cmdline"]):
         command = " ".join(process.info["cmdline"] or ())
-        if "zmq_execution_server_launcher" in command and str(port) in command:
+        if OpenHCS.execution_launcher_module in command and str(port) in command:
             servers.append(process)
     return servers
 

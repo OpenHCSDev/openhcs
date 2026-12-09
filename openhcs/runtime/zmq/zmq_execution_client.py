@@ -38,9 +38,10 @@ from zmqruntime import (
     EndpointApplicationCompatibility,
     OperationDeadline,
 )
-from zmqruntime.client import EndpointProcess
+from zmqruntime.client import EndpointCompatibilityClientABC, EndpointProcess
 from zmqruntime.config import TransportMode
 from zmqruntime.execution import (
+    ExecutionClient,
     ExecutionSubmissionResponse,
     ExecutionWaitResult,
 )
@@ -60,20 +61,10 @@ from zmqruntime.startup import (
 )
 from zmqruntime.transport import TransportEndpoint
 
-from openhcs.application.import_authority import (
-    ImportRootEndpoint,
-    OpenHCSRuntimeImportAuthority,
-)
-from openhcs.application.zmq_config import (
-    OPENHCS_ZMQ_CONFIG,
-    OpenHCSZMQConfig,
-)
-from openhcs.application import OpenHCS
-from openhcs.processing.custom_functions.manager import CustomFunctionManager
-from openhcs.runtime.zmq.function_catalog_execution_client import FunctionCatalogExecutionClient
+from arraypipe.config.zmq_config import CheckoutZMQConfig
+from openhcs.runtime.zmq.application_endpoint import ApplicationImportRootEndpoint
 from arraypipe.application import Application
 
-from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
 from openhcs.runtime.zmq.zmq_execution_submission import (
     OpenHCSExecutionSubmission,
     ZMQClientResponseView,
@@ -92,20 +83,24 @@ class ExecutionRuntimeLaunchPlan:
     runtime_dir: Path
     log_file: Path
     startup_status_file: Path
-    storage_dir: Path
+    application_write_paths: tuple[Path, ...]
     registry_cache_dir: Path
     transport_write_paths: tuple[Path, ...]
 
     @classmethod
     def resolve(
-        cls, endpoint: TransportEndpoint, config: OpenHCSZMQConfig
+        cls,
+        endpoint: TransportEndpoint,
+        config: CheckoutZMQConfig,
+        application_write_paths: tuple[Path, ...],
     ) -> ExecutionRuntimeLaunchPlan:
         """Project existing destination owners without writing or warming."""
         from metaclass_registry.cache import get_cache_file_path
 
 
-        log_file = OpenHCS.xdg_paths().log_dir(create=False) / (
-            f"openhcs_zmq_server_port_{endpoint.port}_{time.time_ns()}.log"
+        application = Application.active()
+        log_file = application.xdg_paths().log_dir(create=False) / (
+            f"{application.log_file_prefix('zmq_server_port')}{endpoint.port}_{time.time_ns()}.log"
         )
         declaration = endpoint.transport_mode.declaration
         ports = endpoint.port_pair(config).ports
@@ -115,10 +110,10 @@ class ExecutionRuntimeLaunchPlan:
             if (path := declaration.socket_path(port, config)) is not None
         )
         return cls(
-            runtime_dir=OpenHCS.xdg_paths().data_dir(create=False),
+            runtime_dir=application.xdg_paths().data_dir(create=False),
             log_file=log_file,
             startup_status_file=log_file.with_suffix(".startup.jsonl"),
-            storage_dir=CustomFunctionManager.default_storage_directory(),
+            application_write_paths=application_write_paths,
             registry_cache_dir=get_cache_file_path("", create=False),
             transport_write_paths=(
                 *(declaration.startup_lock_path(port, config) for port in ports),
@@ -131,7 +126,7 @@ class ExecutionRuntimeLaunchPlan:
             self.runtime_dir,
             self.log_file,
             self.startup_status_file,
-            self.storage_dir,
+            *self.application_write_paths,
             self.registry_cache_dir,
             *self.transport_write_paths,
         )
@@ -139,7 +134,7 @@ class ExecutionRuntimeLaunchPlan:
     def spawn(
         self,
         endpoint: TransportEndpoint,
-        config: OpenHCSZMQConfig,
+        config: CheckoutZMQConfig,
         *,
         persistent: bool,
         launch: EndpointLaunch,
@@ -168,8 +163,8 @@ class ExecutionRuntimeLaunchPlan:
             "-B",
             "-X",
             "faulthandler",
-            *OpenHCSRuntimeImportAuthority.current().module_process_arguments(
-                "openhcs.runtime.zmq.zmq_execution_server_launcher"
+            *Application.active().import_authority().current().module_process_arguments(
+                Application.active().execution_launcher_module
             ),
             "--log-file-path",
             str(self.log_file),
@@ -305,25 +300,30 @@ def run_compiled_pipeline(
     )
 
 
-class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
-    """ZMQ client for OpenHCS pipeline execution with progress streaming."""
+class ZMQExecutionClient(
+    ApplicationImportRootEndpoint,
+    ExecutionClient[OpenHCSExecutionSubmission, None],
+    EndpointCompatibilityClientABC,
+):
+    """ZMQ client for kernel pipeline execution with progress streaming.
 
-    @classmethod
-    def for_connection(
-        cls,
-        connection: ExecutionConnectionSpec,
-        config: OpenHCSZMQConfig,
-    ) -> ZMQExecutionClient:
-        """The execution client for this exact connection."""
-        return cls(
-            port=connection.port,
-            host=connection.host,
-            persistent=connection.persistent,
-            transport_mode=connection.transport_mode,
-            config=config,
-        )
+    An application's client subclasses it to add its own control requests and
+    the paths its server must be able to write.
+    """
 
-    config: OpenHCSZMQConfig
+    def require_compatible_endpoint(self) -> EndpointApplicationCompatibility:
+        """Admit only the application version this client declares."""
+
+        compatibility = self.endpoint_compatibility()
+        compatibility.require_match()
+        return compatibility
+
+    def application_write_paths(self) -> tuple[Path, ...]:
+        """Paths the launched server writes beyond the kernel's own."""
+
+        return ()
+
+    config: CheckoutZMQConfig
 
     def __init__(
         self,
@@ -332,7 +332,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         persistent: bool | None = None,
         progress_callback=None,
         transport_mode: TransportMode | None = None,
-        config: OpenHCSZMQConfig = OPENHCS_ZMQ_CONFIG,
+        config: CheckoutZMQConfig = Application.active().zmq_config,
         connection_status_callback: EndpointStartupStatusCallback | None = None,
     ):
         endpoint = config.client_endpoint(
@@ -356,7 +356,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         cls,
         *,
         progress_callback=None,
-        config: OpenHCSZMQConfig = OPENHCS_ZMQ_CONFIG,
+        config: CheckoutZMQConfig = Application.active().zmq_config,
     ) -> Iterator[ZMQExecutionClient]:
         """A connected client on a server it started at an address of its own.
 
@@ -385,13 +385,13 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         *,
         operation_deadline: OperationDeadline | None = None,
     ):
-        """Connect using the OpenHCS endpoint's declared startup deadline."""
+        """Connect using the endpoint's declared startup deadline."""
 
         for url in (
             self.endpoint.data_url(self.config),
             self.endpoint.control_url(self.config),
         ):
-            OpenHCSZMQConfig.require_bindable_address(url)
+            self.config.require_bindable_address(url)
         return super().connect(
             timeout=(
                 self.config.client_connect_timeout_seconds
@@ -527,7 +527,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         *,
         timeout_ms: int,
     ):
-        config: OpenHCSZMQConfig = self.config
+        config: CheckoutZMQConfig = self.config
         deadline = OperationDeadline.after_milliseconds(
             timeout_ms,
             operation="execution submission",
@@ -667,7 +667,7 @@ class ZMQExecutionClient(ImportRootEndpoint, FunctionCatalogExecutionClient):
         """Resolve owner defaults without creating directories or warming."""
         if self._runtime_launch_plan is None:
             self._runtime_launch_plan = ExecutionRuntimeLaunchPlan.resolve(
-                self.endpoint, self.config
+                self.endpoint, self.config, self.application_write_paths()
             )
         return self._runtime_launch_plan
 

@@ -36,8 +36,8 @@ from zmqruntime.messages import (
 )
 from zmqruntime.startup import EndpointStartupStatusCallback
 
-from openhcs.application.import_authority import ImportRootEndpoint
-from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
+from openhcs.runtime.zmq.application_endpoint import ApplicationImportRootEndpoint
+from arraypipe.config.zmq_config import CheckoutZMQConfig
 from objectstate.object_state import ObjectState
 from objectstate.object_state_registry import ObjectStateRegistry
 from openhcs.runtime.runtime_util.environment_provenance import RuntimeEnvironmentSnapshot
@@ -113,7 +113,7 @@ class ZMQExecutionContext:
             owner._cleanup_compiled_artifacts()
 
 
-class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
+class ZMQExecutionServer(ApplicationImportRootEndpoint, ExecutionServer):
     """The kernel's ZMQ execution server: compiles and runs submitted pipelines.
 
     An application's server subclasses it to add its own services, control
@@ -128,7 +128,7 @@ class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
         host: str | None = None,
         log_file_path: str | None = None,
         transport_mode: TransportMode | None = None,
-        config: OpenHCSZMQConfig = OPENHCS_ZMQ_CONFIG,
+        config: CheckoutZMQConfig = Application.active().zmq_config,
     ):
         super().__init__(
             port=config.default_port if port is None else port,
@@ -163,6 +163,13 @@ class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
         ensure_storage_registry()
         discover_domain_registries()
         self._prepare_worker_resources()
+
+    @classmethod
+    def prepare_capabilities(cls) -> None:
+        """Prepare, in a child process before any server starts, what servers of this class share.
+
+        The kernel's server shares nothing; an application's server warms its caches here.
+        """
 
     def start(self) -> None:
         self.prepare_runtime_capabilities()
@@ -400,7 +407,7 @@ class ZMQExecutionServer(ImportRootEndpoint, ExecutionServer):
 
         self.prepare_pipeline_source(request_payload.pipeline_code)
 
-        module_name = f"openhcs_zmq_pipeline_{request_payload.pipeline_sha}"
+        module_name = f"{Application.active().name}_zmq_pipeline_{request_payload.pipeline_sha}"
         module = ModuleType(module_name)
         module.__file__ = f"<{module_name}>"
         sys.modules[module_name] = module

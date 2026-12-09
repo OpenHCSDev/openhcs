@@ -48,9 +48,9 @@ from openhcs.agent.services.endpoint_function_catalog_state import (
     FunctionCatalogProjection,
 )
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.zmq.function_catalog_execution_client import (
+from openhcs.runtime.function_catalog_client import (
     FunctionCatalogEndpointUnavailableError,
-    FunctionCatalogExecutionClient,
+    OpenHCSExecutionClient,
 )
 
 from openhcs.processing.custom_functions.manager import CustomFunctionManager
@@ -78,7 +78,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
 
     def _new_client(self, config: OpenHCSZMQConfig) -> ZMQExecutionClient:
 
-        return ZMQExecutionClient(config=config)
+        return OpenHCSExecutionClient(config=config)
 
     @property
     def projection(self) -> FunctionCatalogProjection | None:
@@ -458,8 +458,8 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
 
         if not preparation.future.set_running_or_notify_cancel():
             return
-        client: FunctionCatalogExecutionClient | None = None
-        owner: FunctionCatalogExecutionClient | None = None
+        client: OpenHCSExecutionClient | None = None
+        owner: OpenHCSExecutionClient | None = None
         try:
             owner = self._client_for(preparation.endpoint)
             client = self._client_factory(preparation.endpoint)
@@ -524,7 +524,7 @@ class ZMQFunctionCatalogService(EndpointFunctionCatalogServiceABC):
             self._preparation = None
         preparation.cancel_and_join()
 
-    def _client_for(self, endpoint: OpenHCSZMQConfig) -> FunctionCatalogExecutionClient:
+    def _client_for(self, endpoint: OpenHCSZMQConfig) -> OpenHCSExecutionClient:
         if self._client_session is not None:
             if self._client_session.endpoint == endpoint:
                 return self._client_session.client

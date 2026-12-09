@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 from concurrent.futures import CancelledError
+from pathlib import Path
 
 from arraypipe.callable.function_reference import FunctionReference
 from zmqruntime import (
-    EndpointApplicationCompatibility,
     OperationCancellation,
     OperationDeadline,
 )
-from zmqruntime.client import EndpointCompatibilityClientABC, EndpointConnectionPolicy
-from zmqruntime.execution import ExecutionClient
+from zmqruntime.client import EndpointConnectionPolicy
 from zmqruntime.messages import (
     ControlMessageType,
     ControlRequestHeader,
@@ -51,7 +50,9 @@ from openhcs.agent.dto.functions import (
 )
 from openhcs.agent.exceptions import AgentFacingErrorMixin
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.runtime.zmq.zmq_execution_submission import OpenHCSExecutionSubmission
+from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
+from openhcs.processing.custom_functions.manager import CustomFunctionManager
+from openhcs.runtime.zmq.zmq_execution_client import ZMQExecutionClient
 
 
 class FunctionCatalogEndpointUnavailableError(AgentFacingErrorMixin, RuntimeError):
@@ -65,32 +66,38 @@ class FunctionCatalogEndpointUnavailableError(AgentFacingErrorMixin, RuntimeErro
     )
 
 
-class FunctionCatalogExecutionClient(
-    ExecutionClient[OpenHCSExecutionSubmission, None],
-    EndpointCompatibilityClientABC,
-):
-    """Catalog-control capability on the original execution/compatibility owners.
+class OpenHCSExecutionClient(ZMQExecutionClient):
+    """OpenHCS's execution client: the kernel's client plus OpenHCS's function catalog.
 
-    Concrete execution clients supply their original application proof and
-    transport/serialization hooks. No catalog service, connection or registry
-    is duplicated by this ancestor.
+    Adds catalog control, custom-function registration and catalog preparation,
+    connects from the agent layer's connection spec, and lets the launched
+    server write OpenHCS's custom-function store.
     """
 
-    config: OpenHCSZMQConfig
+    @classmethod
+    def for_connection(
+        cls,
+        connection: ExecutionConnectionSpec,
+        config: OpenHCSZMQConfig,
+    ) -> OpenHCSExecutionClient:
+        """The execution client for this exact connection."""
+        return cls(
+            port=connection.port,
+            host=connection.host,
+            persistent=connection.persistent,
+            transport_mode=connection.transport_mode,
+            config=config,
+        )
 
-    def require_compatible_endpoint(self) -> EndpointApplicationCompatibility:
-        """Admit only the OpenHCS application version declared by this client."""
-
-        compatibility = self.endpoint_compatibility()
-        compatibility.require_match()
-        return compatibility
+    def application_write_paths(self) -> tuple[Path, ...]:
+        return (CustomFunctionManager.default_storage_directory(),)
 
     def get_function_catalog(
         self,
         request: FunctionCatalogControlRequest,
         *,
         cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
+        endpoint_owner: OpenHCSExecutionClient | None = None,
     ) -> FunctionCatalogPage:
         """Read the authoritative callable catalog from this execution endpoint."""
 
@@ -202,7 +209,7 @@ class FunctionCatalogExecutionClient(
         request: FunctionCatalogControlRequestABC,
         *,
         cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
+        endpoint_owner: OpenHCSExecutionClient | None = None,
     ) -> dict:
         """Poll read-only discovery while endpoint catalog preparation is active."""
 
@@ -240,7 +247,7 @@ class FunctionCatalogExecutionClient(
         *,
         operation_deadline: OperationDeadline | None = None,
         cancellation: OperationCancellation | None = None,
-        endpoint_owner: FunctionCatalogExecutionClient | None = None,
+        endpoint_owner: OpenHCSExecutionClient | None = None,
     ) -> dict:
         """Admit one nominal catalog control without creating or adopting an owner.
 
