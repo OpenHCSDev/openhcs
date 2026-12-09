@@ -59,7 +59,7 @@ jobs:
           }
           $installer = Join-Path $stage "OpenHCS-Windows-Installer.exe"
           $installRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "OpenHCS"
-          $cancellation = Join-Path $env:RUNNER_TEMP "cancel.marker"
+          $cancellation = Join-Path ([IO.Path]::GetTempPath()) "openhcs-sac-audit-cancel.marker"
           $process = Start-Process -FilePath $installer -PassThru -Wait -ArgumentList @(
             "-Worker", "-RegisterMcpClients",
             "-InstallRoot", $installRoot,
