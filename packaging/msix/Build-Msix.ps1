@@ -66,8 +66,10 @@ Remove-Item -LiteralPath (Join-Path $python "Scripts") -Recurse -Force -ErrorAct
 # pip is a build tool; the app never runs it.
 & $pythonExe -I -m pip uninstall --yes pip | Out-Null
 # The installed package folder is read-only, so Python could never write its
-# bytecode cache there and would recompile every module on every launch.
-& $pythonExe -I -m compileall -q -j 0 $python | Out-Null
+# bytecode cache there and would recompile every module on every launch. The
+# caches are hash-based and never rechecked: packing does not keep source
+# timestamps, and the package contents cannot change after install.
+& $pythonExe -I -m compileall -q -j 0 --invalidation-mode unchecked-hash $python | Out-Null
 if ($LASTEXITCODE -gt 1) { throw "Precompiling the packaged Python failed." }
 
 # Tiles the Store and Start menu require, drawn from the square brand icon.
