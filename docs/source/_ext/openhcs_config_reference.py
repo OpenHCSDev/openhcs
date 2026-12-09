@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from docutils.parsers.rst import Directive
 
-from openhcs.agent.services.config_reference_service import (
-    CONFIG_REFERENCE_DIRECTIVE,
-    ConfigReferenceRstRenderer,
-)
+from openhcs.agent.services.config_reference_service import ConfigReferenceRstRenderer
 
 
 class OpenHCSConfigReferenceDirective(Directive):
@@ -29,7 +26,7 @@ class OpenHCSConfigReferenceDirective(Directive):
 
 
 def setup(app):
-    app.add_directive(CONFIG_REFERENCE_DIRECTIVE, OpenHCSConfigReferenceDirective)
+    app.add_directive(ConfigReferenceRstRenderer.directive, OpenHCSConfigReferenceDirective)
     return {
         "parallel_read_safe": True,
         "parallel_write_safe": True,

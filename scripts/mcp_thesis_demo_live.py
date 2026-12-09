@@ -83,7 +83,7 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from openhcs.ui.shared.plate_manager_code_document import PlateManagerDocumentAssignments
 from openhcs.mcp.dev_client import McpDevClient
-from openhcs.mcp.dev_client_core import (
+from openhcs.mcp.dev_client_wire_models import (
     DEFAULT_CALL_TIMEOUT_SECONDS,
     MCP_TOOL_TIMEOUT_MARGIN_SECONDS,
     mcp_tool_timeout_seconds,
@@ -98,11 +98,11 @@ from openhcs.pyqt_gui.services.ui_window_ids import OpenHCSUiWindowId
 from openhcs.pyqt_gui.widgets.artifact_plan_view import ArtifactPlanViewWidget
 from openhcs.pyqt_gui.widgets.image_browser import ImageBrowserWidget
 from openhcs.pyqt_gui.windows.live_measurements_window import LiveMeasurementsWindow
-from openhcs.runtime.viewer.viewer_protocol import (
+from openhcs.runtime.viewer.viewer_control_protocol import (
     ViewerControlMessageRequest,
     ViewerRuntimeEndpoint,
-    ViewerTransportEndpoint,
 )
+from openhcs.runtime.viewer.viewer_protocol import ViewerTransportEndpoint
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
 from openhcs.domains.microscopy.axes import Microscopy
 from formbridge.bridge.identities import UiStableWindowIdentityDeclaration
