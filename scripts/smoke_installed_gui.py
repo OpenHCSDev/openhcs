@@ -30,7 +30,8 @@ if TYPE_CHECKING:
         UiWindowCatalog,
         UiWindowSnapshotResult,
     )
-    from openhcs.mcp.dev_client import McpDevClient, McpDevCommandExecution
+    from openhcs.mcp.dev_client import McpDevClient
+    from openhcs.mcp.dev_client_runner import McpDevCommandExecution
     from openhcs.pyqt_gui.config import UIConfig
     from openhcs.application.zmq_config import OpenHCSZMQConfig
 
@@ -438,7 +439,7 @@ def _typed_tool_payload(
 ) -> AgentDtoT:
     """Require one successful MCP command and return its declared result."""
 
-    from openhcs.mcp.dev_client_core import McpDevToolBatchResponse
+    from openhcs.mcp.dev_client_models import McpDevToolBatchResponse
 
     if execution.returncode != 0:
         diagnostics = execution.rendered_output
@@ -484,7 +485,7 @@ def _capture_installed_gui_snapshot(
 
     from openhcs.agent.ui_bridge_capabilities import UiSnapshotWindowCapability
     from formbridge.bridge.dto import UiWindowSnapshotResult
-    from openhcs.mcp.dev_client_commands.ui import WindowSnapshotCommandSpec
+    from openhcs.mcp.dev_client_commands.ui_inspection_commands import WindowSnapshotCommandSpec
 
     execution = client.execute(
         (
@@ -597,10 +598,8 @@ def run_installed_live_mcp_smoke(
     from openhcs.authoring.session.operations.datasets import ShowDatasetCode
     from openhcs.mcp.dev_client import McpDevClient
     from openhcs.mcp.dev_client_commanding import CapabilityBackedCommandSpec
-    from openhcs.mcp.dev_client_commands.ui import (
-        InvokeActionCommandSpec,
-        UiSmokeCommandSpec,
-    )
+    from openhcs.mcp.dev_client_commands.ui import InvokeActionCommandSpec
+    from openhcs.mcp.dev_client_commands.ui_inspection_commands import UiSmokeCommandSpec
 
     journal.record(InstalledGuiSmokePhase.WAITING_FOR_FUNCTION_CATALOG)
     function_catalog = verify_installed_function_catalog(

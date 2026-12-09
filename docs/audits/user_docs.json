@@ -2145,12 +2145,12 @@
       {
         "path": "openhcs/agent/services/config_reference_service.py",
         "role": "Builds configuration reference records from live dataclass fields, types, defaults, and help metadata.",
-        "sha256": "18b740aad750284c0aeaa4c51e81a31828c8e51e609f4997b6a1a50cabfb4e32"
+        "sha256": "6a1f12dd2c6756a2b4962452d0bd2b76a5dc6d2a20a02895d2b1008c0ba35e97"
       },
       {
         "path": "docs/source/_ext/openhcs_config_reference.py",
         "role": "Generates the Sphinx configuration reference from the live dataclass declarations instead of a copied field table.",
-        "sha256": "a45ccbd142745b0e636ea815134d6154c669f84b06a2d087fd76f993ee06aca3"
+        "sha256": "acb1a075ed013ff1d10a1b7ea1dd97da6e2d4e5405cbe1745f8874f684a9d797"
       },
       {
         "path": "external/formbridge/src/formbridge/strategies/preview_formatting.py",

@@ -1,4 +1,4 @@
-"""Declaration-derived RST reference projection for OpenHCS configuration."""
+"""Declaration-derived RST reference projection for application configuration."""
 
 from __future__ import annotations
 
@@ -7,18 +7,22 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from arraypipe.agent.dto.config import ConfigFieldSchema
+from arraypipe.application import FromActiveApplication
 
 from openhcs.agent.services.config_declarations import agent_config_declaration_from_request
-
-CONFIG_REFERENCE_DIRECTIVE = "openhcs-config-reference"
-_CONFIG_REFERENCE_DIRECTIVE_PATTERN = re.compile(
-    rf"^\.\.\s+{CONFIG_REFERENCE_DIRECTIVE}::(?:\s+(?P<config_name>\S+))?\s*$"
-)
-
 
 @dataclass(frozen=True, slots=True)
 class ConfigReferenceRstRenderer:
     """Render configuration reference facts from their nominal declarations."""
+
+    directive = FromActiveApplication(
+        lambda application: f"{application.name}-config-reference"
+    )
+
+    def directive_match(self, line: str) -> re.Match[str] | None:
+        return re.fullmatch(
+            rf"\.\.\s+{re.escape(self.directive)}::(?:\s+(?P<config_name>\S+))?\s*", line
+        )
 
     def render(self, config_name: str) -> tuple[str, ...]:
         declaration = agent_config_declaration_from_request(config_name)
@@ -145,15 +149,15 @@ def expand_config_reference_directives(
 ) -> tuple[str, ...]:
     """Expand declared config-reference directives for non-Sphinx consumers."""
 
+    renderer = ConfigReferenceRstRenderer()
     matches = tuple(
         (index, match)
         for index, line in enumerate(lines)
-        if (match := _CONFIG_REFERENCE_DIRECTIVE_PATTERN.fullmatch(line)) is not None
+        if (match := renderer.directive_match(line)) is not None
     )
     if not matches:
         return lines
 
-    renderer = ConfigReferenceRstRenderer()
     expanded: list[str] = []
     match_by_index = dict(matches)
     for index, line in enumerate(lines):
@@ -164,7 +168,7 @@ def expand_config_reference_directives(
         config_name = match.group("config_name")
         if config_name is None:
             raise ValueError(
-                f"{CONFIG_REFERENCE_DIRECTIVE} requires a config owner argument"
+                f"{renderer.directive} requires a config owner argument"
             )
         expanded.extend(renderer.render(config_name))
     return tuple(expanded)

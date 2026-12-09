@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from abc import ABC
-from collections.abc import Callable
 from typing import ClassVar, TypeAlias
 
 from arraypipe.agent.dto.config import ConfigFieldSchema
+from arraypipe.agent.profile import AgentProfile
 from arraypipe.config.pipeline_config import GlobalPipelineConfig, PipelineConfig
 from arraypipe.steps.abstract import AbstractStep
 from arraypipe.steps.function_step import FunctionStep
@@ -15,7 +15,6 @@ from openhcs.agent.services.config_schema_inspection import (
     _function_step_config_field_schema,
 )
 from openhcs.agent.services.config_schema_types import _dataclass_schema_types
-from openhcs.pyqt_gui.config import UIConfig
 
 AgentConfig: TypeAlias = GlobalPipelineConfig | PipelineConfig
 
@@ -27,25 +26,14 @@ class AgentConfigDeclaration(ABC, metaclass=AutoRegisterMeta):
     __skip_if_no_key__ = True
 
     config_name: ClassVar[str | None] = None
-    config_type: ClassVar[type | None] = None
-    config_type_loader: ClassVar[Callable[[], type] | None] = None
+    config_type: ClassVar[type]
     aliases: ClassVar[tuple[str, ...]] = ()
     authoring_path: ClassVar[str] = "ConfigPatch.values"
     draftable: ClassVar[bool] = True
 
     @classmethod
-    def declared_config_type(cls) -> type:
-        """Return the config owner, loading an optional UI boundary lazily."""
-
-        if cls.config_type is not None:
-            return cls.config_type
-        if cls.config_type_loader is None:
-            raise TypeError(f"{cls.__name__} does not declare a config type")
-        return cls.config_type_loader()
-
-    @classmethod
     def accepted_names(cls) -> tuple[str, ...]:
-        config_type = cls.declared_config_type()
+        config_type = cls.config_type
         return tuple(
             dict.fromkeys(
                 (
@@ -63,15 +51,15 @@ class AgentConfigDeclaration(ABC, metaclass=AutoRegisterMeta):
 
     @classmethod
     def display_name(cls) -> str:
-        return cls.declared_config_type().__name__
+        return cls.config_type.__name__
 
     @classmethod
     def reflected_fields(cls) -> tuple[ConfigFieldSchema, ...]:
-        return _field_schema(cls.declared_config_type())
+        return _field_schema(cls.config_type)
 
     @classmethod
     def reflected_types(cls) -> tuple[type, ...]:
-        return _dataclass_schema_types(cls.declared_config_type())
+        return _dataclass_schema_types(cls.config_type)
 
     @classmethod
     def answer_draftable(cls) -> tuple[type[AgentConfigDeclaration], ...]:
@@ -129,23 +117,10 @@ class FunctionStepAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
         )
 
 
-def _ui_config_type() -> type:
-    """Load the Qt-free UI declaration only when its schema is requested."""
-
-
-    return UIConfig
-
-
-class UiAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
-    """Expose UIConfig for help/reference without making it a draft config."""
-
-    config_name = "UIConfig"
-    config_type_loader = _ui_config_type
-    aliases = ("ui", "ui_config")
-    authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
-
-
 def agent_config_declarations() -> tuple[type[AgentConfigDeclaration], ...]:
+    """Every declared config schema, the active application's own included."""
+
+    AgentProfile.active()
     return tuple(AgentConfigDeclaration.__registry__.values())
 
 
@@ -153,7 +128,7 @@ def agent_config_class_from_request(config_type: str) -> type[AgentConfig]:
     declarations = tuple(_item for declaration in agent_config_declarations() for _item in declaration.answer_draftable())
     for declaration in declarations:
         if declaration.matches(config_type):
-            return declaration.declared_config_type()
+            return declaration.config_type
     accepted = ", ".join(declaration.display_name() for declaration in declarations)
     aliases = ", ".join(
         alias

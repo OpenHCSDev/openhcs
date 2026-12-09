@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from arraypipe.agent.profile import AgentProfile
 
+from openhcs.agent.services.config_declarations import AnswerDraftableAgentConfigDeclaration
 from openhcs.authoring.session.openhcs_session import OpenHCSSession
+from openhcs.pyqt_gui.config import UIConfig
 
 import openhcs.agent.authoring_contexts  # noqa: F401  OpenHCS's guides register with this profile
 
@@ -33,3 +35,12 @@ class OpenHCSAgentProfile(AgentProfile):
         "keyboard or mouse input through operating-system automation or a viewer console. "
         "Validate execution results against bounded viewer evidence. "
     )
+
+
+class UiAgentConfigDeclaration(AnswerDraftableAgentConfigDeclaration):
+    """Expose OpenHCS's UIConfig for help and reference without making it a draft config."""
+
+    config_name = UIConfig.__name__
+    config_type = UIConfig
+    aliases = ("ui", "ui_config")
+    authoring_path = "ObjectState[openhcs.pyqt_gui.config.UIConfig]"
