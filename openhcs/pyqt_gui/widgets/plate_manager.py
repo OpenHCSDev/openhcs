@@ -25,6 +25,8 @@ from arraypipe.execution.session_events import (
     SelectionChanged,
     StatusReported,
 )
+from arraypipe.session.datasets import DatasetRow
+from arraypipe.session.session import Session
 from formbridge.services.window_code_document import use_external_code_editor
 import logging
 from dataclasses import fields, replace
@@ -66,7 +68,6 @@ from openhcs.authoring.session.dataset_document import (
     DatasetDocumentScope,
     render_dataset_document,
 )
-from openhcs.authoring.session.datasets import DatasetRow
 from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
     EditDatasetConfig,
@@ -74,7 +75,6 @@ from openhcs.authoring.session.operations.datasets import (
     ShowDatasetImages,
     ShowLiveResults,
 )
-from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
 from openhcs.pyqt_gui.session_rendering import (

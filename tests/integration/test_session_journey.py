@@ -15,7 +15,9 @@ from pathlib import Path
 
 import pytest
 from arraypipe.config.pipeline_config import PipelineConfig
+from arraypipe.execution.session_events import InitializationFailed
 from arraypipe.io.pipeline_document import PipelineDocumentCodec
+from arraypipe.session.session_policies import CallerThread
 from arraypipe.steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 
@@ -25,7 +27,6 @@ from openhcs.authoring.session.operations.datasets import (
     AddDatasets,
     InitializeDatasets,
 )
-from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.processing.backends.processors.numpy_processor import gaussian_blur
 
@@ -153,7 +154,7 @@ def test_headless_mcp_journey_adds_compiles_and_runs_a_dataset(tmp_path: Path) -
 def test_read_only_dataset_initializes_in_a_mirrored_workspace(tmp_path: Path) -> None:
     """Initialization never writes into a source it may not write."""
 
-    from openhcs.authoring.session.session import Session
+    from arraypipe.session.session import Session
     from arraypipe.config.pipeline_config import GlobalPipelineConfig
 
     from tests.integration.test_measured_cli_session import (
@@ -181,8 +182,8 @@ def test_read_only_dataset_initializes_in_a_mirrored_workspace(tmp_path: Path) -
         while not session.is_initialized(scope_id) or scope_id in session.init_pending:
             failures = [
                 record.event
-                for record in session.events_after(0)
-                if type(record.event).__name__ == "InitializationFailed"
+                for record in session.event_log.after(0)
+                if isinstance(record.event, InitializationFailed)
             ]
             assert not failures, failures
             assert time.monotonic() < deadline

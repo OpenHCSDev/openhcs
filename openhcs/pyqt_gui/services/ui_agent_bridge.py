@@ -6,6 +6,7 @@ import ast
 from dataclasses import dataclass, replace
 
 from arraypipe.callable.function_reference import FunctionReference
+from arraypipe.session.session import Session
 from formbridge.bridge.dto import UiActionInvokeRequest
 from formbridge.bridge.in_process import UiAgentBridgeService
 from formbridge.bridge.service import serves
@@ -42,7 +43,6 @@ from openhcs.ui.shared.plate_manager_code_document import (
 )
 from formbridge.bridge.in_process import UiCodeDocumentValidationError
 
-from openhcs.authoring.session.session import Session
 _ORCHESTRATOR_CODE_DOCUMENT_EXAMPLE = PlateManagerDocumentAssignments(
     plate_paths="['/path/to/plate']",
     global_config="GlobalPipelineConfig(...)",

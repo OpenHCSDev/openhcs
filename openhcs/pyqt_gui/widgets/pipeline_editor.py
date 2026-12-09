@@ -27,6 +27,8 @@ from arraypipe.execution.session_events import (
 from arraypipe.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.progress.debug_projection import DebugRuntimeProjection
+from arraypipe.session.pipelines import PipelineObjectStateBinding
+from arraypipe.session.session import Session
 from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.function_step import FunctionSpec, FunctionStep
 from formbridge.forms.ui_utils import FieldDisplayText
@@ -79,8 +81,6 @@ from openhcs.authoring.session.operations.pipelines import (
     EditPipelineStep,
     ShowPipelineCode,
 )
-from openhcs.authoring.session.pipelines import PipelineObjectStateBinding
-from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import PipelineStepsView
 from openhcs.pyqt_gui.services.embedded_code_documents import (
     EmbeddedCodeDocumentRegistrationABC,

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from arraypipe.debug.debug_view_models import DebugCursorFields
 from arraypipe.progress.types import ProgressIdentity
+from arraypipe.session.live_measurements import UiLiveMeasurementEntryState
 from python_introspect import (
     JsonObject,
 )
@@ -22,7 +23,6 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
-from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation
 from openhcs.agent.ui_bridge_identities import (

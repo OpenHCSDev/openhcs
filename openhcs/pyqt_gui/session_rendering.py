@@ -15,14 +15,14 @@ import logging
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, ClassVar
 
+from arraypipe.session.session import Session
+from arraypipe.session.session_policies import Renderer
 from metaclass_registry import AutoRegisterMeta
 from PySide6.QtCore import QObject, Signal
 
 from formbridge.contracts import AgentError
 from openhcs.agent.dto.session import SessionOperationResult
 from openhcs.authoring.session.operations import SessionOperation
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.session_policies import Renderer
 from openhcs.pyqt_gui.widgets.shared.services.qt_widget_edit_commit import (
     commit_focused_widget_edits,
 )

@@ -238,8 +238,8 @@ class RunMeasuredPipelineCommand(BenchmarkCliCommand):
         )
         from openhcs.agent.path_policy import AgentPathPolicy
         from openhcs.agent.session_access import AgentPathDatasetAccess
-        from openhcs.authoring.session.session_policies import CallerThread
-        from openhcs.authoring.session.session import Session
+        from arraypipe.session.session_policies import CallerThread
+        from arraypipe.session.session import Session
         from arraypipe.config.pipeline_config import GlobalPipelineConfig
         from arraypipe.execution.input_workspace import (
             derived_workspace_root,

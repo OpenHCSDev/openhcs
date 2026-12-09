@@ -21,6 +21,7 @@ from arraypipe.execution.session_events import (
     RunTimedOut,
     SessionEvent,
 )
+from arraypipe.session.session import Session
 
 from openhcs.agent.dto.session import (
     DatasetPipelineSourceRequest,
@@ -39,7 +40,6 @@ from openhcs.authoring.session.operations.datasets import (
     SetDatasetPipeline,
     StopExecution,
 )
-from openhcs.authoring.session.session import Session
 from openhcs.authoring.session.views import DatasetListView
 
 EVENT_WAIT_SECONDS = 0.5

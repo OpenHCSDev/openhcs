@@ -23,6 +23,7 @@ from arraypipe.runtime.zmq.zmq_execution_observation import (
     ZMQRuntimeExecutionOutcomeExport,
 )
 from arraypipe.runtime.zmq.zmq_execution_submission import PipelineExecutionSubmission
+from arraypipe.session.session_policies import CallerThread
 from arraypipe.steps.function_step import FunctionStep
 from objectstate.object_state import ObjectStateRegistry
 from zmqruntime import DataControlPortPairAuthority
@@ -48,7 +49,6 @@ from benchmark.well_throughput_scaling import (
 )
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.application.zmq_config import OPENHCS_ZMQ_CONFIG, OpenHCSZMQConfig
-from openhcs.authoring.session.session_policies import CallerThread
 from openhcs.demo.synthetic_data import SyntheticMicroscopyGenerator
 from openhcs.mcp import server
 from openhcs.mcp.context import OpenHCSAgentContext

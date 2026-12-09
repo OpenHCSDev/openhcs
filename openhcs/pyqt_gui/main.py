@@ -26,6 +26,9 @@ from arraypipe.execution.session_events import (
     ServerConnectionChanged,
     SessionEventObserver,
 )
+from arraypipe.session.datasets import DATASET_LIST_SCOPE_ID
+from arraypipe.session.session import Session
+from arraypipe.session.session_policies import DispatcherThread
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from polystore.base import storage_registry
 from polystore.filemanager import FileManager
@@ -69,9 +72,7 @@ from openhcs.agent.ui_bridge_identities import (
     ZmqServerManagerWindowIdentity,
 )
 from formbridge.bridge.identities import UiLiveOverviewStateSurfaceIdentityDeclaration
-from openhcs.authoring.session.datasets import DATASET_LIST_SCOPE_ID
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.session_policies import DispatcherThread
+from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from formbridge.contracts import AgentError
 from openhcs.authoring.session.operations.application import (
     CheckForUpdates,
@@ -248,7 +249,7 @@ class OpenHCSMainWindow(QMainWindow, UiBridgeHostWindow, SessionEventObserver):
         )
         self.desktop_update_service.check_failed.connect(self._on_update_check_failed)
 
-        self.session = Session(
+        self.session = OpenHCSSession(
             transport_config=runtime_context.ui_config.zmq,
             global_config=self.pipeline_runtime_config,
             main_thread=DispatcherThread(main_window_services.ui_dispatcher),

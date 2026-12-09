@@ -1,6 +1,6 @@
-"""One OpenHCS session: datasets, pipelines, compile, run and their events.
+"""OpenHCS's authoring session: :class:`OpenHCSSession`, its views and its operations.
 
 The Qt GUI, headless MCP and any other client render :class:`SessionView`
 states and call :meth:`Session.invoke` with :class:`SessionOperation` classes.
-No client holds session state of its own.
+The session itself is the kernel's :mod:`arraypipe.session`.
 """

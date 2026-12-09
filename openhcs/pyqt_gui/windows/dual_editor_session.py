@@ -10,13 +10,13 @@ from typing import Any, ClassVar, cast
 
 from arraypipe.callable.function_step_transport import FunctionStepTransportAuthority
 from arraypipe.config.pipeline_config import SourceBindingsConfig
+from arraypipe.session.step_scopes import build_step_scope_id
 from arraypipe.source.source_binding_context import SourceBindingContext
 from arraypipe.steps.function_step import FunctionSpec, FunctionStep
 from arraypipe.util.artifact_inspection import CompiledArtifactInspection
 from objectstate import ObjectState, ObjectStateEditSession
 from pyqt_reactive.windows.tabbed_editor_window import EditedObject, EditorTab, SaveRefused
 
-from openhcs.authoring.session.step_scopes import build_step_scope_id
 from openhcs.pyqt_gui.widgets.step_parameter_editor import StepEditorStateRequest
 
 logger = logging.getLogger(__name__)

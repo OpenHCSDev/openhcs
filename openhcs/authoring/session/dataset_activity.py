@@ -6,11 +6,11 @@ from pathlib import Path
 from arraypipe.config.pipeline_config import PathPlanningConfig
 from arraypipe.orchestrator.orchestrator import PipelineOrchestrator
 from arraypipe.pipeline.path_planner import PipelinePathPlanner
+from arraypipe.session.dataset_status import PlateStatusPresenter
+from arraypipe.session.datasets import DatasetRow
+from arraypipe.session.session import Session
 
 from openhcs.agent.dto.session import OutputRelation
-from openhcs.authoring.session.dataset_status import PlateStatusPresenter
-from openhcs.authoring.session.datasets import DatasetRow
-from openhcs.authoring.session.session import Session
 
 
 def output_relations(

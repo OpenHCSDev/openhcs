@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from arraypipe.io.virtual_workspace_metadata_schema import METADATA_CONFIG
+from arraypipe.session.session_policies import DatasetAccess
 
 from openhcs.agent.path_policy import AgentPathPolicy, AgentPathPolicyError
-from openhcs.authoring.session.session_policies import DatasetAccess
 
 
 class AgentPathDatasetAccess(DatasetAccess):

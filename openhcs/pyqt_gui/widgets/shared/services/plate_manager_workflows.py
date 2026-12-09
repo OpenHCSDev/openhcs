@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from arraypipe.session.session import Session
 from formbridge.managers.workflows import ManagerCodeExecutionWorkflow
 
 from openhcs.authoring.session.dataset_document import (
@@ -16,7 +17,6 @@ from openhcs.ui.shared.plate_manager_code_document import (
     PlateManagerCodeDocumentAuthority,
 )
 
-from openhcs.authoring.session.session import Session
 @dataclass(frozen=True, slots=True)
 class PlateManagerCodeWorkflow(ManagerCodeExecutionWorkflow):
     """Applies an edited dataset document to the session."""

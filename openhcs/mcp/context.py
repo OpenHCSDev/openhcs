@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from arraypipe.config.pipeline_config import GlobalPipelineConfig
+from arraypipe.session.session import Session
+from arraypipe.session.session_policies import CallerThread, MainThread
 
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.services.architecture_projection_service import (
@@ -38,8 +40,7 @@ from openhcs.agent.services.viewer_endpoint_discovery import (
 from openhcs.agent.services.viewer_window_service import ViewerWindowService
 from openhcs.agent.session_access import AgentPathDatasetAccess
 from openhcs.application.zmq_config import OpenHCSZMQConfig
-from openhcs.authoring.session.session import Session
-from openhcs.authoring.session.session_policies import CallerThread, MainThread
+from openhcs.authoring.session.openhcs_session import OpenHCSSession
 from openhcs.pyqt_gui.config import load_cached_ui_execution_endpoint_sync
 
 from formbridge.bridge.service import UiBridgeService
@@ -235,7 +236,7 @@ class OpenHCSAgentContext:
 
         if self._session is None:
 
-            self._session = Session(
+            self._session = OpenHCSSession(
                 transport_config=self._session_transport_config or OpenHCSZMQConfig(),
                 global_config=GlobalPipelineConfig(),
                 main_thread=self._main_thread or CallerThread(),
