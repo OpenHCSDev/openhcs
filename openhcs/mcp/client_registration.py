@@ -36,7 +36,7 @@ CLIENT_REGISTRATION_SCHEMA_VERSION = "openhcs.mcp.client-registration.v1"
 OPENHCS_MCP_SERVER_NAME = "openhcs"
 
 
-from openhcs.core.registry import KeyedAutoRegistry, NominalTypeKeyedRegistry
+from arraypipe.registry import KeyedAutoRegistry, NominalTypeKeyedRegistry
 
 
 class ClientRegistrationStatus(KeyedAutoRegistry, registry_key="name"):

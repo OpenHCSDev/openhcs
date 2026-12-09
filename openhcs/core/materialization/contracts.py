@@ -8,11 +8,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import TypeAlias
 
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.materialization.constants import WriteMode
 from polystore.filemanager import FileManager
 
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
 from openhcs.core.artifacts.plans import ArtifactOutputPlan
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.backend_saver import (
@@ -20,7 +21,6 @@ from openhcs.core.materialization.backend_saver import (
     NormalizedBackendKwargs,
     PathHelper,
 )
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.input_projections import MaterializationInput
 from openhcs.core.materialization.options import FileOutputOptions
 from openhcs.core.materialization.path_scopes import MaterializationRelativePathScope

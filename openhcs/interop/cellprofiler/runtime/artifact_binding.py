@@ -7,6 +7,9 @@ from dataclasses import dataclass, replace
 import inspect
 from typing import cast, get_origin
 
+from arraypipe.callable.variable_component_stack_requirement import VariableComponentStackRequirementRequest
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.kinds import (
@@ -24,7 +27,6 @@ from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
 from openhcs.core.pipeline.function_contracts import (
     object_label_input_execution_mode_from_callable,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementTable,
@@ -36,9 +38,6 @@ from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
-)
-from openhcs.core.callable.variable_component_stack_requirement import (
-    VariableComponentStackRequirementRequest,
 )
 from openhcs.interop.cellprofiler.image_normalization import (
     attach_source_image_provenance,

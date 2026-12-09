@@ -7,7 +7,7 @@ from openhcs.utils.import_utils import create_placeholder_class, optional_import
 
 # For type checking only
 # Import torch modules using optional_import
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.util.lazy_gpu_imports import torch
 
 nn = optional_import_or_none("torch.nn") if torch else None
 F = optional_import_or_none("torch.nn.functional") if torch else None

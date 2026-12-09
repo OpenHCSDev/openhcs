@@ -17,20 +17,19 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar, Self, TypeVar, cast
 
+from arraypipe.artifacts.sidecars import ArtifactSidecarRole
+from arraypipe.artifacts.streaming import AutomaticStreaming, ViewerStreaming
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_set import ComponentSet
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
     SpecialArtifactType,
 )
-from openhcs.core.artifacts.streaming import AutomaticStreaming
 from openhcs.core.axes.component_group_scope import ComponentGroupScope, UngroupedScope
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.artifacts.payloads import ArtifactMaterializationPayload
-from openhcs.core.artifacts.sidecars import ArtifactSidecarRole
-from openhcs.core.artifacts.streaming import ViewerStreaming
-from openhcs.core.axes.axis_declarations import Axis
 
 
 AnswerT = TypeVar("AnswerT")

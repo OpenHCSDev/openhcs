@@ -3,9 +3,9 @@ from __future__ import annotations
 from abc import ABC
 from enum import Enum
 
+from arraypipe.registry import KeyedAutoRegistry
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.registry import KeyedAutoRegistry
 
 
 class ObjectLabelRepresentation(str, Enum):

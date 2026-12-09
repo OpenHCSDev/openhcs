@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import fields as dataclass_fields, is_dataclass
 from typing import Annotated, Any
 
+from arraypipe.util.stated_types import is_auto_register_family
 from pydantic import Field as PydanticField
 from pydantic.json_schema import GenerateJsonSchema
 from python_introspect import JsonValue, to_jsonable
@@ -26,7 +27,6 @@ from openhcs.agent.capability_declarations import (
 from openhcs.agent.capability_transport import require_agent_type_contract
 from openhcs.agent.dto.common import SCHEMA_VERSION
 from openhcs.agent.dto.mcp import McpToolErrorResult
-from openhcs.core.util.stated_types import is_auto_register_family
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 
 

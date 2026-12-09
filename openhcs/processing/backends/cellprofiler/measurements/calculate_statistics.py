@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
@@ -15,7 +16,6 @@ from openhcs.core.payload.aligned_image_execution_modes import FullStackExecutio
 from openhcs.core.artifacts.plans import ArtifactInputPlan, ArtifactOutputPlan
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.kinds import MeasurementsArtifactType
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.pipeline.function_contracts import (

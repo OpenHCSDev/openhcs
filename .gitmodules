@@ -34,3 +34,7 @@
 	path = external/formbridge
 	url = https://github.com/OpenHCSDev/formbridge.git
 	branch = main
+[submodule "external/arraypipe"]
+	path = external/arraypipe
+	url = https://github.com/OpenHCSDev/arraypipe.git
+	branch = main

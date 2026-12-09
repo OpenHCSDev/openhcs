@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.source.source_path_identity import source_path_identity
 from metaclass_registry.strategies import (
     AlwaysMatchesContextMixin,
     MostDerivedContextStrategyMixin,
@@ -21,7 +22,6 @@ from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from openhcs.core.source.source_path_identity import source_path_identity
 
 
 @dataclass(frozen=True)

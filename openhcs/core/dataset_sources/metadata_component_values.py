@@ -5,12 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Union
 
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.components.component_values import AxisValues
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from polystore.filemanager import FileManager
 
 from polystore.constants import Backend
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.components.component_values import AxisValues
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 
 @dataclass(frozen=True, slots=True, init=False, eq=False)

@@ -5,8 +5,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 
 
 class RuntimeMeasurementFeatureRelation(ABC):

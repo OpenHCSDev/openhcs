@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, fields
 from functools import wraps
 from typing import Self
 
+from arraypipe.debug.debug_view_models import DebugViewModel
 from python_introspect import (
     JsonObject,
     JsonValue,
@@ -28,7 +29,6 @@ from openhcs.agent.dto.execution_connection import (
     ExecutionConnectionFields,
     ExecutionConnectionSpec,
 )
-from openhcs.core.debug.debug_view_models import DebugViewModel
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
 
 

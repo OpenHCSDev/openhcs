@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
 
+from arraypipe.axes.component_filters import ComponentFilters
 from python_introspect import JsonObject, JsonValue, to_jsonable
 from zmqruntime.config import TransportMode
 
@@ -29,7 +30,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     MaxSampleFilesMaxComponentValuesMixin,
     PlateInspectionDefaults,
 )
-from openhcs.core.axes.component_filters import ComponentFilters
 from openhcs.core.config.streaming_config_declarations import NapariViewer
 from openhcs.core.dataset_sources.source import AutoDetectedSource
 from openhcs.core.plate.plate_file_inventory import (

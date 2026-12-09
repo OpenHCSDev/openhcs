@@ -10,18 +10,19 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Sequence
 
+from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
+from arraypipe.progress.types import (
+    AxisErrorProgressPhase,
+    ErrorProgressStatus,
+)
+
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.orchestrator.cancellation import ExecutionCancellationSignal
 from openhcs.core.orchestrator.worker_lane_axis_execution import PIPELINE_PROGRESS_STEP_NAME
 from openhcs.core.orchestrator.worker_lane_execution import execute_worker_lane
 from openhcs.core.orchestrator.worker_lanes import (
     CompiledContextLanePlanner,
     WorkerLaneExecutionContext,
-)
-from openhcs.core.progress.types import (
-    AxisErrorProgressPhase,
-    ErrorProgressStatus,
 )
 
 

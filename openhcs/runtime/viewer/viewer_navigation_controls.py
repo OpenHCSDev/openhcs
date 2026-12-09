@@ -4,12 +4,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import ClassVar, Self
 
+from arraypipe.util.stated_types import require_stream_producer_identity
 from polystore.streaming.identity import (
     StreamProducerIdentity,
     StreamProducerPayloadMapping,
 )
 
-from openhcs.core.util.stated_types import require_stream_producer_identity
 
 
 @dataclass(frozen=True, kw_only=True)

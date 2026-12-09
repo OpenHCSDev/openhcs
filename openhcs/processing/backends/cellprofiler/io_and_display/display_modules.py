@@ -7,6 +7,7 @@ from enum import Enum
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 import numpy as np
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 
 from openhcs.core.artifacts.kinds import (
     ImageArtifactType,
@@ -67,7 +68,6 @@ from openhcs.core.callable.processing_contracts import (
 from openhcs.interop.cellprofiler.runtime.artifact_binding import (
     RuntimeInputBindingRequest,
 )
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 from openhcs.processing.backends.cellprofiler.image_processing.color_formats import coerce_rgb_color

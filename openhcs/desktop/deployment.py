@@ -13,7 +13,8 @@ from importlib.metadata import distribution
 from pathlib import Path
 from uuid import uuid4
 
-from openhcs.core.registry import NominalTypeKeyedRegistry
+from arraypipe.registry import NominalTypeKeyedRegistry
+
 from packaging.utils import canonicalize_name
 
 from formbridge.runtime_platform import AgentRuntimePlatform

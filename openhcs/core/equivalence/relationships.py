@@ -6,10 +6,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import RegistryFamily, RegistryKeyAttribute
 
 from openhcs.core.equivalence.measurement_name_parts import RuntimeAggregateFeatureIdentity
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey

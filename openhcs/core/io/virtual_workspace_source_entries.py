@@ -6,10 +6,11 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_metadata import SourceMetadataMapping
 from polystore.virtual_workspace import SourcePixelRef
 from python_introspect import registered_class_from_key
 
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
 from openhcs.core.io.virtual_workspace_metadata_schema import (
     FIELDS,
@@ -24,7 +25,6 @@ from openhcs.core.io.virtual_workspace_source_metadata_entries import (
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_binding_roles import SourceProjectionRole
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_projection import (
     SourcePlaneProjection,
     SourceProjection,

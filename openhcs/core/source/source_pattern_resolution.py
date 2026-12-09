@@ -8,6 +8,19 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+)
+from arraypipe.source.source_metadata_filters import MetadataExtractionRule
+from arraypipe.source.source_metadata_records import SourceMetadataRecord
+from arraypipe.source.source_path_identity import (
+    source_path_identity,
+    source_path_identity_key,
+    source_path_posix,
+)
+from arraypipe.util.path_pattern_matching import PathPatternTemplateMatcher
+
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.source.source_bindings import NamedSourceBinding
 from openhcs.core.source.source_matching import (
@@ -15,20 +28,8 @@ from openhcs.core.source.source_matching import (
     metadata_from_rules,
     source_metadata_value,
 )
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    SourceMetadataMapping,
-)
-from openhcs.core.source.source_metadata_filters import MetadataExtractionRule
-from openhcs.core.source.source_metadata_records import SourceMetadataRecord
-from openhcs.core.source.source_path_identity import (
-    source_path_identity,
-    source_path_identity_key,
-    source_path_posix,
-)
 from openhcs.core.source.source_projection import SourceProjection
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
 
 SourceCandidatePath = str
 

@@ -4,11 +4,11 @@ from abc import ABC
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.artifacts.streaming import AutomaticStreaming
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.agent.dto.common import NamedDescriptionFields
 from openhcs.agent.dto.config import DefaultReprRequiredMixin
-from openhcs.core.artifacts.streaming import AutomaticStreaming
 
 
 class FunctionParameterSource(ABC, metaclass=AutoRegisterMeta):

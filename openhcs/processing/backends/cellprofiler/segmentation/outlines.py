@@ -1,6 +1,11 @@
 """Object outline backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.util.numba_runtime import njit
+
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
     NormalizedFunctionItem,
@@ -13,7 +18,6 @@ from openhcs.core.object_labels.object_label_storage import (
 from openhcs.core.payload.aligned_image_execution_modes import (
     ImagePayloadExecutionMode,
 )
-from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock, ModuleSetting
 from openhcs.interop.cellprofiler.setting_names import (
@@ -52,7 +56,6 @@ from openhcs.core.artifacts.kinds import (
     ObjectLabelsArtifactType,
 )
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.pipeline.function_contracts import (object_label_input_execution_mode, special_inputs)
@@ -70,7 +73,6 @@ from openhcs.interop.cellprofiler.module_artifact_declarations import ObjectArti
 from openhcs.interop.cellprofiler.runtime.object_input_policies import (
     ObjectLabelsInputBindingMixin,
 )
-from openhcs.core.axes.axis_declarations import Axis
 
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 class OutlineSourceKind(str, Enum):
@@ -147,8 +149,8 @@ from openhcs.processing.backends.cellprofiler.image_processing.image_geometry im
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import (
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.payload_axes import (
     ColourSampleAxisSpec,
     PayloadAxes,
 )

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 from typing import Annotated, TypeAlias
+
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.object_label_measurement_values import ObjectFeatureValueTable
 from openhcs.core.object_labels.object_label_storage import (
@@ -40,7 +43,6 @@ from openhcs.processing.backends.cellprofiler.measurements.shape_module import (
     ShapeMeasurementFeatureSchema,
     ZeroFilledShapeFeature,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import (
     MeasurementObjectRowIdentity,
     FieldsStoredColumnsRows,

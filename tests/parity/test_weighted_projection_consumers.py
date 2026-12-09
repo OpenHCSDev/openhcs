@@ -1,6 +1,8 @@
 """Shared weighted arithmetic preserves each production consumer's recipe."""
 
-from openhcs.core.callable.processing_preparation import AutoRegisterRegistryPreparation
+from arraypipe.callable.processing_preparation import AutoRegisterRegistryPreparation
+from arraypipe.payload.payload_axes import PayloadAxes, PositionPresence
+
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 import inspect
 
@@ -16,7 +18,6 @@ from openhcs.processing.backends.processors.weighted_projection import (
     NumpyWeightedProjectionKernelPreparation,
     _weighted_projection_numba,
 )
-from openhcs.core.payload.payload_axes import PayloadAxes, PositionPresence
 
 
 @pytest.mark.parametrize("dtype", [np.float32, np.float64, np.float16, np.int16])

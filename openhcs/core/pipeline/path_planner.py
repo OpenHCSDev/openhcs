@@ -15,6 +15,15 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Mapping, Optional
 
+from arraypipe.axes.axis_declarations import (
+    Axis,
+    AxisFamily,
+    GroupingDeclaration,
+    Ungrouped,
+)
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
+
 from openhcs.core.axes.axis_filter import StepAxisFilterSet
 from openhcs.core.artifacts.input_projection import ArtifactInputProjectionPlan
 from openhcs.core.artifacts.plans import (
@@ -45,7 +54,6 @@ from openhcs.core.axes.component_group_scope import (
     SingleKeyScope,
     UngroupedScope,
 )
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.execution.step_plan_components import (
     InputConversionPlan,
     MaterializedOutputPlan,
@@ -70,13 +78,10 @@ from openhcs.core.source.source_binding_plans import (
 from openhcs.core.util.step_dependencies import StepOutputInput, UnresolvedStepInput
 from openhcs.core.steps.abstract import AbstractStep
 from openhcs.core.steps.function_step import FunctionStep
-from openhcs.core.axes.axis_declarations import AxisFamily, GroupingDeclaration, Ungrouped
-from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
 from openhcs.core.pipeline.funcstep_contract_validator import FuncStepContractValidator
 from openhcs.core.pipeline.artifact_planning import ArtifactGraph
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.config.pipeline_config import EMPTY_SOURCE_BINDINGS
-from openhcs.core.axes.axis_declarations import Axis
 
 logger = logging.getLogger(__name__)
 

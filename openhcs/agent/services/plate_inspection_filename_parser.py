@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
+
 from openhcs.agent.dto.plate import PlateFileQueryRecordSummary
 from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionBounds,
@@ -15,7 +17,6 @@ from openhcs.agent.services.plate_inspection_components import (
     PlateInspectionComponentEntrySet,
     PlateInspectionComponentSort,
 )
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.components.parser_metaprogramming import (
     FilenameParseResult,
     FilenameParseValue,

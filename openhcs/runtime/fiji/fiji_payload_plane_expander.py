@@ -5,11 +5,11 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from arraypipe.axes.declared_axes import DeclaredAxes
 from polystore.streaming import StreamingSharedMemoryAuthority
 from zmqruntime.messages import ImageTransferIdentity
 from zmqruntime.viewer_protocol import ViewerWireField
 
-from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis
 from openhcs.runtime.fiji.fiji_wire_payloads import FijiWireItem, FijiWireValue
 from openhcs.runtime.viewer.viewer_component_coordinates import ComponentValue

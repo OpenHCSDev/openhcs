@@ -6,18 +6,18 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Dict, Mapping, Optional, Tuple, Union
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.source_metadata_records import source_metadata_dict
 from polystore.constants import Backend
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.viewer_transport import ViewerMetadataHandlerABC
 from polystore.filemanager import FileManager
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.dataset_sources.metadata_component_values import (
     AnalysisResultDirectory,
     MetadataComponentValueSet,
     list_relative_disk_image_files,
 )
-from openhcs.core.source.source_metadata_records import source_metadata_dict
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 
 

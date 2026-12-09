@@ -7,6 +7,7 @@ from functools import singledispatchmethod
 from typing import Callable
 
 from PySide6.QtWidgets import QTreeWidgetItem
+from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
 from formbridge.services.zmq_server_info import (
     BaseServerInfo,
     ExecutionServerInfo,
@@ -14,7 +15,6 @@ from formbridge.services.zmq_server_info import (
     ViewerServerInfo,
 )
 
-from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
 
 
 @dataclass(frozen=True)

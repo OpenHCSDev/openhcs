@@ -8,12 +8,21 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, ClassVar, Self
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily, ColourAxis
+from arraypipe.payload.payload_axes import PayloadAxes
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+    source_metadata_scalar,
+)
+from arraypipe.source.source_metadata_filters import normalize_source_binding_values
+from arraypipe.source.source_path_identity import source_paths_equal
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
 from openhcs.core.payload.image_mask_domain import ImageUnitIntervalIntensityMetadata
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source import source_matchers as source_matchers
 from openhcs.core.source.source_binding_roles import (
@@ -24,23 +33,13 @@ from openhcs.core.source.source_binding_roles import (
     SourceSetRole,
 )
 from python_introspect import FieldLabel, RegisteredClassChoices
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    source_metadata_scalar,
-)
-from openhcs.core.source.source_metadata_filters import normalize_source_binding_values
-from openhcs.core.source.source_path_identity import source_paths_equal
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     SourceSelector,
     _coerce_component,
 )
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.source.source_matching import source_component_metadata_values
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
 from openhcs.core.payload.runtime_image_values import ImagePayload
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 
 
 SOURCE_BINDING_ALIAS_METADATA_FIELD = "source_alias"

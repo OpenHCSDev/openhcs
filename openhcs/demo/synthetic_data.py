@@ -30,6 +30,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple, List, Dict, Any
 
+from arraypipe.source.source_metadata_records import source_metadata_dict
 from metaclass_registry import AutoRegisterMeta
 import numpy as np
 import tifffile
@@ -37,7 +38,6 @@ from skimage import draw, filters
 
 from openhcs.core.io.virtual_workspace_metadata_schema import get_metadata_path
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
-from openhcs.core.source.source_metadata_records import source_metadata_dict
 from openhcs.core.source.source_projection import SourcePlaneProjection
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
 from openhcs.core.dataset_sources.source import DatasetSource

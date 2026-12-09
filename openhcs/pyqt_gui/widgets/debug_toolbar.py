@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from arraypipe.execution.manager_execution_state import ManagerExecutionState
 from pyqt_reactive.protocols.widget_adapters import PyQtWidgetMeta
 
 from openhcs.agent.ui_bridge_identities import (
@@ -12,7 +13,6 @@ from openhcs.agent.ui_bridge_identities import (
 )
 from openhcs.core.debug.debug_runtime import DebugCommand, DebugCommandType
 from formbridge.bridge.contracts import UiOwnedStateSurfaceDeclaration
-from openhcs.core.execution.manager_execution_state import ManagerExecutionState
 from openhcs.pyqt_gui.widgets.shared.services.debug_session_projection import (
     DebugActionRenderModel,
     DebugSessionPanelText,

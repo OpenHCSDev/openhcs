@@ -1,6 +1,10 @@
 """Illumination backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.payload.aligned_image_execution_modes import (
@@ -59,7 +63,6 @@ from openhcs.core.artifacts.relations import (
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
     project_image_mask_to_data_domain,
@@ -86,7 +89,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 )
 from openhcs.core.payload.runtime_profile import RuntimeProfiler
 from openhcs.core.callable.processing_contracts import FlexibleContract
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 class IntensityChoice(Enum):

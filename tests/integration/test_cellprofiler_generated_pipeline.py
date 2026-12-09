@@ -1,6 +1,9 @@
 from __future__ import annotations
+
+from arraypipe.config.input_source import ReadPipelineStart
+from arraypipe.source.source_metadata_filters import SourceFilterClause
+
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
-from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.dataset_sources.source import AutoDetectedSource, DatasetSourceChoice
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
@@ -62,7 +65,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextContains,
 )
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     SourceSelector,

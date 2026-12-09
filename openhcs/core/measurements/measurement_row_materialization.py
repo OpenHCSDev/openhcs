@@ -15,8 +15,10 @@ from functools import lru_cache
 from types import MappingProxyType
 from typing import Any, ClassVar, cast
 
+from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.payload.field_spec import FieldSpec
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.axes.alias_property import AliasProperty
 import numpy as np
 
 from metaclass_registry.strategies import NominalTypeStrategyFamilyMixin
@@ -24,7 +26,6 @@ from openhcs.core.measurements.measurement_row_values import (
     MEASUREMENT_SPARSE_CELL,
     is_structural_missing_measurement_cell,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementRowValueField,
@@ -42,7 +43,6 @@ from openhcs.core.source.source_image_provenance import SourceImageProvenance
 from openhcs.core.source.source_matching import source_component_metadata_value
 
 from enum import Enum
-from openhcs.core.axes.axis_declarations import AxisFamily
 
 
 def columnar_row_values(rows: ColumnarRows, column: str) -> Sequence[object]:

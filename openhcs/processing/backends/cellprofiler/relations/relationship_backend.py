@@ -6,9 +6,9 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
+from arraypipe.axes.alias_property import AliasProperty
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import dense_label_centers_2d_numba
 from openhcs.core.object_labels.relationship_payload_kernel import ObjectRelationshipPayloadKernel

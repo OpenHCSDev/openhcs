@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from openhcs.core.axes.axis_declarations import Axis
+from arraypipe.axes.axis_declarations import Axis
+
 from openhcs.core.materialization.input_projections import MaterializationInputItem
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_slice_projection import RuntimeProjectionPlaneMetadata

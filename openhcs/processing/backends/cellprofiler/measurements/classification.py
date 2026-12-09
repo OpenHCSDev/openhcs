@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from typing import Annotated, Any, ClassVar
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 
 from openhcs.core.callable.function_pattern_syntax import NormalizedFunctionItem
@@ -18,8 +20,6 @@ from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_prior_measurement_declarations import PriorMeasurementArtifactInputModule
@@ -1067,7 +1067,7 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
     DEFAULT_CELLPROFILER_BACKEND_SELECTION,
 )
 from openhcs.interop.cellprofiler.settings_binder import coerce_cellprofiler_enum
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 

@@ -13,7 +13,9 @@ the selected TIFFs were copied away from that plate metadata.
 
 from pathlib import Path
 
-from openhcs.core.config.input_source import ReadPipelineStart
+from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.config.input_source import ReadPipelineStart
+
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyProcessingConfig,
@@ -33,7 +35,6 @@ from openhcs.processing.presets.pipelines.loose_operaphenix_neurite_outgrowth im
     SemanticImageSource,
     build_loose_operaphenix_neurite_config,
 )
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 
 

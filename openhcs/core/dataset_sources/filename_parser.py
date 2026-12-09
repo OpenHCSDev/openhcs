@@ -7,11 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Tuple
 
+from arraypipe.axes.axis_declarations import Axis
 from metaclass_registry import AutoRegisterMeta
 from polystore.streaming.viewer_transport import ViewerFilenameParserABC
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.components.parser_metaprogramming import GenericFilenameParser
 
 

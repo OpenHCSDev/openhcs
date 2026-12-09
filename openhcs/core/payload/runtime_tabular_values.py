@@ -14,12 +14,12 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.jsonable import Jsonable
 from python_introspect import JsonValue, to_jsonable
 
-import openhcs.core.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
-from openhcs.core.util.jsonable import Jsonable
+import arraypipe.util.numpy_jsonable  # noqa: F401  (numpy values in to_jsonable)
 
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceProjectableValue
 
 

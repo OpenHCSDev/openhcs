@@ -1,6 +1,11 @@
 """Colocalization backends for CellProfiler-compatible measurements."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.object_label_execution_modes import SliceAlignedLabels
 from openhcs.core.callable.runtime_batch_executors import measurement_image_batch_executor
@@ -8,7 +13,6 @@ from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedCol
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.payload.aligned_image_execution_modes import FullStackExecution
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.field_spec import FieldSpec
 
 from abc import abstractmethod
 from collections.abc import Callable, Mapping
@@ -21,7 +25,6 @@ from typing import ClassVar, Tuple, cast
 
 import numpy as np
 
-from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.artifacts.relations import ArtifactSpecRelation
@@ -34,7 +37,6 @@ from openhcs.core.measurements.measurement_row_materialization import (
 from openhcs.core.payload.image_mask_domain import image_intensity_scale_for_dtype
 from openhcs.core.pipeline.function_contracts import (composed_image_payload, object_label_input_execution_mode, required_axis_roles, resolved_callable_parameter, runtime_bound_parameters, special_inputs)
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,

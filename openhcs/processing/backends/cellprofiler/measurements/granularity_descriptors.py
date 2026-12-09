@@ -11,6 +11,8 @@ from types import MappingProxyType
 
 import cv2
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry.caches import ProcessLocalBoundedCache, SynchronizedBoundedCache
 
 from openhcs.core.callable.runtime_batch_contracts import RuntimeBatchInvocationRequest
@@ -21,9 +23,7 @@ from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_row_materialization import ObjectMeasurementColumnarRows
 from openhcs.core.measurements.runtime_measurements import RuntimeMeasurementIndexedDescriptorDeclaration
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import FieldsColumnarRows
-from openhcs.core.util.numba_runtime import njit
 from openhcs.processing.backends.cellprofiler._granularity_native import sample_order_one_grid as _sample_order_one_grid
 from openhcs.processing.backends.cellprofiler.colocalization_family.colocalization_models import SliceIndexColumnsMixin
 from openhcs.processing.backends.cellprofiler.measurements.granularity_reconstruction import (

@@ -4,6 +4,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
+
 from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionBounds,
     PlateInspectionComponentSummary,
@@ -11,7 +13,6 @@ from openhcs.agent.dto.plate_inspection_summary_dto import (
     PlateInspectionValueSource,
 )
 from openhcs.constants.constants import Backend
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.dataset_sources.interfaces import MetadataHandler
 from openhcs.core.dataset_sources.metadata_component_values import MetadataComponentValueSet
 

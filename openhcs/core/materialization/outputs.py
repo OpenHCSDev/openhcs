@@ -15,13 +15,13 @@ from typing import ClassVar
 
 import numpy as np
 import pandas as pd
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_set import ComponentSet
 from metaclass_registry import AutoRegisterMeta
 from polystore.config import TiffConfig
 from polystore.streaming.viewer_transport import ViewerDisplayConfigABC
 from zmqruntime.viewer_protocol import ViewerWireValue
 
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 from openhcs.core.io.roi_source_metadata import (
     ROIArchiveSourceMetadata,

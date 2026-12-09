@@ -8,10 +8,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TypeAlias
 
+from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
 from polystore.metadata_writer import MetadataConfig
 from polystore.virtual_workspace import SourcePixelRef
 
-from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.source.source_projection_set import SourceProjectionMetadataSerializer
 
 

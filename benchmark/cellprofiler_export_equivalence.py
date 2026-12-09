@@ -8,6 +8,8 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from benchmark.native_measurement_facts import retained_native_measurement_snapshot
 
 from benchmark.equivalence.comparison import (
@@ -16,7 +18,6 @@ from benchmark.equivalence.comparison import (
 )
 from benchmark.equivalence.outputs import RuntimeOutputSnapshot
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from benchmark.equivalence.report import (
     RuntimeEquivalenceDifference,
     RuntimeEquivalenceDifferenceKind,

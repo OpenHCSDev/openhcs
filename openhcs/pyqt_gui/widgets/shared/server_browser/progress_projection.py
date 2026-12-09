@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Dict, List, Sequence
 
 from PySide6.QtWidgets import QTreeWidgetItem
-from formbridge.services.zmq_server_info import ExecutionServerInfo
-from pyqt_reactive.widgets.shared import TreeStateAdapter, TreeSyncAdapter
-
-from openhcs.core.progress.runtime_tree_nodes import (
+from arraypipe.progress.runtime_tree_nodes import (
     RuntimeTreeNode,
     RuntimeTreeProjection,
 )
-from openhcs.core.progress.types import ProgressEvent
+from arraypipe.progress.types import ProgressEvent
+from formbridge.services.zmq_server_info import ExecutionServerInfo
+from pyqt_reactive.widgets.shared import TreeStateAdapter, TreeSyncAdapter
+
 
 from openhcs.pyqt_gui.widgets.shared.server_browser.presentation_models import summarize_execution_server
 from openhcs.pyqt_gui.widgets.shared.server_browser.progress_tree_builder import ProgressTreeBuilder

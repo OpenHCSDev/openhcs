@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.equivalence.measurement_feature_semantics import RuntimeMeasurementRowIdentity
 
 import math
@@ -49,7 +51,6 @@ from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 from openhcs.core.measurements.measurement_feature_relations import RuntimeMeasurementRowIdentityContract
 from openhcs.core.measurements.measurement_row_qualifiers import RuntimeMeasurementRowQualifier
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_row_values import (
     MeasurementRowDeclaredValue,
     MeasurementRowObjectIdentityRole,

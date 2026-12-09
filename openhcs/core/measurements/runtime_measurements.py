@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.measurements.measurement_feature_relations import (
     RuntimeMeasurementFeatureRelation,
@@ -25,15 +29,12 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from enum import Enum
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.axes.alias_property import AliasProperty
 from metaclass_registry.strategies import str_enum_member_with_payload
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from typing import Any
 from typing import ClassVar
 import math
 import numpy as np
 import re
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.source.source_spatial_domain import (
     SourceSpatialDomain,
     VolumeSourceSpatialDomain,

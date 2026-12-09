@@ -8,9 +8,10 @@ from enum import Enum
 from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
+from arraypipe.payload.vfs_protocol import DatasetInputFile
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from openhcs.core.callable.callable_request_decorators import processing_prepare
-from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings
 from openhcs.interop.cellprofiler.parser_models import ModuleBlock
 from openhcs.processing.backends.cellprofiler.morphology_family.morphology_types import MorphologyBackendStrategy
@@ -22,8 +23,6 @@ from openhcs.processing.backends.cellprofiler.shared._backend import (
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.memory.decorators import numpy
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.payload.vfs_protocol import PlateInputFile
 from openhcs.interop.cellprofiler.module_declarations import (
     CellProfilerModule,
 )
@@ -153,7 +152,7 @@ class EnhanceOrSuppressFeaturesModule(CellProfilerModule):
 @numpy(contract=Pure3DContract)
 def match_template(
     image: np.ndarray,
-    template_path: PlateInputFile,
+    template_path: DatasetInputFile,
     pad_input: bool = True,
 ) -> np.ndarray:
     """Match an image template using normalized cross-correlation.

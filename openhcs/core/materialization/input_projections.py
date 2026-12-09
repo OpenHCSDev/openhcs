@@ -5,6 +5,7 @@ from dataclasses import _MISSING_TYPE, MISSING, dataclass, field, replace
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import runtime_array_operand
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.materialization.options import SourceOptions
@@ -12,7 +13,6 @@ from openhcs.core.materialization.outputs import (
     MaterializationValue,
     _materialization_sequence,
 )
-from openhcs.core.payload.runtime_array_values import runtime_array_operand
 from openhcs.core.payload.runtime_image_values import as_runtime_value
 from openhcs.core.payload.runtime_projection_source_identity import (
     OptionalSourceIdentity,

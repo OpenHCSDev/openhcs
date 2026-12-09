@@ -8,6 +8,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, ClassVar, Mapping, Sequence
 
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.runtime_slice_memory import uses_accelerator
 from polystore.streaming.identity import StreamProducerIdentity
 
 from arraybridge.devices import HOST, Device
@@ -20,7 +22,6 @@ from openhcs.core.execution.step_plan_components import (
     SequentialRuntimeFilterPlan,
     StreamingConfig,
 )
-from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
 from arraybridge.types import MemoryType
 from polystore.constants import Backend
@@ -35,7 +36,6 @@ from openhcs.core.source.source_binding_plans import (
     CompiledSourceUniversePlan,
 )
 from openhcs.core.util.step_dependencies import UnresolvedStepInput
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.axes.component_group_scope import ComponentGroupScope
 from openhcs.core.util.step_dependencies import StepInputDependency
 

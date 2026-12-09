@@ -6,8 +6,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar
 
+from arraypipe.progress.types import ProgressContextPayload
+
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactAddress
-from openhcs.core.progress.types import ProgressContextPayload
 
 
 class RuntimeArtifactPayloadError(ValueError):

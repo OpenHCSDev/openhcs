@@ -24,9 +24,11 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import Ungrouped
+from arraypipe.config.input_source import ReadPipelineStart, ReadPreviousStep
+from arraypipe.source.source_metadata_filters import SourceFilterClause
 from polystore.streaming.identity import StreamProducerIdentity
 
-from openhcs.core.config.input_source import ReadPipelineStart, ReadPreviousStep
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
@@ -43,7 +45,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
     TextEquals,
 )
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_selectors import (
     ComponentSelector,
     SourceSelector,
@@ -61,7 +62,6 @@ from openhcs.processing.backends.processors.numpy_processor import (
     percentile_normalize_plane,
 )
 from openhcs.processing.presets.demo_contribution import PipelineDemoContribution
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.domains.microscopy.axes import Microscopy
 
 

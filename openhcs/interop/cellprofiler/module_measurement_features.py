@@ -4,11 +4,12 @@ from __future__ import annotations
 import re
 from enum import Enum
 from string import Formatter
+from arraypipe.axes.alias_property import AliasProperty
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import RegisteredEnumMeta
 from metaclass_registry.strategies import str_enum_member_with_payload
-from openhcs.core.axes.alias_property import AliasProperty
 from openhcs.core.equivalence.keys import RuntimeMeasurementFeatureKey
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
 from abc import ABC
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -19,7 +20,6 @@ from typing import (
     ClassVar,
     TypeVar,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementScope,

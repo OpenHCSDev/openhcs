@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import (
@@ -19,7 +20,6 @@ from openhcs.core.callable.processing_contracts import Pure2DContract, Pure3DCon
 from openhcs.core.config.pipeline_config import StepSourceBindingsConfig
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.payload.image_shapes import trailing_spatial_target_shape
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.steps.function_runtime import RuntimeCallableKwargs
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule

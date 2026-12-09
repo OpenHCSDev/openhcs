@@ -8,8 +8,10 @@ from dataclasses import dataclass, field
 from multiprocessing.connection import wait as wait_for_worker_connections
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Sequence
 
+from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
+from arraypipe.progress.types import ProgressQueue
+
 from openhcs.core.execution.compiled_execution import CompiledExecutionBundle
-from openhcs.core.orchestrator.cancellation import ExecutionCancellationSignal
 from openhcs.core.orchestrator.fork_worker_lane_runners import (
     ForkInheritedWorkerLaneRunner,
     PreparedForkWorkerLaneRunner,
@@ -28,7 +30,6 @@ from openhcs.core.orchestrator.worker_lane_runners import (
     UsesForkInheritedContextsWorkerExecutorResources,
 )
 from openhcs.core.orchestrator.worker_lanes import ForkInheritedWorkerExecutionState
-from openhcs.core.progress.types import ProgressQueue
 
 
 logger = logging.getLogger(__name__)

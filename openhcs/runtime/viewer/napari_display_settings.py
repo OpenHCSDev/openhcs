@@ -7,11 +7,11 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, replace
 from typing import Annotated, ClassVar
 
+from arraypipe.axes.axis_declarations import PartitionAxis
 from metaclass_registry import AutoRegisterMeta
 from python_introspect import RegisteredClassChoices
 from zmqruntime.config import NonBlankString
 
-from openhcs.core.axes.axis_declarations import PartitionAxis
 from openhcs.runtime.viewer.viewer_component_coordinates import ViewerComponentCoordinates
 from openhcs.runtime.viewer.viewer_display import (
     SeparatingViewerSlot,

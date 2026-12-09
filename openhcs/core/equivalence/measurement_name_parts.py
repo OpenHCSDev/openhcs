@@ -3,13 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
-from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.payload.runtime_identifier import (
+from arraypipe.payload.runtime_identifier import (
     normalize_runtime_identifier,
     normalize_runtime_source_name,
     runtime_source_name_tokens,
 )
+
+from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
+from openhcs.core.measurements.measurement_dialect import MeasurementDialect
 
 _RuntimeMeasurementNameParts = tuple[tuple[str, ...], tuple[str, ...]]
 

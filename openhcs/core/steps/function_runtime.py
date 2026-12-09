@@ -5,6 +5,12 @@ execution. FunctionStep remains responsible for step-level orchestration.
 """
 from __future__ import annotations
 
+from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_slice_memory import unstack_runtime_slices
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
+
 
 
 from openhcs.core.artifact_store.runtime_artifact_batch import replace_runtime_artifact_payload
@@ -64,7 +70,6 @@ from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
 )
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.debug.debug_runtime import (
     DebugEvent,
@@ -72,9 +77,6 @@ from openhcs.core.debug.debug_runtime import (
     DebugEventSink,
 )
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
-from openhcs.core.payload.runtime_slice_memory import (
-    unstack_runtime_slices,
-)
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.payload.runtime_output_matching import (
     split_runtime_output,
@@ -91,7 +93,6 @@ from openhcs.core.source.source_matching import (
 from openhcs.core.source.source_bindings import SOURCE_BINDING_ALIAS_METADATA_FIELD
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 from openhcs.core.payload.runtime_image_loading import ImagePayloadSourceMetadataContext
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.measurements.runtime_measurements import MeasurementTable
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
 from openhcs.core.object_labels.runtime_object_labels import (
@@ -102,7 +103,6 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisProjector,
     RuntimePlaneProjection,
 )
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from openhcs.core.steps.pattern_group_scope import (
     ArtifactOutputPlans,
     PatternGroupExecutionScope,
@@ -116,7 +116,6 @@ from openhcs.core.steps.function_output_identity import (
     FunctionOutputIdentity,
     FunctionOutputPathRequest,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis
 from openhcs.core.payload.runtime_image_values import owned_runtime_value
 from openhcs.core.payload.runtime_image_values import ImagePayload, ImagePayloadMetadata
 from openhcs.core.axes.component_group_scope import RuntimeFixedComponentValues

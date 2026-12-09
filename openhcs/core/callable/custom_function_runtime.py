@@ -20,7 +20,8 @@ from traceback import TracebackException
 from types import FunctionType, ModuleType
 from typing import ClassVar
 
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
+
 from openhcs.core.callable.unified_registry import FunctionMetadata
 
 

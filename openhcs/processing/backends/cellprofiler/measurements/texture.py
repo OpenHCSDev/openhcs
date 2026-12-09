@@ -1,9 +1,12 @@
 """Texture-measurement backends for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.field_spec import FieldSpec
 
 from collections.abc import Sequence
 from dataclasses import dataclass, fields
@@ -28,7 +31,6 @@ from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import MeasurementProjectedColumnarRows
 from openhcs.core.pipeline.function_contracts import special_inputs
 from python_introspect import public_names_from_objects
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelPayload,
     ObjectLabelValue,

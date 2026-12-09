@@ -6,13 +6,14 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily, AxisRole, TileAxis
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+
 from openhcs.core.payload.projected_image_output import SourceProjectedImageOutput
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, AxisRole, TileAxis
 
 
 class FlatfieldCorrectionMode(Enum):

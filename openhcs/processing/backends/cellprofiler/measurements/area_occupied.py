@@ -4,6 +4,8 @@ Measures the total area in an image that is occupied by objects or foreground.
 """
 from __future__ import annotations
 
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.callable.callable_request_decorators import processing_prepare
 from openhcs.core.callable.function_pattern_syntax import (
     FunctionInvocationKey,
@@ -12,7 +14,6 @@ from openhcs.core.callable.function_pattern_syntax import (
 from openhcs.core.callable.object_label_execution_modes import FullStackLabels
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.field_spec import FieldSpec
 
 from dataclasses import dataclass, replace
 from typing import ClassVar, Sequence, Tuple

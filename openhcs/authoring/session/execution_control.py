@@ -6,15 +6,15 @@ import logging
 import threading
 from typing import TYPE_CHECKING
 
-from zmqruntime import EndpointShutdownMode
-from zmqruntime.shutdown import EndpointShutdownService
-
-from openhcs.core.execution.execution_state import (
+from arraypipe.execution.execution_state import (
     ExecutionCancelled,
     ExecutionFailed,
 )
-from openhcs.core.execution.manager_execution_state import ManagerExecutionState
-from openhcs.core.execution.orchestrator_states import OrchestratorExecFailed
+from arraypipe.execution.manager_execution_state import ManagerExecutionState
+from arraypipe.execution.orchestrator_states import OrchestratorExecFailed
+from zmqruntime import EndpointShutdownMode
+from zmqruntime.shutdown import EndpointShutdownService
+
 from openhcs.core.execution.session_events import ErrorReported
 
 logger = logging.getLogger(__name__)

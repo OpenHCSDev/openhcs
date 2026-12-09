@@ -1,6 +1,9 @@
 """Nominal runtime-slice projection contracts."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_array_values import RuntimeArrayData, is_array_payload
+
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -13,7 +16,6 @@ import numpy as np
 import numpy.typing as npt
 from arraybridge.decorators import DtypeConversionConfig
 
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData, is_array_payload
 from openhcs.core.payload.runtime_image_values import RuntimeSliceProjectionDeclarationError
 
 

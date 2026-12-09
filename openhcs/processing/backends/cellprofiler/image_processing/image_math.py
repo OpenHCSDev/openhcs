@@ -1,6 +1,9 @@
 """ImageMath operation semantics for CellProfiler-compatible processing."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_array_values import RuntimeArrayData, array_geometry
+
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.payload.runtime_plane_projection import SourceBindingPlaneAxis
 
@@ -22,7 +25,6 @@ from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
     enum_member_with_payload,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import (
     ImagePayloadMetadata,
     project_image_mask_to_data_domain,
@@ -52,7 +54,6 @@ from openhcs.interop.cellprofiler.settings_binder import (
 from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
 )
-from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 class ImageMathOperation(CellProfilerLiteralEnumMixin, Enum):

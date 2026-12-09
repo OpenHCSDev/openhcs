@@ -13,10 +13,10 @@ import inspect
 from dataclasses import is_dataclass
 from typing import get_type_hints
 
+from arraypipe.axes.axis_declarations import Ungrouped
 from objectstate import get_base_type_for_lazy, semantic_values_equal
 
 
-from openhcs.core.axes.axis_declarations import Ungrouped
 from openhcs.core.config.pipeline_config import (
     LazyDtypeConfig,
     LazyFijiStreamingConfig,

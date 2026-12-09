@@ -17,6 +17,13 @@ from enum import Enum
 from functools import cache
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import (
+    AxisRole,
+    ColourAxis,
+    StackAxis,
+    TimeAxis,
+)
+from arraypipe.axes.declared_axes import DeclaredAxis
 from python_introspect import (
     AnnotatedDataclassValidationMixin,
     dataclass_from_mapping,
@@ -25,13 +32,6 @@ from python_introspect import (
 from zmqruntime.config import NonBlankString
 from zmqruntime.viewer_protocol import ViewerWireMapping, ViewerWirePayload, ViewerWireValue
 
-from openhcs.core.axes.axis_declarations import (
-    AxisRole,
-    ColourAxis,
-    StackAxis,
-    TimeAxis,
-)
-from openhcs.core.axes.declared_axes import DeclaredAxis
 
 logger = logging.getLogger(__name__)
 

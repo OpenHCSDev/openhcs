@@ -9,6 +9,17 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily, ColourAxis
+from arraypipe.source.source_metadata import (
+    DECLARED_SOURCE_METADATA_FIELD,
+    DeclaredSourceMetadata,
+    SourceAxisProjection,
+    SourceFilterPathMetadata,
+    SourceMetadataFields,
+    SourceMetadataMapping,
+)
+from arraypipe.source.source_path_identity import source_path_posix
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
 from metaclass_registry import AutoRegisterMeta
 from polystore.virtual_workspace import SourcePixelRef
 
@@ -25,7 +36,6 @@ from openhcs.core.source.source_binding_roles import (
 )
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.source.source_candidate import SourceCandidate
-from openhcs.core.source.source_path_identity import source_path_posix
 from openhcs.core.source.source_matching import (
     metadata_from_rules,
     overlay_source_metadata,
@@ -34,13 +44,6 @@ from openhcs.core.source.source_matching import (
     source_metadata_component,
     source_metadata_values_equal,
     with_source_component_metadata,
-)
-from openhcs.core.source.source_metadata import (
-    DECLARED_SOURCE_METADATA_FIELD,
-    DeclaredSourceMetadata,
-    SourceAxisProjection,
-    SourceFilterPathMetadata,
-    SourceMetadataFields,
 )
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
@@ -60,13 +63,10 @@ from openhcs.core.source.source_tile_geometry import SourceTileLayout
 from openhcs.core.source.source_voxel_spacing import SourceVoxelSpacing
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
 from openhcs.core.io.virtual_workspace_metadata import AtomicMetadataWriter
-from openhcs.core.axes.axis_declarations import AxisFamily, ColourAxis
 from openhcs.core.dataset_sources.plane_stores import (
     SourceMetadataEnricher,
 )
 from openhcs.core.dataset_sources.source import DeclaredFileSource
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 
 
 class SourceBindingProjectionStrategy(ABC, metaclass=AutoRegisterMeta):

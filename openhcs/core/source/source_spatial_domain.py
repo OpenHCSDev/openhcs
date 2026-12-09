@@ -13,7 +13,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
-from openhcs.core.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.source.common_runtime_value import CommonRuntimeValue
+from arraypipe.util.jsonable import MappingJsonable
+
 
 from metaclass_registry import AutoRegisterMeta, RegistryFamily
 
@@ -25,8 +28,6 @@ from zmqruntime.viewer_protocol import (
 )
 
 from python_introspect import to_jsonable
-from openhcs.core.util.jsonable import MappingJsonable
-from openhcs.core.axes.axis_declarations import AxisFamily
 
 SourceSpatialAliasValueT = TypeVar("SourceSpatialAliasValueT")
 

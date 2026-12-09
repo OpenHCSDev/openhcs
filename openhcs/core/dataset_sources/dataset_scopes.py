@@ -8,6 +8,7 @@ prepares the input workspace that initialization reads.
 from __future__ import annotations
 
 
+from arraypipe.dataset_sources.discovery import domain_registry_config
 from objectstate import ScopeKey
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -17,7 +18,6 @@ from urllib.parse import quote, unquote
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.dataset_sources.discovery import domain_registry_config
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationResult
 
 

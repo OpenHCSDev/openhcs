@@ -4,6 +4,11 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 
+from arraypipe.source.source_metadata_filters import (
+    SourceFilterClause,
+    SourceFilterMatchType,
+    SourceFilterSubject,
+)
 from python_introspect import registered_class_from_key
 
 from openhcs.core.source.source_matchers import (
@@ -15,11 +20,6 @@ from openhcs.core.source.source_matchers import (
     TextEquals,
     TextMatchType,
     TextStartsWith,
-)
-from openhcs.core.source.source_metadata_filters import (
-    SourceFilterClause,
-    SourceFilterMatchType,
-    SourceFilterSubject,
 )
 from openhcs.interop.cellprofiler.cellprofiler_literals import decode_cellprofiler_setting_literal
 
@@ -223,7 +223,7 @@ def _source_filter_clause_from_parts(
         SourceFilterSubject, subject_literal.strip().casefold()
     )
     normalized_operator = operator_literal.casefold()
-    shorthand = subject.cellprofiler_shorthand_clause(
+    shorthand = subject.shorthand_clause(
         normalized_operator,
         negated=negated,
     )

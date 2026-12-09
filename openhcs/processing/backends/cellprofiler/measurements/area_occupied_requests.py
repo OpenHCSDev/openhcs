@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Annotated, Optional, Sequence, Tuple
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.core.artifacts.kinds import (
     ArtifactType,
@@ -17,7 +18,6 @@ from openhcs.core.callable.callable_declarations import KeywordRuntimeParameter
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_plane_projection import RuntimeSliceInvariantValue
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.pipeline.function_contracts import resolved_callable_parameter

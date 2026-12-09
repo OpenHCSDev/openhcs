@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Annotated, Any, ClassVar
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.payload.field_spec import FieldSpec
 from metaclass_registry import AutoRegisterMeta
-from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows
@@ -18,7 +19,6 @@ from openhcs.core.artifacts.relations import (
     SourceStackLineageSourceRelation,
 )
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.pipeline.function_contracts import (
     required_axis_roles,
 )

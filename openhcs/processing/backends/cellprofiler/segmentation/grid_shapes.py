@@ -8,6 +8,9 @@ from enum import Enum
 from typing import Annotated, ClassVar
 
 import numpy as np
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.registry import KeyedAutoRegistry
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 
@@ -25,9 +28,6 @@ from openhcs.core.memory.decorators import numpy
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_label_building import SourceImageObjectLabelBuildRequest
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelPayload
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
-from openhcs.core.registry import KeyedAutoRegistry
-from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.runtime.field_derived_measurement_features import MeasurementFeatureRecord
 from openhcs.processing.backends.cellprofiler.segmentation.grid_numba_kernels import (
     _apply_circle_mask_numba,

@@ -11,20 +11,20 @@ _ReasonT = TypeVar("_ReasonT")
 
 from metaclass_registry import AutoRegisterMeta
 
-from openhcs.core.execution.execution_state import (
+from arraypipe.execution.execution_state import (
     ExecutionCancelled,
     ExecutionCompleted,
     ExecutionFailed,
     TerminalExecutionStatus,
     parse_terminal_status,
 )
-from openhcs.core.registry import KeyedAutoRegistry
+from arraypipe.registry import KeyedAutoRegistry
 from openhcs.core.debug.debug_snapshot_stores import (
     DebugSession,
     DebugTerminalSummary,
 )
 from openhcs.core.debug.debug_runtime import DebugSnapshot
-from openhcs.core.execution.manager_execution_state import ManagerExecutionState
+from arraypipe.execution.manager_execution_state import ManagerExecutionState
 
 
 @dataclass(frozen=True)

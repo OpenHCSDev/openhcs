@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from arraypipe.payload.vfs_protocol import DatasetInputDirectory
 
 from openhcs.core.dataset_sources.filename_parser import FilenameParser
 from openhcs.core.materialization.contracts import MaterializationSpec
@@ -30,7 +31,6 @@ from openhcs.domains.microscopy.config import (
 )
 from openhcs.core.memory import numpy as numpy_func
 from openhcs.core.pipeline.function_contracts import artifact_outputs
-from openhcs.core.payload.vfs_protocol import PlateInputDirectory
 from openhcs.core.materialization.options import CsvOptions
 from openhcs.processing.backends.analysis.consolidate_analysis_sources import (
     AnalysisSummaryWriter,
@@ -267,7 +267,7 @@ def consolidate_analysis_table_source(
 )
 def consolidate_analysis_results_pipeline(
     image_stack: np.ndarray,
-    results_directory: PlateInputDirectory,
+    results_directory: DatasetInputDirectory,
     analysis_consolidation_config: AnalysisConsolidationConfig,
     plate_metadata_config: PlateMetadataConfig,
 ) -> tuple[np.ndarray, pd.DataFrame]:

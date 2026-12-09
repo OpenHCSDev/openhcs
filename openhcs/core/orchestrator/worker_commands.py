@@ -4,8 +4,9 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from arraypipe.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
+
 from openhcs.core.orchestrator.worker_lanes import ForkInheritedWorkerExecutionState
-from openhcs.core.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
 
 
 class WorkerReply(ABC):

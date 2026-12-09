@@ -4,6 +4,17 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Mapping
 
+from arraypipe.progress.types import (
+    BackgroundProgressHeartbeat,
+    ProgressExecutionContext,
+    ProgressQueue,
+    RunningProgressPhase,
+    RunningProgressStatus,
+    StartedProgressStatus,
+    StepCompletedProgressPhase,
+    StepStartedProgressPhase,
+    SuccessProgressStatus,
+)
 from polystore.constants import Backend
 from openhcs.core.artifact_store.runtime_artifact_batch import (
     RuntimeArtifactBatch,
@@ -29,17 +40,6 @@ from openhcs.core.orchestrator.execution_result import (
     MergeAllRuntimeRecords,
     RuntimeContextObservation,
     RuntimeExecutionObservation,
-)
-from openhcs.core.progress.types import (
-    BackgroundProgressHeartbeat,
-    ProgressExecutionContext,
-    ProgressQueue,
-    RunningProgressPhase,
-    RunningProgressStatus,
-    StartedProgressStatus,
-    StepCompletedProgressPhase,
-    StepStartedProgressPhase,
-    SuccessProgressStatus,
 )
 from openhcs.core.steps.function_artifact_materialization import ArtifactMaterializationTargetPlan
 from openhcs.core.steps.metadata_targets import OpenHCSMetadataTarget

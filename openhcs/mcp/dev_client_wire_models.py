@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import ClassVar, TextIO, cast
 
+from arraypipe.execution.native_threading import native_thread_count_environment_keys
 from python_introspect import JsonValue
 
 from formbridge.contracts import AgentError
@@ -18,7 +19,6 @@ from openhcs.agent.dto.mcp import McpFailurePayload
 from openhcs.agent.path_policy import AgentPathPolicy
 from openhcs.agent.ui_bridge_application import OpenHCSUiBridgeApplication
 from openhcs.agent.ui_bridge_environment import UIConfigCacheEnvironment
-from openhcs.core.execution.native_threading import native_thread_count_environment_keys
 from openhcs.core.util.import_authority import OpenHCSRuntimeImportAuthority
 from openhcs.mcp.bootstrap import MCP_VERBOSE_ENVIRONMENT_VARIABLE
 from openhcs.utils.environment import OpenHCSProcessEnvironment

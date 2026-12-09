@@ -1,6 +1,9 @@
 """Runtime output snapshot construction for equivalence checks."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )
@@ -14,7 +17,6 @@ from typing import ClassVar
 from metaclass_registry import AutoRegisterMeta
 
 from benchmark.equivalence.images import RuntimeImageSnapshot
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_dialect import (
     MeasurementDialect,
 )

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from arraypipe.materialization.constants import WriteMode
+from arraypipe.payload.field_spec import FieldSpec
+
 
 
 from openhcs.core.artifact_store.runtime_artifact_batch import RuntimeArtifactBatch
@@ -14,7 +17,6 @@ from openhcs.core.callable.runtime_batch_executors import (
     runtime_batch_executor,
     runtime_callable_defaults,
 )
-from openhcs.core.materialization.constants import WriteMode
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.csv_outputs import (
     ColumnarCsvOutput,
@@ -23,7 +25,6 @@ from openhcs.core.materialization.csv_outputs import (
 from openhcs.core.materialization.options import FileBundleOptions
 from openhcs.core.measurements.measurement_row_values import MEASUREMENT_SPARSE_CELL
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
-from openhcs.core.payload.field_spec import FieldSpec
 
 from openhcs.core.callable.callable_declarations import FunctionStepExecutionScope
 from openhcs.core.object_labels.runtime_relationships import (

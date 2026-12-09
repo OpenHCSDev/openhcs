@@ -3,15 +3,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field as dataclass_field
 from typing import Any
 
+from arraypipe.axes.axis_declarations import PartitionAxis
+from arraypipe.axes.component_set import ComponentSet
+
 from openhcs.core.artifact_store.runtime_artifact_records import (
     RuntimeArtifactQuery,
     StoredRuntimeValue,
 )
 from openhcs.core.artifact_store.runtime_artifact_values import RuntimeValue
 from openhcs.core.artifact_store.runtime_stores import RuntimeValueStore
-from openhcs.core.axes.axis_declarations import PartitionAxis
 from openhcs.core.axes.component_group_scope import RuntimeExecutionAxisScope
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.callable.function_patterns import InvocationArtifactInputEdgePlan
 from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxisValueProjection,

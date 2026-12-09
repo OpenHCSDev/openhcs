@@ -31,7 +31,7 @@ _ArtifactOptionT = TypeVar("_ArtifactOptionT")
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.payloads import AnyPayloadShape, ArrayPayloadShape, MappingPayloadShape, NamedArtifactPayload, TablePayloadShape
-from openhcs.core.axes.axis_declarations import AxisFamily
+from arraypipe.axes.axis_declarations import AxisFamily
 from openhcs.core.object_labels.runtime_object_label_building import (
     SourceImageObjectLabelBuildRequest,
 )
@@ -52,7 +52,7 @@ from openhcs.core.payload.runtime_tabular_values import ColumnarRows
 from openhcs.core.payload.runtime_projection_source_identity import preserve_declared_image_payload_axis
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.payload.runtime_image_values import owned_runtime_value, as_runtime_value
-from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
+from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
 from openhcs.core.object_labels.runtime_object_label_aggregation import ObjectLabelPure2DSliceAggregator
 from openhcs.core.measurements.measurement_table_joins import (
     join_measurement_tables,
@@ -62,7 +62,7 @@ from openhcs.core.measurements.measurement_table_joins import (
 from openhcs.core.measurements.qualified_measurement_rows import MeasurementRowOwnership
 from openhcs.core.measurements.measurement_row_materialization import measurement_rows_with_source_provenance
 from openhcs.core.measurements.runtime_spatial_graph import SpatialGraph
-from openhcs.core.pipeline.annotation_checks import annotation_accepts_runtime_type
+from arraypipe.pipeline.annotation_checks import annotation_accepts_runtime_type
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_plane_alignment import SourcePlaneIdentitySequenceAlignment
 

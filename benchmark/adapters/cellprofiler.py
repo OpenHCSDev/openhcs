@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Mapping
 from urllib.parse import quote
 
+from arraypipe.config.partition_filter import PartitionFilterProcessor
 from metaclass_registry import AutoRegisterMeta
 from polystore.base import _create_storage_registry
 from polystore.filemanager import FileManager
@@ -48,7 +49,6 @@ from openhcs.core.source.source_binding_workspace import (
     materialize_source_binding_workspace,
 )
 from openhcs.core.source.imported_metadata_table import ImportedMetadataTable
-from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from benchmark.equivalence.runtime import RuntimeOutputSnapshot
 from openhcs.interop.cellprofiler.parser import CPPipeParser
 from openhcs.interop.cellprofiler.pipeline_import import (

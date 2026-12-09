@@ -12,7 +12,8 @@ import threading
 import time
 from typing import ClassVar
 
-from openhcs.core.axes.alias_property import AliasProperty
+from arraypipe.axes.alias_property import AliasProperty
+
 import psutil
 from zmqruntime.messages import ProcessIdentity
 

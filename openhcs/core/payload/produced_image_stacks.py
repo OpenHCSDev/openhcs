@@ -9,6 +9,12 @@ from typing import Any
 import numpy as np
 from arraybridge import ArrayGeometry, MemoryType, detect_memory_type
 from arraybridge.devices import HOST, Device
+from arraypipe.payload.runtime_array_values import RuntimeArrayData, array_geometry
+from arraypipe.payload.runtime_slice_memory import (
+    runtime_slice_stack_geometry,
+    stack_runtime_slices,
+    unplanned_device,
+)
 
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.payload.aligned_image_contexts import (
@@ -19,7 +25,6 @@ from openhcs.core.payload.aligned_image_slice_context import (
     AlignedImageSliceContext,
     PlaneSliceStackFields,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData, array_geometry
 from openhcs.core.payload.runtime_image_values import (
     ImagePayload,
     ImagePayloadMetadata,
@@ -30,11 +35,6 @@ from openhcs.core.payload.runtime_plane_projection import (
     RuntimePlaneAxis,
     RuntimePlaneAxisValueProjection,
     RuntimeSlicePlaneAxis,
-)
-from openhcs.core.payload.runtime_slice_memory import (
-    runtime_slice_stack_geometry,
-    stack_runtime_slices,
-    unplanned_device,
 )
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.source.source_spatial_domain_adapters import SourceSpatialDomainAdapter

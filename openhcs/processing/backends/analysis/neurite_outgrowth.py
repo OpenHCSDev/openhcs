@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Iterable, Tuple, get_type_hints
 
 import numpy as np
+from arraypipe.artifacts.streaming import OnDemandStreaming
 from skimage.measure import regionprops
 
 from openhcs.core.materialization.contracts import MaterializationSpec
@@ -56,7 +57,6 @@ from openhcs.core.artifacts.relations import (
     ObjectMeasurementSubjectRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.kinds import (
     MeasurementsArtifactType,
     ObjectLabelsArtifactType,

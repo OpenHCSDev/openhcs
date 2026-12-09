@@ -8,6 +8,7 @@ from math import prod
 from pathlib import Path
 from typing import ClassVar
 
+from arraypipe.axes.axis_declarations import AxisFamily
 from python_introspect import JsonObject, JsonValue
 
 from openhcs.agent.dto.plate_inspection_summary_dto import (
@@ -27,7 +28,6 @@ from openhcs.agent.dto.plate import (
     PlatePathInspectionResult,
 )
 from openhcs.agent.dto.execution_connection import ExecutionConnectionSpec
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.plate.plate_file_inventory import PlateFileKind
 from openhcs.mcp.dev_client_render_options import McpDevOutputRenderOptions
 from openhcs.mcp.dev_client_rendering import McpDevOutputRenderer

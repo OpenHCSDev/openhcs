@@ -1,6 +1,15 @@
 """Execution-local main-flow output lineage for FunctionStep execution."""
 
 from __future__ import annotations
+
+from arraypipe.axes.axis_declarations import AxisFamily, PartitionAxis
+from arraypipe.source.source_metadata_records import DurableSourceMetadata
+from arraypipe.source.source_path_identity import (
+    source_path_identity,
+    source_path_relative_to,
+)
+from arraypipe.util.path_pattern_matching import PathPatternTemplateMatcher
+
 from openhcs.core.payload.aligned_image_slice_context import AlignedImageSliceContext
 from openhcs.core.payload.runtime_plane_projection import RuntimeSlicePlaneAxis
 
@@ -12,14 +21,8 @@ from weakref import WeakKeyDictionary
 from polystore.streaming.identity import StreamProducerIdentity
 
 from openhcs.core.source.source_binding_matched_image_set import SourceBindingMatchedImageSet
-from openhcs.core.source.source_metadata_records import DurableSourceMetadata
-from openhcs.core.source.source_path_identity import (
-    source_path_identity,
-    source_path_relative_to,
-)
 from openhcs.core.artifacts.kinds import ArtifactType
 from openhcs.core.source.source_pattern_resolution import SourcePatternResolutionContext
-from openhcs.core.util.path_pattern_matching import PathPatternTemplateMatcher
 
 from openhcs.core.util.step_dependencies import StepOutputInput
 from openhcs.core.steps.function_output_identity import (
@@ -28,7 +31,6 @@ from openhcs.core.steps.function_output_identity import (
 from openhcs.core.axes.component_group_scope import (
     RuntimeExecutionAxisScope,
 )
-from openhcs.core.axes.axis_declarations import AxisFamily, PartitionAxis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxis

@@ -10,6 +10,7 @@ from dataclasses import dataclass, fields
 from typing import Any, Self
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.artifacts.payloads import NamedArtifactPayload
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -22,7 +23,6 @@ from openhcs.core.measurements.spatial_grid_schema import (
     _normalize_spot_table,
     _SpatialGridWirePayload,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.source.source_spatial_domain import SpatialShapeYX
 from openhcs.core.source.source_image_provenance import SourceImageProvenance, SourceImageProvenanceFields
 

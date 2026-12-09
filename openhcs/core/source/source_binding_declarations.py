@@ -6,10 +6,12 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Self
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.source.source_metadata import SourceMetadataMapping
+
 from openhcs.core.artifacts.plans import ArtifactSpecRef
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.source.source_binding_roles import (
     BroadcastSource,
     MatchedSource,
@@ -20,7 +22,6 @@ from openhcs.core.source.source_bindings import (
     NamedSourceBinding,
 )
 from openhcs.core.source.source_matching import SourceImageSetIdentityPolicy
-from openhcs.core.source.source_metadata import SourceMetadataMapping
 from openhcs.core.source.source_selectors import _coerce_component
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 

@@ -5,16 +5,17 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.source.source_metadata import (
+    SourceMetadataMapping,
+    SourceMetadataScalar,
+)
+from arraypipe.source.source_metadata_filters import normalize_source_binding_values
+
 from openhcs.core.source.source_location_schemes import (
     _declared_local_source_path,
     resolve_source_file,
 )
 from openhcs.core.source.source_matching import semantic_source_metadata_value
-from openhcs.core.source.source_metadata import (
-    SourceMetadataMapping,
-    SourceMetadataScalar,
-)
-from openhcs.core.source.source_metadata_filters import normalize_source_binding_values
 
 
 @dataclass(frozen=True)

@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 
 import numpy as np
+from arraypipe.artifacts.streaming import OnDemandStreaming
 from scipy import ndimage as ndi
 from skimage.measure import regionprops
 
@@ -17,7 +18,6 @@ from openhcs.core.artifacts.relations import (
     ObjectMeasurementSubjectRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpec
-from openhcs.core.artifacts.streaming import OnDemandStreaming
 from openhcs.core.materialization.contracts import MaterializationSpec
 from openhcs.core.materialization.options import CsvOptions
 from openhcs.core.measurements.measurement_row_materialization import DataclassMeasurementColumnarRows

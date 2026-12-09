@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import ClassVar
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import AutoRegisterMeta, RegistryFamily, RegistryKeyAttribute
 
 from openhcs.core.equivalence.cell_numeric_equivalence import (
@@ -30,7 +31,6 @@ from openhcs.core.equivalence.sparse_numeric_tolerances import (
     ObjectBoundarySparseNumericTolerance,
 )
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry.strategies import EnumKeyedStrategyMixin
 from openhcs.core.measurements.measurement_declarations import MeasurementStatistic
 from openhcs.core.measurements.runtime_measurements import (

@@ -8,9 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.util.post_execute import PostExecuteHook
 from polystore.filemanager import FileManager
 
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.core.context.processing_context import ExecutingContext
 from openhcs.core.execution.compiled_step_plan import CompiledStepPlan
 from openhcs.core.materialization.outputs import Output
@@ -18,7 +19,6 @@ from openhcs.core.steps.function_artifact_materialization import (
     MaterializedRuntimeArtifact,
     RuntimeArtifactMaterialization,
 )
-from openhcs.core.util.post_execute import PostExecuteHook
 from openhcs.domains.microscopy.config import (
     AnalysisConsolidationConfig,
     PlateMetadataConfig,

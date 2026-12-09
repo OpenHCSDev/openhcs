@@ -13,13 +13,13 @@ from enum import Enum
 from functools import lru_cache
 from types import MappingProxyType
 
-from metaclass_registry import AutoRegisterMeta
-
-from openhcs.core.equivalence.arrays import (
+from arraypipe.equivalence.arrays import (
     canonical_scalar,
     semantic_array_payload,
     semantic_array_shape,
 )
+from metaclass_registry import AutoRegisterMeta
+
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 
 _NAN_NAN_NAN_ROSTER: tuple[str, ...] = ('nan', '+nan', '-nan')

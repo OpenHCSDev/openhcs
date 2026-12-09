@@ -163,7 +163,7 @@ import numpy as np
 from openhcs.core.payload.runtime_image_values import PlainImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.object_labels.runtime_object_labels import (
     ObjectLabelValue,
 )
@@ -172,7 +172,7 @@ from openhcs.core.callable.processing_contracts import (
     FlexibleContract,
     Pure2DContract,
 )
-from openhcs.core.axes.axis_declarations import ColourAxis
+from arraypipe.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.runtime_image_values import ImagePayload
 
 

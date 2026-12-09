@@ -6,7 +6,7 @@ from enum import Enum
 from typing import Optional
 
 # Import torch modules as optional dependencies
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_decorator
 from openhcs.processing.backends.analysis.dxf_mask_pipeline import ZHeightMixin
 from openhcs.utils.import_utils import optional_import_placeholder

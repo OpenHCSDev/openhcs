@@ -8,9 +8,10 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 import numpy as np
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.axes.component_set import ComponentSet
+from arraypipe.source.source_path_identity import source_path_identity
 
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.axes.component_set import ComponentSet
 from openhcs.core.materialization.contracts import (
     MaterializationContext,
     MaterializationTargetIdentityFields,
@@ -29,7 +30,6 @@ from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,
     SourceImageIdentity,
 )
-from openhcs.core.source.source_path_identity import source_path_identity
 from openhcs.core.source.source_spatial_domain import SourceSpatialDomain
 
 logger = logging.getLogger(__name__)

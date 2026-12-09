@@ -7,13 +7,14 @@ from typing import Any, Mapping, Sequence
 from arraybridge.devices import HOST, AcceleratorDevice, Device
 
 from arraybridge.types import MemoryType
+from arraypipe.axes.axis_declarations import Axis
+from arraypipe.payload.runtime_slice_memory import uses_accelerator
+
 from openhcs.core.artifacts.plans import (
     ArtifactInputPlan,
     ArtifactOutputPlan,
     ArtifactSpecRef,
 )
-from openhcs.core.axes.axis_declarations import Axis
-from openhcs.core.payload.runtime_slice_memory import uses_accelerator
 
 StreamingConfig = Any
 

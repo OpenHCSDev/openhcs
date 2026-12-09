@@ -3,7 +3,8 @@ from __future__ import annotations
 
 
 import numpy as np
-from openhcs.core.util.numba_runtime import njit
+from arraypipe.util.numba_runtime import njit
+
 
 
 @njit(cache=True)

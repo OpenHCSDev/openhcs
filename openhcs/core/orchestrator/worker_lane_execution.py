@@ -5,10 +5,11 @@ import pickle
 from dataclasses import dataclass
 from typing import Any, Dict, List
 
-from openhcs.core.orchestrator.cancellation import (
+from arraypipe.orchestrator.cancellation import (
     ExecutionCancellationSignal,
     ExecutionCancelledError,
 )
+
 from openhcs.core.orchestrator.execution_result import (
     ExecutionCancelled,
     RuntimeObservationMode,

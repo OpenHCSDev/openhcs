@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from arraypipe.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
 from zmqruntime.startup import EndpointStartupPhase, EndpointStartupStatus
 
 from openhcs.agent.dto.common import SCHEMA_VERSION
@@ -28,7 +29,6 @@ from openhcs.core.io.virtual_workspace_metadata_schema import METADATA_CONFIG
 from openhcs.core.orchestrator.orchestrator import PipelineOrchestrator
 from openhcs.core.pipeline.artifact_declarations import MissingArtifactInputError
 from openhcs.core.io.pipeline_document import PipelineDocument, PipelineDocumentCodec
-from openhcs.core.progress.types import ProgressEvent, ProgressQueue, set_progress_queue
 from openhcs.core.dataset_sources.exceptions import PixelSizeUnavailableError
 logger = logging.getLogger(__name__)
 

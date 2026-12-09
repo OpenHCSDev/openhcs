@@ -11,6 +11,8 @@ import logging
 import threading
 from typing import TYPE_CHECKING
 
+from arraypipe.progress.execution_runtime_projection import ExecutionRuntimeProjection
+from arraypipe.progress.types import ProgressEvent, as_execution_server_info
 from formbridge.services.interval_snapshot_poller import (
     CallbackIntervalSnapshotPollerPolicy,
     IntervalSnapshotPoller,
@@ -28,8 +30,6 @@ from openhcs.core.execution.session_events import (
     RuntimeArtifactAvailable,
     StatusReported,
 )
-from openhcs.core.progress.execution_runtime_projection import ExecutionRuntimeProjection
-from openhcs.core.progress.types import ProgressEvent, as_execution_server_info
 from openhcs.core.progress.debug_projection import (
     RuntimeProjectionBuilder,
     RuntimeProjectionBundle,

@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 
 import numpy as np
+from arraypipe.axes.axis_declarations import Axis
+
 from openhcs.core.callable.callable_decorators import runtime_image_execution_mode
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.artifacts.kinds import ImageArtifactType
@@ -13,7 +15,6 @@ from openhcs.core.artifacts.relations import (
     ImageMeasurementSubjectRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpec, ArtifactSpecCollection
-from openhcs.core.axes.axis_declarations import Axis
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.payload.aligned_image_execution_modes import (
     FullStackExecution,

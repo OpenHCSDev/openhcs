@@ -7,7 +7,13 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any, ClassVar, Mapping, cast
 
-from openhcs.core.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.axes.axis_declarations import AxisFamily, StackAxis
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    source_metadata_scalar,
+)
+from arraypipe.source.source_metadata_records import source_metadata_dict
+
 from openhcs.core.source.open_hcs_plane_address import OpenHCSPlaneAddress
 from openhcs.core.source.source_binding_roles import (
     PrimaryPlaneRole,
@@ -20,11 +26,6 @@ from openhcs.core.source.source_matching import (
     with_declared_source_metadata,
     with_source_component_metadata,
 )
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    source_metadata_scalar,
-)
-from openhcs.core.source.source_metadata_records import source_metadata_dict
 from openhcs.core.source.source_projection import (
     SourceArtifactProjection,
     SourcePlaneProjection,

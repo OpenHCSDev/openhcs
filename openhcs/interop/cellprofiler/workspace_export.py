@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from openhcs.core.payload.field_spec import FieldSpec
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
 from abc import ABC, abstractmethod

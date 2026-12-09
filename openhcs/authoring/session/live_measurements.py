@@ -6,11 +6,12 @@ from abc import ABC
 from dataclasses import astuple, dataclass
 from typing import Any
 
+from arraypipe.progress.types import ProgressIdentity
+
 from openhcs.authoring.session.progress_notifications import (
     LiveMeasurementAvailableNotification,
 )
 from openhcs.core.progress.live_measurements import LiveMeasurementTablePreview
-from openhcs.core.progress.types import ProgressIdentity
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

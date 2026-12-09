@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Iterable
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.axes.declared_axes import DeclaredAxes
 from polystore.streaming.viewer_transport import (
     IndexedViewerStreamSourceMetadata,
     PathMappedViewerStreamSourceMetadata,
@@ -11,8 +13,6 @@ from polystore.streaming.viewer_transport import (
 )
 from zmqruntime.viewer_protocol import ViewerWireField, ViewerWireValue
 
-from openhcs.core.axes.axis_declarations import AxisFamily
-from openhcs.core.axes.declared_axes import DeclaredAxes
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.core.source.source_image_identity import (
     SourceComponentMetadata,

@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.source.source_metadata import (
+    SourceMetadataFields,
+    SourceMetadataMapping,
+)
 
-from openhcs.core.payload.field_spec import FieldSpec
+
 from openhcs.interop.cellprofiler.measurement_scope import CELLPROFILER_SCOPE_NAMES
 
 from collections.abc import Iterator, Mapping, Sequence
@@ -20,10 +25,6 @@ from openhcs.core.measurements.runtime_measurements import (
     ObjectCoreMeasurementFeature,
 )
 from openhcs.core.payload.runtime_tabular_values import ColumnarRows
-from openhcs.core.source.source_metadata import (
-    SourceMetadataFields,
-    SourceMetadataMapping,
-)
 from openhcs.interop.cellprofiler.source_metadata import (
     CellProfilerSourceMetadataField,
 )

@@ -5,6 +5,11 @@ from collections.abc import Callable, Iterable, Sequence
 from typing import Any, ClassVar, cast
 
 import numpy as np
+from arraypipe.payload.runtime_slice_memory import (
+    stack_runtime_slices,
+    unplanned_device,
+)
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 from metaclass_registry.strategies import (
     EnumKeyedStrategyMixin,
@@ -14,11 +19,6 @@ from metaclass_registry.strategies import (
 from openhcs.core.object_labels.label_declarations import ObjectLabelRepresentation
 from openhcs.core.object_labels.object_label_domain_strategies import DenseIntegerObjectLabelIdDomain
 from openhcs.core.object_labels.runtime_sparse_labels import SparseIJVLabelRows
-from openhcs.core.payload.runtime_slice_memory import (
-    stack_runtime_slices,
-    unplanned_device,
-)
-from openhcs.core.util.numba_runtime import njit
 
 
 def normalize_source_label_data(data: object, channel_axis: int) -> object:

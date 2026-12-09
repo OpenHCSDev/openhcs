@@ -7,7 +7,8 @@ from functools import lru_cache
 import math
 
 import numpy as np
-from openhcs.core.util.numba_runtime import njit
+from arraypipe.util.numba_runtime import njit
+
 
 CELLPROFILER_THRESHOLD_ENTROPY_DELTA = 2.0**-8
 CELLPROFILER_THRESHOLD_ENTROPY_BINS = 256

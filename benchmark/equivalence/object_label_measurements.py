@@ -1,6 +1,9 @@
 """Object-label derived runtime measurement projection."""
 
 from __future__ import annotations
+
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
+
 from openhcs.core.artifact_store.runtime_artifact_records import StoredRuntimeValue
 from openhcs.core.object_labels.runtime_object_label_domains import PayloadLabelScope, PlaneLabelScope
 
@@ -58,7 +61,6 @@ from typing import TYPE_CHECKING
 from benchmark.equivalence.row_identity import (
     RuntimeObjectMeasurementRowIdentity,
 )
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.measurements.measurement_declarations import (
     ObjectCountFeatureMarker,
     ObjectIdentifierFeatureMarker,

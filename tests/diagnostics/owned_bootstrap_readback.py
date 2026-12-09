@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from arraypipe.axes.axis_declarations import AxisFamily
 
 from openhcs.agent.dto.execution_artifact_plan_dto import ArtifactPlanInspection
 from openhcs.core.artifacts.kinds import ArtifactType, ImageArtifactType
@@ -26,7 +27,6 @@ from openhcs.core.source.source_projection import OpenHCSPlaneAddress
 from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionObservationExport
 from python_introspect import to_jsonable
 from polystore.roi import load_rois_from_zip
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.domains.microscopy.axes import Microscopy
 
 

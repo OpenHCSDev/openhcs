@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
+from arraypipe.payload.field_spec import FieldSpec
 
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.processing.backends.cellprofiler._granularity_native import (
     sample_order_one_grid,
 )

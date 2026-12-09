@@ -6,6 +6,7 @@ from types import MappingProxyType
 from typing import Annotated, ClassVar
 
 import numpy as np
+from arraypipe.payload.field_spec import FieldSpec
 
 from openhcs.core.artifacts.kinds import ObjectLabelsArtifactType
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
@@ -19,7 +20,6 @@ from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisFie
 from openhcs.core.memory import numpy as numpy_decorator
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.pipeline.function_contracts import special_inputs
 from openhcs.interop.cellprofiler.module_artifact_declarations import (
     BlankObjectGateIgnoredSettingsModule,

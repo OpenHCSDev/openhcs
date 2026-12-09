@@ -5,14 +5,14 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.payload.payload_axes import PayloadAxes
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import SourceStackLineageSourceRelation
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
 from openhcs.core.callable.processing_contracts import FlexibleContract
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.payload_axes import PayloadAxes
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 from openhcs.interop.cellprofiler.module_setting_coverage import BoundModuleSettings

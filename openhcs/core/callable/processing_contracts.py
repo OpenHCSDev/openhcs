@@ -8,6 +8,13 @@ policy used by those algorithms live here too.
 """
 from __future__ import annotations
 
+from arraypipe.callable.variable_component_stack_requirement import (
+    AlwaysRequiresVariableComponentStack,
+    SemanticControlVariableComponentStackRequirement,
+)
+from arraypipe.payload.runtime_array_values import RuntimeArrayPayload
+from arraypipe.registry import KeyedAutoRegistry
+
 from openhcs.core.callable.callable_contract import CallableContract
 
 import inspect
@@ -37,7 +44,6 @@ from openhcs.core.payload.aligned_image_stacks import (
     AlignedImageStack,
     aligned_image_stack_kwargs,
 )
-from openhcs.core.payload.runtime_array_values import RuntimeArrayPayload
 
 
 from openhcs.core.payload.runtime_image_values import (
@@ -56,8 +62,6 @@ from openhcs.core.payload.runtime_plane_projection import (
 )
 from openhcs.core.payload.runtime_slice_alignment import RuntimeSliceAlignedValues
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
-from openhcs.core.callable.variable_component_stack_requirement import AlwaysRequiresVariableComponentStack, SemanticControlVariableComponentStackRequirement
-from openhcs.core.registry import KeyedAutoRegistry
 
 
 # ---------------------------------------------------------------------------

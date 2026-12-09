@@ -16,6 +16,7 @@ from dataclasses import (
 from pathlib import Path
 from typing import Any
 
+from arraypipe.execution.execution_state import ExecutionOutputSummary
 from zmqruntime.messages import PongResponse
 
 from benchmark.contracts.measured_run_receipt import (
@@ -29,7 +30,6 @@ from benchmark.contracts.run_artifacts import (
 )
 from benchmark.contracts.tool_adapter import ToolExecutionError
 from benchmark.file_digest import sha256_file
-from openhcs.core.execution.execution_state import ExecutionOutputSummary
 from openhcs.core.artifact_store.runtime_execution_validation import (
     RuntimeArtifactExecutionObservation,
 )

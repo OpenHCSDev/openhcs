@@ -13,6 +13,8 @@ from inspect import Parameter, signature as inspect_signature
 from math import isfinite
 from typing import ClassVar, Self, get_type_hints
 
+from arraypipe.registry import KeyedAutoRegistry
+from arraypipe.util.jsonable import Jsonable, JsonableTypeMeta
 from python_introspect import JsonValue, to_jsonable
 
 from formbridge.bridge.dto import UiBridgeConnectionSpec
@@ -42,8 +44,6 @@ from openhcs.agent.capability_transport import (
     require_agent_type_contract,
 )
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
-from openhcs.core.registry import KeyedAutoRegistry
-from openhcs.core.util.jsonable import Jsonable, JsonableTypeMeta
 
 
 class CapabilityMcpBinder(ABC):

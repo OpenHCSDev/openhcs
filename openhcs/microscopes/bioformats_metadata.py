@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
 
+from arraypipe.source.source_path_identity import absolute_source_path
 from polystore.bioformats_storage import BioFormatsPlaneRef
 from polystore.virtual_workspace import SourcePixelRef
 
@@ -21,7 +22,6 @@ from openhcs.core.source.source_candidate import (
     SourcePlaneStoreIdentity,
 )
 from openhcs.core.source.source_matching import with_source_component_metadata
-from openhcs.core.source.source_path_identity import absolute_source_path
 from openhcs.core.source.source_plane_dataset import SourcePlaneDataset
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.microscopes.bioformats_metadata_records import (

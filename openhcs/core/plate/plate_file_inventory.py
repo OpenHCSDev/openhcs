@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Final, Literal, TypeAlias, TypeVar
 
-from openhcs.core.axes.component_filters import ComponentFilters
+from arraypipe.axes.component_filters import ComponentFilters
+
 
 InventoryResultT = TypeVar("InventoryResultT")
 

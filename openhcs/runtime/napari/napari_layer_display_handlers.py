@@ -8,10 +8,10 @@ from dataclasses import dataclass, replace
 from math import ceil
 from typing import ClassVar, Sequence, cast
 
+from arraypipe.axes.axis_declarations import StackAxis
 from polystore.streaming.receivers.napari.image_presentation import NapariNativeImageIntensityPresentation
 from polystore.streaming_constants import StreamingDataType
 
-from openhcs.core.axes.axis_declarations import StackAxis
 from openhcs.core.io.roi_point_metadata import ROIFractionalZ
 from openhcs.runtime.napari.napari_layer_display_arrays import (
     _build_nd_image_array,

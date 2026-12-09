@@ -8,18 +8,18 @@ from typing import Any
 
 import numpy as np
 from arraybridge import MemoryType, detect_memory_type
-
-from openhcs.core.payload.runtime_array_values import (
+from arraypipe.payload.runtime_array_values import (
     RuntimeArrayData,
     array_geometry,
     mask_array,
 )
+from arraypipe.payload.runtime_slice_memory import stack_runtime_slices
+
 from openhcs.core.payload.runtime_plane_projection import (
     NoPlaneAxis,
     RuntimePlaneAxis,
     RuntimeSliceInvariantValue,
 )
-from openhcs.core.payload.runtime_slice_memory import stack_runtime_slices
 
 
 @dataclass(frozen=True)

@@ -4,16 +4,16 @@ from __future__ import annotations
 
 from typing import Callable, List, Mapping, Sequence
 
-from pyqt_reactive.widgets.shared import TreeNode
-from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
-
-from openhcs.core.progress.execution_runtime_projection import build_execution_runtime_projection
-from openhcs.core.progress.runtime_tree_nodes import (
+from arraypipe.progress.execution_runtime_projection import build_execution_runtime_projection
+from arraypipe.progress.runtime_tree import RuntimeTreeProjectionBuilder
+from arraypipe.progress.runtime_tree_nodes import (
     RuntimeTreeNode,
     RuntimeTreeProjection,
 )
-from openhcs.core.progress.types import ProgressEvent
-from openhcs.core.progress.runtime_tree import RuntimeTreeProjectionBuilder
+from arraypipe.progress.types import ProgressEvent
+from pyqt_reactive.widgets.shared import TreeNode
+from zmqruntime.messages import QueuedExecutionInfo, RunningExecutionInfo
+
 
 
 class ProgressTreeNodeConverter:

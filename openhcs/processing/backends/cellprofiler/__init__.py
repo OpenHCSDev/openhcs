@@ -11,8 +11,9 @@ from collections.abc import Callable
 from types import ModuleType
 from typing import Any
 
+from arraypipe.callable.processing_preparation import is_loaded_module
+
 from openhcs.core.callable.catalog_declarations import OpenHCSFunctionCatalogModule
-from openhcs.core.callable.processing_preparation import is_loaded_module
 from openhcs.interop.cellprofiler.module_declarations import CellProfilerModule
 
 

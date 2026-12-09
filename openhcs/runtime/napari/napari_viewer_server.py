@@ -6,6 +6,9 @@ visualization of tensors during pipeline execution.
 """
 from __future__ import annotations
 
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.payload_axes import PayloadAxes
+
 from openhcs.agent.dto.viewer_window_control_request import ViewerWindowControlRequest
 from openhcs.core.payload.runtime_plane_projection import NoPlaneAxis, RuntimePlaneAxis
 
@@ -211,8 +214,6 @@ from zmqruntime.viewer_protocol import ViewerProtocolStatus
 from openhcs.runtime.viewer.viewer_contract_types import ViewerSettleProgress
 from openhcs.runtime.zmq.zmq_application import OPENHCS_ENDPOINT_APPLICATION
 from openhcs.runtime.zmq.zmq_config import OPENHCS_ZMQ_CONFIG
-from openhcs.core.axes.axis_declarations import ColourAxis
-from openhcs.core.payload.payload_axes import PayloadAxes
 
 # Optional napari import - this module should only be imported if napari is available
 try:

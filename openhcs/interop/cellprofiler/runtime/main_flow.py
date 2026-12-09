@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from arraypipe.payload.runtime_array_values import array_geometry
+
 from openhcs.core.payload.runtime_plane_projection import RuntimePlaneAxisValueProjection
 from openhcs.core.steps.function_runtime import RuntimeCallableArgument
-from openhcs.core.payload.runtime_array_values import array_geometry
 from openhcs.core.payload.runtime_image_values import owned_runtime_value
 
 

@@ -5,7 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from openhcs.core.axes.axis_declarations import Axis
+from arraypipe.axes.axis_declarations import Axis
+
 from openhcs.core.payload.runtime_image_values import (
     RuntimeSliceProjectionDeclarationError,
     as_runtime_value,

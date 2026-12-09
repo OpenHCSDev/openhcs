@@ -7,9 +7,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Dict, Mapping
 
-from openhcs.core.context.processing_context import CompiledContext
-from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
-from openhcs.core.progress.types import (
+from arraypipe.progress.types import (
     FailedProgressStatus,
     InitProgressPhase,
     ProgressExecutionContext,
@@ -18,6 +16,9 @@ from openhcs.core.progress.types import (
     StartedProgressStatus,
     ViewerSettlementProgressPhase,
 )
+
+from openhcs.core.context.processing_context import CompiledContext
+from openhcs.core.execution.execution_visualizer import ExecutionVisualizerABC
 from openhcs.runtime.viewer.viewer_contract_types import (
     ViewerControlResponse,
     ViewerSettleProgress,

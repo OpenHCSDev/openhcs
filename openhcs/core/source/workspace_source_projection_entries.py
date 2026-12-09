@@ -5,12 +5,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 
+from arraypipe.source.source_metadata import SourceMetadataFields
+from arraypipe.source.source_metadata_filters import SourceFilterClause
+from arraypipe.source.workspace_path_lookup import VirtualWorkspacePathLookup
+
 from openhcs.core.config.pipeline_config import SourceBindingsConfig
 from openhcs.core.io.virtual_workspace_metadata_schema import OpenHCSMetadataPayload
-from openhcs.core.source.source_metadata import SourceMetadataFields
-from openhcs.core.source.source_metadata_filters import SourceFilterClause
 from openhcs.core.source.source_workspace_projection import VirtualWorkspaceSourceProjection
-from openhcs.core.source.workspace_path_lookup import VirtualWorkspacePathLookup
 
 
 def _accept_source_binding_projection(

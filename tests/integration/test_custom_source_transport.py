@@ -17,11 +17,12 @@ import time
 from pathlib import Path
 
 import pytest
-from tests.artifact_graphs import admitted_graph
-from openhcs.core.progress.types import (
+from arraypipe.progress.types import (
     StepCompletedProgressPhase,
     SuccessProgressStatus,
 )
+
+from tests.artifact_graphs import admitted_graph
 from tests.context_support import (
     compiled_context,
 )
@@ -123,7 +124,7 @@ from dataclasses import dataclass
 from enum import Enum
 from openhcs.core.memory import numpy
 from openhcs.core.artifacts.specs import ArtifactSpec; from openhcs.core.artifacts.main_flow_specs import MainFlowPlaneProjectionOutputSpec
-from openhcs.core.artifacts.streaming import OnDemandStreaming
+from arraypipe.artifacts.streaming import OnDemandStreaming
 from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,
     ObjectMeasurementSubjectRelation,
@@ -418,7 +419,7 @@ def _require_stale_rejection(operation):
 def _spawned_custom_task(payload, execution_id, subject_id):
     """Run actual registered declarations and emit through the initialized queue."""
     import numpy as np
-    from openhcs.core.progress.types import ProgressExecutionContext
+    from arraypipe.progress.types import ProgressExecutionContext
 
     _assert_payload(payload, "reference")
     values = np.arange(6, dtype=np.uint16).reshape(2, 3)
@@ -507,9 +508,9 @@ def _spawn(path):
         CompiledRuntimeEnvironmentPlan, CompiledWorkerStartPlan,
     )
     from openhcs.core.config.pipeline_config import MultiprocessingStartMethod
-    from openhcs.core.orchestrator.cancellation import ExecutionCancellationSignal
+    from arraypipe.orchestrator.cancellation import ExecutionCancellationSignal
     from openhcs.core.orchestrator.worker_execution import WorkerExecutorFactory
-    from openhcs.core.progress.types import ProgressExecutionContext, ProgressStatus
+    from arraypipe.progress.types import ProgressExecutionContext, ProgressStatus
 
     # A future derived context can carry nontransportable local runtime state;
     # no generic worker-bootstrap consumer should need to learn its fields.

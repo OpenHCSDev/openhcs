@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis
 
-from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.payload.runtime_image_values import ImagePayloadMetadata
 from openhcs.runtime.napari.napari_streaming_handlers import (
     LayerData,

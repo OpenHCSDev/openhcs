@@ -7,7 +7,8 @@ import threading
 from pathlib import Path
 from typing import Dict, Optional
 
-from openhcs.core.axes.axis_declarations import AxisFamily
+from arraypipe.axes.axis_declarations import AxisFamily
+
 
 logger = logging.getLogger(__name__)
 

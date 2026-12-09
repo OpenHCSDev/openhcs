@@ -2,7 +2,7 @@
 
 import re
 
-from openhcs.core.axes.axis_declarations import (
+from arraypipe.axes.axis_declarations import (
     Axis,
     AxisFamily,
     ColourAxis,
@@ -22,6 +22,7 @@ from openhcs.core.axes.axis_declarations import (
 )
 
 
+
 class Microscopy(AxisFamily):
     """Plate axes in filename order; wells run in parallel."""
 
@@ -29,6 +30,7 @@ class Microscopy(AxisFamily):
     extension_modules = (
         "openhcs.microscopes",
         "openhcs.domains.microscopy.analysis_consolidation",
+        "openhcs.domains.microscopy.native_threading",
         "openhcs.interop.cellprofiler.dataset_scope",
         "openhcs.interop.cellprofiler.pipeline_importer",
     )

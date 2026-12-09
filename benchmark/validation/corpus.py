@@ -13,6 +13,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from arraypipe.source.source_metadata_filters import (
+    MetadataExtractionRule,
+    SourceFilterClause,
+)
 from python_introspect import to_jsonable
 
 from benchmark.contracts.dataset import DatasetSpec
@@ -59,10 +63,6 @@ from openhcs.core.source.source_matchers import (
     SourceFileName,
 )
 from openhcs.core.source.source_selectors import MetadataSelector
-from openhcs.core.source.source_metadata_filters import (
-    MetadataExtractionRule,
-    SourceFilterClause,
-)
 from openhcs.domains.microscopy.axes import Microscopy
 from openhcs.core.dataset_sources.source_bindings_source import SourceBindingsSource
 

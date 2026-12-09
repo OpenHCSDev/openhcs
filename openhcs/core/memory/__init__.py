@@ -18,16 +18,16 @@ from arraybridge import (
     MemoryConversionError,
 )
 from arraybridge.types import MemoryType
-
-# OpenHCS wraps ArrayBridge decorators to preserve compiler metadata while
-# leaving conversion semantics in ArrayBridge.
-from openhcs.core.memory import decorators as decorators
-from openhcs.core.payload.runtime_slice_memory import (
+from arraypipe.payload.runtime_slice_memory import (
     runtime_slice_stack_geometry,
     stack_runtime_slices,
     unplanned_device,
     unstack_runtime_slices,
 )
+
+# OpenHCS wraps ArrayBridge decorators to preserve compiler metadata while
+# leaving conversion semantics in ArrayBridge.
+from openhcs.core.memory import decorators as decorators
 
 for _memory_type in MemoryType:
     _memory_type.library.prepare_import()

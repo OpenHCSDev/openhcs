@@ -11,8 +11,9 @@ from itertools import chain, islice
 from multiprocessing.connection import Connection, wait
 from multiprocessing.process import BaseProcess
 
+from arraypipe.callable.processing_preparation import PreparationOperation
+
 from openhcs.core.callable.callable_preparation import CallablePreparation
-from openhcs.core.callable.processing_preparation import PreparationOperation
 
 
 def _execute_cache_preparation(

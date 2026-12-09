@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from abc import ABC, abstractmethod
 from typing import ClassVar, Self
 
+from arraypipe.payload.runtime_identifier import normalize_runtime_identifier
 from metaclass_registry import RegistryFamily, RegistryKeyAttribute
 from metaclass_registry.strategies import MostDerivedContextStrategyMixin
 
@@ -53,7 +54,6 @@ from benchmark.equivalence.measurement_rows import (
 )
 from openhcs.core.equivalence.policy import RuntimeEquivalencePolicy
 from openhcs.core.measurements.measurement_dialect import MeasurementDialect
-from openhcs.core.payload.runtime_identifier import normalize_runtime_identifier
 from openhcs.core.equivalence.relationships import (
     RelationshipAggregateFeatureContext,
     RelationshipAggregateFeatureSemantics,

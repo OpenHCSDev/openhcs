@@ -6,6 +6,7 @@ from enum import Enum
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.util.numba_runtime import njit
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.measurements.measurement_feature_queries import measurement_values_for_feature
@@ -15,7 +16,6 @@ from openhcs.core.object_labels.runtime_relationships import (
     DirectedObjectRelationshipPayload,
     ObjectRelationship,
 )
-from openhcs.core.util.numba_runtime import njit
 from openhcs.interop.cellprofiler.measurement_dialect import CELLPROFILER_MEASUREMENT_DIALECT
 from openhcs.interop.cellprofiler.measurement_lookup import (
     CellProfilerMeasurementFeature,

@@ -4,10 +4,11 @@ OpenHCS Pipeline Script - Synthetic Plate Demo Pipeline
 Generated: 2025-10-21 01:49:14.400609
 """
 
+from arraypipe.config.input_source import ReadPipelineStart
+
 # Edit this pipeline and save to apply changes
 
 # Automatically collected imports
-from openhcs.core.config.input_source import ReadPipelineStart
 from openhcs.core.config.pipeline_config import (
     LazyNapariStreamingConfig,
     LazyProcessingConfig,

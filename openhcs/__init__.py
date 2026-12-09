@@ -23,6 +23,7 @@ ensure_source_checkout_external_paths()
 # process's axis family before any kernel module asks for it. Spawned servers,
 # workers and viewers import this package first and keep their parent's family.
 from openhcs.domains.microscopy.axes import Microscopy  # noqa: E402
+import openhcs.domains.microscopy.native_threading  # noqa: E402, F401
 
 Microscopy.activate_entry_point()
 

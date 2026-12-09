@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 import time
 
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.measurements.concatenated_columnar_rows import ConcatenatedColumnarRows
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
@@ -12,7 +14,6 @@ from openhcs.core.object_labels.runtime_relationships import (
     ObjectRelationship,
     ObjectRelationshipDeclaration,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
 )

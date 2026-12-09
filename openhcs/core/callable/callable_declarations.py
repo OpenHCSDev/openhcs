@@ -11,10 +11,10 @@ from threading import Lock
 from types import ModuleType
 from typing import Any, ClassVar
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from metaclass_registry.caches import IdentityBoundProcessCache
 from python_introspect import RuntimeParameterDeclarationABC
 
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.payload.aligned_image_payload import compose_aligned_image_payload
 
 

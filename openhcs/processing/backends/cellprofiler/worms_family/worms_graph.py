@@ -4,9 +4,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis
+from arraypipe.payload.field_spec import FieldSpec
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
+from arraypipe.payload.runtime_array_values import RuntimeArrayData
 from scipy.ndimage import binary_dilation, binary_erosion, binary_opening, label
 
-from openhcs.core.axes.axis_declarations import ColourAxis
 from openhcs.core.measurements.measurement_sparse_columnar_rows import MeasurementSparseColumnarRows
 from openhcs.core.measurements.runtime_measurements import MeasurementRowAxisField
 from openhcs.core.object_labels.object_label_storage import (
@@ -14,9 +17,6 @@ from openhcs.core.object_labels.object_label_storage import (
     object_label_sparse_ijv_rows,
 )
 from openhcs.core.object_labels.runtime_object_labels import ObjectLabelValue
-from openhcs.core.payload.field_spec import FieldSpec
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.interop.cellprofiler.worm_measurements import WormControlPointMeasurementSchema
 from openhcs.processing.backends.cellprofiler.object_analysis.object_images import ColorImageModeRenderer
 from openhcs.processing.backends.cellprofiler.shared.worm_geometry import calculate_cumulative_lengths

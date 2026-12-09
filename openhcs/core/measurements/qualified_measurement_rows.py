@@ -4,6 +4,8 @@ from collections.abc import Callable, Iterable, Mapping, MutableMapping, Sequenc
 from dataclasses import dataclass, is_dataclass
 from typing import TypeAlias
 
+from arraypipe.payload.field_spec import FieldSpec
+
 from openhcs.core.measurements.measurement_row_materialization import (
     DataclassMeasurementColumnarRows,
     DirectColumnMappingRowsMixin,
@@ -15,7 +17,6 @@ from openhcs.core.measurements.runtime_measurements import (
     MeasurementRowAxisField,
     MeasurementScope,
 )
-from openhcs.core.payload.field_spec import FieldSpec
 from openhcs.core.payload.runtime_tabular_values import (
     ColumnarRows,
     measurement_row_mapping,

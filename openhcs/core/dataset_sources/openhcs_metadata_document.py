@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Dict, List, Mapping, Optional
 
-from openhcs.core.axes.axis_declarations import AxisFamily
+from arraypipe.axes.axis_declarations import AxisFamily
+
 from openhcs.core.dataset_sources.filename_parser import (
     MetadataViewDocument,
     MetadataViewEntry,

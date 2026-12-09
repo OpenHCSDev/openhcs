@@ -7,6 +7,8 @@ from enum import Enum
 from typing import Any, ClassVar
 
 import numpy as np
+from arraypipe.axes.axis_declarations import ColourAxis, TileAxis
+from arraypipe.payload.payload_axes import ColourSampleAxisSpec
 from metaclass_registry import AutoRegisterMeta
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
@@ -16,13 +18,11 @@ from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.axes.axis_declarations import ColourAxis, TileAxis
 from openhcs.core.callable.callable_decorators import creates_payload_axis
 from openhcs.core.callable.function_pattern_syntax import FunctionInvocationKey
 from openhcs.core.callable.invocation_artifacts import ArtifactDeclarationStepContext
 from openhcs.core.callable.processing_contracts import Pure3DContract
 from openhcs.core.memory.decorators import numpy
-from openhcs.core.payload.payload_axes import ColourSampleAxisSpec
 from openhcs.core.payload.runtime_image_values import ImagePayload
 from openhcs.core.payload.runtime_slice_projection import RuntimeSliceProjection
 from openhcs.core.pipeline.function_contracts import (

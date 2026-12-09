@@ -44,6 +44,7 @@ from typing import (
     Tuple,
 )
 
+from arraypipe.callable.function_contract_metadata import FunctionContractAttribute
 from metaclass_registry import AutoRegisterMeta, LazyDiscoveryDict, RegistryConfig
 from polystore import atomic_write_json
 
@@ -51,7 +52,6 @@ from arraybridge.types import MemoryType
 from openhcs.core.callable.callable_contract import CallableContract
 from openhcs.core.callable.callable_declarations import CallableImportIdentity
 from openhcs.core.callable.callable_decorators import attach_callable_contract_metadata
-from openhcs.core.callable.function_contract_metadata import FunctionContractAttribute
 from openhcs.core.callable.library_contract_call import LibraryContractCall
 from openhcs.core.callable.processing_contracts import ProcessingContract
 from openhcs.core.config.pipeline_config import runtime_config_parameter

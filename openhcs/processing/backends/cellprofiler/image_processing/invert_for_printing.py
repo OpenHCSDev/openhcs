@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 import numpy as np
+from arraypipe.axes.axis_declarations import TileAxis
 
 from openhcs.core.artifacts.kinds import ImageArtifactType
 from openhcs.core.artifacts.relations import (
@@ -12,7 +13,6 @@ from openhcs.core.artifacts.relations import (
     GroupLineageSourceRelation,
 )
 from openhcs.core.artifacts.specs import ArtifactSpecCollection
-from openhcs.core.axes.axis_declarations import TileAxis
 from openhcs.core.callable.processing_contracts import Pure3DContract
 from openhcs.core.memory.decorators import numpy
 from openhcs.core.payload.aligned_image_stacks import AlignedImageStack

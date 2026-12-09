@@ -9,6 +9,10 @@ from typing import (
     cast,
 )
 
+from arraypipe.source.source_metadata_filters import (
+    MetadataExtractionRule,
+    SourceFilterClause,
+)
 from objectstate.lazy_factory import (
     LazyDataclass,
     resolve_lazy_configurations_for_serialization,
@@ -61,10 +65,6 @@ from openhcs.core.source.source_matchers import (
     FromFileName,
     PathIsImage,
     SourceFileName,
-)
-from openhcs.core.source.source_metadata_filters import (
-    MetadataExtractionRule,
-    SourceFilterClause,
 )
 from openhcs.pyqt_gui.widgets.step_bindings_dialog import (
     StepBindingsDialog,

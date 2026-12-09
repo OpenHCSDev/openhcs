@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from arraypipe.debug.debug_view_models import DebugCursorFields
+from arraypipe.progress.types import ProgressIdentity
 from python_introspect import (
     JsonObject,
 )
@@ -20,8 +22,6 @@ from formbridge.contracts import (
     AgentError,
     AgentWarning,
 )
-from openhcs.core.debug.debug_view_models import DebugCursorFields
-from openhcs.core.progress.types import ProgressIdentity
 from openhcs.authoring.session.live_measurements import UiLiveMeasurementEntryState
 from openhcs.authoring.session.operations import SessionOperation
 from openhcs.authoring.session.operations.datasets import DatasetWorkflowOperation

@@ -16,6 +16,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import psutil
+from arraypipe.config.partition_filter import PartitionFilterProcessor
+from arraypipe.progress.types import (
+    AxisCompletedProgressPhase,
+    AxisStartedProgressPhase,
+    ProgressEvent,
+)
 from objectstate import set_global_config
 
 if TYPE_CHECKING:
@@ -54,10 +60,8 @@ from openhcs.domains.microscopy.config import AnalysisConsolidationConfig
 from openhcs.core.callable.function_step_transport import FunctionStepTransportAuthority
 from openhcs.core.execution.input_workspace import InputWorkspacePreparationRequest
 from openhcs.core.io.pipeline_document import PipelineDocumentCodec
-from openhcs.core.progress.types import ProgressEvent
 from openhcs.core.source.source_matching import with_source_component_metadata
 from openhcs.core.source.source_projection import OpenHCSPlaneAddress
-from openhcs.core.config.partition_filter import PartitionFilterProcessor
 from openhcs.core.io.virtual_workspace_metadata import (
     FIELDS,
     AtomicMetadataWriter,
@@ -77,10 +81,6 @@ from openhcs.runtime.zmq.zmq_execution_observation import ZMQRuntimeExecutionOut
 from openhcs.runtime.runtime_util.observation_export_scope import ExportRuntimeOutcomes
 from python_introspect import to_jsonable
 from openhcs.domains.microscopy.axes import Microscopy
-from openhcs.core.progress.types import (
-    AxisCompletedProgressPhase,
-    AxisStartedProgressPhase,
-)
 
 WELL_THROUGHPUT_ROWS_CSV = "well_throughput.csv"
 WELL_THROUGHPUT_EVENTS_CSV = "well_throughput_progress_events.csv"

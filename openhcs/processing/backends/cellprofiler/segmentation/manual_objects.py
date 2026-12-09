@@ -17,7 +17,6 @@ from dataclasses import dataclass
 import numpy as np
 
 from openhcs.core.object_labels.object_label_storage import object_label_dense_array
-from openhcs.core.payload.runtime_array_values import RuntimeArrayData
 from openhcs.core.artifacts.specs import ArtifactSpec
 from openhcs.core.artifacts.kinds import ImageArtifactType, ObjectLabelsArtifactType
 from openhcs.core.measurements.measurement_row_materialization import (

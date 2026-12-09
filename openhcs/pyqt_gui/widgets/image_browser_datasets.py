@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, make_dataclass
 from functools import cached_property
 from pathlib import Path
 
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
 from objectstate import ScopeKey
 from objectstate.object_state import ObjectState, ObjectStateRegistry
 from pyqt_reactive.widgets.grid_selector import GridAddressing
@@ -20,7 +21,6 @@ from pyqt_reactive.widgets.shared.record_table_browser import (
     ValueLabelSource,
 )
 
-from openhcs.core.axes.axis_declarations import Axis, AxisFamily
 from openhcs.core.config.pipeline_config import StreamingConfig, get_all_streaming_ports
 from openhcs.core.io.result_file_formats import ResultFileOpener
 from openhcs.core.io.viewer_streaming_lifecycle import RoiStreamingRequest

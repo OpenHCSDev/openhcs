@@ -8,10 +8,10 @@ for OMERO microscopes using native OMERO metadata.
 import logging
 from pathlib import Path
 
+from arraypipe.dataset_sources.dataset_roots import DatasetRootRule
 from polystore.filemanager import FileManager
 
 from openhcs.constants.constants import Backend
-from openhcs.core.dataset_sources.dataset_roots import DatasetRootRule
 from openhcs.core.dataset_sources.source import (
     DatasetSource,
     ImagesRootDatasetSource,

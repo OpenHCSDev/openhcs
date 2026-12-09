@@ -4,7 +4,7 @@ import logging
 from typing import Optional, Tuple
 
 # Import torch modules as optional dependencies
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_func
 from openhcs.processing.backends.analysis.self_supervised_segmentation_3d_model import (
     Decoder3D,

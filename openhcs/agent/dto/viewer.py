@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Annotated, ClassVar, Self, cast
 
+from arraypipe.registry import KeyedAutoRegistry
 from polystore.streaming.identity import StreamProducerIdentity
 from polystore.streaming_constants import StreamingDataType
 from formbridge.services.window_snapshot import (
@@ -49,7 +50,6 @@ from openhcs.agent.dto.viewer_window_control_request import (
 )
 from openhcs.agent.path_policy import DEFAULT_AGENT_WINDOW_SNAPSHOT_DIR
 from openhcs.core.config.streaming_config_declarations import ViewerType
-from openhcs.core.registry import KeyedAutoRegistry
 from openhcs.runtime.viewer.viewer_control_options import (
     ViewerNativeDimensions,
     ViewerPayloadControlOptions,

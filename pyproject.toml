@@ -110,6 +110,7 @@ dependencies = [
     "arraybridge>=0.5.2",
     "polystore>=0.6.4",
     "formbridge>=0.2.2",
+    "arraypipe>=0.2.0",
     "pyqt-reactive>=0.10.4",
 ]
 

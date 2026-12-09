@@ -10,6 +10,9 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
+from arraypipe.axes.axis_declarations import AxisFamily
+from arraypipe.components.component_values import AxisValues
+
 from benchmark.contracts.dataset import (
     AcquiredDataset,
     BenchmarkDatasetTag,
@@ -17,10 +20,8 @@ from benchmark.contracts.dataset import (
 )
 from benchmark.datasets.acquire import acquire_dataset
 from benchmark.datasets.registry import DATASET_REGISTRY
-from openhcs.core.components.component_values import AxisValues
 from openhcs.core.dataset_sources.source import DatasetSourceChoice
 from openhcs.microscopes.bioformats import BioFormatsHandler
-from openhcs.core.axes.axis_declarations import AxisFamily
 from openhcs.domains.microscopy.axes import Microscopy
 
 BIOFORMATS_HCS_VALIDATION_CSV = "bioformats_hcs_validation.csv"

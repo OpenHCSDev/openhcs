@@ -8,10 +8,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import ClassVar, Mapping, Sequence, TypeAlias
 
-from metaclass_registry import AutoRegisterMeta
-
-
-from openhcs.core.source.source_metadata import (
+from arraypipe.axes.axis_declarations import Axis, AxisFamily
+from arraypipe.source.source_metadata import (
     DECLARED_SOURCE_METADATA_FIELD,
     SOURCE_FILTER_PATHS_METADATA_FIELD,
     DeclaredSourceMetadata,
@@ -24,10 +22,11 @@ from openhcs.core.source.source_metadata import (
     source_metadata_field_identity,
     source_metadata_scalar,
 )
-from openhcs.core.source.source_metadata_records import source_metadata_dict
-from openhcs.core.source.source_path_identity import source_path_identity_key
-from openhcs.core.axes.axis_declarations import AxisFamily
-from openhcs.core.axes.axis_declarations import Axis
+from arraypipe.source.source_metadata_records import source_metadata_dict
+from arraypipe.source.source_path_identity import source_path_identity_key
+from metaclass_registry import AutoRegisterMeta
+
+
 
 
 def metadata_from_rules(
@@ -201,7 +200,7 @@ class SourceImageSetIdentity:
         return cls((("source_path", source_path_identity_key(fallback_source_path)),))
 
 
-from openhcs.core.registry import KeyedAutoRegistry
+from arraypipe.registry import KeyedAutoRegistry
 
 
 @dataclass(frozen=True)

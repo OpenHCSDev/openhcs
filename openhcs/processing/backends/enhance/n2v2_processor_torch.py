@@ -10,9 +10,10 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from openhcs.core.util.lazy_gpu_imports import torch
+from arraypipe.payload.vfs_protocol import DatasetInputFile, DatasetOutputFile
+
+from arraypipe.util.lazy_gpu_imports import torch
 from openhcs.core.memory import torch as torch_func
-from openhcs.core.payload.vfs_protocol import PlateInputFile, PlateOutputFile
 from openhcs.processing.backends.enhance.n2v2_unet_torch import (
     N2V2UNet,
     extract_patches_vectorized,
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 @torch_func
 def n2v2_denoise_torch(
     image: torch.Tensor,
-    model_path: Optional[PlateInputFile] = None,
+    model_path: Optional[DatasetInputFile] = None,
     *,
     random_seed: int = 42,
     blindspot_prob: float = 0.05,
@@ -36,7 +37,7 @@ def n2v2_denoise_torch(
     batch_size: int = 8,  # Increased default batch size
     patch_size: int = 64,
     learning_rate: float = 1e-4,
-    save_model_path: Optional[PlateOutputFile] = None,
+    save_model_path: Optional[DatasetOutputFile] = None,
     verbose: bool = False,
 ) -> torch.Tensor:
     """
