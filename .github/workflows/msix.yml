@@ -113,21 +113,20 @@ jobs:
           $result = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.txt"
           Remove-Item -LiteralPath $result -ErrorAction SilentlyContinue
           $code = "import os, sys, traceback; os.environ['QT_QPA_PLATFORM'] = 'offscreen'`n" +
-            "out = open(r'$result', 'w')`n" +
             "try:`n" +
             "    import numpy, scipy, pandas, skimage, PySide6.QtWidgets, openhcs, openhcs.pyqt_gui.main, openhcs.mcp.server`n" +
-            "    out.write('imports ok ' + openhcs.__version__ + ' ' + sys.executable)`n" +
+            "    report = 'imports ok ' + openhcs.__version__ + ' ' + sys.executable`n" +
             "except BaseException:`n" +
-            "    out.write(traceback.format_exc())`n" +
-            "out.close()"
+            "    report = traceback.format_exc()`n" +
+            "open(r'$result.partial', 'w').write(report)`n" +
+            "os.replace(r'$result.partial', r'$result')"
           $script = Join-Path ([IO.Path]::GetTempPath()) "openhcs-msix-imports.py"
           Set-Content -LiteralPath $script -Value $code -Encoding UTF8
           Invoke-CommandInDesktopPackage -PackageFamilyName $package.PackageFamilyName `
             -AppId "OpenHCS" -Command (Join-Path $package.InstallLocation "python\python.exe") `
             -Args "`"$script`""
-          $deadline = (Get-Date).AddMinutes(5)
+          $deadline = (Get-Date).AddMinutes(10)
           while (-not (Test-Path -LiteralPath $result) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
-          Start-Sleep 5
           if (-not (Test-Path -LiteralPath $result)) { throw "The packaged app never reported its imports." }
           $report = Get-Content -LiteralPath $result -Raw
           $report
