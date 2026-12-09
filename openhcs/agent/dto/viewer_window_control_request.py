@@ -7,19 +7,24 @@ from formbridge.contracts import (
     AGENT_REQUEST_FACTORY_EXCLUDED_METADATA_KEY,
     AgentDataclassCliRequest,
 )
-from python_introspect import JsonValue, to_jsonable, validate_annotated_dataclass
+from python_introspect import JsonValue, validate_annotated_dataclass
 from zmqruntime.timeouts import OperationDeadline
 
 from openhcs.agent.dto.execution_connection import ExecutionConnectionFields
 
 VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT = 5000
+VIEWER_CONNECTION_SUPPLIED_METADATA_KEY = "viewer_connection_supplied"
+"""Field metadata marking a request field the viewer connection binder supplies."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ViewerWindowControlRequest(ExecutionConnectionFields, AgentDataclassCliRequest):
     """Shared control-message request fields for running viewer windows."""
 
-    timeout_ms: int = VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+    timeout_ms: int = field(
+        default=VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT,
+        metadata={VIEWER_CONNECTION_SUPPLIED_METADATA_KEY: True},
+    )
     include_response: bool = field(
         default=True,
         metadata={AGENT_REQUEST_FACTORY_EXCLUDED_METADATA_KEY: True},
@@ -65,12 +70,12 @@ class ViewerWindowControlRequest(ExecutionConnectionFields, AgentDataclassCliReq
         connection_field_names = frozenset(
             field.name for field in dataclass_fields(ExecutionConnectionFields)
         )
-        timeout_field_names = frozenset(
+        supplied_field_names = frozenset(
             field.name
             for field in dataclass_fields(cls)
-            if field.default == VIEWER_WINDOW_CONTROL_TIMEOUT_MS_DEFAULT
+            if field.metadata.get(VIEWER_CONNECTION_SUPPLIED_METADATA_KEY)
         )
-        return connection_field_names | timeout_field_names
+        return connection_field_names | supplied_field_names
 
     @staticmethod
     def axis_indices_from_fields(
@@ -109,33 +114,15 @@ class ViewerWindowControlRequest(ExecutionConnectionFields, AgentDataclassCliReq
 
     @classmethod
     def option_parameter_names(cls) -> tuple[str, ...]:
-        """Factory parameters that are this request's own options, not control fields."""
-        control_field_names = frozenset(
-            control_field.name
-            for control_field in dataclass_fields(ViewerWindowControlRequest)
-        )
+        """Factory parameters other than the ones the connection binder supplies."""
+        supplied_names = cls.factory_injected_field_names()
         return tuple(
             parameter.name
             for parameter in cls.request_factory_parameters()
-            if parameter.name not in control_field_names
+            if parameter.name not in supplied_names
         )
 
     def option_tool_arguments(self) -> dict[str, JsonValue]:
-        """Each option field, encoded as one tool argument."""
-        return {
-            name: to_jsonable(getattr(self, name))
-            for name in self.option_parameter_names()
-        }
-
-
-class FlattenedOptionsViewerRequest(ViewerWindowControlRequest):
-    """Request whose tool arguments are the fields of its option objects, flattened."""
-
-    __slots__ = ()
-
-    def option_tool_arguments(self) -> dict[str, JsonValue]:
-        return {
-            key: value
-            for name in self.option_parameter_names()
-            for key, value in to_jsonable(getattr(self, name)).items()
-        }
+        """Each option parameter's encoded value, flattened fields spread out."""
+        payload = AgentDataclassCliRequest.as_tool_arguments(self)
+        return {name: payload[name] for name in self.option_parameter_names()}
